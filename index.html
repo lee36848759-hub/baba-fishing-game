@@ -1036,7 +1036,7 @@ const robinClapParts=[
 ];
 let robinClapLayers=null;
 
-function drawRobinClap(){
+function drawRobinClap(open){
   if(!robinClapLayers){
     // Cache the separated layers at source resolution for the whole session.
     robinClapLayers=[null,...robinClapParts].map(part=>{
@@ -1058,8 +1058,6 @@ function drawRobinClap(){
       return layer;
     });
   }
-  const beat=crewTime*(phase==='outcome'&&resultWon?3.5:2.4)*Math.PI*2;
-  const open=Math.pow(.5-.5*Math.cos(beat),2);
   if(open<.025){
     ctx.save();
     ctx.clip(villageRobinOutline,'evenodd');
@@ -1076,12 +1074,11 @@ function drawRobinClap(){
     ctx.restore();
   });
 }
-function drawRobinBloomClap(){
+function drawRobinBloomClap(open){
   if(!robinClapLayers)return;
   const cycle=(crewTime%3.2)/3.2;
   const bloom=smooth01(cycle*9)*smooth01((.80-cycle)*9);
   if(bloom<=0)return;
-  const open=.5-.5*Math.cos(crewTime*2.8*Math.PI*2);
   // Grow two additional pairs of arms beside Robin's shoulders and waist.
   for(let pair=0;pair<2;pair++){
     const rootX=256+pair*48,rootY=362+pair*135;
@@ -1128,7 +1125,8 @@ function drawStage(){
     const robin=projectMember(camera,'robin',camera.positions.robin);
     const width=robin.height*villageRobin.naturalWidth/villageRobin.naturalHeight;
     const x=Math.min(robin.x,w-width*.54-4);
-    const sway=Math.sin(crewTime*2.8+.65);
+    const sway=Math.sin(actors.find(actor=>actor.name==='nami').beat);
+    const open=(.5-.5*sway)**2;
     ctx.save();
     ctx.globalCompositeOperation='multiply';
     ctx.drawImage(contactPatch,x-width*.26,robin.ground-robin.height*.03,width*.56,robin.height*.06);
@@ -1137,8 +1135,8 @@ function drawStage(){
     ctx.transform(1,0,.014*sway,1+.009*sway,x,robin.ground);
     ctx.translate(-width*.49,-robin.height);
     ctx.scale(width/478,robin.height/1402);
-    drawRobinClap();
-    drawRobinBloomClap();
+    drawRobinClap(open);
+    drawRobinBloomClap(open);
     ctx.restore();
   }
   for(const actor of actors)drawFigure(actor);
