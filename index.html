@@ -1170,7 +1170,7 @@ function drawStage(){
   ctx.save();clipPier();
   for(const actor of actors){
     const sprite=useVillageCrew&&villageCrewSprites[actor.name];
-    if(sprite?.image.naturalWidth)drawVillageCrew(actor,sprite,true);
+    if(sprite?.image?.naturalWidth)drawVillageCrew(actor,sprite,true);
     else castShadow(actor);
   }
   ctx.restore();
@@ -1206,7 +1206,7 @@ function drawStage(){
   }
   for(const actor of actors){
     const sprite=useVillageCrew&&villageCrewSprites[actor.name];
-    if(sprite?.image.naturalWidth)drawVillageCrew(actor,sprite);
+    if(sprite?.image?.naturalWidth)drawVillageCrew(actor,sprite);
     else drawFigure(actor);
   }
 }
