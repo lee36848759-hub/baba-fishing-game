@@ -1076,6 +1076,46 @@ function drawRobinClap(){
     ctx.restore();
   });
 }
+function drawRobinBloomClap(){
+  if(!robinClapLayers)return;
+  const cycle=(crewTime%3.2)/3.2;
+  const bloom=smooth01(cycle*9)*smooth01((.80-cycle)*9);
+  if(bloom<=0)return;
+  const open=.5-.5*Math.cos(crewTime*2.8*Math.PI*2);
+  // Grow two additional pairs of arms beside Robin's shoulders and waist.
+  for(let pair=0;pair<2;pair++){
+    const rootX=256+pair*48,rootY=362+pair*135;
+    ctx.save();
+    ctx.globalAlpha=bloom;
+    ctx.translate(rootX,rootY);
+    const scale=(.43+pair*.04)*(.55+.45*bloom);
+    ctx.scale(scale,scale);
+    ctx.rotate(-.38+pair*.22);
+    for(let index=0;index<robinClapParts.length;index++){
+      const {x,y,angle}=robinClapParts[index];
+      ctx.save();
+      ctx.translate(x-164,y-424);
+      ctx.rotate(angle*open);
+      ctx.drawImage(robinClapLayers[index+1],-x,-y,478,1402);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Petals drift from each pair as it appears and fades.
+    ctx.save();
+    ctx.globalAlpha=bloom*(1-.55*cycle);
+    ctx.fillStyle='#f7a6c9';
+    for(let petal=0;petal<5;petal++){
+      const angle=petal*Math.PI*2/5+crewTime*.42;
+      const radius=18+44*cycle+petal*3;
+      ctx.beginPath();
+      ctx.ellipse(rootX+radius*Math.cos(angle),rootY+radius*Math.sin(angle),
+        8,4,angle+.6,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
 function drawStage(){
   if(!shoreView||!prepareStageArt())return;
   const camera=stageCamera();
@@ -1098,6 +1138,7 @@ function drawStage(){
     ctx.translate(-width*.49,-robin.height);
     ctx.scale(width/478,robin.height/1402);
     drawRobinClap();
+    drawRobinBloomClap();
     ctx.restore();
   }
   for(const actor of actors)drawFigure(actor);
