@@ -1034,6 +1034,37 @@ const namiReadyImage=new Image();
 namiReadyImage.src='windmill/crew.webp';
 const namiReadyOutline=new Path2D('M 185 40 Q 203 39 210 29 Q 206 22 215 16 L 216 28 Q 252 12 278 30 Q 299 44 301 71 L 300 94 Q 309 105 325 92 L 324 105 L 335 102 L 330 115 L 338 111 L 329 125 L 332 132 L 320 136 L 326 143 L 318 143 Q 330 165 336 183 L 342 192 Q 363 205 376 224 L 373 232 Q 391 250 393 276 L 400 296 Q 390 303 379 305 L 339 393 Q 350 412 361 461 L 381 528 L 381 539 L 390 551 L 392 590 L 368 592 L 363 580 Q 336 589 323 582 Q 316 575 328 564 L 348 550 L 356 535 L 349 504 L 318 431 Q 307 415 307 397 L 307 385 L 280 418 L 271 523 L 272 558 L 280 583 L 280 618 L 254 620 L 251 606 Q 221 621 192 614 Q 186 609 190 599 L 221 579 L 240 555 Q 247 495 243 452 Q 238 407 243 388 L 287 292 L 287 283 Q 290 271 299 255 L 303 240 L 313 222 Q 294 206 283 177 Q 286 217 275 225 Q 262 230 246 203 L 234 213 Q 220 211 208 184 L 195 158 Q 186 153 178 141 Q 172 134 182 124 L 194 117 Q 201 117 207 127 Q 211 137 206 142 Q 214 161 237 176 L 235 162 Q 225 157 216 140 Q 212 134 225 126 Q 232 121 243 132 L 249 118 L 232 113 Q 224 121 213 117 Q 204 115 207 104 L 205 98 L 200 95 L 206 83 Q 195 84 198 73 L 192 76 Q 187 67 193 53 L 197 43 Z M 207 144 Q 214 148 220 154 Q 221 163 235 163 L 237 175 Q 216 165 207 144 Z');
 
+const namiSkirts={
+  ready:{
+    cloth:new Path2D('M 305 239 Q 337 224 372 230 Q 390 247 401 306 Q 357 327 280 306 Q 295 269 305 239 Z'),
+    shade:new Path2D('M 370 232 Q 386 256 400 305 Q 384 314 358 316 Q 383 286 370 232 Z'),
+    belt:new Path2D('M 304 240 Q 336 225 372 230 L 376 237 Q 341 233 301 249 Z'),
+    rings:[[321,258,9],[314,280,9]]
+  },
+  cheer:{
+    cloth:new Path2D('M 74 290 Q 103 275 138 279 Q 156 298 161 344 Q 115 359 55 342 Q 65 311 74 290 Z'),
+    shade:new Path2D('M 136 281 Q 151 297 160 343 Q 145 350 128 351 Q 148 327 136 281 Z'),
+    belt:new Path2D('M 74 290 Q 103 275 138 279 L 142 285 Q 107 283 72 298 Z'),
+    rings:[[111,300,9],[107,321,9]]
+  }
+};
+
+function drawNamiSkirt({cloth,shade,belt,rings}){
+  ctx.fillStyle='#eea433';
+  ctx.strokeStyle='#543324';
+  ctx.lineWidth=2;
+  ctx.fill(cloth);ctx.stroke(cloth);
+  ctx.fillStyle='#cb7a27';
+  ctx.fill(shade);
+  ctx.fillStyle='#815034';
+  ctx.fill(belt);ctx.stroke(belt);
+  ctx.strokeStyle='#f6e7cc';
+  ctx.lineWidth=2.6;
+  for(const [x,y,radius] of rings){
+    ctx.beginPath();ctx.ellipse(x,y,radius,radius*1.08,.22,0,Math.PI*2);ctx.stroke();
+  }
+}
+
 const villageActorGrade='saturate(0.90) sepia(0.07) brightness(0.98)';
 
 function beginVillageShadow(x,ground,lift,shear,stretch){
@@ -1075,10 +1106,18 @@ function drawVillageCrew(actor,sprite,shadow=false){
     const scale=height/605;
     ctx.scale(scale,scale);
     ctx.translate(-276,-618);
+    ctx.save();
     ctx.clip(namiReadyOutline,'evenodd');
     ctx.drawImage(namiReadyImage,0,0);
+    ctx.restore();
+    drawNamiSkirt(namiSkirts.ready);
   }else{
     ctx.drawImage(image,-width*foot,-height,width,height);
+    if(nami){
+      ctx.translate(-width*foot,-height);
+      ctx.scale(width/262,height/620);
+      drawNamiSkirt(namiSkirts.cheer);
+    }
   }
   ctx.restore();
 }
