@@ -1029,87 +1029,87 @@ function drawFigure(a){
   }
   ctx.restore();
 }
-// Move the hands around their elbows while keeping the torso and feet anchored.
-const robinClapParts=[
-  {outline:new Path2D('M -4 178 L 64 178 L 85 221 L 83 253 L 109 293 L 139 370 L 139 398 L 123 427 L 105 439 L 78 415 L 67 329 L 43 294 L -4 274 Z'),x:108,y:414,angle:-.16},
-  {outline:new Path2D('M 64 178 L 103 187 L 132 228 L 141 271 L 165 319 L 197 357 L 226 385 L 218 418 L 221 455 L 185 445 L 144 408 L 108 362 L 82 311 L 55 288 L 37 249 L 59 230 Z'),x:211,y:431,angle:.12}
-];
-let robinClapLayers=null;
+const villageCrewArt=new Image();
+villageCrewArt.src='windmill/crew.webp';
+const villageCrewSprites={
+  nami:{
+    foot:[276,618],height:605,
+    outline:new Path2D('M 185 40 Q 203 39 210 29 Q 206 22 215 16 L 216 28 Q 252 12 278 30 Q 299 44 301 71 L 300 94 Q 309 105 325 92 L 324 105 L 335 102 L 330 115 L 338 111 L 329 125 L 332 132 L 320 136 L 326 143 L 318 143 Q 330 165 336 183 L 342 192 Q 363 205 376 224 L 373 232 Q 391 250 393 276 L 400 296 Q 390 303 379 305 L 339 393 Q 350 412 361 461 L 381 528 L 381 539 L 390 551 L 392 590 L 368 592 L 363 580 Q 336 589 323 582 Q 316 575 328 564 L 348 550 L 356 535 L 349 504 L 318 431 Q 307 415 307 397 L 307 385 L 280 418 L 271 523 L 272 558 L 280 583 L 280 618 L 254 620 L 251 606 Q 221 621 192 614 Q 186 609 190 599 L 221 579 L 240 555 Q 247 495 243 452 Q 238 407 243 388 L 287 292 L 287 283 Q 290 271 299 255 L 303 240 L 313 222 Q 294 206 283 177 Q 286 217 275 225 Q 262 230 246 203 L 234 213 Q 220 211 208 184 L 195 158 Q 186 153 178 141 Q 172 134 182 124 L 194 117 Q 201 117 207 127 Q 211 137 206 142 Q 214 161 237 176 L 235 162 Q 225 157 216 140 Q 212 134 225 126 Q 232 121 243 132 L 249 118 L 232 113 Q 224 121 213 117 Q 204 115 207 104 L 205 98 L 200 95 L 206 83 Q 195 84 198 73 L 192 76 Q 187 67 193 53 L 197 43 Z')
+  },
+  chopper:{
+    foot:[117,554],height:321,
+    outline:new Path2D('M 58 286 Q 54 266 66 247 Q 77 235 80 243 Q 86 234 95 242 Q 98 245 93 254 Q 114 229 151 237 Q 176 238 190 258 Q 207 247 215 262 L 214 277 Q 219 284 211 301 Q 225 300 228 289 Q 234 285 237 293 Q 243 300 242 310 Q 239 324 221 333 Q 204 344 181 332 Q 199 351 196 371 Q 193 388 175 388 L 172 400 Q 183 420 180 443 Q 179 462 164 467 L 145 470 L 152 486 L 143 496 L 159 523 Q 165 533 168 548 Q 167 560 153 561 Q 142 560 138 552 L 130 526 L 115 505 L 100 504 L 88 486 L 82 504 L 85 528 Q 88 545 76 545 L 58 545 L 48 542 Q 48 534 64 522 L 66 502 L 58 499 L 63 477 L 61 463 L 64 446 L 64 427 Q 64 407 75 388 L 54 366 L 42 349 Q 34 349 30 340 L 28 328 L 36 325 L 39 315 L 47 318 L 55 330 L 57 343 L 75 363 Q 66 352 68 337 Q 68 329 76 320 Q 62 318 60 311 Q 54 300 61 292 Z')
+  }
+};
 
-function drawRobinClap(open){
-  if(!robinClapLayers){
-    // Cache the separated layers at source resolution for the whole session.
-    robinClapLayers=[null,...robinClapParts].map(part=>{
-      const layer=document.createElement('canvas');
-      layer.width=villageRobin.naturalWidth;
-      layer.height=villageRobin.naturalHeight;
-      const brush=layer.getContext('2d');
-      brush.scale(layer.width/478,layer.height/1402);
-      brush.clip(villageRobinOutline,'evenodd');
-      brush.drawImage(villageRobin,0,0,478,1402);
-      if(part){
-        brush.clearRect(0,0,478,1402);
-        brush.clip(part.outline);
-        brush.drawImage(villageRobin,0,0,478,1402);
-      }else{
-        brush.globalCompositeOperation='destination-out';
-        for(const {outline} of robinClapParts)brush.fill(outline);
-      }
-      return layer;
-    });
-  }
-  if(open<.025){
-    ctx.save();
-    ctx.clip(villageRobinOutline,'evenodd');
-    ctx.drawImage(villageRobin,0,0,478,1402);
-    ctx.restore();
-    return;
-  }
-  ctx.drawImage(robinClapLayers[0],0,0,478,1402);
-  robinClapParts.forEach(({x,y,angle},index)=>{
+function drawVillageCrew(actor,sprite){
+  const scale=actor.height/sprite.height;
+  ctx.save();
+  ctx.drawImage(contactPatch,actor.x-actor.height*.16,actor.ground-actor.height*.025,
+    actor.height*.32,actor.height*.05);
+  ctx.translate(actor.x,actor.ground-actor.lift);
+  ctx.transform(1,0,actor.shear,actor.stretch,0,0);
+  ctx.scale(scale,scale);
+  ctx.translate(-sprite.foot[0],-sprite.foot[1]);
+  ctx.clip(sprite.outline);
+  ctx.drawImage(villageCrewArt,0,0);
+  ctx.restore();
+}
+
+const robinBloomArm=new Path2D(
+  'M 0 5 Q -8 -9 -24 -40 Q -33 -48 -35 -57 '+
+  'L -38 -79 Q -39 -86 -35 -87 Q -32 -87 -30 -79 '+
+  'L -27 -70 L -29 -98 Q -29 -104 -25 -103 L -21 -77 '+
+  'L -22 -107 Q -22 -112 -18 -112 L -14 -78 '+
+  'L -14 -102 Q -13 -108 -10 -105 L -7 -76 '+
+  'L -6 -94 Q -4 -100 -1 -95 L 1 -72 Q 3 -54 -6 -40 '+
+  'Q 5 -17 12 -5 Q 13 3 6 6 Z'
+);
+
+function drawRobinRoseThrow(beat){
+  const cycle=(beat/(Math.PI*2)+1)%1;
+  const bloom=smooth01(cycle*8)*smooth01((.90-cycle)*7);
+  if(bloom<=0)return;
+  const release=smooth01((cycle-.33)*8);
+  const flight=Math.max(0,(cycle-.40)/.60);
+
+  for(let index=0;index<6;index++){
+    const angle=-1.12+index*.41;
+    const x=-210+index*55;
+    const y=310-index*49;
+
     ctx.save();
     ctx.translate(x,y);
-    ctx.rotate(angle*open);
-    ctx.drawImage(robinClapLayers[index+1],-x,-y,478,1402);
-    ctx.restore();
-  });
-}
-function drawRobinBloomClap(open){
-  if(!robinClapLayers)return;
-  const cycle=(crewTime%3.2)/3.2;
-  const bloom=smooth01(cycle*9)*smooth01((.80-cycle)*9);
-  if(bloom<=0)return;
-  // Grow two additional pairs of arms beside Robin's shoulders and waist.
-  for(let pair=0;pair<2;pair++){
-    const rootX=256+pair*48,rootY=362+pair*135;
-    ctx.save();
+    ctx.rotate(-.96+angle*.26+(release-.5)*.37);
+    ctx.scale(.68*bloom,.68*bloom);
     ctx.globalAlpha=bloom;
-    ctx.translate(rootX,rootY);
-    const scale=(.43+pair*.04)*(.55+.45*bloom);
-    ctx.scale(scale,scale);
-    ctx.rotate(-.38+pair*.22);
-    for(let index=0;index<robinClapParts.length;index++){
-      const {x,y,angle}=robinClapParts[index];
-      ctx.save();
-      ctx.translate(x-164,y-424);
-      ctx.rotate(angle*open);
-      ctx.drawImage(robinClapLayers[index+1],-x,-y,478,1402);
-      ctx.restore();
-    }
+    ctx.fillStyle='#efb692';
+    ctx.strokeStyle='#69413e';
+    ctx.lineWidth=2.5;
+    ctx.lineJoin='round';
+    ctx.fill(robinBloomArm);
+    ctx.stroke(robinBloomArm);
     ctx.restore();
 
-    // Petals drift from each pair as it appears and fades.
     ctx.save();
-    ctx.globalAlpha=bloom*(1-.55*cycle);
-    ctx.fillStyle='#f7a6c9';
+    ctx.globalAlpha=bloom*(1-flight*.75);
+    ctx.translate(x-55-(145+index*12)*flight,
+      y-67-flight*170+flight*flight*60);
+    ctx.rotate(angle+flight*2.3);
+    ctx.strokeStyle='#37754f';
+    ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(0,4);ctx.lineTo(2,22);ctx.stroke();
+    ctx.fillStyle='#4a9252';
+    ctx.beginPath();ctx.ellipse(6,15,5,2.6,-.5,0,Math.PI*2);ctx.fill();
     for(let petal=0;petal<5;petal++){
-      const angle=petal*Math.PI*2/5+crewTime*.42;
-      const radius=18+44*cycle+petal*3;
+      const turn=petal*Math.PI*2/5;
+      ctx.fillStyle=petal%2?'#f35a79':'#c82f56';
       ctx.beginPath();
-      ctx.ellipse(rootX+radius*Math.cos(angle),rootY+radius*Math.sin(angle),
-        8,4,angle+.6,0,Math.PI*2);
+      ctx.ellipse(4*Math.cos(turn),4*Math.sin(turn),6,4,turn,0,Math.PI*2);
       ctx.fill();
     }
+    ctx.fillStyle='#a5224d';
+    ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();
     ctx.restore();
   }
 }
@@ -1119,14 +1119,17 @@ function drawStage(){
   const cast=currentLocation==='mystery'?Object.entries(camera.positions).filter(([name])=>['luffy','zoro','sanji'].includes(name)):Object.entries(camera.positions);
   const actors=cast.filter(([name])=>name!=='robin').map(([name,position])=>placeActor(camera,name,position));
   actors.sort((a,b)=>b.z-a.z);
-  ctx.save();clipPier();for(const actor of actors)castShadow(actor);ctx.restore();
+  const useVillageCrew=!!camera.positions.robin&&!!villageCrewArt.naturalWidth;
+  ctx.save();clipPier();
+  for(const actor of actors)if(!useVillageCrew||!villageCrewSprites[actor.name])castShadow(actor);
+  ctx.restore();
   for(const actor of actors)if(actor.frame.tip)drawCrewLine(actor);
   if(camera.positions.robin&&villageRobin.naturalWidth){
     const robin=projectMember(camera,'robin',camera.positions.robin);
     const width=robin.height*villageRobin.naturalWidth/villageRobin.naturalHeight;
     const x=Math.min(robin.x,w-width*.54-4);
-    const sway=Math.sin(actors.find(actor=>actor.name==='nami').beat);
-    const open=(.5-.5*sway)**2;
+    const beat=actors.find(actor=>actor.name==='nami').beat;
+    const sway=Math.sin(beat);
     ctx.save();
     ctx.globalCompositeOperation='multiply';
     ctx.drawImage(contactPatch,x-width*.26,robin.ground-robin.height*.03,width*.56,robin.height*.06);
@@ -1135,11 +1138,18 @@ function drawStage(){
     ctx.transform(1,0,.014*sway,1+.009*sway,x,robin.ground);
     ctx.translate(-width*.49,-robin.height);
     ctx.scale(width/478,robin.height/1402);
-    drawRobinClap(open);
-    drawRobinBloomClap(open);
+    ctx.save();
+    ctx.clip(villageRobinOutline,'evenodd');
+    ctx.drawImage(villageRobin,0,0,478,1402);
+    ctx.restore();
+    drawRobinRoseThrow(beat);
     ctx.restore();
   }
-  for(const actor of actors)drawFigure(actor);
+  for(const actor of actors){
+    const sprite=useVillageCrew&&villageCrewSprites[actor.name];
+    if(sprite)drawVillageCrew(actor,sprite);
+    else drawFigure(actor);
+  }
 }
 
 const islandDeckArt=new Image();
