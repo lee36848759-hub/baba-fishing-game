@@ -1039,23 +1039,57 @@ const namiSkirts={
     cloth:new Path2D('M 305 239 Q 337 224 372 230 Q 390 247 401 306 Q 357 327 280 306 Q 295 269 305 239 Z'),
     shade:new Path2D('M 370 232 Q 386 256 400 305 Q 384 314 358 316 Q 383 286 370 232 Z'),
     belt:new Path2D('M 304 240 Q 336 225 372 230 L 376 237 Q 341 233 301 249 Z'),
+    light:[297,244,391,310],
+    hip:[372,269,29],
+    folds:new Path2D('M 344 240 Q 338 271 348 305 M 367 245 Q 366 276 383 301'),
+    hem:new Path2D('M 286 302 Q 349 320 396 303'),
     rings:[[321,258,9],[314,280,9]]
   },
   cheer:{
     cloth:new Path2D('M 74 290 Q 103 275 138 279 Q 156 298 161 344 Q 115 359 55 342 Q 65 311 74 290 Z'),
     shade:new Path2D('M 136 281 Q 151 297 160 343 Q 145 350 128 351 Q 148 327 136 281 Z'),
     belt:new Path2D('M 74 290 Q 103 275 138 279 L 142 285 Q 107 283 72 298 Z'),
+    light:[65,291,153,347],
+    hip:[143,311,27],
+    folds:new Path2D('M 94 295 Q 82 316 84 339 M 134 292 Q 135 320 146 343'),
+    hem:new Path2D('M 60 339 Q 111 352 156 341'),
     rings:[[111,300,9],[107,321,9]]
   }
 };
 
-function drawNamiSkirt({cloth,shade,belt,rings}){
-  ctx.fillStyle='#eea433';
+function drawNamiSkirt({cloth,shade,belt,light,hip,folds,hem,rings}){
+  const fabric=ctx.createLinearGradient(...light);
+  fabric.addColorStop(0,'#e99731');
+  fabric.addColorStop(.33,'#ffd16a');
+  fabric.addColorStop(.61,'#efa63e');
+  fabric.addColorStop(1,'#b96826');
+  ctx.fillStyle=fabric;
   ctx.strokeStyle='#543324';
   ctx.lineWidth=2;
   ctx.fill(cloth);ctx.stroke(cloth);
-  ctx.fillStyle='#cb7a27';
+  ctx.save();
+  ctx.clip(cloth);
+  const side=ctx.createLinearGradient(...light);
+  side.addColorStop(0,'rgba(139,75,34,0)');
+  side.addColorStop(.55,'rgba(139,75,34,.08)');
+  side.addColorStop(1,'rgba(139,75,34,.50)');
+  ctx.fillStyle=side;
   ctx.fill(shade);
+  const [hipX,hipY,radius]=hip;
+  const curve=ctx.createRadialGradient(hipX,hipY,0,hipX,hipY,radius);
+  curve.addColorStop(0,'rgba(255,218,131,.34)');
+  curve.addColorStop(.55,'rgba(255,218,131,.06)');
+  curve.addColorStop(1,'rgba(152,75,29,.19)');
+  ctx.fillStyle=curve;
+  ctx.fill(shade);
+  ctx.lineCap='round';
+  ctx.strokeStyle='rgba(143,76,31,.32)';
+  ctx.lineWidth=2.6;
+  ctx.stroke(folds);
+  ctx.strokeStyle='rgba(255,228,157,.48)';
+  ctx.lineWidth=1.5;
+  ctx.stroke(hem);
+  ctx.restore();
   ctx.fillStyle='#815034';
   ctx.fill(belt);ctx.stroke(belt);
   ctx.strokeStyle='#f6e7cc';
