@@ -43,35 +43,55 @@ const FightRig = (() => {
  }
  // Profiles measured on the actual reel bitmaps. Exclude the baked crank from the moving assembly.
  const profiles={
-  toyS:{foot:[.62,.036],axle:[.68,.78],line:[.18,.59],width:144},
-  spin:{foot:[.63,.031],axle:[.81,.55],line:[.19,.41],width:146,clip:[[0,0],[1,0],[1,.53],[.87,.65],[.65,.76],[0,.76]]},
-  toyB:{foot:[.53,.94],axle:[.22,.56],line:[.23,.40],width:134},
-  low:{foot:[.275,.665],axle:[.59,.41],line:[.14,.33],width:155,clip:[[0,0],[.67,0],[.72,.17],[.70,.33],[.64,.56],[.57,.72],[0,.73]]},
-  round:{foot:[.235,.59],axle:[.78,.37],line:[.13,.29],width:147,clip:[[0,0],[.81,0],[.82,.25],[.89,.34],[.86,.45],[.68,.53],[.49,.62],[0,.65]]}
+  toyS:{foot:[.60,.080],axle:[.64,.77],line:[.12,.66],width:144,shear:.30,shoe:.09},
+  spin:{foot:[.63,.071],axle:[.81,.55],line:[.33,.27],width:146,shear:-.27,shoe:.075,clip:[[0,0],[1,0],[1,.53],[.87,.65],[.65,.76],[0,.76]]},
+  toyB:{foot:[.53,.91],axle:[.22,.56],line:[.64,.51],width:134},
+  low:{foot:[.275,.665],axle:[.59,.41],line:[.19,.35],width:155,clip:[[0,0],[.67,0],[.72,.17],[.70,.33],[.64,.56],[.57,.72],[0,.73]]},
+  round:{foot:[.235,.59],axle:[.78,.37],line:[.23,.39],width:147,clip:[[0,0],[.81,0],[.82,.25],[.89,.34],[.86,.45],[.68,.53],[.49,.62],[0,.65]]}
  };
  function profile(gear) {
   if(!gear.reel)return gear.bait?profiles.toyB:profiles.toyS;
   if(!gear.bait)return profiles.spin;
   return +gear.reel.slice(-1)<5?profiles.low:profiles.round;
  }
+ function reelGeometry(gear,p,width) {
+  const img=gear.img;
+  const height=img?.naturalWidth?width*img.naturalHeight/img.naturalWidth:width;
+  const span=gear.bait&&gear.reel?-width:width;
+  const rise=(p.shear||0)*span;
+  const footY=gear.bait?-8:8;
+  const point=([u,v])=>[(u-p.foot[0])*span,footY+(v-p.foot[1])*height+(u-p.foot[0])*rise];
+  return {span,height,rise,point};
+ }
+ function reelBody(ctx,img,p,geometry,clipCrank) {
+  if(!img?.naturalWidth)return;
+  const {span,height,rise,point}=geometry;
+  const [x,y]=point([0,0]);
+  ctx.save();
+  ctx.transform(span,rise,0,height,x,y);
+  if(clipCrank&&p.clip){
+   ctx.beginPath();p.clip.forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.closePath();ctx.clip();
+  }
+  if(p.shoe){ctx.beginPath();ctx.rect(0,p.shoe,1,1-p.shoe);ctx.clip();}
+  ctx.drawImage(img,0,0,1,1);
+  ctx.restore();
+  if(p.shoe){
+   // Keep the flat mounting foot parallel to the rod while correcting the spool axis.
+   const [soleX,soleY]=point([0,p.shoe]);
+   const cutoff=Math.max(1,Math.round(img.naturalHeight*p.shoe));
+   ctx.drawImage(img,0,0,img.naturalWidth,cutoff,soleX,soleY+p.foot[0]*rise-cutoff*height/img.naturalHeight,span,cutoff*height/img.naturalHeight+.8);
+  }
+ }
  function paint(ctx,gear,hero,guide,phase) {
-  const p=profile(gear),img=gear.img, width=p.width,height=img?.naturalWidth?width*img.naturalHeight/img.naturalWidth:width;
-  const side=gear.bait?-1:1,footY=side*8;
-  // Present the crank side of the mounted baitcaster to the left hand.
-  const bitmapWidth=gear.bait&&gear.reel?-width:width;
-  const local=([u,v])=>[(u-p.foot[0])*bitmapWidth,footY+(v-p.foot[1])*height];
-  const [left,top]=local([0,0]),axle=local(p.axle),feed=project(...local(p.line));
+  const p=profile(gear),geometry=reelGeometry(gear,p,p.width);
+  const footY=gear.bait?-8:8,axle=geometry.point(p.axle),feed=project(...geometry.point(p.line));
   const radius=hero==='chopper'?32:43;
   const offset=gear.bait?48:31;
   const neck=project(axle[0],axle[1]+offset);
   const crank=project(axle[0]+Math.cos(phase+2.65)*radius,axle[1]+offset+Math.sin(phase+2.65)*radius*.70);
   const hub=project(...axle),right=project(gear.bait?31:9,gear.bait?-8:4);
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);rodGrip(ctx,gear);
-  if(img?.naturalWidth){
-   ctx.save();ctx.translate(left,top);ctx.scale(bitmapWidth,height);
-   if(p.clip){ctx.beginPath();p.clip.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();}
-   ctx.drawImage(img,0,0,1,1);ctx.restore();
-  }
+  reelBody(ctx,gear.img,p,geometry,true);
   stroke(ctx,-21,footY,21,footY,'#454443',5);
   for(const x of [-21,21])stroke(ctx,x,-9,x,9,gear.rod?gear.trim:'#ac9978',4);
   ctx.restore();
@@ -85,9 +105,10 @@ const FightRig = (() => {
  }
  function stageReel(ctx,gear,x,y,angle,size){
   if(!gear.img?.naturalWidth)return;
-  const p=profile(gear),width=size*(.070+gear.rank*.001),height=width*gear.img.naturalHeight/gear.img.naturalWidth;
-  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(-1,1);
-  ctx.drawImage(gear.img,-width*p.foot[0],-height*p.foot[1],width,height);ctx.restore();
+  const p=profile(gear),width=size*(.070+gear.rank*.001);
+  const geometry=reelGeometry(gear,p,p.width);
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(-width/p.width,width/p.width);
+  reelBody(ctx,gear.img,p,geometry,false);ctx.restore();
  }
  return {paint,prepare,stageReel};
 })();
