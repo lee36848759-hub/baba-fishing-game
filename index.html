@@ -930,22 +930,33 @@ function clipPier(){
   ctx.closePath();ctx.clip();
 }
 const stageHeroGrips={zoro:[.69,.43],sanji:[.88,.43],nami:[.81,.44],robin:[.91,.41],usopp:[.69,.43],chopper:[.91,.62]};
+const victoryGrips={zoro:[.94,.32],sanji:[.93,.31],nami:[.93,.33],robin:[.95,.29],usopp:[.93,.29],chopper:[.86,.55]};
+const victorySprites=Object.fromEntries(Object.keys(victoryGrips).map(key=>{
+  const img=new Image();
+  img.src='rpg/front/'+key+'.webp';
+  return [key,img];
+}));
 function stageHero(a){
-  const key=BABA.hero()?.hero,img=BABA.assets[key],grip=stageHeroGrips[key];
+  const key=BABA.hero()?.hero,front=victorySprites[key];
+  const victory=a.pose===9&&!!front?.naturalWidth;
+  const img=victory?front:BABA.assets[key],grip=(victory?victoryGrips:stageHeroGrips)[key];
   if(!grip||!img?.naturalWidth)return null;
   const height=a.height*(key==='chopper'?.55:1),width=height*img.naturalWidth/img.naturalHeight;
   const casting=phase==='waiting'&&castAge<1.31;
   const wind=casting?smooth01(castAge/.43)*(1-smooth01((castAge-.43)/.26)):0;
   const follow=casting?smooth01((castAge-.43)/.26)*(1-smooth01((castAge-.76)/.55)):0;
   const lift=a.pose===9?smooth01((resultAge-.22)/.48):0;
-  const shift=height*(-wind*.18+follow*.20+lift*.12),raise=height*(wind*.10+follow*.07+lift*.23);
+  const shift=height*(-wind*.10+follow*.09+lift*.045),raise=height*(wind*.13+follow*.08+lift*(victory?.055:.15));
+  const reach=Math.max(-width*.16,height*(-wind*.075+follow*.135));
+  const shoulder=grip[0]-.22;
+  const armWeight=y=>smooth01(1-Math.abs(y-grip[1])/.22);
   // Move the upper body and hands while keeping the feet anchored on deck.
   const weight=y=>y<grip[1]?.65+.35*y/grip[1]:smooth01((1-y)/(1-grip[1]));
-  return {img,width,height,shift,raise,weight,hx:width*(grip[0]-.5)+shift,hy:height*(grip[1]-1)-raise};
+  return {img,width,height,shift,raise,weight,reach,shoulder,armWeight,victory,hx:width*(grip[0]-.5)+shift+reach,hy:height*(grip[1]-1)-raise};
 }
 function drawStageHero(p){
-  const {img,width,height,shift,raise,weight}=p;
-  if(!shift&&!raise){ctx.drawImage(img,-width/2,-height,width,height);return;}
+  const {img,width,height,shift,raise,weight,reach,shoulder,armWeight}=p;
+  if(!shift&&!raise&&!reach){ctx.drawImage(img,-width/2,-height,width,height);return;}
   const strips=18;
   for(let i=0;i<strips;i++){
     const top=Math.floor(i*img.naturalHeight/strips),bottom=Math.floor((i+1)*img.naturalHeight/strips);
@@ -954,7 +965,13 @@ function drawStageHero(p){
     ctx.save();
     ctx.transform(1,0,shift*(last-first)/band,(band-raise*(last-first))/band,
       -width/2+shift*first,height*(u-1)-raise*first);
-    ctx.drawImage(img,0,top,img.naturalWidth,bottom-top,0,0,width,band);
+    if(reach){
+      // Work from the shoulder outward so the hand extends relative to the torso.
+      const split=Math.round(img.naturalWidth*shoulder),left=width*split/img.naturalWidth;
+      const right=width-left,extension=reach*armWeight((u+v)/2)*(1-shoulder)/.22;
+      ctx.drawImage(img,0,top,split,bottom-top,0,0,left,band);
+      ctx.drawImage(img,split,top,img.naturalWidth-split,bottom-top,left,0,Math.max(1,right+extension),band);
+    }else ctx.drawImage(img,0,top,img.naturalWidth,bottom-top,0,0,width,band);
     ctx.restore();
   }
 }
@@ -1028,11 +1045,11 @@ function drawFigure(a){
     if(!finished)drawRod(a,hx,hy);
     if(custom){ctx.save();ctx.filter=currentLocation==='mystery'?'brightness(.68) saturate(.83)':'brightness(.96)';drawStageHero(custom);ctx.restore()}else blit(litSheet,a);
     if(a.pose===9&&fish){
-      const length=a.height*(.245+.060*smooth01((resultAge-.22)/.55));
+      const length=custom?.victory?custom.height*.16:a.height*(.245+.060*smooth01((resultAge-.22)/.55));
       const swing=(Math.sin((resultAge-.22)*6)*Math.exp(-Math.min(resultAge,4)*.88))*.25+.028*Math.sin(time*1.1);
       ctx.translate(hx,hy);ctx.rotate(swing);ctx.strokeStyle='#fff0c4';ctx.lineWidth=1.2;
       ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,length);ctx.stroke();
-      ctx.translate(0,length+a.height*.018);ctx.rotate(.08*Math.sin(time*5));caughtFish(a.height);
+      ctx.translate(0,length+a.height*.018);ctx.rotate(.08*Math.sin(time*5));caughtFish(custom?.victory?custom.height*.90:a.height);
     }
   }else{
     blit(litSheet,a);
@@ -1212,11 +1229,14 @@ function drawStage(){
     ctx.drawImage(pose,poseX,-robin.height,poseWidth,robin.height);
     ctx.restore();
   }
+  const winner=actors.find(actor=>actor.name==='luffy'&&actor.pose===9);
   for(const actor of actors){
+    if(actor===winner)continue;
     const sprite=useVillageCrew&&villageCrewSprites[actor.name];
     if(sprite?.image?.naturalWidth)drawVillageCrew(actor,sprite);
     else drawFigure(actor);
   }
+  if(winner)drawFigure(winner);
 }
 
 const islandDeckArt=new Image();
