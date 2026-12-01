@@ -891,6 +891,7 @@ function placeActor(camera,name,position){
     const transfer=casting?-.03*Math.sin(Math.min(1,castAge/.54)*Math.PI)+.036*Math.sin(Math.min(1,Math.max(0,(castAge-.39)/.92))*Math.PI):0;
     a.shear=.008*Math.sin(time*1.1+.5)+transfer+(phase==='bite'?.013*Math.sin(time*14):0);
     a.stretch=1+.005*cycle;
+    if(casting&&stageCastArms[BABA.hero()?.hero]){a.shear=0;a.stretch=1;}
     if(pose===9){
       const hop=(start,duration)=>Math.sin(Math.PI*Math.max(0,Math.min(1,(resultAge-start)/duration)));
       const chopper=BABA.hero()?.hero==='chopper';
@@ -932,7 +933,15 @@ function clipPier(){
   coords.forEach(([x,y],i)=>{const px=(x*iw-sx)*fit,py=(y*ih-sy)*fit;if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py);});
   ctx.closePath();ctx.clip();
 }
-const stageHeroGrips={zoro:[.67,.40,.43],sanji:[.91,.44,.60],nami:[.79,.43,.51],robin:[.92,.41,.63],usopp:[.68,.40,.53],chopper:[.91,.61,.72]};
+// Normalized image coordinates for the shoulder, joined hands, and casting arm.
+const stageCastArms={
+  zoro:{pivot:[.49,.24],grip:[.67,.40],outline:[[.45,.21],[.53,.20],[.68,.30],[.78,.36],[.78,.48],[.60,.49],[.57,.40],[.50,.34]]},
+  sanji:{pivot:[.58,.23],grip:[.91,.44],outline:[[.51,.19],[.62,.17],[.74,.25],[.92,.36],[1,.38],[1,.51],[.76,.51],[.69,.42],[.61,.34]]},
+  nami:{pivot:[.51,.24],grip:[.79,.43],outline:[[.47,.22],[.54,.20],[.64,.25],[.75,.36],[.88,.38],[.89,.49],[.73,.51],[.67,.43],[.57,.35]]},
+  robin:{pivot:[.64,.23],grip:[.92,.41],outline:[[.61,.21],[.67,.19],[.76,.23],[.87,.34],[1,.35],[1,.46],[.83,.47],[.77,.39],[.69,.32]]},
+  usopp:{pivot:[.52,.23],grip:[.68,.40],outline:[[.48,.20],[.56,.19],[.64,.26],[.76,.36],[.79,.43],[.68,.49],[.59,.44],[.57,.35]]},
+  chopper:{pivot:[.73,.53],grip:[.91,.61],outline:[[.70,.49],[.79,.47],[.89,.53],[1,.55],[1,.69],[.89,.71],[.80,.63],[.74,.61]]}
+};
 const victoryGrips={zoro:[.94,.32],sanji:[.93,.31],nami:[.93,.33],robin:[.95,.29],usopp:[.93,.29],chopper:[.86,.55]};
 const victorySprites=Object.fromEntries(Object.keys(victoryGrips).map(key=>{
   const img=new Image();
@@ -940,44 +949,41 @@ const victorySprites=Object.fromEntries(Object.keys(victoryGrips).map(key=>{
   return [key,img];
 }));
 function stageHero(a){
-  const key=BABA.hero()?.hero,front=victorySprites[key];
+  const key=BABA.hero()?.hero,front=victorySprites[key],arm=stageCastArms[key];
+  if(!arm)return null;
   const victory=a.pose===9&&!!front?.naturalWidth;
-  const img=victory?front:BABA.assets[key],grip=(victory?victoryGrips:stageHeroGrips)[key];
-  if(!grip||!img?.naturalWidth)return null;
+  const img=victory?front:BABA.assets[key];
+  if(!img?.naturalWidth)return null;
   const height=a.height*(key==='chopper'?.55:1),width=height*img.naturalWidth/img.naturalHeight;
-  const casting=phase==='waiting'&&castAge<1.31;
-  const wind=casting?smooth01(castAge/.43)*(1-smooth01((castAge-.43)/.26)):0;
-  const follow=casting?smooth01((castAge-.43)/.26)*(1-smooth01((castAge-.76)/.55)):0;
-  const lift=a.pose===9?smooth01((resultAge-.22)/.48):0;
-  const shift=height*(-wind*.10+follow*.09+lift*.045),raise=height*(wind*.13+follow*.08+lift*(victory?.055:.15));
-  const shoulder=grip[2];
-  const armFraction=casting?(grip[0]-shoulder)/(1-shoulder):1;
-  const reach=Math.max(-width*(grip[0]-(shoulder??grip[0]))*.55,height*(-wind*.12+follow*.175));
-  const armWeight=y=>smooth01(1-Math.abs(y-grip[1])/.22);
-  // Move the upper body and hands while keeping the feet anchored on deck.
-  const weight=y=>y<grip[1]?.65+.35*y/grip[1]:smooth01((1-y)/(1-grip[1]));
-  return {img,width,height,shift,raise,weight,reach,shoulder,armFraction,armWeight,victory,hx:width*(grip[0]-.5)+shift+reach,hy:height*(grip[1]-1)-raise};
+  const [u,v]=victory?victoryGrips[key]:arm.grip;
+  let hx=width*(u-.5),hy=height*(v-1),rotation=0;
+  const pivot=[width*(arm.pivot[0]-.5),height*(arm.pivot[1]-1)];
+  if(phase==='waiting'&&castAge<1.31){
+    const wind=smooth01(castAge/.43),release=smooth01((castAge-.43)/.29),settle=smooth01((castAge-.76)/.55);
+    rotation=.58*wind-1.37*release+.79*settle;
+    const dx=hx-pivot[0],dy=hy-pivot[1],cos=Math.cos(rotation),sin=Math.sin(rotation);
+    hx=pivot[0]+dx*cos-dy*sin;hy=pivot[1]+dx*sin+dy*cos;
+  }
+  return {img,width,height,hx,hy,victory,pivot,outline:arm.outline,rotation};
 }
 function drawStageHero(p){
-  const {img,width,height,shift,raise,weight,reach,shoulder,armFraction,armWeight}=p;
-  if(!shift&&!raise&&!reach){ctx.drawImage(img,-width/2,-height,width,height);return;}
-  const strips=18;
-  for(let i=0;i<strips;i++){
-    const top=Math.floor(i*img.naturalHeight/strips),bottom=Math.floor((i+1)*img.naturalHeight/strips);
-    const u=top/img.naturalHeight,v=bottom/img.naturalHeight;
-    const first=weight(u),last=weight(v),band=height*(v-u);
-    ctx.save();
-    ctx.transform(1,0,shift*(last-first)/band,(band-raise*(last-first))/band,
-      -width/2+shift*first,height*(u-1)-raise*first);
-    if(reach){
-      // Work from the shoulder outward so the hand extends relative to the torso.
-      const split=Math.round(img.naturalWidth*shoulder),left=width*split/img.naturalWidth;
-      const right=width-left,extension=reach*armWeight((u+v)/2)/armFraction;
-      ctx.drawImage(img,0,top,split,bottom-top,0,0,left,band);
-      ctx.drawImage(img,split,top,img.naturalWidth-split,bottom-top,left,0,Math.max(1,right+extension),band);
-    }else ctx.drawImage(img,0,top,img.naturalWidth,bottom-top,0,0,width,band);
-    ctx.restore();
+  const {img,width,height,pivot,outline,rotation}=p;
+  if(Math.abs(rotation)<.002){ctx.drawImage(img,-width/2,-height,width,height);return;}
+  // Cut out the arm in its original pose, then rotate the same pixels around the shoulder.
+  function traceArm(){
+    for(const [i,[u,v]] of outline.entries()){
+      const x=width*(u-.5),y=height*(v-1);
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.closePath();
   }
+  ctx.save();
+  ctx.beginPath();ctx.rect(-width/2,-height,width,height);traceArm();ctx.clip('evenodd');
+  ctx.drawImage(img,-width/2,-height,width,height);ctx.restore();
+  ctx.save();
+  ctx.translate(...pivot);ctx.rotate(rotation);ctx.translate(-pivot[0],-pivot[1]);
+  ctx.beginPath();traceArm();ctx.clip();
+  ctx.drawImage(img,-width/2,-height,width,height);ctx.restore();
 }
 function castShadow(a){
   const light=sun[currentLocation==='windmill'?'fishing':currentLocation==='mystery'?'deep':currentLocation],base=a.height;
