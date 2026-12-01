@@ -32,7 +32,10 @@ const BABA = (() => {
   assets[id]={src:cv.toDataURL()};return id
  }
  // Grip positions are measured against each trimmed, front-facing character sprite.
- const cabinGrip={luffy:[.85,.55],zoro:[.85,.56],sanji:[.87,.56],nami:[.91,.57],robin:[.91,.54],usopp:[.86,.56],chopper:[.78,.66]};
+ const cabinGrip={
+  luffy:[.9283,.3314],zoro:[.9288,.3248],sanji:[.9237,.3214],nami:[.9251,.3320],
+  robin:[.9272,.2834],usopp:[.9349,.2892],chopper:[.8362,.5567]
+ };
  const portrait=$('cabinHero'),tackle=$('cabinTackle'),room=tackle.parentElement;
  let paintPending=false;
  function scheduleTackle(){
@@ -52,9 +55,10 @@ const BABA = (() => {
   const rod=RPG.goods[c.rod],reel=RPG.goods[c.reel],bait=(reel?.style||rod?.style)==='B';
   const panel=$('rpgTitle').closest('.modal').getBoundingClientRect();
   const edge=panel.top>=area.bottom-12?area.width:panel.left-area.left;
-  const reach=Math.max(22,Math.min(h*.37,edge-x-12));
-  const tipX=x+reach,tipY=Math.max(8,y-h*.72*(rod?.length||.93));
-  const len=Math.hypot(tipX-x,tipY-y),angle=Math.atan2(tipY-y,tipX-x);
+  // Keep the blank aligned with the curled fingers even when the bag changes layout.
+  const angle=-1.12,cos=Math.cos(angle),sin=Math.sin(angle);
+  const len=Math.max(1,Math.min(h*.82*(rod?.length||.93),(y-6)/-sin,(edge-x-7)/cos));
+  const tipX=x+len*cos,tipY=y+len*sin;
   function line(x1,y1,x2,y2,color,width){
    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
   }
@@ -62,8 +66,10 @@ const BABA = (() => {
   const thickness=Math.max(2,h*.007)*(rod?.diameter||.95),blank=rod?.blank||'#9d6f3b',trim=rod?.trim||'#e0b574';
   line(-h*.13,0,len*.51,0,blank,thickness);
   line(len*.50,0,len*.84,-1,blank,thickness*.70);line(len*.83,-1,len,-1,blank,thickness*.43);
-  line(-h*.12,0,h*.06,0,rod?'#292e30':'#956936',thickness*1.85);
-  for(const position of [-.105,-.074,.041])line(h*position,-thickness*.86,h*position,thickness*.86,trim,1.4);
+  const gripWidth=Math.max(2.8,h*.013),seat=h*(bait?.052:.035);
+  line(-h*.13,0,h*.085,0,rod?'#282b2a':'#805531',gripWidth);
+  line(-h*.127,-gripWidth*.19,h*.082,-gripWidth*.19,rod?'#555652':'#bc8c52',gripWidth*.30);
+  line(-h*.132,0,-h*.124,0,'#382b20',gripWidth*1.10);
   const side=bait?-1:1;
   for(const ratio of [.26,.48,.66,.82,.97]){
    const r=Math.max(1,h*.007*(1-ratio*.65));
@@ -71,10 +77,21 @@ const BABA = (() => {
   }
   const img=assets[c.reel]||assets[bait?'toyB':'toyS'];
   if(img?.naturalWidth){
-   const size=Math.max(19,h*(bait?.092:.101));
-   ctx.save();ctx.translate(h*.045,0);ctx.rotate(-angle-.24);
-   const rw=size*img.naturalWidth/img.naturalHeight;
-   ctx.drawImage(img,-rw*.48,bait?-size*.91:-size*.07,rw,size);ctx.restore()
+   // The spinning reel foot is at the top. A baitcaster's foot is directly
+   // beneath the spool, above its lowest projecting crank knob.
+   const size=h*(bait?.077:.084),rw=size*img.naturalWidth/img.naturalHeight;
+   const toy=!c.reel;
+   const mountX=bait?(toy?.55:.29):.63,mountY=bait?(toy?.95:.62):.035;
+   ctx.save();ctx.translate(seat,side*gripWidth*.44);
+   if(!bait)ctx.scale(-1,1); // Point the spool nose toward the rod tip.
+   ctx.drawImage(img,-rw*mountX,-size*mountY,rw,size);ctx.restore();
+  }
+  // Lock the reel foot to the same seat as the rod. The portrait in front
+  // naturally masks the section of handle inside the hand.
+  const halfFoot=h*.019;
+  line(seat-halfFoot,side*gripWidth*.39,seat+halfFoot,side*gripWidth*.39,'#454647',gripWidth*.55);
+  for(const collar of [seat-halfFoot,seat+halfFoot]){
+   line(collar,-gripWidth*.48,collar,gripWidth*.58,rod?trim:'#bbab84',Math.max(1.2,h*.0036));
   }
   ctx.restore();
   const jig=assets[c.jig],drop=h*.17,jh=Math.max(13,h*({j0:.052,j1:.058,j2:.083,j3:.067,j4:.044}[c.jig]||.052));
@@ -114,7 +131,7 @@ const BABA = (() => {
  const c=hero(),box=$('rpgRows'),tabs=$('rpgTabs');
  $('rpgPanel').dataset.section=section;
  const actor=$('cabinHero');actor.parentElement.hidden=section!=='bag'||!c;
- if(section==='bag'&&c){if(actor.parentElement.dataset.hero!==c.hero){actor.src='rpg/front/'+c.hero+'.webp';actor.parentElement.dataset.hero=c.hero}}
+ if(section==='bag'&&c){if(actor.parentElement.dataset.hero!==c.hero){actor.src='rpg/front/'+c.hero+'.webp?v=grip2';actor.parentElement.dataset.hero=c.hero}}
  scheduleTackle();box.replaceChildren();tabs.replaceChildren();box.classList.toggle('displayCase',section==='bag'&&!!c);box.classList.toggle('heroPicker',section==='crew'&&(!c||picker));
  $('rpgTitle').textContent=({crew:'내 캐릭터',bag:'통나무집 보관함',shop:'항구 낚시 상점'})[section];$('rpgSub').textContent=c?RPG.heroes[c.hero][0]+' · Lv.'+RPG.level(c)+' · '+c.coins.toLocaleString()+'코인':'첫 낚시꾼을 골라 주세요';
  function row(title,sub,actions=[],image){const r=document.createElement('article');if(image){const img=new Image();img.src=assets[image].src;img.alt='';r.append(img)}const d=document.createElement('div');d.className='rpgDetail';const t=document.createElement('b'),small=document.createElement('small');t.textContent=title;small.textContent=sub;d.append(t,small);r.append(d,...actions);box.append(r)}
