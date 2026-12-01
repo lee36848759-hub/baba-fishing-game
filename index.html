@@ -676,7 +676,7 @@ function drawFight(){
 }
 function cameraUpdate(dt){
   animateCrew(dt);
-  animateTackle(dt);castAge+=dt;powerKick=Math.max(0,powerKick-dt*2.3);
+  animateTackle(dt);castAge+=dt*.90;powerKick=Math.max(0,powerKick-dt*2.3);
   if(phase==='outcome'){resultAge+=dt;if(resultAge>(resultWon?2.25:1.65))openResult();}
   if(phase==='fight'){
     if(fightAge>=3)charge=Math.min(8,charge+dt);
@@ -895,6 +895,9 @@ function placeActor(camera,name,position){
       const hop=(start,duration)=>Math.sin(Math.PI*Math.max(0,Math.min(1,(resultAge-start)/duration)));
       const chopper=BABA.hero()?.hero==='chopper';
       a.lift=a.height*(hop(.24,.56)*(chopper?.105:.074)+hop(.91,.40)*(chopper?.065:.035));
+      if(phase==='menu'&&BABA.hero()?.hero!=='luffy'){
+        a.stretch+=.016*(1+Math.sin(time*3.4));
+      }
     }
   }else if(fisher){
     a.shear=(name==='zoro'?-1:1)*(.012+.024*Math.sin(beat-.36));
@@ -929,7 +932,7 @@ function clipPier(){
   coords.forEach(([x,y],i)=>{const px=(x*iw-sx)*fit,py=(y*ih-sy)*fit;if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py);});
   ctx.closePath();ctx.clip();
 }
-const stageHeroGrips={zoro:[.69,.43],sanji:[.88,.43],nami:[.81,.44],robin:[.91,.41],usopp:[.69,.43],chopper:[.91,.62]};
+const stageHeroGrips={zoro:[.67,.40,.43],sanji:[.91,.44,.60],nami:[.79,.43,.51],robin:[.92,.41,.63],usopp:[.68,.40,.53],chopper:[.91,.61,.72]};
 const victoryGrips={zoro:[.94,.32],sanji:[.93,.31],nami:[.93,.33],robin:[.95,.29],usopp:[.93,.29],chopper:[.86,.55]};
 const victorySprites=Object.fromEntries(Object.keys(victoryGrips).map(key=>{
   const img=new Image();
@@ -947,15 +950,16 @@ function stageHero(a){
   const follow=casting?smooth01((castAge-.43)/.26)*(1-smooth01((castAge-.76)/.55)):0;
   const lift=a.pose===9?smooth01((resultAge-.22)/.48):0;
   const shift=height*(-wind*.10+follow*.09+lift*.045),raise=height*(wind*.13+follow*.08+lift*(victory?.055:.15));
-  const reach=Math.max(-width*.16,height*(-wind*.075+follow*.135));
-  const shoulder=grip[0]-.22;
+  const shoulder=grip[2];
+  const armFraction=casting?(grip[0]-shoulder)/(1-shoulder):1;
+  const reach=Math.max(-width*(grip[0]-(shoulder??grip[0]))*.55,height*(-wind*.12+follow*.175));
   const armWeight=y=>smooth01(1-Math.abs(y-grip[1])/.22);
   // Move the upper body and hands while keeping the feet anchored on deck.
   const weight=y=>y<grip[1]?.65+.35*y/grip[1]:smooth01((1-y)/(1-grip[1]));
-  return {img,width,height,shift,raise,weight,reach,shoulder,armWeight,victory,hx:width*(grip[0]-.5)+shift+reach,hy:height*(grip[1]-1)-raise};
+  return {img,width,height,shift,raise,weight,reach,shoulder,armFraction,armWeight,victory,hx:width*(grip[0]-.5)+shift+reach,hy:height*(grip[1]-1)-raise};
 }
 function drawStageHero(p){
-  const {img,width,height,shift,raise,weight,reach,shoulder,armWeight}=p;
+  const {img,width,height,shift,raise,weight,reach,shoulder,armFraction,armWeight}=p;
   if(!shift&&!raise&&!reach){ctx.drawImage(img,-width/2,-height,width,height);return;}
   const strips=18;
   for(let i=0;i<strips;i++){
@@ -968,7 +972,7 @@ function drawStageHero(p){
     if(reach){
       // Work from the shoulder outward so the hand extends relative to the torso.
       const split=Math.round(img.naturalWidth*shoulder),left=width*split/img.naturalWidth;
-      const right=width-left,extension=reach*armWeight((u+v)/2)*(1-shoulder)/.22;
+      const right=width-left,extension=reach*armWeight((u+v)/2)/armFraction;
       ctx.drawImage(img,0,top,split,bottom-top,0,0,left,band);
       ctx.drawImage(img,split,top,img.naturalWidth-split,bottom-top,left,0,Math.max(1,right+extension),band);
     }else ctx.drawImage(img,0,top,img.naturalWidth,bottom-top,0,0,width,band);
