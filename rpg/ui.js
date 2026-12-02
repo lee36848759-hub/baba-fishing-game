@@ -50,7 +50,7 @@ const BABA = (() => {
  // Grip positions are measured against each trimmed, front-facing character sprite.
  const cabinGrip={
   luffy:[.9283,.3314],zoro:[.9288,.3248],sanji:[.9237,.3214],nami:[.9251,.3320],
-  robin:[.9272,.2834],usopp:[.9349,.2892],chopper:[.8362,.5567]
+  robin:[.904,.304],usopp:[.9349,.2892],chopper:[.8362,.5567]
  };
  const portrait=$('cabinHero'),tackle=$('cabinTackle'),room=tackle.parentElement;
  let paintPending=false;
@@ -72,7 +72,7 @@ const BABA = (() => {
   const panel=$('rpgTitle').closest('.modal').getBoundingClientRect();
   const edge=panel.top>=area.bottom-12?area.width:panel.left-area.left;
   // Keep the blank aligned with the curled fingers even when the bag changes layout.
-  const angle=-1.12,cos=Math.cos(angle),sin=Math.sin(angle);
+  const angle=c.hero==='robin'?-1.04:-1.12,cos=Math.cos(angle),sin=Math.sin(angle);
   const len=Math.max(1,Math.min(h*.82*(rod?.length||.93),(y-6)/-sin,(edge-x-7)/cos));
   const tipX=x+len*cos,tipY=y+len*sin;
   function line(x1,y1,x2,y2,color,width){
@@ -82,8 +82,8 @@ const BABA = (() => {
   const thickness=Math.max(2,h*.007)*(rod?.diameter||.95),blank=rod?.blank||'#9d6f3b',trim=rod?.trim||'#e0b574';
   line(-h*.13,0,len*.51,0,blank,thickness);
   line(len*.50,0,len*.84,-1,blank,thickness*.70);line(len*.83,-1,len,-1,blank,thickness*.43);
-  const gripWidth=Math.max(2.8,h*.013),seat=h*(bait?.037:.03);
-  line(-h*.13,0,h*.085,0,rod?'#282b2a':'#805531',gripWidth);
+  const gripWidth=Math.max(2.8,h*.013),seat=h*(bait?.062:.039);
+  line(-h*.13,0,seat+h*.034,0,rod?'#282b2a':'#805531',gripWidth);
   line(-h*.127,-gripWidth*.19,h*.082,-gripWidth*.19,rod?'#555652':'#bc8c52',gripWidth*.30);
   line(-h*.132,0,-h*.124,0,'#382b20',gripWidth*1.10);
   const side=bait?-1:1;
