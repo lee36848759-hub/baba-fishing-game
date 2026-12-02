@@ -3,7 +3,8 @@ const BABA = (() => {
  for(const key of ['toyS','toyB','metalS','metalB',...Object.keys(RPG.goods).filter(k=>k.startsWith('reel')),...Object.keys(RPG.heroes),...Object.keys(RPG.goods).filter(id=>/^[aj]\d/.test(id))]){
   const img=new Image();img.src='rpg/art/'+key+'.webp'+(/^j[0-4]$/.test(key)?'?v=metal-jigs':'');assets[key]=img;
  }
- for(const [id,g] of Object.entries(RPG.goods))if(g.art||g.type==='reel'&&g.treasure||g.type==='scrap')assets[id]=assets[g.art|| (g.type==='scrap'?'toyS':'reelS9')];
+ for(const [id,g] of Object.entries(RPG.goods))if(g.art||g.type==='reel'&&g.treasure)assets[id]=assets[g.art||'reelS9'];
+ assets.rustReel=assets.reelS0;
  const breadArt=Object.fromEntries([...Object.keys(RPG.breads),...Object.keys(RPG.events)].map((id,i)=>{
   const art='bread-'+id;
   const base=['#a55b28','#bb7033','#a46632','#a45c35','#be793d','#9e5734'][i%6];
@@ -20,6 +21,7 @@ const BABA = (() => {
  const name=id=>RPG.goods[id]?.name||'';
  function day(){return new Date(Date.now()+9*3600000).toISOString().slice(0,10)}
  function thumbnail(id,g){
+  if(id==='rustRod')g={type:'rod',rank:0,diameter:.82,blank:'#864b2e',trim:'#b7683d'};
   if(g.type==='reel'||g.art)return id;
   if(g.type!=='rod')return id;
   if(assets[id])return id;
@@ -151,7 +153,7 @@ const BABA = (() => {
  if(section==='bag'&&c){if(actor.parentElement.dataset.hero!==c.hero){actor.src='rpg/front/'+c.hero+'.webp?v=grip2';actor.parentElement.dataset.hero=c.hero}}
  scheduleTackle();box.replaceChildren();tabs.replaceChildren();box.classList.toggle('displayCase',section==='bag'&&!!c);box.classList.toggle('heroPicker',section==='crew'&&(!c||picker));
  $('rpgTitle').textContent=({crew:'내 캐릭터',bag:'통나무집 보관함',shop:'항구 낚시 상점',bakery:'제과점',papa:'피싱파파'})[section];$('rpgSub').textContent=c?RPG.heroes[c.hero][0]+' · Lv.'+RPG.level(c)+' · '+c.coins.toLocaleString()+'코인':'첫 낚시꾼을 골라 주세요';
- function row(title,sub,actions=[],image){const r=document.createElement('article');if(image&&assets[image]){const img=new Image();img.src=assets[image].src;img.alt='';r.append(img)}const d=document.createElement('div');d.className='rpgDetail';const t=document.createElement('b'),small=document.createElement('small');t.textContent=title;small.textContent=sub;d.append(t,small);r.append(d,...actions);box.append(r)}
+ function row(title,sub,actions=[],image){const r=document.createElement('article');if(image&&assets[image]){const img=new Image();img.src=assets[image].src;img.alt='';if(image==='rustReel')img.style.filter='sepia(.85) saturate(.72) brightness(.77)';r.append(img)}const d=document.createElement('div');d.className='rpgDetail';const t=document.createElement('b'),small=document.createElement('small');t.textContent=title;small.textContent=sub;d.append(t,small);r.append(d,...actions);box.append(r)}
  if(section==='crew'){
   $('rpgTitle').textContent='캐릭터 선택';
   if(crewOrigin==='bag')tabs.append(button('보관함으로',()=>open('bag')));
