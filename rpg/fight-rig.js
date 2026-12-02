@@ -139,5 +139,15 @@ const FightRig = (() => {
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale((gear.bait&&gear.reel?1:-1)*width/p.width,width/p.width);
   reelBody(ctx,gear.img,p,geometry,false,gear.scene);ctx.restore();
  }
- return {paint,prepare,stageReel,equipmentColor,equipmentImage};
+ function cabinReel(ctx,gear,x,y,size){
+  const p=profile(gear),geometry=reelGeometry(gear,p,p.width,true);
+  const scale=size/geometry.height;
+  ctx.save();
+  ctx.translate(x,y-(gear.bait?-8:8)*scale);
+  // The cabin rod's positive X points toward the tip, opposite the fight rig.
+  ctx.scale(-scale,scale);
+  reelBody(ctx,gear.img,p,geometry,false,'windmill');
+  ctx.restore();
+ }
+ return {paint,prepare,stageReel,cabinReel,equipmentColor,equipmentImage};
 })();

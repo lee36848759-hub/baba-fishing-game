@@ -82,7 +82,7 @@ const BABA = (() => {
   const thickness=Math.max(2,h*.007)*(rod?.diameter||.95),blank=rod?.blank||'#9d6f3b',trim=rod?.trim||'#e0b574';
   line(-h*.13,0,len*.51,0,blank,thickness);
   line(len*.50,0,len*.84,-1,blank,thickness*.70);line(len*.83,-1,len,-1,blank,thickness*.43);
-  const gripWidth=Math.max(2.8,h*.013),seat=h*(bait?.052:.035);
+  const gripWidth=Math.max(2.8,h*.013),seat=h*(bait?.037:.03);
   line(-h*.13,0,h*.085,0,rod?'#282b2a':'#805531',gripWidth);
   line(-h*.127,-gripWidth*.19,h*.082,-gripWidth*.19,rod?'#555652':'#bc8c52',gripWidth*.30);
   line(-h*.132,0,-h*.124,0,'#382b20',gripWidth*1.10);
@@ -93,14 +93,8 @@ const BABA = (() => {
   }
   const img=assets[c.reel]||assets[bait?'toyB':'toyS'];
   if(img?.naturalWidth){
-   // The spinning reel foot is at the top. A baitcaster's foot is directly
-   // beneath the spool, above its lowest projecting crank knob.
-   const size=h*(bait?.077:.084),rw=size*img.naturalWidth/img.naturalHeight;
-   const toy=!c.reel;
-   const mountX=bait?(toy?.55:.29):.63,mountY=bait?(toy?.95:.62):.035;
-   ctx.save();ctx.translate(seat,side*gripWidth*.44);
-   if(!bait)ctx.scale(-1,1); // Point the spool nose toward the rod tip.
-   ctx.drawImage(img,-rw*mountX,-size*mountY,rw,size);ctx.restore();
+   const size=h*(bait?.077:.084);
+   FightRig.cabinReel(ctx,{img,bait,reel:c.reel},seat,side*gripWidth*.44,size);
   }
   // Lock the reel foot to the same seat as the rod. The portrait in front
   // naturally masks the section of handle inside the hand.
