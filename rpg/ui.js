@@ -50,7 +50,7 @@ const BABA = (() => {
  // Grip positions are measured against each trimmed, front-facing character sprite.
  const cabinGrip={
   luffy:[.9283,.3314],zoro:[.9288,.3248],sanji:[.9237,.3214],nami:[.9251,.3320],
-  robin:[.904,.304],usopp:[.9349,.2892],chopper:[.8362,.5567]
+  robin:[.9272,.2834],usopp:[.9349,.2892],chopper:[.8362,.5567]
  };
  const portrait=$('cabinHero'),tackle=$('cabinTackle'),room=tackle.parentElement;
  let paintPending=false;
@@ -72,7 +72,7 @@ const BABA = (() => {
   const panel=$('rpgTitle').closest('.modal').getBoundingClientRect();
   const edge=panel.top>=area.bottom-12?area.width:panel.left-area.left;
   // Keep the blank aligned with the curled fingers even when the bag changes layout.
-  const angle=c.hero==='robin'?-1.04:-1.12,cos=Math.cos(angle),sin=Math.sin(angle);
+  const angle=c.hero==='robin'?-1.20:-1.12,cos=Math.cos(angle),sin=Math.sin(angle);
   const len=Math.max(1,Math.min(h*.82*(rod?.length||.93),(y-6)/-sin,(edge-x-7)/cos));
   const tipX=x+len*cos,tipY=y+len*sin;
   function line(x1,y1,x2,y2,color,width){
@@ -107,6 +107,13 @@ const BABA = (() => {
   const jig=assets[c.jig],drop=h*.17,jh=Math.max(13,h*({j0:.052,j1:.058,j2:.083,j3:.067,j4:.044}[c.jig]||.052));
   line(tipX,tipY-1,tipX-1,tipY+drop,'rgba(238,238,210,.90)',1);
   if(jig?.naturalWidth){const jw=jh*jig.naturalWidth/jig.naturalHeight;ctx.drawImage(jig,tipX-1-jw*.72,tipY+drop,jw,jh)}
+  if(c.hero==='robin'){
+   // Put the hand in front of the handle, with the reel and rod above the portrait.
+   ctx.save();
+   ctx.beginPath();ctx.ellipse(x-h*.001,y+h*.003,h*.033,h*.044,-.16,0,Math.PI*2);ctx.clip();
+   ctx.drawImage(portrait,frame.left-area.left+(frame.width-w)/2,frame.bottom-area.top-h,w,h);
+   ctx.restore();
+  }
  }
  portrait.addEventListener('load',scheduleTackle);
  for(const [key,img] of Object.entries(assets))if(/^(reel|toy|j[0-4])/.test(key))img.addEventListener('load',scheduleTackle);
@@ -177,6 +184,7 @@ const BABA = (() => {
   illustration.src='rpg/scenes/'+section+'.webp?v=store-art4';
  }
  const actor=$('cabinHero');actor.parentElement.hidden=section!=='bag'||!c;
+ $('rpgPanel').dataset.hero=c?.hero||'';
  if(section==='bag'&&c){if(actor.parentElement.dataset.hero!==c.hero){actor.src='rpg/front/'+c.hero+'.webp?v=grip2';actor.parentElement.dataset.hero=c.hero}}
  scheduleTackle();box.replaceChildren();tabs.replaceChildren();box.classList.toggle('displayCase',section==='bag'&&!!c);box.classList.toggle('heroPicker',section==='crew'&&(!c||picker));
  $('rpgTitle').textContent=({crew:'내 캐릭터',bag:'통나무집 보관함',shop:'항구 낚시 상점',bakery:'제과점',papa:'피싱파파'})[section];$('rpgSub').textContent=c?RPG.heroes[c.hero][0]+' · Lv.'+RPG.level(c)+' · '+c.coins.toLocaleString()+'코인':'첫 낚시꾼을 골라 주세요';
