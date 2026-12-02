@@ -95,9 +95,10 @@ const BABA = (() => {
    ctx.beginPath();ctx.ellipse(len*ratio,side*r,r*.65,r,0,0,Math.PI*2);ctx.strokeStyle=trim;ctx.lineWidth=1;ctx.stroke()
   }
   const img=assets[c.reel]||assets[bait?'toyB':'toyS'];
+  let thumbRest;
   if(img?.naturalWidth){
    const size=h*(c.hero==='chopper'?.077:bait?.095:.084);
-   FightRig.cabinReel(ctx,{img,bait,reel:c.reel,artKey:!c.reel?(bait?'toyB':'toyS'):RPG.goods[c.reel]?.treasure?'reelS9':c.reel},seat,side*gripWidth*.44,size);
+   thumbRest=FightRig.cabinReel(ctx,{img,bait,reel:c.reel,artKey:!c.reel?(bait?'toyB':'toyS'):RPG.goods[c.reel]?.treasure?'reelS9':c.reel},seat,side*gripWidth*.44,size);
   }
   // Lock the reel foot to the same seat as the rod. The portrait in front
   // naturally masks the section of handle inside the hand.
@@ -126,6 +127,11 @@ const BABA = (() => {
   }
   ctx.closePath();ctx.clip();ctx.drawImage(portrait,-w*gx/hand,-h*gy/hand,w/hand,h/hand);
   ctx.restore();
+  if(thumbRest&&c.hero!=='chopper'){
+   ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+   FightRig.drawThumb(ctx,c.hero,[gripWidth*.48,-gripWidth*.10],thumbRest,gripWidth*.99);
+   ctx.restore();
+  }
  }
  portrait.addEventListener('load',scheduleTackle);
  for(const [key,img] of Object.entries(assets))if(/^(reel|toy|j[0-4])/.test(key))img.addEventListener('load',scheduleTackle);
