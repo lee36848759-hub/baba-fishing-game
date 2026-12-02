@@ -145,8 +145,9 @@ const BABA = (() => {
    if(c){
     for(const id of ['power','luck']){
      const [title,,effect]=RPG.breads[id],line=document.createElement('span');
-     line.textContent=c.buffs?.[id]
-      ?title+' 먹음 · '+effect
+     const trips=RPG.buffTrips(c,id);
+     line.textContent=trips
+      ?title+' 적용 중 · 남은 '+trips+'회 · '+effect
       :title+' 대기 없음 · 보유 '+RPG.breadStock(c,id)+'개';
      breadStatus.append(line);
     }
@@ -163,7 +164,7 @@ const BABA = (() => {
  async function act(op,id,where){if(busy)return;busy=true;try{await BABA.api('rpg',{op,id,slot:where,requestId:crypto.randomUUID()});if(['select','create','buyBread'].includes(op))await BABA.api('status');picker=false;
  const event=RPG.events[id],bread=RPG.breads[id];
  $('rpgMsg').textContent=op==='eatBread'
-  ?(event?event[0]+' 사용 · 영구 적용: '+event[3]:bread[0]+' 사용 · '+bread[2])
+  ?(event?event[0]+' 사용 · 영구 적용: '+event[3]:bread[0]+' 사용 · 출조 5회 · '+bread[2])
   :'';
  if((op==='select'||op==='create')&&section==='crew'&&crewOrigin==='bag')open('bag')
  }catch(e){$('rpgMsg').textContent=e.message}finally{busy=false;render()}}
@@ -203,7 +204,7 @@ const BABA = (() => {
   for(const [id,[title,price,effect]] of Object.entries(RPG.breads)){
    const limit=Math.min(100-RPG.breadCount(c),Math.floor(c.coins/price));
    const input=document.createElement('input');input.type='number';input.min=1;input.max=Math.max(1,limit);input.value=1;input.setAttribute('aria-label',title+' 구매 수량');
-   row(title,effect+' · '+price+'코인 · 보유 '+RPG.breadStock(c,id),[input,button('구매',()=>act('buyBread',id,input.valueAsNumber),limit<1)],breadArt[id]);
+   row(title,effect+(id==='plain'?'':' · 출조 5회')+' · '+price+'코인 · 보유 '+RPG.breadStock(c,id),[input,button('구매',()=>act('buyBread',id,input.valueAsNumber),limit<1)],breadArt[id]);
   }
   for(const [id,[title,species,need,effect]] of Object.entries(RPG.events)){
    const progress=c.deposits?.[id]||0,index=c.fish.findIndex(f=>f.name===species);
@@ -249,7 +250,7 @@ const BABA = (() => {
  if(section==='bag'&&category==='bread'){
   for(const [id,[title,,effect]] of Object.entries({...RPG.breads,...Object.fromEntries(Object.entries(RPG.events).map(([id,[title,,,effect]])=>[id,[title,0,effect]]))})){
    const count=RPG.breadStock(c,id),event=RPG.events[id];
-   row(title,effect+' · 보유 '+count+(event?' · 영구 효과 '+RPG.benefit(c,id)+'/5':id==='plain'?' · 스태미나 0일 때 자동 사용':c.buffs?.[id]?' · 다음 출조 적용 대기':''),id==='plain'?[]:[button(event?'영구 강화':'먹기',()=>act('eatBread',id),!count||!!c.buffs?.[id]||RPG.benefit(c,id)>=5)],breadArt[id]);
+   row(title,effect+' · 보유 '+count+(event?' · 영구 효과 '+RPG.benefit(c,id)+'/5':id==='plain'?' · 스태미나 0일 때 자동 사용':RPG.buffTrips(c,id)?' · 남은 적용 '+RPG.buffTrips(c,id)+'회':' · 출조 5회 적용'),id==='plain'?[]:[button(event?'영구 강화':'먹기',()=>act('eatBread',id),!count||!!c.buffs?.[id]||RPG.benefit(c,id)>=5)],breadArt[id]);
   }return;
  }
  if(section==='bag'){
