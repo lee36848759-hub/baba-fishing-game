@@ -140,17 +140,19 @@ const BABA = (() => {
  }
  function refresh(){
   const c=hero(),breadStatus=$('breadNextTrip');
-  const quota=$('babaQuota'),hasPower=c&&(RPG.buffTrips(c,'power')||RPG.breadStock(c,'power'));
-  if(quota)quota.dataset.power=hasPower?'active':'inactive';
+  const quota=$('babaQuota'),special=c?RPG.specialtyBread(c):null;
+  if(quota)quota.dataset.special=special?'active':'inactive';
   if(breadStatus){
    breadStatus.hidden=!c;breadStatus.replaceChildren();
    if(c){
     for(const id of ['power','luck']){
+     const trips=RPG.buffTrips(c,id),stock=RPG.breadStock(c,id);
+     if(id!==special&&!trips&&!stock)continue;
      const [title,,effect]=RPG.breads[id],line=document.createElement('span');
-     const trips=RPG.buffTrips(c,id);
-     line.textContent=trips
-      ?title+(id==='power'?' · 파워 스태미나 '+trips+'회 · 보유 '+RPG.breadStock(c,id)+'개 · ':' 적용 중 · 남은 '+trips+'회 · ')+effect
-      :title+' · 보유 '+RPG.breadStock(c,id)+'개'+(id==='power'&&hasPower?' · 다음 출조에 자동 사용':' · 적용 대기 없음');
+     const remaining=trips||5;
+     line.textContent=id===special
+      ?title+' · '+(trips?'스태미나 '+remaining+'/5회':'다음 출조에 자동 사용 · 5회분')+' · 보유 '+stock+'개 · '+effect
+      :title+' 대기 · '+(trips?'남은 '+trips+'회 · ':'')+'보유 '+stock+'개';
      breadStatus.append(line);
     }
     for(const [id,[title,,,effect]] of Object.entries(RPG.events)){
@@ -160,6 +162,7 @@ const BABA = (() => {
      line.textContent=title+' 먹음 · 영구 강화 '+count+'/5 · '+effect+' (1개당)';
      breadStatus.append(line);
     }
+    breadStatus.hidden=!breadStatus.childElementCount;
    }
   }
  $('rpgCrew').textContent=c?'다른 캐릭터 선택':'내 캐릭터 만들기';$('rpgShop').textContent='상점 · 미정산 '+(c?.fish.length||0)+'마리';if(!$('rpgPanel').hidden)render()}
