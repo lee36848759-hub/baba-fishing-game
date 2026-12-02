@@ -26,6 +26,52 @@ const RPG = (() => {
  jigNames.forEach((name,i)=>goods['j'+i]={name,type:'jig',price:[0,400,900,1600,2500][i],level:1});
  const charms=['행운의 펜던트','심해의 목걸이','행운의 반지','미스터리 나침반','무지개 원석','황금바늘','잊혀진 낚시도서'];
  charms.forEach((name,i)=>goods['a'+i]={name,type:'acc',price:[8000,25000,12000,20000,16000,15000,18000][i],level:1});
+ const breads={plain:['일반 빵',30,'스태미나 +5'],power:['파워빵',120,'다음 출조 파워후킹 성공률 +15%p'],luck:['행운의 빵',150,'다음 출조 대물 확률 ×1.5']};
+ const events={
+  braid:['릴링 꽈배기','우럭',3,'릴링 미스 −1%p'],bean:['후킹 단팥빵','참돔',4,'파워후킹 미스 −1%p'],
+  walnut:['버티기 호두빵','방어',3,'돌진 중 줄 방출량 −2%'],salt:['광어 소금빵','광어',4,'릴링 회수 거리 +1%'],
+  croissant:['농어 크루아상','농어',4,'돌진 직후 릴링 미스 −1%p'],chocolate:['참치 초코빵','참치',2,'후킹 최대 회수 거리 +2%'],
+  cheese:['감성돔 치즈빵','감성돔',4,'후킹 최소 회수 거리 +1%'],roll:['대구 모닝빵','대구',4,'드랙 장력 감소 속도 +1%'],
+  baguette:['민어 바게트','민어',3,'돌진 장력 증가 속도 −1%'],cream:['한치 크림빵','한치',5,'릴링 장력 증가 속도 −1%']
+ };
+ for(const [i,special] of ['후킹','버티기','릴링'].entries()){
+  for(const type of ['rod','reel'])goods['ancient'+type+i]={name:'고대의 '+special+(type==='rod'?' 낚싯대':' 릴'),type,rank:12,value:180,level:20,price:50000,treasure:true,trait:i===0?1:i===1?-1:0,blank:'#45465e',trim:'#e3bb70',length:1.03,diameter:1.12};
+ }
+ for(const [id,name] of [['rustRod','녹슨 낚싯대'],['rustReel','녹슨 릴']])goods[id]={name,type:'scrap',price:500,treasure:true};
+ goods.jLarge={name:'대물 유혹 지그',type:'jig',price:6500,level:1,papa:true,effect:'대물 출현 ×1.5',art:'j3'};
+ goods.jBoss={name:'심해의 보스 지그',type:'jig',price:10000,level:1,papa:true,effect:'보스 출현 ×1.3',art:'j4'};
+ const breadCount=c=>Object.values(c.bread||{}).reduce((a,n)=>a+n,0);
+ const breadStock=(c,id)=>c.bread?.[id]||0;
+ const benefit=(c,id)=>c.breadEffects?.[id]||0;
+ function remaining(s,used,day,generation){
+  return s.staminaDay===day?(s.staminaGeneration===generation?s.stamina:20):Math.max(0,20-used);
+ }
+ function spendStamina(s,used,day,generation){
+  const c=current(s);
+  if(s.staminaDay!==day){s.staminaDay=day;s.stamina=Math.max(0,20-used);}
+  else if(s.staminaGeneration!==undefined&&s.staminaGeneration!==generation)s.stamina=20;
+  s.staminaGeneration=generation;
+  if(s.stamina<=0){
+   if(!breadStock(c,'plain'))throw Error('STAMINA_EMPTY');
+   c.bread.plain--;s.stamina=5;
+  }
+  s.stamina--;
+ }
+ const traits={luffy:[0,0,1.32,1.22,1,1],zoro:[0,.09,1,.65,1,1],sanji:[.055,0,1,1,1.3,1],nami:[0,-.14,.79,1,1,1],robin:[0,0,1,1,1,1],usopp:[-.14,0,1,1,.83,1],chopper:[0,0,1,1.32,1,1.35]};
+ function fightStats(c,fish,afterRush=false){
+  const r=goods[c.rod],e=goods[c.reel],lv=level(c),[wind,hook,range,payout,speed,drag]=traits[c.hero];
+  const quality=(r?.rank||0)+(e?.rank||0),reel=e?.rank||0;
+  const trait=[r,e].reduce((sum,g)=>sum+(g?(g.trait??(g.rank%2?1:-1))*(.025+.004*g.rank):0),0);
+  const load=Math.min(2,Math.log1p((fish?.kg||0)/12)*.55+(fish?.cm||0)/260+(fish?.boss?.22:0));
+  const cap=n=>Math.min(.88,Math.max(.035,n));
+  return {load,trait,
+   reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-reel*.014+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0)),
+   hookMiss:cap(.40+.18*load-lv*.005-c.stats[0]*.008-quality*.007-trait+hook-benefit(c,'bean')*.01-(fish?.powerBread?.15:0)),
+   hookMin:.035*range*(1+trait+benefit(c,'cheese')*.01),hookMax:.115*range*(1+trait+benefit(c,'chocolate')*.02),
+   line:payout*Math.max(.30,1+trait-.012*lv-.032*c.stats[2]-quality*.012-benefit(c,'walnut')*.02),
+   reel:speed*(1+benefit(c,'salt')*.01),drag:drag*(1+benefit(c,'roll')*.01),rush:1-benefit(c,'baguette')*.01,tension:1-benefit(c,'cream')*.01};
+ }
+ const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
  const fresh=()=>({active:null,crew:{},trips:{},day:'',used:0});
  const current=s=>s.crew[s.active];
  const level=c=>Math.min(60,1+Math.floor(Math.sqrt(c.xp*3.55)));
@@ -36,10 +82,44 @@ const RPG = (() => {
   const fail=m=>{throw Error(m)};
   if(op==='create'){
    if(!Object.hasOwn(heroes,id)||s.crew[id]||Object.keys(s.crew).length>=3)fail('캐릭터 슬롯을 확인해 주세요.');
-   s.crew[id]={hero:id,xp:0,count:0,coins:0,stats:[0,0,0],bag:{j0:1},rod:null,reel:null,jig:'j0',slots:[null,null],grams:0,fish:[],seen:{},book:0};s.active=id;return
+   s.crew[id]={hero:id,xp:0,count:0,coins:s.pendingCoins||0,stats:[0,0,0],bag:{j0:1},rod:null,reel:null,jig:'j0',slots:[null,null],grams:0,fish:[],seen:{},book:0};delete s.pendingCoins;s.active=id;return
   }
   if(op==='select'&&Object.hasOwn(s.crew,id)){s.active=id;return}
   if(!c)fail('먼저 캐릭터를 만들어 주세요.');
+  if(op==='sellFish'||op==='deposit'){
+   const index=slot;
+   if(!Number.isInteger(index)||!c.fish[index]||c.fish[index].name!==id)fail('물고기 목록을 다시 확인해 주세요.');
+   const f=c.fish[index];
+   if(op==='deposit'){
+    const recipe=Object.entries(events).find(([,v])=>v[1]===f.name);
+    if(!recipe)fail('이벤트 빵에 적립할 수 없는 어종이에요.');
+    const [key,entry]=recipe;c.deposits??={};
+    if((c.deposits[key]||0)>=entry[2])fail('완성된 빵을 먼저 받아 주세요.');
+    c.deposits[key]=(c.deposits[key]||0)+1;
+   }else c.coins+=f.price;
+   c.fish.splice(index,1);return;
+  }
+  if(['buyBread','claimBread','eatBread'].includes(op)){
+   const bread=Object.hasOwn(breads,id)?breads[id]:null,event=Object.hasOwn(events,id)?events[id]:null;
+   if(!bread&&!event)fail('빵 종류를 확인해 주세요.');
+   c.bread??={};c.deposits??={};c.breadEffects??={};c.buffs??={};
+   if(op==='eatBread'){
+    if(!breadStock(c,id)||id==='plain')fail('먹을 수 있는 빵이 없어요.');
+    if(event){if(benefit(c,id)>=5)fail('이 빵의 능력치가 이미 최대예요.');c.breadEffects[id]=benefit(c,id)+1;}
+    else {if(c.buffs[id])fail('다음 낚시에 적용할 효과가 이미 있어요.');c.buffs[id]=true;}
+    c.bread[id]--;return;
+   }
+   const quantity=op==='buyBread'?slot:1;
+   if(!Number.isInteger(quantity)||quantity<1||breadCount(c)+quantity>100)fail('빵은 합계 100개까지 보유할 수 있어요.');
+   if(op==='buyBread'){if(!bread||c.coins<bread[1]*quantity)fail('잔액을 확인해 주세요.');c.coins-=bread[1]*quantity;}
+   else {if(!event||(c.deposits[id]||0)<event[2])fail('적립 수량을 확인해 주세요.');c.deposits[id]-=event[2];}
+   c.bread[id]=breadStock(c,id)+quantity;return;
+  }
+  if(op==='papaBuy'){
+   if(!g||g.treasure||!['rod','reel','jig'].includes(g.type)||!g.price||c.bag[id]||!c.papaPasses)fail('사용권과 보유 장비를 확인해 주세요.');
+   const price=papaPrice(g);if(c.coins<price)fail('코인이 부족해요.');
+   c.coins-=price;c.papaPasses--;c.bag[id]=1;return;
+  }
   if(op==='settle'){c.coins+=c.fish.reduce((a,f)=>a+f.price,0);c.fish=[];return}
   if(op==='reset'){c.stats=[0,0,0];return}
   if(op==='stat'&&[0,1,2].includes(slot)&&c.stats.reduce((a,b)=>a+b,0)<level(c)-1){c.stats[slot]++;return}
@@ -47,26 +127,27 @@ const RPG = (() => {
   if(op==='clear'&&[0,1].includes(slot)){c.slots[slot]=null;return}
   if(!g)fail('선택한 항목을 확인해 주세요.');
   if(op==='buy'){
+   if(g.treasure||g.papa)fail('이 매장에서는 구매할 수 없어요.');
    if(c.coins<g.price||g.type!=='acc'&&c.bag[id])fail('잔액 또는 보유 상태를 확인해 주세요.');
    c.coins-=g.price;c.bag[id]=(c.bag[id]||0)+1;return
   }
   if(!c.bag[id])fail('보유한 아이템이 없습니다.');
-  if(op==='sell'&&g.type!=='jig'&&c.bag[id]>Number(equipped(c,id))){c.bag[id]--;c.coins+=Math.floor(g.price*.4);return}
+  if((op==='papaSell'||op==='sell'&&g.type!=='jig'&&g.type!=='scrap')&&c.bag[id]>Number(equipped(c,id))){c.bag[id]--;c.coins+=Math.floor(g.price*.4);return}
   if(op==='unequip'&&['rod','reel'].includes(g.type)){c[g.type]=null;return}
-  if(op==='equip'&&level(c)>=g.level){
+  if(op==='equip'&&g.type!=='scrap'&&level(c)>=g.level){
    if(g.type==='acc'){if(![0,1].includes(slot)||c.slots[1-slot]===id)fail('같은 장신구는 하나만 장착할 수 있어요.');c.slots[slot]=id}
-   else {const other=goods[c[g.type==='rod'?'reel':'rod']];if(g.style&&other&&other.style!==g.style)fail('반대 방식 장비를 먼저 해제해 주세요.');c[g.type]=id}
+   else {const other=goods[c[g.type==='rod'?'reel':'rod']];if(g.style&&other?.style&&other.style!==g.style)fail('반대 방식 장비를 먼저 해제해 주세요.');c[g.type]=id}
    return
   }
   fail('장착 레벨 또는 여분 수량을 확인해 주세요.')
  }
  function roll(s,loc,pools,profiles,rand=Math.random){
   const c=current(s),lv=level(c),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
-  const boss=rand()<Math.min(.01,.001+lv*.00034)*(equipped(c,'a1')?1.3:1);
+  const boss=rand()<Math.min(.01,.001+lv*.00034)*(equipped(c,'a1')?1.3:1)*(c.jig==='jBoss'?1.3:1);
   const bottom=/우럭|광어|바리|대구|문어|오징어|쥐치|양태|노래미|쏨뱅이|돌돔/;
   const weights=pool.slice(1).map(n=>{const deep=bottom.test(n);let v=c.jig==='j1'&&deep||c.jig==='j2'&&!deep||c.jig==='j4'&&profiles[n][0]<30?2:c.jig==='j0'&&!deep?1.15:1;return v*(1+(deep?1:-1)*c.grams*.17)*(equipped(c,'a3')&&!c.seen[loc+'/'+n]?1.5:1)});
   let ticket=rand()*weights.reduce((a,b)=>a+b,0),index=0;while(index<weights.length-1&&ticket>=weights[index])ticket-=weights[index++];
-  const name=pool[boss?0:index+1],[lo,hi,light,heavy]=profiles[name],large=rand()<.12*(equipped(c,'a0')?1.15:1),trophy=!boss&&lv>=30&&rand()<.005;
+  const name=pool[boss?0:index+1],[lo,hi,light,heavy]=profiles[name],large=rand()<.12*(equipped(c,'a0')?1.15:1)*(c.jig==='jLarge'?1.5:1)*(c.buffs?.luck?1.5:1),trophy=!boss&&lv>=30&&rand()<.005;
   const cap=Math.min(1,.40+lv*.021),low=Math.min(lo,hi*cap*.85);
   const length=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
   const scale=loc==='mystery'?2.09:1,cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
@@ -75,8 +156,11 @@ const RPG = (() => {
   const rate=/다금바리|돗돔|크라켄/.test(name)?180:/참돔|돌돔|능성어/.test(name)?140:/고등어|정어리|멸치/.test(name)?80:100;
   const price=Math.max(5,Math.round((19+23*Math.log1p(kg)+58*length/hi+Math.min(60,lv)*1.2)*(rate/100)*(boss?4:trophy?2:large?1.3:1)*(equipped(c,'a4')?1.15:1)));
   const pick=rand()/(equipped(c,'a2')?1.2:1),cuts=[.002,.0025,.003,.0034,.0038,.0042,.0046],i=cuts.findIndex(v=>pick<v);
-  return {name,kg,cm,score:Math.round(kg*100)+cm*10,price,boss,trophy,loc,hero:c.hero,drop:i<0?null:'a'+i,book:equipped(c,'a6')};
+  const extra=rand(),drop=i>=0?'a'+i:extra<.0012?'ancient'+(rand()<.5?'rod':'reel')+Math.floor(rand()*3):extra<.06?(rand()<.5?'rustRod':'rustReel'):null;
+  const powerBread=!!c.buffs?.power,papaPass=rand()<.12;
+  if(c.buffs)c.buffs={};
+  return {name,kg,cm,powerBread,papaPass,score:Math.round(kg*100)+cm*10,price,boss,trophy,loc,hero:c.hero,drop,book:equipped(c,'a6')};
  }
- function land(s,f){const c=s.crew[f.hero];c.count++;c.xp++;if(f.book&&++c.book%5===0)c.xp++;c.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price});c.seen[f.loc+'/'+f.name]=true;if(f.drop)c.bag[f.drop]=(c.bag[f.drop]||0)+1}
- return {heroes,goods,fresh,current,level,stats,equipped,command,roll,land}
+ function land(s,f){const c=s.crew[f.hero];c.count++;c.xp++;if(f.book&&++c.book%5===0)c.xp++;c.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price});c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)c.papaPasses=(c.papaPasses||0)+1;if(f.drop)c.bag[f.drop]=(c.bag[f.drop]||0)+1}
+ return {heroes,goods,fresh,current,level,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina}
 })();

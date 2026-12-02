@@ -3,6 +3,15 @@ const BABA = (() => {
  for(const key of ['toyS','toyB','metalS','metalB',...Object.keys(RPG.goods).filter(k=>k.startsWith('reel')),...Object.keys(RPG.heroes),...Object.keys(RPG.goods).filter(id=>/^[aj]\d/.test(id))]){
   const img=new Image();img.src='rpg/art/'+key+'.webp'+(/^j[0-4]$/.test(key)?'?v=metal-jigs':'');assets[key]=img;
  }
+ for(const [id,g] of Object.entries(RPG.goods))if(g.art||g.type==='reel'&&g.treasure||g.type==='scrap')assets[id]=assets[g.art|| (g.type==='scrap'?'toyS':'reelS9')];
+ const breadArt=Object.fromEntries([...Object.keys(RPG.breads),...Object.keys(RPG.events)].map((id,i)=>{
+  const art='bread-'+id;
+  const base=['#a55b28','#bb7033','#a46632','#a45c35','#be793d','#9e5734'][i%6];
+  const top=['#f7b969','#ffd17a','#ffc968','#f3a774'][i%4];
+  const shape=i%3===0?'M14 50C13 37 25 26 48 26s36 11 35 24c0 10-13 15-35 15s-34-5-34-15Z':i%3===1?'M14 52Q13 30 31 28q14-10 29-1 21 2 23 24-1 12-35 13-32 0-34-12Z':'M11 52Q17 33 47 28q32-3 40 18l-3 10-13-5-9 9-15-7-13 10-13-9Z';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 16 96 56"><path fill="'+base+'" stroke="#653314" stroke-width="2" d="'+shape+'"/><path d="M25 44q8-13 20-6m-7 5q10-13 22-6m-6 5q10-10 17-4" fill="none" stroke="'+top+'" stroke-width="5" stroke-linecap="round"/></svg>';
+  assets[art]={src:'data:image/svg+xml,'+encodeURIComponent(svg)};return [id,art];
+ }));
  let crewOrigin='main';
  let lastRevision=-1;
  let state=RPG.fresh(),section='crew',category='rod',slot=0,style='S',picker=false,busy=false;
@@ -11,7 +20,7 @@ const BABA = (() => {
  const name=id=>RPG.goods[id]?.name||'';
  function day(){return new Date(Date.now()+9*3600000).toISOString().slice(0,10)}
  function thumbnail(id,g){
-  if(g.type==='reel')return id;
+  if(g.type==='reel'||g.art)return id;
   if(g.type!=='rod')return id;
   if(assets[id])return id;
   const cv=document.createElement('canvas');cv.width=108;cv.height=134;
@@ -108,7 +117,7 @@ const BABA = (() => {
   let out={};
   if(action==='rpg')RPG.command(s,p.op,p.id,p.slot);
   if(action==='start'){
-   let f=s.trips[p.playId];if(!f){if(s.used>=20)throw Error('오늘의 20회를 모두 사용했어요.');f=RPG.roll(s,p.location,waters,profiles);s.trips[p.playId]=f;s.used++;for(const key of Object.keys(s.trips).slice(0,-80))delete s.trips[key]}out={playId:p.playId,catch:f}
+   let f=s.trips[p.playId];if(!f){RPG.spendStamina(s,s.used,s.day,0);f=RPG.roll(s,p.location,waters,profiles);s.trips[p.playId]=f;s.used++;for(const key of Object.keys(s.trips).slice(0,-80))delete s.trips[key]}out={playId:p.playId,catch:f}
   }
   if(action==='saveCatch'){const f=s.trips[p.playId];if(!f)throw Error('기록을 찾을 수 없어요.');if(!f.landed){RPG.land(s,f);f.landed=true;const month=day().slice(0,7);s.history??={};const perHero=s.history[month]??={};const catches=perHero[f.hero]??={};const prev=catches[f.name];if(!prev||f.score>prev.score)catches[f.name]={species:f.name,weight_kg:f.kg,length_cm:f.cm,score:f.score,nickname:RPG.heroes[f.hero][0],hero:f.hero}}out.saved=true}
   if(action==='journal'){const c=RPG.current(s);out={nickname:c?RPG.heroes[c.hero][0]:'',caught:Object.keys(c?.seen||{}).map(k=>{const [location,species]=k.split('/');return {location,species}}),badges:c?medals(c):[],roster:Object.values(s.crew).map(h=>({nickname:RPG.heroes[h.hero][0],badges:medals(h)}))}}
@@ -116,14 +125,14 @@ const BABA = (() => {
    const rows=Object.values(s.history?.[p.month]||{}).flatMap(Object.values).sort((a,b)=>b.score-a.score);
    const mine=rows.filter(f=>f.hero===s.active);out={mine,top:rows.slice(0,10),speciesTop:rows.filter(f=>f.species===p.species).sort((a,b)=>b.weight_kg-a.weight_kg).slice(0,10),myOverall:mine.length?{...mine[0],rank:rows.indexOf(mine[0])+1}:null}
   }
-  localStorage.setItem(store,JSON.stringify(s));return {...out,memberId:'device',version:5,limit:20,remaining:20-s.used,day:s.day,ok:true,rpg:s}
+  localStorage.setItem(store,JSON.stringify(s));return {...out,memberId:'device',version:5,limit:20,stamina:RPG.remaining(s,s.used,s.day,0),remaining:RPG.remaining(s,s.used,s.day,0)+(RPG.current(s)?.bread?.plain||0)*5,day:s.day,ok:true,rpg:s}
  }
  async function request(action,p,remote){
   const data=local?await (navigator.locks?navigator.locks.request(store,()=>localOp(action,p)):localOp(action,p)):await remote();
   if(data.rpg&&(local||data.revision>=lastRevision)){lastRevision=data.revision??-1;state=data.rpg;refresh()}return data
  }
  function refresh(){const c=hero();$('rpgCrew').textContent=c?'다른 캐릭터 선택':'내 캐릭터 만들기';$('rpgShop').textContent='상점 · 미정산 '+(c?.fish.length||0)+'마리';if(!$('rpgPanel').hidden)render()}
- async function act(op,id,where){if(busy)return;busy=true;try{await BABA.api('rpg',{op,id,slot:where,requestId:crypto.randomUUID()});picker=false;$('rpgMsg').textContent='';
+ async function act(op,id,where){if(busy)return;busy=true;try{await BABA.api('rpg',{op,id,slot:where,requestId:crypto.randomUUID()});if(['select','create','buyBread'].includes(op))await BABA.api('status');picker=false;$('rpgMsg').textContent='';
  if((op==='select'||op==='create')&&section==='crew'&&crewOrigin==='bag')open('bag')
  }catch(e){$('rpgMsg').textContent=e.message}finally{busy=false;render()}}
  const button=(text,fn,disabled=false)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.disabled=disabled;b.onclick=fn;return b};
@@ -133,8 +142,8 @@ const BABA = (() => {
  const actor=$('cabinHero');actor.parentElement.hidden=section!=='bag'||!c;
  if(section==='bag'&&c){if(actor.parentElement.dataset.hero!==c.hero){actor.src='rpg/front/'+c.hero+'.webp?v=grip2';actor.parentElement.dataset.hero=c.hero}}
  scheduleTackle();box.replaceChildren();tabs.replaceChildren();box.classList.toggle('displayCase',section==='bag'&&!!c);box.classList.toggle('heroPicker',section==='crew'&&(!c||picker));
- $('rpgTitle').textContent=({crew:'내 캐릭터',bag:'통나무집 보관함',shop:'항구 낚시 상점'})[section];$('rpgSub').textContent=c?RPG.heroes[c.hero][0]+' · Lv.'+RPG.level(c)+' · '+c.coins.toLocaleString()+'코인':'첫 낚시꾼을 골라 주세요';
- function row(title,sub,actions=[],image){const r=document.createElement('article');if(image){const img=new Image();img.src=assets[image].src;img.alt='';r.append(img)}const d=document.createElement('div');d.className='rpgDetail';const t=document.createElement('b'),small=document.createElement('small');t.textContent=title;small.textContent=sub;d.append(t,small);r.append(d,...actions);box.append(r)}
+ $('rpgTitle').textContent=({crew:'내 캐릭터',bag:'통나무집 보관함',shop:'항구 낚시 상점',bakery:'제과점',papa:'피싱파파'})[section];$('rpgSub').textContent=c?RPG.heroes[c.hero][0]+' · Lv.'+RPG.level(c)+' · '+c.coins.toLocaleString()+'코인':'첫 낚시꾼을 골라 주세요';
+ function row(title,sub,actions=[],image){const r=document.createElement('article');if(image&&assets[image]){const img=new Image();img.src=assets[image].src;img.alt='';r.append(img)}const d=document.createElement('div');d.className='rpgDetail';const t=document.createElement('b'),small=document.createElement('small');t.textContent=title;small.textContent=sub;d.append(t,small);r.append(d,...actions);box.append(r)}
  if(section==='crew'){
   $('rpgTitle').textContent='캐릭터 선택';
   if(crewOrigin==='bag')tabs.append(button('보관함으로',()=>open('bag')));
@@ -149,19 +158,55 @@ const BABA = (() => {
   const change=button('다른 캐릭터 선택',()=>{open('crew','bag')});
   change.className='crewSwitch';$('rpgSub').append(change)
  }
- const groups=section==='shop'?['fish','rod','reel','jig','acc']:['status','rod','reel','jig','acc'];
- for(const k of groups){const b=button(k==='fish'?'정산':k==='status'?'상태':labels[k],()=>{category=k;render()});b.classList.toggle('chosen',category===k);tabs.append(b)}
+ if(section==='bakery'){
+  row('빵 보관 '+RPG.breadCount(c)+' / 100','일반 빵은 스태미나가 떨어지면 자동 사용');
+  for(const [id,[title,price,effect]] of Object.entries(RPG.breads)){
+   const limit=Math.min(100-RPG.breadCount(c),Math.floor(c.coins/price));
+   const input=document.createElement('input');input.type='number';input.min=1;input.max=Math.max(1,limit);input.value=1;input.setAttribute('aria-label',title+' 구매 수량');
+   row(title,effect+' · '+price+'코인 · 보유 '+RPG.breadStock(c,id),[input,button('구매',()=>act('buyBread',id,input.valueAsNumber),limit<1)],breadArt[id]);
+  }
+  for(const [id,[title,species,need,effect]] of Object.entries(RPG.events)){
+   const progress=c.deposits?.[id]||0,index=c.fish.findIndex(f=>f.name===species);
+   row(title,species+' '+progress+'/'+need+' · '+effect,[button('1마리 적립',()=>act('deposit',species,index),index<0||progress>=need),button('빵 받기',()=>act('claimBread',id),progress<need||RPG.breadCount(c)>=100)],breadArt[id]);
+  }
+  return;
+ }
+ if(section==='papa'){
+  const banner=document.createElement('a');banner.className='papaBanner';banner.href='https://smartstore.naver.com/pa-pa';banner.target='_blank';banner.rel='noopener noreferrer';
+  const logo=new Image();logo.src='rpg/scenes/papa-logo.png';logo.alt='';banner.append(logo,'피싱파파 스마트스토어 ↗');box.append(banner);
+  row('피싱파파 사용권 '+(c.papaPasses||0)+'장','상품 구매 시 사용권 1장 소모');
+  for(const tab of ['rod','reel','jig','sell'])tabs.append(button(labels[tab]||'매입',()=>{category=tab;render()},category===tab));
+  for(const [id,g] of Object.entries(RPG.goods)){
+   const qty=c.bag[id]||0;
+   if(category==='sell'){
+    if(!qty||!g.price||g.type==='acc')continue;
+    row(g.name,'정가의 40% · 보유 '+qty,[button('판매 '+Math.floor(g.price*.4),()=>act('papaSell',id),qty<=Number(RPG.equipped(c,id)))],thumbnail(id,g));continue;
+   }
+   if(g.treasure||!g.price||g.type!==category)continue;
+   const price=RPG.papaPrice(g);
+   row(g.name,[g.effect,price+'코인',g.style==='B'?'베이트':g.style==='S'?'스피닝':''].filter(Boolean).join(' · '),[button('구매',()=>act('papaBuy',id),!!qty||!c.papaPasses||c.coins<price)],thumbnail(id,g));
+  }
+  return;
+ }
+ const groups=section==='shop'?['fish','rod','reel','jig','acc']:['status','rod','reel','jig','acc','bread'];
+ for(const k of groups){const b=button(k==='fish'?'정산':k==='status'?'상태':k==='bread'?'빵':labels[k],()=>{category=k;render()});b.classList.toggle('chosen',category===k);tabs.append(b)}
+ if(section==='bag'&&category==='bread'){
+  for(const [id,[title,,effect]] of Object.entries({...RPG.breads,...Object.fromEntries(Object.entries(RPG.events).map(([id,[title,,,effect]])=>[id,[title,0,effect]]))})){
+   const count=RPG.breadStock(c,id),event=RPG.events[id];
+   row(title,effect+' · 보유 '+count+(event?' · 영구 효과 '+RPG.benefit(c,id)+'/5':c.buffs?.[id]?' · 다음 출조 적용':''),id==='plain'?[]:[button('먹기',()=>act('eatBread',id),!count||!!c.buffs?.[id]||RPG.benefit(c,id)>=5)]);
+  }return;
+ }
  if(section==='bag'){
   renderShelves(c,box,tabs);
   return
  }
- if(category==='fish'){const total=c.fish.reduce((v,f)=>v+f.price,0);row('미정산 '+c.fish.length+'마리',total.toLocaleString()+'코인',[button('일괄 정산',()=>act('settle'),!total)]);for(const f of c.fish.slice().reverse())row(f.name,f.cm+'cm · '+f.kg+'kg · '+f.price+'코인');return}
+ if(category==='fish'){const total=c.fish.reduce((v,f)=>v+f.price,0);row('미정산 '+c.fish.length+'마리',total.toLocaleString()+'코인',[button('일괄 정산',()=>act('settle'),!total)]);for(let i=c.fish.length-1;i>=0;i--){const f=c.fish[i];row(f.name,f.cm+'cm · '+f.kg+'kg · '+f.price+'코인',[button('이 물고기 판매',()=>act('sellFish',f.name,i))]);};return}
  if(['rod','reel'].includes(category)){
   for(const v of ['S','B'])tabs.append(button(v==='S'?'스피닝':'베이트',()=>{style=v;render()},style===v))
  }
- for(const [id,g] of Object.entries(RPG.goods)){if(g.type!==category||g.style&&g.style!==style)continue;
+ for(const [id,g] of Object.entries(RPG.goods)){if(g.type!==category||g.papa||g.treasure&&!c.bag[id]||g.style&&g.style!==style)continue;
  const count=c.bag[id]||0,on=RPG.equipped(c,id);
- const actions=[];actions.push(button('구매',()=>act('buy',id),c.coins<g.price||g.type!=='acc'&&count>0));if(g.type!=='jig'&&count>Number(on))actions.push(button('판매 '+Math.floor(g.price*.4),()=>act('sell',id)))
+ const actions=[];if(!g.treasure)actions.push(button('구매',()=>act('buy',id),c.coins<g.price||g.type!=='acc'&&count>0));if(g.type!=='jig'&&count>Number(on))actions.push(button('판매 '+Math.floor(g.price*.4),()=>act('sell',id)))
  const effect=g.type==='acc'?['큰 개체 확률 ×1.15','보스 출현 ×1.3','보물 발견 ×1.2','미등록 어종 ×1.5','정산액 +15%','후킹 거리 +10%','5마리당 성장 +1'][Number(id.slice(1))]:g.type==='jig'?['기본 범용','저층 탐색','회유어 탐색','균형 탐색','작은 먹이 선호 어종'][Number(id.slice(1))]:g.type==='rod'?g.value+'g · 후킹 +'+g.rank*3:g.value+'cm/회전 · 릴링 +'+Math.round(g.rank*2+g.value/12);
  row(g.name,(g.brand&&!g.name.startsWith(g.brand)?g.brand+' · ':'')+effect+' · 보유 '+count+(section==='shop'?' · '+g.price.toLocaleString()+'코인':'')+(g.level>1?' · Lv.'+g.level:''),actions,thumbnail(id,g))
  }
@@ -185,19 +230,19 @@ const BABA = (() => {
   const itemArt=id=>thumbnail(id,RPG.goods[id]);
   const changeTab=(key,i)=>{category=key;if(i!==undefined)slot=i;render()};
   if(category==='status'){
-   const stats=RPG.stats(c),next=Math.ceil(level**2/3.55),start=Math.ceil((level-1)**2/3.55);
+   const stats=RPG.stats(c),fight=RPG.fightStats(c),next=Math.ceil(level**2/3.55),start=Math.ceil((level-1)**2/3.55);
    const growth=element('div','cabinGrowth');
    growth.append(element('b','',level===60?'최고 레벨':'다음 레벨까지 '+(next-c.xp)+' 경험치'),element('span','','누적 '+c.count+'마리'));
    if(level<60){const bar=element('progress','heroProgress');bar.max=next-start;bar.value=c.xp-start;bar.setAttribute('aria-label','다음 레벨 진행도');growth.append(bar)}
    box.append(growth);
    const gear=shelf('착용 장비');
    display(gear,name(c.rod)||'막대기 낚싯대',c.rod?itemArt(c.rod):starterRod,'로드',()=>changeTab('rod'));
-   display(gear,name(c.reel)||'장난감 릴',c.reel||'toyS','릴',()=>changeTab('reel'));
+   display(gear,name(c.reel)||'장난감 릴',c.reel?itemArt(c.reel):'toyS','릴',()=>changeTab('reel'));
    display(gear,name(c.jig),c.jig,'지그',()=>changeTab('jig'));
    const accessories=shelf('장신구');
-   c.slots.forEach((id,i)=>display(accessories,name(id)||'빈 걸이',id,i?'오른쪽 슬롯':'왼쪽 슬롯',()=>changeTab('acc',i)));
+   c.slots.forEach((id,i)=>display(accessories,name(id)||'미장착',id,i?'오른쪽 슬롯':'왼쪽 슬롯',()=>changeTab('acc',i)));
    const abilities=element('div','cabinStats');
-   for(const [k,v] of [['후킹',Math.round(stats.hook*100)+'%'],['릴링',Math.round(stats.wind*100)+'%'],['버티기',Number(stats.hold.toFixed(2))+'초']]){
+   for(const [k,v] of [['후킹',Math.round(stats.hook*100)+'%'],['릴링',Math.round(stats.wind*100)+'%'],['드랙 방출',Math.round(fight.line*100)+'%'],['릴링 미스',Math.round(fight.reelMiss*100)+'%'],['후킹 미스',Math.round(fight.hookMiss*100)+'%'],['장비 특화',(fight.trait>=0?'+':'')+Math.round(fight.trait*100)+'%p']]){
     const stat=element('span','');stat.append(element('small','',k),element('b','',v));abilities.append(stat)
    }
    box.insertBefore(abilities,gear.parentNode);return
@@ -208,7 +253,7 @@ const BABA = (() => {
   }
   if(category==='acc'){
    const slots=shelf('장착 위치');
-   c.slots.forEach((id,i)=>display(slots,name(id)||'빈 걸이',id,(i?'오른쪽':'왼쪽')+(slot===i?' · 선택됨':' · 선택'),()=>changeTab('acc',i)));
+   c.slots.forEach((id,i)=>display(slots,name(id)||'미장착',id,(i?'오른쪽':'왼쪽')+(slot===i?' · 선택됨':' · 선택'),()=>changeTab('acc',i)));
    if(c.slots[slot])tabs.append(button((slot?'오른쪽':'왼쪽')+' 해제',()=>act('clear',null,slot)))
   }
   const stock=shelf('보유 '+labels[category]);
