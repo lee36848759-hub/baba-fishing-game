@@ -45,20 +45,20 @@ const FightRig = (() => {
  const profiles={
   toyS:{foot:[.60,.080],axle:[.64,.77],line:[.12,.66],width:144,shear:.30,shoe:.09},
   spin:{foot:[.63,.071],axle:[.81,.55],line:[.33,.27],width:146,shear:-.27,shoe:.075,clip:[[0,0],[1,0],[1,.53],[.87,.65],[.65,.76],[0,.76]]},
-  toyB:{foot:[.53,.91],axle:[.22,.56],line:[.37,.51],width:134},
-  low:{foot:[.275,.665],axle:[.59,.41],line:[.19,.35],width:155,clip:[[0,0],[.67,0],[.72,.17],[.70,.33],[.64,.56],[.57,.72],[0,.73]]},
-  round:{foot:[.235,.59],axle:[.78,.37],line:[.12,.39],width:147,clip:[[0,0],[.81,0],[.82,.25],[.89,.34],[.86,.45],[.68,.53],[.49,.62],[0,.65]]}
+  toyB:{foot:[.53,.91],axle:[.22,.56],line:[.37,.51],width:134,mountSlope:.035},
+  low:{foot:[.275,.665],axle:[.59,.41],line:[.19,.35],width:155,mountSlope:-.14,clip:[[0,0],[.67,0],[.72,.17],[.70,.33],[.64,.56],[.57,.72],[0,.73]]},
+  round:{foot:[.235,.59],axle:[.78,.37],line:[.12,.39],width:147,mountSlope:-.12,clip:[[0,0],[.81,0],[.82,.25],[.89,.34],[.86,.45],[.68,.53],[.49,.62],[0,.65]]}
  };
  function profile(gear) {
   if(!gear.reel)return gear.bait?profiles.toyB:profiles.toyS;
   if(!gear.bait)return profiles.spin;
   return +gear.reel.slice(-1)<5?profiles.low:profiles.round;
  }
- function reelGeometry(gear,p,width) {
+ function reelGeometry(gear,p,width,mount=false) {
   const img=gear.img;
   const height=img?.naturalWidth?width*img.naturalHeight/img.naturalWidth:width;
   const span=width;
-  const rise=(p.shear||0)*span;
+  const rise=((p.shear||0)+(mount?(p.mountSlope||0):0))*span;
   const footY=gear.bait?-8:8;
   const point=([u,v])=>[(u-p.foot[0])*span,footY+(v-p.foot[1])*height+(u-p.foot[0])*rise];
   return {span,height,rise,point};
