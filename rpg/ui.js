@@ -138,7 +138,21 @@ const BABA = (() => {
   const data=local?await (navigator.locks?navigator.locks.request(store,()=>localOp(action,p)):localOp(action,p)):await remote();
   if(data.rpg&&(local||data.revision>=lastRevision)){lastRevision=data.revision??-1;state=data.rpg;refresh()}return data
  }
- function refresh(){const c=hero();$('rpgCrew').textContent=c?'다른 캐릭터 선택':'내 캐릭터 만들기';$('rpgShop').textContent='상점 · 미정산 '+(c?.fish.length||0)+'마리';if(!$('rpgPanel').hidden)render()}
+ function refresh(){
+  const c=hero(),breadStatus=$('breadNextTrip');
+  if(breadStatus){
+   breadStatus.hidden=!c;breadStatus.replaceChildren();
+   if(c){
+    for(const id of ['power','luck']){
+     const [title,,effect]=RPG.breads[id],line=document.createElement('span');
+     line.textContent=c.buffs?.[id]
+      ?title+' 적용 대기 · '+effect
+      :title+' 대기 없음 · 보유 '+RPG.breadStock(c,id)+'개';
+     breadStatus.append(line);
+    }
+   }
+  }
+ $('rpgCrew').textContent=c?'다른 캐릭터 선택':'내 캐릭터 만들기';$('rpgShop').textContent='상점 · 미정산 '+(c?.fish.length||0)+'마리';if(!$('rpgPanel').hidden)render()}
  async function act(op,id,where){if(busy)return;busy=true;try{await BABA.api('rpg',{op,id,slot:where,requestId:crypto.randomUUID()});if(['select','create','buyBread'].includes(op))await BABA.api('status');picker=false;
  const event=RPG.events[id],bread=RPG.breads[id];
  $('rpgMsg').textContent=op==='eatBread'
