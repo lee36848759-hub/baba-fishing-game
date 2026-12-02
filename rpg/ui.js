@@ -50,7 +50,7 @@ const BABA = (() => {
  // Grip positions are measured against each trimmed, front-facing character sprite.
  const cabinGrip={
   luffy:[.9283,.3314],zoro:[.9288,.3248],sanji:[.9237,.3214],nami:[.9251,.3320],
-  robin:[.9272,.2834],usopp:[.9349,.2892],chopper:[.8362,.5567]
+  robin:[192/206,136/487],usopp:[.9349,.2892],chopper:[.8362,.5567]
  };
  const portrait=$('cabinHero'),tackle=$('cabinTackle'),room=tackle.parentElement;
  let paintPending=false;
@@ -85,7 +85,7 @@ const BABA = (() => {
   const thickness=Math.max(2,h*.007)*(rod?.diameter||.95),blank=rod?.blank||'#9d6f3b',trim=rod?.trim||'#e0b574';
   line(-h*.13,0,len*.51,0,blank,thickness);
   line(len*.50,0,len*.84,-1,blank,thickness*.70);line(len*.83,-1,len,-1,blank,thickness*.43);
-  const gripWidth=Math.max(2.8,h*.013),seat=h*(bait?.062:.039);
+  const gripWidth=Math.max(2.8,h*.013),seat=h*(bait?(c.hero==='robin'?.044:.062):.039);
   line(-h*.13,0,seat+h*.034,0,rod?'#282b2a':'#805531',gripWidth);
   line(-h*.127,-gripWidth*.19,h*.082,-gripWidth*.19,rod?'#555652':'#bc8c52',gripWidth*.30);
   line(-h*.132,0,-h*.124,0,'#382b20',gripWidth*1.10);
@@ -111,10 +111,17 @@ const BABA = (() => {
   line(tipX,tipY-1,tipX-1,tipY+drop,'rgba(238,238,210,.90)',1);
   if(jig?.naturalWidth){const jw=jh*jig.naturalWidth/jig.naturalHeight;ctx.drawImage(jig,tipX-1-jw*.72,tipY+drop,jw,jh)}
   if(c.hero==='robin'){
-   // Put the hand in front of the handle, with the reel and rod above the portrait.
+   // Redraw only the curled fingers. Leave the shaft visible in the thumb groove.
+   const left=frame.left-area.left+(frame.width-w)/2,top=frame.bottom-area.top-h;
+   const fingerMask=[[192,121],[200,120],[205,125],[205,140],[201,149],[195,153],[184,153],[176,149],[175,144],[184,141],[188,137],[188,131]];
    ctx.save();
-   ctx.beginPath();ctx.ellipse(x-h*.001,y+h*.003,h*.033,h*.044,-.16,0,Math.PI*2);ctx.clip();
-   ctx.drawImage(portrait,frame.left-area.left+(frame.width-w)/2,frame.bottom-area.top-h,w,h);
+   ctx.beginPath();
+   for(const [i,[px,py]] of fingerMask.entries()){
+    if(i===0)ctx.moveTo(left+px*scale,top+py*scale);
+    else ctx.lineTo(left+px*scale,top+py*scale);
+   }
+   ctx.closePath();ctx.clip();
+   ctx.drawImage(portrait,left,top,w,h);
    ctx.restore();
   }
  }
