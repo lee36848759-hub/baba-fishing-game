@@ -146,8 +146,15 @@ const BABA = (() => {
     for(const id of ['power','luck']){
      const [title,,effect]=RPG.breads[id],line=document.createElement('span');
      line.textContent=c.buffs?.[id]
-      ?title+' 적용 대기 · '+effect
+      ?title+' 먹음 · '+effect
       :title+' 대기 없음 · 보유 '+RPG.breadStock(c,id)+'개';
+     breadStatus.append(line);
+    }
+    for(const [id,[title,,,effect]] of Object.entries(RPG.events)){
+     const count=RPG.benefit(c,id);
+     if(!count)continue;
+     const line=document.createElement('span');
+     line.textContent=title+' 먹음 · 영구 강화 '+count+'/5 · '+effect+' (1개당)';
      breadStatus.append(line);
     }
    }
