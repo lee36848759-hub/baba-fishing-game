@@ -178,7 +178,7 @@ const BABA = (() => {
      line.textContent=title+' 먹음 · 영구 강화 '+count+'/5 · '+effect+' (1개당)';
      breadStatus.append(line);
     }
-    breadStatus.hidden=!breadStatus.childElementCount;
+    breadStatus.hidden=true;
    }
   }
  $('rpgCrew').textContent=c?'다른 캐릭터 선택':'내 캐릭터 만들기';$('rpgShop').textContent='상점 · 미정산 '+(c?.fish.length||0)+'마리';if(!$('rpgPanel').hidden)render()}
@@ -191,6 +191,8 @@ const BABA = (() => {
  }catch(e){$('rpgMsg').textContent=e.message}finally{busy=false;render()}}
  const button=(text,fn,disabled=false)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.disabled=disabled;b.onclick=fn;return b};
  function render(){
+ if(!document.getElementById('cabinAbilityCSS')){const style=document.createElement('style');style.id='cabinAbilityCSS';style.textContent=".cabinAbilityPanel{background:linear-gradient(145deg,#133842,#0a252e);border:1px solid #c7a66c;border-radius:12px;padding:9px;color:#f5ead0;text-align:left;margin:6px 0}.cabinAbilityHead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}.cabinAbilityHead strong{margin-left:auto;background:#3a245d;border:1px solid #bc8ae2;border-radius:7px;padding:4px 8px;color:#ffe28c}.cabinAbilityPanel button{padding:5px 8px!important;min-width:0!important;border-radius:6px!important;font-size:12px!important;box-shadow:none!important;background:#d4e9ef!important;color:#15343f!important}.cabinAbilityTable{display:grid;grid-template-columns:1.3fr repeat(4,minmax(0,1fr)) 1.2fr;align-items:stretch;font-size:clamp(10px,1vw,13px);border:1px solid #51717a;border-radius:7px;overflow:hidden}.cabinAbilityTable>span,.cabinAbilityTable>b{padding:5px 2px;border-bottom:1px solid #45616a;text-align:center;min-width:0;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center}.abilityLabel{background:#244650}.abilityGear{color:#8be68e}.abilityBread{color:#efabef}.abilityTotal{color:#ffdf77}.abilityControl{gap:3px}.abilityNote{display:block;margin-top:6px;font-size:11px;color:#c9dfe5}.cabinBreadGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:5px;font-size:12px;margin-top:6px;color:#efabef}.cabinBreadGrid span{padding:5px;background:#ffffff08;border-radius:4px}@media(max-width:600px){.cabinAbilityPanel{padding:5px}.cabinAbilityTable{font-size:10px}.cabinAbilityPanel button{padding:4px!important;font-size:10px!important}}";document.head.append(style);}
+ 
  const c=hero(),box=$('rpgRows'),tabs=$('rpgTabs');
  $('rpgPanel').dataset.section=section;
  const illustration=$('storeIllustration');
@@ -213,7 +215,7 @@ const BABA = (() => {
   for(const h of Object.keys(state.crew)){const x=state.crew[h];row(RPG.heroes[h][0]+' · Lv.'+RPG.level(x),x.count+'마리 · '+x.coins+'코인',[button(h===state.active?'선택됨':'선택',()=>act('select',h),h===state.active)],h)}
   if(c&&Object.keys(state.crew).length<Object.keys(RPG.heroes).length)tabs.append(button(picker?'생성 목록 닫기':'＋ 새 캐릭터 만들기',()=>{picker=!picker;render()}));
   if(picker||!c){$('rpgSub').textContent='캐릭터 '+Object.keys(state.crew).length+' / '+Object.keys(RPG.heroes).length+' · 장비와 코인은 캐릭터별 보관';for(const [h,[n,k,w,t]] of Object.entries(RPG.heroes))if(!state.crew[h])row(n,'후킹 '+k+' · 릴링 '+w+' · 버티기 '+t+'초',[button('육성 시작',()=>act('create',h))],h)}
-  if(c&&!picker){const points=RPG.level(c)-1-c.stats.reduce((a,b)=>a+b,0);row('성장 포인트 '+points,'후킹은 첫 감김, 릴링은 회수 거리, 버티기는 밀림 감소',[button('재분배',()=>act('reset'))]);['후킹','릴링','버티기'].forEach((n,i)=>row(n+' +'+c.stats[i],'',[button('+1',()=>act('stat',null,i),points<1)]))}
+
   return
  }
  if(!c){row('캐릭터를 먼저 생성해 주세요.','',[button('캐릭터 선택',()=>open('crew'))]);return}
@@ -319,17 +321,40 @@ const BABA = (() => {
    growth.append(element('b','',level===60?'최고 레벨':'다음 레벨까지 '+(next-c.xp)+' 경험치'),element('span','','누적 '+c.count+'마리'));
    if(level<60){const bar=element('progress','heroProgress');bar.max=next-start;bar.value=c.xp-start;bar.setAttribute('aria-label','다음 레벨 진행도');growth.append(bar)}
    box.append(growth);
+   const points=Math.max(0,level-1-c.stats.reduce((a,b)=>a+b,0));
+   const panel=element('section','cabinAbilityPanel');
+   const head=element('div','cabinAbilityHead');
+   head.append(element('b','','능력치 정보'),element('strong','','성장 포인트 '+points+' P'),button('재분배',()=>act('reset'),busy));
+   panel.append(head);
+   const table=element('div','cabinAbilityTable');
+   const bare={...c,rod:null,reel:null,slots:[null,null],breadEffects:{}};
+   const base=RPG.stats(bare),withoutBread={...c,breadEffects:{}},baseFight=RPG.fightStats(bare),gearFight=RPG.fightStats(withoutBread);
+   const pct=n=>Math.round(n*100)+'%';
+   const delta=(n,unit='%p')=>{const v=Math.round(n*100);return (v>0?'+':'')+v+unit};
+   const fields=[['후킹',base.hook,stats.hook,stats.hook,0],['릴링',base.wind,stats.wind,stats.wind,1],['드랙 방출',baseFight.line,gearFight.line,fight.line,2],['릴링 미스',baseFight.reelMiss,gearFight.reelMiss,fight.reelMiss,null],['후킹 미스',baseFight.hookMiss,gearFight.hookMiss,fight.hookMiss,null]];
+   for(const label of ['능력치','캐릭터','장비','빵','합계','배분'])table.append(element('b','abilityLabel',label));
+   for(const [label,a,b,d,i] of fields){
+    table.append(element('span','abilityName',label),element('span','',pct(a)),element('span','abilityGear',delta(b-a)),element('span','abilityBread',delta(d-b)),element('b','abilityTotal',pct(d)));
+    const cell=element('span','abilityControl');
+    if(i!==null){cell.append(element('small','','+'+c.stats[i]),button('+1',()=>act('stat',null,i),busy||points<1));}else cell.textContent='—';
+    table.append(cell);
+   }
+   panel.append(table,element('small','abilityNote','버티기 '+stats.hold.toFixed(2)+'초 · 장비 특화 '+delta(fight.trait)+' · 미스/줄 방출은 낮을수록 유리'));
+   box.append(panel);
    const gear=shelf('착용 장비');
-   display(gear,name(c.rod)||'막대기 낚싯대',c.rod?itemArt(c.rod):starterRod,'로드',()=>changeTab('rod'));
-   display(gear,name(c.reel)||'장난감 릴',c.reel?itemArt(c.reel):'toyS','릴',()=>changeTab('reel'));
-   display(gear,name(c.jig),c.jig,'지그',()=>changeTab('jig'));
+   display(gear,name(c.rod)||'막대기 낚싯대',c.rod?itemArt(c.rod):starterRod,c.rod?'후킹 +'+(RPG.goods[c.rod].rank*3)+'%p':'기본 로드',()=>changeTab('rod'));
+   display(gear,name(c.reel)||'장난감 릴',c.reel?itemArt(c.reel):'toyS',c.reel?'릴링 +'+Math.round(RPG.goods[c.reel].rank*2+RPG.goods[c.reel].value/12)+'%p':'기본 릴',()=>changeTab('reel'));
+   display(gear,name(c.jig),c.jig,RPG.goods[c.jig]?.effect||'지그 · 어종별 효과',()=>changeTab('jig'));
    const accessories=shelf('장신구');
    c.slots.forEach((id,i)=>display(accessories,name(id)||'미장착',id,i?'오른쪽 슬롯':'왼쪽 슬롯',()=>changeTab('acc',i)));
-   const abilities=element('div','cabinStats');
-   for(const [k,v] of [['후킹',Math.round(stats.hook*100)+'%'],['릴링',Math.round(stats.wind*100)+'%'],['드랙 방출',Math.round(fight.line*100)+'%'],['릴링 미스',Math.round(fight.reelMiss*100)+'%'],['후킹 미스',Math.round(fight.hookMiss*100)+'%'],['장비 특화',(fight.trait>=0?'+':'')+Math.round(fight.trait*100)+'%p']]){
-    const stat=element('span','');stat.append(element('small','',k),element('b','',v));abilities.append(stat)
+   const breads=element('section','cabinAbilityPanel');
+   breads.append(element('b','','빵 효과'));
+   const breadGrid=element('div','cabinBreadGrid');
+   for(const [id,[title,,,effect]] of Object.entries(RPG.events)){
+    const count=RPG.benefit(c,id);if(count)breadGrid.append(element('span','',title+' · '+count+'/5 · '+effect.replace(/([+−])([0-9]+)(%p?)/,(_,sign,n,unit)=>sign+(Number(n)*count)+unit)));
    }
-   box.insertBefore(abilities,gear.parentNode);return
+   if(!breadGrid.childElementCount)breadGrid.append(element('span','','획득한 영구 효과 없음'));
+   breads.append(breadGrid);box.append(breads);return
   }
   if(category==='jig'){
    const base=RPG.goods[c.rod]?.value||60;
