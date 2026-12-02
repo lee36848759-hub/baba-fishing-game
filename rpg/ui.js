@@ -8,9 +8,14 @@ const BABA = (() => {
  const breadArt=Object.fromEntries([...Object.keys(RPG.breads),...Object.keys(RPG.events)].map((id,i)=>{
   const art='bread-'+id;
   const base=['#a55b28','#bb7033','#a46632','#a45c35','#be793d','#9e5734'][i%6];
+  const mark={
+   plain:'<circle cx="75" cy="45" r="12" fill="#287d53"/><path d="M75 38v14m-7-7h14" stroke="white" stroke-width="3"/>',
+   power:'<circle cx="75" cy="45" r="12" fill="#a73236"/><path d="m76 35-8 12h6l-1 8 9-12h-6z" fill="#ffe282"/>',
+   luck:'<circle cx="75" cy="45" r="12" fill="#6944a0"/><path d="m75 35 3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff0a8"/>'
+  }[id]||'<circle cx="75" cy="45" r="12" fill="#216b87"/><path d="m69 47 6-6 6 6m-12 5 6-6 6 6" fill="none" stroke="white" stroke-width="2"/>';
   const top=['#f7b969','#ffd17a','#ffc968','#f3a774'][i%4];
   const shape=i%3===0?'M14 50C13 37 25 26 48 26s36 11 35 24c0 10-13 15-35 15s-34-5-34-15Z':i%3===1?'M14 52Q13 30 31 28q14-10 29-1 21 2 23 24-1 12-35 13-32 0-34-12Z':'M11 52Q17 33 47 28q32-3 40 18l-3 10-13-5-9 9-15-7-13 10-13-9Z';
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 16 96 56"><path fill="'+base+'" stroke="#653314" stroke-width="2" d="'+shape+'"/><path d="M25 44q8-13 20-6m-7 5q10-13 22-6m-6 5q10-10 17-4" fill="none" stroke="'+top+'" stroke-width="5" stroke-linecap="round"/></svg>';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 16 96 56"><path fill="'+base+'" stroke="#653314" stroke-width="2" d="'+shape+'"/><path d="M25 44q8-13 20-6m-7 5q10-13 22-6m-6 5q10-10 17-4" fill="none" stroke="'+top+'" stroke-width="5" stroke-linecap="round"/>'+mark+'</svg>';
   assets[art]={src:'data:image/svg+xml,'+encodeURIComponent(svg)};return [id,art];
  }));
  let crewOrigin='main';
@@ -134,7 +139,11 @@ const BABA = (() => {
   if(data.rpg&&(local||data.revision>=lastRevision)){lastRevision=data.revision??-1;state=data.rpg;refresh()}return data
  }
  function refresh(){const c=hero();$('rpgCrew').textContent=c?'다른 캐릭터 선택':'내 캐릭터 만들기';$('rpgShop').textContent='상점 · 미정산 '+(c?.fish.length||0)+'마리';if(!$('rpgPanel').hidden)render()}
- async function act(op,id,where){if(busy)return;busy=true;try{await BABA.api('rpg',{op,id,slot:where,requestId:crypto.randomUUID()});if(['select','create','buyBread'].includes(op))await BABA.api('status');picker=false;$('rpgMsg').textContent='';
+ async function act(op,id,where){if(busy)return;busy=true;try{await BABA.api('rpg',{op,id,slot:where,requestId:crypto.randomUUID()});if(['select','create','buyBread'].includes(op))await BABA.api('status');picker=false;
+ const event=RPG.events[id],bread=RPG.breads[id];
+ $('rpgMsg').textContent=op==='eatBread'
+  ?(event?event[0]+' 사용 · 영구 적용: '+event[3]:bread[0]+' 사용 · '+bread[2])
+  :'';
  if((op==='select'||op==='create')&&section==='crew'&&crewOrigin==='bag')open('bag')
  }catch(e){$('rpgMsg').textContent=e.message}finally{busy=false;render()}}
  const button=(text,fn,disabled=false)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.disabled=disabled;b.onclick=fn;return b};
@@ -219,7 +228,7 @@ const BABA = (() => {
  if(section==='bag'&&category==='bread'){
   for(const [id,[title,,effect]] of Object.entries({...RPG.breads,...Object.fromEntries(Object.entries(RPG.events).map(([id,[title,,,effect]])=>[id,[title,0,effect]]))})){
    const count=RPG.breadStock(c,id),event=RPG.events[id];
-   row(title,effect+' · 보유 '+count+(event?' · 영구 효과 '+RPG.benefit(c,id)+'/5':c.buffs?.[id]?' · 다음 출조 적용':''),id==='plain'?[]:[button('먹기',()=>act('eatBread',id),!count||!!c.buffs?.[id]||RPG.benefit(c,id)>=5)]);
+   row(title,effect+' · 보유 '+count+(event?' · 영구 효과 '+RPG.benefit(c,id)+'/5':id==='plain'?' · 스태미나 0일 때 자동 사용':c.buffs?.[id]?' · 다음 출조 적용 대기':''),id==='plain'?[]:[button(event?'영구 강화':'먹기',()=>act('eatBread',id),!count||!!c.buffs?.[id]||RPG.benefit(c,id)>=5)],breadArt[id]);
   }return;
  }
  if(section==='bag'){
