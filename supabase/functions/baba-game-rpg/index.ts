@@ -44,14 +44,12 @@ const RPG = (() => {
  const breadCount=c=>Object.values(c.bread||{}).reduce((a,n)=>a+n,0);
  const breadStock=(c,id)=>c.bread?.[id]||0;
  const benefit=(c,id)=>c.breadEffects?.[id]||0;
- function remaining(s,used,day,generation){
-  return s.staminaDay===day?(s.staminaGeneration===generation?s.stamina:20):Math.max(0,20-used);
+ function remaining(s,used,day){
+  return s.staminaDay===day?s.stamina:Math.max(0,20-used);
  }
- function spendStamina(s,used,day,generation){
+ function spendStamina(s,used,day){
   const c=current(s);
   if(s.staminaDay!==day){s.staminaDay=day;s.stamina=Math.max(0,20-used);}
-  else if(s.staminaGeneration!==undefined&&s.staminaGeneration!==generation)s.stamina=20;
-  s.staminaGeneration=generation;
   if(s.stamina<=0){
    if(!breadStock(c,'plain'))throw Error('STAMINA_EMPTY');
    c.bread.plain--;s.stamina=5;
@@ -302,15 +300,18 @@ Deno.serve(async req => {
         return {...data,state:data.state||RPG.fresh()};
       };
       const view=({state,revision,giftOpen})=>({rpg:{active:state.active,crew:state.crew},revision,giftOpen});
-      const quota=async()=>{
-        const {data,error}=await db.rpc('baba_stamina_quota',{m:member.id});
+      const usedBeforeStamina=async state=>{
+        if(state.staminaDay===day)return 0;
+        const midnight=new Date(day+'T00:00:00+09:00');
+        const tomorrow=new Date(midnight.getTime()+86400000);
+        const {count,error}=await db.from('baba_game_plays_v3').select('id',{count:'exact',head:true})
+          .eq('member_id',member.id).gte('started_at',midnight.toISOString()).lt('started_at',tomorrow.toISOString());
         if(error)throw error;
-        return data;
+        return count||0;
       };
-      const remaining=(state,q)=>RPG.remaining(state,q.used,day,q.generation);
       if(action==='status'){
-        const data=await quota(),profile=await read();
-        const stamina=remaining(profile.state,data);
+        const profile=await read();
+        const stamina=RPG.remaining(profile.state,await usedBeforeStamina(profile.state),day);
         const bread=RPG.current(profile.state)?.bread?.plain||0;
         return response({ok:true,memberId:member.id,version:5,limit:20,remaining:stamina+bread*5,stamina,day,month,canResetQuota:member.canResetQuota,...view(profile)});
       }
@@ -327,8 +328,8 @@ Deno.serve(async req => {
         if(action==='rpg'){try{RPG.command(state,input.op,input.id,input.slot)}catch(e){return response({error:String(e.message)},400)}}
         if(action==='start'){
           if(!Object.hasOwn(waters,input.location)||!RPG.current(state))return response({error:'캐릭터와 포인트를 선택해 주세요.'},400);
-          const q=await quota();
-          try{RPG.spendStamina(state,q.used,day,q.generation)}catch(e){return response({error:String(e.message)},409)}
+          const used=await usedBeforeStamina(state);
+          try{RPG.spendStamina(state,used,day)}catch(e){return response({error:String(e.message)},409)}
           const f=RPG.roll(state,input.location,waters,profiles,randomFraction);
           payload={playId:id,catch:f,stamina:state.stamina,remaining:state.stamina+(RPG.current(state)?.bread?.plain||0)*5};state.trips[id]=f;
           // Old unfinished casts cannot remain creditable indefinitely.

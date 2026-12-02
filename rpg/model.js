@@ -43,14 +43,12 @@ const RPG = (() => {
  const breadCount=c=>Object.values(c.bread||{}).reduce((a,n)=>a+n,0);
  const breadStock=(c,id)=>c.bread?.[id]||0;
  const benefit=(c,id)=>c.breadEffects?.[id]||0;
- function remaining(s,used,day,generation){
-  return s.staminaDay===day?(s.staminaGeneration===generation?s.stamina:20):Math.max(0,20-used);
+ function remaining(s,used,day){
+  return s.staminaDay===day?s.stamina:Math.max(0,20-used);
  }
- function spendStamina(s,used,day,generation){
+ function spendStamina(s,used,day){
   const c=current(s);
   if(s.staminaDay!==day){s.staminaDay=day;s.stamina=Math.max(0,20-used);}
-  else if(s.staminaGeneration!==undefined&&s.staminaGeneration!==generation)s.stamina=20;
-  s.staminaGeneration=generation;
   if(s.stamina<=0){
    if(!breadStock(c,'plain'))throw Error('STAMINA_EMPTY');
    c.bread.plain--;s.stamina=5;
