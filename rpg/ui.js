@@ -139,6 +139,14 @@ const BABA = (() => {
  function render(){
  const c=hero(),box=$('rpgRows'),tabs=$('rpgTabs');
  $('rpgPanel').dataset.section=section;
+ const illustration=$('storeIllustration');
+ const shopArt=section==='bakery'||section==='papa';
+ illustration.hidden=!shopArt;
+ if(shopArt&&illustration.dataset.shop!==section){
+  illustration.dataset.shop=section;
+  illustration.alt=section==='bakery'?'항구 제과점 내부':'피싱파파 매장 내부와 로고';
+  illustration.src='rpg/scenes/'+section+'.webp?v=store-art4';
+ }
  const actor=$('cabinHero');actor.parentElement.hidden=section!=='bag'||!c;
  if(section==='bag'&&c){if(actor.parentElement.dataset.hero!==c.hero){actor.src='rpg/front/'+c.hero+'.webp?v=grip2';actor.parentElement.dataset.hero=c.hero}}
  scheduleTackle();box.replaceChildren();tabs.replaceChildren();box.classList.toggle('displayCase',section==='bag'&&!!c);box.classList.toggle('heroPicker',section==='crew'&&(!c||picker));
