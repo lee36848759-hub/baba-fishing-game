@@ -45,9 +45,9 @@ const FightRig = (() => {
  const profiles={
   toyS:{foot:[.60,.080],axle:[.64,.77],line:[.12,.66],width:144,shear:.30,shoe:.09},
   spin:{foot:[.63,.071],axle:[.81,.55],line:[.33,.27],width:146,shear:-.27,shoe:.075,clip:[[0,0],[1,0],[1,.53],[.87,.65],[.65,.76],[0,.76]]},
-  toyB:{foot:[.53,.91],axle:[.22,.56],line:[.64,.51],width:134},
+  toyB:{foot:[.53,.91],axle:[.22,.56],line:[.37,.51],width:134},
   low:{foot:[.275,.665],axle:[.59,.41],line:[.19,.35],width:155,clip:[[0,0],[.67,0],[.72,.17],[.70,.33],[.64,.56],[.57,.72],[0,.73]]},
-  round:{foot:[.235,.59],axle:[.78,.37],line:[.23,.39],width:147,clip:[[0,0],[.81,0],[.82,.25],[.89,.34],[.86,.45],[.68,.53],[.49,.62],[0,.65]]}
+  round:{foot:[.235,.59],axle:[.78,.37],line:[.12,.39],width:147,clip:[[0,0],[.81,0],[.82,.25],[.89,.34],[.86,.45],[.68,.53],[.49,.62],[0,.65]]}
  };
  function profile(gear) {
   if(!gear.reel)return gear.bait?profiles.toyB:profiles.toyS;
@@ -57,7 +57,7 @@ const FightRig = (() => {
  function reelGeometry(gear,p,width) {
   const img=gear.img;
   const height=img?.naturalWidth?width*img.naturalHeight/img.naturalWidth:width;
-  const span=gear.bait&&gear.reel?-width:width;
+  const span=width;
   const rise=(p.shear||0)*span;
   const footY=gear.bait?-8:8;
   const point=([u,v])=>[(u-p.foot[0])*span,footY+(v-p.foot[1])*height+(u-p.foot[0])*rise];
@@ -107,7 +107,7 @@ const FightRig = (() => {
   if(!gear.img?.naturalWidth)return;
   const p=profile(gear),width=size*(.070+gear.rank*.001);
   const geometry=reelGeometry(gear,p,p.width);
-  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(-width/p.width,width/p.width);
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale((gear.bait&&gear.reel?1:-1)*width/p.width,width/p.width);
   reelBody(ctx,gear.img,p,geometry,false);ctx.restore();
  }
  return {paint,prepare,stageReel};
