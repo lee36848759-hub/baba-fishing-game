@@ -312,8 +312,9 @@ Deno.serve(async req => {
       if(action==='status'){
         const profile=await read();
         const stamina=RPG.remaining(profile.state,await usedBeforeStamina(profile.state),day);
-        const bread=RPG.current(profile.state)?.bread?.plain||0;
-        return response({ok:true,memberId:member.id,version:5,limit:20,remaining:stamina+bread*5,stamina,day,month,canResetQuota:member.canResetQuota,...view(profile)});
+        const {data:used,error}=await db.rpc('baba_v3_used',{p_member:member.id});
+        if(error)throw error;
+        return response({ok:true,memberId:member.id,version:5,limit:20,remaining:Math.max(0,20-Number(used)),stamina,day,month,canResetQuota:member.canResetQuota,...view(profile)});
       }
       const id=action==='rpg'?input.requestId:input.playId;
       if(typeof id!=='string'||!uuid.test(id))return response({error:'INVALID_REQUEST'},400);
@@ -328,10 +329,13 @@ Deno.serve(async req => {
         if(action==='rpg'){try{RPG.command(state,input.op,input.id,input.slot)}catch(e){return response({error:String(e.message)},400)}}
         if(action==='start'){
           if(!Object.hasOwn(waters,input.location)||!RPG.current(state))return response({error:'캐릭터와 포인트를 선택해 주세요.'},400);
+          const {data:quotaUsed,error:quotaError}=await db.rpc('baba_v3_used',{p_member:member.id});
+          if(quotaError)throw quotaError;
+          if(Number(quotaUsed)>=20)return response({error:'DAILY_LIMIT_REACHED'},409);
           const used=await usedBeforeStamina(state);
           try{RPG.spendStamina(state,used,day)}catch(e){return response({error:String(e.message)},409)}
           const f=RPG.roll(state,input.location,waters,profiles,randomFraction);
-          payload={playId:id,catch:f,stamina:state.stamina,remaining:state.stamina+(RPG.current(state)?.bread?.plain||0)*5};state.trips[id]=f;
+          payload={playId:id,catch:f,stamina:state.stamina};state.trips[id]=f;
           // Old unfinished casts cannot remain creditable indefinitely.
           for(const key of Object.keys(state.trips).slice(0,-50))delete state.trips[key]
         }
