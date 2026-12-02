@@ -36,7 +36,7 @@ const RPG = (() => {
   baguette:['민어 바게트','민어',3,'돌진 장력 증가 속도 −1%'],cream:['한치 크림빵','한치',5,'릴링 장력 증가 속도 −1%']
  };
  for(const [i,special] of ['후킹','버티기','릴링'].entries()){
-  for(const type of ['rod','reel'])goods['ancient'+type+i]={name:'고대의 '+special+(type==='rod'?' 낚싯대':' 릴'),type,rank:12,value:180,level:20,price:50000,treasure:true,trait:i===0?1:i===1?-1:0,blank:'#45465e',trim:'#e3bb70',length:1.03,diameter:1.12};
+  for(const type of ['rod','reel'])goods['ancient'+type+i]={name:'고대의 '+special+(type==='rod'?' 낚싯대':' 릴'),type,style:'S',rank:12,value:180,level:20,price:50000,treasure:true,trait:i===0?1:i===1?-1:0,blank:'#45465e',trim:'#e3bb70',length:1.03,diameter:1.12};
  }
  for(const [id,name] of [['rustRod','녹슨 낚싯대'],['rustReel','녹슨 릴']])goods[id]={name,type:'scrap',price:500,treasure:true};
  goods.jLarge={name:'대물 유혹 지그',type:'jig',price:6500,level:1,papa:true,effect:'대물 출현 ×1.5',art:'j3'};
@@ -89,7 +89,7 @@ const RPG = (() => {
  }
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
  const fresh=()=>({active:null,crew:{},trips:{},day:'',used:0});
- const current=s=>s.crew[s.active];
+ const current=s=>{const c=s.crew[s.active];if(c){const r=goods[c.rod],e=goods[c.reel];if(r?.style&&e?.style&&r.style!==e.style)c.reel=null;}return c;};
  const level=c=>Math.min(60,1+Math.floor(Math.sqrt(c.xp*3.55)));
  const equipped=(c,id)=>[c.rod,c.reel,c.jig,...c.slots].includes(id);
  function stats(c){const h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];return {hook:(h[1]+2*c.stats[0]+(r?.rank||0)*3)/100*(equipped(c,'a5')?1.1:1),wind:(h[2]+c.stats[1]+(e?e.rank*2+e.value/12:0))/100,hold:h[3]+.04*c.stats[2],slip:1/(1+.05*c.stats[2]+.06*(r?.rank||0))}}
@@ -157,7 +157,7 @@ const RPG = (() => {
   if(op==='unequip'&&['rod','reel'].includes(g.type)){c[g.type]=null;return}
   if(op==='equip'&&g.type!=='scrap'&&level(c)>=g.level){
    if(g.type==='acc'){if(![0,1].includes(slot)||c.slots[1-slot]===id)fail('같은 장신구는 하나만 장착할 수 있어요.');c.slots[slot]=id}
-   else {const other=goods[c[g.type==='rod'?'reel':'rod']];if(g.style&&other?.style&&other.style!==g.style)fail('반대 방식 장비를 먼저 해제해 주세요.');c[g.type]=id}
+   else {if(g.type==='rod'||g.type==='reel'){const otherType=g.type==='rod'?'reel':'rod';const other=goods[c[otherType]];if(g.style&&other?.style&&other.style!==g.style)c[otherType]=null;}c[g.type]=id}
    return
   }
   fail('장착 레벨 또는 여분 수량을 확인해 주세요.')
@@ -324,7 +324,7 @@ Deno.serve(async req => {
       const read=async()=>{
         const {data,error}=await db.rpc('baba_rpg_read',{m:member.id});
         if(error)throw error;
-        return {...data,state:data.state||RPG.fresh()};
+        const state=data.state||RPG.fresh();for(const c of Object.values(state.crew||{})){const r=RPG.goods[c.rod],e=RPG.goods[c.reel];if(r?.style&&e?.style&&r.style!==e.style)c.reel=null;}return {...data,state};
       };
       const view=({state,revision,giftOpen})=>({rpg:{active:state.active,crew:state.crew},revision,giftOpen});
       const usedBeforeStamina=async state=>{
