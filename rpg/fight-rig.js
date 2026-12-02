@@ -140,11 +140,30 @@ const FightRig = (() => {
   reelBody(ctx,gear.img,p,geometry,false,gear.scene);ctx.restore();
  }
  function cabinReel(ctx,gear,x,y,size){
-  const p=profile(gear),geometry=reelGeometry(gear,p,p.width,true);
-  const scale=size/geometry.height;
+  const p=profile(gear);
+  if(gear.bait){
+   // In cabin coordinates, positive X runs toward the tip. The line guide is forward.
+   const width=size*.91,round=p===profiles.round||p===profiles.toyB;
+   ctx.save();ctx.translate(x,y);ctx.scale(width,size);
+   ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=.045;ctx.strokeStyle='#262322';
+   ctx.fillStyle='#4a4540';
+   ctx.beginPath();ctx.roundRect(-.44,-.15,.88,.16,.04);ctx.fill();ctx.stroke();
+   const metal=ctx.createLinearGradient(0,-.93,0,-.16);
+   metal.addColorStop(0,p===profiles.toyB?'#c68b54':'#aaa29a');
+   metal.addColorStop(.45,'#635c56');metal.addColorStop(1,'#333236');
+   ctx.fillStyle=metal;
+   ctx.beginPath();ctx.roundRect(-.56,-.87,1.12,.73,round?.30:.20);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#2e2928';ctx.beginPath();ctx.roundRect(-.23,-.74,.54,.39,.13);ctx.fill();
+   ctx.fillStyle=round?'#a69169':'#8d4e40';
+   ctx.beginPath();ctx.roundRect(-.14,-.70,.34,.30,.08);ctx.fill();
+   ctx.strokeStyle='#beb1a1';ctx.beginPath();ctx.moveTo(.44,-.62);ctx.lineTo(.58,-.62);ctx.stroke();
+   ctx.strokeStyle='#87817a';ctx.lineWidth=.10;ctx.beginPath();ctx.moveTo(-.37,-.44);ctx.lineTo(-.72,-.62);ctx.stroke();
+   ctx.fillStyle='#302b2a';ctx.beginPath();ctx.ellipse(-.74,-.65,.16,.085,-.2,0,Math.PI*2);ctx.fill();
+   ctx.restore();return;
+  }
+  const geometry=reelGeometry(gear,p,p.width,true),scale=size/geometry.height;
   ctx.save();
   ctx.translate(x,y);
-  if(gear.bait)ctx.rotate(-.17);
   // The cabin rod's positive X points toward the tip, opposite the fight rig.
   ctx.scale(-scale,scale);
   ctx.translate(0,gear.bait?8:-8);

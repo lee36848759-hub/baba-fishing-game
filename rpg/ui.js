@@ -110,7 +110,7 @@ const BABA = (() => {
   const jig=assets[c.jig],drop=h*.17,jh=Math.max(13,h*({j0:.052,j1:.058,j2:.083,j3:.067,j4:.044}[c.jig]||.052));
   line(tipX,tipY-1,tipX-1,tipY+drop,'rgba(238,238,210,.90)',1);
   if(jig?.naturalWidth){const jw=jh*jig.naturalWidth/jig.naturalHeight;ctx.drawImage(jig,tipX-1-jw*.72,tipY+drop,jw,jh)}
-  drawCabinGrip(ctx,c.hero,x,y,angle,gripWidth);
+  drawCabinGrip(ctx,c.hero,x,y,angle,gripWidth*(c.hero==='chopper'?1.25:1.65));
  }
  function drawCabinGrip(ctx,hero,x,y,angle,unit){
   const hoof=hero==='chopper';
@@ -120,7 +120,7 @@ const BABA = (() => {
   const shade=ctx.createLinearGradient(0,-.8,0,1.2);
   shade.addColorStop(0,skin[1]);shade.addColorStop(1,skin[0]);
   ctx.fillStyle=shade;ctx.strokeStyle=hoof?'#39271d':'#72432e';ctx.lineWidth=.12;
-  const fingers=hoof?[[-.38,.68],[.36,.7]]:[[-.88,.49],[-.37,.54],[.14,.53],[.63,.45]];
+  const fingers=hoof?[[-.38,.68],[.36,.7]]:[[-.88,.57],[-.35,.60],[.18,.58],[.68,.49]];
   for(const [center,width] of fingers){
    ctx.beginPath();ctx.moveTo(center-width/2,.85);
    ctx.bezierCurveTo(center-width/2,.27,center-width/2-.10,-.46,center-width*.25,-.65);
@@ -129,7 +129,7 @@ const BABA = (() => {
    ctx.closePath();ctx.fill();ctx.stroke();
   }
   if(!hoof){
-   ctx.beginPath();ctx.moveTo(.69,1.03);ctx.quadraticCurveTo(1.37,.87,1.27,.24);
+   ctx.beginPath();ctx.moveTo(.69,1.03);ctx.quadraticCurveTo(1.51,.89,1.35,.15);
    ctx.quadraticCurveTo(1.16,-.19,.76,-.01);ctx.quadraticCurveTo(.43,.21,.36,.62);
    ctx.quadraticCurveTo(.41,.98,.69,1.03);ctx.fill();ctx.stroke();
   }
