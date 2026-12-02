@@ -625,7 +625,7 @@ function animateTackle(dt){
   const smooth=(rate)=>1-Math.exp(-rate*dt);
   motion.aim+=(fishSide*(.38+.55*run)-motion.aim)*smooth(1.9);
   motion.rpm+=((reel?5.6-load*2.4:0)-motion.rpm)*smooth(reel?9:19);
-  motion.crank=(motion.crank+motion.rpm*dt)%(Math.PI*2*20);
+  motion.crank=(motion.crank-motion.rpm*dt)%(Math.PI*2);
   motion.slip+=((drag?(2+run*9+load*3):0)-motion.slip)*smooth(9);
   motion.spool=(motion.spool+motion.slip*dt)%(Math.PI*2);
 }
