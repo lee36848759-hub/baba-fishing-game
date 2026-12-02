@@ -184,12 +184,28 @@ const BABA = (() => {
   const logo=new Image();logo.src='rpg/scenes/papa-logo.png';logo.alt='';banner.append(logo,'피싱파파 스마트스토어 ↗');box.append(banner);
   row('피싱파파 사용권 '+(c.papaPasses||0)+'장','상품 구매 시 사용권 1장 소모');
   for(const tab of ['rod','reel','jig','sell']){const b=button(labels[tab]||'매입',()=>{category=tab;render()});b.classList.toggle('chosen',category===tab);tabs.append(b)}
+  if(category==='sell'){
+   const goods=Object.entries(RPG.goods);
+   const groups=[
+    ['보물 낚싯대',goods.filter(([,g])=>g.treasure&&g.type==='rod')],
+    ['보물 릴',goods.filter(([,g])=>g.treasure&&g.type==='reel')],
+    ['녹슨 장비',goods.filter(([,g])=>g.type==='scrap')],
+    ['일반 장비',goods.filter(([id,g])=>!g.treasure&&g.type!=='acc'&&g.price&&c.bag[id])]
+   ];
+   for(const [title,items] of groups){
+    if(!items.length)continue;
+    const heading=document.createElement('h3');heading.textContent=title;box.append(heading);
+    for(const [id,g] of items){
+     const qty=c.bag[id]||0,price=Math.floor(g.price*.4);
+     const equipped=RPG.equipped(c,id);
+     const detail='매입가 '+price.toLocaleString('ko-KR')+'코인 · 보유 '+qty+'개'+(equipped?' · 장착 중':'');
+     row(g.name,detail,[button('판매',()=>act('papaSell',id),qty<=Number(equipped))],thumbnail(id,g));
+    }
+   }
+   return;
+  }
   for(const [id,g] of Object.entries(RPG.goods)){
    const qty=c.bag[id]||0;
-   if(category==='sell'){
-    if(!qty||!g.price||g.type==='acc')continue;
-    row(g.name,'정가의 40% · 보유 '+qty,[button('판매 '+Math.floor(g.price*.4),()=>act('papaSell',id),qty<=Number(RPG.equipped(c,id)))],thumbnail(id,g));continue;
-   }
    if(g.treasure||!g.price||g.type!==category)continue;
    const price=RPG.papaPrice(g);
    row(g.name,[g.effect,price+'코인',g.style==='B'?'베이트':g.style==='S'?'스피닝':''].filter(Boolean).join(' · '),[button('구매',()=>act('papaBuy',id),!!qty||!c.papaPasses||c.coins<price)],thumbnail(id,g));
