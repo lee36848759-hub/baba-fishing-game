@@ -42,7 +42,12 @@ const RPG = (() => {
  goods.jBoss={name:'심해의 보스 지그',type:'jig',price:10000,level:1,papa:true,effect:'보스 출현 ×1.3',art:'j4'};
  const breadEffectTrips=5;
  const buffTrips=(c,id)=>c.buffs?.[id]===true?1:Number(c.buffs?.[id])||0;
- const specialtyBread=c=>['power','luck'].find(id=>buffTrips(c,id)>0||breadStock(c,id)>0);
+ const specialtyBread=c=>{
+  if(c.selectedBread==='plain')return undefined;
+  const usable=id=>buffTrips(c,id)>0||breadStock(c,id)>0;
+  if(['power','luck'].includes(c.selectedBread)&&usable(c.selectedBread))return c.selectedBread;
+  return ['power','luck'].find(usable);
+ };
  const breadCount=c=>Object.values(c.bread||{}).reduce((a,n)=>a+n,0);
  const breadStock=(c,id)=>c.bread?.[id]||0;
  const benefit=(c,id)=>c.breadEffects?.[id]||0;
@@ -109,6 +114,11 @@ const RPG = (() => {
    }else c.coins+=f.price;
    c.fish.splice(index,1);return;
   }
+  if(op==='selectBread'){
+   if(!Object.hasOwn(breads,id)||id!=='plain'&&!breadStock(c,id)&&!buffTrips(c,id))fail('사용할 빵이 없어요.');
+   c.selectedBread=id;
+   return;
+  }
   if(['buyBread','claimBread','eatBread'].includes(op)){
    const bread=Object.hasOwn(breads,id)?breads[id]:null,event=Object.hasOwn(events,id)?events[id]:null;
    if(!bread&&!event)fail('빵 종류를 확인해 주세요.');
@@ -116,7 +126,7 @@ const RPG = (() => {
    if(op==='eatBread'){
     if(!breadStock(c,id)||id==='plain')fail('먹을 수 있는 빵이 없어요.');
     if(event){if(benefit(c,id)>=5)fail('이 빵의 능력치가 이미 최대예요.');c.breadEffects[id]=benefit(c,id)+1;}
-    else {if(buffTrips(c,id))fail('이 빵의 효과가 아직 남아 있어요.');c.buffs[id]=breadEffectTrips;}
+    else {if(buffTrips(c,id))fail('이 빵의 효과가 아직 남아 있어요.');c.buffs[id]=breadEffectTrips;c.selectedBread=id;}
     c.bread[id]--;return;
    }
    const quantity=op==='buyBread'?slot:1;
