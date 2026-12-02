@@ -143,10 +143,12 @@ const FightRig = (() => {
   const p=profile(gear),geometry=reelGeometry(gear,p,p.width,true);
   const scale=size/geometry.height;
   ctx.save();
-  ctx.translate(x,y-(gear.bait?-8:8)*scale);
+  ctx.translate(x,y);
+  if(gear.bait)ctx.rotate(-.17);
   // The cabin rod's positive X points toward the tip, opposite the fight rig.
   ctx.scale(-scale,scale);
-  reelBody(ctx,gear.img,p,geometry,false,'windmill');
+  ctx.translate(0,gear.bait?8:-8);
+  reelBody(ctx,gear.img,p,geometry,gear.bait,'windmill');
   ctx.restore();
  }
  return {paint,prepare,stageReel,cabinReel,equipmentColor,equipmentImage};
