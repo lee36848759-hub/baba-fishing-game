@@ -26,7 +26,7 @@ const RPG = (() => {
  jigNames.forEach((name,i)=>goods['j'+i]={name,type:'jig',price:[0,400,900,1600,2500][i],level:1});
  const charms=['행운의 펜던트','심해의 목걸이','행운의 반지','미스터리 나침반','무지개 원석','황금바늘','잊혀진 낚시도서'];
  charms.forEach((name,i)=>goods['a'+i]={name,type:'acc',price:[8000,25000,12000,20000,16000,15000,18000][i],level:1});
- const breads={plain:['일반 빵',30,'스태미나 +5'],power:['파워빵',120,'파워후킹 성공률 +15%p · 파워 스태미나 우선 사용'],luck:['행운의 빵',150,'대물 확률 ×1.5']};
+ const breads={plain:['일반 빵',30,'스태미나 +5'],power:['파워빵',120,'파워후킹 성공률 +15%p · 자동 사용 · 파워 스태미나 우선'],luck:['행운의 빵',150,'대물 확률 ×1.5']};
  const events={
   braid:['릴링 꽈배기','우럭',3,'릴링 미스 −1%p'],bean:['후킹 단팥빵','참돔',4,'파워후킹 미스 −1%p'],
   walnut:['버티기 호두빵','방어',3,'돌진 중 줄 방출량 −2%'],salt:['광어 소금빵','광어',4,'릴링 회수 거리 +1%'],
@@ -53,6 +53,12 @@ const RPG = (() => {
   if(s.staminaDay!==day){s.staminaDay=day;s.stamina=Math.max(0,20-used);}
   // The cast consumes the active power-bread charge in roll().
   if(buffTrips(c,'power')>0)return;
+  if(breadStock(c,'power')>0){
+   c.bread.power--;
+   c.buffs??={};
+   c.buffs.power=breadEffectTrips;
+   return;
+  }
   if(s.stamina<=0){
    if(!breadStock(c,'plain'))throw Error('STAMINA_EMPTY');
    c.bread.plain--;s.stamina=5;
