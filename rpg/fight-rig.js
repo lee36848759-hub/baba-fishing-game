@@ -3,6 +3,34 @@ const FightRig = (() => {
  const angle = Math.atan2(.76, .65), cs = Math.cos(angle), sn = Math.sin(angle);
  const seat = [206 + cs * 219, 172 + sn * 219];
  const hands = {};
+ const lighting={
+  fishing:['#6699b0',.13],rocks:['#75a5b9',.19],deep:['#426e8e',.23],
+  mystery:['#333b72',.31],windmill:['#c8a877',.16]
+ };
+ const litArt=new WeakMap();
+ function equipmentColor(color,scene){
+  const [tint,amount]=lighting[scene]||lighting.fishing;
+  const blend=i=>Math.round(parseInt(color.slice(i,i+2),16)*(1-amount)+parseInt(tint.slice(i,i+2),16)*amount).toString(16).padStart(2,'0');
+  return '#'+[1,3,5].map(blend).join('');
+ }
+ function equipmentImage(img,scene){
+  if(!img?.naturalWidth)return img;
+  let variants=litArt.get(img);
+  if(!variants){variants=new Map();litArt.set(img,variants);}
+  if(!variants.has(scene)){
+   const canvas=document.createElement('canvas');
+   canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+   const layer=canvas.getContext('2d'),[color,amount]=lighting[scene]||lighting.fishing;
+   if(!layer)return img;
+   layer.drawImage(img,0,0);
+   layer.globalCompositeOperation='source-atop';
+   layer.globalAlpha=amount;
+   layer.fillStyle=color;
+   layer.fillRect(0,0,canvas.width,canvas.height);
+   variants.set(scene,canvas);
+  }
+  return variants.get(scene);
+ }
  function prepare(hero) {
   if (!hands[hero]) {
    const image = new Image();
@@ -16,7 +44,7 @@ const FightRig = (() => {
   const art = prepare(hero);
   if (!art.naturalWidth) return;
   const hoof = hero === 'chopper', col = left ? 384 : 0;
-  const pinch = left ? (hoof ? [255,76] : [278,65]) : (hoof ? [91,54] : [82,61]);
+  const pinch = left ? (hoof ? [255,76] : [278,65]) : (hoof ? [91,54] : [67,70]);
   const factor = hoof ? .66 : .72, cut = 200;
   if(hoof) tilt += left ? -.62 : .34;
   // Continue the forearm along its own diagonal past the edge of the viewport.
@@ -63,8 +91,9 @@ const FightRig = (() => {
   const point=([u,v])=>[(u-p.foot[0])*span,footY+(v-p.foot[1])*height+(u-p.foot[0])*rise];
   return {span,height,rise,point};
  }
- function reelBody(ctx,img,p,geometry,clipCrank) {
+ function reelBody(ctx,img,p,geometry,clipCrank,scene) {
   if(!img?.naturalWidth)return;
+  const art=equipmentImage(img,scene);
   const {span,height,rise,point}=geometry;
   const [x,y]=point([0,0]);
   ctx.save();
@@ -73,13 +102,13 @@ const FightRig = (() => {
    ctx.beginPath();p.clip.forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.closePath();ctx.clip();
   }
   if(p.shoe){ctx.beginPath();ctx.rect(0,p.shoe,1,1-p.shoe);ctx.clip();}
-  ctx.drawImage(img,0,0,1,1);
+  ctx.drawImage(art,0,0,1,1);
   ctx.restore();
   if(p.shoe){
    // Keep the flat mounting foot parallel to the rod while correcting the spool axis.
    const [soleX,soleY]=point([0,p.shoe]);
    const cutoff=Math.max(1,Math.round(img.naturalHeight*p.shoe));
-   ctx.drawImage(img,0,0,img.naturalWidth,cutoff,soleX,soleY+p.foot[0]*rise-cutoff*height/img.naturalHeight,span,cutoff*height/img.naturalHeight+.8);
+   ctx.drawImage(art,0,0,img.naturalWidth,cutoff,soleX,soleY+p.foot[0]*rise-cutoff*height/img.naturalHeight,span,cutoff*height/img.naturalHeight+.8);
   }
  }
  function paint(ctx,gear,hero,guide,phase) {
@@ -89,9 +118,9 @@ const FightRig = (() => {
   const offset=gear.bait?48:31;
   const neck=project(axle[0],axle[1]+offset);
   const crank=project(axle[0]+Math.cos(phase+2.65)*radius,axle[1]+offset+Math.sin(phase+2.65)*radius*.70);
-  const hub=project(...axle),right=project(gear.bait?31:9,gear.bait?-8:4);
+  const hub=project(...axle),right=project(gear.bait?49:29,0);
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);rodGrip(ctx,gear);
-  reelBody(ctx,gear.img,p,geometry,true);
+  reelBody(ctx,gear.img,p,geometry,true,gear.scene);
   stroke(ctx,-21,footY,21,footY,'#454443',5);
   for(const x of [-21,21])stroke(ctx,x,-9,x,9,gear.rod?gear.trim:'#ac9978',4);
   ctx.restore();
@@ -100,7 +129,7 @@ const FightRig = (() => {
   stroke(ctx,...neck,...crank,'#353c43',7);
   stroke(ctx,neck[0],neck[1]-1,crank[0],crank[1]-1,'#c5bca7',3);
   ctx.fillStyle=gear.bait?'#343333':'#514537';ctx.beginPath();ctx.ellipse(...crank,12,9,-.4,0,Math.PI*2);ctx.fill();
-  hand(ctx,hero,false,right,gear.bait?-.14:.02);
+  hand(ctx,hero,false,right,gear.bait?.04:.12);
   hand(ctx,hero,true,crank,.045*Math.sin(phase));
  }
  function stageReel(ctx,gear,x,y,angle,size){
@@ -108,7 +137,7 @@ const FightRig = (() => {
   const p=profile(gear),width=size*(.070+gear.rank*.001);
   const geometry=reelGeometry(gear,p,p.width);
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale((gear.bait&&gear.reel?1:-1)*width/p.width,width/p.width);
-  reelBody(ctx,gear.img,p,geometry,false);ctx.restore();
+  reelBody(ctx,gear.img,p,geometry,false,gear.scene);ctx.restore();
  }
- return {paint,prepare,stageReel};
+ return {paint,prepare,stageReel,equipmentColor,equipmentImage};
 })();
