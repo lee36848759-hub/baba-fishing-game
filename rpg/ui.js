@@ -85,7 +85,7 @@ const BABA = (() => {
   const thickness=Math.max(2,h*.007)*(rod?.diameter||.95),blank=rod?.blank||'#9d6f3b',trim=rod?.trim||'#e0b574';
   line(-h*.13,0,len*.51,0,blank,thickness);
   line(len*.50,0,len*.84,-1,blank,thickness*.70);line(len*.83,-1,len,-1,blank,thickness*.43);
-  const gripWidth=Math.max(2.8,h*.013),seat=h*(bait?(c.hero==='robin'?.044:.062):.039);
+  const gripWidth=Math.max(2.8,h*.013),seat=h*(bait?.020:.004);
   line(-h*.13,0,seat+h*.034,0,rod?'#282b2a':'#805531',gripWidth);
   line(-h*.127,-gripWidth*.19,h*.082,-gripWidth*.19,rod?'#555652':'#bc8c52',gripWidth*.30);
   line(-h*.132,0,-h*.124,0,'#382b20',gripWidth*1.10);
@@ -96,7 +96,7 @@ const BABA = (() => {
   }
   const img=assets[c.reel]||assets[bait?'toyB':'toyS'];
   if(img?.naturalWidth){
-   const size=h*(bait?.077:.084);
+   const size=h*(c.hero==='chopper'?.077:bait?.095:.084);
    FightRig.cabinReel(ctx,{img,bait,reel:c.reel,artKey:!c.reel?(bait?'toyB':'toyS'):RPG.goods[c.reel]?.treasure?'reelS9':c.reel},seat,side*gripWidth*.44,size);
   }
   // Lock the reel foot to the same seat as the rod. The portrait in front
@@ -110,29 +110,21 @@ const BABA = (() => {
   const jig=assets[c.jig],drop=h*.17,jh=Math.max(13,h*({j0:.052,j1:.058,j2:.083,j3:.067,j4:.044}[c.jig]||.052));
   line(tipX,tipY-1,tipX-1,tipY+drop,'rgba(238,238,210,.90)',1);
   if(jig?.naturalWidth){const jw=jh*jig.naturalWidth/jig.naturalHeight;ctx.drawImage(jig,tipX-1-jw*.72,tipY+drop,jw,jh)}
-  drawCabinGrip(ctx,c.hero,x,y,angle,gripWidth*(c.hero==='chopper'?1.25:1.65));
- }
- function drawCabinGrip(ctx,hero,x,y,angle,unit){
-  const hoof=hero==='chopper';
-  const skin={luffy:['#dfa06d','#f6c994'],zoro:['#ca8b5e','#ebbb88'],sanji:['#e4a678','#f7cdab'],
-   nami:['#eaab83','#fbd0ae'],robin:['#e4a17a','#f8cba6'],usopp:['#b97a52','#e0a97b'],chopper:['#5f4333','#9c7555']}[hero];
-  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(unit,unit);
-  const shade=ctx.createLinearGradient(0,-.8,0,1.2);
-  shade.addColorStop(0,skin[1]);shade.addColorStop(1,skin[0]);
-  ctx.fillStyle=shade;ctx.strokeStyle=hoof?'#39271d':'#72432e';ctx.lineWidth=.12;
-  const fingers=hoof?[[-.38,.68],[.36,.7]]:[[-.88,.57],[-.35,.60],[.18,.58],[.68,.49]];
-  for(const [center,width] of fingers){
-   ctx.beginPath();ctx.moveTo(center-width/2,.85);
-   ctx.bezierCurveTo(center-width/2,.27,center-width/2-.10,-.46,center-width*.25,-.65);
-   ctx.bezierCurveTo(center+width*.27,-.89,center+width/2,-.50,center+width/2,-.28);
-   ctx.quadraticCurveTo(center+width/2,.38,center+width*.42,.93);
-   ctx.closePath();ctx.fill();ctx.stroke();
+  // Restore the original curled fingers over the seat, in portrait coordinates.
+  // Each outline is relative to the grip, in units of 6% of the portrait height.
+  const hand=h*.06;
+  ctx.save();ctx.translate(x,y);ctx.scale(hand,hand);
+  ctx.beginPath();
+  if(c.hero==='chopper'){
+   ctx.moveTo(-.57,-.13);ctx.bezierCurveTo(-.51,-.92,.55,-.99,.71,-.34);
+   ctx.bezierCurveTo(.95,.31,.57,.85,-.17,.74);ctx.quadraticCurveTo(-.61,.60,-.57,-.13);
+  }else{
+   ctx.moveTo(-.47,-.14);ctx.quadraticCurveTo(-.44,-.72,-.12,-.70);
+   ctx.bezierCurveTo(.08,-.82,.54,-.68,.59,-.43);
+   ctx.quadraticCurveTo(.67,.13,.46,.43);ctx.quadraticCurveTo(.18,.73,-.26,.58);
+   ctx.quadraticCurveTo(-.46,.40,-.47,-.14);
   }
-  if(!hoof){
-   ctx.beginPath();ctx.moveTo(.69,1.03);ctx.quadraticCurveTo(1.51,.89,1.35,.15);
-   ctx.quadraticCurveTo(1.16,-.19,.76,-.01);ctx.quadraticCurveTo(.43,.21,.36,.62);
-   ctx.quadraticCurveTo(.41,.98,.69,1.03);ctx.fill();ctx.stroke();
-  }
+  ctx.closePath();ctx.clip();ctx.drawImage(portrait,-w*gx/hand,-h*gy/hand,w/hand,h/hand);
   ctx.restore();
  }
  portrait.addEventListener('load',scheduleTackle);
