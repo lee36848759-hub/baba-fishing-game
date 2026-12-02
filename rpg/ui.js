@@ -110,20 +110,30 @@ const BABA = (() => {
   const jig=assets[c.jig],drop=h*.17,jh=Math.max(13,h*({j0:.052,j1:.058,j2:.083,j3:.067,j4:.044}[c.jig]||.052));
   line(tipX,tipY-1,tipX-1,tipY+drop,'rgba(238,238,210,.90)',1);
   if(jig?.naturalWidth){const jw=jh*jig.naturalWidth/jig.naturalHeight;ctx.drawImage(jig,tipX-1-jw*.72,tipY+drop,jw,jh)}
-  if(c.hero==='robin'){
-   // Redraw only the curled fingers. Leave the shaft visible in the thumb groove.
-   const left=frame.left-area.left+(frame.width-w)/2,top=frame.bottom-area.top-h;
-   const fingerMask=[[192,121],[200,120],[205,125],[205,140],[201,149],[195,153],[184,153],[176,149],[175,144],[184,141],[188,137],[188,131]];
-   ctx.save();
-   ctx.beginPath();
-   for(const [i,[px,py]] of fingerMask.entries()){
-    if(i===0)ctx.moveTo(left+px*scale,top+py*scale);
-    else ctx.lineTo(left+px*scale,top+py*scale);
-   }
-   ctx.closePath();ctx.clip();
-   ctx.drawImage(portrait,left,top,w,h);
-   ctx.restore();
+  drawCabinGrip(ctx,c.hero,x,y,angle,gripWidth);
+ }
+ function drawCabinGrip(ctx,hero,x,y,angle,unit){
+  const hoof=hero==='chopper';
+  const skin={luffy:['#dfa06d','#f6c994'],zoro:['#ca8b5e','#ebbb88'],sanji:['#e4a678','#f7cdab'],
+   nami:['#eaab83','#fbd0ae'],robin:['#e4a17a','#f8cba6'],usopp:['#b97a52','#e0a97b'],chopper:['#5f4333','#9c7555']}[hero];
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(unit,unit);
+  const shade=ctx.createLinearGradient(0,-.8,0,1.2);
+  shade.addColorStop(0,skin[1]);shade.addColorStop(1,skin[0]);
+  ctx.fillStyle=shade;ctx.strokeStyle=hoof?'#39271d':'#72432e';ctx.lineWidth=.12;
+  const fingers=hoof?[[-.38,.68],[.36,.7]]:[[-.88,.49],[-.37,.54],[.14,.53],[.63,.45]];
+  for(const [center,width] of fingers){
+   ctx.beginPath();ctx.moveTo(center-width/2,.85);
+   ctx.bezierCurveTo(center-width/2,.27,center-width/2-.10,-.46,center-width*.25,-.65);
+   ctx.bezierCurveTo(center+width*.27,-.89,center+width/2,-.50,center+width/2,-.28);
+   ctx.quadraticCurveTo(center+width/2,.38,center+width*.42,.93);
+   ctx.closePath();ctx.fill();ctx.stroke();
   }
+  if(!hoof){
+   ctx.beginPath();ctx.moveTo(.69,1.03);ctx.quadraticCurveTo(1.37,.87,1.27,.24);
+   ctx.quadraticCurveTo(1.16,-.19,.76,-.01);ctx.quadraticCurveTo(.43,.21,.36,.62);
+   ctx.quadraticCurveTo(.41,.98,.69,1.03);ctx.fill();ctx.stroke();
+  }
+  ctx.restore();
  }
  portrait.addEventListener('load',scheduleTackle);
  for(const [key,img] of Object.entries(assets))if(/^(reel|toy|j[0-4])/.test(key))img.addEventListener('load',scheduleTackle);
@@ -203,8 +213,8 @@ const BABA = (() => {
   $('rpgTitle').textContent='캐릭터 선택';
   if(crewOrigin==='bag')tabs.append(button('보관함으로',()=>open('bag')));
   for(const h of Object.keys(state.crew)){const x=state.crew[h];row(RPG.heroes[h][0]+' · Lv.'+RPG.level(x),x.count+'마리 · '+x.coins+'코인',[button(h===state.active?'선택됨':'선택',()=>act('select',h),h===state.active)],h)}
-  if(c&&Object.keys(state.crew).length<3)tabs.append(button(picker?'생성 목록 닫기':'＋ 새 캐릭터 만들기',()=>{picker=!picker;render()}));
-  if(picker||!c){$('rpgSub').textContent='캐릭터 '+Object.keys(state.crew).length+' / 3 · 장비와 코인은 캐릭터별 보관';for(const [h,[n,k,w,t]] of Object.entries(RPG.heroes))if(!state.crew[h])row(n,'후킹 '+k+' · 릴링 '+w+' · 버티기 '+t+'초',[button('육성 시작',()=>act('create',h))],h)}
+  if(c&&Object.keys(state.crew).length<Object.keys(RPG.heroes).length)tabs.append(button(picker?'생성 목록 닫기':'＋ 새 캐릭터 만들기',()=>{picker=!picker;render()}));
+  if(picker||!c){$('rpgSub').textContent='캐릭터 '+Object.keys(state.crew).length+' / '+Object.keys(RPG.heroes).length+' · 장비와 코인은 캐릭터별 보관';for(const [h,[n,k,w,t]] of Object.entries(RPG.heroes))if(!state.crew[h])row(n,'후킹 '+k+' · 릴링 '+w+' · 버티기 '+t+'초',[button('육성 시작',()=>act('create',h))],h)}
   if(c&&!picker){const points=RPG.level(c)-1-c.stats.reduce((a,b)=>a+b,0);row('성장 포인트 '+points,'후킹은 첫 감김, 릴링은 회수 거리, 버티기는 밀림 감소',[button('재분배',()=>act('reset'))]);['후킹','릴링','버티기'].forEach((n,i)=>row(n+' +'+c.stats[i],'',[button('+1',()=>act('stat',null,i),points<1)]))}
   return
  }

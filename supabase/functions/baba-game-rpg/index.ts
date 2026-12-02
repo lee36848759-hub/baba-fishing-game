@@ -97,7 +97,7 @@ const RPG = (() => {
   const c=current(s),g=Object.hasOwn(goods,id)?goods[id]:null;
   const fail=m=>{throw Error(m)};
   if(op==='create'){
-   if(!Object.hasOwn(heroes,id)||s.crew[id]||Object.keys(s.crew).length>=3)fail('캐릭터 슬롯을 확인해 주세요.');
+   if(!Object.hasOwn(heroes,id)||s.crew[id])fail('캐릭터 슬롯을 확인해 주세요.');
    s.crew[id]={hero:id,xp:0,count:0,coins:s.pendingCoins||0,stats:[0,0,0],bag:{j0:1},rod:null,reel:null,jig:'j0',slots:[null,null],grams:0,fish:[],seen:{},book:0};delete s.pendingCoins;s.active=id;return
   }
   if(op==='select'&&Object.hasOwn(s.crew,id)){s.active=id;return}
