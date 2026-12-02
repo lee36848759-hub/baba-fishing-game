@@ -97,7 +97,7 @@ const BABA = (() => {
   const img=assets[c.reel]||assets[bait?'toyB':'toyS'];
   if(img?.naturalWidth){
    const size=h*(bait?.077:.084);
-   FightRig.cabinReel(ctx,{img,bait,reel:c.reel},seat,side*gripWidth*.44,size);
+   FightRig.cabinReel(ctx,{img,bait,reel:c.reel,artKey:!c.reel?(bait?'toyB':'toyS'):RPG.goods[c.reel]?.treasure?'reelS9':c.reel},seat,side*gripWidth*.44,size);
   }
   // Lock the reel foot to the same seat as the rod. The portrait in front
   // naturally masks the section of handle inside the hand.
