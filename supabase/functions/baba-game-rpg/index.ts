@@ -90,6 +90,9 @@ const RPG = (() => {
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
  const fresh=()=>({active:null,crew:{},trips:{},day:'',used:0});
  const current=s=>{const c=s.crew[s.active];if(c){const r=goods[c.rod],e=goods[c.reel];if(r?.style&&e?.style&&r.style!==e.style)c.reel=null;}return c;};
+ const tackleStyle=(c,type)=>goods[c[type]]?.style||'S';
+ const tackleReady=c=>!!c&&tackleStyle(c,'rod')===tackleStyle(c,'reel');
+ const tackleMessage='베이트 낚싯대와 베이트 릴을 모두 장착하거나 스피닝 장비로 변경해 주세요.';
  const level=c=>Math.min(60,1+Math.floor(Math.sqrt(c.xp*3.55)));
  const equipped=(c,id)=>[c.rod,c.reel,c.jig,...c.slots].includes(id);
  function stats(c){const h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];return {hook:(h[1]+2*c.stats[0]+(r?.rank||0)*3)/100*(equipped(c,'a5')?1.1:1),wind:(h[2]+c.stats[1]+(e?e.rank*2+e.value/12:0))/100,hold:h[3]+.04*c.stats[2],slip:1/(1+.05*c.stats[2]+.06*(r?.rank||0))}}
@@ -146,6 +149,7 @@ const RPG = (() => {
   if(op==='stat'&&[0,1,2].includes(slot)&&c.stats.reduce((a,b)=>a+b,0)<level(c)-1){c.stats[slot]++;return}
   if(op==='grams'&&[-1,0,1].includes(slot)){c.grams=slot;return}
   if(op==='clear'&&[0,1].includes(slot)){c.slots[slot]=null;return}
+  if(op==='starter'&&['rod','reel'].includes(id)){c[id]=null;const other=id==='rod'?'reel':'rod';if(tackleStyle(c,other)==='B')c[other]=null;return}
   if(!g)fail('선택한 항목을 확인해 주세요.');
   if(op==='buy'){
    if(g.treasure||g.papa)fail('이 매장에서는 구매할 수 없어요.');
@@ -164,6 +168,7 @@ const RPG = (() => {
  }
  function roll(s,loc,pools,profiles,rand=Math.random){
   const c=current(s),lv=level(c),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
+  if(!tackleReady(c))throw Error(tackleMessage);
   const boss=rand()<Math.min(.01,.001+lv*.00034)*(equipped(c,'a1')?1.3:1)*(c.jig==='jBoss'?1.3:1);
   const bottom=/우럭|광어|바리|대구|문어|오징어|쥐치|양태|노래미|쏨뱅이|돌돔/;
   const weights=pool.slice(1).map(n=>{const deep=bottom.test(n);let v=c.jig==='j1'&&deep||c.jig==='j2'&&!deep||c.jig==='j4'&&profiles[n][0]<30?2:c.jig==='j0'&&!deep?1.15:1;return v*(1+(deep?1:-1)*c.grams*.17)*(equipped(c,'a3')&&!c.seen[loc+'/'+n]?1.5:1)});
@@ -188,7 +193,7 @@ const RPG = (() => {
   return {name,kg,cm,powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price,boss,trophy,loc,hero:c.hero,drop,book:equipped(c,'a6')};
  }
  function land(s,f){const c=s.crew[f.hero];c.count++;c.xp++;if(f.book&&++c.book%5===0)c.xp++;c.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price});c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)c.papaPasses=(c.papaPasses||0)+1;if(f.drop)c.bag[f.drop]=(c.bag[f.drop]||0)+1}
- return {heroes,goods,fresh,current,level,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -356,6 +361,7 @@ Deno.serve(async req => {
         if(action==='rpg'){try{RPG.command(state,input.op,input.id,input.slot)}catch(e){return response({error:String(e.message)},400)}}
         if(action==='start'){
           if(!Object.hasOwn(waters,input.location)||!RPG.current(state))return response({error:'캐릭터와 포인트를 선택해 주세요.'},400);
+          if(!RPG.tackleReady(RPG.current(state)))return response({error:RPG.tackleMessage},409);
           const {data:quotaUsed,error:quotaError}=await db.rpc('baba_v3_used',{p_member:member.id});
           if(quotaError)throw quotaError;
           if(Number(quotaUsed)>=20)return response({error:'DAILY_LIMIT_REACHED'},409);
