@@ -140,6 +140,8 @@ const BABA = (() => {
  }
  function refresh(){
   const c=hero(),breadStatus=$('breadNextTrip');
+  const quota=$('babaQuota'),powerTrips=c?RPG.buffTrips(c,'power'):0;
+  if(quota)quota.dataset.power=powerTrips?'active':'inactive';
   if(breadStatus){
    breadStatus.hidden=!c;breadStatus.replaceChildren();
    if(c){
@@ -147,7 +149,7 @@ const BABA = (() => {
      const [title,,effect]=RPG.breads[id],line=document.createElement('span');
      const trips=RPG.buffTrips(c,id);
      line.textContent=trips
-      ?title+' 적용 중 · 남은 '+trips+'회 · '+effect
+      ?title+(id==='power'?' · 파워 스태미나 '+trips+'회 · 보유 '+RPG.breadStock(c,id)+'개 · ':' 적용 중 · 남은 '+trips+'회 · ')+effect
       :title+' 대기 없음 · 보유 '+RPG.breadStock(c,id)+'개';
      breadStatus.append(line);
     }
