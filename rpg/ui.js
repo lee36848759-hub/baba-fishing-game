@@ -72,8 +72,11 @@ const BABA = (() => {
   const panel=$('rpgTitle').closest('.modal').getBoundingClientRect();
   const edge=panel.top>=area.bottom-12?area.width:panel.left-area.left;
   // Keep the blank aligned with the curled fingers even when the bag changes layout.
-  const angle=c.hero==='robin'?-1.20:-1.12,cos=Math.cos(angle),sin=Math.sin(angle);
-  const len=Math.max(1,Math.min(h*.82*(rod?.length||.93),(y-6)/-sin,(edge-x-7)/cos));
+  const desired=h*.76*(rod?.length||.93);
+  const tipRise=Math.max(1,Math.min(desired,y-12));
+  const tipRun=Math.min(tipRise*.42,edge-x-Math.max(10,h*.027));
+  const angle=Math.atan2(-tipRise,tipRun),cos=Math.cos(angle),sin=Math.sin(angle);
+  const len=Math.hypot(tipRise,tipRun);
   const tipX=x+len*cos,tipY=y+len*sin;
   function line(x1,y1,x2,y2,color,width){
    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
