@@ -183,7 +183,7 @@ const BABA = (() => {
   const banner=document.createElement('a');banner.className='papaBanner';banner.href='https://smartstore.naver.com/pa-pa';banner.target='_blank';banner.rel='noopener noreferrer';
   const logo=new Image();logo.src='rpg/scenes/papa-logo.png';logo.alt='';banner.append(logo,'피싱파파 스마트스토어 ↗');box.append(banner);
   row('피싱파파 사용권 '+(c.papaPasses||0)+'장','상품 구매 시 사용권 1장 소모');
-  for(const tab of ['rod','reel','jig','sell'])tabs.append(button(labels[tab]||'매입',()=>{category=tab;render()},category===tab));
+  for(const tab of ['rod','reel','jig','sell']){const b=button(labels[tab]||'매입',()=>{category=tab;render()});b.classList.toggle('chosen',category===tab);tabs.append(b)}
   for(const [id,g] of Object.entries(RPG.goods)){
    const qty=c.bag[id]||0;
    if(category==='sell'){
