@@ -311,9 +311,13 @@ const BABA = (() => {
  for(const [id,g] of Object.entries(RPG.goods)){if(g.type!==category||g.papa||g.treasure&&!c.bag[id]||g.style&&g.style!==style)continue;
  const count=c.bag[id]||0,on=RPG.equipped(c,id);
  const actions=[];if(!g.treasure)actions.push(button('구매',()=>act('buy',id),c.coins<g.price||g.type!=='acc'&&count>0));if(g.type!=='jig'&&count>RPG.wearers(state,id).length)actions.push(button('판매 '+Math.floor(g.price*.4),()=>act('sell',id)))
- const effect=g.type==='acc'?['큰 개체 확률 ×1.15','보스 출현 ×1.3','보물 발견 ×1.2','미등록 어종 ×1.5','정산액 +15%','후킹 거리 +10%','5마리당 성장 +1'][Number(id.slice(1))]:g.type==='jig'?['기본 범용','저층 탐색','회유어 탐색','균형 탐색','작은 먹이 선호 어종'][Number(id.slice(1))]:g.type==='rod'?g.value+'g · 후킹 +'+g.rank*3:g.value+'cm/회전 · 릴링 +'+Math.round(g.rank*2+g.value/12);
+ const effect=g.type==='acc'?['큰 개체 확률 ×1.15','보스 출현 ×1.3','보물 발견 ×1.2','미등록 어종 ×1.5','정산액 +15%','후킹 거리 +10%','5마리당 성장 +1'][Number(id.slice(1))]:g.type==='jig'?jigEffect(id):g.type==='rod'?g.value+'g · 후킹 +'+g.rank*3:g.value+'cm/회전 · 릴링 +'+Math.round(g.rank*2+g.value/12);
  row(g.name,(g.brand&&!g.name.startsWith(g.brand)?g.brand+' · ':'')+effect+' · 보유 '+count+(section==='shop'?' · '+g.price.toLocaleString()+'코인':'')+(g.level>1?' · Lv.'+g.level:''),actions,thumbnail(id,g))
  }
+ }
+ function jigEffect(id){
+  const standard={j0:'저층 외 어종 선택 가중치 ×1.15',j1:'저층 어종 선택 가중치 ×2',j2:'저층 외 어종 선택 가중치 ×2',j3:'균형형 · 어종별 가중치 보정 없음',j4:'최소 체장 30cm 미만 어종 선택 가중치 ×2'};
+  return standard[id]||RPG.goods[id]?.effect||'';
  }
  function renderShelves(c,box,tabs){
   const level=RPG.level(c);
@@ -323,12 +327,14 @@ const BABA = (() => {
    rack.setAttribute('aria-label',title);rack.append(element('h3','rackLabel',title));
    const grid=element('div','rackGrid');rack.append(grid);box.append(rack);return grid
   }
-  function display(grid,title,imgKey,detail,fn){
+  function display(grid,title,imgKey,detail,fn,effect){
    const tile=fn?button('',fn):document.createElement('div');tile.className='gearTile';
    const stage=element('span','gearDisplay');
    if(imgKey){const img=new Image();img.src=assets[imgKey].src;img.alt='';stage.append(img)}
    else stage.append(element('span','emptyHook'));
-   tile.append(stage,element('b','gearName',title),element('small','gearInfo',detail));grid.append(tile)
+   tile.append(stage,element('b','gearName',title));
+   if(effect)tile.append(element('small','gearInfo',effect));
+   tile.append(element('small','gearInfo',detail));grid.append(tile)
   }
   const starterRod=thumbnail('starterRod',{type:'rod',rank:0});
   const itemArt=id=>thumbnail(id,RPG.goods[id]);
@@ -362,7 +368,7 @@ const BABA = (() => {
    const gear=shelf('착용 장비');
    display(gear,name(c.rod)||'막대기 낚싯대',c.rod?itemArt(c.rod):starterRod,c.rod?'후킹 +'+(RPG.goods[c.rod].rank*3)+'%p':'기본 로드',()=>changeTab('rod'));
    display(gear,name(c.reel)||'장난감 릴',c.reel?itemArt(c.reel):'toyS',c.reel?'릴링 +'+Math.round(RPG.goods[c.reel].rank*2+RPG.goods[c.reel].value/12)+'%p':'기본 릴',()=>changeTab('reel'));
-   display(gear,name(c.jig),c.jig,RPG.goods[c.jig]?.effect||'지그 · 어종별 효과',()=>changeTab('jig'));
+   display(gear,name(c.jig),c.jig,jigEffect(c.jig),()=>changeTab('jig'));
    const accessories=shelf('장신구');
    c.slots.forEach((id,i)=>display(accessories,name(id)||'미장착',id,i?'오른쪽 슬롯':'왼쪽 슬롯',()=>changeTab('acc',i)));
    const breads=element('section','cabinAbilityPanel');
@@ -396,7 +402,7 @@ const BABA = (() => {
    const from=!on&&holders.length>=count?holders[0]:null;
    const use=()=>from?act('transfer',id,{from:from.hero,slot}):act('equip',id,slot);
    const move=from?' · '+RPG.heroes[from.hero][0]+'에게서 옮기기':'';
-   display(stock,g.name,itemArt(id),detail+move+(count>1?' · '+count+'개':''),!on&&level>=g.level?use:null)
+   display(stock,g.name,itemArt(id),detail+move+(count>1?' · '+count+'개':''),!on&&level>=g.level?use:null,category==='jig'?jigEffect(id):null)
   }
   if(!stock.childElementCount)display(stock,'보유 장신구 없음',null,'빈 진열대')
  }
