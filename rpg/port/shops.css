@@ -26,3 +26,4 @@
 #mealNextTrip{padding:8px 10px;margin:5px 0;border:1px solid #ab8862;border-radius:8px;background:#35291c;color:#ffdda0;text-align:center;font-size:13px}
 #portShop .portToken{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);border:2px solid #e2ba66;border-radius:12px;padding:12px 18px;background:linear-gradient(155deg,#761e30,#460d1c);color:#ffdf83;font:normal clamp(22px,6vw,49px) "Board Heading",sans-serif;box-shadow:0 3px 10px #160b05aa;white-space:nowrap}
 #portShop[data-view=dice] .portToken{font:normal 64px/1 sans-serif;background:ivory;color:#282015;padding:3px}
+#portShop [data-port-home]{margin-top:auto;width:100%;min-height:44px}

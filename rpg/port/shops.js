@@ -14,6 +14,8 @@ function setupPort({api,hero,member,refresh}){
  function cardsKey(){return 'baba-scratch:'+member()+':'+hero()?.hero}
  function saveCards(){sessionStorage.setItem(cardsKey(),JSON.stringify({results,card}))}
  function back(){if(busy)return;if(view==='dice'||view==='lottery')open('casino');else dialog.close()}
+ const home=dialog.querySelector('[data-port-home]');
+ home.onclick=()=>{if(!busy)dialog.close()};
  dialog.querySelector('[data-back]').onclick=back;
  dialog.addEventListener('cancel',e=>{e.preventDefault();back()});
  dialog.addEventListener('close',()=>{clearInterval(newsTimer);view=''});
@@ -102,7 +104,7 @@ function setupPort({api,hero,member,refresh}){
    p={op,choice,qty,requestId:crypto.randomUUID(),expectedHero:hero().hero,day:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date())};
    sessionStorage.setItem(key(),JSON.stringify(p))
   }
-  busy=true;controls.inert=true;status.textContent='정산 중…';
+  busy=true;home.disabled=true;controls.inert=true;status.textContent='정산 중…';
   try{
    const r=await api('port',p);sessionStorage.removeItem(key());
    if(p.op==='lottery'){lotteryDay=r.lotteryDay||'';lotteryCount=r.lotteryCount;results=r.tickets;card=0;saveCards();status.textContent=results.length+'장 구매 완료'}
@@ -111,7 +113,7 @@ function setupPort({api,hero,member,refresh}){
    if(p.op==='meal')status.textContent=RPG.meals[p.choice][0]+' 식사 효과가 시작됐어요.';
    if(p.op==='tickets'){remainingTickets=10-r.ticketCount;status.textContent='출조권 '+p.qty+'회 지급 완료';await refresh()}
   }catch(e){if(e.code==='DICE_DAILY_LIMIT'){diceCount=10;diceDay=today()}if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))sessionStorage.removeItem(key());status.textContent=e.message;if(e.code==='LOTTERY_DAILY_LIMIT'||e.code==='RESET_DAY_CHANGED'&&p.op==='lottery')await loadLottery()}
-  finally{busy=false;controls.inert=false;render()}
+  finally{busy=false;home.disabled=false;controls.inert=false;render()}
  }
  for(const el of document.querySelectorAll('[data-port-open]'))el.onclick=()=>open(el.dataset.portOpen);
 }
