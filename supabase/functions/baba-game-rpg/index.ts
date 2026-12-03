@@ -79,12 +79,13 @@ const RPG = (() => {
   const quality=(r?.rank||0)+(e?.rank||0),reel=e?.rank||0;
   const trait=[r,e].reduce((sum,g)=>sum+(g?(g.trait??(g.rank%2?1:-1))*(.025+.004*g.rank):0),0);
   const load=Math.min(2,Math.log1p((fish?.kg||0)/12)*.55+(fish?.cm||0)/260+(fish?.boss?.22:0));
+  const mealBoost=(fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1;
   const cap=n=>Math.min(.88,Math.max(.035,n));
   return {load,trait,
    reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-reel*.014+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0)),
    hookMiss:cap(.40+.18*load-lv*.005-c.stats[0]*.008-quality*.007-trait+hook-benefit(c,'bean')*.01-(fish?.powerBread?.15:0)),
-   hookMin:.035*range*(1+trait+benefit(c,'cheese')*.01),hookMax:.115*range*(1+trait+benefit(c,'chocolate')*.02),
-   line:payout*Math.max(.30,1+trait-.012*lv-.032*c.stats[2]-quality*.012-benefit(c,'walnut')*.02),
+   hookMin:mealBoost*.035*range*(1+trait+benefit(c,'cheese')*.01),hookMax:mealBoost*.115*range*(1+trait+benefit(c,'chocolate')*.02),
+   line:payout/mealBoost*Math.max(.30,1+trait-.012*lv-.032*c.stats[2]-quality*.012-benefit(c,'walnut')*.02),
    reel:speed*(1+benefit(c,'salt')*.01),drag:drag*(1+benefit(c,'roll')*.01),rush:1-benefit(c,'baguette')*.01,tension:1-benefit(c,'cream')*.01};
  }
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
@@ -95,7 +96,7 @@ const RPG = (() => {
  const tackleMessage='베이트 낚싯대와 베이트 릴을 모두 장착하거나 스피닝 장비로 변경해 주세요.';
  const level=c=>Math.min(60,1+Math.floor(Math.sqrt(c.xp*3.55)));
  const equipped=(c,id)=>[c.rod,c.reel,c.jig,...c.slots].includes(id);
- function stats(c){const h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];return {hook:(h[1]+2*c.stats[0]+(r?.rank||0)*3)/100*(equipped(c,'a5')?1.1:1),wind:(h[2]+c.stats[1]+(e?e.rank*2+e.value/12:0))/100,hold:h[3]+.04*c.stats[2],slip:1/(1+.05*c.stats[2]+.06*(r?.rank||0))}}
+ function stats(c,fish){const bonus=(fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1;const h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];return {hook:bonus*(h[1]+2*c.stats[0]+(r?.rank||0)*3)/100*(equipped(c,'a5')?1.1:1),wind:bonus*(h[2]+c.stats[1]+(e?e.rank*2+e.value/12:0))/100,hold:bonus*(h[3]+.04*c.stats[2]),slip:1/bonus/(1+.05*c.stats[2]+.06*(r?.rank||0))}}
  function command(s,op,id,slot){
   const c=current(s),g=Object.hasOwn(goods,id)?goods[id]:null;
   const fail=m=>{throw Error(m)};
@@ -166,6 +167,54 @@ const RPG = (() => {
   }
   fail('장착 레벨 또는 여분 수량을 확인해 주세요.')
  }
+ const meals={flatfish:['도다리세꼬시','대어 확률'],herring:['청어구이','보물 확률'],sashimi:['모듬회','능력치']};
+ function portTrade(state,op,choice,qty,day,random){
+  const c=current(state);
+  if(!c)throw Error('먼저 캐릭터를 선택해 주세요.');
+  if(!Number.isSafeInteger(qty)||qty<1)throw Error('수량을 확인해 주세요.');
+  let cost=0,prize=0,result={};
+  if(op==='tickets'){
+   const used=state.ticketDay===day?state.ticketCount||0:0;
+   if(qty>10-used)throw Error('출조권은 하루에 최대 10회까지 구매할 수 있어요.');
+   cost=70*qty;
+  }else if(op==='meal'){
+   if(qty!==1||!Object.hasOwn(meals,choice))throw Error('메뉴를 확인해 주세요.');
+   cost=100;
+  }else if(op==='dice'){
+   if(!['odd','even'].includes(choice))throw Error('홀 또는 짝을 선택해 주세요.');
+   cost=qty;
+  }else if(op==='lottery'){
+   if(qty>10)throw Error('한 번에 최대 10장까지 구매할 수 있어요.');
+   cost=50*qty;
+  }else throw Error('거래 종류를 확인해 주세요.');
+  if(cost>c.coins)throw Error('코인이 부족해요.');
+  if(op==='dice'){
+   const face=1+Math.floor(random()*6);
+   prize=(face%2===1)===(choice==='odd')?qty*2:0;
+   result={face,prize};
+  }else if(op==='lottery'){
+   const tickets=Array.from({length:qty},()=>{
+    const n=Math.floor(random()*10000);
+    return n<1?10000:n<41?1000:n<141?500:n<341?300:n<941?100:n<2541?50:0;
+   });
+   prize=tickets.reduce((a,b)=>a+b,0);result={tickets,prize};
+  }
+  const balance=c.coins-cost+prize;
+  if(!Number.isSafeInteger(balance))throw Error('코인 정산 범위를 초과했어요.');
+  c.coins=balance;
+  if(op==='meal')c.meal={id:choice,left:20};
+  if(op==='tickets'){
+   state.ticketCount=(state.ticketDay===day?state.ticketCount||0:0)+qty;state.ticketDay=day;
+   result.ticketCount=state.ticketCount;
+  }
+  return result;
+ }
+ function rodOverload(c,name,kg,boss){
+  const rank=goods[c.rod]?.rank||0;
+  const limits=[9,16,24,38,60,90,135,200,300,480,760,1000,1800];
+  const pull=kg*(/참치|새치|방어|부시리|상어/.test(name)?1.45:1)*(boss?1.15:1);
+  return pull>limits[rank];
+ }
  function roll(s,loc,pools,profiles,rand=Math.random){
   const c=current(s),lv=level(c),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
@@ -174,7 +223,8 @@ const RPG = (() => {
   const weights=pool.slice(1).map(n=>{const deep=bottom.test(n);let v=c.jig==='j1'&&deep||c.jig==='j2'&&!deep||c.jig==='j4'&&profiles[n][0]<30?2:c.jig==='j0'&&!deep?1.15:1;return v*(1+(deep?1:-1)*c.grams*.17)*(equipped(c,'a3')&&!c.seen[loc+'/'+n]?1.5:1)});
   let ticket=rand()*weights.reduce((a,b)=>a+b,0),index=0;while(index<weights.length-1&&ticket>=weights[index])ticket-=weights[index++];
   const special=specialtyBread(c),powerBread=special==='power'&&buffTrips(c,'power')>0,luckyBread=special==='luck'&&buffTrips(c,'luck')>0;
-  const name=pool[boss?0:index+1],[lo,hi,light,heavy]=profiles[name],large=rand()<.12*(equipped(c,'a0')?1.15:1)*(c.jig==='jLarge'?1.5:1)*(luckyBread?1.5:1),trophy=!boss&&lv>=30&&rand()<.005;
+  const meal=c.meal?.left>0?c.meal.id:null;
+  const name=pool[boss?0:index+1],[lo,hi,light,heavy]=profiles[name],large=rand()<.12*(meal==='flatfish'?1.2:1)*(equipped(c,'a0')?1.15:1)*(c.jig==='jLarge'?1.5:1)*(luckyBread?1.5:1),trophy=!boss&&lv>=30&&rand()<.005;
   const cap=Math.min(1,.40+lv*.021),low=Math.min(lo,hi*cap*.85);
   const length=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
   const scale=loc==='mystery'?2.09:1,cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
@@ -182,18 +232,19 @@ const RPG = (() => {
 
   const rate=/다금바리|돗돔|크라켄/.test(name)?180:/참돔|돌돔|능성어/.test(name)?140:/고등어|정어리|멸치/.test(name)?80:100;
   const price=Math.max(5,Math.round((19+23*Math.log1p(kg)+58*length/hi+Math.min(60,lv)*1.2)*(rate/100)*(boss?4:trophy?2:large?1.3:1)*(equipped(c,'a4')?1.15:1)));
-  const pick=rand()/(equipped(c,'a2')?1.2:1),cuts=[.002,.0025,.003,.0034,.0038,.0042,.0046],i=cuts.findIndex(v=>pick<v);
-  const extra=rand(),drop=i>=0?'a'+i:extra<.0012?'ancient'+(rand()<.5?'rod':'reel')+Math.floor(rand()*3):extra<.06?(rand()<.5?'rustRod':'rustReel'):null;
+  const pick=rand()/(meal==='herring'?1.2:1)/(equipped(c,'a2')?1.2:1),cuts=[.002,.0025,.003,.0034,.0038,.0042,.0046],i=cuts.findIndex(v=>pick<v);
+  const extra=rand(),drop=i>=0?'a'+i:extra<.0012*(meal==='herring'?1.2:1)?'ancient'+(rand()<.5?'rod':'reel')+Math.floor(rand()*3):extra<.06?(rand()<.5?'rustRod':'rustReel'):null;
   const papaPass=rand()<.12;
   if(powerBread||luckyBread){
    const trips=buffTrips(c,special);
    if(trips>1)c.buffs[special]=trips-1;
    else delete c.buffs[special];
   }
-  return {name,kg,cm,powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price,boss,trophy,loc,hero:c.hero,drop,book:equipped(c,'a6')};
+  if(c.meal&&--c.meal.left<=0)delete c.meal;
+  return {name,kg,cm,meal,overload:rodOverload(c,name,kg,boss),powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price,boss,trophy,loc,hero:c.hero,drop,book:equipped(c,'a6')};
  }
  function land(s,f){const c=s.crew[f.hero];c.count++;c.xp++;if(f.book&&++c.book%5===0)c.xp++;c.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price});c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)c.papaPasses=(c.papaPasses||0)+1;if(f.drop)c.bag[f.drop]=(c.bag[f.drop]||0)+1}
- return {heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {meals,portTrade,rodOverload,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -311,6 +362,11 @@ Deno.serve(async req => {
     const db = createClient(url, secret, {auth: {persistSession: false, autoRefreshToken: false}});
     const day = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
     const month = day.slice(0, 7);
+    if(action==='portNews'){
+      const {data,error}=await db.from('baba_port_news').select('nickname,game,amount').order('created_at',{ascending:false}).limit(5);
+      if(error)throw error;
+      return response({ok:true,news:data});
+    }
     if(action==='treasureNews'){
       const {data,error}=await db.from('baba_rpg_treasure_news')
         .select('nickname,item_id,found_at').order('found_at',{ascending:false})
@@ -348,13 +404,13 @@ Deno.serve(async req => {
       if(error)throw error;
       return response({ok:true,paid:data});
     }
-    if(['status','rpg','start','saveCatch'].includes(action)){
+    if(['status','port','rpg','start','saveCatch'].includes(action)){
       const read=async()=>{
         const {data,error}=await db.rpc('baba_rpg_read',{m:member.id});
         if(error)throw error;
         const state=data.state||RPG.fresh();for(const c of Object.values(state.crew||{})){const r=RPG.goods[c.rod],e=RPG.goods[c.reel];if(r?.style&&e?.style&&r.style!==e.style)c.reel=null;}return {...data,state};
       };
-      const view=({state,revision,giftOpen})=>({rpg:{active:state.active,crew:state.crew},revision,giftOpen});
+      const view=({state,revision,giftOpen})=>({rpg:{active:state.active,crew:state.crew},revision,giftOpen,ticketCount:state.ticketDay===day?state.ticketCount||0:0});
       const usedBeforeStamina=async state=>{
         if(state.staminaDay===day)return 0;
         const midnight=new Date(day+'T00:00:00+09:00');
@@ -371,16 +427,26 @@ Deno.serve(async req => {
         if(error)throw error;
         return response({ok:true,memberId:member.id,version:5,limit:20,...quota,stamina,day,month,canResetQuota:member.canResetQuota,...view(profile)});
       }
-      const id=action==='rpg'?input.requestId:input.playId;
+      const id=(action==='rpg'||action==='port')?input.requestId:input.playId;
       if(typeof id!=='string'||!uuid.test(id))return response({error:'INVALID_REQUEST'},400);
       for(let attempt=0;attempt<3;attempt++){
         const {revision,state}=await read();
         const {data:receipt,error:receiptError}=await db.from('baba_rpg_receipts').select('result').eq('member_id',member.id).eq('action',action).eq('request_id',id).maybeSingle();
         if(receiptError)throw receiptError;
         if(receipt)return response({ok:true,...receipt.result,...view(await read())});
-        if((action==='rpg'||action==='start')&&input.expectedHero!==state.active)
+        if((action==='rpg'||action==='port'||action==='start')&&input.expectedHero!==state.active)
           return response({error:'RPG_HERO_CHANGED'},409);
         let payload={};
+        if(action==='port'){
+          if(input.day!==day)return response({error:'RESET_DAY_CHANGED'},409);
+          try{payload=RPG.portTrade(state,input.op,input.choice,input.qty,day,randomFraction)}
+          catch(e){return response({error:String(e.message)},400)}
+          const {data,error}=await db.rpc('baba_port_commit',{m:member.id,n:member.nickname,rev:revision,body:state,id,
+            kind:input.op,quantity:input.qty,trade_day:day,payload});
+          if(error?.message?.includes('RPG_CONFLICT'))continue;
+          if(error)throw error;
+          return response({ok:true,...data,...view(await read())});
+        }
         if(action==='rpg'){try{RPG.command(state,input.op,input.id,input.slot)}catch(e){return response({error:String(e.message)},400)}}
         if(action==='start'){
           if(!Object.hasOwn(waters,input.location)||!RPG.current(state))return response({error:'캐릭터와 포인트를 선택해 주세요.'},400);
@@ -393,6 +459,7 @@ Deno.serve(async req => {
           for(const key of Object.keys(state.trips).slice(0,-50))delete state.trips[key]
         }
         if(action==='saveCatch'){if(!state.trips[id])return response({error:'INVALID_OR_EXPIRED_PLAY'},400);
+          if(state.trips[id].overload)return response({error:'물고기의 돌진을 낚시대가 버티지 못했어요.'},409);
           RPG.land(state,state.trips[id]);delete state.trips[id]}
         const {data,error}=await db.rpc('baba_rpg_commit',{m:member.id,n:member.nickname,rev:revision,body:state,op:action,id,payload});
         if(error?.message?.includes('RPG_CONFLICT'))continue;

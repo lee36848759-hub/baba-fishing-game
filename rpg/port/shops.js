@@ -1,0 +1,101 @@
+function setupPort({api,hero,member,refresh}){
+ const dialog=document.getElementById('portShop'),controls=document.getElementById('portControls');
+ const token=dialog.querySelector('.portToken');
+ const picture=dialog.querySelector('img'),status=dialog.querySelector('.portStatus'),board=dialog.querySelector('.portNews');
+ const names={alley:'으슥한 골목길',casino:'777',restaurant:'해달비',dice:'777 주사위 홀짝',lottery:'777 즉석복권'};
+ let view='',busy=false,remainingTickets=10,odd='odd',count=1,bet=100,newsTimer;
+ let results=[],card=0;
+ function make(tag,text,cls){const el=document.createElement(tag);el.textContent=text||'';if(cls)el.className=cls;return el}
+ function button(label,fn,cls){const el=make('button',label,cls);el.type='button';el.onclick=fn;return el}
+ function key(){return 'baba-port-pending:'+member()}
+ function cardsKey(){return 'baba-scratch:'+member()+':'+hero()?.hero}
+ function saveCards(){sessionStorage.setItem(cardsKey(),JSON.stringify({results,card}))}
+ function back(){if(busy)return;if(view==='dice'||view==='lottery')open('casino');else dialog.close()}
+ dialog.querySelector('[data-back]').onclick=back;
+ dialog.addEventListener('cancel',e=>{e.preventDefault();back()});
+ dialog.addEventListener('close',()=>{clearInterval(newsTimer);view=''});
+ async function news(){
+  try{const data=await api('portNews');if(view!=='casino')return;
+   board.replaceChildren(...(data.news||[]).map(n=>make('div',n.nickname+' · '+(n.game==='dice'?'홀짝':'복권')+' '+Number(n.amount).toLocaleString()+'코인')));
+  }catch{if(view==='casino')board.textContent='소식을 불러오지 못했어요.'}
+ }
+ async function open(next){
+  if(busy)return;clearInterval(newsTimer);view=next;count=1;status.textContent='';
+  if(!dialog.open)dialog.showModal();
+  dialog.dataset.view=next;token.textContent=next==='lottery'?'777 즉석복권':'';token.hidden=next!=='lottery';picture.src='rpg/port/'+next+'.webp';
+  dialog.style.setProperty('--art','url("'+picture.src+'")');
+  dialog.querySelector('h2').textContent=names[next];
+  board.hidden=next!=='casino';board.replaceChildren();
+  if(next==='casino'){news();newsTimer=setInterval(news,30000)}
+  if(next==='lottery'){let saved;try{saved=JSON.parse(sessionStorage.getItem(cardsKey()))}catch{}results=saved?.results||[];card=saved?.card||0}
+  render();
+  if(next==='alley'){try{const data=await api('status');if(view==='alley'){remainingTickets=10-(data.ticketCount||0);render()}}catch(e){status.textContent=e.message}}
+ }
+ function amount(max,price,op){
+  const label=make('label',op==='tickets'?'구매할 출조 횟수':'구매할 복권 수량');
+  const select=make('select');for(let i=1;i<=max;i++)select.add(new Option(i+(op==='tickets'?'회':'장'),i));
+  select.value=String(count=Math.min(count,max));label.append(select);
+  const buy=button('',()=>trade(op,'',count),'gold');
+  function sync(){count=Number(select.value);buy.textContent=count*price+'코인 구매';buy.disabled=!count}
+  select.onchange=sync;sync();controls.append(label,buy)
+ }
+ function scratch(){
+  if(card>=results.length)return;
+  const index=card,prize=results[index],panel=make('div',prize?prize.toLocaleString()+'코인 당첨':'꽝','scratch');
+  const foil=make('canvas');foil.width=480;foil.height=140;panel.append(foil);
+  const brush=foil.getContext('2d');brush.fillStyle='#acaab2';brush.fillRect(0,0,480,140);
+  brush.fillStyle='#372e36';brush.font='bold 27px sans-serif';brush.textAlign='center';brush.fillText('은박을 긁어 보세요',240,80);
+  let done=false;const cells=new Set();
+  const reveal=button('결과 보기',finish);
+  function finish(){if(done)return;done=true;foil.remove();card++;saveCards();reveal.textContent=card<results.length?'다음 복권':'확인';reveal.onclick=render}
+  function rub(e){if(done||!foil.hasPointerCapture(e.pointerId))return;const b=foil.getBoundingClientRect(),x=(e.clientX-b.left)*480/b.width,y=(e.clientY-b.top)*140/b.height;
+   if(x<0||y<0||x>=480||y>=140)return;
+   brush.globalCompositeOperation='destination-out';brush.beginPath();brush.arc(x,y,32,0,Math.PI*2);brush.fill();
+   cells.add(Math.floor(x/34)+16*Math.floor(y/32));if(cells.size>=10)finish()}
+  foil.onpointerdown=e=>{foil.setPointerCapture(e.pointerId);rub(e)};foil.onpointermove=rub;
+  controls.append(make('p','구매한 복권 '+(index+1)+' / '+results.length),panel,reveal)
+ }
+ function render(){
+  controls.replaceChildren();dialog.querySelector('[data-balance]').textContent=(hero()?.coins||0).toLocaleString()+' 코인';
+  if(view==='casino'){controls.append(button('🎲 주사위 홀짝',()=>open('dice')),button('🎟 즉석복권',()=>open('lottery')))}
+  if(view==='alley'){controls.append(make('p','1회 70코인 · 오늘 구매 가능 '+remainingTickets+'회'));amount(remainingTickets,70,'tickets')}
+  if(view==='restaurant'){
+   const meal=hero()?.meal;if(meal)controls.append(make('p','현재 식사 · '+RPG.meals[meal.id][0]+' · '+meal.left+'회 남음'));
+   for(const [id,[name,effect]] of Object.entries(RPG.meals)){
+    controls.append(button(name+' · 100코인 | '+effect+' +20%',()=>{if(!meal||confirm('현재 식사 효과를 '+name+' 20회로 교체할까요?'))trade('meal',id,1)}))
+   }
+   controls.append(make('p','한 가지 식사가 출조 20회 동안 적용돼요.'));
+   const a=make('a','네이버에서 해달비 보기 ↗');a.href='https://naver.me/IFgdYq5R';a.target='_blank';a.rel='noopener noreferrer';controls.append(a)
+  }
+  if(view==='dice'){
+   const pair=make('div','','pair');for(const [id,title] of [['odd','홀 · 1 3 5'],['even','짝 · 2 4 6']]){const b=button(title,()=>{odd=id;render()});b.setAttribute('aria-pressed',id===odd);pair.append(b)}
+   const label=make('label','베팅 금액'),input=make('input');input.type='number';input.inputMode='numeric';input.min=1;input.step=1;input.value=bet;label.append(input);
+   const hint=make('p');function sync(){bet=Number(input.value);hint.textContent='적중 시 총 '+(Number.isSafeInteger(bet*2)&&bet>0?(bet*2).toLocaleString():'0')+'코인'}
+   input.oninput=sync;sync();controls.append(pair,label,hint,button('주사위 굴리기',()=>trade('dice',odd,bet),'gold'))
+  }
+  if(view==='lottery'){if(card<results.length)scratch();else{controls.append(make('p','1장 50코인 · 최대 10장'));amount(10,50,'lottery')}}
+  const pending=sessionStorage.getItem(key());
+  if(pending){controls.prepend(button('미확인 거래 결과 다시 확인',()=>trade(null)))}
+ }
+ async function trade(op,choice,qty){
+  if(busy)return;if(!hero()){status.textContent='먼저 캐릭터를 선택해 주세요.';return}
+  let p=JSON.parse(sessionStorage.getItem(key())||'null');
+  if(p&&op){status.textContent='먼저 미확인 거래 결과를 확인해 주세요.';return}
+  if(!p){
+   if(!Number.isSafeInteger(qty)||qty<1){status.textContent='양의 정수를 입력해 주세요.';return}
+   p={op,choice,qty,requestId:crypto.randomUUID(),expectedHero:hero().hero,day:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date())};
+   sessionStorage.setItem(key(),JSON.stringify(p))
+  }
+  busy=true;controls.inert=true;status.textContent='정산 중…';
+  try{
+   const r=await api('port',p);sessionStorage.removeItem(key());
+   if(p.op==='lottery'){results=r.tickets;card=0;saveCards();status.textContent=results.length+'장 구매 완료'}
+   if(p.op==='dice'){token.hidden=false;token.textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][r.face];token.setAttribute('aria-label','주사위 '+r.face)}
+   if(p.op==='dice')status.textContent='주사위 '+r.face+' · '+(r.face%2?'홀':'짝')+' · '+(r.prize?'적중! 총 '+r.prize.toLocaleString()+'코인':'미적중');
+   if(p.op==='meal')status.textContent=RPG.meals[p.choice][0]+' 식사 효과가 시작됐어요.';
+   if(p.op==='tickets'){remainingTickets=10-r.ticketCount;status.textContent='출조권 '+p.qty+'회 지급 완료';await refresh()}
+  }catch(e){if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))sessionStorage.removeItem(key());status.textContent=e.message}
+  finally{busy=false;controls.inert=false;render()}
+ }
+ for(const el of document.querySelectorAll('[data-port-open]'))el.onclick=()=>open(el.dataset.portOpen);
+}
