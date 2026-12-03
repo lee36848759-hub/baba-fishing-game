@@ -153,7 +153,7 @@ const BABA = (() => {
   }
   if(action==='rpg')RPG.command(s,p.op,p.id,p.slot);
   if(action==='start'){
-   let f=s.trips[p.playId];if(!f){if(s.used>=20+(s.ticketDay===s.day?s.ticketCount:0))throw Object.assign(Error('하루 20회를 모두 사용했습니다.'),{code:'DAILY_LIMIT_REACHED'});RPG.spendStamina(s,s.used,s.day,0);f=RPG.roll(s,p.location,waters,profiles);s.trips[p.playId]=f;s.used++;for(const key of Object.keys(s.trips).slice(0,-80))delete s.trips[key]}out={playId:p.playId,catch:f}
+   let f=s.trips[p.playId];if(!f){if(s.used>=20+(s.ticketDay===s.day?s.ticketCount:0))throw Object.assign(Error('하루 20회를 모두 사용했습니다.'),{code:'DAILY_LIMIT_REACHED'});RPG.spendStamina(s,s.used,s.day,0);f=RPG.roll(s,p.location,waters,profiles,Math.random,medals(RPG.current(s)).includes(p.location));s.trips[p.playId]=f;s.used++;for(const key of Object.keys(s.trips).slice(0,-80))delete s.trips[key]}out={playId:p.playId,catch:f}
   }
   if(action==='saveCatch'){const f=s.trips[p.playId];if(!f)throw Error('기록을 찾을 수 없어요.');if(!f.landed){RPG.land(s,f);f.landed=true;const month=day().slice(0,7);s.history??={};const perHero=s.history[month]??={};const catches=perHero[f.hero]??={};const prev=catches[f.name];if(!prev||f.score>prev.score)catches[f.name]={species:f.name,weight_kg:f.kg,length_cm:f.cm,score:f.score,nickname:RPG.heroes[f.hero][0],hero:f.hero}}out.saved=true}
   if(action==='journal'){const c=RPG.current(s);out={nickname:c?RPG.heroes[c.hero][0]:'',caught:Object.keys(c?.seen||{}).map(k=>{const [location,species]=k.split('/');return {location,species}}),badges:c?medals(c):[],roster:Object.values(s.crew).map(h=>({nickname:RPG.heroes[h.hero][0],badges:medals(h)}))}}

@@ -215,7 +215,7 @@ const RPG = (() => {
   const pull=kg*(/참치|새치|방어|부시리|상어/.test(name)?1.45:1)*(boss?1.15:1);
   return pull>limits[rank];
  }
- function roll(s,loc,pools,profiles,rand=Math.random){
+ function roll(s,loc,pools,profiles,rand=Math.random,master=false){
   const c=current(s),lv=level(c),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
   const boss=rand()<Math.min(.01,.001+lv*.00034)*(equipped(c,'a1')?1.3:1)*(c.jig==='jBoss'?1.3:1);
@@ -224,7 +224,8 @@ const RPG = (() => {
   let ticket=rand()*weights.reduce((a,b)=>a+b,0),index=0;while(index<weights.length-1&&ticket>=weights[index])ticket-=weights[index++];
   const special=specialtyBread(c),powerBread=special==='power'&&buffTrips(c,'power')>0,luckyBread=special==='luck'&&buffTrips(c,'luck')>0;
   const meal=c.meal?.left>0?c.meal.id:null;
-  const name=pool[boss?0:index+1],[lo,hi,light,heavy]=profiles[name],large=rand()<.12*(meal==='flatfish'?1.2:1)*(equipped(c,'a0')?1.15:1)*(c.jig==='jLarge'?1.5:1)*(luckyBread?1.5:1),trophy=!boss&&lv>=30&&rand()<.005;
+  const largeBonus=(master?50:0)+(luckyBread?50:0)+(meal==='flatfish'?20:0)+(equipped(c,'a0')?15:0)+(c.jig==='jLarge'?50:0);
+  const name=pool[boss?0:index+1],[lo,hi,light,heavy]=profiles[name],large=rand()<12*(100+largeBonus)/10000,trophy=!boss&&lv>=30&&rand()<.005;
   const cap=Math.min(1,.40+lv*.021),low=Math.min(lo,hi*cap*.85);
   const length=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
   const scale=loc==='mystery'?2.09:1,cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
@@ -453,7 +454,10 @@ Deno.serve(async req => {
           if(!RPG.tackleReady(RPG.current(state)))return response({error:RPG.tackleMessage},409);
           const used=await usedBeforeStamina(state);
           try{RPG.spendStamina(state,used,day)}catch(e){return response({error:String(e.message)},409)}
-          const f=RPG.roll(state,input.location,waters,profiles,randomFraction);
+          const {data:master,error:masterError}=await db.from('baba_masters').select('location')
+            .eq('member_id',member.id).eq('location',input.location).maybeSingle();
+          if(masterError)throw masterError;
+          const f=RPG.roll(state,input.location,waters,profiles,randomFraction,Boolean(master));
           payload={playId:id,catch:f,stamina:state.stamina};state.trips[id]=f;
           // Old unfinished casts cannot remain creditable indefinitely.
           for(const key of Object.keys(state.trips).slice(0,-50))delete state.trips[key]
