@@ -191,23 +191,10 @@ const BABA = (() => {
   renderBreadQuota();
   const c=hero(),breadStatus=$('breadNextTrip');
   if(breadStatus){
-   breadStatus.hidden=!c;breadStatus.replaceChildren();
-   if(c){
-    const special=RPG.specialtyBread(c);
-    if(special){
-     const line=document.createElement('span');
-     line.textContent=RPG.breads[special][0]+' · '+(special==='luck'?'대어 확률 +50%':'파워후킹 성공률 +15%p');
-     breadStatus.append(line);
-    }
-    for(const [id,[title,,,effect]] of Object.entries(RPG.events)){
-     const count=RPG.benefit(c,id);
-     if(!count)continue;
-     const line=document.createElement('span');
-     line.textContent=title+' 먹음 · 영구 강화 '+count+'/5 · '+effect+' (1개당)';
-     breadStatus.append(line);
-    }
-    breadStatus.hidden=!breadStatus.childElementCount;
-   }
+   const special=c&&RPG.specialtyBread(c);
+   const left=special?RPG.buffTrips(c,special):0;
+   breadStatus.hidden=left<=0;
+   breadStatus.textContent=left>0?RPG.breads[special][0]+' · '+(special==='luck'?'대어 확률 +50%':'파워후킹 성공률 +15%p')+' · 남은 출조 '+left+'회':'';
   }
  $('rpgShop').textContent='상점 · 미정산 '+(c?.fish.length||0)+'마리';if(!$('rpgPanel').hidden)render()}
  async function act(op,id,where){if(busy)return;busy=true;try{await BABA.api('rpg',{op,id,slot:where,requestId:crypto.randomUUID()});if(['select','create','buyBread'].includes(op))await BABA.api('status');picker=false;
