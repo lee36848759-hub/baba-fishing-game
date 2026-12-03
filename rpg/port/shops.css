@@ -1,13 +1,14 @@
 #portShop{--wood:#382419;position:fixed;inset:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;padding:0;background:#251b16;color:#fff2d8;overflow:hidden;font-family:"Board Body",system-ui,sans-serif}
-#portShop[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,32%);grid-template-rows:100%;align-items:stretch}
+#portShop[open]{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;background:linear-gradient(135deg,#503624,#281c17)}
 #portShop::backdrop{background:#20170e}
-#portShop .portScene{position:relative;min-height:0;min-width:0;overflow:hidden;background:linear-gradient(#20171144,#20171144),var(--art) center/cover}
-#portShop .portScene img{width:100%;height:100%;object-fit:contain;display:block}
-#portShop .portPicture{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100%,150cqh);height:auto;aspect-ratio:3/2}
-#portShop .portScene{container-type:size}
+#portShop .portScene{flex:none;min-width:0;container-type:inline-size}
+#portShop .portPicture{position:relative;width:100%;aspect-ratio:3/2}
+#portShop .portPicture img{display:block;width:100%;height:100%;object-fit:cover}
+#portShop .portSpeech{display:none;position:absolute;left:32%;top:35%;max-width:31%;margin:0;padding:.45em .65em;border:1px solid #967847;border-radius:.65em;background:#231911f5;color:#ffe3aa;font:normal clamp(12px,3.1cqw,25px)/1.3 "Board Heading",sans-serif;text-align:center;word-break:keep-all}
+#portShop[data-view=alley] .portSpeech{display:block}
 #portShop .portNews{position:absolute;inset:79% 4% 8% 77%;overflow:auto;color:#fff2ce;font:600 clamp(8px,1.25cqw,17px)/1.22 system-ui;text-align:center;text-shadow:0 1px 2px black;touch-action:pan-y}
 #portShop .portNews div{padding:2px 0}
-#portShop aside{overflow:auto;overscroll-behavior:contain;padding:clamp(13px,2.3vw,24px);padding-bottom:max(16px,env(safe-area-inset-bottom));background:linear-gradient(135deg,#503624,#281c17);border:2px solid #97744e;display:flex;flex-direction:column;gap:12px;min-height:0}
+#portShop aside{flex:1 0 auto;padding:clamp(13px,2.3vw,24px);padding-bottom:max(16px,env(safe-area-inset-bottom));background:linear-gradient(135deg,#503624,#281c17);border:2px solid #97744e;display:flex;flex-direction:column;gap:12px;min-height:0}
 #portShop header{position:static;pointer-events:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #portShop h2{font:normal 24px "Board Heading",sans-serif;margin:0}
 #portShop [data-balance]{margin-left:auto;color:#ffdb88}
@@ -19,10 +20,9 @@
 #portShop .portStatus{color:#ffe6a6;min-height:1.5em}
 #portShop .scratch{position:relative;background:#761e29;border:2px solid #eac06d;color:white;border-radius:12px;height:95px;display:grid;place-items:center;font:bold 22px "Board Heading",sans-serif;overflow:hidden}
 #portShop .scratch canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#portShop[data-view=dice] .portPicture,#portShop[data-view=lottery] .portPicture{inset:0;width:100%;height:100%;transform:none;aspect-ratio:auto}
-#portShop[data-view=dice] .portPicture img,#portShop[data-view=lottery] .portPicture img{object-fit:cover;object-position:center 40%}
-@media (orientation:portrait){#portShop[open]{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto}#portShop aside{max-height:50dvh}#portShop[data-view=casino] aside{max-height:36dvh}}
+#portShop[data-view=dice] .portPicture,#portShop[data-view=lottery] .portPicture{aspect-ratio:auto;height:min(68vw,48dvh)}
+#portShop[data-view=dice] .portPicture img,#portShop[data-view=lottery] .portPicture img{object-position:center 40%}
+@media(min-aspect-ratio:4/3){#portShop[open]{display:grid;grid-template-columns:min(64%,150dvh) minmax(0,1fr);align-content:start;align-items:start}#portShop aside{min-height:100dvh}#portShop .portScene{position:sticky;top:0}#portShop[data-view=dice] .portPicture,#portShop[data-view=lottery] .portPicture{height:100dvh}}
 #mealNextTrip{padding:8px 10px;margin:5px 0;border:1px solid #ab8862;border-radius:8px;background:#35291c;color:#ffdda0;text-align:center;font-size:13px}
-#portShop .portScene::before{content:"";position:absolute;inset:-12px;background:linear-gradient(#21180c55,#21180c55),var(--art) center/cover;filter:blur(8px)}
 #portShop .portToken{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);border:2px solid #e2ba66;border-radius:12px;padding:12px 18px;background:linear-gradient(155deg,#761e30,#460d1c);color:#ffdf83;font:normal clamp(22px,6vw,49px) "Board Heading",sans-serif;box-shadow:0 3px 10px #160b05aa;white-space:nowrap}
 #portShop[data-view=dice] .portToken{font:normal 64px/1 sans-serif;background:ivory;color:#282015;padding:3px}

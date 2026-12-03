@@ -23,7 +23,7 @@ function setupPort({api,hero,member,refresh}){
   if(busy)return;clearInterval(newsTimer);view=next;count=1;status.textContent='';
   if(!dialog.open)dialog.showModal();
   dialog.dataset.view=next;token.textContent=next==='lottery'?'777 즉석복권':'';token.hidden=next!=='lottery';picture.src='rpg/port/'+next+'.webp';
-  dialog.style.setProperty('--art','url("'+picture.src+'")');
+  dialog.scrollTop=0;
   dialog.querySelector('h2').textContent=names[next];
   board.hidden=next!=='casino';board.replaceChildren();
   if(next==='casino'){news();newsTimer=setInterval(news,30000)}
