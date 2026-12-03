@@ -1,7 +1,7 @@
 const BABA = (() => {
  const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',acc:'장신구'};
  for(const key of ['toyS','toyB','metalS','metalB',...Object.keys(RPG.goods).filter(k=>k.startsWith('reel')),...Object.keys(RPG.heroes),...Object.keys(RPG.goods).filter(id=>/^[aj]\d/.test(id))]){
-  const img=new Image();img.src='rpg/art/'+key+'.webp'+(/^j[0-4]$/.test(key)?'?v=metal-jigs':'');assets[key]=img;
+  const img=new Image();img.src='rpg/art/'+key+'.webp'+(/^j[0-4]$/.test(key)?'?v=metal-jigs':/^a[0-6]$/.test(key)?'?v=transparent1':'');assets[key]=img;
  }
  for(const [id,g] of Object.entries(RPG.goods))if(g.art||g.type==='reel'&&g.treasure)assets[id]=assets[g.art||'reelS9'];
  assets.rustReel=assets.reelS0;
