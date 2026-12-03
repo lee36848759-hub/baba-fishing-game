@@ -89,6 +89,28 @@ const RPG = (() => {
  }
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
  const fresh=()=>({active:null,crew:{},trips:{},day:'',used:0});
+ // Keep the single account stock on the active crew record, which is also
+ // the wallet addressed by the transactional administrator grant functions.
+ function poolInventory(s){
+  const target=s.crew[s.active];if(!target)return;
+  for(const source of Object.values(s.crew)){
+   if(source===target)continue;
+   for(const key of ['coins','papaPasses']){
+    if(source[key])target[key]=(target[key]||0)+source[key];
+    delete source[key];
+   }
+   for(const key of ['bag','bread','deposits']){
+    if(!source[key])continue;
+    const dest=target[key]??={};
+    for(const [id,count] of Object.entries(source[key]))dest[id]=(dest[id]||0)+count;
+    delete source[key];
+   }
+   if(source.fish){target.fish=(target.fish||[]).concat(source.fish);delete source.fish}
+  }
+  target.coins=(target.coins||0)+(s.pendingCoins||0);delete s.pendingCoins;
+  target.bag??={};target.fish??=[];
+ }
+ function wearers(s,id){return Object.values(s.crew).filter(h=>equipped(h,id))}
  const current=s=>{const c=s.crew[s.active];if(c){const r=goods[c.rod],e=goods[c.reel];if(r?.style&&e?.style&&r.style!==e.style)c.reel=null;}return c;};
  const tackleStyle=(c,type)=>goods[c[type]]?.style||'S';
  const tackleReady=c=>!!c&&tackleStyle(c,'rod')===tackleStyle(c,'reel');
@@ -101,9 +123,9 @@ const RPG = (() => {
   const fail=m=>{throw Error(m)};
   if(op==='create'){
    if(!Object.hasOwn(heroes,id)||s.crew[id])fail('캐릭터 슬롯을 확인해 주세요.');
-   s.crew[id]={hero:id,xp:0,count:0,coins:s.pendingCoins||0,stats:[0,0,0],bag:{j0:1},rod:null,reel:null,jig:'j0',slots:[null,null],grams:0,fish:[],seen:{},book:0};delete s.pendingCoins;s.active=id;return
+   s.crew[id]={hero:id,xp:0,count:0,coins:s.pendingCoins||0,stats:[0,0,0],bag:{j0:1},rod:null,reel:null,jig:'j0',slots:[null,null],grams:0,fish:[],seen:{},book:0};delete s.pendingCoins;s.active=id;poolInventory(s);return
   }
-  if(op==='select'&&Object.hasOwn(s.crew,id)){s.active=id;return}
+  if(op==='select'&&Object.hasOwn(s.crew,id)){s.active=id;poolInventory(s);return}
   if(!c)fail('먼저 캐릭터를 만들어 주세요.');
   if(op==='sellFish'||op==='deposit'){
    const index=slot;
@@ -157,9 +179,18 @@ const RPG = (() => {
    c.coins-=g.price;c.bag[id]=(c.bag[id]||0)+1;return
   }
   if(!c.bag[id])fail('보유한 아이템이 없습니다.');
-  if((op==='papaSell'||op==='sell'&&g.type!=='jig'&&g.type!=='scrap')&&c.bag[id]>Number(equipped(c,id))){c.bag[id]--;c.coins+=Math.floor(g.price*.4);return}
+  if((op==='papaSell'||op==='sell'&&g.type!=='jig'&&g.type!=='scrap')&&c.bag[id]>wearers(s,id).length){c.bag[id]--;c.coins+=Math.floor(g.price*.4);return}
   if(op==='unequip'&&['rod','reel'].includes(g.type)){c[g.type]=null;return}
-  if(op==='equip'&&g.type!=='scrap'&&level(c)>=g.level){
+  if((op==='equip'||op==='transfer')&&g.type!=='scrap'&&level(c)>=g.level){
+   const owner=op==='transfer'?slot?.from:null;
+   if(op==='transfer')slot=slot.slot;
+   if(!equipped(c,id)&&wearers(s,id).length>=c.bag[id]){
+    const from=s.crew[owner];
+    if(!from||from===c||!equipped(from,id))fail('착용 중인 캐릭터를 확인하고 다시 선택해 주세요.');
+    if(g.type==='acc')from.slots=from.slots.map(item=>item===id?null:item);
+    else if(g.type==='jig')from.jig=id!=='j0'&&wearers(s,'j0').length<(c.bag.j0||0)?'j0':null;
+    else from[g.type]=null;
+   }
    if(g.type==='acc'){if(![0,1].includes(slot)||c.slots[1-slot]===id)fail('같은 장신구는 하나만 장착할 수 있어요.');c.slots[slot]=id}
    else {if(g.type==='rod'||g.type==='reel'){const otherType=g.type==='rod'?'reel':'rod';const other=goods[c[otherType]];if(g.style&&other?.style&&other.style!==g.style)c[otherType]=null;}c[g.type]=id}
    return
@@ -243,6 +274,6 @@ const RPG = (() => {
   if(c.meal&&--c.meal.left<=0)delete c.meal;
   return {name,kg,cm,meal,overload:rodOverload(c,name,kg,boss),powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price,boss,trophy,loc,hero:c.hero,drop,book:equipped(c,'a6')};
  }
- function land(s,f){const c=s.crew[f.hero];c.count++;c.xp++;if(f.book&&++c.book%5===0)c.xp++;c.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price});c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)c.papaPasses=(c.papaPasses||0)+1;if(f.drop)c.bag[f.drop]=(c.bag[f.drop]||0)+1}
- return {meals,portTrade,rodOverload,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ function land(s,f){const c=s.crew[f.hero],stock=current(s);c.count++;c.xp++;if(f.book&&++c.book%5===0)c.xp++;stock.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price});c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
+ return {poolInventory,wearers,meals,portTrade,rodOverload,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

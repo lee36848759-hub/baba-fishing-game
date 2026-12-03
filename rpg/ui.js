@@ -139,6 +139,7 @@ const BABA = (() => {
  function medals(c){return Object.keys(waters).filter(k=>waters[k].every(n=>c.seen[k+'/'+n]))}
  function localOp(action,p){
   let s=JSON.parse(localStorage.getItem(store)||'null')||RPG.fresh();
+  RPG.poolInventory(s);
   if(s.day!==day()){s.day=day();s.used=0}
   let out={};
   if(action==='diceStatus')out={diceCount:s.diceDay===s.day?s.diceCount:0,diceDay:s.day};
@@ -224,14 +225,14 @@ const BABA = (() => {
  $('rpgPanel').dataset.hero=c?.hero||'';
  if(section==='bag'&&c){if(actor.parentElement.dataset.hero!==c.hero){actor.src='rpg/front/'+c.hero+'.webp?v=grip2';actor.parentElement.dataset.hero=c.hero}}
  scheduleTackle();box.replaceChildren();tabs.replaceChildren();box.classList.toggle('displayCase',section==='bag'&&!!c);box.classList.toggle('heroPicker',section==='crew'&&(!c||picker));
- $('rpgTitle').textContent=({crew:'내 캐릭터',bag:'통나무집 보관함',shop:'항구 낚시 상점',bakery:'제과점',papa:'피싱파파'})[section];$('rpgSub').textContent=c?RPG.heroes[c.hero][0]+' · Lv.'+RPG.level(c)+' · '+c.coins.toLocaleString()+'코인':'첫 낚시꾼을 골라 주세요';
+ $('rpgTitle').textContent=({crew:'내 캐릭터',bag:'통나무집 공용 보관함',shop:'항구 낚시 상점',bakery:'제과점',papa:'피싱파파'})[section];$('rpgSub').textContent=c?RPG.heroes[c.hero][0]+' · Lv.'+RPG.level(c)+' · 공용 '+c.coins.toLocaleString()+'코인':'첫 낚시꾼을 골라 주세요';
  function row(title,sub,actions=[],image){const r=document.createElement('article');if(image&&assets[image]){const img=new Image();img.src=assets[image].src;img.alt='';if(image==='rustReel')img.style.filter='sepia(.85) saturate(.72) brightness(.77)';r.append(img)}const d=document.createElement('div');d.className='rpgDetail';const t=document.createElement('b'),small=document.createElement('small');t.textContent=title;small.textContent=sub;d.append(t,small);r.append(d,...actions);box.append(r)}
  if(section==='crew'){
   $('rpgTitle').textContent='캐릭터 선택';
   if(crewOrigin==='bag')tabs.append(button('보관함으로',()=>open('bag')));
-  for(const h of Object.keys(state.crew)){const x=state.crew[h];row(RPG.heroes[h][0]+' · Lv.'+RPG.level(x),x.count+'마리 · '+x.coins+'코인',[button(h===state.active?'선택됨':'선택',()=>act('select',h),h===state.active)],h)}
+  for(const h of Object.keys(state.crew)){const x=state.crew[h];row(RPG.heroes[h][0]+' · Lv.'+RPG.level(x),x.count+'마리',[button(h===state.active?'선택됨':'선택',()=>act('select',h),h===state.active)],h)}
   if(c&&Object.keys(state.crew).length<Object.keys(RPG.heroes).length)tabs.append(button(picker?'생성 목록 닫기':'＋ 새 캐릭터 만들기',()=>{picker=!picker;render()}));
-  if(picker||!c){$('rpgSub').textContent='캐릭터 '+Object.keys(state.crew).length+' / '+Object.keys(RPG.heroes).length+' · 장비와 코인은 캐릭터별 보관';for(const [h,[n,k,w,t]] of Object.entries(RPG.heroes))if(!state.crew[h])row(n,'후킹 '+k+' · 릴링 '+w+' · 버티기 '+t+'초',[button('육성 시작',()=>act('create',h))],h)}
+  if(picker||!c){$('rpgSub').textContent='캐릭터 '+Object.keys(state.crew).length+' / '+Object.keys(RPG.heroes).length+' · 코인과 보관함은 계정 공유';for(const [h,[n,k,w,t]] of Object.entries(RPG.heroes))if(!state.crew[h])row(n,'후킹 '+k+' · 릴링 '+w+' · 버티기 '+t+'초',[button('육성 시작',()=>act('create',h))],h)}
 
   return
  }
@@ -271,9 +272,9 @@ const BABA = (() => {
     const heading=document.createElement('h3');heading.textContent=title;box.append(heading);
     for(const [id,g] of items){
      const qty=c.bag[id]||0,price=Math.floor(g.price*.4);
-     const equipped=RPG.equipped(c,id);
-     const detail='매입가 '+price.toLocaleString('ko-KR')+'코인 · 보유 '+qty+'개'+(equipped?' · 장착 중':'');
-     row(g.name,detail,[button('판매',()=>act('papaSell',id),qty<=Number(equipped))],thumbnail(id,g));
+     const holders=RPG.wearers(state,id);
+     const detail='매입가 '+price.toLocaleString('ko-KR')+'코인 · 보유 '+qty+'개'+(holders.length?' · '+holders.map(h=>RPG.heroes[h.hero][0]).join(', ')+' 착용 중':'');
+     row(g.name,detail,[button('판매',()=>act('papaSell',id),qty<=holders.length)],thumbnail(id,g));
     }
    }
    return;
@@ -309,7 +310,7 @@ const BABA = (() => {
  }
  for(const [id,g] of Object.entries(RPG.goods)){if(g.type!==category||g.papa||g.treasure&&!c.bag[id]||g.style&&g.style!==style)continue;
  const count=c.bag[id]||0,on=RPG.equipped(c,id);
- const actions=[];if(!g.treasure)actions.push(button('구매',()=>act('buy',id),c.coins<g.price||g.type!=='acc'&&count>0));if(g.type!=='jig'&&count>Number(on))actions.push(button('판매 '+Math.floor(g.price*.4),()=>act('sell',id)))
+ const actions=[];if(!g.treasure)actions.push(button('구매',()=>act('buy',id),c.coins<g.price||g.type!=='acc'&&count>0));if(g.type!=='jig'&&count>RPG.wearers(state,id).length)actions.push(button('판매 '+Math.floor(g.price*.4),()=>act('sell',id)))
  const effect=g.type==='acc'?['큰 개체 확률 ×1.15','보스 출현 ×1.3','보물 발견 ×1.2','미등록 어종 ×1.5','정산액 +15%','후킹 거리 +10%','5마리당 성장 +1'][Number(id.slice(1))]:g.type==='jig'?['기본 범용','저층 탐색','회유어 탐색','균형 탐색','작은 먹이 선호 어종'][Number(id.slice(1))]:g.type==='rod'?g.value+'g · 후킹 +'+g.rank*3:g.value+'cm/회전 · 릴링 +'+Math.round(g.rank*2+g.value/12);
  row(g.name,(g.brand&&!g.name.startsWith(g.brand)?g.brand+' · ':'')+effect+' · 보유 '+count+(section==='shop'?' · '+g.price.toLocaleString()+'코인':'')+(g.level>1?' · Lv.'+g.level:''),actions,thumbnail(id,g))
  }
@@ -391,7 +392,11 @@ const BABA = (() => {
    const g=RPG.goods[id];if(!count||!g||g.type!==category)continue;
    const on=RPG.equipped(c,id);
    const detail=on?'장착 중':level<g.level?'Lv.'+g.level+' 필요':category==='acc'?(slot?'오른쪽':'왼쪽')+'에 장착':'장착';
-   display(stock,g.name,itemArt(id),detail+(count>1?' · '+count+'개':''),!on&&level>=g.level?()=>act('equip',id,slot):null)
+   const holders=RPG.wearers(state,id);
+   const from=!on&&holders.length>=count?holders[0]:null;
+   const use=()=>from?act('transfer',id,{from:from.hero,slot}):act('equip',id,slot);
+   const move=from?' · '+RPG.heroes[from.hero][0]+'에게서 옮기기':'';
+   display(stock,g.name,itemArt(id),detail+move+(count>1?' · '+count+'개':''),!on&&level>=g.level?use:null)
   }
   if(!stock.childElementCount)display(stock,'보유 장신구 없음',null,'빈 진열대')
  }
