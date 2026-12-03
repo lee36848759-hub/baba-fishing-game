@@ -318,6 +318,29 @@ Deno.serve(async req => {
       if(error)throw error;
       return response({ok:true,news:data});
     }
+    if(action==='grantMembers'||action==='grantMember'){
+      if(version!==5||!member.canResetQuota)return response({error:'ADMIN_REQUIRED'},403);
+      if(action==='grantMembers'){
+        const offset=input.offset??0;
+        if(!Number.isSafeInteger(offset)||offset<0)return response({error:'INVALID_REQUEST'},400);
+        const {data,error}=await db.from('baba_rpg_member_names').select('member_id,nickname')
+          .order('nickname').order('member_id').range(offset,offset+99);
+        if(error)throw error;
+        return response({ok:true,members:data});
+      }
+      if(typeof input.requestId!=='string'||!uuid.test(input.requestId)||typeof input.target!=='string'||
+        typeof input.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(input.day)||
+        ![input.trips,input.coins].every(x=>Number.isSafeInteger(x)&&x>=0&&x<=2147483647)||
+        !(input.trips||input.coins))return response({error:'INVALID_REQUEST'},400);
+      const {error}=await db.rpc('baba_rpg_member_grant',{p_admin:member.id,p_request:input.requestId,
+        p_member:input.target,p_day:input.day,p_trips:input.trips,p_coins:input.coins});
+      if(error){
+        if(error.message.includes('RESET_DAY_CHANGED'))return response({error:'RESET_DAY_CHANGED'},409);
+        if(error.code==='23503'||error.message.includes('INVALID_REQUEST'))return response({error:'INVALID_REQUEST'},400);
+        throw error;
+      }
+      return response({ok:true});
+    }
     if(action==='launchGift'){
       if(version!==5||!member.canResetQuota)return response({error:'ADMIN_REQUIRED'},403);
       if(typeof input.requestId!=='string'||!uuid.test(input.requestId))return response({error:'INVALID_REQUEST'},400);
@@ -344,9 +367,9 @@ Deno.serve(async req => {
       if(action==='status'){
         const profile=await read();
         const stamina=RPG.remaining(profile.state,await usedBeforeStamina(profile.state),day);
-        const {data:used,error}=await db.rpc('baba_v3_used',{p_member:member.id});
+        const {data:quota,error}=await db.rpc('baba_rpg_member_quota',{p_member:member.id,p_name:member.nickname});
         if(error)throw error;
-        return response({ok:true,memberId:member.id,version:5,limit:20,remaining:Math.max(0,20-Number(used)),stamina,day,month,canResetQuota:member.canResetQuota,...view(profile)});
+        return response({ok:true,memberId:member.id,version:5,limit:20,...quota,stamina,day,month,canResetQuota:member.canResetQuota,...view(profile)});
       }
       const id=action==='rpg'?input.requestId:input.playId;
       if(typeof id!=='string'||!uuid.test(id))return response({error:'INVALID_REQUEST'},400);
@@ -362,9 +385,6 @@ Deno.serve(async req => {
         if(action==='start'){
           if(!Object.hasOwn(waters,input.location)||!RPG.current(state))return response({error:'캐릭터와 포인트를 선택해 주세요.'},400);
           if(!RPG.tackleReady(RPG.current(state)))return response({error:RPG.tackleMessage},409);
-          const {data:quotaUsed,error:quotaError}=await db.rpc('baba_v3_used',{p_member:member.id});
-          if(quotaError)throw quotaError;
-          if(Number(quotaUsed)>=20)return response({error:'DAILY_LIMIT_REACHED'},409);
           const used=await usedBeforeStamina(state);
           try{RPG.spendStamina(state,used,day)}catch(e){return response({error:String(e.message)},409)}
           const f=RPG.roll(state,input.location,waters,profiles,randomFraction);

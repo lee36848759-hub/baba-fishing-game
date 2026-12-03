@@ -163,7 +163,7 @@ const BABA = (() => {
   const special=c?RPG.specialtyBread(c):null;
   const id=special||'plain',name=RPG.breads[id][0],stock=c?RPG.breadStock(c,id):0;
   const stamina=special?(RPG.buffTrips(c,id)||5)+'/5':quota.dataset.stamina?quota.dataset.stamina+'/20':'–';
-  quota.textContent='오늘 남은 출조 '+quota.dataset.remaining+'/20회 · 스태미나 '+stamina+' · '+name+' '+stock+'개';
+  quota.textContent='오늘 남은 출조 '+quota.dataset.remaining+'/'+(quota.dataset.limit||20)+'회 · 스태미나 '+stamina+' · '+name+' '+stock+'개';
  }
  function refresh(){
   renderBreadQuota();
