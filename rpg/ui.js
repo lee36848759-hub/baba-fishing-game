@@ -203,7 +203,7 @@ const BABA = (() => {
     breadStatus.hidden=true;
    }
   }
- $('rpgCrew').textContent=c?'다른 캐릭터 선택':'내 캐릭터 만들기';$('rpgShop').textContent='상점 · 미정산 '+(c?.fish.length||0)+'마리';if(!$('rpgPanel').hidden)render()}
+ $('rpgShop').textContent='상점 · 미정산 '+(c?.fish.length||0)+'마리';if(!$('rpgPanel').hidden)render()}
  async function act(op,id,where){if(busy)return;busy=true;try{await BABA.api('rpg',{op,id,slot:where,requestId:crypto.randomUUID()});if(['select','create','buyBread'].includes(op))await BABA.api('status');picker=false;
  const event=RPG.events[id],bread=RPG.breads[id];
  $('rpgMsg').textContent=op==='eatBread'
