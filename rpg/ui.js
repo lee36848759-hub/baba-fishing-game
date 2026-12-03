@@ -142,6 +142,7 @@ const BABA = (() => {
   RPG.poolInventory(s);
   if(s.day!==day()){s.day=day();s.used=0}
   let out={};
+  if(action==='lotteryStatus')out={lotteryCount:s.lotteryDay===s.day?s.lotteryCount||0:0,lotteryDay:s.day};
   if(action==='diceStatus')out={diceCount:s.diceDay===s.day?s.diceCount:0,diceDay:s.day};
   if(action==='portNews')out={news:s.portNews||[]};
   if(action==='port'){
@@ -149,7 +150,10 @@ const BABA = (() => {
    else{
     const used=s.diceDay===s.day?s.diceCount||0:0;
     if(p.op==='dice'&&used>=10)throw Object.assign(Error('오늘 주사위 10판을 모두 사용했어.'),{code:'DICE_DAILY_LIMIT'});
+    const purchased=s.lotteryDay===s.day?s.lotteryCount||0:0;
+    if(p.op==='lottery'&&purchased+p.qty>10)throw Object.assign(Error('오늘 구매 가능한 복권 수량을 초과했어.'),{code:'LOTTERY_DAILY_LIMIT'});
     out=RPG.portTrade(s,p.op,p.choice,p.qty,s.day,Math.random);
+    if(p.op==='lottery'){s.lotteryDay=s.day;s.lotteryCount=purchased+p.qty;out.lotteryCount=s.lotteryCount;out.lotteryDay=s.day}
     if(p.op==='dice'){s.diceDay=s.day;s.diceCount=used+1;out.diceCount=s.diceCount;out.diceDay=s.day}
     s.lastPort={id:p.requestId,result:out};
     const amount=p.op==='dice'?out.prize-p.qty:p.op==='lottery'?Math.max(...out.tickets):0;

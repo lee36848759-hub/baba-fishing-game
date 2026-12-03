@@ -4,6 +4,7 @@ function setupPort({api,hero,member,refresh}){
  const picture=dialog.querySelector('img'),status=dialog.querySelector('.portStatus'),board=dialog.querySelector('.portNews');
  const names={alley:'으슥한 골목길',casino:'777',restaurant:'해달비',dice:'777 주사위 홀짝',lottery:'777 즉석복권'};
  let view='',busy=false,remainingTickets=10,odd='odd',count=1,bet=100,newsTimer;
+ let lotteryCount=null,lotteryDay='';
  let diceCount=null,diceDay='';
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
  let results=[],card=0;
@@ -21,6 +22,10 @@ function setupPort({api,hero,member,refresh}){
    board.replaceChildren(...(data.news||[]).map(n=>make('div',n.nickname+' · '+(n.game==='dice'?'홀짝':'복권')+' '+Number(n.amount).toLocaleString()+'코인')));
   }catch{if(view==='casino')board.textContent='소식을 불러오지 못했어요.'}
  }
+ async function loadLottery(){
+  try{const data=await api('lotteryStatus');if(view==='lottery'){lotteryCount=data.lotteryCount;lotteryDay=data.lotteryDay;render()}}
+  catch(e){if(view==='lottery')status.textContent=e.message}
+ }
  async function open(next){
   if(busy)return;clearInterval(newsTimer);view=next;count=1;status.textContent='';
   if(!dialog.open)dialog.showModal();
@@ -31,6 +36,7 @@ function setupPort({api,hero,member,refresh}){
   if(next==='casino'){news();newsTimer=setInterval(news,30000)}
   if(next==='lottery'){let saved;try{saved=JSON.parse(sessionStorage.getItem(cardsKey()))}catch{}results=saved?.results||[];card=saved?.card||0}
   render();
+  if(next==='lottery'){await loadLottery();if(view==='lottery')newsTimer=setInterval(()=>{if(lotteryDay!==today()&&!busy)loadLottery()},30000)}
   if(next==='dice'){try{const data=await api('diceStatus');if(view==='dice'){diceCount=data.diceCount;diceDay=data.diceDay;render()}}catch(e){status.textContent=e.message}}
   if(next==='alley'){try{const data=await api('status');if(view==='alley'){remainingTickets=10-(data.ticketCount||0);render()}}catch(e){status.textContent=e.message}}
  }
@@ -78,7 +84,12 @@ function setupPort({api,hero,member,refresh}){
    const hint=make('p');function sync(){bet=Number(input.value);hint.textContent='적중 시 총 '+(Number.isSafeInteger(bet*2)&&bet>0?(bet*2).toLocaleString():'0')+'코인'}
    input.oninput=sync;sync();controls.append(pair,label,hint,button('주사위 굴리기',()=>trade('dice',odd,bet),'gold'))
   }
-  if(view==='lottery'){if(card<results.length)scratch();else{controls.append(make('p','1장 50코인 · 최대 10장'));amount(10,50,'lottery')}}
+  if(view==='lottery'){
+   const remaining=lotteryDay===today()?10-lotteryCount:null;
+   controls.append(make('p','1장 50코인 · '+(remaining===null?'하루 최대 10장':'오늘 구매 가능 '+remaining+' / 10장')));
+   if(card<results.length)scratch();
+   else if(remaining>0)amount(remaining,50,'lottery');
+  }
   const pending=sessionStorage.getItem(key());
   if(pending){controls.prepend(button('미확인 거래 결과 다시 확인',()=>trade(null)))}
  }
@@ -94,12 +105,12 @@ function setupPort({api,hero,member,refresh}){
   busy=true;controls.inert=true;status.textContent='정산 중…';
   try{
    const r=await api('port',p);sessionStorage.removeItem(key());
-   if(p.op==='lottery'){results=r.tickets;card=0;saveCards();status.textContent=results.length+'장 구매 완료'}
+   if(p.op==='lottery'){lotteryDay=r.lotteryDay||'';lotteryCount=r.lotteryCount;results=r.tickets;card=0;saveCards();status.textContent=results.length+'장 구매 완료'}
    if(p.op==='dice'){if(r.diceDay===today()){diceCount=r.diceCount;diceDay=r.diceDay}token.hidden=false;token.textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][r.face];token.setAttribute('aria-label','주사위 '+r.face)}
    if(p.op==='dice')status.textContent='주사위 '+r.face+' · '+(r.face%2?'홀':'짝')+' · '+(r.prize?'적중! 총 '+r.prize.toLocaleString()+'코인':'미적중');
    if(p.op==='meal')status.textContent=RPG.meals[p.choice][0]+' 식사 효과가 시작됐어요.';
    if(p.op==='tickets'){remainingTickets=10-r.ticketCount;status.textContent='출조권 '+p.qty+'회 지급 완료';await refresh()}
-  }catch(e){if(e.code==='DICE_DAILY_LIMIT'){diceCount=10;diceDay=today()}if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))sessionStorage.removeItem(key());status.textContent=e.message}
+  }catch(e){if(e.code==='DICE_DAILY_LIMIT'){diceCount=10;diceDay=today()}if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))sessionStorage.removeItem(key());status.textContent=e.message;if(e.code==='LOTTERY_DAILY_LIMIT'||e.code==='RESET_DAY_CHANGED'&&p.op==='lottery')await loadLottery()}
   finally{busy=false;controls.inert=false;render()}
  }
  for(const el of document.querySelectorAll('[data-port-open]'))el.onclick=()=>open(el.dataset.portOpen);
