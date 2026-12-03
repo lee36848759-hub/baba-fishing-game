@@ -1459,7 +1459,7 @@ function drawCrewLine(a){
   ctx.beginPath();ctx.moveTo(tx,ty);ctx.quadraticCurveTo((tx+fx)*.5+side*4,(ty+fy)*.5+4,fx,fy);ctx.stroke();
   ctx.fillStyle='#e98044';ctx.beginPath();ctx.ellipse(fx,fy,1.6,2.3,0,0,Math.PI*2);ctx.fill();ctx.restore();
 }
-function drawRod(a,hx,hy){
+function drawRod(a,hx,hy,showLine){
   const size=a.height,cast=phase==='waiting'&&castAge<1.31;
   const wind=cast?smooth01(castAge/.43):0,release=cast?smooth01((castAge-.45)/.26):0;
   const settle=cast?smooth01((castAge-.76)/.55):0;
@@ -1470,6 +1470,7 @@ function drawRod(a,hx,hy){
   ctx.beginPath();ctx.moveTo(hx-1,hy+3);ctx.quadraticCurveTo((hx+tx)*.5+bend,(hy+ty)*.5-size*.043,tx,ty);ctx.stroke();
   ctx.strokeStyle=gear.trim;ctx.lineWidth=.75;ctx.stroke();
   FightRig.stageReel(ctx,gear,hx,hy,angle,size);
+  if(!showLine)return;
   const flight=cast?smooth01((castAge-.49)/.55):1,drop=phase==='menu'||phase==='ready'||(cast&&castAge<.49);
   const targetY=(crewWaterY+Math.sin(time*3)*1.2-a.ground+a.lift)/a.stretch;
   const targetX=w*.531-a.x-a.shear*targetY;
@@ -1495,7 +1496,7 @@ function drawFigure(a){
     const custom=stageHero(a);
     if(custom){hx=custom.hx;hy=custom.hy;}
     const finished=phase==='outcome'||(phase==='menu'&&document.body.dataset.result==='yes');
-    if(!finished)drawRod(a,hx,hy);
+    if(!finished||!resultWon)drawRod(a,hx,hy,!finished);
     if(custom){ctx.save();ctx.filter=currentLocation==='mystery'?'brightness(.68) saturate(.83)':'brightness(.96)';drawStageHero(custom);ctx.restore()}else blit(litSheet,a);
     if(a.pose===9&&fish){
       const length=custom?.victory?custom.height*.16:a.height*(.245+.060*smooth01((resultAge-.22)/.55));
