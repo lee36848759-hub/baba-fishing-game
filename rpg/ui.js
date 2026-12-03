@@ -193,6 +193,12 @@ const BABA = (() => {
   if(breadStatus){
    breadStatus.hidden=!c;breadStatus.replaceChildren();
    if(c){
+    const special=RPG.specialtyBread(c);
+    if(special){
+     const line=document.createElement('span');
+     line.textContent=RPG.breads[special][0]+' · '+(special==='luck'?'대어 확률 +50%':'파워후킹 성공률 +15%p');
+     breadStatus.append(line);
+    }
     for(const [id,[title,,,effect]] of Object.entries(RPG.events)){
      const count=RPG.benefit(c,id);
      if(!count)continue;
@@ -200,7 +206,7 @@ const BABA = (() => {
      line.textContent=title+' 먹음 · 영구 강화 '+count+'/5 · '+effect+' (1개당)';
      breadStatus.append(line);
     }
-    breadStatus.hidden=true;
+    breadStatus.hidden=!breadStatus.childElementCount;
    }
   }
  $('rpgShop').textContent='상점 · 미정산 '+(c?.fish.length||0)+'마리';if(!$('rpgPanel').hidden)render()}
