@@ -363,6 +363,11 @@ Deno.serve(async req => {
     const db = createClient(url, secret, {auth: {persistSession: false, autoRefreshToken: false}});
     const day = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
     const month = day.slice(0, 7);
+    if(action==='diceStatus'){
+      const {data,error}=await db.from('baba_dice_daily').select('rounds').eq('member_id',member.id).eq('play_day',day).maybeSingle();
+      if(error)throw error;
+      return response({ok:true,diceCount:data?.rounds||0,diceDay:day});
+    }
     if(action==='portNews'){
       const {data,error}=await db.from('baba_port_news').select('nickname,game,amount').order('created_at',{ascending:false}).limit(5);
       if(error)throw error;
@@ -444,6 +449,7 @@ Deno.serve(async req => {
           catch(e){return response({error:String(e.message)},400)}
           const {data,error}=await db.rpc('baba_port_commit',{m:member.id,n:member.nickname,rev:revision,body:state,id,
             kind:input.op,quantity:input.qty,trade_day:day,payload});
+          if(error?.message?.includes('DICE_DAILY_LIMIT'))return response({error:'DICE_DAILY_LIMIT'},409);
           if(error?.message?.includes('RPG_CONFLICT'))continue;
           if(error)throw error;
           return response({ok:true,...data,...view(await read())});

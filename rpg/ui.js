@@ -141,11 +141,15 @@ const BABA = (() => {
   let s=JSON.parse(localStorage.getItem(store)||'null')||RPG.fresh();
   if(s.day!==day()){s.day=day();s.used=0}
   let out={};
+  if(action==='diceStatus')out={diceCount:s.diceDay===s.day?s.diceCount:0,diceDay:s.day};
   if(action==='portNews')out={news:s.portNews||[]};
   if(action==='port'){
    if(s.lastPort?.id===p.requestId)out=s.lastPort.result;
    else{
+    const used=s.diceDay===s.day?s.diceCount||0:0;
+    if(p.op==='dice'&&used>=10)throw Object.assign(Error('오늘 주사위 10판을 모두 사용했어.'),{code:'DICE_DAILY_LIMIT'});
     out=RPG.portTrade(s,p.op,p.choice,p.qty,s.day,Math.random);
+    if(p.op==='dice'){s.diceDay=s.day;s.diceCount=used+1;out.diceCount=s.diceCount;out.diceDay=s.day}
     s.lastPort={id:p.requestId,result:out};
     const amount=p.op==='dice'?out.prize-p.qty:p.op==='lottery'?Math.max(...out.tickets):0;
     if(amount>=1000)s.portNews=[{nickname:'테스트',game:p.op,amount},...(s.portNews||[])].slice(0,5);
