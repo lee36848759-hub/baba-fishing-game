@@ -13,7 +13,7 @@
 @media(max-width:510px){#rpgRows.heroPicker{grid-template-columns:repeat(3,minmax(0,1fr))}#rpgRows article{gap:4px}#rpgRows button{padding:7px 5px}}
 .roomView{display:none}
 #rpgPanel:is([data-section="bag"],:is([data-section="shop"],[data-section="bakery"],[data-section="papa"])){padding:clamp(12px,3.3vw,56px);place-items:center end;isolation:isolate;background:#20343a}
-#rpgPanel[data-section="shop"]{--scene:url('../rpg/scenes/shop.webp')}
+#rpgPanel[data-section="shop"]{--scene:url('../rpg/scenes/shop.webp?v=3122')}
 #rpgPanel[data-section="bag"]{--scene:url('../rpg/scenes/cabin.webp')}
 #rpgPanel:is([data-section="bag"],:is([data-section="shop"],[data-section="bakery"],[data-section="papa"])) .roomView{position:absolute;display:block;inset:0;z-index:-1;overflow:hidden;background-image:var(--scene);background-size:cover;background-position:38% 56%}
 #rpgPanel .roomActor{position:absolute;left:30%;bottom:6%;height:min(55%,520px);width:24%;transform:translateX(-50%);display:grid;place-items:end center}
