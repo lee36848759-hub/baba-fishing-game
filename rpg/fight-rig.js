@@ -112,17 +112,48 @@ const FightRig = (() => {
    ctx.drawImage(art,0,0,img.naturalWidth,cutoff,soleX,soleY+u0*rise-cutoff*height/img.naturalHeight,span,cutoff*height/img.naturalHeight+.8);
   }
  }
+ // Spool centre and line outlet in the source image, measured for each bait reel.
+ const baitFacing={
+  toyB:[[.59,.48],[.48,.70]],
+  reelB0:[[.34,.16],[.19,.40]],reelB1:[[.34,.16],[.19,.40]],
+  reelB2:[[.24,.35],[.20,.51]],reelB3:[[.24,.35],[.20,.51]],
+  reelB4:[[.25,.30],[.23,.48]],reelB5:[[.25,.32],[.22,.49]],
+  reelB6:[[.25,.31],[.22,.49]],reelB7:[[.25,.31],[.22,.49]],
+  reelB8:[[.26,.34],[.24,.52]],reelB9:[[.26,.34],[.24,.52]]
+ };
+ function aimBaitReel(ctx,gear,p,geometry,guide){
+  const [spool,outlet]=baitFacing[gear.artKey||gear.reel]||baitFacing.toyB;
+  const origin=geometry.point(spool),end=geometry.point(outlet);
+  const centre=[-24,-31],world=project(...centre);
+  const aim=Math.atan2(guide[1]-world[1],guide[0]-world[0])-angle;
+  const turn=aim-Math.atan2(end[1]-origin[1],end[0]-origin[0]);
+  const c=Math.cos(turn),s=Math.sin(turn);
+  function point(uv){
+   const [x,y]=geometry.point(uv),dx=x-origin[0],dy=y-origin[1];
+   return [centre[0]+c*dx-s*dy,centre[1]+s*dx+c*dy];
+  }
+  stroke(ctx,-39,-8,1,-8,'#484743',7);
+  stroke(ctx,-22,-9,centre[0],centre[1],'#535352',8);
+  ctx.save();ctx.translate(...centre);ctx.rotate(turn);ctx.translate(-origin[0],-origin[1]);
+  reelBody(ctx,gear.img,p,geometry,true,gear.scene);ctx.restore();
+  return {point,outlet};
+ }
  function paint(ctx,gear,hero,guide,phase) {
   const p=profile(gear),geometry=reelGeometry(gear,p,p.width,reelMount(gear));
-  const footY=gear.bait?-8:8,axle=geometry.point(p.axle),feed=project(...geometry.point(p.line));
+  const footY=gear.bait?-8:8;
+  ctx.save();ctx.translate(...seat);ctx.rotate(angle);rodGrip(ctx,gear);
+  const facing=gear.bait?aimBaitReel(ctx,gear,p,geometry,guide):null;
+  if(!facing)reelBody(ctx,gear.img,p,geometry,true,gear.scene);
+  ctx.restore();
+  const point=facing?facing.point:geometry.point;
+  const axle=point(p.axle),feed=project(...point(facing?facing.outlet:p.line));
   const radius=hero==='chopper'?32:43;
   const offset=gear.bait?58:31;
   const crankAxis=axle[0]-(gear.bait?10:0);
   const neck=project(crankAxis,axle[1]+offset);
   const crank=project(crankAxis+Math.cos(phase+2.65)*radius,axle[1]+offset+Math.sin(phase+2.65)*radius*.70);
   const hub=project(...axle),right=project(gear.bait?33:20,0);
-  ctx.save();ctx.translate(...seat);ctx.rotate(angle);rodGrip(ctx,gear);
-  reelBody(ctx,gear.img,p,geometry,true,gear.scene);
+  ctx.save();ctx.translate(...seat);ctx.rotate(angle);
   stroke(ctx,-21,footY,21,footY,'#454443',5);
   for(const x of [-21,21])stroke(ctx,x,-9,x,9,gear.rod?gear.trim:'#ac9978',4);
   ctx.restore();
@@ -133,7 +164,7 @@ const FightRig = (() => {
   ctx.fillStyle=gear.bait?'#343333':'#514537';ctx.beginPath();ctx.ellipse(...crank,12,9,-.4,0,Math.PI*2);ctx.fill();
   hand(ctx,hero,false,right,gear.bait?.04:.12);
   if(gear.bait&&hero!=='chopper'){
-   const rest=project(...geometry.point(baitThumb(gear)));
+   const rest=project(...point(baitThumb(gear)));
    drawThumb(ctx,hero,[right[0]+9,right[1]-10],rest,14);
   }
   hand(ctx,hero,true,crank,.045*Math.sin(phase));
