@@ -421,11 +421,11 @@ Deno.serve(async req => {
       if(action==='grantMembers'){
         const offset=input.offset??0;
         if(!Number.isSafeInteger(offset)||offset<0)return response({error:'INVALID_REQUEST'},400);
-        const {data,error}=await db.from('baba_admin_game_roster').select('member_id,nickname,active,experience')
+        const {data,error}=await db.from('baba_admin_game_roster').select('member_id,nickname,active,experience,coins')
           .order('nickname').order('member_id').range(offset,offset+99);
         if(error)throw error;
-        const members=data.map(({member_id,nickname,active,experience})=>({
-          member_id,nickname,active,characters:Object.entries(experience).filter(([id])=>Object.hasOwn(RPG.heroes,id))
+        const members=data.map(({member_id,nickname,active,experience,coins})=>({
+          member_id,nickname,active,coins,characters:Object.entries(experience).filter(([id])=>Object.hasOwn(RPG.heroes,id))
             .map(([id,xp])=>({id,level:RPG.level({xp:Number(xp)||0})}))
         }));
         return response({ok:true,members});
