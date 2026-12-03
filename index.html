@@ -965,7 +965,7 @@ let records={};
 let castAge=99, resultAge=0, resultWon=false, charge=0, powerKick=0, hookedDistance=100;
 let assignedCatch=null, requestId=null, selectedMonth='', rankRequest=0;
 const villageDeck=new Image(), villageRobin=new Image();
-villageDeck.src='windmill/stage.webp'; villageRobin.src='windmill/robin-sprite.webp';
+villageDeck.src='windmill/stage-graded.webp'; villageRobin.src='windmill/robin-sprite.webp';
 for(const name of windmillFish){speciesData[name]??={power:name==='폭풍돛새치'?1.48:1.1,max:name==='폭풍돛새치'?130:14,color:'#5397ab'};}
 const bosses={windmill:'폭풍돛새치',fishing:'대왕뱀장어',rocks:'대왕돌돔',mystery:'크라켄',deep:'대왕돗돔'};
 const catchArtSources={"크라켄":"game-art/621710c136569e57.webp","우럭":"game-art/a1018342709a74b8.webp","광어":"game-art/5b2a5729e9602699.webp","참돔":"game-art/1d6bcc20ec0a24fd.webp","농어":"game-art/3600afbba8be32b3.webp","감성돔":"game-art/c27a66ee20c8700b.webp","방어":"game-art/3b2745b934a0cb92.webp","부시리":"game-art/f22179a06bc44906.webp","삼치":"game-art/df2a6044bf171c16.webp","대구":"game-art/60dab41fd793ed31.webp","민어":"game-art/698cc9e81ab7cf3c.webp","참치":"game-art/729570b6f262de16.webp","다금바리":"game-art/3ffdc23fda9b7715.webp","자바리":"game-art/fd564c44f380ef62.webp","붉바리":"game-art/e71b539e90d9aa08.webp","능성어":"game-art/8ff93846bb4b75f2.webp","갈치":"game-art/b1bc58c914686c9e.webp","문어":"game-art/31a996127fdf1b79.webp","갑오징어":"game-art/ee6c5ed0782c3c3c.webp","한치":"game-art/599b1246868ab5c9.webp","쥐치":"game-art/7db7818a7387c253.webp","대왕뱀장어":"game-art/f4fb40c9bc5d24a4.webp","대왕돌돔":"game-art/14c957c1075befcd.webp","대왕돗돔":"game-art/e20fad25de600bb1.webp"};
@@ -1584,7 +1584,11 @@ const rosePetals=[
 ].map(([color,outline])=>[color,new Path2D(outline)]);
 const roseLeaves=new Path2D('M 1 16 Q -8 17 -9 10 Q -2 9 1 16 Z M 2 23 Q 3 15 11 15 Q 10 22 2 23 Z');
 
-function paintRobinRose(){
+function makeRobinRose(){
+  const rose=document.createElement('canvas');
+  rose.width=112;rose.height=192;
+  const ctx=rose.getContext('2d');
+  ctx.scale(4,4);ctx.translate(14,14);
   ctx.strokeStyle='#687553';
   ctx.lineWidth=1.45;
   ctx.beginPath();ctx.moveTo(0,4);ctx.quadraticCurveTo(2,16,1,31);ctx.stroke();
@@ -1594,7 +1598,9 @@ function paintRobinRose(){
     ctx.fillStyle=color;
     ctx.fill(outline);
   }
+  return rose;
 }
+const robinRoseArt=makeRobinRose();
 
 function drawRobinRoseThrow(cycle){
   const bloom=smooth01(cycle*8)*smooth01((.90-cycle)*7);
@@ -1634,7 +1640,7 @@ function drawRobinRoseThrow(cycle){
         y+alongY*reach+alongX*spread+70*drift*drift);
       ctx.scale(4.7,4.7);
       ctx.rotate(wristAngle+rose*.14);
-      paintRobinRose();
+      ctx.drawImage(robinRoseArt,-14,-14,28,48);
       ctx.restore();
     }
   }
@@ -1741,7 +1747,7 @@ function scenery(){
   horizonY=(bg.height*skyLine-sy)*fit;
   shoreView={sx,sy,fit,iw:bg.width,ih:bg.height};
   ctx.save();
-  if(village)ctx.filter='saturate(0.93) sepia(0.045) contrast(0.98)';
+  
   ctx.drawImage(bg,sx,sy,sw,sh,0,0,w,h);
   // Displace only open water, using coordinates on each original painted backdrop.
   const waterTop=village?.32:deep?.432:.54,waterEnd=village?.58:deep?(portraitDeck?.526:.522):.668;
@@ -1752,6 +1758,7 @@ function scenery(){
     const bands=village?42:15;
     for(let i=0;i<bands;i++){
       const f=i/bands, y=(waterTop+(waterEnd-waterTop)*f)*bg.height;
+      if(y+1.8<sy||y>sy+sh)continue;
       const wave=Math.sin(time*(1.1+.3*f)+i*.83)*(.5+f)*(village?4:1.9);
       ctx.drawImage(bg,x1+wave,y,x2-x1,1.8,(x1-sx)*fit,(y-sy)*fit,(x2-x1)*fit,1.8*fit);
     }
