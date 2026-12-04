@@ -40,7 +40,7 @@ const RPG = (() => {
  for(const [id,name] of [['rustRod','녹슨 낚싯대'],['rustReel','녹슨 릴']])goods[id]={name,type:'scrap',price:500,treasure:true};
  goods.jLarge={name:'대물 유혹 지그',type:'jig',price:6500,level:1,papa:true,effect:'대물 출현 ×1.5',art:'j3'};
  goods.jBoss={name:'심해의 보스 지그',type:'jig',price:10000,level:1,papa:true,effect:'보스 출현 ×1.3',art:'j4'};
- goods.ruby={name:'루비 목걸이',type:'acc',treasure:true,level:1,price:50000,effect:'보스 출현 ×1.5 · MAX 직전 후킹의 20%를 MAX로 승급'};
+ goods.ruby={name:'루비 목걸이',type:'acc',treasure:true,level:40,price:50000,effect:'보스 출현 ×1.5 · MAX 직전 후킹의 20%를 MAX로 승급'};
  goods.staffUpper={...goods.ancientrod0,name:'푸른 지팡이 상단',rank:13,level:40,set:true,blank:'#155385',trim:'#51e8ee'};
  goods.staffLower={...goods.ancientreel2,name:'푸른 지팡이 하단',level:40,set:true};
  function newsItem(id){const g=goods[id];return !!g&&(g.type==='acc'||g.treasure||g.rare)}
@@ -102,6 +102,9 @@ const RPG = (() => {
  function poolInventory(s){
   const target=s.crew[s.active];if(!target)return;
   for(const source of Object.values(s.crew)){
+   if(source.slots?.includes('ruby')&&level(source)<goods.ruby.level){
+    source.slots=source.slots.map(id=>id==='ruby'?null:id);
+   }
    if(source===target)continue;
    for(const key of ['coins','papaPasses']){
     if(source[key])target[key]=(target[key]||0)+source[key];
