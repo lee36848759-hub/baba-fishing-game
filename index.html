@@ -1384,7 +1384,7 @@ function sizeLabel(f){return ['갑오징어','한치'].includes(f.name)?'몸통 
 function updateSpot(){
   currentLocation=$('location').value;
   canvas.setAttribute('aria-label',currentLocation==='mystery'?'미스터리 섬 갑판에서 루피, 조로, 상디가 낚시합니다.':currentLocation==='windmill'?'풍차 마을 앞바다. 루피가 낚시하고 쵸파, 나미, 로빈이 응원합니다.':thirdPersonLabel);
-  const c=BABA.hero(); $('spotBoss').textContent='희귀 보스 · '+bosses[currentLocation]+' · '+(100*(c?RPG.bossChance(c,currentLocation):.00134)).toFixed(2)+'%'+(currentLocation==='mystery'?' · 길이 2.09배 · 챔질 후 200m':'');
+  const c=BABA.hero(); $('spotBoss').textContent='희귀 보스 · '+bosses[currentLocation]+' · '+(100*(c?RPG.bossChance(c,currentLocation):currentLocation==='scylla'?.01:.00134)).toFixed(2)+'%'+(currentLocation==='mystery'?' · 길이 2.09배 · 챔질 후 200m':'');
   $('spotName').textContent=locationNames[currentLocation];
 }
 let surgeClock=0, surgeStrength=0, fishSide=1, fishMotion=0;let soundOn=true,audio=null,lastTick=0,splashes=[],bitePulse=0;try{
