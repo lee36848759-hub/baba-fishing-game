@@ -7,12 +7,12 @@ function setupPort({api,hero,member,refresh}){
  let lotteryCount=null,lotteryDay='';
  let diceCount=null,diceDay='';
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
- let results=[],card=0;
+ let results=[],ranks=[],card=0;
  function make(tag,text,cls){const el=document.createElement(tag);el.textContent=text||'';if(cls)el.className=cls;return el}
  function button(label,fn,cls){const el=make('button',label,cls);el.type='button';el.onclick=fn;return el}
  function key(){return 'baba-port-pending:'+member()}
  function cardsKey(){return 'baba-scratch:'+member()+':'+hero()?.hero}
- function saveCards(){sessionStorage.setItem(cardsKey(),JSON.stringify({results,card}))}
+ function saveCards(){sessionStorage.setItem(cardsKey(),JSON.stringify({results,ranks,card}))}
  function back(){if(busy)return;if(view==='dice'||view==='lottery')open('casino');else dialog.close()}
  const home=dialog.querySelector('[data-port-home]');
  home.onclick=()=>{if(!busy)dialog.close()};
@@ -36,7 +36,7 @@ function setupPort({api,hero,member,refresh}){
   dialog.querySelector('h2').textContent=names[next];
   board.hidden=next!=='casino';board.replaceChildren();
   if(next==='casino'){news();newsTimer=setInterval(news,30000)}
-  if(next==='lottery'){let saved;try{saved=JSON.parse(sessionStorage.getItem(cardsKey()))}catch{}results=saved?.results||[];card=saved?.card||0}
+  if(next==='lottery'){let saved;try{saved=JSON.parse(sessionStorage.getItem(cardsKey()))}catch{}results=saved?.results||[];ranks=saved?.ranks||[];card=saved?.card||0}
   render();
   if(next==='lottery'){await loadLottery();if(view==='lottery')newsTimer=setInterval(()=>{if(lotteryDay!==today()&&!busy)loadLottery()},30000)}
   if(next==='dice'){try{const data=await api('diceStatus');if(view==='dice'){diceCount=data.diceCount;diceDay=data.diceDay;render()}}catch(e){status.textContent=e.message}}
@@ -52,7 +52,7 @@ function setupPort({api,hero,member,refresh}){
  }
  function scratch(){
   if(card>=results.length)return;
-  const index=card,prize=results[index],panel=make('div',prize?(prize===10000?1:prize===1000?2:RPG.lotteryTiers.findIndex(t=>t.prize===prize)+1)+'등 · '+prize.toLocaleString()+'코인 당첨':'꽝','scratch');
+  const index=card,prize=results[index],panel=make('div',prize?(ranks[index]??(prize===10000?1:prize===1000||prize===2000?2:RPG.lotteryTiers.findIndex(t=>t.prize===prize)+1))+'등 · '+prize.toLocaleString()+'코인 당첨':'꽝','scratch');
   const foil=make('canvas');foil.width=480;foil.height=140;panel.append(foil);
   const brush=foil.getContext('2d');brush.fillStyle='#acaab2';brush.fillRect(0,0,480,140);
   brush.fillStyle='#372e36';brush.font='bold 27px sans-serif';brush.textAlign='center';brush.fillText('은박을 긁어 보세요',240,80);
@@ -121,7 +121,7 @@ function setupPort({api,hero,member,refresh}){
   busy=true;home.disabled=true;controls.inert=true;status.textContent='정산 중…';
   try{
    const r=await api('port',p);sessionStorage.removeItem(key());
-   if(p.op==='lottery'){lotteryDay=r.lotteryDay||'';lotteryCount=r.lotteryCount;results=r.tickets;card=0;saveCards();status.textContent=results.length+'장 구매 완료'}
+   if(p.op==='lottery'){lotteryDay=r.lotteryDay||'';lotteryCount=r.lotteryCount;results=r.tickets;ranks=r.ranks||[];card=0;saveCards();status.textContent=results.length+'장 구매 완료'}
    if(p.op==='dice'){if(r.diceDay===today()){diceCount=r.diceCount;diceDay=r.diceDay}token.hidden=false;token.textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][r.face];token.setAttribute('aria-label','주사위 '+r.face)}
    if(p.op==='dice')status.textContent='주사위 '+r.face+' · '+(r.face%2?'홀':'짝')+' · '+(r.prize?'적중! 총 '+r.prize.toLocaleString()+'코인':'미적중');
    if(p.op==='meal')status.textContent=RPG.meals[p.choice][0]+' 식사 효과가 시작됐어요.';

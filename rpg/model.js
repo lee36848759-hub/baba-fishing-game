@@ -257,7 +257,7 @@ const RPG = (() => {
  }
  const meals={flatfish:['도다리세꼬시','대어 확률'],herring:['청어구이','보물 확률'],sashimi:['모듬회','능력치']};
  const lotteryTiers=[
-  {prize:20000,weight:2},{prize:2000,weight:80},{prize:500,weight:100},
+  {prize:20000,weight:2},{prize:10000,weight:80},{prize:500,weight:100},
   {prize:300,weight:200},{prize:100,weight:600},{prize:50,weight:1600}
  ];
  function drawLottery(random){
@@ -294,7 +294,7 @@ const RPG = (() => {
    result={face,prize};
   }else if(op==='lottery'){
    const tickets=Array.from({length:qty},()=>drawLottery(random));
-   prize=tickets.reduce((a,b)=>a+b,0);result={tickets,prize};
+   prize=tickets.reduce((a,b)=>a+b,0);result={tickets,prize,ranks:tickets.map(amount=>lotteryTiers.findIndex(t=>t.prize===amount)+1)};
   }
   const balance=c.coins-cost+prize;
   if(!Number.isSafeInteger(balance))throw Error('코인 정산 범위를 초과했어요.');
