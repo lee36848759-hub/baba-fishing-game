@@ -306,11 +306,16 @@ const RPG = (() => {
   }
   return result;
  }
- function rodOverload(c,name,kg,boss){
+ function rushOutcome(c,name,kg,boss,rand){
   const rank=goods[c.rod]?.rank||0;
   const limits=[9,16,24,38,60,90,135,200,300,480,760,1000,1800,1900];
-  const pull=kg*(/참치|새치|방어|부시리|상어/.test(name)?1.45:1)*(boss?1.15:1);
-  return pull>limits[rank]*(activeItem(c,'threeBelt')?1.1:1);
+  const limit=limits[rank]*(activeItem(c,'threeBelt')?1.1:1);
+  const base=kg*(/참치|새치|방어|부시리|상어/.test(name)?1.45:1)*(boss?1.15:1);
+  // Roll once per fish, so the peak doesn't change on retries or on every frame.
+  const exceptional=kg>=150&&rand()<.01;
+  const strength=exceptional?3+4*rand():.8+.4*rand();
+  const peak=base*strength;
+  return {overload:peak>limit*1.25,needsDrag:peak>limit&&peak<=limit*1.25};
  }
  function roll(s,loc,pools,profiles,rand=Math.random,master=false){
   const c=current(s),lv=level(c),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
@@ -356,7 +361,7 @@ const RPG = (() => {
    else delete c.buffs[special];
   }
   if(c.meal&&--c.meal.left<=0)delete c.meal;
-  return {name,kg,cm,meal,overload:rodOverload(c,name,kg,boss),powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price:coinBag?0:price,boss,trophy,loc,hero:c.hero,coinBag,drop:reward,announce:newsItem(reward),book:equipped(c,'a6')};
+  return {name,kg,cm,meal,...rushOutcome(c,name,kg,boss,rand),powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price:coinBag?0:price,boss,trophy,loc,hero:c.hero,coinBag,drop:reward,announce:newsItem(reward),book:equipped(c,'a6')};
  }
  function land(s,f){const c=s.crew[f.hero],stock=current(s);c.count++;c.xp++;if(f.book&&++c.book%5===0)c.xp++;if(f.coinBag)stock.coins+=1000;
   if(goods[f.drop]?.set){
@@ -366,5 +371,5 @@ const RPG = (() => {
    found[f.drop]=true;
   }
   if(!f.coinBag)stock.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price});c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,portTrade,rodOverload,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,portTrade,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
