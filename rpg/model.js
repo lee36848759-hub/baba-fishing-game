@@ -75,15 +75,23 @@ const RPG = (() => {
   goods[id]={name,owner,type:'acc',level:1,price:50000,treasure:true,
    effect:'Lv.1 · 누구나 착용 가능 · '+heroes[owner][0]+' 착용 시에만 '+bonus+' · 보스 등장 확률 ×1.5'};
  }
+ const treasureJigs=['devilJig','lureJig','poseidonShard'];
+ goods.devilJig={name:'악마의 지그',type:'jig',price:50000,level:1,treasure:true,art:'j2',effect:'돌진마다 10% 확률로 5초 스턴'};
+ goods.lureJig={name:'유혹의 지그',type:'jig',price:50000,level:1,treasure:true,art:'j1',effect:'10% 확률로 두 마리 히트 · 발동 시 물고기 힘 25% 감소'};
+ goods.poseidonShard={name:'포세이돈의 창날조각',type:'jig',price:50000,level:45,treasure:true,art:'j4',effect:'대어 상대 후킹 MAX 확률 ×1.5 · 보물 획득 확률 ×1.5'};
  const copies=(c,id)=>c.slots.filter(item=>item===id).length;
  const activeItem=(c,id)=>c.hero===goods[id].owner?copies(c,id):0;
  const statBonus=c=>1+.05*activeItem(c,'crewDiary')+.03*activeItem(c,'strawHat');
- function hookTier(c,boss,rand=Math.random){
+ function hookTier(c,boss,rand=Math.random,large=false){
   let tier=Math.floor(rand()*16);
   if(tier===14&&equipped(c,'ruby')&&rand()<.2*copies(c,'ruby'))tier=15;
   if(tier<15&&boss&&activeItem(c,'strawHat')){
    const base=(1+.2*copies(c,'ruby'))/16;
    if(rand()<activeItem(c,'strawHat')*base/(1-base))tier=15;
+  }
+  if(tier<15&&large&&c.jig==='poseidonShard'){
+   const base=(1+.2*copies(c,'ruby'))*(1+(boss?activeItem(c,'strawHat'):0))/16;
+   if(rand()<.5*base/(1-base))tier=15;
   }
   return tier;
  }
@@ -134,7 +142,7 @@ const RPG = (() => {
   const r=goods[c.rod],e=goods[c.reel],lv=level(c),[wind,hook,range,payout,speed,drag]=traits[c.hero];
   const quality=(r?.rank||0)+(e?.rank||0),reel=e?.rank||0;
   const trait=[r,e].reduce((sum,g)=>sum+(g?(g.trait??(g.rank%2?1:-1))*(.025+.004*g.rank):0),0);
-  const load=Math.min(2,Math.log1p((fish?.kg||0)/12)*.55+(fish?.cm||0)/260+(fish?.boss?.22:0));
+  const load=(fish?.doubleHit?.75:1)*Math.min(2,Math.log1p((fish?.kg||0)/12)*.55+(fish?.cm||0)/260+(fish?.boss?.22:0));
   const mealBoost=statBonus(c)*((fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1);
   const cap=n=>Math.min(.88,Math.max(.035,n));
   const electric=isElectric(c);
@@ -550,11 +558,12 @@ const RPG = (() => {
 
   const rate=/다금바리|돗돔|크라켄/.test(name)?180:/참돔|돌돔|능성어/.test(name)?140:/고등어|정어리|멸치/.test(name)?80:100;
   const price=Math.max(5,Math.round((19+23*Math.log1p(kg)+58*length/hi+Math.min(60,lv)*1.2)*(rate/100)*(boss?4:trophy?2:large?1.3:1)*(1+.15*copies(c,'a4'))*(1+.15*activeItem(c,'chefKnife'))));
-  const treasureBonus=(boss?1.25:1)*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'));
+  const poseidon=c.jig==='poseidonShard'?1.5:1;
+  const treasureBonus=poseidon*(boss?1.25:1)*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'));
   const findBonus=(meal==='herring'?1.2:1)*(1+.2*copies(c,'a2'));
   const pick=rand()/treasureBonus/findBonus,cuts=[.002,.0025,.003,.0034,.0038,.0042,.0046],i=cuts.findIndex(v=>pick<v);
   const keepsakeIndex=Math.floor((pick-.0046)/.0004);
-  const extra=rand()/treasureBonus,drop=i>=0?'a'+i:keepsakeIndex>=0&&keepsakeIndex<keepsakes.length?keepsakes[keepsakeIndex][0]:extra<.0012*findBonus?'ancient'+(rand()<.5?'rod':'reel')+Math.floor(rand()*3):extra<.06?(rand()<.5?'rustRod':'rustReel'):null;
+  const extra=rand()/treasureBonus,drop=i>=0?'a'+i:keepsakeIndex>=0&&keepsakeIndex<keepsakes.length?keepsakes[keepsakeIndex][0]:extra<.0012*findBonus?'ancient'+(rand()<.5?'rod':'reel')+Math.floor(rand()*3):extra<.06/poseidon?(rand()<.5?'rustRod':'rustReel'):null;
   let reward=drop;
   const coinBag=strait&&boss;
   if(coinBag){
@@ -562,6 +571,9 @@ const RPG = (() => {
   }
   if(egghead&&boss&&rand()<.25*treasureBonus)reward='metalNecklace';
   const parts=Object.values(recipes).flat();
+  if(['mystery','scylla','egghead'].includes(loc)&&!reward&&rand()<.003*treasureBonus*findBonus){
+   reward=treasureJigs[Math.floor(rand()*treasureJigs.length)];
+  }
   const part=egghead&&rand()<.012?parts[Math.floor(rand()*parts.length)]:null;
   const extraDrop=reward?part:null;
   reward??=part;
@@ -581,9 +593,21 @@ const RPG = (() => {
    else delete c.meal;
   }
   const burstDuration=(boss?4.1:2.6)+(boss?1.9:1.4)*rand();
-  return {name,kg,cm,rodDamage,castRod:c.rod,coinBonus,extraDrop,giantBoss,meal,burstDuration,...rushOutcome(c,name,kg,boss,rand),powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price:coinBag?0:price,boss,trophy,loc,hero:c.hero,coinBag,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
+  const doubleHit=c.jig==='lureJig'&&rand()<.10;
+  const rush=rushOutcome(c,name,kg*(doubleHit?.75:1),boss,rand);
+  const devil=c.jig==='devilJig',firstStun=devil&&rand()<.10;
+  const deferredOverload=firstStun&&rush.overload;
+  if(firstStun){rush.overload=false;rush.needsDrag=false}
+  return {large:large||trophy,doubleHit,devil,firstStun,deferredOverload,name,kg,cm,rodDamage,castRod:c.rod,coinBonus,extraDrop,giantBoss,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price:coinBag?0:price,boss,trophy,loc,hero:c.hero,coinBag,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
  }
- function land(s,f){const c=s.crew[f.hero],stock=current(s);applyFightWear(s,f);stock.coins+=f.coinBonus||0;c.count++;c.xp++;if(f.book&&++c.book%5===0)c.xp+=Number(f.book);if(f.coinBag)stock.coins+=1000;
+ function land(s,f){const c=s.crew[f.hero],stock=current(s);applyFightWear(s,f);const quantity=f.doubleHit?2:1;
+  stock.coins+=(f.coinBonus||0)*quantity;
+  for(let i=0;i<quantity;i++){
+   c.count++;c.xp++;
+   if(f.book&&++c.book%5===0)c.xp+=Number(f.book);
+   if(f.coinBag)stock.coins+=1000;
+   else stock.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price,...(f.loc==='egghead'?{metal:true}:{})});
+  }
   if(['staffUpper','staffLower'].includes(f.drop)){
    const found=s.staffDiscoveries??={};
    if(found.staffUpper&&!found.staffLower)f.drop='staffLower';
@@ -591,6 +615,6 @@ const RPG = (() => {
    found[f.drop]=true;
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
-  if(!f.coinBag)stock.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price,...(f.loc==='egghead'?{metal:true}:{})});c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
+  c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
  return {isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
