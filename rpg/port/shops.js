@@ -31,7 +31,7 @@ function setupPort({api,hero,member,refresh}){
  async function open(next){
   if(busy)return;clearInterval(newsTimer);view=next;count=1;status.textContent='';
   if(!dialog.open)dialog.showModal();
-  dialog.dataset.view=next;token.textContent=next==='lottery'?'777 즉석복권':'';token.hidden=next!=='lottery';picture.src='rpg/port/'+next+'.webp'+(next==='dice'?'?v=3144':'');
+  dialog.dataset.view=next;token.textContent=next==='lottery'?'777 즉석복권':'';token.hidden=next!=='lottery';picture.src='rpg/port/'+next+'.webp'+(next==='alley'?'?v=3145':next==='dice'?'?v=3144':'');
   dialog.scrollTop=0;
   dialog.querySelector('h2').textContent=names[next];
   board.hidden=next!=='casino';board.replaceChildren();
