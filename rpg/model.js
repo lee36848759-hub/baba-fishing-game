@@ -50,11 +50,11 @@ const RPG = (() => {
  };
  const partNames=['붉은 블랭크','강화 가이드','베이트 그립','전동 모터','구동 스풀','전동 제어기'];
  Object.values(recipes).flat().forEach((id,i)=>{
-  goods[id]={name:'에그헤드 '+partNames[i],type:'part',level:1,price:0,treasure:true,effect:'동아Inc. 조립 부품 · '+(i<3?'붉은 릴링 낚싯대':'시보그 600MJ 전동릴')+' 제작에 필요합니다.'};
+  goods[id]={name:'에그헤드 '+partNames[i],type:'part',level:1,price:0,treasure:true,effect:'동아Inc. 조립 부품 · '+(i<3?'붉은 릴링 낚싯대':'에그헤드 붉은 전동릴')+' 제작에 필요합니다.'};
  });
  goods.metalNecklace={name:'금속탐지목걸이',type:'acc',level:55,price:50000,treasure:true,effect:'보물 발견 확률 ×1.5 · 낚시 성공 시 어획 가치의 5%를 코인으로 지급합니다.'};
  goods.electricRod={...goods.ancientrod2,name:'에그헤드 붉은 릴링 낚싯대',style:'B',level:55,set:true,price:45000,blank:'#a31b25',trim:'#ecbd62',effect:'Lv.55 전동 세트 · 후킹 +30%p · 돌진 한도 1,500'};
- goods.electricReel={...goods.ancientreel2,name:'시보그 600MJ 전동릴',style:'B',level:55,set:true,price:45000,brand:'다이와',effect:'Lv.55 전동 세트 · 릴링 +50%p · 릴링 미스 −20%p · 고대 릴링 세트 대비 후킹 미스 +5%p'};
+ goods.electricReel={...goods.ancientreel2,name:'에그헤드 붉은 전동릴',style:'B',level:55,set:true,price:45000,brand:'다이와',effect:'Lv.55 전동 세트 · 회수량 '+goods.ancientreel2.value+'cm/회전 · 릴링 +50%p · 릴링 미스 −20%p · 고대 릴링 세트 대비 후킹 미스 +5%p'};
  const isElectric=c=>c?.rod==='electricRod'&&c.reel==='electricReel';
  const keepsakes=[
   ['worldMap','미완성 세계지도','nami','대어 출현 확률 +20% · 현재 포인트 미등록 일반 어종 발견 확률 +20%'],

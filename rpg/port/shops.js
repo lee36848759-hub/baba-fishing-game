@@ -268,7 +268,7 @@ function setupPort({api,hero,member,refresh,mealCount,state,image,local}){
    for(const [id,parts] of Object.entries(RPG.recipes)){
     const b=button('2,000코인 조립',()=>submitShop('rpg',{op:'assemble',id},gearName(id)+' 조립을 완료했습니다.'));
     b.disabled=parts.some(part=>!(c.bag[part]>0))||c.coins<2000;
-    itemRow(id,gearName(id),parts.map(part=>gearName(part)+' '+(c.bag[part]||0)+'/1').join(' · '),b);
+    itemRow(id,gearName(id),(id==='electricReel'?'회수량 '+RPG.goods[id].value+'cm/회전 · ':'')+parts.map(part=>gearName(part)+' '+(c.bag[part]||0)+'/1').join(' · '),b);
    }
   }else{
    controls.append(make('p','에그헤드 금속 물고기를 일반 판매가보다 10% 높게 매입합니다.'));
@@ -293,6 +293,7 @@ function setupPort({api,hero,member,refresh,mealCount,state,image,local}){
    b.disabled=!row.mine&&hero().coins<row.price;
    const info=[row.seller+' 판매',row.target?'지정 · '+row.target:'공개',formatCoins(row.price)];
    if(['rod','reel'].includes(RPG.goods[row.item]?.type)){
+    if(RPG.goods[row.item].type==='reel')info.push('회수량 '+RPG.goods[row.item].value+'cm/회전');
     const damaged=Array.isArray(row.durability)?row.durability:[];
     const full=row.qty-damaged.length;
     info.push('내구도 '+[...(full?['100 × '+full]:[]),...damaged].join(', '));
