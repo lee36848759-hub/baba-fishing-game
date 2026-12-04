@@ -343,7 +343,7 @@ const RPG = (() => {
   const cap=pointLimit?1:Math.min(1,.40+lv*.021),low=strait?Math.max(101,lo):Math.min(lo,hi*cap*.85);
   const rawLength=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
   // Scale the whole species range so capped catches retain individual sizes.
-  const sizeFactor=pointLimit?Math.min(1,pointLimit/(hi*(boss?1:1.06))):1;
+  const sizeFactor=pointLimit&&!boss?Math.min(1,pointLimit/(hi*1.06)):1;
   const length=rawLength*sizeFactor;
   const scale=loc==='mystery'?2.09:1,cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
   let kg=Math.max(.01,Math.round(light*(length/lo)**exp*scale**2.4*100)/100);
