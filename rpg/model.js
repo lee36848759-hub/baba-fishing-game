@@ -44,6 +44,18 @@ const RPG = (() => {
  goods.staffUpper={...goods.ancientrod0,name:'푸른 지팡이 상단',rank:13,level:40,set:true,blank:'#155385',trim:'#51e8ee'};
  goods.staffLower={...goods.ancientreel2,name:'푸른 지팡이 하단',level:40,set:true};
 
+ const recipes={
+  electricRod:['rodPart1','rodPart2','rodPart3'],
+  electricReel:['reelPart1','reelPart2','reelPart3']
+ };
+ const partNames=['붉은 블랭크','강화 가이드','베이트 그립','전동 모터','구동 스풀','전동 제어기'];
+ Object.values(recipes).flat().forEach((id,i)=>{
+  goods[id]={name:'에그헤드 '+partNames[i],type:'part',level:1,price:0,treasure:true,effect:'동아Inc. 조립 부품 · '+(i<3?'붉은 릴링 낚싯대':'시보그 600MJ 전동릴')+' 제작에 필요합니다.'};
+ });
+ goods.metalNecklace={name:'금속탐지목걸이',type:'acc',level:55,price:50000,treasure:true,effect:'보물 발견 확률 ×1.5 · 낚시 성공 시 어획 가치의 5%를 코인으로 지급합니다.'};
+ goods.electricRod={...goods.ancientrod2,name:'에그헤드 붉은 릴링 낚싯대',style:'B',level:55,set:true,price:45000,blank:'#a31b25',trim:'#ecbd62',effect:'Lv.55 전동 세트 · 후킹 +30%p · 돌진 한도 1,500'};
+ goods.electricReel={...goods.ancientreel2,name:'시보그 600MJ 전동릴',style:'B',level:55,set:true,price:45000,brand:'다이와',effect:'Lv.55 전동 세트 · 릴링 +50%p · 릴링 미스 −20%p · 고대 릴링 세트 대비 후킹 미스 +5%p'};
+ const isElectric=c=>c?.rod==='electricRod'&&c.reel==='electricReel';
  const keepsakes=[
   ['worldMap','미완성 세계지도','nami','대어 출현 확률 +20% · 현재 포인트 미등록 일반 어종 발견 확률 +20%'],
   ['threeBelt','삼도류 벨트','zoro','낚싯대 돌진 버티기 한도 +10%'],
@@ -119,9 +131,10 @@ const RPG = (() => {
   const load=Math.min(2,Math.log1p((fish?.kg||0)/12)*.55+(fish?.cm||0)/260+(fish?.boss?.22:0));
   const mealBoost=statBonus(c)*((fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1);
   const cap=n=>Math.min(.88,Math.max(.035,n));
+  const electric=isElectric(c);
   return {load,trait,
-   reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-reel*.014+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-.2*activeItem(c,'medicineCase')),
-   hookMiss:cap(.40+.18*load-lv*.005-c.stats[0]*.008-quality*.007-trait+hook-benefit(c,'bean')*.01-(fish?.powerBread?.15:0)),
+   reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-.2*activeItem(c,'medicineCase')),
+   hookMiss:(electric?.05:0)+cap(.40+.18*load-lv*.005-c.stats[0]*.008-quality*.007-trait+hook-benefit(c,'bean')*.01-(fish?.powerBread?.15:0)),
    hookMin:mealBoost*.035*range*(1+trait+benefit(c,'cheese')*.01),hookMax:mealBoost*.115*range*(1+trait+benefit(c,'chocolate')*.02),
    line:payout/mealBoost*Math.max(.30,1+trait-.012*lv-.032*c.stats[2]-quality*.012-benefit(c,'walnut')*.02),
    reel:speed*(1+benefit(c,'salt')*.01),drag:drag*(1+benefit(c,'roll')*.01),rush:1-benefit(c,'baguette')*.01,tension:1-benefit(c,'cream')*.01};
@@ -147,13 +160,20 @@ const RPG = (() => {
     for(const [id,count] of Object.entries(source[key]))dest[id]=(dest[id]||0)+count;
     delete source[key];
    }
+   if(source.wornStock){
+    target.wornStock??={};
+    for(const [id,values] of Object.entries(source.wornStock))(target.wornStock[id]??=[]).push(...values);
+    delete source.wornStock;
+   }
    if(source.fish){target.fish=(target.fish||[]).concat(source.fish);delete source.fish}
   }
   target.coins=(target.coins||0)+(s.pendingCoins||0);delete s.pendingCoins;
   target.bag??={};target.fish??=[];
+  for(const [id,count] of Object.entries(s.pendingBag||{}))target.bag[id]=(target.bag[id]||0)+count;
+  delete s.pendingBag;
  }
  function wearers(s,id){return Object.values(s.crew).flatMap(h=>[h.rod,h.reel,h.jig,...h.slots].filter(item=>item===id).map(()=>h))}
- const current=s=>{const c=s.crew[s.active];if(c){const r=goods[c.rod],e=goods[c.reel];if(r?.style&&e?.style&&r.style!==e.style)c.reel=null;}return c;};
+ const current=s=>s.crew[s.active];
  const tackleStyle=(c,type)=>goods[c[type]]?.style||'S';
  const tackleReady=c=>!!c&&tackleStyle(c,'rod')===tackleStyle(c,'reel');
  const tackleMessage='베이트 낚싯대와 베이트 릴을 모두 장착하거나 스피닝 장비로 변경해 주세요.';
@@ -169,8 +189,75 @@ const RPG = (() => {
   return lv;
  }
  const equipped=(c,id)=>[c.rod,c.reel,c.jig,...c.slots].includes(id);
- function stats(c,fish){const bonus=statBonus(c)*((fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1);const h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];return {hook:bonus*(h[1]+2*c.stats[0]+(r?.rank||0)*3)/100*(1+.1*copies(c,'a5')),wind:bonus*(h[2]+c.stats[1]+(e?e.rank*2+e.value/12:0))/100,hold:bonus*(h[3]+.04*c.stats[2]),slip:1/bonus/(1+.05*c.stats[2]+.06*(r?.rank||0))}}
+ function stats(c,fish){const bonus=statBonus(c)*((fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1);const h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];return {hook:bonus*(h[1]+2*c.stats[0]+(isElectric(c)?30:(r?.rank||0)*3))/100*(1+.1*copies(c,'a5')),wind:bonus*(h[2]+c.stats[1]+(isElectric(c)?50:e?e.rank*2+e.value/12:0))/100,hold:bonus*(h[3]+.04*c.stats[2]),slip:1/bonus/(1+.05*c.stats[2]+.06*(r?.rank||0))}}
+ const gearTypes=['rod','reel'];
+ const starterKey=type=>type==='rod'?'starterRod':'starterReel';
+ function wearSnapshot(s){
+  return Object.values(s.crew).flatMap(c=>gearTypes.map(type=>({c,type,id:c[type],value:c.condition?.[type]??100})));
+ }
+ function updateWornStock(s,before){
+  const stock=current(s);stock.wornStock??={};
+  const changes=before.filter(row=>row.id!==row.c[row.type]);
+  for(const {c,type,id,value} of changes){
+   if(!id)(c.starterCondition??={})[type]=value;
+   else if(value<100)(stock.wornStock[id]??=[]).unshift(value);
+  }
+  const incoming={};
+  for(const {c,type} of changes)if(c[type])incoming[c[type]]=(incoming[c[type]]||0)+1;
+  for(const {c,type} of changes){
+   const id=c[type];
+   let value=100;
+   if(!id)value=c.starterCondition?.[type]??100;
+   else{
+    const spareCount=(stock.bag[id]||0)-wearers(s,id).length+incoming[id]--;
+    const damaged=stock.wornStock[id]||[];
+    if(damaged.length&&damaged.length>=spareCount){
+     const best=damaged.reduce((index,n,i)=>n>damaged[index]?i:index,0);
+     value=damaged.splice(best,1)[0];
+    }
+   }
+   (c.condition??={})[type]=value;
+   if(!id&&c.starterCondition)delete c.starterCondition[type];
+  }
+ }
+ function repairCost(id,value){return Math.ceil((100-value)*(goods[id]?.price||0)*3/10000)}
+ function repairRows(s){
+  const rows=[],stock=current(s);
+  function add(id,slot,durability,hero){
+   if(durability<100)rows.push({id,slot,durability,cost:repairCost(id,durability),hero});
+  }
+  for(const c of Object.values(s.crew)){
+   for(const type of gearTypes){
+    add(c[type]||starterKey(type),c.hero,c.condition?.[type]??100,c.hero);
+    if(c[type])add(starterKey(type),c.hero,c.starterCondition?.[type]??100,c.hero);
+   }
+  }
+  for(const [id,values] of Object.entries(stock?.wornStock||{}))values.forEach((value,i)=>add(id,i,value,null));
+  return rows;
+ }
+ function metalPrice(f){return f?.metal?Math.round(f.price*1.1):0}
+ function applyFightWear(s,f){
+  if(!f||f.wearApplied||!f.rodDamage)return;
+  const c=s.crew[f.hero];
+  if(c.rod===f.castRod)(c.condition??={}).rod=(c.condition.rod??100)-f.rodDamage;
+  else if(!f.castRod)(c.starterCondition??={}).rod=(c.starterCondition.rod??100)-f.rodDamage;
+  else{
+   const stock=current(s),spares=(stock.bag[f.castRod]||0)-wearers(s,f.castRod).length;
+   if(spares>0){
+    const damaged=(stock.wornStock??={})[f.castRod]??=[];
+    if(damaged.length)damaged[0]-=f.rodDamage;
+    else damaged.push(100-f.rodDamage);
+   }
+  }
+  f.wearApplied=true;
+ }
  function command(s,op,id,slot){
+  const switching=['staffOn','staffOff','electricOn','electricOff','starter','equip','transfer','unequip'].includes(op);
+  const before=switching?wearSnapshot(s):null;
+  performCommand(s,op,id,slot);
+  if(before)updateWornStock(s,before);
+ }
+ function performCommand(s,op,id,slot){
   const c=current(s),g=Object.hasOwn(goods,id)?goods[id]:null;
   const fail=m=>{throw Error(m)};
   if(op==='create'){
@@ -179,7 +266,34 @@ const RPG = (() => {
   }
   if(op==='select'&&Object.hasOwn(s.crew,id)){s.active=id;poolInventory(s);return}
   if(!c)fail('먼저 캐릭터를 만들어 주세요.');
-  if(op==='sellFish'||op==='deposit'){
+  if(op==='repair'){
+   const row=repairRows(s).find(r=>r.id===id&&r.slot===slot);
+   if(!row)fail('수리할 장비를 확인해 주세요.');
+   if(c.coins<row.cost)fail('수리 비용이 부족합니다.');
+   if(typeof slot==='number')c.wornStock[id].splice(slot,1);
+   else{
+    const h=s.crew[slot],type=goods[id]?.type||(id==='starterRod'?'rod':'reel');
+    if(id===starterKey(type)&&h[type])(h.starterCondition??={})[type]=100;
+    else (h.condition??={})[type]=100;
+   }
+   c.coins-=row.cost;return;
+  }
+  if(op==='assemble'){
+   const parts=Object.hasOwn(recipes,id)?recipes[id]:null;
+   if(!parts||parts.some(k=>(c.bag[k]||0)<1))fail('서로 다른 조립 부품 3종이 필요합니다.');
+   if(c.coins<2000)fail('조립 비용 2,000코인이 필요합니다.');
+   parts.forEach(k=>c.bag[k]--);c.bag[id]=(c.bag[id]||0)+1;c.coins-=2000;return;
+  }
+  if(op==='fightWear'){
+   const f=Object.hasOwn(s.trips||{},id)?s.trips[id]:null;
+   if(!f||f.hero!==c.hero)fail('출조 기록을 확인해 주세요.');
+   applyFightWear(s,f);return;
+  }
+  if(op==='sellMetalAll'){
+   const metal=c.fish.filter(f=>f.metal);if(!metal.length)fail('판매할 금속 어종이 없습니다.');
+   c.coins+=metal.reduce((sum,f)=>sum+metalPrice(f),0);c.fish=c.fish.filter(f=>!f.metal);return;
+  }
+  if(op==='sellFish'||op==='deposit'||op==='sellMetal'){
    const index=slot;
    if(!Number.isInteger(index)||!c.fish[index]||c.fish[index].name!==id)fail('물고기 목록을 다시 확인해 주세요.');
    const f=c.fish[index];
@@ -191,6 +305,9 @@ const RPG = (() => {
     c.deposits??={};
     if((c.deposits[key]||0)>=entry[2])fail('완성된 빵을 먼저 받아 주세요.');
     c.deposits[key]=(c.deposits[key]||0)+1;
+   }else if(op==='sellMetal'){
+    if(!f.metal)fail('금속 어종만 매입합니다.');
+    c.coins+=metalPrice(f);
    }else c.coins+=f.price;
    c.fish.splice(index,1);return;
   }
@@ -228,12 +345,26 @@ const RPG = (() => {
   if(op==='staffOn'){
    if(c.rod==='staffUpper')return;
    if(level(c)<40||['staffUpper','staffLower'].some(key=>(c.bag[key]||0)<=wearers(s,key).length))fail('Lv.40 이상이며 사용 가능한 두 조각이 필요해요.');
+   if(isElectric(c))fail('먼저 전동 세트를 해제해 주세요.');
    c.previousStaffGear=[c.rod,c.reel];c.rod='staffUpper';c.reel='staffLower';return;
   }
   if(op==='staffOff'){
    if(c.rod!=='staffUpper')return;
    [c.rod,c.reel]=(c.previousStaffGear||[null,null]).map(key=>key&&(c.bag[key]||0)>wearers(s,key).length?key:null);
    delete c.previousStaffGear;return;
+  }
+  if(op==='electricOn'){
+   if(isElectric(c))return;
+   if(c.rod==='staffUpper')fail('먼저 지팡이 세트를 해제해 주세요.');
+   if(level(c)<55||Object.keys(recipes).some(key=>(c.bag[key]||0)<=wearers(s,key).length))fail('Lv.55 이상이며 두 완성 장비가 모두 필요합니다.');
+   c.rod='electricRod';c.reel='electricReel';return;
+  }
+  if(op==='electricOff'){if(isElectric(c)){c.rod=null;c.reel=null}return;}
+  if(isElectric(c)&&(op==='starter'||['equip','transfer','unequip'].includes(op)&&gearTypes.includes(g?.type))){
+   if(g?.set&&op!=='unequip')fail('세트 장착을 이용해 주세요.');
+   // Equip requests are validated before this command is committed.
+   c.rod=null;c.reel=null;
+   if(op==='unequip'||op==='starter')return;
   }
   if(c.rod==='staffUpper'&&(op==='starter'||['equip','transfer','unequip'].includes(op)&&['rod','reel'].includes(g?.type)))fail('먼저 지팡이 세트를 해제해 주세요.');
   if(g?.set&&['equip','transfer','unequip'].includes(op))fail('두 조각은 세트로 착용해 주세요.');
@@ -250,10 +381,11 @@ const RPG = (() => {
    if(!Number.isSafeInteger(qty)||qty<1||qty>available)fail('착용 중인 장비를 제외한 판매 가능 수량을 확인해 주세요.');
    const balance=c.coins+qty*Math.floor(g.price*.4);
    if(!Number.isSafeInteger(balance))fail('코인 정산 범위를 초과했어요.');
+   if(gearTypes.includes(g.type))c.wornStock?.[id]?.splice(0,qty);
    c.bag[id]-=qty;c.coins=balance;return
   }
   if(op==='unequip'&&['rod','reel'].includes(g.type)){c[g.type]=null;return}
-  if((op==='equip'||op==='transfer')&&g.type!=='scrap'&&level(c)>=g.level){
+  if((op==='equip'||op==='transfer')&&['jig','rod','reel','acc'].includes(g.type)&&level(c)>=g.level){
    const owner=op==='transfer'?slot?.from:null;
    if(op==='transfer')slot=slot.slot;
    if(g.type==='acc'&&![0,1].includes(slot))fail('장착 위치를 선택해 주세요.');
@@ -356,7 +488,7 @@ const RPG = (() => {
  function rushOutcome(c,name,kg,boss,rand){
   const rank=goods[c.rod]?.rank||0;
   const limits=[9,16,24,38,60,90,135,200,300,480,760,1000,1800,1900];
-  const limit=limits[rank]*(1+.1*activeItem(c,'threeBelt'));
+  const limit=(isElectric(c)?1500:limits[rank])*(1+.1*activeItem(c,'threeBelt'));
   const base=kg*(/참치|새치|방어|부시리|상어/.test(name)?1.45:1)*(boss?1.15:1);
   // Roll once per fish, so the peak doesn't change on retries or on every frame.
   const exceptional=kg>=150&&rand()<.01;
@@ -368,7 +500,9 @@ const RPG = (() => {
  function roll(s,loc,pools,profiles,rand=Math.random,master=false){
   const c=current(s),lv=level(c),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
-  const strait=loc==='scylla';
+  const strait=loc==='scylla',egghead=loc==='egghead';
+  if(egghead&&lv<55)throw Error('에그헤드 해역은 Lv.55부터 입장할 수 있습니다.');
+  if(gearTypes.some(type=>(c.condition?.[type]??100)<=0))throw Error('내구도가 부족합니다. 동아Inc.에서 수리하거나 장비를 교체해 주세요.');
   if(strait&&lv<40)throw Error('스킬라의 해협은 Lv.40부터 입장할 수 있어요.');
   const boss=rand()<bossChance(c,loc),ordinary=pool.slice(strait?2:1);
   const bottom=/우럭|광어|바리|대구|문어|오징어|쥐치|양태|노래미|쏨뱅이|돌돔/;
@@ -404,7 +538,7 @@ const RPG = (() => {
 
   const rate=/다금바리|돗돔|크라켄/.test(name)?180:/참돔|돌돔|능성어/.test(name)?140:/고등어|정어리|멸치/.test(name)?80:100;
   const price=Math.max(5,Math.round((19+23*Math.log1p(kg)+58*length/hi+Math.min(60,lv)*1.2)*(rate/100)*(boss?4:trophy?2:large?1.3:1)*(1+.15*copies(c,'a4'))*(1+.15*activeItem(c,'chefKnife'))));
-  const treasureBonus=(boss?1.25:1)*(1+.5*activeItem(c,'ancientBook'));
+  const treasureBonus=(boss?1.25:1)*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'));
   const findBonus=(meal==='herring'?1.2:1)*(1+.2*copies(c,'a2'));
   const pick=rand()/treasureBonus/findBonus,cuts=[.002,.0025,.003,.0034,.0038,.0042,.0046],i=cuts.findIndex(v=>pick<v);
   const keepsakeIndex=Math.floor((pick-.0046)/.0004);
@@ -414,7 +548,16 @@ const RPG = (() => {
   if(coinBag){
    reward=name==='스킬라'?(rand()<.25*treasureBonus?'ruby':null):(rand()<.5*treasureBonus?(rand()<.5?'staffUpper':'staffLower'):null);
   }
+  if(egghead&&boss&&rand()<.25*treasureBonus)reward='metalNecklace';
+  const parts=Object.values(recipes).flat();
+  const part=egghead&&rand()<.012?parts[Math.floor(rand()*parts.length)]:null;
+  const extraDrop=reward?part:null;
+  reward??=part;
   const papaPass=rand()<.12;
+  c.condition??={};
+  for(const type of gearTypes)c.condition[type]=(c.condition[type]??100)-1;
+  const rodDamage=rand()<.05?10+Math.floor(rand()*21):0;
+  const coinBonus=Math.floor((coinBag?1000:price)*.05*copies(c,'metalNecklace'));
   if(powerBread||luckyBread){
    const trips=buffTrips(c,special);
    if(trips>1)c.buffs[special]=trips-1;
@@ -426,15 +569,16 @@ const RPG = (() => {
    else delete c.meal;
   }
   const burstDuration=(boss?4.1:2.6)+(boss?1.9:1.4)*rand();
-  return {name,kg,cm,giantBoss,meal,burstDuration,...rushOutcome(c,name,kg,boss,rand),powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price:coinBag?0:price,boss,trophy,loc,hero:c.hero,coinBag,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
+  return {name,kg,cm,rodDamage,castRod:c.rod,coinBonus,extraDrop,giantBoss,meal,burstDuration,...rushOutcome(c,name,kg,boss,rand),powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price:coinBag?0:price,boss,trophy,loc,hero:c.hero,coinBag,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
  }
- function land(s,f){const c=s.crew[f.hero],stock=current(s);c.count++;c.xp++;if(f.book&&++c.book%5===0)c.xp+=Number(f.book);if(f.coinBag)stock.coins+=1000;
-  if(goods[f.drop]?.set){
+ function land(s,f){const c=s.crew[f.hero],stock=current(s);applyFightWear(s,f);stock.coins+=f.coinBonus||0;c.count++;c.xp++;if(f.book&&++c.book%5===0)c.xp+=Number(f.book);if(f.coinBag)stock.coins+=1000;
+  if(['staffUpper','staffLower'].includes(f.drop)){
    const found=s.staffDiscoveries??={};
    if(found.staffUpper&&!found.staffLower)f.drop='staffLower';
    if(found.staffLower&&!found.staffUpper)f.drop='staffUpper';
    found[f.drop]=true;
   }
-  if(!f.coinBag)stock.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price});c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+  if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
+  if(!f.coinBag)stock.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price,...(f.loc==='egghead'?{metal:true}:{})});c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
+ return {isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

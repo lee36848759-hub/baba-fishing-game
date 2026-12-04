@@ -5,7 +5,7 @@ const FightRig = (() => {
  const hands = {};
  const lighting={
   fishing:['#6699b0',.13],rocks:['#75a5b9',.19],deep:['#426e8e',.23],
-  mystery:['#333b72',.31],windmill:['#c8a877',.16]
+  egghead:['#dcab89',.12],mystery:['#333b72',.31],windmill:['#c8a877',.16]
  };
  const litArt=new WeakMap();
  function equipmentColor(color,scene){
@@ -78,6 +78,7 @@ const FightRig = (() => {
   round:{foot:[.235,.59],axle:[.78,.37],line:[.12,.39],width:147,clip:[[0,0],[.81,0],[.82,.25],[.89,.34],[.86,.45],[.68,.53],[.49,.62],[0,.65]]}
  };
  function profile(gear) {
+  if(gear.reel==='electricReel')return {foot:[.33,.84],width:154,line:[.16,.39]};
   if(!gear.reel)return gear.bait?profiles.toyB:profiles.toyS;
   if(!gear.bait)return profiles.spin;
   return +gear.reel.slice(-1)<5?profiles.low:profiles.round;
@@ -138,7 +139,30 @@ const FightRig = (() => {
   reelBody(ctx,gear.img,p,geometry,true,gear.scene);ctx.restore();
   return {point,outlet};
  }
+ // The powered reel's integral crank stays parked. The hands support the grips on either side.
+ function supportHand(ctx,hero,point){
+  ctx.save();ctx.translate(...point);ctx.scale(-1,1);
+  hand(ctx,hero,false,[0,0],.1);ctx.restore();
+ }
+ function poweredRig(ctx,gear,hero,guide){
+  ctx.save();ctx.translate(...seat);ctx.rotate(angle);rodGrip(ctx,gear);
+  stroke(ctx,-160,0,-89,0,'#262b2d',21);
+  stroke(ctx,-157,-4,-91,-4,'#484848',5);
+  for(const x of [-160,-90])stroke(ctx,x,-8,x,8,gear.trim,3);
+  ctx.restore();
+  const art=equipmentImage(gear.img,gear.scene),width=154;
+  const [x,y]=project(0,-8);
+  if(art?.naturalWidth||art?.width){
+   const height=width*(art.naturalHeight||art.height)/(art.naturalWidth||art.width);
+   const left=x-width*.33,top=y-height*.84;
+   ctx.drawImage(art,left,top,width,height);
+   stroke(ctx,left+width*.16,top+height*.39,...guide,'rgba(230,242,230,.8)',1.25);
+  }
+  supportHand(ctx,hero,project(-123,0));
+  hand(ctx,hero,false,project(78,0),.1);
+ }
  function paint(ctx,gear,hero,guide,phase) {
+  if(gear.reel==='electricReel'){poweredRig(ctx,gear,hero,guide);return;}
   const p=profile(gear),geometry=reelGeometry(gear,p,p.width,reelMount(gear));
   const footY=gear.bait?-8:8;
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);rodGrip(ctx,gear);
@@ -178,6 +202,7 @@ const FightRig = (() => {
  }
  // Reel-foot center and edge slope measured in the source art.
  const reelMounts={
+  electricReel:[.33,.84,0],
   toyB:[.62,.92,-.04],toyS:[.60,.075,-.02],
   reelB0:[.24,.69,.16],reelB1:[.22,.68,.13],reelB2:[.24,.72,.10],reelB3:[.25,.73,.09],reelB4:[.20,.71,.12],
   reelB5:[.24,.61,.15],reelB6:[.23,.64,.09],reelB7:[.23,.66,.10],reelB8:[.29,.69,.13],reelB9:[.29,.70,.10],
@@ -235,6 +260,10 @@ const FightRig = (() => {
   ctx.save();ctx.translate(x,y);ctx.rotate(angle+Math.PI/2);
   ctx.drawImage(img,-width/2,-length,width,height);ctx.restore();
  }
- function staffHands(ctx,hero,x,y){hand(ctx,hero,false,[x,y],.1);hand(ctx,hero,true,[x-22,y-35],.1)}
+ function staffHands(ctx,hero,x,y,angle,length){
+  const reach=Math.min(106,length*.33);
+  supportHand(ctx,hero,[x+reach*Math.cos(angle),y+reach*Math.sin(angle)]);
+  hand(ctx,hero,false,[x,y],.1);
+ }
  return {staff,staffHands,paint,prepare,stageReel,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
 })();

@@ -1,8 +1,8 @@
-function setupPort({api,hero,member,refresh,mealCount}){
+function setupPort({api,hero,member,refresh,mealCount,state,image,local}){
  const dialog=document.getElementById('portShop'),controls=document.getElementById('portControls');
  const token=dialog.querySelector('.portToken');
  const picture=dialog.querySelector('img'),status=dialog.querySelector('.portStatus'),board=dialog.querySelector('.portNews');
- const names={alley:'으슥한 골목길',casino:'777',restaurant:'해달비',dice:'777 주사위 홀짝',lottery:'777 즉석복권'};
+ const names={donga:'동아Inc.',market:'거래게시판',alley:'으슥한 골목길',casino:'777',restaurant:'해달비',dice:'777 주사위 홀짝',lottery:'777 즉석복권'};
  let view='',busy=false,remainingTickets=10,odd='odd',count=1,bet=100,newsTimer;
  let lotteryCount=null,lotteryDay='';
  let diceCount=null,diceDay='';
@@ -31,13 +31,17 @@ function setupPort({api,hero,member,refresh,mealCount}){
  async function open(next){
   if(busy)return;clearInterval(newsTimer);view=next;count=1;status.textContent='';
   if(!dialog.open)dialog.showModal();
-  dialog.dataset.view=next;token.textContent=next==='lottery'?'777 즉석복권':'';token.hidden=next!=='lottery';picture.src='rpg/port/'+next+'.webp'+(next==='alley'?'?v=3145':next==='dice'?'?v=3144':'');
+  dialog.dataset.view=next;token.textContent=next==='lottery'?'777 즉석복권':'';token.hidden=next!=='lottery';picture.src=next==='donga'?'assets/newsea/donga.webp':'rpg/port/'+next+'.webp'+(next==='alley'?'?v=3145':next==='dice'?'?v=3144':'');
   dialog.scrollTop=0;
+  ++boardRequest;
+  if(next==='market'){marketTab='browse';listings=[];hasMore=false;marketLoaded=false}
+  if(next==='donga')workTab='repair';
   dialog.querySelector('h2').textContent=names[next];
   board.hidden=next!=='casino';board.replaceChildren();
   if(next==='casino'){news();newsTimer=setInterval(news,30000)}
   if(next==='lottery'){let saved;try{saved=JSON.parse(sessionStorage.getItem(cardsKey()))}catch{}results=saved?.results||[];ranks=saved?.ranks||[];card=saved?.card||0}
   render();
+  if(next==='market'&&!local)await loadBoard(0);
   if(next==='lottery'){await loadLottery();if(view==='lottery')newsTimer=setInterval(()=>{if(lotteryDay!==today()&&!busy)loadLottery()},30000)}
   if(next==='dice'){try{const data=await api('diceStatus');if(view==='dice'){diceCount=data.diceCount;diceDay=data.diceDay;render()}}catch(e){status.textContent=e.message}}
   if(next==='alley'){try{const data=await api('status');if(view==='alley'){remainingTickets=10-(data.ticketCount||0);render()}}catch(e){status.textContent=e.message}}
@@ -78,6 +82,7 @@ function setupPort({api,hero,member,refresh,mealCount}){
  }
  function renderContents(){
   controls.replaceChildren();dialog.querySelector('[data-balance]').textContent=(hero()?.coins||0).toLocaleString()+' 코인';
+  if(view==='donga'||view==='market'){renderExpansion();return}
   if(view==='casino'){controls.append(button('🎲 주사위 홀짝',()=>open('dice')),button('🎟 즉석복권',()=>open('lottery')))}
   if(view==='alley'){controls.append(make('p','1회 70코인 · 오늘 구매 가능 '+remainingTickets+'회'));amount(remainingTickets,70,'tickets');
    const owned=hero()?.papaPasses||0;
@@ -169,6 +174,152 @@ function setupPort({api,hero,member,refresh,mealCount}){
    if(p.op==='tickets'){remainingTickets=10-r.ticketCount;status.textContent='출조권 '+p.qty+'회 지급 완료';await refresh()}
   }catch(e){if(e.code==='DICE_DAILY_LIMIT'){diceCount=10;diceDay=today()}if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))sessionStorage.removeItem(key());status.textContent=e.message;if(e.code==='LOTTERY_DAILY_LIMIT'||e.code==='RESET_DAY_CHANGED'&&p.op==='lottery')await loadLottery()}
   finally{busy=false;home.disabled=false;controls.inert=false;render()}
+ }
+ let workTab='repair',marketTab='browse',listings=[],hasMore=false,marketLoaded=false,boardRequest=0;
+ const formatCoins=n=>Number(n).toLocaleString('ko-KR')+'코인';
+ const gearName=id=>RPG.goods[id]?.name||({starterRod:'기본 낚싯대',starterReel:'기본 릴'}[id])||id;
+ function tabs(options,selected,onSelect){
+  const nav=make('div','','tradeTabs');
+  for(const [id,name] of options){
+   const b=button(name,()=>{status.textContent='';onSelect(id);render()});
+   b.setAttribute('aria-pressed',String(selected===id));nav.append(b);
+  }
+  controls.append(nav);
+ }
+ function itemRow(id,name,description,action){
+  const row=make('div','','tradeRow'),copy=make('div');
+  if(id&&RPG.goods[id]){
+   const src=image(id);
+   if(src){const icon=make('img');icon.alt='';icon.src=src;row.append(icon);row.classList.add('withImage')}
+  }
+  copy.append(make('strong',name),make('small',description));row.append(copy,action);controls.append(row);
+ }
+ function field(title,control){
+  const label=make('label',title,'tradeField');label.append(control);controls.append(label);return label;
+ }
+ function numberField(title){
+  const el=make('input');el.type='number';el.inputMode='numeric';el.min='1';el.step='1';field(title,el);return el;
+ }
+ const pendingKey=where=>'baba-shop-v1:'+member()+':'+where;
+ function readPending(){try{return JSON.parse(sessionStorage.getItem(pendingKey(view)))}catch{return null}}
+ function savePage(data,offset){
+  const rows=data.listings||[];
+  listings=offset?[...new Map([...listings,...rows].map(row=>[row.id,row])).values()]:rows;
+  hasMore=Boolean(data.hasMore);marketLoaded=true;
+ }
+ async function loadBoard(offset){
+  const ticket=++boardRequest;
+  status.textContent='매물을 불러오고 있습니다.';
+  try{
+   const result=await api('market',{op:'list',offset});
+   if(ticket!==boardRequest||view!=='market')return;
+   savePage(result,offset);status.textContent='';
+  }catch(e){if(ticket===boardRequest&&view==='market')status.textContent=e.message}
+  if(ticket===boardRequest&&view==='market')render();
+ }
+ async function submitShop(action,data,success){
+  if(busy)return;
+  let job=readPending();
+  if(job&&action){status.textContent='먼저 앞선 요청의 결과를 확인해 주세요.';return}
+  if(!job){
+   if(!hero()){status.textContent='먼저 캐릭터를 선택해 주세요.';return}
+   job={action,data:{...data,requestId:crypto.randomUUID(),expectedHero:hero().hero},success};
+   sessionStorage.setItem(pendingKey(view),JSON.stringify(job));
+  }
+  busy=true;home.disabled=true;controls.inert=true;++boardRequest;
+  status.textContent='처리 중입니다.';
+  try{
+   const result=await api(job.action,job.data);
+   if(job.action==='market'){savePage(result,0);marketTab='browse'}
+   sessionStorage.removeItem(pendingKey(view));status.textContent=job.success;
+  }catch(e){
+   if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))sessionStorage.removeItem(pendingKey(view));
+   else if(local)sessionStorage.removeItem(pendingKey(view));
+   status.textContent=e.message;
+  }finally{busy=false;home.disabled=false;controls.inert=false;render()}
+ }
+ function renderExpansion(){
+  if(!hero()){controls.append(make('p','먼저 캐릭터를 선택해 주세요.'));return}
+  if(view==='market'&&local){controls.append(make('p','거래게시판은 회원 계정으로 접속하시면 이용할 수 있습니다.'));return}
+  if(readPending()){
+   controls.append(button('이전 요청 결과 확인',()=>submitShop(null),'gold'));return;
+  }
+  if(view==='donga'){
+   tabs([['repair','장비 수리'],['assemble','부품 조립'],['metal','금속 물고기 매입']],workTab,id=>{workTab=id});
+   renderWorkshop();return;
+  }
+  tabs([['browse','거래 목록'],['post','판매 등록']],marketTab,id=>{marketTab=id});
+  if(marketTab==='post')renderListingForm();else renderBoard();
+ }
+ function renderWorkshop(){
+  const c=hero();
+  if(workTab==='repair'){
+   controls.append(make('p','기본 장비는 무료입니다. 일반 장비는 내구도 100 복구 시 기준가의 3%이며, 실제 복구량만큼 계산합니다.'));
+   const rows=RPG.repairRows(state());
+   if(!rows.length)controls.append(make('p','수리가 필요한 장비가 없습니다.'));
+   for(const row of rows){
+    const holder=RPG.heroes[row.hero]?.[0]||'보관함';
+    const b=button((row.cost?formatCoins(row.cost):'무료')+' 수리',()=>submitShop('rpg',{op:'repair',id:row.id,slot:row.slot},'내구도를 100으로 복구했습니다.'));
+    b.disabled=c.coins<row.cost;
+    itemRow(row.id,gearName(row.id),holder+' · 내구도 '+row.durability+' / 100',b);
+   }
+  }else if(workTab==='assemble'){
+   controls.append(make('p','부품 3종을 하나씩 모아 조립합니다. 완성 장비는 Lv.55부터 로드와 릴을 함께 착용할 수 있습니다.'));
+   for(const [id,parts] of Object.entries(RPG.recipes)){
+    const b=button('2,000코인 조립',()=>submitShop('rpg',{op:'assemble',id},gearName(id)+' 조립을 완료했습니다.'));
+    b.disabled=parts.some(part=>!(c.bag[part]>0))||c.coins<2000;
+    itemRow(id,gearName(id),parts.map(part=>gearName(part)+' '+(c.bag[part]||0)+'/1').join(' · '),b);
+   }
+  }else{
+   controls.append(make('p','에그헤드 금속 물고기를 일반 판매가보다 10% 높게 매입합니다.'));
+   const fish=(c.fish||[]).map((catchItem,index)=>({catchItem,index,price:RPG.metalPrice(catchItem)})).filter(row=>row.price>0);
+   if(!fish.length){controls.append(make('p','보관 중인 금속 물고기가 없습니다.'));return}
+   for(const {catchItem,index,price} of fish){
+    const b=button(formatCoins(price)+' 판매',()=>submitShop('rpg',{op:'sellMetal',id:catchItem.name,slot:index},'금속 물고기를 판매했습니다.'));
+    itemRow(null,catchItem.name,catchItem.cm+'cm · '+catchItem.kg+'kg',b);
+   }
+   if(fish.length>1){
+    const total=fish.reduce((sum,row)=>sum+row.price,0);
+    controls.append(button('전체 '+fish.length+'마리 판매 · '+formatCoins(total),()=>submitShop('rpg',{op:'sellMetalAll'},'금속 물고기를 모두 판매했습니다.')));
+   }
+  }
+ }
+ function renderBoard(){
+  controls.append(button('거래 목록 새로고침',()=>loadBoard(0)));
+  if(marketLoaded&&!listings.length)controls.append(make('p','현재 구매할 수 있는 매물이 없습니다.'));
+  for(const row of listings){
+   const action=row.mine?'cancel':'buy',b=button(row.mine?'등록 취소':formatCoins(row.price)+' 구매',
+    ()=>submitShop('market',{op:action,listing:row.id},row.mine?'판매 등록을 취소했습니다.':'구매를 완료했습니다.'));
+   b.disabled=!row.mine&&hero().coins<row.price;
+   const info=[row.seller+' 판매',row.target?'지정 · '+row.target:'공개',formatCoins(row.price)];
+   if(['rod','reel'].includes(RPG.goods[row.item]?.type)){
+    const damaged=Array.isArray(row.durability)?row.durability:[];
+    const full=row.qty-damaged.length;
+    info.push('내구도 '+[...(full?['100 × '+full]:[]),...damaged].join(', '));
+   }
+   itemRow(row.item,gearName(row.item)+' × '+row.qty,info.join(' · '),b);
+  }
+  if(hasMore)controls.append(button('다음 매물 보기',()=>loadBoard(listings.length)));
+ }
+ function renderListingForm(){
+  const c=hero(),stock=Object.entries(c.bag||{}).filter(([id])=>id!=='j0'&&Object.hasOwn(RPG.goods,id))
+   .map(([id,qty])=>[id,qty-RPG.wearers(state(),id).length]).filter(([,qty])=>qty>0);
+  if(!stock.length){controls.append(make('p','판매할 수 있는 미장착 아이템이 없습니다.'));return}
+  const item=make('select'),audience=make('select'),target=make('input');
+  for(const [id,n] of stock)item.add(new Option(gearName(id)+' · '+n+'개',id));
+  field('판매할 아이템',item);
+  const qty=numberField('판매 수량');qty.value='1';
+  const price=numberField('전체 수량의 판매가 (코인)');
+  for(const [id,name] of [['public','공개 판매'],['named','지정 판매']])audience.add(new Option(name,id));
+  field('구매 대상',audience);target.type='text';target.autocomplete='off';
+  const targetLabel=field('구매할 회원의 정확한 닉네임',target);
+  const b=button('판매 등록',()=>submitShop('market',{op:'post',item:item.value,qty:Number(qty.value),price:Number(price.value),target:audience.value==='named'?target.value.trim():''},'판매 등록을 완료했습니다.'),'gold');
+  function sync(){
+   const max=stock.find(([id])=>id===item.value)[1],n=Number(qty.value),coins=Number(price.value);
+   qty.max=String(max);targetLabel.hidden=audience.value==='public';
+   b.disabled=!Number.isSafeInteger(n)||n<1||n>max||!Number.isSafeInteger(coins)||coins<1||(!targetLabel.hidden&&!target.value.trim());
+  }
+  item.onchange=()=>{qty.value='1';sync()};audience.onchange=sync;target.oninput=sync;qty.oninput=sync;price.oninput=sync;sync();controls.append(b);
  }
  for(const el of document.querySelectorAll('[data-port-open]'))el.onclick=()=>open(el.dataset.portOpen);
 }
