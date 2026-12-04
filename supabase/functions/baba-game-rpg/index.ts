@@ -77,8 +77,8 @@ const RPG = (() => {
    effect:'Lv.1 · 누구나 착용 가능 · '+heroes[owner][0]+' 착용 시에만 '+bonus+' · 보스 등장 확률 ×1.5'};
  }
  const treasureJigs=['devilJig','lureJig','poseidonShard'];
- goods.devilJig={name:'악마의 지그',type:'jig',price:50000,level:1,treasure:true,art:'j2',effect:'돌진마다 10% 확률로 5초 스턴'};
- goods.lureJig={name:'유혹의 지그',type:'jig',price:50000,level:1,treasure:true,art:'j1',effect:'10% 확률로 두 마리 히트 · 발동 시 물고기 힘 25% 감소'};
+ goods.devilJig={name:'악마의 지그',type:'jig',price:50000,level:30,treasure:true,art:'j2',effect:'돌진마다 10% 확률로 5초 스턴'};
+ goods.lureJig={name:'유혹의 지그',type:'jig',price:50000,level:30,treasure:true,art:'j1',effect:'10% 확률로 두 마리 히트 · 발동 시 물고기 힘 25% 감소'};
  goods.poseidonShard={name:'포세이돈의 창날조각',type:'jig',price:50000,level:45,treasure:true,art:'j4',effect:'대어 상대 후킹 MAX 확률 ×1.5 · 보물 획득 확률 ×1.5'};
  const copies=(c,id)=>c.slots.filter(item=>item===id).length;
  const activeItem=(c,id)=>c.hero===goods[id].owner?copies(c,id):0;
@@ -163,6 +163,7 @@ const RPG = (() => {
  function poolInventory(s){
   const target=s.crew[s.active];if(!target)return;
   for(const source of Object.values(s.crew)){
+   if(treasureJigs.includes(source.jig)&&level(source)<goods[source.jig].level)source.jig=null;
    if(!Array.isArray(source.slots))source.slots=[];
    while(source.slots.length<4)source.slots.push(null);
    if(source.slots?.includes('ruby')&&level(source)<goods.ruby.level){
