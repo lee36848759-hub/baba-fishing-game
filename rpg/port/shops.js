@@ -52,7 +52,7 @@ function setupPort({api,hero,member,refresh}){
  }
  function scratch(){
   if(card>=results.length)return;
-  const index=card,prize=results[index],panel=make('div',prize?(RPG.lotteryTiers.findIndex(t=>t.prize===prize)+1)+'등 · '+prize.toLocaleString()+'코인 당첨':'꽝','scratch');
+  const index=card,prize=results[index],panel=make('div',prize?(prize===10000?1:prize===1000?2:RPG.lotteryTiers.findIndex(t=>t.prize===prize)+1)+'등 · '+prize.toLocaleString()+'코인 당첨':'꽝','scratch');
   const foil=make('canvas');foil.width=480;foil.height=140;panel.append(foil);
   const brush=foil.getContext('2d');brush.fillStyle='#acaab2';brush.fillRect(0,0,480,140);
   brush.fillStyle='#372e36';brush.font='bold 27px sans-serif';brush.textAlign='center';brush.fillText('은박을 긁어 보세요',240,80);
