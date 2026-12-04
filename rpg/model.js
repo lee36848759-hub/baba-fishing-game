@@ -43,8 +43,9 @@ const RPG = (() => {
  goods.ruby={name:'루비 목걸이',type:'acc',treasure:true,level:40,price:50000,effect:'보스 출현 ×1.5 · MAX 직전 후킹의 20%를 MAX로 승급'};
  goods.staffUpper={...goods.ancientrod0,name:'푸른 지팡이 상단',rank:13,level:40,set:true,blank:'#155385',trim:'#51e8ee'};
  goods.staffLower={...goods.ancientreel2,name:'푸른 지팡이 하단',level:40,set:true};
+ const mapMultiplier=1.2;
  const keepsakes=[
-  ['worldMap','미완성 세계지도','nami','대어 출현 확률 ×1.03 · 현재 포인트 미등록 일반 어종 발견 확률 ×1.03'],
+  ['worldMap','미완성 세계지도','nami','대어 출현 확률 +20% · 현재 포인트 미등록 일반 어종 발견 확률 +20%'],
   ['threeBelt','삼도류 벨트','zoro','낚싯대 돌진 버티기 한도 +10%'],
   ['medicineCase','신비의 약품상자','chopper','릴링 미스 확률 ×0.9'],
   ['ancientBook','고고학 서적','robin','보물 발견 확률 ×1.1'],
@@ -314,7 +315,7 @@ const RPG = (() => {
    const seen=ordinary.map(n=>!!c.seen[loc+'/'+n]);
    const known=weights.reduce((sum,w,i)=>sum+(seen[i]?w:0),0),total=weights.reduce((sum,w)=>sum+w,0);
    if(known>0&&known<total){
-    const knownScale=Math.max(0,(total-1.03*(total-known))/(1.03*known));
+    const knownScale=Math.max(0,(total-mapMultiplier*(total-known))/(mapMultiplier*known));
     for(let j=0;j<weights.length;j++)if(seen[j])weights[j]*=knownScale;
    }
   }
@@ -322,7 +323,7 @@ const RPG = (() => {
   const special=specialtyBread(c),powerBread=special==='power'&&buffTrips(c,'power')>0,luckyBread=special==='luck'&&buffTrips(c,'luck')>0;
   const meal=c.meal?.left>0?c.meal.id:null;
   const largeBonus=(master?50:0)+(luckyBread?50:0)+(meal==='flatfish'?20:0)+(equipped(c,'a0')?15:0)+(c.jig==='jLarge'?50:0);
-  const name=boss?pool[strait&&rand()<.5?1:0]:ordinary[index],[lo,hi,light,heavy]=profiles[name],large=rand()<12*(100+largeBonus)/10000*(activeItem(c,'worldMap')?1.03:1),trophy=!boss&&lv>=30&&rand()<.005;
+  const name=boss?pool[strait&&rand()<.5?1:0]:ordinary[index],[lo,hi,light,heavy]=profiles[name],large=rand()<12*(100+largeBonus)/10000*(activeItem(c,'worldMap')?mapMultiplier:1),trophy=!boss&&lv>=30&&rand()<.005;
   const cap=Math.min(1,.40+lv*.021),low=strait?Math.max(101,lo):Math.min(lo,hi*cap*.85);
   const length=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
   const scale=loc==='mystery'?2.09:1,cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
