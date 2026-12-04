@@ -86,7 +86,7 @@ const RPG = (() => {
  function bossChance(c,loc){
   const base=loc==='scylla'?.01:Math.min(.01,.001+level(c)*.00034);
   const matching=c.slots.filter(id=>goods[id]?.owner===c.hero).length;
-  return base*(1+.5*matching)*(1+Math.max(.5*copies(c,'ruby'),.3*copies(c,'a1')))*(c.jig==='jBoss'?1.3:1);
+  return base*(1+.5*matching)*(1+.5*copies(c,'ruby')+.3*copies(c,'a1'))*(c.jig==='jBoss'?1.3:1);
  }
  const breadEffectTrips=5;
  const buffTrips=(c,id)=>c.buffs?.[id]===true?1:Number(c.buffs?.[id])||0;
@@ -147,6 +147,8 @@ const RPG = (() => {
  function poolInventory(s){
   const target=s.crew[s.active];if(!target)return;
   for(const source of Object.values(s.crew)){
+   if(!Array.isArray(source.slots))source.slots=[];
+   while(source.slots.length<4)source.slots.push(null);
    if(source.slots?.includes('ruby')&&level(source)<goods.ruby.level){
     source.slots=source.slots.map(id=>id==='ruby'?null:id);
    }
@@ -263,7 +265,7 @@ const RPG = (() => {
   const fail=m=>{throw Error(m)};
   if(op==='create'){
    if(!Object.hasOwn(heroes,id)||s.crew[id])fail('캐릭터 슬롯을 확인해 주세요.');
-   s.crew[id]={hero:id,xp:0,count:0,coins:s.pendingCoins||0,stats:[0,0,0],bag:{j0:1},rod:null,reel:null,jig:'j0',slots:[null,null],grams:0,fish:[],seen:{},book:0};delete s.pendingCoins;s.active=id;poolInventory(s);return
+   s.crew[id]={hero:id,xp:0,count:0,coins:s.pendingCoins||0,stats:[0,0,0],bag:{j0:1},rod:null,reel:null,jig:'j0',slots:Array(4).fill(null),grams:0,fish:[],seen:{},book:0};delete s.pendingCoins;s.active=id;poolInventory(s);return
   }
   if(op==='select'&&Object.hasOwn(s.crew,id)){s.active=id;poolInventory(s);return}
   if(!c)fail('먼저 캐릭터를 만들어 주세요.');
@@ -342,7 +344,7 @@ const RPG = (() => {
   if(op==='reset'){c.stats=[0,0,0];return}
   if(op==='stat'&&[0,1,2].includes(slot)&&c.stats.reduce((a,b)=>a+b,0)<level(c)-1){c.stats[slot]++;return}
   if(op==='grams'&&[-1,0,1].includes(slot)){c.grams=slot;return}
-  if(op==='clear'&&[0,1].includes(slot)){c.slots[slot]=null;return}
+  if(op==='clear'&&[0,1,2,3].includes(slot)){c.slots[slot]=null;return}
   if(op==='staffOn'){
    if(c.rod==='staffUpper')return;
    if(level(c)<40||['staffUpper','staffLower'].some(key=>(c.bag[key]||0)<=wearers(s,key).length))fail('Lv.40 이상이며 사용 가능한 두 조각이 필요해요.');
@@ -389,7 +391,7 @@ const RPG = (() => {
   if((op==='equip'||op==='transfer')&&['jig','rod','reel','acc'].includes(g.type)&&level(c)>=g.level){
    const owner=op==='transfer'?slot?.from:null;
    if(op==='transfer')slot=slot.slot;
-   if(g.type==='acc'&&![0,1].includes(slot))fail('장착 위치를 선택해 주세요.');
+   if(g.type==='acc'&&![0,1,2,3].includes(slot))fail('장착 위치를 선택해 주세요.');
    const already=g.type==='acc'?c.slots[slot]===id:equipped(c,id);
    if(!already&&wearers(s,id).length>=c.bag[id]){
     const from=s.crew[owner];
@@ -486,10 +488,13 @@ const RPG = (() => {
   }
   return result;
  }
- function rushOutcome(c,name,kg,boss,rand){
+ function rodLimit(c){
   const rank=goods[c.rod]?.rank||0;
   const limits=[9,16,24,38,60,90,135,200,300,480,760,1000,1800,1900];
-  const limit=(isElectric(c)?1500:limits[rank])*(1+.1*activeItem(c,'threeBelt'));
+  return (isElectric(c)?1500:limits[rank])*(1+.1*activeItem(c,'threeBelt'));
+ }
+ function rushOutcome(c,name,kg,boss,rand){
+  const limit=rodLimit(c);
   const base=kg*(/참치|새치|방어|부시리|상어/.test(name)?1.45:1)*(boss?1.15:1);
   // Roll once per fish, so the peak doesn't change on retries or on every frame.
   const exceptional=kg>=150&&rand()<.01;
@@ -581,7 +586,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(!f.coinBag)stock.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price,...(f.loc==='egghead'?{metal:true}:{})});c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 // Team BABA v3.3.5 · baba-game Edge Function
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
