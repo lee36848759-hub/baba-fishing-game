@@ -1,4 +1,4 @@
-function setupPort({api,hero,member,refresh}){
+function setupPort({api,hero,member,refresh,mealCount}){
  const dialog=document.getElementById('portShop'),controls=document.getElementById('portControls');
  const token=dialog.querySelector('.portToken');
  const picture=dialog.querySelector('img'),status=dialog.querySelector('.portStatus'),board=dialog.querySelector('.portNews');
@@ -86,7 +86,10 @@ function setupPort({api,hero,member,refresh}){
    const meal=hero()?.meal;if(meal)controls.append(make('p','현재 식사 · '+RPG.meals[meal.id][0]+' · '+meal.left+'회 남음'));
    const queue=hero()?.mealQueue||[];
    if(queue.length)controls.append(make('p','대기 순서 · '+queue.map(item=>RPG.meals[item.id][0]+' '+item.qty+'개').join(' → ')));
-   const max=Math.floor((hero()?.coins||0)/100),input=quantityInput('구매 수량 · 1개 100코인',max),buttons=[];
+   const owned=mealCount(),free=Math.max(0,RPG.mealLimit-owned);
+   controls.append(make('p','계정 전체 식사 '+owned+' / '+RPG.mealLimit+'개 · 남은 자리 '+free+'개 (사용 중인 식사 포함)'));
+   const max=Math.min(free,Math.floor((hero()?.coins||0)/100)),input=quantityInput('구매 수량 · 1개 100코인',max),buttons=[];
+   if(!max){input.disabled=true;input.value=''}
    for(const [id,[name,effect]] of Object.entries(RPG.meals)){
     const buy=button('',()=>trade('meal',id,Number(input.value)));
     buttons.push([buy,name+' · '+effect+' +20%']);controls.append(buy)

@@ -261,6 +261,13 @@ const RPG = (() => {
   }
   fail('장착 레벨 또는 여분 수량을 확인해 주세요.')
  }
+ const mealLimit=100;
+ function mealCount(state){
+  return Object.values(state?.crew||{}).reduce((total,c)=>{
+   const waiting=(c.mealQueue||[]).reduce((sum,item)=>sum+item.qty,0);
+   return total+waiting+(c.meal?.left>0?1:0);
+  },0);
+ }
  const meals={flatfish:['도다리세꼬시','대어 확률'],herring:['청어구이','보물 확률'],sashimi:['모듬회','능력치']};
  const lotteryTiers=[
   {prize:20000,weight:4},{prize:10000,weight:160},{prize:500,weight:200},
@@ -285,6 +292,7 @@ const RPG = (() => {
    cost=70*qty;
   }else if(op==='meal'){
    if(!Object.hasOwn(meals,choice))throw Error('메뉴를 확인해 주세요.');
+   if(qty>mealLimit-mealCount(state))throw Error('해달비 식사는 계정 전체에서 최대 100개까지 보유할 수 있어요.');
    cost=100*qty;
    if(!Number.isSafeInteger(cost))throw Error('수량을 확인해 주세요.');
   }else if(op==='sellPass'){
@@ -406,5 +414,5 @@ const RPG = (() => {
    found[f.drop]=true;
   }
   if(!f.coinBag)stock.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price});c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,portTrade,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
