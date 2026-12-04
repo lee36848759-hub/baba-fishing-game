@@ -285,6 +285,16 @@ const RPG = (() => {
   const c=current(state);
   if(!c)throw Error('먼저 캐릭터를 선택해 주세요.');
   if(!Number.isSafeInteger(qty)||qty<1)throw Error('수량을 확인해 주세요.');
+  if(op==='chooseMeal'){
+   if(qty!==1||!Object.hasOwn(meals,choice))throw Error('보유한 메뉴를 선택해 주세요.');
+   if(c.meal?.id===choice&&c.meal.left>0)return {};
+   const queue=c.mealQueue||[],index=queue.findIndex(item=>item.id===choice&&item.qty>0);
+   if(index<0)throw Error('보유한 식사가 없어요.');
+   const serving=queue[index],left=serving.left??20;
+   if(--serving.qty===0)queue.splice(index,1);
+   if(c.meal?.left>0)queue.unshift({id:c.meal.id,qty:1,left:c.meal.left});
+   c.meal={id:choice,left};return {};
+  }
   let cost=0,prize=0,result={};
   if(op==='tickets'){
    const used=state.ticketDay===day?state.ticketCount||0:0;
@@ -323,7 +333,7 @@ const RPG = (() => {
    if(!c.meal?.left){c.meal={id:choice,left:20};waiting--}
    if(waiting){
     const queue=c.mealQueue??=[],last=queue[queue.length-1];
-    if(last?.id===choice)last.qty+=waiting;
+    if(last?.id===choice&&(last.left??20)===20)last.qty+=waiting;
     else queue.push({id:choice,qty:waiting});
    }
   }
@@ -400,7 +410,7 @@ const RPG = (() => {
   }
   if(c.meal&&--c.meal.left<=0){
    const next=c.mealQueue?.[0];
-   if(next){c.meal={id:next.id,left:20};if(--next.qty===0)c.mealQueue.shift()}
+   if(next){c.meal={id:next.id,left:next.left??20};if(--next.qty===0)c.mealQueue.shift()}
    else delete c.meal;
   }
   const burstDuration=(boss?4.1:2.6)+(boss?1.9:1.4)*rand();
