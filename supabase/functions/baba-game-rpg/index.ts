@@ -23,8 +23,14 @@ const RPG = (() => {
    g.diameter=.75+Math.min(350,g.value)/480;
   }
  }
- const jigNames=['숏지그','슬로우지그','롱지그','세미롱지그','텅스텐 지그'];
- jigNames.forEach((name,i)=>goods['j'+i]={name,type:'jig',price:[0,400,900,1600,2500][i],level:1});
+ const standardJigs=[
+  ['숏지그',0,'챔질 성공 시간 +5%'],
+  ['슬로우지그',400,'버티기 중 장력 상승량 10% 감소'],
+  ['롱지그',900,'릴링 성공 시 회수 거리 +8%'],
+  ['세미롱지그',1600,'릴링 성공 시 회수 거리 +4% · 버티기 중 장력 상승량 5% 감소'],
+  ['텅스텐 지그',2500,'릴링 미스 확률 20% 감소']
+ ];
+ standardJigs.forEach(([name,price,effect],i)=>goods['j'+i]={name,type:'jig',price,level:1,effect});
  const charms=['행운의 펜던트','심해의 목걸이','행운의 반지','미스터리 나침반','무지개 원석','황금바늘','잊혀진 낚시도서'];
  charms.forEach((name,i)=>goods['a'+i]={name,type:'acc',price:[8000,25000,12000,20000,16000,15000,18000][i],level:1});
  const breads={plain:['일반 빵',30,'스태미나 +5'],power:['파워빵',120,'파워후킹 성공률 +15%p · 자동 사용 · 파워 스태미나 우선'],luck:['행운의 빵',150,'대물 확률 ×1.5 · 자동 사용']};
@@ -39,8 +45,8 @@ const RPG = (() => {
   for(const type of ['rod','reel'])goods['ancient'+type+i]={name:'고대의 '+special+(type==='rod'?' 낚싯대':' 릴'),type,style:'S',rank:12,value:180,level:20,price:50000,treasure:true,trait:i===0?1:i===1?-1:0,blank:'#45465e',trim:'#e3bb70',length:1.03,diameter:1.12};
  }
  for(const [id,name] of [['rustRod','녹슨 낚싯대'],['rustReel','녹슨 릴']])goods[id]={name,type:'scrap',price:500,treasure:true};
- goods.jLarge={name:'대물 유혹 지그',type:'jig',price:6500,level:1,papa:true,effect:'대물 출현 ×1.5',art:'j3'};
- goods.jBoss={name:'심해의 보스 지그',type:'jig',price:10000,level:1,papa:true,effect:'보스 출현 ×1.3',art:'j4'};
+ goods.jLarge={name:'대물 유혹 지그',type:'jig',price:6500,level:1,papa:true,effect:'최종 대어 판정 확률 ×1.5',art:'j3'};
+ goods.jBoss={name:'심해의 보스 지그',type:'jig',price:10000,level:1,papa:true,effect:'최종 보스 출현 확률 ×1.3',art:'j4'};
  goods.ruby={name:'루비 목걸이',type:'acc',treasure:true,level:40,price:50000,effect:'보스 출현 ×1.5 · MAX 직전 후킹의 20%를 MAX로 승급'};
  goods.staffUpper={...goods.ancientrod0,name:'푸른 지팡이 상단',rank:13,level:40,set:true,blank:'#155385',trim:'#51e8ee'};
  goods.staffLower={...goods.ancientreel2,name:'푸른 지팡이 하단',level:40,set:true};
@@ -134,11 +140,13 @@ const RPG = (() => {
   const cap=n=>Math.min(.88,Math.max(.035,n));
   const electric=isElectric(c);
   return {load,trait,
-   reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-.2*activeItem(c,'medicineCase')),
+   biteWindow:2.4*(c.jig==='j0'?1.05:1),
+   holdTension:c.jig==='j1'?.90:c.jig==='j3'?.95:1,
+   reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-.2*activeItem(c,'medicineCase'))*(c.jig==='j4'?.8:1),
    hookMiss:(electric?.05:0)+cap(.40+.18*load-lv*.005-c.stats[0]*.008-quality*.007-trait+hook-benefit(c,'bean')*.01-(fish?.powerBread?.15:0)),
    hookMin:mealBoost*.035*range*(1+trait+benefit(c,'cheese')*.01),hookMax:mealBoost*.115*range*(1+trait+benefit(c,'chocolate')*.02),
    line:payout/mealBoost*Math.max(.30,1+trait-.012*lv-.032*c.stats[2]-quality*.012-benefit(c,'walnut')*.02),
-   reel:speed*(1+benefit(c,'salt')*.01),drag:drag*(1+benefit(c,'roll')*.01),rush:1-benefit(c,'baguette')*.01,tension:1-benefit(c,'cream')*.01};
+   reel:speed*(1+benefit(c,'salt')*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1),drag:drag*(1+benefit(c,'roll')*.01),rush:1-benefit(c,'baguette')*.01,tension:1-benefit(c,'cream')*.01};
  }
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
  const fresh=()=>({active:null,crew:{},trips:{},day:'',used:0});
@@ -511,8 +519,7 @@ const RPG = (() => {
   if(gearTypes.some(type=>(c.condition?.[type]??100)<=0))throw Error('내구도가 부족합니다. 동아Inc.에서 수리하거나 장비를 교체해 주세요.');
   if(strait&&lv<40)throw Error('스킬라의 해협은 Lv.40부터 입장할 수 있어요.');
   const boss=rand()<bossChance(c,loc),ordinary=pool.slice(strait?2:1);
-  const bottom=/우럭|광어|바리|대구|문어|오징어|쥐치|양태|노래미|쏨뱅이|돌돔/;
-  const weights=ordinary.map(n=>{const deep=bottom.test(n);let v=c.jig==='j1'&&deep||c.jig==='j2'&&!deep||c.jig==='j4'&&profiles[n][0]<30?2:c.jig==='j0'&&!deep?1.15:1;return v*(1+(deep?1:-1)*c.grams*.17)*(c.seen[loc+'/'+n]?1:1+.5*copies(c,'a3'))});
+  const weights=ordinary.map(n=>c.seen[loc+'/'+n]?1:1+.5*copies(c,'a3'));
   const mapMultiplier=1+.2*activeItem(c,'worldMap');
   if(mapMultiplier>1){
    const seen=ordinary.map(n=>!!c.seen[loc+'/'+n]);
@@ -525,8 +532,8 @@ const RPG = (() => {
   let ticket=rand()*weights.reduce((a,b)=>a+b,0),index=0;while(index<weights.length-1&&ticket>=weights[index])ticket-=weights[index++];
   const special=specialtyBread(c),powerBread=special==='power'&&buffTrips(c,'power')>0,luckyBread=special==='luck'&&buffTrips(c,'luck')>0;
   const meal=c.meal?.left>0?c.meal.id:null;
-  const largeBonus=(master?50:0)+(luckyBread?50:0)+(meal==='flatfish'?20:0)+15*copies(c,'a0')+(c.jig==='jLarge'?50:0);
-  const name=boss?pool[strait&&rand()<.5?1:0]:ordinary[index],[lo,hi,light,heavy]=profiles[name],large=rand()<12*(100+largeBonus)/10000*mapMultiplier,trophy=!boss&&lv>=30&&rand()<.005;
+  const largeBonus=(master?50:0)+(luckyBread?50:0)+(meal==='flatfish'?20:0)+15*copies(c,'a0');
+  const name=boss?pool[strait&&rand()<.5?1:0]:ordinary[index],[lo,hi,light,heavy]=profiles[name],large=rand()<12*(100+largeBonus)/10000*mapMultiplier*(c.jig==='jLarge'?1.5:1),trophy=!boss&&lv>=30&&rand()<.005;
   const pointLimit=pointLengthLimits[loc];
   const cap=pointLimit?1:Math.min(1,.40+lv*.021),low=strait?Math.max(101,lo):Math.min(lo,hi*cap*.85);
   const rawLength=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
