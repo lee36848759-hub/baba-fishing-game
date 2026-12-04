@@ -256,6 +256,18 @@ const RPG = (() => {
   fail('장착 레벨 또는 여분 수량을 확인해 주세요.')
  }
  const meals={flatfish:['도다리세꼬시','대어 확률'],herring:['청어구이','보물 확률'],sashimi:['모듬회','능력치']};
+ const lotteryTiers=[
+  {prize:10000,weight:2},{prize:1000,weight:80},{prize:500,weight:100},
+  {prize:300,weight:200},{prize:100,weight:600},{prize:50,weight:1600}
+ ];
+ function drawLottery(random){
+  let ticket=Math.floor(random()*10000);
+  for(const tier of lotteryTiers){
+   if(ticket<tier.weight)return tier.prize;
+   ticket-=tier.weight;
+  }
+  return 0;
+ }
  function portTrade(state,op,choice,qty,day,random){
   const c=current(state);
   if(!c)throw Error('먼저 캐릭터를 선택해 주세요.');
@@ -281,10 +293,7 @@ const RPG = (() => {
    prize=(face%2===1)===(choice==='odd')?qty*2:0;
    result={face,prize};
   }else if(op==='lottery'){
-   const tickets=Array.from({length:qty},()=>{
-    const n=Math.floor(random()*10000);
-    return n<1?10000:n<41?1000:n<141?500:n<341?300:n<941?100:n<2541?50:0;
-   });
+   const tickets=Array.from({length:qty},()=>drawLottery(random));
    prize=tickets.reduce((a,b)=>a+b,0);result={tickets,prize};
   }
   const balance=c.coins-cost+prize;
@@ -357,5 +366,5 @@ const RPG = (() => {
    found[f.drop]=true;
   }
   if(!f.coinBag)stock.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price});c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,portTrade,rodOverload,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,portTrade,rodOverload,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

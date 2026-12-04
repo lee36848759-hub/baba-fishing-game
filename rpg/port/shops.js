@@ -52,7 +52,7 @@ function setupPort({api,hero,member,refresh}){
  }
  function scratch(){
   if(card>=results.length)return;
-  const index=card,prize=results[index],panel=make('div',prize?prize.toLocaleString()+'코인 당첨':'꽝','scratch');
+  const index=card,prize=results[index],panel=make('div',prize?(RPG.lotteryTiers.findIndex(t=>t.prize===prize)+1)+'등 · '+prize.toLocaleString()+'코인 당첨':'꽝','scratch');
   const foil=make('canvas');foil.width=480;foil.height=140;panel.append(foil);
   const brush=foil.getContext('2d');brush.fillStyle='#acaab2';brush.fillRect(0,0,480,140);
   brush.fillStyle='#372e36';brush.font='bold 27px sans-serif';brush.textAlign='center';brush.fillText('은박을 긁어 보세요',240,80);
@@ -89,8 +89,22 @@ function setupPort({api,hero,member,refresh}){
   if(view==='lottery'){
    const remaining=lotteryDay===today()?10-lotteryCount:null;
    controls.append(make('p','1장 50코인 · '+(remaining===null?'하루 최대 10장':'오늘 구매 가능 '+remaining+' / 10장')));
+   if(results.length&&card>=results.length){
+    const total=results.reduce((sum,n)=>sum+n,0);
+    controls.append(make('p','최근 구매 '+results.length+'장 · 총 당첨금 '+total.toLocaleString()+'코인'));
+   }
    if(card<results.length)scratch();
    else if(remaining>0)amount(remaining,50,'lottery');
+   const table=make('table');
+   table.append(make('caption','즉석복권 당첨 안내'));
+   const header=table.createTHead().insertRow();
+   for(const title of ['등수','당첨금','확률'])header.append(make('th',title));
+   const body=table.createTBody();
+   RPG.lotteryTiers.forEach(({prize,weight},i)=>{
+    const row=body.insertRow();
+    for(const value of [(i+1)+'등',prize.toLocaleString()+'코인',weight/100+'%'])row.append(make('td',value));
+   });
+   controls.append(table);
   }
   const pending=sessionStorage.getItem(key());
   if(pending){controls.prepend(button('미확인 거래 결과 다시 확인',()=>trade(null)))}
