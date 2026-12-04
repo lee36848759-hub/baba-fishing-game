@@ -72,6 +72,11 @@ function setupPort({api,hero,member,refresh,mealCount}){
   controls.append(make('p','구매한 복권 '+(index+1)+' / '+results.length),panel,reveal)
  }
  function render(){
+  const top=dialog.scrollTop;
+  renderContents();
+  dialog.scrollTop=top;
+ }
+ function renderContents(){
   controls.replaceChildren();dialog.querySelector('[data-balance]').textContent=(hero()?.coins||0).toLocaleString()+' 코인';
   if(view==='casino'){controls.append(button('🎲 주사위 홀짝',()=>open('dice')),button('🎟 즉석복권',()=>open('lottery')))}
   if(view==='alley'){controls.append(make('p','1회 70코인 · 오늘 구매 가능 '+remainingTickets+'회'));amount(remainingTickets,70,'tickets');
