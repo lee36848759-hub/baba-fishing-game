@@ -47,15 +47,15 @@ const RPG = (() => {
  const keepsakes=[
   ['worldMap','미완성 세계지도','nami','대어 출현 확률 +20% · 현재 포인트 미등록 일반 어종 발견 확률 +20%'],
   ['threeBelt','삼도류 벨트','zoro','낚싯대 돌진 버티기 한도 +10%'],
-  ['medicineCase','신비의 약품상자','chopper','릴링 미스 확률 ×0.9'],
-  ['ancientBook','고고학 서적','robin','보물 발견 확률 ×1.1'],
+  ['medicineCase','신비의 약품상자','chopper','릴링 미스 확률 20% 감소'],
+  ['ancientBook','고고학 서적','robin','보물 발견 확률 ×1.5'],
   ['crewDiary','우솝의 일기장','usopp','후킹·릴링·버티기 +5%'],
   ['chefKnife','상디의 식칼','sanji','잡은 물고기의 판매 가격 +15%'],
-  ['strawHat','루피의 모자','luffy','후킹·릴링·버티기 +3% · 보스전 MAX 후킹 확률 ×1.3']
+  ['strawHat','루피의 모자','luffy','후킹·릴링·버티기 +3% · 보스전 MAX 후킹 확률 ×2']
  ];
  for(const [id,name,owner,bonus] of keepsakes){
   goods[id]={name,owner,type:'acc',level:1,price:50000,treasure:true,
-   effect:'Lv.1 · 누구나 착용 가능 · '+heroes[owner][0]+' 착용 시에만 '+bonus};
+   effect:'Lv.1 · 누구나 착용 가능 · '+heroes[owner][0]+' 착용 시에만 '+bonus+' · 보스 등장 확률 ×1.5'};
  }
  const copies=(c,id)=>c.slots.filter(item=>item===id).length;
  const activeItem=(c,id)=>c.hero===goods[id].owner?copies(c,id):0;
@@ -65,14 +65,15 @@ const RPG = (() => {
   if(tier===14&&equipped(c,'ruby')&&rand()<.2*copies(c,'ruby'))tier=15;
   if(tier<15&&boss&&activeItem(c,'strawHat')){
    const base=(1+.2*copies(c,'ruby'))/16;
-   if(rand()<.3*activeItem(c,'strawHat')*base/(1-base))tier=15;
+   if(rand()<activeItem(c,'strawHat')*base/(1-base))tier=15;
   }
   return tier;
  }
  function newsItem(id){const g=goods[id];return !!g&&(g.type==='acc'||g.treasure||g.rare)}
  function bossChance(c,loc){
   const base=loc==='scylla'?.01:Math.min(.01,.001+level(c)*.00034);
-  return base*(1+Math.max(.5*copies(c,'ruby'),.3*copies(c,'a1')))*(c.jig==='jBoss'?1.3:1);
+  const matching=c.slots.filter(id=>goods[id]?.owner===c.hero).length;
+  return base*(1+.5*matching)*(1+Math.max(.5*copies(c,'ruby'),.3*copies(c,'a1')))*(c.jig==='jBoss'?1.3:1);
  }
  const breadEffectTrips=5;
  const buffTrips=(c,id)=>c.buffs?.[id]===true?1:Number(c.buffs?.[id])||0;
@@ -119,7 +120,7 @@ const RPG = (() => {
   const mealBoost=statBonus(c)*((fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1);
   const cap=n=>Math.min(.88,Math.max(.035,n));
   return {load,trait,
-   reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-reel*.014+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-.1*activeItem(c,'medicineCase')),
+   reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-reel*.014+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-.2*activeItem(c,'medicineCase')),
    hookMiss:cap(.40+.18*load-lv*.005-c.stats[0]*.008-quality*.007-trait+hook-benefit(c,'bean')*.01-(fish?.powerBread?.15:0)),
    hookMin:mealBoost*.035*range*(1+trait+benefit(c,'cheese')*.01),hookMax:mealBoost*.115*range*(1+trait+benefit(c,'chocolate')*.02),
    line:payout/mealBoost*Math.max(.30,1+trait-.012*lv-.032*c.stats[2]-quality*.012-benefit(c,'walnut')*.02),
@@ -403,7 +404,7 @@ const RPG = (() => {
 
   const rate=/다금바리|돗돔|크라켄/.test(name)?180:/참돔|돌돔|능성어/.test(name)?140:/고등어|정어리|멸치/.test(name)?80:100;
   const price=Math.max(5,Math.round((19+23*Math.log1p(kg)+58*length/hi+Math.min(60,lv)*1.2)*(rate/100)*(boss?4:trophy?2:large?1.3:1)*(1+.15*copies(c,'a4'))*(1+.15*activeItem(c,'chefKnife'))));
-  const treasureBonus=(boss?1.25:1)*(1+.1*activeItem(c,'ancientBook'));
+  const treasureBonus=(boss?1.25:1)*(1+.5*activeItem(c,'ancientBook'));
   const pick=rand()/treasureBonus/(meal==='herring'?1.2:1)/(1+.2*copies(c,'a2')),cuts=[.002,.0025,.003,.0034,.0038,.0042,.0046],i=cuts.findIndex(v=>pick<v);
   const keepsakeIndex=Math.floor((pick-.0046)/.0004);
   const extra=rand()/treasureBonus,drop=i>=0?'a'+i:keepsakeIndex>=0&&keepsakeIndex<keepsakes.length?keepsakes[keepsakeIndex][0]:extra<.0012*(meal==='herring'?1.2:1)?'ancient'+(rand()<.5?'rod':'reel')+Math.floor(rand()*3):extra<.06?(rand()<.5?'rustRod':'rustReel'):null;
