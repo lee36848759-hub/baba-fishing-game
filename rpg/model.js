@@ -84,6 +84,10 @@ const RPG = (() => {
  const breadCount=c=>Object.values(c.bread||{}).reduce((a,n)=>a+n,0);
  const breadStock=(c,id)=>c.bread?.[id]||0;
  const benefit=(c,id)=>c.breadEffects?.[id]||0;
+ const fishBreadLimit=5;
+ function fishBreadMade(s,id){
+  return Object.values(s.crew).reduce((total,c)=>total+breadStock(c,id)+benefit(c,id),0);
+ }
  function remaining(s,used,day){
   return s.staminaDay===day?s.stamina:Math.max(0,20-used);
  }
@@ -180,7 +184,9 @@ const RPG = (() => {
    if(op==='deposit'){
     const recipe=Object.entries(events).find(([,v])=>v[1]===f.name);
     if(!recipe)fail('이벤트 빵에 적립할 수 없는 어종이에요.');
-    const [key,entry]=recipe;c.deposits??={};
+    const [key,entry]=recipe;
+    if(fishBreadMade(s,key)>=fishBreadLimit)fail('이 빵은 5개를 모두 만들어서 더 적립할 수 없어요.');
+    c.deposits??={};
     if((c.deposits[key]||0)>=entry[2])fail('완성된 빵을 먼저 받아 주세요.');
     c.deposits[key]=(c.deposits[key]||0)+1;
    }else c.coins+=f.price;
@@ -424,5 +430,5 @@ const RPG = (() => {
    found[f.drop]=true;
   }
   if(!f.coinBag)stock.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price});c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
