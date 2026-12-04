@@ -344,10 +344,13 @@ const RPG = (() => {
   const rawLength=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
   // Scale the whole species range so capped catches retain individual sizes.
   const sizeFactor=pointLimit&&!boss?Math.min(1,pointLimit/(hi*1.06)):1;
-  // A rare low-point boss can match the upper size band of the Mystery Island boss.
-  const giantBoss=Boolean(boss&&pointLimit&&rand()<.05);
-  const mysteryMax=giantBoss?profiles[pools.mystery[0]][1]*2.09:0;
-  const length=giantBoss?Math.max(rawLength,mysteryMax*(.9+.1*rand())):rawLength*sizeFactor;
+  const giantBoss=boss&&large;
+  let length=rawLength*sizeFactor;
+  if(giantBoss){
+   const mysteryMax=pointLimit?profiles[pools.mystery[0]][1]*2.09:0;
+   const min=Math.max(hi*1.1,mysteryMax*.9),max=Math.max(hi*1.25,mysteryMax);
+   length=min+(max-min)*rand();
+  }
   const scale=loc==='mystery'?2.09:1,cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
   let kg=Math.max(.01,Math.round(light*(length/lo)**exp*scale**2.4*100)/100);
 
