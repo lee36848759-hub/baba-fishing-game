@@ -237,7 +237,13 @@ const RPG = (() => {
    c.coins-=g.price;c.bag[id]=(c.bag[id]||0)+1;return
   }
   if(!c.bag[id])fail('보유한 아이템이 없습니다.');
-  if((op==='papaSell'||op==='sell'&&g.type!=='jig'&&g.type!=='scrap')&&c.bag[id]>wearers(s,id).length){c.bag[id]--;c.coins+=Math.floor(g.price*.4);return}
+  if(op==='papaSell'||op==='sell'&&g.type!=='jig'&&g.type!=='scrap'){
+   const qty=slot??1,available=c.bag[id]-wearers(s,id).length;
+   if(!Number.isSafeInteger(qty)||qty<1||qty>available)fail('착용 중인 장비를 제외한 판매 가능 수량을 확인해 주세요.');
+   const balance=c.coins+qty*Math.floor(g.price*.4);
+   if(!Number.isSafeInteger(balance))fail('코인 정산 범위를 초과했어요.');
+   c.bag[id]-=qty;c.coins=balance;return
+  }
   if(op==='unequip'&&['rod','reel'].includes(g.type)){c[g.type]=null;return}
   if((op==='equip'||op==='transfer')&&g.type!=='scrap'&&level(c)>=g.level){
    const owner=op==='transfer'?slot?.from:null;
@@ -278,8 +284,12 @@ const RPG = (() => {
    if(qty>10-used)throw Error('출조권은 하루에 최대 10회까지 구매할 수 있어요.');
    cost=70*qty;
   }else if(op==='meal'){
-   if(qty!==1||!Object.hasOwn(meals,choice))throw Error('메뉴를 확인해 주세요.');
-   cost=100;
+   if(!Object.hasOwn(meals,choice))throw Error('메뉴를 확인해 주세요.');
+   cost=100*qty;
+   if(!Number.isSafeInteger(cost))throw Error('수량을 확인해 주세요.');
+  }else if(op==='sellPass'){
+   if(qty>(c.papaPasses||0))throw Error('보유한 사용권 수량을 확인해 주세요.');
+   prize=50*qty;
   }else if(op==='dice'){
    if(!['odd','even'].includes(choice))throw Error('홀 또는 짝을 선택해 주세요.');
    cost=qty;
@@ -299,7 +309,16 @@ const RPG = (() => {
   const balance=c.coins-cost+prize;
   if(!Number.isSafeInteger(balance))throw Error('코인 정산 범위를 초과했어요.');
   c.coins=balance;
-  if(op==='meal')c.meal={id:choice,left:20};
+  if(op==='sellPass')c.papaPasses-=qty;
+  if(op==='meal'){
+   let waiting=qty;
+   if(!c.meal?.left){c.meal={id:choice,left:20};waiting--}
+   if(waiting){
+    const queue=c.mealQueue??=[],last=queue[queue.length-1];
+    if(last?.id===choice)last.qty+=waiting;
+    else queue.push({id:choice,qty:waiting});
+   }
+  }
   if(op==='tickets'){
    state.ticketCount=(state.ticketDay===day?state.ticketCount||0:0)+qty;state.ticketDay=day;
    result.ticketCount=state.ticketCount;
@@ -371,7 +390,11 @@ const RPG = (() => {
    if(trips>1)c.buffs[special]=trips-1;
    else delete c.buffs[special];
   }
-  if(c.meal&&--c.meal.left<=0)delete c.meal;
+  if(c.meal&&--c.meal.left<=0){
+   const next=c.mealQueue?.[0];
+   if(next){c.meal={id:next.id,left:20};if(--next.qty===0)c.mealQueue.shift()}
+   else delete c.meal;
+  }
   const burstDuration=(boss?4.1:2.6)+(boss?1.9:1.4)*rand();
   return {name,kg,cm,giantBoss,meal,burstDuration,...rushOutcome(c,name,kg,boss,rand),powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price:coinBag?0:price,boss,trophy,loc,hero:c.hero,coinBag,drop:reward,announce:newsItem(reward),book:equipped(c,'a6')};
  }
