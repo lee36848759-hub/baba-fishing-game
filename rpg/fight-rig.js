@@ -229,5 +229,12 @@ const FightRig = (() => {
    return [x-dx,y+(tv-v)*size-slope*dx];
   }
  }
- return {paint,prepare,stageReel,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
+ function staff(ctx,img,x,y,angle,length){
+  if(!img?.naturalWidth)return;
+  const height=length*1.18,width=height*img.naturalWidth/img.naturalHeight;
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle+Math.PI/2);
+  ctx.drawImage(img,-width/2,-length,width,height);ctx.restore();
+ }
+ function staffHands(ctx,hero,x,y){hand(ctx,hero,false,[x,y],.1);hand(ctx,hero,true,[x-22,y-35],.1)}
+ return {staff,staffHands,paint,prepare,stageReel,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
 })();

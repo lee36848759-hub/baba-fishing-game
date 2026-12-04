@@ -40,6 +40,14 @@ const RPG = (() => {
  for(const [id,name] of [['rustRod','녹슨 낚싯대'],['rustReel','녹슨 릴']])goods[id]={name,type:'scrap',price:500,treasure:true};
  goods.jLarge={name:'대물 유혹 지그',type:'jig',price:6500,level:1,papa:true,effect:'대물 출현 ×1.5',art:'j3'};
  goods.jBoss={name:'심해의 보스 지그',type:'jig',price:10000,level:1,papa:true,effect:'보스 출현 ×1.3',art:'j4'};
+ goods.ruby={name:'루비 목걸이',type:'acc',treasure:true,level:1,price:50000,effect:'보스 출현 ×1.5 · MAX 직전 후킹의 20%를 MAX로 승급'};
+ goods.staffUpper={...goods.ancientrod0,name:'푸른 지팡이 상단',rank:13,level:40,set:true,blank:'#155385',trim:'#51e8ee'};
+ goods.staffLower={...goods.ancientreel2,name:'푸른 지팡이 하단',level:40,set:true};
+ function newsItem(id){const g=goods[id];return !!g&&(g.type==='acc'||g.treasure||g.rare)}
+ function bossChance(c,loc){
+  const base=loc==='scylla'?.01:Math.min(.01,.001+level(c)*.00034);
+  return base*(equipped(c,'ruby')?1.5:equipped(c,'a1')?1.3:1)*(c.jig==='jBoss'?1.3:1);
+ }
  const breadEffectTrips=5;
  const buffTrips=(c,id)=>c.buffs?.[id]===true?1:Number(c.buffs?.[id])||0;
  const specialtyBread=c=>{
@@ -115,7 +123,17 @@ const RPG = (() => {
  const tackleStyle=(c,type)=>goods[c[type]]?.style||'S';
  const tackleReady=c=>!!c&&tackleStyle(c,'rod')===tackleStyle(c,'reel');
  const tackleMessage='베이트 낚싯대와 베이트 릴을 모두 장착하거나 스피닝 장비로 변경해 주세요.';
- const level=c=>Math.min(60,1+Math.floor(Math.sqrt(c.xp*3.55)));
+ function xpForLevel(lv){
+  if(lv<=60)return Math.ceil((lv-1)**2/3.55);
+  const steps=lv-60;
+  return 981+steps*36+3*steps*(steps-1)/2;
+ }
+ function level(c){
+  if(c.xp<981)return 1+Math.floor(Math.sqrt(c.xp*3.55));
+  let lv=60;
+  while(lv<100&&c.xp>=xpForLevel(lv+1))lv++;
+  return lv;
+ }
  const equipped=(c,id)=>[c.rod,c.reel,c.jig,...c.slots].includes(id);
  function stats(c,fish){const bonus=(fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1;const h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];return {hook:bonus*(h[1]+2*c.stats[0]+(r?.rank||0)*3)/100*(equipped(c,'a5')?1.1:1),wind:bonus*(h[2]+c.stats[1]+(e?e.rank*2+e.value/12:0))/100,hold:bonus*(h[3]+.04*c.stats[2]),slip:1/bonus/(1+.05*c.stats[2]+.06*(r?.rank||0))}}
  function command(s,op,id,slot){
@@ -171,6 +189,18 @@ const RPG = (() => {
   if(op==='stat'&&[0,1,2].includes(slot)&&c.stats.reduce((a,b)=>a+b,0)<level(c)-1){c.stats[slot]++;return}
   if(op==='grams'&&[-1,0,1].includes(slot)){c.grams=slot;return}
   if(op==='clear'&&[0,1].includes(slot)){c.slots[slot]=null;return}
+  if(op==='staffOn'){
+   if(c.rod==='staffUpper')return;
+   if(level(c)<40||['staffUpper','staffLower'].some(key=>(c.bag[key]||0)<=wearers(s,key).length))fail('Lv.40 이상이며 사용 가능한 두 조각이 필요해요.');
+   c.previousStaffGear=[c.rod,c.reel];c.rod='staffUpper';c.reel='staffLower';return;
+  }
+  if(op==='staffOff'){
+   if(c.rod!=='staffUpper')return;
+   [c.rod,c.reel]=(c.previousStaffGear||[null,null]).map(key=>key&&(c.bag[key]||0)>wearers(s,key).length?key:null);
+   delete c.previousStaffGear;return;
+  }
+  if(c.rod==='staffUpper'&&(op==='starter'||['equip','transfer','unequip'].includes(op)&&['rod','reel'].includes(g?.type)))fail('먼저 지팡이 세트를 해제해 주세요.');
+  if(g?.set&&['equip','transfer','unequip'].includes(op))fail('두 조각은 세트로 착용해 주세요.');
   if(op==='starter'&&['rod','reel'].includes(id)){c[id]=null;const other=id==='rod'?'reel':'rod';if(tackleStyle(c,other)==='B')c[other]=null;return}
   if(!g)fail('선택한 항목을 확인해 주세요.');
   if(op==='buy'){
@@ -241,22 +271,24 @@ const RPG = (() => {
  }
  function rodOverload(c,name,kg,boss){
   const rank=goods[c.rod]?.rank||0;
-  const limits=[9,16,24,38,60,90,135,200,300,480,760,1000,1800];
+  const limits=[9,16,24,38,60,90,135,200,300,480,760,1000,1800,1900];
   const pull=kg*(/참치|새치|방어|부시리|상어/.test(name)?1.45:1)*(boss?1.15:1);
   return pull>limits[rank];
  }
  function roll(s,loc,pools,profiles,rand=Math.random,master=false){
   const c=current(s),lv=level(c),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
-  const boss=rand()<Math.min(.01,.001+lv*.00034)*(equipped(c,'a1')?1.3:1)*(c.jig==='jBoss'?1.3:1);
+  const strait=loc==='scylla';
+  if(strait&&lv<40)throw Error('스킬라의 해협은 Lv.40부터 입장할 수 있어요.');
+  const boss=rand()<bossChance(c,loc),ordinary=pool.slice(strait?2:1);
   const bottom=/우럭|광어|바리|대구|문어|오징어|쥐치|양태|노래미|쏨뱅이|돌돔/;
-  const weights=pool.slice(1).map(n=>{const deep=bottom.test(n);let v=c.jig==='j1'&&deep||c.jig==='j2'&&!deep||c.jig==='j4'&&profiles[n][0]<30?2:c.jig==='j0'&&!deep?1.15:1;return v*(1+(deep?1:-1)*c.grams*.17)*(equipped(c,'a3')&&!c.seen[loc+'/'+n]?1.5:1)});
+  const weights=ordinary.map(n=>{const deep=bottom.test(n);let v=c.jig==='j1'&&deep||c.jig==='j2'&&!deep||c.jig==='j4'&&profiles[n][0]<30?2:c.jig==='j0'&&!deep?1.15:1;return v*(1+(deep?1:-1)*c.grams*.17)*(equipped(c,'a3')&&!c.seen[loc+'/'+n]?1.5:1)});
   let ticket=rand()*weights.reduce((a,b)=>a+b,0),index=0;while(index<weights.length-1&&ticket>=weights[index])ticket-=weights[index++];
   const special=specialtyBread(c),powerBread=special==='power'&&buffTrips(c,'power')>0,luckyBread=special==='luck'&&buffTrips(c,'luck')>0;
   const meal=c.meal?.left>0?c.meal.id:null;
   const largeBonus=(master?50:0)+(luckyBread?50:0)+(meal==='flatfish'?20:0)+(equipped(c,'a0')?15:0)+(c.jig==='jLarge'?50:0);
-  const name=pool[boss?0:index+1],[lo,hi,light,heavy]=profiles[name],large=rand()<12*(100+largeBonus)/10000,trophy=!boss&&lv>=30&&rand()<.005;
-  const cap=Math.min(1,.40+lv*.021),low=Math.min(lo,hi*cap*.85);
+  const name=boss?pool[strait&&rand()<.5?1:0]:ordinary[index],[lo,hi,light,heavy]=profiles[name],large=rand()<12*(100+largeBonus)/10000,trophy=!boss&&lv>=30&&rand()<.005;
+  const cap=Math.min(1,.40+lv*.021),low=strait?Math.max(101,lo):Math.min(lo,hi*cap*.85);
   const length=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
   const scale=loc==='mystery'?2.09:1,cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
   let kg=Math.max(.01,Math.round(light*(length/lo)**exp*scale**2.4*100)/100);
@@ -265,6 +297,11 @@ const RPG = (() => {
   const price=Math.max(5,Math.round((19+23*Math.log1p(kg)+58*length/hi+Math.min(60,lv)*1.2)*(rate/100)*(boss?4:trophy?2:large?1.3:1)*(equipped(c,'a4')?1.15:1)));
   const pick=rand()/(meal==='herring'?1.2:1)/(equipped(c,'a2')?1.2:1),cuts=[.002,.0025,.003,.0034,.0038,.0042,.0046],i=cuts.findIndex(v=>pick<v);
   const extra=rand(),drop=i>=0?'a'+i:extra<.0012*(meal==='herring'?1.2:1)?'ancient'+(rand()<.5?'rod':'reel')+Math.floor(rand()*3):extra<.06?(rand()<.5?'rustRod':'rustReel'):null;
+  let reward=drop;
+  const coinBag=strait&&boss;
+  if(coinBag){
+   reward=name==='스킬라'?(rand()<.25?'ruby':null):(rand()<.5?(rand()<.5?'staffUpper':'staffLower'):null);
+  }
   const papaPass=rand()<.12;
   if(powerBread||luckyBread){
    const trips=buffTrips(c,special);
@@ -272,8 +309,15 @@ const RPG = (() => {
    else delete c.buffs[special];
   }
   if(c.meal&&--c.meal.left<=0)delete c.meal;
-  return {name,kg,cm,meal,overload:rodOverload(c,name,kg,boss),powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price,boss,trophy,loc,hero:c.hero,drop,book:equipped(c,'a6')};
+  return {name,kg,cm,meal,overload:rodOverload(c,name,kg,boss),powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price:coinBag?0:price,boss,trophy,loc,hero:c.hero,coinBag,drop:reward,announce:newsItem(reward),book:equipped(c,'a6')};
  }
- function land(s,f){const c=s.crew[f.hero],stock=current(s);c.count++;c.xp++;if(f.book&&++c.book%5===0)c.xp++;stock.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price});c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {poolInventory,wearers,meals,portTrade,rodOverload,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ function land(s,f){const c=s.crew[f.hero],stock=current(s);c.count++;c.xp++;if(f.book&&++c.book%5===0)c.xp++;if(f.coinBag)stock.coins+=1000;
+  if(goods[f.drop]?.set){
+   const found=s.staffDiscoveries??={};
+   if(found.staffUpper&&!found.staffLower)f.drop='staffLower';
+   if(found.staffLower&&!found.staffUpper)f.drop='staffUpper';
+   found[f.drop]=true;
+  }
+  if(!f.coinBag)stock.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price});c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
+ return {xpForLevel,bossChance,newsItem,poolInventory,wearers,meals,portTrade,rodOverload,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
