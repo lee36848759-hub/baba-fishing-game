@@ -1383,7 +1383,7 @@ function usePower(){
 function sizeLabel(f){return ['갑오징어','한치'].includes(f.name)?'몸통 길이':f.name==='참치'?'가랑이 길이':'길이';}
 function updateSpot(){
   currentLocation=$('location').value;
-  canvas.setAttribute('aria-label',currentLocation==='mystery'?'미스터리 섬 갑판에서 루피, 조로, 상디가 낚시합니다.':currentLocation==='windmill'?'풍차 마을 앞바다. 루피가 낚시하고 쵸파, 나미, 로빈이 응원합니다.':thirdPersonLabel);
+  canvas.setAttribute('aria-label',currentLocation==='scylla'?'스킬라의 해협에서 선택한 캐릭터가 혼자 낚시합니다.':currentLocation==='mystery'?'미스터리 섬 갑판에서 루피, 조로, 상디가 낚시합니다.':currentLocation==='windmill'?'풍차 마을 앞바다. 루피가 낚시하고 쵸파, 나미, 로빈이 응원합니다.':thirdPersonLabel);
   const c=BABA.hero(); $('spotBoss').textContent='희귀 보스 · '+bosses[currentLocation]+' · '+(100*(c?RPG.bossChance(c,currentLocation):currentLocation==='scylla'?.01:.00134)).toFixed(2)+'%'+(currentLocation==='mystery'?' · 길이 2.09배 · 챔질 후 200m':'');
   $('spotName').textContent=locationNames[currentLocation];
 }
@@ -1533,7 +1533,9 @@ function stageCamera(){
   const groundOffset=Math.max(h*.19,baseline-horizonY);
   // Pull the camera back together on narrow screens and keep its ground mark.
   const focal=Math.min(groundOffset*referenceDepth/nominalEye,w*(tall?.615:.516)*referenceDepth/1.74);
-  return {positions,eyeHeight:groundOffset*referenceDepth/focal,focal};
+  // The luffy stage slot renders the currently selected angler and their tackle.
+  const castPositions=currentLocation==='scylla'?{luffy:positions.luffy}:positions;
+  return {positions:castPositions,eyeHeight:groundOffset*referenceDepth/focal,focal};
 }
 function projectMember(camera,name,position){
   const [lane,z]=position, pxPerMetre=camera.focal/z;
@@ -2031,7 +2033,7 @@ function draw(){
   const firstPerson=phase==='fight';
   if(document.body.dataset.phase!==phase){
     document.body.dataset.phase=phase;
-    canvas.setAttribute('aria-label',currentLocation==='mystery'&&!firstPerson?'미스터리 섬 갑판에서 루피, 조로, 상디가 낚시합니다.':firstPerson?(RPG.heroes[BABA.hero()?.hero||'luffy'][0]+'의 1인칭 파이팅. 수면을 보며 낚싯대와 릴을 조작합니다.'):currentLocation==='windmill'?'풍차 마을 앞바다. 루피가 낚시하고 쵸파, 나미, 로빈이 응원합니다.':thirdPersonLabel);
+    canvas.setAttribute('aria-label',currentLocation==='scylla'&&!firstPerson?'스킬라의 해협에서 선택한 캐릭터가 혼자 낚시합니다.':currentLocation==='mystery'&&!firstPerson?'미스터리 섬 갑판에서 루피, 조로, 상디가 낚시합니다.':firstPerson?(RPG.heroes[BABA.hero()?.hero||'luffy'][0]+'의 1인칭 파이팅. 수면을 보며 낚싯대와 릴을 조작합니다.'):currentLocation==='windmill'?'풍차 마을 앞바다. 루피가 낚시하고 쵸파, 나미, 로빈이 응원합니다.':thirdPersonLabel);
   }
   scenery();
   if(firstPerson){
