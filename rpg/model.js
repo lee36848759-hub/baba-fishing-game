@@ -317,6 +317,7 @@ const RPG = (() => {
   const peak=base*strength;
   return {overload:peak>limit*1.25,needsDrag:peak>limit&&peak<=limit*1.25};
  }
+ const pointLengthLimits={fishing:60,rocks:100,deep:100};
  function roll(s,loc,pools,profiles,rand=Math.random,master=false){
   const c=current(s),lv=level(c),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
@@ -338,8 +339,12 @@ const RPG = (() => {
   const meal=c.meal?.left>0?c.meal.id:null;
   const largeBonus=(master?50:0)+(luckyBread?50:0)+(meal==='flatfish'?20:0)+(equipped(c,'a0')?15:0)+(c.jig==='jLarge'?50:0);
   const name=boss?pool[strait&&rand()<.5?1:0]:ordinary[index],[lo,hi,light,heavy]=profiles[name],large=rand()<12*(100+largeBonus)/10000*(activeItem(c,'worldMap')?mapMultiplier:1),trophy=!boss&&lv>=30&&rand()<.005;
-  const cap=Math.min(1,.40+lv*.021),low=strait?Math.max(101,lo):Math.min(lo,hi*cap*.85);
-  const length=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
+  const pointLimit=pointLengthLimits[loc];
+  const cap=pointLimit?1:Math.min(1,.40+lv*.021),low=strait?Math.max(101,lo):Math.min(lo,hi*cap*.85);
+  const rawLength=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
+  // Scale the whole species range so capped catches retain individual sizes.
+  const sizeFactor=pointLimit?Math.min(1,pointLimit/(hi*(boss?1:1.06))):1;
+  const length=rawLength*sizeFactor;
   const scale=loc==='mystery'?2.09:1,cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
   let kg=Math.max(.01,Math.round(light*(length/lo)**exp*scale**2.4*100)/100);
 
@@ -372,5 +377,5 @@ const RPG = (() => {
    found[f.drop]=true;
   }
   if(!f.coinBag)stock.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price});c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,portTrade,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,portTrade,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
