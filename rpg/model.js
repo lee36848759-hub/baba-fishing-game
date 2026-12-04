@@ -361,7 +361,8 @@ const RPG = (() => {
    else delete c.buffs[special];
   }
   if(c.meal&&--c.meal.left<=0)delete c.meal;
-  return {name,kg,cm,meal,...rushOutcome(c,name,kg,boss,rand),powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price:coinBag?0:price,boss,trophy,loc,hero:c.hero,coinBag,drop:reward,announce:newsItem(reward),book:equipped(c,'a6')};
+  const burstDuration=(boss?4.1:2.6)+(boss?1.9:1.4)*rand();
+  return {name,kg,cm,meal,burstDuration,...rushOutcome(c,name,kg,boss,rand),powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price:coinBag?0:price,boss,trophy,loc,hero:c.hero,coinBag,drop:reward,announce:newsItem(reward),book:equipped(c,'a6')};
  }
  function land(s,f){const c=s.crew[f.hero],stock=current(s);c.count++;c.xp++;if(f.book&&++c.book%5===0)c.xp++;if(f.coinBag)stock.coins+=1000;
   if(goods[f.drop]?.set){
