@@ -146,6 +146,13 @@ header{top:0;left:8px;right:8px}header .pill{margin-top:4px}
 #power{grid-column:1/-1;position:relative;overflow:hidden}
 #power:disabled{background:#163748;color:#e2efed;border-color:#7a9fa7;box-shadow:none}
 #power::after{content:'';position:absolute;left:0;bottom:0;height:4px;width:var(--charge,0%);background:#ffcc48}
+body[data-phase="fight"] #controls :is(#reel,#drag,#power):is(.inputPressed,:enabled:active){
+ background:var(--pressed-fill);color:#251b10;border-color:#fff1cb;
+ box-shadow:inset 0 2px 4px #38231355,0 1px 0 #573c23;transform:translateY(2px)
+}
+#reel{--pressed-fill:#75e8a6}
+#drag{--pressed-fill:#77dcff}
+#power{--pressed-fill:#ffa265}
 #powerValue{font-size:12px;margin-left:8px}
 #cast{grid-column:1/-1}
 body:not([data-phase="fight"]) :is(#power,#reel,#drag,#controls>.panel),body[data-phase="fight"] #cast,body[data-phase="outcome"] :is(#controls,#info,#message,#hint),body[data-phase="menu"] #hud{display:none}
@@ -1509,8 +1516,15 @@ function cameraUpdate(dt){
 let reelNext=0,maxHookUntil=0;
 const maxStamp=new Image();
 maxStamp.src='rpg/scenes/max-hook.svg';
+let powerPressUntil=0;
+function syncFightButtons(){
+  $('reel').classList.toggle('inputPressed',phase==='fight'&&holdingReel);
+  $('drag').classList.toggle('inputPressed',phase==='fight'&&holdingDrag);
+  $('power').classList.toggle('inputPressed',phase==='fight'&&time<powerPressUntil);
+}
 function usePower(){
   if(phase!=='fight'||charge<8||$('exitOverlay').classList.contains('open'))return;
+  powerPressUntil=time+.18;
   charge=0;$('power').disabled=true;
   const fight=RPG.fightStats(BABA.hero(),assignedCatch);
   if(Math.random()<fight.hookMiss){showMiss('파워후킹');tone(180,.1);notice('파워후킹 미스',.85);return;}
@@ -2262,6 +2276,7 @@ function scenery(){
 
 const thirdPersonLabel=canvas.getAttribute('aria-label');
 function draw(){
+  syncFightButtons();
   updateFishingSignal();
   const firstPerson=phase==='fight';
   if(document.body.dataset.phase!==phase){
