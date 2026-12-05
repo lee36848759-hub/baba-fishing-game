@@ -709,7 +709,7 @@ const BABA = (() => {
    box.append(button(wearing?'푸른 지팡이 세트 해제':'푸른 지팡이 세트 장착',()=>act(wearing?'staffOff':'staffOn'),!wearing&&(!available||level<40)));
   }
   if(category==='status'){
-   const permanent={...c,meal:null,breadEffects:{}},stats=RPG.stats(permanent),fight=RPG.fightStats(permanent),next=RPG.xpForLevel(level+1),start=RPG.xpForLevel(level);
+   const permanent={...c,meal:null},stats=RPG.stats(permanent),fight=RPG.fightStats(permanent),next=RPG.xpForLevel(level+1),start=RPG.xpForLevel(level);
    const growth=element('div','cabinGrowth');
    growth.append(element('b','',level===100?'최고 레벨':'다음 레벨까지 '+(next-c.xp)+' 경험치'),element('span','','누적 '+c.count+'마리'));
    if(level<100){const bar=element('progress','heroProgress');bar.max=next-start;bar.value=c.xp-start;bar.setAttribute('aria-label','다음 레벨 진행도');growth.append(bar)}
@@ -734,6 +734,18 @@ const BABA = (() => {
    }
    panel.append(table,element('small','abilityNote','버티기 '+stats.hold.toFixed(2)+'초 · 장비 특화 '+delta(fight.trait)+' · 미스/줄 방출은 낮을수록 유리'));
    box.append(panel);
+   const breadPanel=element('section','cabinAbilityPanel');
+   breadPanel.append(element('b','','영구빵 효과'));
+   for(const [id,[name,,,effect]] of Object.entries(RPG.events)){
+    const count=RPG.benefit(c,id);
+    if(!count)continue;
+    const total=effect.replace(/\d+(?=%)/,value=>String(Number(value)*count));
+    const row=element('div','abilityNote');
+    row.append(element('strong','',name+' '+count+'/5'),document.createTextNode(' · '+total));
+    breadPanel.append(row);
+   }
+   if(breadPanel.childElementCount===1)breadPanel.append(element('div','abilityNote','이 캐릭터가 사용한 영구빵이 없어.'));
+   box.append(breadPanel);
    const effects=element('section','cabinAbilityPanel');
    effects.append(element('b','','장착 아이템 효과'));
    for(const [id,count] of Object.entries([c.rod||'starterRod',c.reel||'starterReel',c.jig,...c.slots].filter(Boolean).reduce((items,id)=>(items[id]=(items[id]||0)+1,items),{}))){
