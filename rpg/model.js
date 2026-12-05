@@ -239,7 +239,7 @@ const RPG = (() => {
    if(!id&&c.starterCondition)delete c.starterCondition[type];
   }
  }
- function repairCost(id,value){return Math.ceil((100-value)*(goods[id]?.price||0)*3/10000)}
+ function repairCost(id,value){return Math.ceil((100-value)*(goods[id]?.price||0)*12/100000)}
  function repairRows(s){
   const rows=[],stock=current(s);
   function add(id,slot,durability,hero){

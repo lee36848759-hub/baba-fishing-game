@@ -278,7 +278,7 @@ body[data-phase="menu"] #game{touch-action:pinch-zoom}
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=treasure-jigs"></script><script src="rpg/fish.js?v=3150"></script><script src="rpg/fight-rig.js?v=3150"></script><script>
+</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=repair12"></script><script src="rpg/fish.js?v=3150"></script><script src="rpg/fight-rig.js?v=3150"></script><script>
 const BABA = (() => {
  const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',acc:'장신구'};
  for(const key of ['toyS','toyB','metalS','metalB',...Object.keys(RPG.goods).filter(k=>/^reel[BS]\d+$/.test(k)),...Object.keys(RPG.heroes),...Object.keys(RPG.goods).filter(id=>/^[aj]\d/.test(id)||RPG.goods[id].art===id)]){
@@ -812,7 +812,7 @@ const BABA = (() => {
  return {shopState:()=>state,shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/port/shops.js?v=3151"></script><script src="windmill/fish-art.js"></script><script>
+</script><script src="rpg/port/shops.js?v=repair12"></script><script src="windmill/fish-art.js"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 const officialRecordsKey=(BABA.local?'baba_rpg_device_records':'baba_fishing_records_launch_v2');
 const GAME_API='https://qzqbfbtlbpjueuibqpog.supabase.co/functions/v1/baba-game-rpg';
@@ -1734,6 +1734,8 @@ function heroPose(){
 // Lanes span the field of view at the reference distance. Depth projects both
 // the shoe position and the body, so two people at the same distance share one scale.
 const referenceDepth=3.60;
+// Centre of the clear floorboards in the painted Scylla deck.
+const scyllaFootY=.92;
 const blocking={
   fishing:{zoro:[-.255,4.57],sanji:[.251,4.77],nami:[-.355,3.79],usopp:[.34,3.90],luffy:[-.025,3.60],chopper:[.165,3.46]},
   rocks:{zoro:[-.295,4.68],sanji:[.272,4.46],nami:[-.402,3.91],usopp:[.405,3.81],luffy:[-.008,3.60],chopper:[.155,3.49]},
@@ -1746,7 +1748,7 @@ function stageCamera(){
   const village=currentLocation==='windmill';
   const positions=village?{luffy:[-.27,3.60],nami:[.17,3.68],robin:[.365,3.84],chopper:[.02,3.54]}:w/h<1.20?narrowStage:blocking[['mystery','scylla','egghead'].includes(currentLocation)?'deep':currentLocation];
   const nominalEye=tall?1.91:1.64;
-  const baseline=village?Math.max(h*.91,(shoreView.ih*.83-shoreView.sy)*shoreView.fit):h*(currentLocation==='mystery'?.935:tall?.866:.925);
+  const baseline=currentLocation==='scylla'&&shoreView?(shoreView.ih*scyllaFootY-shoreView.sy)*shoreView.fit:village?Math.max(h*.91,(shoreView.ih*.83-shoreView.sy)*shoreView.fit):h*(currentLocation==='mystery'?.935:tall?.866:.925);
   const groundOffset=Math.max(h*.19,baseline-horizonY);
   // Pull the camera back together on narrow screens and keep its ground mark.
   const focal=Math.min(groundOffset*referenceDepth/nominalEye,w*(tall?.615:.516)*referenceDepth/1.74);
@@ -2228,7 +2230,7 @@ function scenery(){
   const defaultY=my*(fight?.36:.56);
   const wideY=bg.height*groundMark-h*(fight?.768:.745)/fit;
   const cropWeight=smooth01((w/h-1.7)/.65);
-  const sy=currentLocation==='egghead'?Math.max(0,Math.min(my,bg.height*skyLine-sh*(fight?.18:.26))):village&&fight?Math.max(0,Math.min(my,bg.height*.31-sh*.23)):Math.max(0,Math.min(my,defaultY+(wideY-defaultY)*cropWeight+Math.sin(time*.7)*Math.min(1.15,my*.35)));
+  const sy=currentLocation==='scylla'&&!fight?Math.max(0,Math.min(my,bg.height*scyllaFootY-sh*.92)):currentLocation==='egghead'?Math.max(0,Math.min(my,bg.height*skyLine-sh*(fight?.18:.26))):village&&fight?Math.max(0,Math.min(my,bg.height*.31-sh*.23)):Math.max(0,Math.min(my,defaultY+(wideY-defaultY)*cropWeight+Math.sin(time*.7)*Math.min(1.15,my*.35)));
   horizonY=(bg.height*skyLine-sy)*fit;
   shoreView={sx,sy,fit,iw:bg.width,ih:bg.height};
   ctx.save();

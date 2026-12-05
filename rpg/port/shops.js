@@ -254,7 +254,7 @@ function setupPort({api,hero,member,refresh,mealCount,state,image,local}){
  function renderWorkshop(){
   const c=hero();
   if(workTab==='repair'){
-   controls.append(make('p','기본 장비는 무료입니다. 일반 장비는 내구도 100 복구 시 기준가의 3%이며, 실제 복구량만큼 계산합니다.'));
+   controls.append(make('p','기본 장비는 무료입니다. 일반 장비는 내구도 100 복구 시 기준가의 1.2%이며, 실제 복구량만큼 계산합니다.'));
    const rows=RPG.repairRows(state());
    if(!rows.length)controls.append(make('p','수리가 필요한 장비가 없습니다.'));
    for(const row of rows){
