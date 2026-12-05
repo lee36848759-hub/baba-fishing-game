@@ -1287,7 +1287,7 @@ function finish(win){
 }
 function openResult(){
   if(resultWon){
-    const label=landedCatch?.doubleHit?'두 마리 랜딩 성공!':landedCatch?.giantBoss?'대어 보스 랜딩 성공!':(landedCatch?.boss||fish.name.startsWith('대왕')||fish.name==='크라켄'||fish.name==='폭풍돛새치')?'희귀 보스 랜딩 성공!':'랜딩 성공!';
+    const label=landedCatch?.doubleHit?'두 마리 랜딩 성공!':landedCatch?.giantBoss?'대어 보스 랜딩 성공!':landedCatch?.boss?'희귀 보스 랜딩 성공!':'랜딩 성공!';
     showMenu(label,`<strong>${fish.name}</strong> · ${fish.kg.toFixed(2)}kg · ${sizeLabel(fish)} ${fish.cm}cm<br>${locationNames[currentLocation]}${landedCatch?(landedCatch.coinBag?(landedCatch.doubleHit?'<br>금화주머니 2개 · +2,000코인':'<br>금화주머니 획득 · +1,000코인'):'<br>상점 정산액 '+(landedCatch.price*(landedCatch.doubleHit?2:1)).toLocaleString()+'코인')+(landedCatch.drop?'<br>보물 발견 · '+RPG.goods[landedCatch.drop].name:''):''}`);
   }else showMenu('다음을 노려봐요!',resultReason);
   $('start').textContent='다시 출조';renderSave();
@@ -1377,7 +1377,7 @@ function caughtFish(size){
   if(landedCatch?.coinBag)return;
   const sprite=getCatchImage(fish.name);
   if(!sprite?.complete||!sprite.naturalWidth)return;
-  const width=Math.min(size*((fish.name.startsWith('대왕')||fish.name==='크라켄'||fish.name==='폭풍돛새치')?.58:.53),w*.38);
+  const width=Math.min(size*(landedCatch?.boss?.58:.53),w*.38);
   const height=width*sprite.naturalHeight/sprite.naturalWidth;
   const village=currentLocation==='windmill';
   const metal=currentLocation==='egghead';
