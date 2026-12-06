@@ -881,6 +881,14 @@ Deno.serve(async req => {
       };
       if(action==='market'){
         const {op,item,listing,requestId}=input;
+        if(op==='ackSales'){
+          const ids=input.ids;
+          if(!Array.isArray(ids)||ids.length<1||ids.length>25||ids.some(id=>typeof id!=='string'||!uuid.test(id)))
+            return response({error:'확인할 거래를 선택해 주세요.'},400);
+          const {error}=await db.from('baba_market_sale_notices').delete().eq('seller',member.id).in('listing_id',ids);
+          if(error)throw error;
+          return response({ok:true});
+        }
         if(!['list','post','buy','cancel'].includes(op))return response({error:'거래 요청을 확인해 주세요.'},400);
         const offset=input.offset??0;
         if(!Number.isSafeInteger(offset)||offset<0||offset>2147483647)return response({error:'페이지 번호를 확인해 주세요.'},400);
@@ -902,7 +910,14 @@ Deno.serve(async req => {
         }
         const [page,profile]=await Promise.all([db.rpc('baba_market_page',{m:member.id,skip_rows:offset}),read()]);
         if(page.error)throw page.error;
-        return response({ok:true,...page.data,...view(profile)});
+        let sales=[];
+        if(op==='list'&&offset===0){
+          const {data,error}=await db.from('baba_market_sale_notices').select('listing_id,item,qty,price')
+            .eq('seller',member.id).order('sold_at').order('listing_id').limit(25);
+          if(error)throw error;
+          sales=data;
+        }
+        return response({ok:true,...page.data,...view(profile),sales});
       }
       if(action==='status'){
         const profile=await read();

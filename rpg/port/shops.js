@@ -216,13 +216,32 @@ function setupPort({api,hero,member,refresh,mealCount,state,image,gearEffect,loc
   listings=offset?[...new Map([...listings,...rows].map(row=>[row.id,row])).values()]:rows;
   hasMore=Boolean(data.hasMore);marketLoaded=true;
  }
+ const saleNotice=document.getElementById('saleNotice');
+ function showSales(sales){
+  if(!sales?.length||!dialog.open||saleNotice.open)return;
+  const lines=saleNotice.querySelector('.saleLines'),ack=saleNotice.querySelector('button'),message=saleNotice.querySelector('p');
+  lines.replaceChildren(...sales.map(s=>make('div',gearName(s.item)+' × '+s.qty+' · 판매 대금 '+formatCoins(s.price))));
+  message.textContent='';ack.disabled=false;
+  ack.onclick=async()=>{
+   ack.disabled=true;
+   try{
+    await api('market',{op:'ackSales',ids:sales.map(s=>s.listing_id)});
+    if(saleNotice.open&&ack.disabled){
+     saleNotice.close();
+     if(sales.length===25&&view==='market'&&dialog.open)await loadBoard(0);
+    }
+   }catch(e){message.textContent=e.message;ack.disabled=false}
+  };
+  saleNotice.showModal();
+ }
+ saleNotice.addEventListener('cancel',e=>{if(saleNotice.querySelector('button').disabled)e.preventDefault()});
  async function loadBoard(offset){
   const ticket=++boardRequest;
   status.textContent='매물을 불러오고 있습니다.';
   try{
    const result=await api('market',{op:'list',offset});
    if(ticket!==boardRequest||view!=='market')return;
-   savePage(result,offset);status.textContent='';
+   savePage(result,offset);status.textContent='';showSales(result.sales);
   }catch(e){if(ticket===boardRequest&&view==='market')status.textContent=e.message}
   if(ticket===boardRequest&&view==='market')render();
  }
