@@ -123,7 +123,7 @@ const RPG = (() => {
   if(item.type==='acc')item.effect=accessoryEffect(id);
  }
  const treasureJigs=['devilJig','lureJig','poseidonShard'];
- goods.devilJig={name:'악마의 지그',type:'jig',price:50000,level:30,treasure:true,art:'devilJig',effect:'물고기가 돌진할 때마다 10% 확률로 5초 동안 스턴에 걸립니다.'};
+ goods.devilJig={name:'악마의 지그',type:'jig',price:50000,level:30,treasure:true,art:'devilJig',effect:'돌진할 때마다 10% 확률로 물고기가 5초 동안 기절합니다. 기절 중 장력은 0%입니다.'};
  goods.lureJig={name:'유혹의 지그',type:'jig',price:50000,level:30,treasure:true,art:'lureJig',effect:'10% 확률로 두 마리 히트 · 발동 시 물고기 힘 25% 감소'};
  goods.poseidonShard={name:'포세이돈의 창날조각',type:'jig',price:50000,level:45,treasure:true,art:'poseidonShard',effect:'대어 상대 파워후킹 MAX 확률 +50% · 보물 발견 확률 +50%'};
  const copies=(c,id)=>c.slots.filter(item=>item===id).length;
