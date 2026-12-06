@@ -392,14 +392,37 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
   const price=numberField('전체 수량의 판매가 (코인)');
   for(const [id,name] of [['public','공개 판매'],['named','지정 판매']])audience.add(new Option(name,id));
   field('구매 대상',audience);target.type='text';target.autocomplete='off';
-  const targetLabel=field('구매할 회원의 정확한 닉네임',target);
+  target.placeholder='닉네임 일부 입력';target.maxLength=200;
+  const targetLabel=field('구매자 닉네임 검색',target);
+  const matches=make('div'),hint=make('p');
+  hint.setAttribute('role','status');controls.append(hint,matches);
+  let timer,sequence=0;
+  function search(){
+   const ticket=++sequence,term=target.value.trim();
+   clearTimeout(timer);matches.replaceChildren();hint.textContent='';
+   sync();
+   if(audience.value!=='named'||!term)return;
+   const current=()=>ticket===sequence&&target.isConnected&&dialog.open;
+   timer=setTimeout(async()=>{
+    if(!current())return;
+    hint.textContent='검색 중…';
+    try{
+     const {buyers}=await api('market',{op:'searchBuyers',term});
+     if(!current())return;
+     hint.textContent=buyers.length?'구매자를 선택해 주세요.':'일치하는 회원이 없습니다.';
+     for(const name of buyers)matches.append(button(name,()=>{
+      target.value=name;matches.replaceChildren();hint.textContent='지정 구매자 · '+name;sync();
+     }));
+    }catch(e){if(current())hint.textContent=e.message}
+   },250);
+  }
   const b=button('판매 등록',()=>submitShop('market',{op:'post',item:item.value,qty:Number(qty.value),price:Number(price.value),target:audience.value==='named'?target.value.trim():''},'판매 등록을 완료했습니다.',['판매 등록',gearName(item.value),Number(qty.value),Number(price.value),'개',audience.value==='named'?'지정 구매자 '+target.value.trim():'공개 판매',image(item.value)]),'gold');
   function sync(){
    const max=stock.find(([id])=>id===item.value)[1],n=Number(qty.value),coins=Number(price.value);
-   qty.max=String(max);targetLabel.hidden=audience.value==='public';
+   qty.max=String(max);targetLabel.hidden=audience.value==='public';hint.hidden=matches.hidden=targetLabel.hidden;
    b.disabled=!Number.isSafeInteger(n)||n<1||n>max||!Number.isSafeInteger(coins)||coins<1||(!targetLabel.hidden&&!target.value.trim());
   }
-  item.onchange=()=>{qty.value='1';sync()};audience.onchange=sync;target.oninput=sync;qty.oninput=sync;price.oninput=sync;sync();controls.append(b);
+  item.onchange=()=>{qty.value='1';sync()};audience.onchange=search;target.oninput=search;qty.oninput=sync;price.oninput=sync;sync();controls.append(b);
  }
  for(const el of document.querySelectorAll('[data-port-open]'))el.onclick=()=>open(el.dataset.portOpen);
 }
