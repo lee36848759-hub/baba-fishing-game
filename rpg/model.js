@@ -101,7 +101,7 @@ const RPG = (() => {
   const labels={
    a0:'대어 확률 +'+15*count+'%',
    a1:boss+30*count+'%',
-   a2:findEffect(20*count),
+   a2:'보물 발견 확률 +'+20*count+'% ('+findTargets+'·보스 전용 보상)',
    a3:'미등록 일반 어종 선택 가중치 +'+50*count+'%',
    a4:sale,
    a5:'후킹 +'+10*count+'%',
@@ -614,16 +614,18 @@ const RPG = (() => {
   const price=Math.max(5,Math.round((19+23*Math.log1p(kg)+58*length/hi+Math.min(60,lv)*1.2)*(rate/100)*(boss?4:trophy?2:large?1.3:1)*(1+.15*copies(c,'a4'))*(1+.15*activeItem(c,'chefKnife'))));
   const poseidon=c.jig==='poseidonShard'?1.5:1;
   const treasureBonus=poseidon*(boss?1.25:1)*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'));
-  const findBonus=(meal==='herring'?1.2:1)*(1+.2*copies(c,'a2'));
+  const ringBonus=1+.2*copies(c,'a2');
+  const findBonus=(meal==='herring'?1.2:1)*ringBonus;
+  const bossLootBonus=treasureBonus*ringBonus;
   const pick=rand()/treasureBonus/findBonus,cuts=[.002,.0025,.003,.0034,.0038,.0042,.0046],i=cuts.findIndex(v=>pick<v);
   const keepsakeIndex=Math.floor((pick-.0046)/.0004);
   const extra=rand()/treasureBonus,drop=i>=0?'a'+i:keepsakeIndex>=0&&keepsakeIndex<keepsakes.length?keepsakes[keepsakeIndex][0]:extra<.0012*findBonus?'ancient'+(rand()<.5?'rod':'reel')+Math.floor(rand()*3):extra<.06/poseidon?(rand()<.5?'rustRod':'rustReel'):null;
   let reward=drop;
   const coinBag=strait&&boss;
   if(coinBag){
-   reward=name==='스킬라'?(rand()<.25*treasureBonus?'ruby':null):(rand()<.5*treasureBonus?(rand()<.5?'staffUpper':'staffLower'):null);
+   reward=name==='스킬라'?(rand()<.25*bossLootBonus?'ruby':null):(rand()<.5*bossLootBonus?(rand()<.5?'staffUpper':'staffLower'):null);
   }
-  if(egghead&&boss&&rand()<.25*treasureBonus)reward='metalNecklace';
+  if(egghead&&boss&&rand()<.25*bossLootBonus)reward='metalNecklace';
   const parts=Object.values(recipes).flat();
   if(['mystery','scylla','egghead'].includes(loc)&&!reward&&rand()<.003*treasureBonus*findBonus){
    reward=treasureJigs[Math.floor(rand()*treasureJigs.length)];
