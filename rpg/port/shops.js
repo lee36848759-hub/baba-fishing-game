@@ -309,7 +309,7 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
    controls.append(button('이전 요청 결과 확인',()=>submitShop(null),'gold'));return;
   }
   if(view==='donga'){
-   tabs([['repair','장비 수리'],['assemble','부품 조립'],['metal','금속 물고기 매입']],workTab,id=>{workTab=id});
+   tabs([['repair','장비 수리'],['assemble','부품 조립'],['clothes','의류 구매'],['metal','금속 물고기 매입']],workTab,id=>{workTab=id});
    renderWorkshop();return;
   }
   tabs([['browse','거래 목록'],['post','판매 등록']],marketTab,id=>{marketTab=id});
@@ -326,6 +326,14 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
     const b=button((row.cost?formatCoins(row.cost):'무료')+' 수리',()=>submitShop('rpg',{op:'repair',id:row.id,slot:row.slot},'내구도를 100으로 복구했습니다.'));
     b.disabled=c.coins<row.cost;
     itemRow(row.id,gearName(row.id),holder+' · 내구도 '+row.durability+' / 100',b);
+   }
+  }else if(workTab==='clothes'){
+   for(const [id,g] of Object.entries(RPG.goods)){
+    if(g.type!=='shirt'&&g.type!=='pants')continue;
+    const owned=c.bag[id]>0;
+    const buy=button(owned?'보유 중':'6,000코인 구매',()=>submitShop('rpg',{op:'buy',id},g.name+' 구매를 완료했습니다.',['구매',g.name,1,g.price,'개',g.effect,image(id)]));
+    buy.disabled=owned||c.coins<g.price;
+    itemRow(id,g.name,g.effect,buy);
    }
   }else if(workTab==='assemble'){
    controls.append(make('p','부품 3종을 하나씩 모아 조립합니다. 완성 장비는 Lv.55부터 로드와 릴을 함께 착용할 수 있습니다.'));

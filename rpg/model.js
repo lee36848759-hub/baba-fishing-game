@@ -124,6 +124,13 @@ const RPG = (() => {
  for(const [id,item] of Object.entries(goods)){
   if(item.type==='acc')item.effect=accessoryEffect(id);
  }
+ const apparel={
+  blackTee:['동아 블랙 티셔츠','shirt','로드 버티기 한도 +10% · 파워후킹 성공 시 회수 거리 +10%'],
+  whiteTee:['동아 화이트 티셔츠','shirt','로드 버티기 한도 +10% · 파워후킹 재사용 시간 1초 감소'],
+  brownShorts:['동아 브라운 반바지','pants','물고기 한 마리 획득 시 로드·릴 내구도 각각 1 회복 (최대 100)'],
+  blackShorts:['동아 블랙 반바지','pants','물고기 획득 시 정산가의 10%를 즉시 추가 코인으로 지급']
+ };
+ for(const [id,[name,type,effect]] of Object.entries(apparel))goods[id]={name,type,effect,price:6000,level:1};
  const treasureJigs=['devilJig','lureJig','poseidonShard'];
  goods.devilJig={name:'악마의 지그',type:'jig',price:50000,level:30,treasure:true,art:'devilJig',effect:'돌진할 때마다 10% 확률로 물고기가 5초 동안 기절합니다. 기절 중 장력은 0%입니다.'};
  goods.lureJig={name:'유혹의 지그',type:'jig',price:50000,level:30,treasure:true,art:'lureJig',effect:'10% 확률로 두 마리 히트 · 발동 시 물고기 힘 25% 감소'};
@@ -197,6 +204,7 @@ const RPG = (() => {
   const quality=(r?.rank||0)+(e?.rank||0),reel=e?.rank||0;
   const trait=[r,e].reduce((sum,g)=>sum+(g?(g.trait??(g.rank%2?1:-1))*(.025+.004*g.rank):0),0);
   const load=(fish?.doubleHit?.75:1)*Math.min(2,Math.log1p((fish?.kg||0)/12)*.55+(fish?.cm||0)/260+(fish?.boss?.22:0));
+  const hookLength=c.shirt==='blackTee'?1.1:1;
   const mealBoost=statBonus(c)*((fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1);
   const cap=n=>Math.min(.88,Math.max(.035,n));
   const electric=isElectric(c);
@@ -207,7 +215,7 @@ const RPG = (() => {
    holdTension:c.jig==='j1'?.90:c.jig==='j3'?.95:1,
    reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-.2*activeItem(c,'medicineCase'))*(c.jig==='j4'?.8:1),
    hookMiss:(electric?.05:0)+cap(.40+.18*load-lv*.005-c.stats[0]*.008-quality*.007-trait+hook-benefit(c,'bean')*.01-(fish?.powerBread?.15:0)),
-   hookMin:mealBoost*.035*range*(1+trait+benefit(c,'cheese')*.01),hookMax:mealBoost*.115*range*(1+trait+benefit(c,'chocolate')*.02),
+   hookMin:hookLength*mealBoost*.035*range*(1+trait+benefit(c,'cheese')*.01),hookMax:hookLength*mealBoost*.115*range*(1+trait+benefit(c,'chocolate')*.02),
    line:payout/mealBoost*Math.max(.30,1+trait-.012*lv-.032*c.stats[2]-quality*.012-benefit(c,'walnut')*.02),
    reel:speed*(1+benefit(c,'salt')*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1),drag:drag*(1+benefit(c,'roll')*.01),rush:1-benefit(c,'baguette')*.01,tension:1-benefit(c,'cream')*.01};
  }
@@ -247,7 +255,7 @@ const RPG = (() => {
   for(const [id,count] of Object.entries(s.pendingBag||{}))target.bag[id]=(target.bag[id]||0)+count;
   delete s.pendingBag;
  }
- function wearers(s,id){return Object.values(s.crew).flatMap(h=>[h.rod,h.reel,h.jig,...h.slots].filter(item=>item===id).map(()=>h))}
+ function wearers(s,id){return Object.values(s.crew).flatMap(h=>[h.rod,h.reel,h.jig,h.shirt,h.pants,...h.slots].filter(item=>item===id).map(()=>h))}
  const current=s=>s.crew[s.active];
  const tackleStyle=(c,type)=>goods[c[type]]?.style||'S';
  const tackleReady=c=>!!c&&tackleStyle(c,'rod')===tackleStyle(c,'reel');
@@ -263,7 +271,7 @@ const RPG = (() => {
   while(lv<100&&c.xp>=xpForLevel(lv+1))lv++;
   return lv;
  }
- const equipped=(c,id)=>[c.rod,c.reel,c.jig,...c.slots].includes(id);
+ const equipped=(c,id)=>[c.rod,c.reel,c.jig,c.shirt,c.pants,...c.slots].includes(id);
  function stats(c,fish){const bonus=statBonus(c)*((fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1);const h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];return {hook:bonus*(h[1]+2*c.stats[0]+(isElectric(c)?30:(r?.rank||0)*3))/100*(1+.1*copies(c,'a5')),wind:bonus*(h[2]+c.stats[1]+(isElectric(c)?50:e?e.rank*2+e.value/12:0))/100,hold:bonus*(h[3]+.04*c.stats[2]),slip:1/bonus/(1+.05*c.stats[2]+.06*(r?.rank||0))}}
  const gearTypes=['rod','reel'];
  const starterKey=type=>type==='rod'?'starterRod':'starterReel';
@@ -462,8 +470,8 @@ const RPG = (() => {
    if(gearTypes.includes(g.type))c.wornStock?.[id]?.splice(0,qty);
    c.bag[id]-=qty;c.coins=balance;return
   }
-  if(op==='unequip'&&['rod','reel'].includes(g.type)){c[g.type]=null;return}
-  if((op==='equip'||op==='transfer')&&['jig','rod','reel','acc'].includes(g.type)&&level(c)>=g.level){
+  if(op==='unequip'&&['rod','reel','shirt','pants'].includes(g.type)&&c[g.type]===id){c[g.type]=null;return}
+  if((op==='equip'||op==='transfer')&&['jig','rod','reel','acc','shirt','pants'].includes(g.type)&&level(c)>=g.level){
    const owner=op==='transfer'?slot?.from:null;
    if(op==='transfer')slot=slot.slot;
    if(g.type==='acc'&&![0,1,2,3].includes(slot))fail('장착 위치를 선택해 주세요.');
@@ -566,7 +574,7 @@ const RPG = (() => {
  function rodLimit(c){
   const rank=goods[c.rod]?.rank||0;
   const limits=[9,16,24,38,60,90,135,200,300,480,760,1000,1800,1900];
-  return (isElectric(c)?1500:(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'));
+  return (isElectric(c)?1500:(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'))*(goods[c.shirt]?.type==='shirt'?1.1:1);
  }
  function rushOutcome(c,name,kg,boss,rand){
   const limit=rodLimit(c);
@@ -643,7 +651,8 @@ const RPG = (() => {
   c.condition??={};
   for(const type of gearTypes)c.condition[type]=(c.condition[type]??100)-1;
   const rodDamage=rand()<.05?10+Math.floor(rand()*21):0;
-  const coinBonus=Math.floor((coinBag?1000:price)*.05*copies(c,'metalNecklace'));
+  const coinBasis=coinBag?1000:price;
+  const coinBonus=Math.floor(coinBasis*.05*copies(c,'metalNecklace'))+(c.pants==='blackShorts'?Math.floor(coinBasis/10):0);
   if(powerBread||luckyBread){
    const trips=buffTrips(c,special);
    if(trips>1)c.buffs[special]=trips-1;
@@ -660,9 +669,23 @@ const RPG = (() => {
   const devil=c.jig==='devilJig',firstStun=devil&&rand()<.10;
   const deferredOverload=firstStun&&rush.overload;
   if(firstStun){rush.overload=false;rush.needsDrag=false}
-  return {large:large||trophy,doubleHit,devil,firstStun,deferredOverload,name,kg,cm,rodDamage,castRod:c.rod,coinBonus,extraDrop,giantBoss,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price:coinBag?0:price,boss,trophy,loc,hero:c.hero,coinBag,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
+  return {large:large||trophy,doubleHit,devil,firstStun,deferredOverload,name,kg,cm,rodDamage,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',coinBonus,extraDrop,giantBoss,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price:coinBag?0:price,boss,trophy,loc,hero:c.hero,coinBag,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
  }
  function land(s,f){const c=s.crew[f.hero],stock=current(s);applyFightWear(s,f);const quantity=f.doubleHit?2:1;
+  if(f.recoverWear){
+   c.condition??={};
+   for(const [type,id] of [['rod',f.castRod],['reel',f.castReel]]){
+    if(c[type]===id)c.condition[type]=Math.min(100,(c.condition[type]??100)+quantity);
+    else if(!id){
+     c.starterCondition??={};
+     c.starterCondition[type]=Math.min(100,(c.starterCondition[type]??100)+quantity);
+    }else if(stock.wornStock?.[id]?.length){
+     const wear=stock.wornStock[id];
+     wear[0]=Math.min(100,wear[0]+quantity);
+     if(wear[0]===100)wear.shift();
+    }
+   }
+  }
   stock.coins+=(f.coinBonus||0)*quantity;
   for(let i=0;i<quantity;i++){
    c.count++;c.xp++;
