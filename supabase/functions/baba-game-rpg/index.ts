@@ -30,7 +30,9 @@ const RPG = (() => {
   const high={...base,name:base.name+' HIGH',rank:base.rank+2,level:32+tier*5,
    price:Math.round(base.price*1.4),value:Math.round(base.value*1.15)};
   if(base.type==='rod'){
-   high.rushLimit=[260,400,600,820,1050][tier];
+   high.trait=base.rank%2?1:-1;
+   high.rank=[10.4,10.8,11.2,11.6,12][tier];
+   high.rushLimit=760+58*(tier+1);
    high.trim='#e6b966';
   }else high.art=id;
   goods[id+'High']=high;
