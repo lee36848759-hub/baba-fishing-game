@@ -109,7 +109,7 @@ const RPG = (() => {
    a4:sale,
    a5:'후킹 +'+10*count+'%',
    a6:'물고기 5마리마다 추가 경험치 +'+count,
-   ruby:boss+50*count+'% · MAX 직전 파워후킹의 MAX 승급 확률 '+20*count+'%',
+   ruby:boss+50*count+'% · 파워후킹 적중 시 MAX 승급 확률 '+20*count+'% · MAX 적중 시 기본 10% 확률로 물고기 3초 기절',
    metalNecklace:treasure+' · 랜딩 시 정산 기준액의 '+5*count+'% 추가 코인',
    worldMap:'대어 확률 +'+20*count+'% · 미등록 일반 어종 출현 확률 +'+20*count+'%',
    threeBelt:'로드 버티기 한도 +'+10*count+'% · 돌진 중 버티기 시 5초 기절 확률 '+stunBonusPoints*count+'% (돌진당 1회)',
@@ -140,13 +140,15 @@ const RPG = (() => {
  const statBonus=c=>1+.05*activeItem(c,'crewDiary')+.03*activeItem(c,'strawHat');
  function hookTier(c,boss,rand=Math.random,large=false){
   let tier=Math.floor(rand()*16);
-  if(tier===14&&equipped(c,'ruby')&&rand()<.2*copies(c,'ruby'))tier=15;
+  const rubyChance=.2*copies(c,'ruby');
+  const maxChance=(1+15*rubyChance)/16;
+  if(tier<15&&rubyChance>0&&rand()<rubyChance)tier=15;
   if(tier<15&&boss&&activeItem(c,'strawHat')){
-   const base=(1+.2*copies(c,'ruby'))/16;
+   const base=maxChance;
    if(rand()<activeItem(c,'strawHat')*base/(1-base))tier=15;
   }
   if(tier<15&&large&&c.jig==='poseidonShard'){
-   const base=(1+.2*copies(c,'ruby'))*(1+(boss?activeItem(c,'strawHat'):0))/16;
+   const base=Math.min(1,maxChance*(1+(boss?activeItem(c,'strawHat'):0)));
    if(rand()<.5*base/(1-base))tier=15;
   }
   return tier;
