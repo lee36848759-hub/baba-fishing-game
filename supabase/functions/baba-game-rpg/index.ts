@@ -935,10 +935,10 @@ Deno.serve(async req => {
         const {op,item,listing,requestId}=input;
         if(op==='searchBuyers'){
           const term=typeof input.term==='string'?input.term.trim():'';
-          if(!term||term.length>200)return response({buyers:[]});
+          if(!term||term.length>200)return response({ok:true,buyers:[]});
           const {data,error}=await db.rpc('baba_market_search_buyers',{viewer:member.id,term});
           if(error)throw error;
-          return response({buyers:data.map(row=>row.nickname)});
+          return response({ok:true,buyers:data.map(row=>row.nickname)});
         }
         if(op==='ackSales'){
           const ids=input.ids;
