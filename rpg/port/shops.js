@@ -255,7 +255,11 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
  function showSales(sales){
   if(!sales?.length||!dialog.open||saleNotice.open)return;
   const lines=saleNotice.querySelector('.saleLines'),ack=saleNotice.querySelector('button'),message=saleNotice.querySelector('p');
-  lines.replaceChildren(...sales.map(s=>make('div',gearName(s.item)+' × '+s.qty+' · 판매 대금 '+formatCoins(s.price))));
+  lines.replaceChildren(...sales.map(s=>{
+   const row=make('div');
+   row.append(make('strong',gearName(s.item)+' × '+s.qty),make('span','구매자 '+(s.buyer_name||'기록 없음')),make('span','판매 금액 '+formatCoins(s.price)));
+   return row;
+  }));
   message.textContent='';ack.disabled=false;
   ack.onclick=async()=>{
    ack.disabled=true;
@@ -269,7 +273,7 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
   };
   saleNotice.showModal();
  }
- saleNotice.addEventListener('cancel',e=>{if(saleNotice.querySelector('button').disabled)e.preventDefault()});
+ saleNotice.addEventListener('cancel',e=>e.preventDefault());
  async function loadBoard(offset){
   const ticket=++boardRequest;
   status.textContent='매물을 불러오고 있습니다.';
