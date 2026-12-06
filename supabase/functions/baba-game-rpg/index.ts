@@ -569,39 +569,47 @@ const RPG = (() => {
   const wearTypes=gearTypes.filter(type=>c[type]!==(type==='rod'?'staffUpper':'staffLower'));
   if(wearTypes.some(type=>(c.condition?.[type]??100)<=0))throw Error('내구도가 부족합니다. 동아Inc.에서 수리하거나 장비를 교체해 주세요.');
   if(strait&&lv<40)throw Error('스킬라의 해협은 Lv.40부터 입장할 수 있어요.');
-  const boss=rand()<bossChance(c,loc),ordinary=pool.slice(strait?2:1);
-  const weights=ordinary.map(n=>c.seen[loc+'/'+n]?1:1+.5*copies(c,'a3'));
   const mapMultiplier=1+.2*activeItem(c,'worldMap');
-  if(mapMultiplier>1){
-   const seen=ordinary.map(n=>!!c.seen[loc+'/'+n]);
-   const known=weights.reduce((sum,w,i)=>sum+(seen[i]?w:0),0),total=weights.reduce((sum,w)=>sum+w,0);
-   if(known>0&&known<total){
-    const knownScale=Math.max(0,(total-mapMultiplier*(total-known))/(mapMultiplier*known));
-    for(let j=0;j<weights.length;j++)if(seen[j])weights[j]*=knownScale;
-   }
-  }
-  let ticket=rand()*weights.reduce((a,b)=>a+b,0),index=0;while(index<weights.length-1&&ticket>=weights[index])ticket-=weights[index++];
   const special=specialtyBread(c),powerBread=special==='power'&&buffTrips(c,'power')>0,luckyBread=special==='luck'&&buffTrips(c,'luck')>0;
   const meal=c.meal?.left>0?c.meal.id:null;
   const largeBonus=(master?50:0)+(luckyBread?50:0)+(meal==='flatfish'?20:0)+15*copies(c,'a0');
-  const name=boss?pool[strait&&rand()<.5?1:0]:ordinary[index],[lo,hi,light,heavy]=profiles[name],large=rand()<12*(100+largeBonus)/10000*mapMultiplier*(c.jig==='jLarge'?1.5:1),trophy=!boss&&lv>=30&&rand()<.005;
-  const pointLimit=pointLengthLimits[loc];
-  const cap=pointLimit?1:Math.min(1,.40+lv*.021),low=strait?Math.max(101,lo):Math.min(lo,hi*cap*.85);
-  const rawLength=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
-  // Scale the whole species range so capped catches retain individual sizes.
-  const sizeFactor=pointLimit&&!boss?Math.min(1,pointLimit/(hi*1.06)):1;
-  const giantBoss=boss&&large;
-  let length=rawLength*sizeFactor;
-  if(giantBoss){
-   const mysteryMax=pointLimit?profiles[pools.mystery[0]][1]*2.09:0;
-   const min=Math.max(hi*1.1,mysteryMax*.9),max=Math.max(hi*1.25,mysteryMax);
-   length=min+(max-min)*rand();
-  }
-  const scale=loc==='mystery'?2.09:1,cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
-  let kg=Math.max(.01,Math.round(light*(length/lo)**exp*scale**2.4*100)/100);
+  const bungman=bungmanLocation()===loc;
+  function rollFish(){
+   const boss=rand()<bossChance(c,loc),ordinary=pool.slice(strait?2:1);
+   const weights=ordinary.map(n=>c.seen[loc+'/'+n]?1:1+.5*copies(c,'a3'));
+   if(mapMultiplier>1){
+    const seen=ordinary.map(n=>!!c.seen[loc+'/'+n]);
+    const known=weights.reduce((sum,w,i)=>sum+(seen[i]?w:0),0),total=weights.reduce((sum,w)=>sum+w,0);
+    if(known>0&&known<total){
+     const knownScale=Math.max(0,(total-mapMultiplier*(total-known))/(mapMultiplier*known));
+     for(let j=0;j<weights.length;j++)if(seen[j])weights[j]*=knownScale;
+    }
+   }
+   let ticket=rand()*weights.reduce((a,b)=>a+b,0),index=0;while(index<weights.length-1&&ticket>=weights[index])ticket-=weights[index++];
+   const name=boss?pool[strait&&rand()<.5?1:0]:ordinary[index],[lo,hi,light,heavy]=profiles[name],large=rand()<12*(100+largeBonus)/10000*mapMultiplier*(c.jig==='jLarge'?1.5:1),trophy=!boss&&lv>=30&&rand()<.005;
+   const pointLimit=pointLengthLimits[loc];
+   const cap=pointLimit?1:Math.min(1,.40+lv*.021),low=strait?Math.max(101,lo):Math.min(lo,hi*cap*.85);
+   const rawLength=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
+   // Scale the whole species range so capped catches retain individual sizes.
+   const sizeFactor=pointLimit&&!boss?Math.min(1,pointLimit/(hi*1.06)):1;
+   const giantBoss=boss&&large;
+   let length=rawLength*sizeFactor;
+   if(giantBoss){
+    const mysteryMax=pointLimit?profiles[pools.mystery[0]][1]*2.09:0;
+    const min=Math.max(hi*1.1,mysteryMax*.9),max=Math.max(hi*1.25,mysteryMax);
+    length=min+(max-min)*rand();
+   }
+   const scale=loc==='mystery'?2.09:1,cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
+   let kg=Math.max(.01,Math.round(light*(length/lo)**exp*scale**2.4*100)/100);
 
-  const rate=/다금바리|돗돔|크라켄/.test(name)?180:/참돔|돌돔|능성어/.test(name)?140:/고등어|정어리|멸치/.test(name)?80:100;
-  const price=Math.max(5,Math.round((19+23*Math.log1p(kg)+58*length/hi+Math.min(60,lv)*1.2)*(rate/100)*(boss?4:trophy?2:large?1.3:1)*(1+.15*copies(c,'a4'))*(1+.15*activeItem(c,'chefKnife'))));
+   const rate=/다금바리|돗돔|크라켄/.test(name)?180:/참돔|돌돔|능성어/.test(name)?140:/고등어|정어리|멸치/.test(name)?80:100;
+   const price=Math.max(5,Math.round((19+23*Math.log1p(kg)+58*length/hi+Math.min(60,lv)*1.2)*(rate/100)*(boss?4:trophy?2:large?1.3:1)*(1+.15*copies(c,'a4'))*(1+.15*activeItem(c,'chefKnife'))));
+   const coinBag=strait&&boss,coinBasis=coinBag?1000:price;
+   const coinBonus=Math.floor(coinBasis*.05*copies(c,'metalNecklace'))+(c.pants==='blackShorts'?Math.floor(coinBasis/10):0);
+   return {name,kg,cm,boss,large:large||trophy,trophy,giantBoss,coinBag,coinBonus,score:Math.round(kg*100)+cm*10,price:coinBag?0:price*(bungman?5:1)};
+  }
+  const first=rollFish();
+  const {name,kg,boss,coinBag}=first;
   const poseidon=c.jig==='poseidonShard'?1.5:1;
   const treasureBonus=poseidon*(boss?1.25:1)*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'));
   const ringBonus=1+.2*copies(c,'a2');
@@ -611,7 +619,6 @@ const RPG = (() => {
   const keepsakeIndex=Math.floor((pick-.0046)/.0004);
   const extra=rand()/treasureBonus,drop=i>=0?'a'+i:keepsakeIndex>=0&&keepsakeIndex<keepsakes.length?keepsakes[keepsakeIndex][0]:extra<.0012*findBonus?'ancient'+(rand()<.5?'rod':'reel')+Math.floor(rand()*3):extra<.06/poseidon?(rand()<.5?'rustRod':'rustReel'):null;
   let reward=drop;
-  const coinBag=strait&&boss;
   if(coinBag){
    reward=name==='스킬라'?(rand()<.25*bossLootBonus?'ruby':null):(rand()<.5*bossLootBonus?(rand()<.5?'staffUpper':'staffLower'):null);
   }
@@ -627,9 +634,6 @@ const RPG = (() => {
   c.condition??={};
   for(const type of wearTypes)c.condition[type]=(c.condition[type]??100)-1;
   const rodDamage=c.rod!=='staffUpper'&&rand()<.05?10+Math.floor(rand()*21):0;
-  const bungman=bungmanLocation()===loc;
-  const coinBasis=coinBag?1000:price;
-  const coinBonus=Math.floor(coinBasis*.05*copies(c,'metalNecklace'))+(c.pants==='blackShorts'?Math.floor(coinBasis/10):0);
   if(powerBread||luckyBread){
    const trips=buffTrips(c,special);
    if(trips>1)c.buffs[special]=trips-1;
@@ -646,9 +650,10 @@ const RPG = (() => {
   const devil=c.jig==='devilJig',firstStun=devil&&rand()<.10;
   const deferredOverload=firstStun&&rush.overload;
   if(firstStun){rush.overload=false;rush.needsDrag=false}
-  return {large:large||trophy,doubleHit,devil,firstStun,deferredOverload,name,kg,cm,rodDamage,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',coinBonus,extraDrop,giantBoss,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,bungman,price:coinBag?0:price*(bungman?5:1),boss,trophy,loc,hero:c.hero,coinBag,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
+  return {...first,doubleHit,...(doubleHit?{secondFish:rollFish()}:{}),devil,firstStun,deferredOverload,rodDamage,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',extraDrop,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,bungman,loc,hero:c.hero,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
  }
- function land(s,f){const c=s.crew[f.hero],stock=current(s);applyFightWear(s,f);const quantity=f.doubleHit?2:1;
+ function landedFish(f){return f.doubleHit?[f,f.secondFish||f]:[f]}
+ function land(s,f){const c=s.crew[f.hero],stock=current(s);applyFightWear(s,f);const fish=landedFish(f),quantity=fish.length;
   if(f.recoverWear){
    c.condition??={};
    for(const [type,id] of [['rod',f.castRod],['reel',f.castReel]]){
@@ -663,12 +668,13 @@ const RPG = (() => {
     }
    }
   }
-  stock.coins+=(f.coinBonus||0)*quantity;
-  for(let i=0;i<quantity;i++){
+  for(const item of fish){
+   stock.coins+=item.coinBonus||0;
+   c.seen[f.loc+'/'+item.name]=true;
    c.count++;c.xp++;
    if(f.book&&++c.book%5===0)c.xp+=Number(f.book);
-   if(f.coinBag)stock.coins+=1000;
-   else stock.fish.push({name:f.name,kg:f.kg,cm:f.cm,price:f.price,...(f.loc==='egghead'?{metal:true}:{})});
+   if(item.coinBag)stock.coins+=1000;
+   else stock.fish.push({name:item.name,kg:item.kg,cm:item.cm,price:item.price,...(f.loc==='egghead'?{metal:true}:{})});
   }
   if(['staffUpper','staffLower'].includes(f.drop)){
    const found=s.staffDiscoveries??={};
@@ -677,8 +683,8 @@ const RPG = (() => {
    found[f.drop]=true;
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
-  c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+  if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
+ return {isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 // Team BABA v3.3.5 · baba-game Edge Function
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -927,6 +933,13 @@ Deno.serve(async req => {
       };
       if(action==='market'){
         const {op,item,listing,requestId}=input;
+        if(op==='searchBuyers'){
+          const term=typeof input.term==='string'?input.term.trim():'';
+          if(!term||term.length>200)return response({buyers:[]});
+          const {data,error}=await db.rpc('baba_market_search_buyers',{viewer:member.id,term});
+          if(error)throw error;
+          return response({buyers:data.map(row=>row.nickname)});
+        }
         if(op==='ackSales'){
           const ids=input.ids;
           if(!Array.isArray(ids)||ids.length<1||ids.length>25||ids.some(id=>typeof id!=='string'||!uuid.test(id)))
@@ -958,7 +971,7 @@ Deno.serve(async req => {
         if(page.error)throw page.error;
         let sales=[];
         if(op==='list'&&offset===0){
-          const {data,error}=await db.from('baba_market_sale_notices').select('listing_id,item,qty,price')
+          const {data,error}=await db.from('baba_market_sale_notices').select('listing_id,item,qty,price,buyer_name')
             .eq('seller',member.id).order('sold_at').order('listing_id').limit(25);
           if(error)throw error;
           sales=data;
