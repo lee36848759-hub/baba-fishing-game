@@ -256,8 +256,7 @@ const RPG = (() => {
  }
  function repairCost(id,value){
   const item=goods[id];
-  const rate=item?.type==='reel'?7:12;
-  return Math.ceil((100-value)*(item?.price||0)*rate/100000);
+  return Math.ceil((100-value)*(item?.price||0)*7/100000);
  }
  function repairRows(s){
   const rows=[],stock=current(s);
