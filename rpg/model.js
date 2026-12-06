@@ -113,7 +113,7 @@ const RPG = (() => {
    metalNecklace:treasure+' · 랜딩 시 정산 기준액의 '+5*count+'% 추가 코인',
    worldMap:'대어 확률 +'+20*count+'% · 미등록 일반 어종 출현 확률 +'+20*count+'%',
    threeBelt:'로드 버티기 한도 +'+10*count+'% · 돌진 중 버티기 시 5초 기절 확률 '+stunBonusPoints*count+'% (돌진당 1회)',
-   medicineCase:'릴링 미스 확률 −'+20*count+'% · 출조 5회마다 일반 스태미나 +1 (회복 효과 중첩 없음)',
+   medicineCase:'릴링 미스 확률 −'+20*count+'% · 출조 5회마다 일반 스태미나 +'+count,
    ancientBook:treasure,
    crewDiary:stats+' +'+5*count+'%',
    chefKnife:sale,
@@ -185,9 +185,10 @@ const RPG = (() => {
    }
    s.stamina--;
   }
-  if(activeItem(c,'medicineCase')){
+  const medicineCount=activeItem(c,'medicineCase');
+  if(medicineCount){
    c.medicineTrips=((c.medicineTrips||0)+1)%5;
-   if(c.medicineTrips===0)s.stamina=Math.min(20,s.stamina+1);
+   if(c.medicineTrips===0)s.stamina=Math.min(20,s.stamina+medicineCount);
   }
  }
  const traits={luffy:[0,0,1.32,1.22,1,1],zoro:[0,.09,1,.65,1,1],sanji:[.055,0,1,1,1.3,1],nami:[0,-.14,.79,1,1,1],robin:[0,0,1,1,1,1],usopp:[-.14,0,1,1,.83,1],chopper:[0,0,1,1.32,1,1.35]};
