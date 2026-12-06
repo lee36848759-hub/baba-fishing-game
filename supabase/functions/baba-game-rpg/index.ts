@@ -27,8 +27,9 @@ const RPG = (() => {
  for(const [id,base] of Object.entries(goods)){
   if(base.rank<6)continue;
   const tier=base.rank-6;
+  const topNormalPrice=goods[base.type+base.style+9].price;
   const high={...base,name:base.name+' HIGH',rank:base.rank+2,level:32+tier*5,
-   price:Math.round(base.price*1.4),value:Math.round(base.value*1.15)};
+   price:Math.round(topNormalPrice*(108+tier*8)/100),value:Math.round(base.value*1.15)};
   if(base.type==='rod'){
    high.trait=base.rank%2?1:-1;
    high.rank=[10.4,10.8,11.2,11.6,12][tier];
