@@ -60,7 +60,7 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
  async function open(next){
   if(busy)return;clearInterval(newsTimer);view=next;count=1;status.textContent='';
   if(!dialog.open)dialog.showModal();
-  dialog.dataset.view=next;token.textContent=next==='lottery'?'777 즉석복권':'';token.hidden=next!=='lottery';picture.src=next==='donga'?'assets/newsea/donga.webp':'rpg/port/'+next+'.webp'+(next==='alley'?'?v=3145':next==='dice'?'?v=3144':'');
+  dialog.dataset.view=next;token.textContent=next==='lottery'?'777 즉석복권':'';token.hidden=next!=='lottery';picture.src=next==='donga'?'assets/newsea/donga.webp':'rpg/port/'+next+'.webp'+(next==='market'?'?v=harbor-board':next==='alley'?'?v=3145':next==='dice'?'?v=3144':'');
   dialog.scrollTop=0;
   ++boardRequest;
   if(next==='market'){marketTab='browse';listings=[];hasMore=false;marketLoaded=false}
