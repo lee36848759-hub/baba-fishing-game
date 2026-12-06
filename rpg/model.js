@@ -95,13 +95,14 @@ const RPG = (() => {
  function accessoryEffect(id,count=1){
   const owner=goods[id]?.owner;
   const stats='후킹·릴링·버티기';
-  const treasure='보물 발견 확률 +'+50*count+'%';
+  const treasureChance=percent=>'보물 발견 확률 +'+percent+'%';
+  const treasure=treasureChance(50*count);
   const boss='보스 출현 확률 +';
   const sale='물고기 판매가 +'+15*count+'%';
   const labels={
    a0:'대어 확률 +'+15*count+'%',
    a1:boss+30*count+'%',
-   a2:'보물 발견 확률 +'+20*count+'% ('+findTargets+'·보스 전용 보상)',
+   a2:treasureChance(20*count),
    a3:'미등록 일반 어종 선택 가중치 +'+50*count+'%',
    a4:sale,
    a5:'후킹 +'+10*count+'%',
