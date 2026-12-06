@@ -92,7 +92,7 @@ const RPG = (() => {
  }
  const findTargets='일반 보물 장신구·캐릭터 전용 보물·고대 장비·보물 지그';
  const findEffect=percent=>'보물 발견 확률 +'+percent+'% ('+findTargets+')';
- const stunBonusPoints=30;
+ const stunBonusPoints=20;
  function accessoryEffect(id,count=1){
   const owner=goods[id]?.owner;
   const stats='후킹·릴링·버티기';
