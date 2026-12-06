@@ -551,6 +551,15 @@ const RPG = (() => {
   return {overload:peak>limit*1.25,needsDrag:peak>limit&&peak<=limit*1.25};
  }
  const pointLengthLimits={fishing:60,rocks:100,deep:100};
+ const bungmanLocations=['fishing','rocks','deep','mystery','windmill','scylla','egghead'];
+ function bungmanLocation(now=Date.now()){
+  // All members share the same result for each half-hour.
+  let hash=Math.floor(now/1800000)>>>0;
+  hash=Math.imul(hash^(hash>>>16),0x21f0aaad);
+  hash=Math.imul(hash^(hash>>>15),0x735a2d97);
+  const draw=((hash^(hash>>>15))>>>0)/4294967296;
+  return draw<0.10?bungmanLocations[Math.floor(draw*10*bungmanLocations.length)]:null;
+ }
  function roll(s,loc,pools,profiles,rand=Math.random,master=false){
   const c=current(s),lv=level(c),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
@@ -616,6 +625,7 @@ const RPG = (() => {
   c.condition??={};
   for(const type of gearTypes)c.condition[type]=(c.condition[type]??100)-1;
   const rodDamage=rand()<.05?10+Math.floor(rand()*21):0;
+  const bungman=bungmanLocation()===loc;
   const coinBasis=coinBag?1000:price;
   const coinBonus=Math.floor(coinBasis*.05*copies(c,'metalNecklace'))+(c.pants==='blackShorts'?Math.floor(coinBasis/10):0);
   if(powerBread||luckyBread){
@@ -634,7 +644,7 @@ const RPG = (() => {
   const devil=c.jig==='devilJig',firstStun=devil&&rand()<.10;
   const deferredOverload=firstStun&&rush.overload;
   if(firstStun){rush.overload=false;rush.needsDrag=false}
-  return {large:large||trophy,doubleHit,devil,firstStun,deferredOverload,name,kg,cm,rodDamage,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',coinBonus,extraDrop,giantBoss,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,price:coinBag?0:price,boss,trophy,loc,hero:c.hero,coinBag,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
+  return {large:large||trophy,doubleHit,devil,firstStun,deferredOverload,name,kg,cm,rodDamage,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',coinBonus,extraDrop,giantBoss,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,score:Math.round(kg*100)+cm*10,bungman,price:coinBag?0:price*(bungman?5:1),boss,trophy,loc,hero:c.hero,coinBag,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
  }
  function land(s,f){const c=s.crew[f.hero],stock=current(s);applyFightWear(s,f);const quantity=f.doubleHit?2:1;
   if(f.recoverWear){
