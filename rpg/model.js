@@ -5,7 +5,7 @@ const RPG = (() => {
  function series(type,style,names,values){
   const prices=[1500,2500,4000,6200,9000,12500,17000,23000,30000,39500];
   names.split('|').forEach((name,i)=>{const id=type+style+i;
-   goods[id]={name,type,style,value:values[i],price:prices[i]+(type==='rod'?200:0)+(style==='B'?100:0),rank:i+1,level:[1,1,5,10,16,22,30,38,46,54][i]};
+   goods[id]={name,type,style,value:values[i],price:prices[i]+(type==='rod'?200:0)+(style==='B'?100:0),rank:i+1,level:[1,1,3,5,8,12,16,20,25,30][i]};
   });
  }
  series('rod','S','솔티 어드밴스 지깅|그래플러 타입 J|아웃레이지 J|게임 타입 J|솔티가 SLJ|솔티가 LJ|오시아 지거 콘셉트 S|솔티가 J 하이리스폰스|솔티가 J 익스페디션|오시아 지거 리미티드',[120,140,180,160,40,120,150,200,300,180]);
@@ -21,6 +21,18 @@ const RPG = (() => {
    g.length=.92+index*.011+(g.style==='B'?-.015:.018);
    g.diameter=.75+Math.min(350,g.value)/480;
   }
+ }
+ // HIGH editions keep the original model's tackle style and specialization.
+ for(const [id,base] of Object.entries(goods)){
+  if(base.rank<6)continue;
+  const tier=base.rank-6;
+  const high={...base,name:base.name+' HIGH',rank:base.rank+2,level:32+tier*5,
+   price:Math.round(base.price*1.4),value:Math.round(base.value*1.15)};
+  if(base.type==='rod'){
+   high.rushLimit=[260,400,600,820,1050][tier];
+   high.trim='#e6b966';
+  }else high.art=id;
+  goods[id+'High']=high;
  }
  const standardJigs=[
   ['숏지그',0,'챔질 성공 시간 +5%'],
@@ -507,7 +519,7 @@ const RPG = (() => {
  function rodLimit(c){
   const rank=goods[c.rod]?.rank||0;
   const limits=[9,16,24,38,60,90,135,200,300,480,760,1000,1800,1900];
-  return (isElectric(c)?1500:limits[rank])*(1+.1*activeItem(c,'threeBelt'));
+  return (isElectric(c)?1500:(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'));
  }
  function rushOutcome(c,name,kg,boss,rand){
   const limit=rodLimit(c);
