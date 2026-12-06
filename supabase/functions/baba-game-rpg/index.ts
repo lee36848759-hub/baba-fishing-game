@@ -43,7 +43,7 @@ const RPG = (() => {
   ['슬로우지그',400,'버티기 중 장력 상승량 10% 감소'],
   ['롱지그',900,'릴링 성공 시 회수 거리 +8%'],
   ['세미롱지그',1600,'릴링 성공 시 회수 거리 +4% · 버티기 중 장력 상승량 5% 감소'],
-  ['텅스텐 지그',2500,'릴링 미스 확률 20% 감소']
+  ['텅스텐 지그',2500,'릴링 미스 확률 20% 감소 · 출조 5회마다 일반 스태미나 +1 (회복 효과 중첩 없음)']
  ];
  standardJigs.forEach(([name,price,effect],i)=>goods['j'+i]={name,type:'jig',price,level:1,effect});
  const charms=['행운의 펜던트','심해의 목걸이','행운의 반지','미스터리 나침반','무지개 원석','황금바늘','잊혀진 낚시도서'];
@@ -145,13 +145,17 @@ const RPG = (() => {
     c.buffs??={};
     c.buffs[special]=breadEffectTrips;
    }
-   return;
+  }else{
+   if(s.stamina<=0){
+    if(!breadStock(c,'plain'))throw Error('STAMINA_EMPTY');
+    c.bread.plain--;s.stamina=5;
+   }
+   s.stamina--;
   }
-  if(s.stamina<=0){
-   if(!breadStock(c,'plain'))throw Error('STAMINA_EMPTY');
-   c.bread.plain--;s.stamina=5;
+  if(activeItem(c,'medicineCase')){
+   c.medicineTrips=((c.medicineTrips||0)+1)%5;
+   if(c.medicineTrips===0)s.stamina=Math.min(20,s.stamina+1);
   }
-  s.stamina--;
  }
  const traits={luffy:[0,0,1.32,1.22,1,1],zoro:[0,.09,1,.65,1,1],sanji:[.055,0,1,1,1.3,1],nami:[0,-.14,.79,1,1,1],robin:[0,0,1,1,1,1],usopp:[-.14,0,1,1,.83,1],chopper:[0,0,1,1.32,1,1.35]};
  function fightStats(c,fish,afterRush=false){

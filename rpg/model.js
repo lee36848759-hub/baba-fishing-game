@@ -90,7 +90,8 @@ const RPG = (() => {
  for(const [id,name,owner] of keepsakes){
   goods[id]={name,owner,type:'acc',level:1,price:50000,treasure:true};
  }
- const findTargets='일반 보물 장신구·캐릭터 전용 보물·고대 장비·보물 지그 추첨 확률';
+ const findTargets='일반 보물 장신구·캐릭터 전용 보물·고대 장비·보물 지그';
+ const findEffect=percent=>'보물 발견 확률 +'+percent+'% ('+findTargets+')';
  function accessoryEffect(id,count=1){
   const owner=goods[id]?.owner;
   const stats='후킹·릴링·버티기';
@@ -100,7 +101,7 @@ const RPG = (() => {
   const labels={
    a0:'대어 확률 +'+15*count+'%',
    a1:boss+30*count+'%',
-   a2:findTargets+' +'+20*count+'%',
+   a2:findEffect(20*count),
    a3:'미등록 일반 어종 선택 가중치 +'+50*count+'%',
    a4:sale,
    a5:'후킹 +'+10*count+'%',
@@ -109,7 +110,7 @@ const RPG = (() => {
    metalNecklace:treasure+' · 랜딩 시 정산 기준액의 '+5*count+'% 추가 코인',
    worldMap:'대어 확률 +'+20*count+'% · 미등록 일반 어종 출현 확률 +'+20*count+'%',
    threeBelt:'로드 버티기 한도 +'+10*count+'%',
-   medicineCase:'릴링 미스 확률 −'+20*count+'%',
+   medicineCase:'릴링 미스 확률 −'+20*count+'% · 출조 5회마다 일반 스태미나 +1 (회복 효과 중첩 없음)',
    ancientBook:treasure,
    crewDiary:stats+' +'+5*count+'%',
    chefKnife:sale,
@@ -174,13 +175,17 @@ const RPG = (() => {
     c.buffs??={};
     c.buffs[special]=breadEffectTrips;
    }
-   return;
+  }else{
+   if(s.stamina<=0){
+    if(!breadStock(c,'plain'))throw Error('STAMINA_EMPTY');
+    c.bread.plain--;s.stamina=5;
+   }
+   s.stamina--;
   }
-  if(s.stamina<=0){
-   if(!breadStock(c,'plain'))throw Error('STAMINA_EMPTY');
-   c.bread.plain--;s.stamina=5;
+  if(activeItem(c,'medicineCase')){
+   c.medicineTrips=((c.medicineTrips||0)+1)%5;
+   if(c.medicineTrips===0)s.stamina=Math.min(20,s.stamina+1);
   }
-  s.stamina--;
  }
  const traits={luffy:[0,0,1.32,1.22,1,1],zoro:[0,.09,1,.65,1,1],sanji:[.055,0,1,1,1.3,1],nami:[0,-.14,.79,1,1,1],robin:[0,0,1,1,1,1],usopp:[-.14,0,1,1,.83,1],chopper:[0,0,1,1.32,1,1.35]};
  function fightStats(c,fish,afterRush=false){
@@ -477,7 +482,7 @@ const RPG = (() => {
    return total+waiting+(c.meal?.left>0?1:0);
   },0);
  }
- const meals={flatfish:['도다리세꼬시','대어 확률 +20%'],herring:['청어구이',findTargets+' +20%'],sashimi:['모듬회','후킹·릴링·버티기 +20%']};
+ const meals={flatfish:['도다리세꼬시','대어 확률 +20%'],herring:['청어구이',findEffect(20)],sashimi:['모듬회','후킹·릴링·버티기 +20%']};
  const lotteryTiers=[
   {prize:20000,weight:4},{prize:10000,weight:160},{prize:500,weight:200},
   {prize:300,weight:400},{prize:100,weight:1200},{prize:50,weight:3200}
