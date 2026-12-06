@@ -1363,7 +1363,7 @@ let assignedCatch=null, requestId=null, selectedMonth='', rankRequest=0;
 const villageDeck=new Image(), villageRobin=new Image();
 villageDeck.src='windmill/stage-graded.webp'; villageRobin.src='windmill/robin-sprite.webp';
 for(const name of windmillFish){speciesData[name]??={power:name==='폭풍돛새치'?1.48:1.1,max:name==='폭풍돛새치'?130:14,color:'#5397ab'};}
-const straitArt=Object.fromEntries(Object.keys(straitFish).map((n,i)=>[n,'rpg/strait/fish-'+i+'.webp']));
+const straitArt=Object.fromEntries(Object.keys(straitFish).map((n,i)=>[n,'rpg/strait/fish-'+i+'.webp?v=clean-edge']));
 Object.assign(straitArt,{스킬라:'rpg/strait/scylla.webp',글라우코스:'rpg/strait/glaucus.webp'});
 for(const n of waters.scylla)speciesData[n]??={power:1.25,max:profiles[n][3],color:'#397c8d'};
 for(const n of waters.egghead)speciesData[n]={power:1.25,max:profiles[n][3],color:'#48839e'};
