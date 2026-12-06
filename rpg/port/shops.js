@@ -1,4 +1,4 @@
-function setupPort({api,hero,member,refresh,mealCount,state,image,local}){
+function setupPort({api,hero,member,refresh,mealCount,state,image,gearEffect,local}){
  const dialog=document.getElementById('portShop'),controls=document.getElementById('portControls');
  const token=dialog.querySelector('.portToken');
  const picture=dialog.querySelector('img'),status=dialog.querySelector('.portStatus'),board=dialog.querySelector('.portNews');
@@ -186,13 +186,22 @@ function setupPort({api,hero,member,refresh,mealCount,state,image,local}){
   }
   controls.append(nav);
  }
- function itemRow(id,name,description,action){
+ function itemRow(id,name,description,action,detailsText){
   const row=make('div','','tradeRow'),copy=make('div');
+  const details=detailsText?make('details','','listingDetails'):null;
+  const summary=details?make('summary'):row;
   if(id&&RPG.goods[id]){
    const src=image(id);
-   if(src){const icon=make('img');icon.alt='';icon.src=src;row.append(icon);row.classList.add('withImage')}
+   if(src){const icon=make('img');icon.alt='';icon.src=src;summary.append(icon);summary.classList.add('withImage')}
   }
-  copy.append(make('strong',name),make('small',description));row.append(copy,action);controls.append(row);
+  copy.append(make('strong',name),make('small',description));
+  summary.append(copy);
+  if(details){
+   summary.append(make('span','설명','listingHint'));
+   details.append(summary,make('p',detailsText));
+   row.append(details);
+  }
+  row.append(action);controls.append(row);
  }
  function field(title,control){
   const label=make('label',title,'tradeField');label.append(control);controls.append(label);return label;
@@ -298,7 +307,10 @@ function setupPort({api,hero,member,refresh,mealCount,state,image,local}){
     const full=row.qty-damaged.length;
     info.push('내구도 '+[...(full?['100 × '+full]:[]),...damaged].join(', '));
    }
-   itemRow(row.item,gearName(row.item)+' × '+row.qty,info.join(' · '),b);
+   const item=RPG.goods[row.item];
+   const requirement=item?.level&&['rod','reel','acc','jig'].includes(item.type)?'착용 Lv.'+item.level:'';
+   const description=[requirement,gearEffect(row.item)].filter(Boolean).join(' · ')||'등록된 설명이 없습니다.';
+   itemRow(row.item,gearName(row.item)+' × '+row.qty,info.join(' · '),b,description);
   }
   if(hasMore)controls.append(button('다음 매물 보기',()=>loadBoard(listings.length)));
  }

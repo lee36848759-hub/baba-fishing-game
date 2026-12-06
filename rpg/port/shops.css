@@ -42,3 +42,11 @@
 #portShop .tradeField :is(input,select){min-width:0;box-sizing:border-box}
 #portShop[data-view=market] .portPicture,#portShop[data-view=donga] .portPicture{width:100%;aspect-ratio:3/2}
 @media(min-aspect-ratio:4/3){#portShop[data-view=market] .portPicture,#portShop[data-view=donga] .portPicture{height:100dvh}}
+
+#portShop .listingDetails summary{display:flex;align-items:center;gap:8px;min-height:46px;cursor:pointer;list-style:none}
+#portShop .listingDetails summary::-webkit-details-marker{display:none}
+#portShop .listingDetails summary img{flex:none}
+#portShop .listingDetails .listingHint{margin-left:auto;white-space:nowrap;font-size:12px;color:#ffdb92}
+#portShop .listingHint::after{content:' ▾'}
+#portShop .listingDetails[open] .listingHint::after{content:' ▴'}
+#portShop .listingDetails p{margin:6px 0 0;padding:8px;border-left:2px solid #c19662;color:#fff0ce;overflow-wrap:anywhere}
