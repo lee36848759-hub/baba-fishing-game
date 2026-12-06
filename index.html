@@ -303,7 +303,7 @@ body[data-phase="menu"] #game{touch-action:pinch-zoom}
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=bungman-1"></script><script src="rpg/fish.js?v=3150"></script><script src="rpg/fight-rig.js?v=3150"></script><script>
+</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=bungman-40-10"></script><script src="rpg/fish.js?v=3150"></script><script src="rpg/fight-rig.js?v=3150"></script><script>
 const BABA = (() => {
  const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',shirt:'티셔츠',pants:'반바지',acc:'장신구'};
  for(const key of ['toyS','toyB','metalS','metalB',...Object.keys(RPG.goods).filter(k=>/^reel[BS]\d+$/.test(k)),...Object.keys(RPG.heroes),...Object.keys(RPG.goods).filter(id=>/^[aj]\d/.test(id)||RPG.goods[id].art===id)]){
@@ -2345,16 +2345,15 @@ function scenery(){
 const thirdPersonLabel=canvas.getAttribute('aria-label');
 const bungmanArt=new Image();
 bungmanArt.src='game-art/bungman.webp?v=slim-1';
-let bungmanSlot=-1,bungmanSpot=null;
+let bungmanPeriod=-1,bungmanSpot=null;
 function drawBungman(){
- const slot=Math.floor(Date.now()/1800000);
- if(slot!==bungmanSlot){
-  bungmanSlot=slot;
-  bungmanSpot=RPG.bungmanLocation(slot*1800000);
+ const now=Date.now(),period=Math.floor(now/600000);
+ if(period!==bungmanPeriod){
+  bungmanPeriod=period;
+  bungmanSpot=RPG.bungmanLocation(now);
   $('bungmanNews').textContent=bungmanSpot?'벙맨 등장 · '+locationNames[bungmanSpot]+' · 물고기 판매가 5배':'';
  }
- const visible=phase==='menu'?currentLocation===bungmanSpot:
-    (phase==='waiting'||phase==='bite')&&assignedCatch?.bungman;
+ const visible=currentLocation===bungmanSpot&&phase!=='fight';
  if(!visible||!bungmanArt.complete||!bungmanArt.naturalWidth)return;
  const height=Math.min(h*.43,w*.53,300),width=height*bungmanArt.naturalWidth/bungmanArt.naturalHeight;
  ctx.drawImage(bungmanArt,w*.95-width,h*.81-height,width,height);
@@ -2368,7 +2367,6 @@ function draw(){
     canvas.setAttribute('aria-label',['scylla','egghead'].includes(currentLocation)&&!firstPerson?locationNames[currentLocation]+'에서 선택한 캐릭터가 혼자 낚시합니다.':currentLocation==='mystery'&&!firstPerson?'미스터리 섬 갑판에서 루피, 조로, 상디가 낚시합니다.':firstPerson?(RPG.heroes[BABA.hero()?.hero||'luffy'][0]+'의 1인칭 파이팅. 수면을 보며 낚싯대와 릴을 조작합니다.'):currentLocation==='windmill'?'풍차 마을 앞바다. 루피가 낚시하고 쵸파, 나미, 로빈이 응원합니다.':thirdPersonLabel);
   }
   scenery();
-  drawBungman();
   if(firstPerson){
     drawFight();
     drawStunStamp();
@@ -2388,6 +2386,7 @@ function draw(){
     }
   }else{
     drawStage();
+    drawBungman();
   }
 }
 function frame(t){if($('tradeConfirm').open||$('catchTreasure').open||$('portShop').open){last=t;requestAnimationFrame(frame);return}const dt=Math.max(0,Math.min(.25,(t-last)/1000||0));last=t;const steps=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<steps;i++)update(dt/steps);draw();requestAnimationFrame(frame)}Object.keys(speciesData).sort().forEach(name=>{const opt=document.createElement('option');opt.value=name;opt.textContent=name;$('speciesRank').appendChild(opt)});for(const [opened,other] of [['recordDetails','rankDetails'],['rankDetails','recordDetails']]){$(opened).addEventListener('toggle',()=>{if($(opened).open)$(other).open=false;});}$('location').addEventListener('change',()=>{if(!$('menu').classList.contains('hidden'))updateSpot();});$('retrySave').addEventListener('click',flushSaves);

@@ -554,11 +554,12 @@ const RPG = (() => {
  const bungmanLocations=['fishing','rocks','deep','mystery','windmill','scylla','egghead'];
  function bungmanLocation(now=Date.now()){
   // All members share the same result for each half-hour.
+  if(now%1800000>=600000)return null;
   let hash=Math.floor(now/1800000)>>>0;
   hash=Math.imul(hash^(hash>>>16),0x21f0aaad);
   hash=Math.imul(hash^(hash>>>15),0x735a2d97);
   const draw=((hash^(hash>>>15))>>>0)/4294967296;
-  return draw<0.10?bungmanLocations[Math.floor(draw*10*bungmanLocations.length)]:null;
+  return draw<0.40?bungmanLocations[Math.floor(draw/0.40*bungmanLocations.length)]:null;
  }
  function roll(s,loc,pools,profiles,rand=Math.random,master=false){
   const c=current(s),lv=level(c),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
