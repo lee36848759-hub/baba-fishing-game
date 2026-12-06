@@ -1,3 +1,7 @@
+function confirmTrade(action,name,quantity,total,unit='개',note=''){
+ const amount=total.toLocaleString('ko-KR')+'코인';
+ return window.confirm([action+' 확인',name+' '+quantity+unit,'총 '+amount,note].filter(Boolean).join('\n'));
+}
 function setupPort({api,hero,member,refresh,mealCount,state,image,gearEffect,local}){
  const dialog=document.getElementById('portShop'),controls=document.getElementById('portControls');
  const token=dialog.querySelector('.portToken');
@@ -159,6 +163,12 @@ function setupPort({api,hero,member,refresh,mealCount,state,image,gearEffect,loc
   if(p&&op){status.textContent='먼저 미확인 거래 결과를 확인해 주세요.';return}
   if(!p){
    if(!Number.isSafeInteger(qty)||qty<1){status.textContent='양의 정수를 입력해 주세요.';return}
+   const offers={
+    tickets:['구매','출조권',70,'장'],lottery:['구매','즉석복권',50,'장'],
+    sellPass:['판매','피싱파파 사용권',50,'장'],meal:['구매',RPG.meals[choice]?.[0],100,'개']
+   };
+   const offer=offers[op];
+   if(offer&&!confirmTrade(offer[0],offer[1],qty,offer[2]*qty,offer[3]))return;
    p={op,choice,qty,requestId:crypto.randomUUID(),expectedHero:hero().hero,day:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date())};
    sessionStorage.setItem(key(),JSON.stringify(p))
   }
@@ -245,12 +255,13 @@ function setupPort({api,hero,member,refresh,mealCount,state,image,gearEffect,loc
   }catch(e){if(ticket===boardRequest&&view==='market')status.textContent=e.message}
   if(ticket===boardRequest&&view==='market')render();
  }
- async function submitShop(action,data,success){
+ async function submitShop(action,data,success,confirmation){
   if(busy)return;
   let job=readPending();
   if(job&&action){status.textContent='먼저 앞선 요청의 결과를 확인해 주세요.';return}
   if(!job){
    if(!hero()){status.textContent='먼저 캐릭터를 선택해 주세요.';return}
+   if(confirmation&&!confirmTrade(...confirmation))return;
    job={action,data:{...data,requestId:crypto.randomUUID(),expectedHero:hero().hero},success};
    sessionStorage.setItem(pendingKey(view),JSON.stringify(job));
   }
@@ -303,12 +314,12 @@ function setupPort({api,hero,member,refresh,mealCount,state,image,gearEffect,loc
    const fish=(c.fish||[]).map((catchItem,index)=>({catchItem,index,price:RPG.metalPrice(catchItem)})).filter(row=>row.price>0);
    if(!fish.length){controls.append(make('p','보관 중인 금속 물고기가 없습니다.'));return}
    for(const {catchItem,index,price} of fish){
-    const b=button(formatCoins(price)+' 판매',()=>submitShop('rpg',{op:'sellMetal',id:catchItem.name,slot:index},'금속 물고기를 판매했습니다.'));
+    const b=button(formatCoins(price)+' 판매',()=>submitShop('rpg',{op:'sellMetal',id:catchItem.name,slot:index},'금속 물고기를 판매했습니다.',['판매',catchItem.name,1,price,'마리']));
     itemRow(null,catchItem.name,catchItem.cm+'cm · '+catchItem.kg+'kg',b);
    }
    if(fish.length>1){
     const total=fish.reduce((sum,row)=>sum+row.price,0);
-    controls.append(button('전체 '+fish.length+'마리 판매 · '+formatCoins(total),()=>submitShop('rpg',{op:'sellMetalAll'},'금속 물고기를 모두 판매했습니다.')));
+    controls.append(button('전체 '+fish.length+'마리 판매 · '+formatCoins(total),()=>submitShop('rpg',{op:'sellMetalAll'},'금속 물고기를 모두 판매했습니다.',['일괄 판매','금속 물고기',fish.length,total,'마리'])));
    }
   }
  }
@@ -317,7 +328,7 @@ function setupPort({api,hero,member,refresh,mealCount,state,image,gearEffect,loc
   if(marketLoaded&&!listings.length)controls.append(make('p','현재 구매할 수 있는 매물이 없습니다.'));
   for(const row of listings){
    const action=row.mine?'cancel':'buy',b=button(row.mine?'등록 취소':formatCoins(row.price)+' 구매',
-    ()=>submitShop('market',{op:action,listing:row.id},row.mine?'판매 등록을 취소했습니다.':'구매를 완료했습니다.'));
+    ()=>submitShop('market',{op:action,listing:row.id},row.mine?'판매 등록을 취소했습니다.':'구매를 완료했습니다.',row.mine?null:['구매',gearName(row.item),row.qty,row.price]));
    b.disabled=!row.mine&&hero().coins<row.price;
    const info=[row.seller+' 판매',row.target?'지정 · '+row.target:'공개',formatCoins(row.price)];
    if(['rod','reel'].includes(RPG.goods[row.item]?.type)){
@@ -345,7 +356,7 @@ function setupPort({api,hero,member,refresh,mealCount,state,image,gearEffect,loc
   for(const [id,name] of [['public','공개 판매'],['named','지정 판매']])audience.add(new Option(name,id));
   field('구매 대상',audience);target.type='text';target.autocomplete='off';
   const targetLabel=field('구매할 회원의 정확한 닉네임',target);
-  const b=button('판매 등록',()=>submitShop('market',{op:'post',item:item.value,qty:Number(qty.value),price:Number(price.value),target:audience.value==='named'?target.value.trim():''},'판매 등록을 완료했습니다.'),'gold');
+  const b=button('판매 등록',()=>submitShop('market',{op:'post',item:item.value,qty:Number(qty.value),price:Number(price.value),target:audience.value==='named'?target.value.trim():''},'판매 등록을 완료했습니다.',['판매 등록',gearName(item.value),Number(qty.value),Number(price.value),'개',audience.value==='named'?'지정 구매자 '+target.value.trim():'공개 판매']),'gold');
   function sync(){
    const max=stock.find(([id])=>id===item.value)[1],n=Number(qty.value),coins=Number(price.value);
    qty.max=String(max);targetLabel.hidden=audience.value==='public';
