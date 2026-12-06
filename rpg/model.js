@@ -323,7 +323,7 @@ const RPG = (() => {
  }
  function metalPrice(f){return f?.metal?Math.round(f.price*1.1):0}
  function applyFightWear(s,f){
-  if(!f||f.wearApplied||!f.rodDamage)return;
+  if(!f||f.wearApplied||!f.rodDamage||f.castRod==='staffUpper')return;
   const c=s.crew[f.hero];
   if(c.rod===f.castRod)(c.condition??={}).rod=(c.condition.rod??100)-f.rodDamage;
   else if(!f.castRod)(c.starterCondition??={}).rod=(c.starterCondition.rod??100)-f.rodDamage;
@@ -601,7 +601,8 @@ const RPG = (() => {
   if(!tackleReady(c))throw Error(tackleMessage);
   const strait=loc==='scylla',egghead=loc==='egghead';
   if(egghead&&lv<55)throw Error('에그헤드 해역은 Lv.55부터 입장할 수 있습니다.');
-  if(gearTypes.some(type=>(c.condition?.[type]??100)<=0))throw Error('내구도가 부족합니다. 동아Inc.에서 수리하거나 장비를 교체해 주세요.');
+  const wearTypes=gearTypes.filter(type=>c[type]!==(type==='rod'?'staffUpper':'staffLower'));
+  if(wearTypes.some(type=>(c.condition?.[type]??100)<=0))throw Error('내구도가 부족합니다. 동아Inc.에서 수리하거나 장비를 교체해 주세요.');
   if(strait&&lv<40)throw Error('스킬라의 해협은 Lv.40부터 입장할 수 있어요.');
   const boss=rand()<bossChance(c,loc),ordinary=pool.slice(strait?2:1);
   const weights=ordinary.map(n=>c.seen[loc+'/'+n]?1:1+.5*copies(c,'a3'));
@@ -659,8 +660,8 @@ const RPG = (() => {
   reward??=part;
   const papaPass=rand()<.12;
   c.condition??={};
-  for(const type of gearTypes)c.condition[type]=(c.condition[type]??100)-1;
-  const rodDamage=rand()<.05?10+Math.floor(rand()*21):0;
+  for(const type of wearTypes)c.condition[type]=(c.condition[type]??100)-1;
+  const rodDamage=c.rod!=='staffUpper'&&rand()<.05?10+Math.floor(rand()*21):0;
   const bungman=bungmanLocation()===loc;
   const coinBasis=coinBag?1000:price;
   const coinBonus=Math.floor(coinBasis*.05*copies(c,'metalNecklace'))+(c.pants==='blackShorts'?Math.floor(coinBasis/10):0);

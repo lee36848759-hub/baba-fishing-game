@@ -303,7 +303,7 @@ body[data-phase="menu"] #game{touch-action:pinch-zoom}
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=bungman-10pct"></script><script src="rpg/fish.js?v=3150"></script><script src="rpg/fight-rig.js?v=3150"></script><script>
+</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=staff-wear"></script><script src="rpg/fish.js?v=3150"></script><script src="rpg/fight-rig.js?v=3150"></script><script>
 const BABA = (() => {
  const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',shirt:'티셔츠',pants:'반바지',acc:'장신구'};
  for(const key of ['toyS','toyB','metalS','metalB',...Object.keys(RPG.goods).filter(k=>/^reel[BS]\d+$/.test(k)),...Object.keys(RPG.heroes),...Object.keys(RPG.goods).filter(id=>/^[aj]\d/.test(id)||RPG.goods[id].art===id)]){
@@ -692,8 +692,8 @@ const BABA = (() => {
   if(g.effect)return g.effect;
   const trait=g.trait??(g.rank%2?1:-1);
   const focus=trait>0?'후킹 특화':trait<0?'줄 방출 억제 특화':'균형형';
-  if(g.type==='rod')return '기준 지그 '+g.value+'g · 후킹 +'+Number((g.rank*3).toFixed(1))+'%p · '+focus+' · 기본 로드 버티기 한도 '+RPG.rodLimit({rod:id,slots:[]}).toLocaleString();
-  if(g.type==='reel')return '릴 회수량 '+g.value+'cm/회전 · 릴링 +'+Number((g.rank*2+g.value/12).toFixed(1))+'%p · 릴링 미스 확률 −'+Number((g.rank*1.4).toFixed(1))+'%p · '+focus;
+  if(g.type==='rod')return '기준 지그 '+g.value+'g · 후킹 +'+Number((g.rank*3).toFixed(1))+'%p · '+focus+' · 기본 로드 버티기 한도 '+RPG.rodLimit({rod:id,slots:[]}).toLocaleString()+(id==='staffUpper'?' · 파손 없음':'');
+  if(g.type==='reel')return '릴 회수량 '+g.value+'cm/회전 · 릴링 +'+Number((g.rank*2+g.value/12).toFixed(1))+'%p · 릴링 미스 확률 −'+Number((g.rank*1.4).toFixed(1))+'%p · '+focus+(id==='staffLower'?' · 파손 없음':'');
   return '';
  }
  const treasureDialog=$('catchTreasure'),treasureQueue=[];
