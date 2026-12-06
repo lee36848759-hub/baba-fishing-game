@@ -92,7 +92,7 @@ const RPG = (() => {
  }
  const findTargets='일반 보물 장신구·캐릭터 전용 보물·고대 장비·보물 지그';
  const findEffect=percent=>'보물 발견 확률 +'+percent+'% ('+findTargets+')';
- const stunBonusPoints=20;
+ const stunBonusPoints=30;
  function accessoryEffect(id,count=1){
   const owner=goods[id]?.owner;
   const stats='후킹·릴링·버티기';
@@ -100,7 +100,7 @@ const RPG = (() => {
   const treasure=treasureChance(50*count);
   const boss='보스 출현 확률 +';
   const sale='물고기 판매가 +'+15*count+'%';
-  const stunEffect=' · 파워후킹 MAX 적중 시 3초 기절 확률 +'+stunBonusPoints*count+'%p';
+  const stunEffect=' · 파워후킹 MAX 적중 시 3초 기절 확률 +'+stunBonusPoints*count+'%p (최종 '+Math.min(100,10+stunBonusPoints*count)+'%)';
   const labels={
    a0:'대어 확률 +'+15*count+'%',
    a1:boss+30*count+'%',
@@ -200,7 +200,7 @@ const RPG = (() => {
   const cap=n=>Math.min(.88,Math.max(.035,n));
   const electric=isElectric(c);
   return {load,trait,
-   powerHookStunChance:(10+stunBonusPoints*(activeItem(c,'threeBelt')+activeItem(c,'strawHat')))/100,
+   powerHookStunChance:Math.min(100,10+stunBonusPoints*(activeItem(c,'threeBelt')+activeItem(c,'strawHat')))/100,
    biteWindow:2.4*(c.jig==='j0'?1.05:1),
    holdTension:c.jig==='j1'?.90:c.jig==='j3'?.95:1,
    reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-.2*activeItem(c,'medicineCase'))*(c.jig==='j4'?.8:1),
