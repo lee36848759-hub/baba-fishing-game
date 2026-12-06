@@ -112,7 +112,7 @@ const RPG = (() => {
    ruby:boss+50*count+'% · MAX 직전 파워후킹의 MAX 승급 확률 '+20*count+'%',
    metalNecklace:treasure+' · 랜딩 시 정산 기준액의 '+5*count+'% 추가 코인',
    worldMap:'대어 확률 +'+20*count+'% · 미등록 일반 어종 출현 확률 +'+20*count+'%',
-   threeBelt:'로드 버티기 한도 +'+10*count+'%'+stunEffect,
+   threeBelt:'로드 버티기 한도 +'+10*count+'% · 돌진 중 버티기 시 5초 기절 확률 '+stunBonusPoints*count+'% (돌진당 1회)',
    medicineCase:'릴링 미스 확률 −'+20*count+'% · 출조 5회마다 일반 스태미나 +1 (회복 효과 중첩 없음)',
    ancientBook:treasure,
    crewDiary:stats+' +'+5*count+'%',
@@ -200,7 +200,8 @@ const RPG = (() => {
   const cap=n=>Math.min(.88,Math.max(.035,n));
   const electric=isElectric(c);
   return {load,trait,
-   powerHookStunChance:Math.min(100,10+stunBonusPoints*(activeItem(c,'threeBelt')+activeItem(c,'strawHat')))/100,
+   powerHookStunChance:Math.min(100,10+stunBonusPoints*activeItem(c,'strawHat'))/100,
+   holdStunChance:stunBonusPoints*activeItem(c,'threeBelt')/100,
    biteWindow:2.4*(c.jig==='j0'?1.05:1),
    holdTension:c.jig==='j1'?.90:c.jig==='j3'?.95:1,
    reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-.2*activeItem(c,'medicineCase'))*(c.jig==='j4'?.8:1),
