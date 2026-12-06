@@ -93,7 +93,7 @@ function setupPort({api,hero,member,refresh,mealCount,state,image,gearEffect,loc
    input.oninput=syncSale;syncSale();controls.append(sell)
   }
   if(view==='restaurant'){
-   const meal=hero()?.meal;if(meal)controls.append(make('p','현재 식사 · '+RPG.meals[meal.id][0]+' · '+meal.left+'회 남음'));
+   const meal=hero()?.meal;if(meal)controls.append(make('p','현재 식사 · '+RPG.meals[meal.id].join(' · ')+' · 남은 출조 '+meal.left+'회'));
    const queue=hero()?.mealQueue||[];
    if(queue.length){
     const label=make('label','보유한 식사 선택'),select=make('select');
@@ -101,7 +101,7 @@ function setupPort({api,hero,member,refresh,mealCount,state,image,gearEffect,loc
      const stock=queue.filter(item=>item.id===id);
      if(!stock.length||meal?.id===id)continue;
      const qty=stock.reduce((sum,item)=>sum+item.qty,0);
-     select.add(new Option(name+' · '+effect+' +20% · '+qty+'개 · '+(stock[0].left??20)+'회 남음',id));
+     select.add(new Option(name+' · '+effect+' · '+qty+'개 · '+(stock[0].left??20)+'회 남음',id));
     }
     if(select.options.length){
      label.append(select);controls.append(label,button('선택한 식사 먹기',()=>trade('chooseMeal',select.value,1),'gold'));
@@ -113,7 +113,7 @@ function setupPort({api,hero,member,refresh,mealCount,state,image,gearEffect,loc
    if(!max){input.disabled=true;input.value=''}
    for(const [id,[name,effect]] of Object.entries(RPG.meals)){
     const buy=button('',()=>trade('meal',id,Number(input.value)));
-    buttons.push([buy,name+' · '+effect+' +20%']);controls.append(buy)
+    buttons.push([buy,name+' · '+effect]);controls.append(buy)
    }
    function syncMeals(){const n=Number(input.value);for(const [btn,title] of buttons){
     btn.disabled=!Number.isSafeInteger(n)||n<1||n>max;btn.textContent=title+(btn.disabled?'':' | '+(100*n).toLocaleString()+'코인 구매')
@@ -296,7 +296,7 @@ function setupPort({api,hero,member,refresh,mealCount,state,image,gearEffect,loc
    for(const [id,parts] of Object.entries(RPG.recipes)){
     const b=button('2,000코인 조립',()=>submitShop('rpg',{op:'assemble',id},gearName(id)+' 조립을 완료했습니다.'));
     b.disabled=parts.some(part=>!(c.bag[part]>0))||c.coins<2000;
-    itemRow(id,gearName(id),(id==='electricReel'?'회수량 '+RPG.goods[id].value+'cm/회전 · ':'기본 버티기 한도 '+RPG.rodLimit({rod:id,reel:'electricReel',slots:[]}).toLocaleString()+' · ')+parts.map(part=>gearName(part)+' '+(c.bag[part]||0)+'/1').join(' · '),b);
+    itemRow(id,gearName(id),(id==='electricReel'?'릴 회수량 '+RPG.goods[id].value+'cm/회전 · ':'기본 로드 버티기 한도 '+RPG.rodLimit({rod:id,reel:'electricReel',slots:[]}).toLocaleString()+' · ')+parts.map(part=>gearName(part)+' '+(c.bag[part]||0)+'/1').join(' · '),b);
    }
   }else{
    controls.append(make('p','에그헤드 금속 물고기를 일반 판매가보다 10% 높게 매입합니다.'));

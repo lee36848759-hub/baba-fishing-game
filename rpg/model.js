@@ -39,19 +39,20 @@ const RPG = (() => {
  }
  const standardJigs=[
   ['숏지그',0,'챔질 성공 시간 +5%'],
-  ['슬로우지그',400,'버티기 중 장력 상승량 10% 감소'],
-  ['롱지그',900,'릴링 성공 시 회수 거리 +8%'],
-  ['세미롱지그',1600,'릴링 성공 시 회수 거리 +4% · 버티기 중 장력 상승량 5% 감소'],
-  ['텅스텐 지그',2500,'릴링 미스 확률 20% 감소']
+  ['슬로우지그',400,'버티기 중 장력 상승량 −10%'],
+  ['롱지그',900,'릴링 회수 거리 +8%'],
+  ['세미롱지그',1600,'릴링 회수 거리 +4% · 버티기 중 장력 상승량 −5%'],
+  ['텅스텐 지그',2500,'릴링 미스 확률 −20%']
  ];
  standardJigs.forEach(([name,price,effect],i)=>goods['j'+i]={name,type:'jig',price,level:1,effect});
  const charms=['행운의 펜던트','심해의 목걸이','행운의 반지','미스터리 나침반','무지개 원석','황금바늘','잊혀진 낚시도서'];
  charms.forEach((name,i)=>goods['a'+i]={name,type:'acc',price:[8000,25000,12000,20000,16000,15000,18000][i],level:1});
- const breads={plain:['일반 빵',30,'스태미나 +5'],power:['파워빵',120,'파워후킹 성공률 +15%p · 자동 사용 · 파워 스태미나 우선'],luck:['행운의 빵',150,'대물 확률 ×1.5 · 자동 사용']};
+ const breadEffects={power:'파워후킹 미스 확률 −15%p',luck:'대어 확률 +50%'};
+ const breads={plain:['일반 빵',30,'스태미나 +5'],power:['파워빵',120,breadEffects.power+' · 자동 사용 · 파워 스태미나 우선'],luck:['행운의 빵',150,breadEffects.luck+' · 자동 사용']};
  const events={
-  braid:['릴링 꽈배기','우럭',3,'릴링 미스 −1%p'],bean:['후킹 단팥빵','참돔',4,'파워후킹 미스 −1%p'],
+  braid:['릴링 꽈배기','우럭',3,'릴링 미스 확률 −1%p'],bean:['후킹 단팥빵','참돔',4,'파워후킹 미스 확률 −1%p'],
   walnut:['버티기 호두빵','방어',3,'돌진 중 줄 방출량 −2%'],salt:['광어 소금빵','광어',4,'릴링 회수 거리 +1%'],
-  croissant:['농어 크루아상','농어',4,'돌진 직후 릴링 미스 −1%p'],chocolate:['참치 초코빵','참치',2,'후킹 최대 회수 거리 +2%'],
+  croissant:['농어 크루아상','농어',4,'돌진 직후 릴링 미스 확률 −1%p'],chocolate:['참치 초코빵','참치',2,'후킹 최대 회수 거리 +2%'],
   cheese:['감성돔 치즈빵','감성돔',4,'후킹 최소 회수 거리 +1%'],roll:['대구 모닝빵','대구',4,'드랙 장력 감소 속도 +1%'],
   baguette:['민어 바게트','민어',3,'돌진 장력 증가 속도 −1%'],cream:['한치 크림빵','한치',5,'릴링 장력 증가 속도 −1%']
  };
@@ -59,9 +60,9 @@ const RPG = (() => {
   for(const type of ['rod','reel'])goods['ancient'+type+i]={name:'고대의 '+special+(type==='rod'?' 낚싯대':' 릴'),type,style:'S',rank:12,value:180,level:20,price:50000,treasure:true,trait:i===0?1:i===1?-1:0,blank:'#45465e',trim:'#e3bb70',length:1.03,diameter:1.12};
  }
  for(const [id,name] of [['rustRod','녹슨 낚싯대'],['rustReel','녹슨 릴']])goods[id]={name,type:'scrap',price:500,treasure:true};
- goods.jLarge={name:'대물 유혹 지그',type:'jig',price:6500,level:1,papa:true,effect:'최종 대어 판정 확률 ×1.5',art:'j3'};
- goods.jBoss={name:'심해의 보스 지그',type:'jig',price:10000,level:1,papa:true,effect:'보스 출현 확률 ×1.3',art:'j4'};
- goods.ruby={name:'루비 목걸이',type:'acc',treasure:true,level:40,price:50000,effect:'보스 출현 ×1.5 · MAX 직전 후킹의 20%를 MAX로 승급'};
+ goods.jLarge={name:'대물 유혹 지그',type:'jig',price:6500,level:1,papa:true,effect:'대어 확률 +50%',art:'j3'};
+ goods.jBoss={name:'심해의 보스 지그',type:'jig',price:10000,level:1,papa:true,effect:'보스 출현 확률 +30%',art:'j4'};
+ goods.ruby={name:'루비 목걸이',type:'acc',treasure:true,level:40,price:50000};
  goods.staffUpper={...goods.ancientrod0,name:'푸른 지팡이 상단',rank:13,level:40,set:true,blank:'#155385',trim:'#51e8ee'};
  goods.staffLower={...goods.ancientreel2,name:'푸른 지팡이 하단',level:40,set:true};
 
@@ -73,27 +74,56 @@ const RPG = (() => {
  Object.values(recipes).flat().forEach((id,i)=>{
   goods[id]={name:'에그헤드 '+partNames[i],type:'part',level:1,price:0,treasure:true,effect:'동아Inc. 조립 부품 · '+(i<3?'붉은 릴링 낚싯대':'에그헤드 붉은 전동릴')+' 제작에 필요합니다.'};
  });
- goods.metalNecklace={name:'금속탐지목걸이',type:'acc',level:55,price:50000,treasure:true,effect:'보물 발견 확률 ×1.5 · 낚시 성공 시 어획 가치의 5%를 코인으로 지급합니다.'};
- goods.electricRod={...goods.ancientrod2,name:'에그헤드 붉은 릴링 낚싯대',style:'B',level:55,set:true,price:45000,blank:'#a31b25',trim:'#ecbd62',effect:'Lv.55 전동 세트 · 후킹 +30%p · 기본 버티기 한도 1,500'};
- goods.electricReel={...goods.ancientreel2,name:'에그헤드 붉은 전동릴',style:'B',level:55,set:true,price:45000,brand:'다이와',effect:'Lv.55 전동 세트 · 회수량 '+goods.ancientreel2.value+'cm/회전 · 릴링 +50%p · 릴링 미스 −20%p · 고대 릴링 세트 대비 후킹 미스 +5%p'};
+ goods.metalNecklace={name:'금속탐지목걸이',type:'acc',level:55,price:50000,treasure:true};
+ goods.electricRod={...goods.ancientrod2,name:'에그헤드 붉은 릴링 낚싯대',style:'B',level:55,set:true,price:45000,blank:'#a31b25',trim:'#ecbd62',effect:'Lv.55 전동 세트 · 후킹 +30%p · 기본 로드 버티기 한도 1,500'};
+ goods.electricReel={...goods.ancientreel2,name:'에그헤드 붉은 전동릴',style:'B',level:55,set:true,price:45000,brand:'다이와',effect:'Lv.55 전동 세트 · 릴 회수량 '+goods.ancientreel2.value+'cm/회전 · 릴링 +50%p · 릴링 미스 확률 −20%p · 고대 릴링 세트 대비 파워후킹 미스 확률 +5%p'};
  const isElectric=c=>c?.rod==='electricRod'&&c.reel==='electricReel';
  const keepsakes=[
-  ['worldMap','미완성 세계지도','nami','대어 출현 확률 +20% · 현재 포인트 미등록 일반 어종 발견 확률 +20%'],
-  ['threeBelt','삼도류 벨트','zoro','낚싯대 돌진 버티기 한도 +10%'],
-  ['medicineCase','신비의 약품상자','chopper','릴링 미스 확률 20% 감소'],
-  ['ancientBook','고고학 서적','robin','보물 발견 확률 ×1.5'],
-  ['crewDiary','우솝의 일기장','usopp','후킹·릴링·버티기 +5%'],
-  ['chefKnife','상디의 식칼','sanji','잡은 물고기의 판매 가격 +15%'],
-  ['strawHat','루피의 모자','luffy','후킹·릴링·버티기 +3% · 보스전 MAX 후킹 확률 ×2']
+  ['worldMap','미완성 세계지도','nami'],
+  ['threeBelt','삼도류 벨트','zoro'],
+  ['medicineCase','신비의 약품상자','chopper'],
+  ['ancientBook','고고학 서적','robin'],
+  ['crewDiary','우솝의 일기장','usopp'],
+  ['chefKnife','상디의 식칼','sanji'],
+  ['strawHat','루피의 모자','luffy']
  ];
- for(const [id,name,owner,bonus] of keepsakes){
-  goods[id]={name,owner,type:'acc',level:1,price:50000,treasure:true,
-   effect:'Lv.1 · 누구나 착용 가능 · '+heroes[owner][0]+' 착용 시에만 '+bonus+' · 보스 등장 확률 ×1.5'};
+ for(const [id,name,owner] of keepsakes){
+  goods[id]={name,owner,type:'acc',level:1,price:50000,treasure:true};
+ }
+ const findTargets='일반 보물 장신구·캐릭터 전용 보물·고대 장비·보물 지그 추첨 확률';
+ function accessoryEffect(id,count=1){
+  const owner=goods[id]?.owner;
+  const stats='후킹·릴링·버티기';
+  const treasure='보물 발견 확률 +'+50*count+'%';
+  const boss='보스 출현 확률 +';
+  const sale='물고기 판매가 +'+15*count+'%';
+  const labels={
+   a0:'대어 확률 +'+15*count+'%',
+   a1:boss+30*count+'%',
+   a2:findTargets+' +'+20*count+'%',
+   a3:'미등록 일반 어종 선택 가중치 +'+50*count+'%',
+   a4:sale,
+   a5:'후킹 +'+10*count+'%',
+   a6:'물고기 5마리마다 추가 경험치 +'+count,
+   ruby:boss+50*count+'% · MAX 직전 파워후킹의 MAX 승급 확률 '+20*count+'%',
+   metalNecklace:treasure+' · 랜딩 시 정산 기준액의 '+5*count+'% 추가 코인',
+   worldMap:'대어 확률 +'+20*count+'% · 미등록 일반 어종 출현 확률 +'+20*count+'%',
+   threeBelt:'로드 버티기 한도 +'+10*count+'%',
+   medicineCase:'릴링 미스 확률 −'+20*count+'%',
+   ancientBook:treasure,
+   crewDiary:stats+' +'+5*count+'%',
+   chefKnife:sale,
+   strawHat:stats+' +'+3*count+'% · 보스전 파워후킹 MAX 확률 +'+100*count+'%'
+  };
+  return owner?heroes[owner][0]+' 착용 시 · '+labels[id]+' · '+boss+50*count+'%':labels[id];
+ }
+ for(const [id,item] of Object.entries(goods)){
+  if(item.type==='acc')item.effect=accessoryEffect(id);
  }
  const treasureJigs=['devilJig','lureJig','poseidonShard'];
  goods.devilJig={name:'악마의 지그',type:'jig',price:50000,level:30,treasure:true,art:'devilJig',effect:'물고기가 돌진할 때마다 10% 확률로 5초 동안 스턴에 걸립니다.'};
  goods.lureJig={name:'유혹의 지그',type:'jig',price:50000,level:30,treasure:true,art:'lureJig',effect:'10% 확률로 두 마리 히트 · 발동 시 물고기 힘 25% 감소'};
- goods.poseidonShard={name:'포세이돈의 창날조각',type:'jig',price:50000,level:45,treasure:true,art:'poseidonShard',effect:'대어 상대 후킹 MAX 확률 ×1.5 · 보물 획득 확률 ×1.5'};
+ goods.poseidonShard={name:'포세이돈의 창날조각',type:'jig',price:50000,level:45,treasure:true,art:'poseidonShard',effect:'대어 상대 파워후킹 MAX 확률 +50% · 보물 발견 확률 +50%'};
  const copies=(c,id)=>c.slots.filter(item=>item===id).length;
  const activeItem=(c,id)=>c.hero===goods[id].owner?copies(c,id):0;
  const statBonus=c=>1+.05*activeItem(c,'crewDiary')+.03*activeItem(c,'strawHat');
@@ -447,7 +477,7 @@ const RPG = (() => {
    return total+waiting+(c.meal?.left>0?1:0);
   },0);
  }
- const meals={flatfish:['도다리세꼬시','대어 확률'],herring:['청어구이','보물 확률'],sashimi:['모듬회','능력치']};
+ const meals={flatfish:['도다리세꼬시','대어 확률 +20%'],herring:['청어구이',findTargets+' +20%'],sashimi:['모듬회','후킹·릴링·버티기 +20%']};
  const lotteryTiers=[
   {prize:20000,weight:4},{prize:10000,weight:160},{prize:500,weight:200},
   {prize:300,weight:400},{prize:100,weight:1200},{prize:50,weight:3200}
@@ -635,5 +665,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   c.seen[f.loc+'/'+f.name]=true;if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
