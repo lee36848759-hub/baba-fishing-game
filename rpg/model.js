@@ -81,7 +81,17 @@ const RPG = (() => {
   walnut:['버티기 호두빵','방어',3,'돌진 중 줄 방출량 −2%'],salt:['광어 소금빵','광어',4,'릴링 회수 거리 +1%'],
   croissant:['농어 크루아상','농어',4,'돌진 직후 릴링 미스 확률 −1%p'],chocolate:['참치 초코빵','참치',2,'후킹 최대 회수 거리 +2%'],
   cheese:['감성돔 치즈빵','감성돔',4,'후킹 최소 회수 거리 +1%'],roll:['대구 모닝빵','대구',4,'드랙 장력 감소 속도 +1%'],
-  baguette:['민어 바게트','민어',3,'돌진 장력 증가 속도 −1%'],cream:['한치 크림빵','한치',5,'릴링 장력 증가 속도 −1%']
+  baguette:['민어 바게트','민어',3,'돌진 장력 증가 속도 −1%'],cream:['한치 크림빵','한치',5,'릴링 장력 증가 속도 −1%'],
+  swordFougasse:['황새치 푸가스', '황새치', 3, '입질 챔질 가능 시간 +2%', '스킬라의 해협 Lv.40'],
+  eelTwist:['붕장어 꼬임빵', '유럽붕장어', 3, '버티기 중 장력 증가 속도 −1%', '스킬라의 해협 Lv.40'],
+  rayPita:['가오리 피타', '매가오리', 3, '드랙 장력 감소 속도 +1%', '스킬라의 해협 Lv.40'],
+  gearBun:['황동 톱니빵', '기계 고등어', 3, '릴링 회수 거리 +1%', '에그헤드 해역 Lv.55'],
+  lanternChoux:['초롱 슈', '기계 초롱아귀', 3, '릴링 장력 증가 속도 −1%', '에그헤드 해역 Lv.55'],
+  coralLoaf:['산호 식빵', '산호광어', 3, '후킹 최소 회수 거리 +1%', '가라앉은 왕국 Lv.65'],
+  knightScone:['기사의 스콘', '기사방어', 3, '로드 버티기 한도 +1%', '가라앉은 왕국 Lv.65'],
+  beaconBrioche:['등불 브리오슈', '등불우럭', 3, '돌진 장력 증가 속도 −1%', '절망의 등대섬 Lv.73'],
+  mistBagel:['해무 베이글', '해무붕장어', 3, '후킹 최대 회수 거리 +1%', '절망의 등대섬 Lv.73'],
+  moonPie:['초승달 파이', '낫날환도상어', 3, '물고기 정산가 +1%', '절망의 등대섬 Lv.73']
  };
  for(const [i,special] of ['후킹','버티기','릴링'].entries()){
   for(const type of ['rod','reel'])goods['ancient'+type+i]={name:'고대의 '+special+(type==='rod'?' 낚싯대':' 릴'),type,style:'S',rank:12,value:180,level:20,price:50000,treasure:true,trait:i===0?1:i===1?-1:0,blank:'#45465e',trim:'#e3bb70',length:1.03,diameter:1.12};
@@ -256,13 +266,13 @@ const RPG = (() => {
   return {load,trait,
    powerHookStunChance:Math.min(100,10+10*copies(c,'bladeNecklace')+stunBonusPoints*activeItem(c,'strawHat'))/100,
    holdStunChance:stunBonusPoints*activeItem(c,'threeBelt')/100,
-   biteWindow:2.4*(c.jig==='j0'?1.05:1),
-   holdTension:c.jig==='j1'?.90:c.jig==='j3'?.95:1,
+   biteWindow:2.4*(1+.02*benefit(c,'swordFougasse'))*(c.jig==='j0'?1.05:1),
+   holdTension:(c.jig==='j1'?.90:c.jig==='j3'?.95:1)*(1-.01*benefit(c,'eelTwist')),
    reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20:e?.miss?e.miss/100:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-.2*activeItem(c,'medicineCase'))*(c.jig==='j4'?.8:1),
    hookMiss:(electric?.05:0)+cap(.40+.18*load-lv*.005-c.stats[0]*.008-quality*.007-trait+hook-benefit(c,'bean')*.01-(fish?.powerBread?.15:0)),
-   hookMin:hookLength*mealBoost*.035*range*(1+trait+benefit(c,'cheese')*.01),hookMax:hookLength*mealBoost*.115*range*(1+trait+benefit(c,'chocolate')*.02),
+   hookMin:hookLength*mealBoost*.035*range*(1+trait+(benefit(c,'cheese')+benefit(c,'coralLoaf'))*.01),hookMax:hookLength*mealBoost*.115*range*(1+trait+benefit(c,'chocolate')*.02+benefit(c,'mistBagel')*.01),
    line:payout/mealBoost*Math.max(.30,1+trait-.012*lv-.032*c.stats[2]-quality*.012-benefit(c,'walnut')*.02),
-   reel:speed*(e?.wind?e.value/180:1)*(1+benefit(c,'salt')*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1),drag:drag*(1+benefit(c,'roll')*.01),rush:1-benefit(c,'baguette')*.01,tension:1-benefit(c,'cream')*.01};
+   reel:speed*(e?.wind?e.value/180:1)*(1+(benefit(c,'salt')+benefit(c,'gearBun'))*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1),drag:drag*(1+(benefit(c,'roll')+benefit(c,'rayPita'))*.01),rush:1-(benefit(c,'baguette')+benefit(c,'beaconBrioche'))*.01,tension:1-(benefit(c,'cream')+benefit(c,'lanternChoux'))*.01};
  }
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
  const fresh=()=>({active:null,crew:{},trips:{},day:'',used:0});
@@ -479,7 +489,7 @@ const RPG = (() => {
    const quantity=op==='buyBread'?slot:1;
    if(!Number.isInteger(quantity)||quantity<1||breadCount(c)+quantity>100)fail('빵은 합계 100개까지 보유할 수 있어요.');
    if(op==='buyBread'){if(!bread||c.coins<bread[1]*quantity)fail('잔액을 확인해 주세요.');c.coins-=bread[1]*quantity;}
-   else {if(!event||(c.deposits[id]||0)<event[2])fail('적립 수량을 확인해 주세요.');c.deposits[id]-=event[2];}
+   else {if(fishBreadMade(s,id)>=fishBreadLimit)fail('이 빵은 이미 5개를 모두 만들었어요.');if(!event||(c.deposits[id]||0)<event[2])fail('적립 수량을 확인해 주세요.');c.deposits[id]-=event[2];}
    c.bread[id]=breadStock(c,id)+quantity;return;
   }
   if(op==='papaBuy'){
@@ -638,7 +648,7 @@ const RPG = (() => {
  function rodLimit(c){
   const rank=goods[c.rod]?.rank||0;
   const limits=[9,16,24,38,60,90,135,200,300,480,760,1000,1800,1900];
-  return (isElectric(c)?1500:(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'))*(goods[c.shirt]?.type==='shirt'?1.1:1);
+  return (isElectric(c)?1500:(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'))*(goods[c.shirt]?.type==='shirt'?1.1:1)*(1+.01*benefit(c,'knightScone'));
  }
  function rushOutcome(c,name,kg,boss,rand){
   const limit=rodLimit(c);
@@ -707,7 +717,7 @@ const RPG = (() => {
    let kg=Math.max(.01,Math.round(light*(length/lo)**exp*scale**2.4*100)/100);
 
    const rate=/다금바리|돗돔|크라켄/.test(name)?180:/참돔|돌돔|능성어/.test(name)?140:/고등어|정어리|멸치/.test(name)?80:100;
-   const price=Math.max(5,Math.round((19+23*Math.log1p(kg)+58*length/hi+Math.min(60,lv)*1.2)*(rate/100)*(boss?4:trophy?2:large?1.3:1)*(1+.15*copies(c,'a4'))*(1+.15*activeItem(c,'chefKnife'))));
+   const price=Math.max(5,Math.round((19+23*Math.log1p(kg)+58*length/hi+Math.min(60,lv)*1.2)*(rate/100)*(boss?4:trophy?2:large?1.3:1)*(1+.15*copies(c,'a4'))*(1+.15*activeItem(c,'chefKnife'))*(1+.01*benefit(c,'moonPie'))));
    const coinBag=strait&&boss,coinBasis=coinBag?1000:price;
    const coinBonus=Math.floor(coinBasis*.05*copies(c,'metalNecklace'))+(c.pants==='blackShorts'?Math.floor(coinBasis/10):0);
    return {name,kg,cm,boss,large:large||trophy||champion,champion,trophy,giantBoss,coinBag,coinBonus,score:Math.round(kg*100)+cm*10,price:coinBag?0:price*(bungman?3:1)};

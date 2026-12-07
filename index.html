@@ -306,7 +306,7 @@ body[data-phase="menu"] #game{touch-action:pinch-zoom}
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=lighthouse-gems-1"></script><script src="rpg/fish.js?v=lighthouse-1"></script><script src="rpg/fight-rig.js?v=royal-glow"></script><script>
+</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=dungeon-breads-1"></script><script src="rpg/fish.js?v=lighthouse-1"></script><script src="rpg/fight-rig.js?v=royal-glow"></script><script>
 const BABA = (() => {
  const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',shirt:'티셔츠',pants:'반바지',acc:'장신구'};
  for(const key of ['toyS','toyB','metalS','metalB',...Object.keys(RPG.goods).filter(k=>/^reel[BS]\d+$/.test(k)),...Object.keys(RPG.heroes),...Object.keys(RPG.goods).filter(id=>/^[aj]\d/.test(id)||RPG.goods[id].art===id)]){
@@ -587,7 +587,7 @@ const BABA = (() => {
   panel.scrollTop=panelTop;
  }
  function renderContents(){
- if(!document.getElementById('cabinAbilityCSS')){const style=document.createElement('style');style.id='cabinAbilityCSS';style.textContent=".cabinAbilityPanel{background:linear-gradient(145deg,#133842,#0a252e);border:1px solid #c7a66c;border-radius:12px;padding:9px;color:#f5ead0;text-align:left;margin:6px 0}.cabinAbilityHead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}.cabinAbilityHead strong{margin-left:auto;background:#3a245d;border:1px solid #bc8ae2;border-radius:7px;padding:4px 8px;color:#ffe28c}.cabinAbilityPanel button{padding:5px 8px!important;min-width:0!important;border-radius:6px!important;font-size:12px!important;box-shadow:none!important;background:#d4e9ef!important;color:#15343f!important}.cabinAbilityTable{display:grid;grid-template-columns:1.3fr repeat(3,minmax(0,1fr)) 1.2fr;align-items:stretch;font-size:clamp(10px,1vw,13px);border:1px solid #51717a;border-radius:7px;overflow:hidden}.cabinAbilityTable>span,.cabinAbilityTable>b{padding:5px 2px;border-bottom:1px solid #45616a;text-align:center;min-width:0;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center}.abilityLabel{background:#244650}.abilityGear{color:#8be68e}.abilityBread{color:#efabef}.abilityTotal{color:#ffdf77}.abilityControl{gap:3px}.abilityNote{display:block;margin-top:6px;font-size:11px;color:#c9dfe5}.cabinBreadGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:5px;font-size:12px;margin-top:6px;color:#efabef}.cabinBreadGrid span{padding:5px;background:#ffffff08;border-radius:4px}@media(max-width:600px){.cabinAbilityPanel{padding:5px}.cabinAbilityTable{font-size:10px}.cabinAbilityPanel button{padding:4px!important;font-size:10px!important}}";document.head.append(style);}
+ if(!document.getElementById('cabinAbilityCSS')){const style=document.createElement('style');style.id='cabinAbilityCSS';style.textContent=".cabinAbilityPanel{background:linear-gradient(145deg,#133842,#0a252e);border:1px solid #c7a66c;border-radius:12px;padding:9px;color:#f5ead0;text-align:left;margin:6px 0}.cabinAbilityPanel>summary{cursor:pointer;font-weight:bold;padding:4px 0}.cabinAbilityHead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}.cabinAbilityHead strong{margin-left:auto;background:#3a245d;border:1px solid #bc8ae2;border-radius:7px;padding:4px 8px;color:#ffe28c}.cabinAbilityPanel button{padding:5px 8px!important;min-width:0!important;border-radius:6px!important;font-size:12px!important;box-shadow:none!important;background:#d4e9ef!important;color:#15343f!important}.cabinAbilityTable{display:grid;grid-template-columns:1.3fr repeat(3,minmax(0,1fr)) 1.2fr;align-items:stretch;font-size:clamp(10px,1vw,13px);border:1px solid #51717a;border-radius:7px;overflow:hidden}.cabinAbilityTable>span,.cabinAbilityTable>b{padding:5px 2px;border-bottom:1px solid #45616a;text-align:center;min-width:0;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center}.abilityLabel{background:#244650}.abilityGear{color:#8be68e}.abilityBread{color:#efabef}.abilityTotal{color:#ffdf77}.abilityControl{gap:3px}.abilityNote{display:block;margin-top:6px;font-size:11px;color:#c9dfe5}.cabinBreadGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:5px;font-size:12px;margin-top:6px;color:#efabef}.cabinBreadGrid span{padding:5px;background:#ffffff08;border-radius:4px}@media(max-width:600px){.cabinAbilityPanel{padding:5px}.cabinAbilityTable{font-size:10px}.cabinAbilityPanel button{padding:4px!important;font-size:10px!important}}";document.head.append(style);}
  
  const c=hero(),box=$('rpgRows'),tabs=$('rpgTabs');
  $('rpgPanel').dataset.section=section;
@@ -626,10 +626,10 @@ const BABA = (() => {
    const input=document.createElement('input');input.type='number';input.min=1;input.max=Math.max(1,limit);input.value=1;input.setAttribute('aria-label',title+' 구매 수량');
    row(title,effect+(id==='plain'?'':' · 출조 5회')+' · '+price+'코인 · 보유 '+RPG.breadStock(c,id),[input,button('구매',()=>act('buyBread',id,input.valueAsNumber),limit<1)],breadArt[id]);
   }
-  for(const [id,[title,species,need,effect]] of Object.entries(RPG.events)){
+  for(const [id,[title,species,need,effect,area]] of Object.entries(RPG.events)){
    const progress=c.deposits?.[id]||0,index=c.fish.findIndex(f=>f.name===species);
    const made=RPG.fishBreadMade(state,id),complete=made>=RPG.fishBreadLimit;
-   row(title,species+' '+progress+'/'+need+' · 제작 '+made+'/'+RPG.fishBreadLimit+'개 · '+effect,[button(complete?'적립 완료':'1마리 적립',()=>act('deposit',species,index),complete||index<0||progress>=need),button('빵 받기',()=>act('claimBread',id),progress<need||RPG.breadCount(c)>=100)],breadArt[id]);
+   row(title,(area?area+' · ':'')+species+' '+progress+'/'+need+' · 제작 '+made+'/'+RPG.fishBreadLimit+'개 · '+effect,[button(complete?'적립 완료':'1마리 적립',()=>act('deposit',species,index),complete||index<0||progress>=need),button('빵 받기',()=>act('claimBread',id),complete||progress<need||RPG.breadCount(c)>=100)],breadArt[id]);
   }
   return;
  }
@@ -743,6 +743,7 @@ const BABA = (() => {
  treasureDialog.querySelector('button').onclick=()=>treasureDialog.close();
  treasureDialog.addEventListener('cancel',event=>event.preventDefault());
  treasureDialog.addEventListener('close',showNextTreasure);
+ let breadEffectsOpen=false;
  function renderShelves(c,box,tabs){
   const level=RPG.level(c);
   const element=(tag,cls,value)=>{const e=document.createElement(tag);e.className=cls;if(value)e.textContent=value;return e};
@@ -799,8 +800,10 @@ const BABA = (() => {
    }
    panel.append(table,element('small','abilityNote','버티기 '+stats.hold.toFixed(2)+'초 · 장비 특화 '+delta(fight.trait)+' · 미스/줄 방출은 낮을수록 유리'));
    box.append(panel);
-   const breadPanel=element('section','cabinAbilityPanel');
-   breadPanel.append(element('b','','영구빵 효과'));
+   const breadPanel=element('details','cabinAbilityPanel');
+   breadPanel.open=breadEffectsOpen;
+   breadPanel.addEventListener('toggle',()=>{if(breadPanel.isConnected)breadEffectsOpen=breadPanel.open});
+   breadPanel.append(element('summary','','영구빵 효과'));
    for(const [id,[name,,,effect]] of Object.entries(RPG.events)){
     const count=RPG.benefit(c,id);
     if(!count)continue;
