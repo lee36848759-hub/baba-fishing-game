@@ -647,7 +647,7 @@ const RPG = (() => {
    const price=Math.max(5,Math.round((19+23*Math.log1p(kg)+58*length/hi+Math.min(60,lv)*1.2)*(rate/100)*(boss?4:trophy?2:large?1.3:1)*(1+.15*copies(c,'a4'))*(1+.15*activeItem(c,'chefKnife'))));
    const coinBag=strait&&boss,coinBasis=coinBag?1000:price;
    const coinBonus=Math.floor(coinBasis*.05*copies(c,'metalNecklace'))+(c.pants==='blackShorts'?Math.floor(coinBasis/10):0);
-   return {name,kg,cm,boss,large:large||trophy||champion,champion,trophy,giantBoss,coinBag,coinBonus,score:Math.round(kg*100)+cm*10,price:coinBag?0:price*(bungman?5:1)};
+   return {name,kg,cm,boss,large:large||trophy||champion,champion,trophy,giantBoss,coinBag,coinBonus,score:Math.round(kg*100)+cm*10,price:coinBag?0:price*(bungman?3:1)};
   }
   const first=rollFish();
   const {name,kg,boss,coinBag}=first;

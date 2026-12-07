@@ -303,7 +303,7 @@ body[data-phase="menu"] #game{touch-action:pinch-zoom}
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=lure-hit-strength"></script><script src="rpg/fish.js?v=3150"></script><script src="rpg/fight-rig.js?v=3150"></script><script>
+</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=bungman-price-3"></script><script src="rpg/fish.js?v=3150"></script><script src="rpg/fight-rig.js?v=3150"></script><script>
 const BABA = (() => {
  const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',shirt:'티셔츠',pants:'반바지',acc:'장신구'};
  for(const key of ['toyS','toyB','metalS','metalB',...Object.keys(RPG.goods).filter(k=>/^reel[BS]\d+$/.test(k)),...Object.keys(RPG.heroes),...Object.keys(RPG.goods).filter(id=>/^[aj]\d/.test(id)||RPG.goods[id].art===id)]){
@@ -1335,7 +1335,7 @@ function openResult(){
       return `<span class="jigFish"><b>${i?'두 번째':'첫 번째'} · ${item.champion?(item.boss?'챔피언 보스 · ':'챔피언 대어 · '):''}${item.name}</b><canvas width="240" height="100"></canvas><span>${item.kg.toFixed(2)}kg · ${sizeLabel(item)} ${item.cm}cm</span><span>${reward}</span></span>`;
     });
     const extra=landedCatch.drop?'<br>보물 발견 · '+RPG.goods[landedCatch.drop].name:'';
-    showMenu('두 마리 랜딩 성공!',locationNames[currentLocation]+(landedCatch.bungman?' · 벙맨 보상 5배':'')+'<span class="jigPair">'+cards.join('')+'</span>'+extra);
+    showMenu('두 마리 랜딩 성공!',locationNames[currentLocation]+(landedCatch.bungman?' · 벙맨 판매가 3배':'')+'<span class="jigPair">'+cards.join('')+'</span>'+extra);
     document.querySelectorAll('.jigFish canvas').forEach((canvas,i)=>{
       const sprite=getCatchImage(pair[i].name);
       function paint(){if(!sprite?.naturalWidth)return;const scale=Math.min(canvas.width/sprite.naturalWidth,canvas.height/sprite.naturalHeight);const width=sprite.naturalWidth*scale,height=sprite.naturalHeight*scale;canvas.getContext('2d').drawImage(sprite,(canvas.width-width)/2,(canvas.height-height)/2,width,height);}
@@ -1344,7 +1344,7 @@ function openResult(){
     boardScroller.scrollTop=0;
   }else if(resultWon){
     const label=landedCatch?.doubleHit?'두 마리 랜딩 성공!':landedCatch?.champion?(landedCatch.boss?'챔피언 보스 랜딩 성공!':'챔피언 대어 랜딩 성공!'):landedCatch?.giantBoss?'대어 보스 랜딩 성공!':landedCatch?.boss?'희귀 보스 랜딩 성공!':'랜딩 성공!';
-    showMenu(label,`<strong>${fish.name}</strong> · ${fish.kg.toFixed(2)}kg · ${sizeLabel(fish)} ${fish.cm}cm<br>${locationNames[currentLocation]}${landedCatch?(landedCatch.coinBag?(landedCatch.doubleHit?'<br>금화주머니 2개 · +2,000코인':'<br>금화주머니 획득 · +1,000코인'):(landedCatch.bungman?'<br>벙맨 보상 5배 · 상점 정산액 ':'<br>상점 정산액 ')+(landedCatch.price*(landedCatch.doubleHit?2:1)).toLocaleString()+'코인')+(landedCatch.drop?'<br>보물 발견 · '+RPG.goods[landedCatch.drop].name:''):''}`);
+    showMenu(label,`<strong>${fish.name}</strong> · ${fish.kg.toFixed(2)}kg · ${sizeLabel(fish)} ${fish.cm}cm<br>${locationNames[currentLocation]}${landedCatch?(landedCatch.coinBag?(landedCatch.doubleHit?'<br>금화주머니 2개 · +2,000코인':'<br>금화주머니 획득 · +1,000코인'):(landedCatch.bungman?'<br>벙맨 판매가 3배 · 상점 정산액 ':'<br>상점 정산액 ')+(landedCatch.price*(landedCatch.doubleHit?2:1)).toLocaleString()+'코인')+(landedCatch.drop?'<br>보물 발견 · '+RPG.goods[landedCatch.drop].name:''):''}`);
   }else showMenu('다음을 노려봐요!',resultReason);
   $('start').textContent='다시 출조';renderSave();
 }
@@ -2377,7 +2377,7 @@ function drawBungman(){
  if(period!==bungmanPeriod){
   bungmanPeriod=period;
   bungmanSpot=RPG.bungmanLocation(now);
-  $('bungmanNews').textContent=bungmanSpot?'벙맨 등장 · '+locationNames[bungmanSpot]+' · 출조 횟수 차감 없음 · 물고기 판매가 5배':'';
+  $('bungmanNews').textContent=bungmanSpot?'벙맨 등장 · '+locationNames[bungmanSpot]+' · 출조 횟수 차감 없음 · 물고기 판매가 3배':'';
  }
  const visible=currentLocation===bungmanSpot&&phase!=='fight';
  if(!visible||!bungmanArt.complete||!bungmanArt.naturalWidth)return;
