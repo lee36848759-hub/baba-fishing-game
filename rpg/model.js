@@ -629,13 +629,16 @@ const RPG = (() => {
    const rawLength=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
    // Scale the whole species range so capped catches retain individual sizes.
    const sizeFactor=pointLimit&&!boss?Math.min(1,pointLimit/(hi*1.06)):1;
-   const giantBoss=boss&&large;
+   const championEligible=boss || ((strait || egghead) && (large || trophy));
+   const champion=championEligible && rand()<.20;
+   const giantBoss=boss && (large || champion);
    let length=rawLength*sizeFactor;
    if(giantBoss){
     const mysteryMax=pointLimit?profiles[pools.mystery[0]][1]*2.09:0;
     const min=Math.max(hi*1.1,mysteryMax*.9),max=Math.max(hi*1.25,mysteryMax);
     length=min+(max-min)*rand();
    }
+   if(champion)length*=1+rand()*.5;
    const scale=loc==='mystery'?2.09:1,cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
    let kg=Math.max(.01,Math.round(light*(length/lo)**exp*scale**2.4*100)/100);
 
@@ -643,7 +646,7 @@ const RPG = (() => {
    const price=Math.max(5,Math.round((19+23*Math.log1p(kg)+58*length/hi+Math.min(60,lv)*1.2)*(rate/100)*(boss?4:trophy?2:large?1.3:1)*(1+.15*copies(c,'a4'))*(1+.15*activeItem(c,'chefKnife'))));
    const coinBag=strait&&boss,coinBasis=coinBag?1000:price;
    const coinBonus=Math.floor(coinBasis*.05*copies(c,'metalNecklace'))+(c.pants==='blackShorts'?Math.floor(coinBasis/10):0);
-   return {name,kg,cm,boss,large:large||trophy,trophy,giantBoss,coinBag,coinBonus,score:Math.round(kg*100)+cm*10,price:coinBag?0:price*(bungman?5:1)};
+   return {name,kg,cm,boss,large:large||trophy||champion,champion,trophy,giantBoss,coinBag,coinBonus,score:Math.round(kg*100)+cm*10,price:coinBag?0:price*(bungman?5:1)};
   }
   const first=rollFish();
   const {name,kg,boss,coinBag}=first;
@@ -711,7 +714,7 @@ const RPG = (() => {
    c.count++;c.xp++;
    if(f.book&&++c.book%5===0)c.xp+=Number(f.book);
    if(item.coinBag)stock.coins+=1000;
-   else stock.fish.push({name:item.name,kg:item.kg,cm:item.cm,price:item.price,...(f.loc==='egghead'?{metal:true}:{})});
+   else stock.fish.push({name:item.name,kg:item.kg,cm:item.cm,price:item.price,...(item.champion?{champion:true,boss:item.boss}:{}),...(f.loc==='egghead'?{metal:true}:{})});
   }
   if(['staffUpper','staffLower'].includes(f.drop)){
    const found=s.staffDiscoveries??={};
