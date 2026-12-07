@@ -42,3 +42,58 @@ const eggheadFishNames = eggheadSpecies.map(([name,reference], index) => {
  return metalName;
 });
 waters.egghead = [eggheadFishNames[39], ...eggheadFishNames.slice(0,39)];
+
+const kingdomFish = {};
+const kingdomSchools = [
+ [
+  "성벽우럭:우럭 산호광어:광어 청기와참돔:참돔 비단감성돔:감성돔 황동쥐치:쥐치 문지기농어:농어 유리한치:한치 청등삼치:삼치 은촛대갈치:갈치 자수정갑오징어:갑오징어 해자민어:민어 호박붉바리:붉바리",
+  1.5,
+  2.2,
+  6.0,
+  1
+ ],
+ [
+  "성배방어:방어 왕관혹돔:참돔 돌문자바리:자바리 청동능성어:능성어 유리비늘돗돔:대왕돗돔 청옥대구:대구 금띠부시리:부시리 성탑꼬치고기:꼬치고기 깃발날새기:날새기 보석문어:문어 월광넙치:대서양넙치 은갑갈치:갈치 수정민어:민어 금관농어:농어",
+  1.85,
+  2.8,
+  5.2,
+  1
+ ],
+ [
+  "기사방어:방어 금갑참치:참치 청동철갑상어:청상아리 창날황새치:황새치 성루대왕곰치:대왕곰치 은방패가오리:매가오리 깃창흑새치:흑새치 왕실다금바리:다금바리",
+  2.1,
+  3.3,
+  4.8,
+  0.85
+ ],
+ [
+  "백은귀상어:귀상어 청금환도상어:환도상어 용문골리앗바리:대서양골리앗바리 성문참다랑어:참다랑어 흑요석청새치:청새치 옥좌매가오리:매가오리",
+  2.4,
+  3.8,
+  4.5,
+  0.43
+ ],
+ [
+  "근위대청상아리:청상아리 왕홀황새치:황새치 황금대왕바리:대왕바리 심연의흑새치:흑새치",
+  2.72,
+  4.2,
+  4.2,
+  0.26
+ ],
+ [
+  "왕좌의_백철갑상어:글라우코스",
+  3.12,
+  4.8,
+  4,
+  1
+ ]
+];
+for(const [group,power,burst,rest,weight] of kingdomSchools){
+ for(const pair of group.split(' ')){
+  const [label,base]=pair.split(':'),name=label.replaceAll('_',' ');
+  const [lo,hi,light,heavy]=profiles[base];
+  profiles[name]=[Math.round(lo*1.5),Math.round(hi*1.5),light*1.65,heavy*1.65];
+  kingdomFish[name]={base,power,burst,rest,weight};
+ }
+}
+waters.kingdom=['왕좌의 백철갑상어',...Object.keys(kingdomFish).filter(name=>name!=='왕좌의 백철갑상어')];

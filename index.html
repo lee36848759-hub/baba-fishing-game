@@ -297,13 +297,13 @@ body[data-phase="menu"] #game{touch-action:pinch-zoom}
 #menu .spotHeading{display:flex;align-items:baseline;gap:2px 8px;flex-wrap:wrap;margin-top:12px;text-align:left}
 #menu .spotHeading label{font-weight:800}
 #tripResetTime{color:#ffe1a8;font-size:12px;white-space:nowrap}
-.jigPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0}.jigFish{display:grid;align-content:start;padding:6px;background:#352213;border:1px solid #996e43;border-radius:8px;color:#fff1d0;font-size:13px}.jigFish canvas{width:100%;height:52px;object-fit:contain}.jigFish b{color:#ffdc94}</style></head><body data-phase="menu"><dialog id="tradeConfirm" aria-labelledby="tradeTitle tradeName" aria-describedby="tradeTotal tradeNote"><h2 id="tradeTitle"></h2><img alt="" hidden><h3 id="tradeName"></h3><label hidden>판매 수량 <input type="number" min="1" step="1" inputmode="numeric"></label><p class="tradeTotal" id="tradeTotal"></p><p id="tradeNote" hidden></p><div class="tradeActions"><button type="button" class="tradeCancel" autofocus>취소</button><button type="button" class="tradeAccept"></button></div></dialog><dialog id="catchTreasure" aria-labelledby="catchTreasureTitle catchTreasureName" aria-describedby="catchTreasureEffect"><h2 id="catchTreasureTitle">보물 획득!</h2><img alt=""><h3 id="catchTreasureName"></h3><p id="catchTreasureEffect"></p><button type="button" autofocus>확인</button></dialog><canvas id="game" role="img" aria-label="루피의 바다낚시. 조로와 상디가 함께 낚시하고 나미, 쵸파, 우솝이 응원합니다."></canvas><button id="exitGame" type="button">🚪 게임 종료</button><div id="exitOverlay" role="dialog" aria-modal="true" aria-label="게임 종료 확인"><div class="modal"><h1>게임을 종료할까요?</h1><p>현재 진행 중인 낚시는 종료됩니다.<br>이미 저장된 최고 기록은 유지됩니다.</p><button id="confirmExit" type="button">출조 프로그램으로 돌아가기</button><button id="cancelExit" class="cancelExit" type="button">계속 낚시하기</button></div></div><button id="vibrationToggle" type="button" aria-pressed="true">📳 진동 켜짐</button><button id="soundToggle" aria-label="소리 켜기 또는 끄기">🔊 소리 켜짐</button><div id="hud"><header><div><div class="brand">TEAM BABA <span id="spotName">낚시터</span></div><div class="sub">월간 대물왕</div></div><div class="pill" id="best">최고 기록: -</div></header><div id="info">대상어: <b id="fish">???</b><br>거리: <b id="distance">-</b><br>체력: <b id="stamina">-</b><br>상태: <b id="state">준비</b><br><b id="quotaHud">남은 출조 확인 중…</b></div><div id="fishingSignal" role="status"></div><div id="missSignal" role="status" hidden></div><div id="message">출조 준비!</div><div id="hint">릴 감기: 누르고 있기 · 드랙 풀기: 누르고 있기</div><div id="controls"><div class="panel"><div class="label"><span>낚싯줄 장력</span><b id="tensionText">0%</b></div><div class="meter"><div class="fill" id="tensionBar"></div></div><div class="label"><span>랜딩</span><b id="progressText">0%</b></div><div class="meter"><div class="fill" id="progressBar" style="background:#54b9ed"></div></div></div><div class="actions"><button id="power" disabled>⚡ 파워후킹 <span id="powerValue">0%</span></button><button id="drag">드랙 풀기</button><button id="reel">릴 감기</button><button id="cast">채비 투하</button></div></div></div><dialog id="gameAdmin" aria-labelledby="gameAdminTitle"><header><h2 id="gameAdminTitle">관리자 설정</h2><form method="dialog" class="adminDismiss"><button id="closeGameAdmin" type="submit">닫기</button></form></header><section><details id="memberRoster"><summary>게임 회원 명단 <span id="rosterCount"></span></summary><label>닉네임 검색<input type="search" id="rosterSearch" placeholder="닉네임 입력"></label><div id="rosterList"></div></details></section><section><h3>회원별 관리</h3><label>회원 검색<input id="grantSearch" type="search" placeholder="닉네임 입력"></label><label>대상 회원<select id="grantTarget"></select></label><div class="amounts"><label>오늘 추가 출조 횟수<input id="grantTrips" type="number" min="0" step="1" placeholder="0"></label><label>지급 코인<input id="grantCoins" type="number" min="0" step="1" placeholder="0"></label></div><label>지급할 보물<select id="grantItem"><option value="">선택 안 함</option></select></label><small>추가 출조는 다음 초기화(한국시간 00시·12시·18시)까지 사용할 수 있습니다. 스태미나는 별도로 소모됩니다.</small><button id="grantSubmit" class="grantAction" type="button">선택 회원에게 지급</button><small id="grantStatus" role="status"></small><h3>캐릭터 레벨 수정</h3><label>캐릭터<select id="levelHero"></select></label><label>변경할 레벨<input id="levelValue" type="number" min="1" max="100" step="1" inputmode="numeric" placeholder="1~100"></label><button id="levelSave" class="grantAction" type="button">레벨 변경</button><small id="levelStatus" role="status"></small></section><section><h3>전체 회원 관리</h3><button type="button" id="resetAllQuota">전체 회원 낚시 횟수 리셋</button><small id="resetStatus" role="status"></small><button type="button" id="launchGift">전체 회원 1,000코인 지급</button><div id="giftConfirm" hidden><p>전체 회원에게 각각 1,000코인을 지급하시겠습니까?</p><button type="button" id="giftApprove">지급 확정</button> <button type="button" id="giftCancel">취소</button></div><small id="giftStatus" role="status"></small></section></dialog><dialog id="saleNotice" aria-labelledby="saleNoticeTitle"><h2 id="saleNoticeTitle">판매가 완료됐어요</h2><div class="saleLines"></div><p role="status"></p><button type="button">확인</button></dialog><dialog id="portShop" aria-labelledby="portName"><div class="portScene"><div class="portPicture"><img alt=""><p class="portSpeech">돈 되는 건 뭐든지 거래해.</p><span class="portToken" hidden></span><div class="portNews" hidden aria-label="최근 고액 당첨"></div></div></div><aside><header><button type="button" data-back aria-label="뒤로">←</button><h2 id="portName"></h2><b data-balance></b></header><div id="portControls"></div><p class="portStatus" aria-live="polite"></p><button type="button" class="gold" data-port-home>메인으로</button></aside></dialog><div id="menu"><div class="modal"><h1 id="modalTitle">🎣 바바 대물낚시 v3.15.25</h1><p id="modalDesc"></p><canvas id="catchArt" width="700" height="330" hidden></canvas><div class="spotHeading"><label for="location">🎯 낚시 장소 선택</label><small id="tripResetTime">출조 초기화 00시·12시·18시</small><strong id="bungmanNews" role="status" style="color:#ffe1a8"></strong></div><select id="location" aria-describedby="tripResetTime"><option value="fishing">낚시터 ★ · 추천 Lv.1</option><option value="rocks">갯바위 ★★ · 추천 Lv.10</option><option value="deep">심해 ★★ · 추천 Lv.15</option><option value="windmill">풍차 마을 앞바다 ★★★ · 추천 Lv.25</option><option value="mystery">미스터리 섬 ★★★ · 추천 Lv.30</option><option value="scylla">스킬라의 해협 ★★★★ · Lv.40부터 입장</option><option value="egghead">에그헤드 해역 ★★★★★ · Lv.55부터 입장</option></select><strong id="spotBoss"></strong><div id="babaQuota" role="status">남은 출조 횟수 확인 중…</div><div id="mealNextTrip" hidden role="status"></div><div id="breadNextTrip" role="status" hidden></div><button id="start">낚시 시작</button><button id="rpgBag">보관함</button><div class="rpgNav"><button id="rpgShop">상점</button><button id="rpgBakery">제과점</button><button id="rpgPapa">피싱파파</button><button data-port-open="alley">으슥한 골목길</button><button data-port-open="casino">777</button><button data-port-open="restaurant">해달비</button></div><div class="rpgNav portExpansion"><button data-port-open="market">거래게시판</button><button data-port-open="donga">동아Inc.</button></div><p style="font-size:12px;margin:0 0 13px">어종은 선택할 수 없으며 랜딩 성공 후 공개됩니다.</p><section id="treasureNews" hidden aria-label="전체 보물 획득 소식"><strong>보물 획득 소식</strong><div id="treasureHeadline" role="status"></div><details id="treasureOlder" hidden><summary>이전 획득 소식</summary><ul id="treasureList"></ul></details></section><small id="saveState" aria-live="polite"></small><button type="button" id="retrySave" hidden>기록 저장 재시도</button><button type="button" id="retryQuota" hidden>남은 횟수 다시 확인</button><a id="reenterGame" href="https://lee36848759-hub.github.io/team-baba-trip-test/" hidden>출조 프로그램에서 다시 인증</a><button id="adminQuota" type="button" hidden>관리자 설정</button><details id="journal" class="baba-fold"><summary>📖 지역별 어종도감 · 완성자 명단</summary><div style="padding:10px"><select id="journalSpot" aria-label="도감 지역"></select><div id="journalContent" aria-live="polite"></div></div></details><details id="recordDetails" class="baba-fold"><summary>📒 이 기기 최고 기록 보기</summary><div id="score"></div></details><details id="rankDetails" class="baba-fold"><summary>🏆 온라인 대물왕 랭킹 보기</summary><section id="rankPrizes" aria-label="월간 전체 대물왕 상금"><strong>월간 전체 대물왕 상금</strong><ol><li>1등 <b>10,000</b></li><li>2등 <b>5,000</b></li><li>3등 <b>3,000</b></li><li>4등 <b>2,000</b></li><li>5등 <b>1,000</b></li></ol><small>상금 단위는 코인입니다. 매월 마감 후 다음 달 1일 00:01(한국시간)부터 계정에 자동 지급됩니다.</small></section><span id="rankRule">전체 대물왕은 회원별 최고 조과 한 마리의 길이와 무게를 함께 비교합니다. 길이 10cm와 무게 1kg을 같은 비중으로 계산하며, 동점이면 먼저 잡은 기록이 앞섭니다. 한국시간 기준.</span><label for="rankMonth">랭킹 월 (한국시간)</label><input id="rankMonth" type="month" min="2000-01"><label for="speciesRank" style="display:block;margin-top:12px;font-size:13px">어종별 랭킹 선택</label><select id="speciesRank" style="margin:4px 0 6px;padding:8px"><option value="">전체 대물왕</option></select><div id="onlineRank" style="margin-top:15px;text-align:left;font-size:13px;line-height:1.7;border-top:1px solid #ffffff44;padding-top:12px">🏆 온라인 랭킹 불러오는 중...</div><button id="refreshRank" type="button" style="margin-top:10px;padding:10px;background:#d5eaf4;box-shadow:none;font-size:13px">🏆 온라인 랭킹 새로고침</button></details><div class="music-setting"><label for="bgmVolume">BGM 음량</label><input id="bgmVolume" type="range" min="0" max="100" step="1" value="30"><output id="bgmValue" for="bgmVolume">30%</output></div><button id="gameFullscreen" type="button">전체 화면</button><small id="fullscreenMessage" role="status"></small><details id="keySetup" class="baba-fold"><summary>PC 조작 키 설정</summary><div id="keyChoices"></div></details><button id="boardTop" type="button">↑ 맨 위로</button></div></div><section id="rpgPanel" hidden role="dialog" aria-modal="true" aria-labelledby="rpgTitle"><div class="roomView" aria-hidden="true"><img id="storeIllustration" hidden width="1536" height="1024" alt="">
+.jigPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0}.jigFish{display:grid;align-content:start;padding:6px;background:#352213;border:1px solid #996e43;border-radius:8px;color:#fff1d0;font-size:13px}.jigFish canvas{width:100%;height:52px;object-fit:contain}.jigFish b{color:#ffdc94}</style></head><body data-phase="menu"><dialog id="tradeConfirm" aria-labelledby="tradeTitle tradeName" aria-describedby="tradeTotal tradeNote"><h2 id="tradeTitle"></h2><img alt="" hidden><h3 id="tradeName"></h3><label hidden>판매 수량 <input type="number" min="1" step="1" inputmode="numeric"></label><p class="tradeTotal" id="tradeTotal"></p><p id="tradeNote" hidden></p><div class="tradeActions"><button type="button" class="tradeCancel" autofocus>취소</button><button type="button" class="tradeAccept"></button></div></dialog><dialog id="catchTreasure" aria-labelledby="catchTreasureTitle catchTreasureName" aria-describedby="catchTreasureEffect"><h2 id="catchTreasureTitle">보물 획득!</h2><img alt=""><h3 id="catchTreasureName"></h3><p id="catchTreasureEffect"></p><button type="button" autofocus>확인</button></dialog><canvas id="game" role="img" aria-label="루피의 바다낚시. 조로와 상디가 함께 낚시하고 나미, 쵸파, 우솝이 응원합니다."></canvas><button id="exitGame" type="button">🚪 게임 종료</button><div id="exitOverlay" role="dialog" aria-modal="true" aria-label="게임 종료 확인"><div class="modal"><h1>게임을 종료할까요?</h1><p>현재 진행 중인 낚시는 종료됩니다.<br>이미 저장된 최고 기록은 유지됩니다.</p><button id="confirmExit" type="button">출조 프로그램으로 돌아가기</button><button id="cancelExit" class="cancelExit" type="button">계속 낚시하기</button></div></div><button id="vibrationToggle" type="button" aria-pressed="true">📳 진동 켜짐</button><button id="soundToggle" aria-label="소리 켜기 또는 끄기">🔊 소리 켜짐</button><div id="hud"><header><div><div class="brand">TEAM BABA <span id="spotName">낚시터</span></div><div class="sub">월간 대물왕</div></div><div class="pill" id="best">최고 기록: -</div></header><div id="info">대상어: <b id="fish">???</b><br>거리: <b id="distance">-</b><br>체력: <b id="stamina">-</b><br>상태: <b id="state">준비</b><br><b id="quotaHud">남은 출조 확인 중…</b></div><div id="fishingSignal" role="status"></div><div id="missSignal" role="status" hidden></div><div id="message">출조 준비!</div><div id="hint">릴 감기: 누르고 있기 · 드랙 풀기: 누르고 있기</div><div id="controls"><div class="panel"><div class="label"><span>낚싯줄 장력</span><b id="tensionText">0%</b></div><div class="meter"><div class="fill" id="tensionBar"></div></div><div class="label"><span>랜딩</span><b id="progressText">0%</b></div><div class="meter"><div class="fill" id="progressBar" style="background:#54b9ed"></div></div></div><div class="actions"><button id="power" disabled>⚡ 파워후킹 <span id="powerValue">0%</span></button><button id="drag">드랙 풀기</button><button id="reel">릴 감기</button><button id="cast">채비 투하</button></div></div></div><dialog id="gameAdmin" aria-labelledby="gameAdminTitle"><header><h2 id="gameAdminTitle">관리자 설정</h2><form method="dialog" class="adminDismiss"><button id="closeGameAdmin" type="submit">닫기</button></form></header><section><details id="memberRoster"><summary>게임 회원 명단 <span id="rosterCount"></span></summary><label>닉네임 검색<input type="search" id="rosterSearch" placeholder="닉네임 입력"></label><div id="rosterList"></div></details></section><section><h3>회원별 관리</h3><label>회원 검색<input id="grantSearch" type="search" placeholder="닉네임 입력"></label><label>대상 회원<select id="grantTarget"></select></label><div class="amounts"><label>오늘 추가 출조 횟수<input id="grantTrips" type="number" min="0" step="1" placeholder="0"></label><label>지급 코인<input id="grantCoins" type="number" min="0" step="1" placeholder="0"></label></div><label>지급할 보물<select id="grantItem"><option value="">선택 안 함</option></select></label><small>추가 출조는 다음 초기화(한국시간 00시·12시·18시)까지 사용할 수 있습니다. 스태미나는 별도로 소모됩니다.</small><button id="grantSubmit" class="grantAction" type="button">선택 회원에게 지급</button><small id="grantStatus" role="status"></small><h3>캐릭터 레벨 수정</h3><label>캐릭터<select id="levelHero"></select></label><label>변경할 레벨<input id="levelValue" type="number" min="1" max="100" step="1" inputmode="numeric" placeholder="1~100"></label><button id="levelSave" class="grantAction" type="button">레벨 변경</button><small id="levelStatus" role="status"></small></section><section><h3>전체 회원 관리</h3><button type="button" id="resetAllQuota">전체 회원 낚시 횟수 리셋</button><small id="resetStatus" role="status"></small><button type="button" id="launchGift">전체 회원 1,000코인 지급</button><div id="giftConfirm" hidden><p>전체 회원에게 각각 1,000코인을 지급하시겠습니까?</p><button type="button" id="giftApprove">지급 확정</button> <button type="button" id="giftCancel">취소</button></div><small id="giftStatus" role="status"></small></section></dialog><dialog id="saleNotice" aria-labelledby="saleNoticeTitle"><h2 id="saleNoticeTitle">판매가 완료됐어요</h2><div class="saleLines"></div><p role="status"></p><button type="button">확인</button></dialog><dialog id="portShop" aria-labelledby="portName"><div class="portScene"><div class="portPicture"><img alt=""><p class="portSpeech">돈 되는 건 뭐든지 거래해.</p><span class="portToken" hidden></span><div class="portNews" hidden aria-label="최근 고액 당첨"></div></div></div><aside><header><button type="button" data-back aria-label="뒤로">←</button><h2 id="portName"></h2><b data-balance></b></header><div id="portControls"></div><p class="portStatus" aria-live="polite"></p><button type="button" class="gold" data-port-home>메인으로</button></aside></dialog><div id="menu"><div class="modal"><h1 id="modalTitle">🎣 바바 대물낚시 v3.15.25</h1><p id="modalDesc"></p><canvas id="catchArt" width="700" height="330" hidden></canvas><div class="spotHeading"><label for="location">🎯 낚시 장소 선택</label><small id="tripResetTime">출조 초기화 00시·12시·18시</small><strong id="bungmanNews" role="status" style="color:#ffe1a8"></strong></div><select id="location" aria-describedby="tripResetTime"><option value="fishing">낚시터 ★ · 추천 Lv.1</option><option value="rocks">갯바위 ★★ · 추천 Lv.10</option><option value="deep">심해 ★★ · 추천 Lv.15</option><option value="windmill">풍차 마을 앞바다 ★★★ · 추천 Lv.25</option><option value="mystery">미스터리 섬 ★★★ · 추천 Lv.30</option><option value="scylla">스킬라의 해협 ★★★★ · Lv.40부터 입장</option><option value="egghead">에그헤드 해역 ★★★★★ · Lv.55부터 입장</option><option value="kingdom">가라앉은 왕국 ★★★★★ · Lv.65부터 입장</option></select><strong id="spotBoss"></strong><div id="babaQuota" role="status">남은 출조 횟수 확인 중…</div><div id="mealNextTrip" hidden role="status"></div><div id="breadNextTrip" role="status" hidden></div><button id="start">낚시 시작</button><button id="rpgBag">보관함</button><div class="rpgNav"><button id="rpgShop">상점</button><button id="rpgBakery">제과점</button><button id="rpgPapa">피싱파파</button><button data-port-open="alley">으슥한 골목길</button><button data-port-open="casino">777</button><button data-port-open="restaurant">해달비</button></div><div class="rpgNav portExpansion"><button data-port-open="market">거래게시판</button><button data-port-open="donga">동아Inc.</button></div><p style="font-size:12px;margin:0 0 13px">어종은 선택할 수 없으며 랜딩 성공 후 공개됩니다.</p><section id="treasureNews" hidden aria-label="전체 보물 획득 소식"><strong>보물 획득 소식</strong><div id="treasureHeadline" role="status"></div><details id="treasureOlder" hidden><summary>이전 획득 소식</summary><ul id="treasureList"></ul></details></section><small id="saveState" aria-live="polite"></small><button type="button" id="retrySave" hidden>기록 저장 재시도</button><button type="button" id="retryQuota" hidden>남은 횟수 다시 확인</button><a id="reenterGame" href="https://lee36848759-hub.github.io/team-baba-trip-test/" hidden>출조 프로그램에서 다시 인증</a><button id="adminQuota" type="button" hidden>관리자 설정</button><details id="journal" class="baba-fold"><summary>📖 지역별 어종도감 · 완성자 명단</summary><div style="padding:10px"><select id="journalSpot" aria-label="도감 지역"></select><div id="journalContent" aria-live="polite"></div></div></details><details id="recordDetails" class="baba-fold"><summary>📒 이 기기 최고 기록 보기</summary><div id="score"></div></details><details id="rankDetails" class="baba-fold"><summary>🏆 온라인 대물왕 랭킹 보기</summary><section id="rankPrizes" aria-label="월간 전체 대물왕 상금"><strong>월간 전체 대물왕 상금</strong><ol><li>1등 <b>10,000</b></li><li>2등 <b>5,000</b></li><li>3등 <b>3,000</b></li><li>4등 <b>2,000</b></li><li>5등 <b>1,000</b></li></ol><small>상금 단위는 코인입니다. 매월 마감 후 다음 달 1일 00:01(한국시간)부터 계정에 자동 지급됩니다.</small></section><span id="rankRule">전체 대물왕은 회원별 최고 조과 한 마리의 길이와 무게를 함께 비교합니다. 길이 10cm와 무게 1kg을 같은 비중으로 계산하며, 동점이면 먼저 잡은 기록이 앞섭니다. 한국시간 기준.</span><label for="rankMonth">랭킹 월 (한국시간)</label><input id="rankMonth" type="month" min="2000-01"><label for="speciesRank" style="display:block;margin-top:12px;font-size:13px">어종별 랭킹 선택</label><select id="speciesRank" style="margin:4px 0 6px;padding:8px"><option value="">전체 대물왕</option></select><div id="onlineRank" style="margin-top:15px;text-align:left;font-size:13px;line-height:1.7;border-top:1px solid #ffffff44;padding-top:12px">🏆 온라인 랭킹 불러오는 중...</div><button id="refreshRank" type="button" style="margin-top:10px;padding:10px;background:#d5eaf4;box-shadow:none;font-size:13px">🏆 온라인 랭킹 새로고침</button></details><div class="music-setting"><label for="bgmVolume">BGM 음량</label><input id="bgmVolume" type="range" min="0" max="100" step="1" value="30"><output id="bgmValue" for="bgmVolume">30%</output></div><button id="gameFullscreen" type="button">전체 화면</button><small id="fullscreenMessage" role="status"></small><details id="keySetup" class="baba-fold"><summary>PC 조작 키 설정</summary><div id="keyChoices"></div></details><button id="boardTop" type="button">↑ 맨 위로</button></div></div><section id="rpgPanel" hidden role="dialog" aria-modal="true" aria-labelledby="rpgTitle"><div class="roomView" aria-hidden="true"><img id="storeIllustration" hidden width="1536" height="1024" alt="">
 <div class="papaGuestScene">
   <div class="papaGuest">
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=bungman-price-3"></script><script src="rpg/fish.js?v=3150"></script><script src="rpg/fight-rig.js?v=3150"></script><script>
+</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=sunken-kingdom-1"></script><script src="rpg/fish.js?v=sunken-kingdom-1"></script><script src="rpg/fight-rig.js?v=3150"></script><script>
 const BABA = (() => {
  const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',shirt:'티셔츠',pants:'반바지',acc:'장신구'};
  for(const key of ['toyS','toyB','metalS','metalB',...Object.keys(RPG.goods).filter(k=>/^reel[BS]\d+$/.test(k)),...Object.keys(RPG.heroes),...Object.keys(RPG.goods).filter(id=>/^[aj]\d/.test(id)||RPG.goods[id].art===id)]){
@@ -322,6 +322,12 @@ const BABA = (() => {
   Object.defineProperty(assets,id,{configurable:true,get(){
    const img=new Image();img.onload=scheduleTackle;img.src='assets/newsea/'+id+'.webp';
    Object.defineProperty(assets,id,{value:img,configurable:true});return img;
+  }});
+ }
+ for(const id of ['knightReel','bladeNecklace','secretScroll',...Object.keys(RPG.gemNames)]){
+  Object.defineProperty(assets,id,{configurable:true,get(){
+   const img=new Image();img.onload=scheduleTackle;img.src='rpg/kingdom/'+id+'.webp';
+   Object.defineProperty(assets,id,{value:img});return img;
   }});
  }
  assets.rustReel=assets.reelS0;
@@ -346,6 +352,7 @@ const BABA = (() => {
  const name=id=>RPG.goods[id]?.name||'';
  function day(){return new Date(Date.now()+9*3600000).toISOString().slice(0,10)}
  function thumbnail(id,g){
+  if(g?.art==='knightReel')return g.art;
   if(id==='rustRod')g={type:'rod',rank:0,diameter:.82,blank:'#864b2e',trim:'#b7683d'};
   if(g.type==='reel'||g.art)return id;
   if(g.type!=='rod')return id;
@@ -417,7 +424,7 @@ const BABA = (() => {
    const r=Math.max(1,h*.007*(1-ratio*.65));
    ctx.beginPath();ctx.ellipse(len*ratio,side*r,r*.65,r,0,0,Math.PI*2);ctx.strokeStyle=trim;ctx.lineWidth=1;ctx.stroke()
   }
-  const img=assets[c.reel]||assets[bait?'toyB':'toyS'];
+  const img=assets[reel?.art==='knightReel'?reel.art:c.reel]||assets[bait?'toyB':'toyS'];
   let thumbRest;
   if(img?.naturalWidth){
    const size=h*(c.hero==='chopper'?.077:bait?.095:.084);
@@ -493,11 +500,11 @@ const BABA = (() => {
     if(amount>=1000)s.portNews=[{nickname:'테스트',game:p.op,amount},...(s.portNews||[])].slice(0,5);
    }
   }
-  if(action==='rpg')RPG.command(s,p.op,p.id,p.slot);
+  if(action==='rpg')out.crafted=RPG.command(s,p.op,p.id,p.slot);
   if(action==='start'){
    let f=s.trips[p.playId];if(!f){if(!RPG.tackleReady(RPG.current(s)))throw Error(RPG.tackleMessage);RPG.spendStamina(s,s.used,s.day,0);f=RPG.roll(s,p.location,waters,profiles,Math.random,medals(RPG.current(s)).includes(p.location));if(s.used>=tripLimit()&&!f.bungman)throw Object.assign(Error('이번 회차의 출조 횟수를 모두 사용했습니다.'),{code:'DAILY_LIMIT_REACHED'});s.trips[p.playId]=f;if(!f.bungman)s.used++;for(const key of Object.keys(s.trips).slice(0,-80))delete s.trips[key]}out={playId:p.playId,catch:f}
   }
-  if(action==='saveCatch'){const f=s.trips[p.playId];if(!f)throw Error('기록을 찾을 수 없어요.');if(f.overload)throw Error('물고기의 돌진을 낚시대가 버티지 못했어요.');if(!f.landed){RPG.land(s,f);f.landed=true;const month=day().slice(0,7);s.history??={};const perHero=s.history[month]??={};const catches=perHero[f.hero]??={};for(const item of RPG.landedFish(f)){const prev=catches[item.name];if(!prev||item.score>prev.score)catches[item.name]={species:item.name,weight_kg:item.kg,length_cm:item.cm,score:item.score,nickname:RPG.heroes[f.hero][0],hero:f.hero}}}out.saved=true;out.landedDrop=f.drop;out.landedExtraDrop=f.extraDrop}
+  if(action==='saveCatch'){const f=s.trips[p.playId];if(!f)throw Error('기록을 찾을 수 없어요.');if(f.overload)throw Error('물고기의 돌진을 낚시대가 버티지 못했어요.');if(!f.landed){RPG.land(s,f);f.landed=true;const month=day().slice(0,7);s.history??={};const perHero=s.history[month]??={};const catches=perHero[f.hero]??={};for(const item of RPG.landedFish(f)){const prev=catches[item.name];if(!prev||item.score>prev.score)catches[item.name]={species:item.name,weight_kg:item.kg,length_cm:item.cm,score:item.score,nickname:RPG.heroes[f.hero][0],hero:f.hero}}}out.saved=true;out.landedDrop=f.drop;out.landedExtraDrop=f.extraDrop;out.kingdomDrops=RPG.landedFish(f).flatMap(item=>item.kingdomDrops||[])}
   if(action==='journal'){const c=RPG.current(s);out={nickname:c?RPG.heroes[c.hero][0]:'',caught:Object.keys(c?.seen||{}).map(k=>{const [location,species]=k.split('/');return {location,species}}),badges:c?medals(c):[],roster:Object.values(s.crew).map(h=>({nickname:RPG.heroes[h.hero][0],badges:medals(h)}))}}
   if(action==='leaderboard'){
    const rows=Object.values(s.history?.[p.month]||{}).flatMap(Object.values).sort((a,b)=>b.score-a.score);
@@ -687,6 +694,7 @@ const BABA = (() => {
   if(id==='starterRod')return '기준 지그 60g · 기본 로드 버티기 한도 '+RPG.rodLimit({rod:null,slots:[]});
   if(id==='starterReel')return '기본 릴 · 추가 릴링 보정 없음';
   if(!g)return '';
+  if(id==='rustReel')return '왕국기사의릴 조립에 1개 필요합니다.';
   if(g.type==='scrap')return '매각용 · 착용 효과 없음';
   if(g.type==='acc')return RPG.accessoryEffect(id,count);
   if(g.effect)return g.effect;
@@ -853,8 +861,8 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/port/shops.js?v=harbor-notices"></script><script src="windmill/fish-art.js"></script><script>
-(()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
+</script><script src="rpg/port/shops.js?v=sunken-kingdom-1"></script><script src="windmill/fish-art.js"></script><script>
+(()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 const officialRecordsKey=(BABA.local?'baba_rpg_device_records':'baba_fishing_records_launch_v2');
 const GAME_API='https://qzqbfbtlbpjueuibqpog.supabase.co/functions/v1/baba-game-rpg';
 const SESSION_KEY = 'baba_fishing_session_v335';
@@ -1211,9 +1219,9 @@ function kstMonth(){
 }
 const catalog={"fishing": ["대왕뱀장어", "우럭", "광어", "참돔", "쥐치", "갑오징어", "한치", "문어"], "rocks": ["대왕돌돔", "감성돔", "농어", "참돔", "우럭", "부시리", "붉바리", "능성어"], "deep": ["대왕돗돔", "방어", "부시리", "삼치", "대구", "민어", "참치", "다금바리", "자바리", "붉바리", "능성어", "갈치"], "mystery": ["크라켄", "우럭", "광어", "참돔", "쥐치", "갑오징어", "한치", "문어", "감성돔", "농어", "부시리", "붉바리", "능성어", "방어", "삼치", "대구", "민어", "참치", "다금바리", "자바리", "갈치"]};
 const windmillFish=["날치", "만새기", "꼬치삼치", "학공치", "꽁치", "전갱이", "고등어", "청어", "정어리", "멸치", "숭어", "샛줄멸", "참돔", "감성돔", "돌돔", "벵에돔", "쥐치", "말쥐치", "우럭", "광어", "양태", "성대", "노래미", "쏨뱅이", "농어", "방어", "부시리", "삼치", "황다랑어", "폭풍돛새치"];
-catalog.windmill=windmillFish;catalog.scylla=waters.scylla;catalog.egghead=waters.egghead;
+catalog.kingdom=waters.kingdom;catalog.windmill=windmillFish;catalog.scylla=waters.scylla;catalog.egghead=waters.egghead;
 const villageFishIndex=new Map(windmillFish.map((name,index)=>[name,index]));
-const badges={egghead:'⚙️',scylla:'🔱',windmill:'⛵',fishing:'🎣',rocks:'🪨',deep:'⚓',mystery:'🐙'};
+const badges={kingdom:'👑',egghead:'⚙️',scylla:'🔱',windmill:'⛵',fishing:'🎣',rocks:'🪨',deep:'⚓',mystery:'🐙'};
 function badgeRow(earned=[]){
  return Object.keys(badges).filter(k=>earned.includes(k)).map(k=>'<span class="badgeRow" title="'+locationNames[k]+' 도감 완성 훈장">'+badges[k]+'</span>').join(' ');
 }
@@ -1292,7 +1300,7 @@ async function flushSaves(){
   let saved=0,expired=0;
   try{
     for(const id of pendingSaves){
-      try{const result=await gameApi('saveCatch',{playId:id});if(landedCatch?.playId===id&&'landedDrop' in result)landedCatch.drop=result.landedDrop;BABA.notifyTreasure(result.landedDrop);BABA.notifyTreasure(result.landedExtraDrop);saved++;}
+      try{const result=await gameApi('saveCatch',{playId:id});if(landedCatch?.playId===id&&'landedDrop' in result)landedCatch.drop=result.landedDrop;BABA.notifyTreasure(result.landedDrop);BABA.notifyTreasure(result.landedExtraDrop);for(const id of result.kingdomDrops||[])BABA.notifyTreasure(id);saved++;}
       catch(e){
         if(e.code!=='INVALID_OR_EXPIRED_PLAY')throw e;
         expired++;
@@ -1398,10 +1406,14 @@ const straitArt=Object.fromEntries(Object.keys(straitFish).map((n,i)=>[n,'rpg/st
 Object.assign(straitArt,{스킬라:'rpg/strait/scylla.webp',글라우코스:'rpg/strait/glaucus.webp'});
 for(const n of waters.scylla)speciesData[n]??={power:1.25,max:profiles[n][3],color:'#397c8d'};
 for(const n of waters.egghead)speciesData[n]={power:1.25,max:profiles[n][3],color:'#48839e'};
-const bosses={egghead:waters.egghead[0],scylla:'스킬라 · 글라우코스',windmill:'폭풍돛새치',fishing:'대왕뱀장어',rocks:'대왕돌돔',mystery:'크라켄',deep:'대왕돗돔'};
+const bosses={kingdom:waters.kingdom[0],egghead:waters.egghead[0],scylla:'스킬라 · 글라우코스',windmill:'폭풍돛새치',fishing:'대왕뱀장어',rocks:'대왕돌돔',mystery:'크라켄',deep:'대왕돗돔'};
 const catchArtSources={"크라켄":"game-art/621710c136569e57.webp","우럭":"game-art/a1018342709a74b8.webp","광어":"game-art/5b2a5729e9602699.webp","참돔":"game-art/1d6bcc20ec0a24fd.webp","농어":"game-art/3600afbba8be32b3.webp","감성돔":"game-art/c27a66ee20c8700b.webp","방어":"game-art/3b2745b934a0cb92.webp","부시리":"game-art/f22179a06bc44906.webp","삼치":"game-art/df2a6044bf171c16.webp","대구":"game-art/60dab41fd793ed31.webp","민어":"game-art/698cc9e81ab7cf3c.webp","참치":"game-art/729570b6f262de16.webp","다금바리":"game-art/3ffdc23fda9b7715.webp","자바리":"game-art/fd564c44f380ef62.webp","붉바리":"game-art/e71b539e90d9aa08.webp","능성어":"game-art/8ff93846bb4b75f2.webp","갈치":"game-art/b1bc58c914686c9e.webp","문어":"game-art/31a996127fdf1b79.webp","갑오징어":"game-art/ee6c5ed0782c3c3c.webp","한치":"game-art/599b1246868ab5c9.webp","쥐치":"game-art/7db7818a7387c253.webp","대왕뱀장어":"game-art/f4fb40c9bc5d24a4.webp","대왕돌돔":"game-art/14c957c1075befcd.webp","대왕돗돔":"game-art/e20fad25de600bb1.webp"};
 const catchPngSources={"크라켄":"game-art/8e6022f53b3e55de.png","우럭":"game-art/0d9f2f013474c9a7.png","광어":"game-art/5728c19fa0d58c26.png","참돔":"game-art/2bd9945553406c9f.png","농어":"game-art/376203c63a58b87f.png","감성돔":"game-art/b4a8afc1a4c1a3f0.png","방어":"game-art/79a63612c1dbed88.png","부시리":"game-art/672c85feb8c6397e.png","삼치":"game-art/8e1f2bb448324bd8.png","대구":"game-art/6e43b5bae574559e.png","민어":"game-art/b6dfe6a1c0541be4.png","참치":"game-art/68bb1d677b5ab2b6.png","다금바리":"game-art/3de5f24badb42c3a.png","자바리":"game-art/4a6068f99b71979d.png","붉바리":"game-art/61e05b1186a59723.png","능성어":"game-art/a0fab2f8db06f9c2.png","갈치":"game-art/25e33f4ec64051ef.png","문어":"game-art/4bc7cac1ab0b0fb7.png","갑오징어":"game-art/2fef1549dc63299b.png","한치":"game-art/ed589e979391a034.png","쥐치":"game-art/d74724fa02a193de.png","대왕뱀장어":"game-art/0d4532442a84ca7c.png","대왕돌돔":"game-art/3a30aeee7473c5e3.png","대왕돗돔":"game-art/29b88782a8923f85.png"};
 eggheadFishNames.forEach((name,index)=>{catchArtSources[name]='assets/newsea/f'+index+'.webp'});
+for(const [name,spec] of Object.entries(kingdomFish)){
+ speciesData[name]={power:spec.power,max:profiles[name][3],color:'#478f99'};
+ catchArtSources[name]=name===waters.kingdom[0]?'rpg/kingdom/sturgeon.webp':straitArt[spec.base]||catchArtSources[spec.base];
+}
 const catchImageCache=new Map();
 Object.assign(catchArtSources,{"대왕뱀장어": "game-art/d893ba66270b20c3.webp", "대왕돌돔": "game-art/6317feaa04720d04.webp", "대왕돗돔": "game-art/856ea8641fcef218.webp"});
 const islandCatchArt={"우럭": "game-art/b35d306f5e35c0e1.webp", "광어": "game-art/4d1d159ea224e15b.webp", "참돔": "game-art/5e165226c66bedf4.webp", "쥐치": "game-art/7f6f0daadcb78af6.webp", "갑오징어": "game-art/3ff4213a5d571e05.webp", "한치": "game-art/ad727c9cf64eaaf1.webp", "문어": "game-art/69760bdf57e3e842.webp", "감성돔": "game-art/907171daf0d4e8a6.webp", "농어": "game-art/b9958088f1901136.webp", "부시리": "game-art/77a2b5673a827d59.webp", "붉바리": "game-art/85a5a6a84fb43142.webp", "능성어": "game-art/3a8b5de69c2221b3.webp", "방어": "game-art/f97e0061d5563d90.webp", "삼치": "game-art/8ffccc53e46febc5.webp", "대구": "game-art/70e2c9ec8f2854a8.webp", "민어": "game-art/adbf8b20394a6b8f.webp", "참치": "game-art/e71c61a8eaf8771d.webp", "다금바리": "game-art/ce4a061c3a805e34.webp", "자바리": "game-art/03fac7f7d2e48bcf.webp", "갈치": "game-art/fe07406ec012c934.webp"};
@@ -1511,6 +1523,7 @@ function drawStunStamp(){
  ctx.restore();
 }
 let runningFish=false;
+let bellSignalUntil=0;
 let lastReelRecovery=0;
 let fightAge=0,peakCleared=false;
 let zeroLanding=null,zeroTension=null;
@@ -1628,8 +1641,8 @@ function usePower(){
 function sizeLabel(f){return ['갑오징어','한치'].includes(f.name)?'몸통 길이':f.name==='참치'?'가랑이 길이':'길이';}
 function updateSpot(){
   currentLocation=$('location').value;
-  canvas.setAttribute('aria-label',['scylla','egghead'].includes(currentLocation)?locationNames[currentLocation]+'에서 선택한 캐릭터가 혼자 낚시합니다.':currentLocation==='mystery'?'미스터리 섬 갑판에서 루피, 조로, 상디가 낚시합니다.':currentLocation==='windmill'?'풍차 마을 앞바다. 루피가 낚시하고 쵸파, 나미, 로빈이 응원합니다.':thirdPersonLabel);
-  const c=BABA.hero(); $('spotBoss').textContent='희귀 보스 · '+bosses[currentLocation]+' · '+(100*(c?RPG.bossChance(c,currentLocation):['scylla','egghead'].includes(currentLocation)?.01:.00134)).toFixed(2)+'%'+(RPG.pointLengthLimits[currentLocation]?' · 일반어 최대 '+RPG.pointLengthLimits[currentLocation]+'cm':'')+(currentLocation==='mystery'?' · 길이 2.09배 · 챔질 후 200m':'');
+  canvas.setAttribute('aria-label',['scylla','egghead','kingdom'].includes(currentLocation)?locationNames[currentLocation]+'에서 선택한 캐릭터가 혼자 낚시합니다.':currentLocation==='mystery'?'미스터리 섬 갑판에서 루피, 조로, 상디가 낚시합니다.':currentLocation==='windmill'?'풍차 마을 앞바다. 루피가 낚시하고 쵸파, 나미, 로빈이 응원합니다.':thirdPersonLabel);
+  const c=BABA.hero(); $('spotBoss').textContent='희귀 보스 · '+bosses[currentLocation]+' · '+(100*(c?RPG.bossChance(c,currentLocation):['scylla','egghead','kingdom'].includes(currentLocation)?.01:.00134)).toFixed(2)+'%'+(RPG.pointLengthLimits[currentLocation]?' · 일반어 최대 '+RPG.pointLengthLimits[currentLocation]+'cm':'')+(currentLocation==='mystery'?' · 길이 2.09배 · 챔질 후 200m':'');
   $('spotName').textContent=locationNames[currentLocation];
 }
 let surgeClock=0, surgeStrength=0, fishSide=1, fishMotion=0;let soundOn=true,audio=null,lastTick=0,splashes=[],bitePulse=0;try{
@@ -1698,7 +1711,7 @@ function tone(freq=500,duration=.1,type='sine',volume=.045){if(!soundOn)return;t
   const applyWear=()=>gameApi('rpg',{op:'fightWear',id:wearPlay,requestId});
   applyWear().catch(()=>{if(activePlayId===wearPlay)applyWear().catch(()=>{});});
  }
- rushIndex=-1;holdStunRush=-1;stunEnd=0;stunStampUntil=0;lastReelRecovery=0;fightAge=0;peakCleared=false;reelNext=0;maxHookUntil=0;runningFish=false;surgeClock=2;zeroLanding=null;zeroTension=null;charge=0;vibrate([170,60,100]);lastPulse=time;dist=hookedDistance=currentLocation==='egghead'?213:currentLocation==='scylla'?155:currentLocation==='mystery'?200:65+Math.random()*40;dist=Math.max(1,dist-6*RPG.stats(BABA.hero(),assignedCatch).hook);energy=100*RPG.hitStrengthMultiplier(assignedCatch.doubleHit);tension=28;notice('챔질 성공! 잠시 후 파이팅 시작',2);tone(680,.2,'triangle');splash(fishContact().x,fishContact().y,17)}else if(phase==='fight'){notice('릴 감기와 드랙 풀기로 제압하세요',1)}else if(phase==='result'){showMenu('다시 출조하기','새로운 대물에 도전하세요!')}}function bite(){const {name,kg,cm,score}=assignedCatch;getCatchImage(name);if(assignedCatch.secondFish)getCatchImage(assignedCatch.secondFish.name);const d=speciesData[name];fish={name,kg,cm,score,power:RPG.hitStrengthMultiplier(assignedCatch.doubleHit)*(currentLocation==='egghead'?55/40:1)*(currentLocation==='egghead'||currentLocation==='scylla'?(assignedCatch.boss?1.55:1.16):1)*d.power*(.8+Math.min(1,kg/d.max)*.55),color:d.color,style:fishStyle(name),pattern:fishPattern(name)};surgeClock=0;surgeStrength=0;fishSide=Math.random()<.5?-1:1;phase='bite';hookWindow=RPG.fightStats(BABA.hero(),assignedCatch).biteWindow;bitePulse=1; tone(830,.16,'triangle');setTimeout(()=>tone(1050,.13,'triangle'),140);vibrate([90,60,140]);$('cast').textContent='챔질!';notice(assignedCatch.doubleHit?'두 마리 히트! 힘 75% · 지금 챔질하세요!':'⚡ 입질! 지금 챔질하세요!',2.5)}function update(dt){cameraUpdate(dt);time+=dt;bitePulse=Math.max(0,bitePulse-dt*1.6);splashes=splashes.filter(p=>(p.life-=dt)>0);for(const p of splashes){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=190*dt}if(phase==='waiting'){wait-=dt;if(wait<=0)bite()}else if(phase==='bite'){hookWindow-=dt;if(hookWindow<=0){showMiss('챔질');resultReason='입질 타이밍을 놓쳤습니다.';finish(false)}}else if(phase==='fight'){
+ rushIndex=-1;holdStunRush=-1;stunEnd=0;stunStampUntil=0;lastReelRecovery=0;fightAge=0;peakCleared=false;reelNext=0;maxHookUntil=0;runningFish=false;surgeClock=2;zeroLanding=null;zeroTension=null;charge=0;vibrate([170,60,100]);lastPulse=time;dist=hookedDistance=currentLocation==='kingdom'?220:currentLocation==='egghead'?213:currentLocation==='scylla'?155:currentLocation==='mystery'?200:65+Math.random()*40;dist=Math.max(1,dist-6*RPG.stats(BABA.hero(),assignedCatch).hook);energy=100*RPG.hitStrengthMultiplier(assignedCatch.doubleHit);tension=28;notice('챔질 성공! 잠시 후 파이팅 시작',2);tone(680,.2,'triangle');splash(fishContact().x,fishContact().y,17)}else if(phase==='fight'){notice('릴 감기와 드랙 풀기로 제압하세요',1)}else if(phase==='result'){showMenu('다시 출조하기','새로운 대물에 도전하세요!')}}function bite(){const {name,kg,cm,score}=assignedCatch;getCatchImage(name);if(assignedCatch.secondFish)getCatchImage(assignedCatch.secondFish.name);const d=speciesData[name];fish={name,kg,cm,score,power:RPG.hitStrengthMultiplier(assignedCatch.doubleHit)*(currentLocation==='egghead'?55/40:1)*(currentLocation==='egghead'||currentLocation==='scylla'?(assignedCatch.boss?1.55:1.16):1)*d.power*(.8+Math.min(1,kg/d.max)*.55),color:d.color,style:fishStyle(kingdomFish[name]?.base||name),pattern:fishPattern(kingdomFish[name]?.base||name)};surgeClock=0;surgeStrength=0;fishSide=Math.random()<.5?-1:1;phase='bite';hookWindow=RPG.fightStats(BABA.hero(),assignedCatch).biteWindow;bitePulse=1; tone(830,.16,'triangle');setTimeout(()=>tone(1050,.13,'triangle'),140);vibrate([90,60,140]);$('cast').textContent='챔질!';notice(assignedCatch.doubleHit?'두 마리 히트! 힘 75% · 지금 챔질하세요!':'⚡ 입질! 지금 챔질하세요!',2.5)}function update(dt){cameraUpdate(dt);time+=dt;bitePulse=Math.max(0,bitePulse-dt*1.6);splashes=splashes.filter(p=>(p.life-=dt)>0);for(const p of splashes){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=190*dt}if(phase==='waiting'){wait-=dt;if(wait<=0)bite()}else if(phase==='bite'){hookWindow-=dt;if(hookWindow<=0){showMiss('챔질');resultReason='입질 타이밍을 놓쳤습니다.';finish(false)}}else if(phase==='fight'){
  fightAge+=dt;
  if(fightAge<3&&assignedCatch?.rodDamage&&fightAge<1.9){
    notice('로드 내구도가 '+assignedCatch.rodDamage+' 추가 감소했습니다.',.2);
@@ -1707,17 +1720,23 @@ function tone(freq=500,duration=.1,type='sine',volume=.045){if(!soundOn)return;t
  }else{
  if(fightAge-dt<3)notice('파이팅 시작! 릴과 드랙을 조작하세요',1.2);
  const island=currentLocation==='mystery',c=BABA.hero(),pattern=fish.pattern;
- const boost=RPG.stats(c,assignedCatch),burst=assignedCatch?.burstDuration??(assignedCatch?.boss?4.1:2.6),cycle=(fightAge-3)%(burst+5);
+ const boost=RPG.stats(c,assignedCatch),burst=assignedCatch?.burstDuration??(assignedCatch?.boss?4.1:2.6),rest=kingdomFish[fish.name]?.rest??5,cycle=(fightAge-3)%(burst+rest);
+ if(currentLocation==='kingdom'&&assignedCatch.boss&&cycle<1){
+  bellSignalUntil=time+.05;
+  if(cycle<dt||fightAge-dt<3){tone(660,.7,'sine',.08);tone(990,.45,'sine',.03);}
+  notice('왕궁의 종이 울립니다! 드랙을 준비하세요.',.2);
+ }
  const afterRush=cycle>=1+burst&&cycle<2.4+burst;
  const fight=RPG.fightStats(c,assignedCatch,afterRush),p=fish.power+fight.load*.95;
- const rushNumber=Math.floor((fightAge-3)/(burst+5));
+ const rushNumber=Math.floor((fightAge-3)/(burst+rest));
  if(cycle>=1&&rushNumber!==rushIndex){
   rushIndex=rushNumber;
   if(assignedCatch.devil&&(rushNumber===0?assignedCatch.firstStun:Math.random()<.10)){
    stunFish(5,'악마의 지그');
   }
  }
- const inRush=cycle>=1&&cycle<1+burst;
+ const twinRush=currentLocation==='kingdom'&&kingdomFish[fish.name].rest<=4.8&&!assignedCatch.boss&&cycle>burst+1.7&&cycle<burst+2.5;
+ const inRush=(cycle>=1&&cycle<1+burst)||twinRush;
  if(inRush&&fightAge>=stunEnd&&!holdingReel&&!holdingDrag&&fight.holdStunChance>0&&holdStunRush!==rushNumber){
   holdStunRush=rushNumber;
   if(Math.random()<fight.holdStunChance)stunFish(5,'삼도류 벨트');
@@ -1785,7 +1804,7 @@ let horizonY=0,shoreView=null;
 function prepareStageArt(){
   if(!actorSheet.complete||!actorSheet.naturalWidth)return false;
   if(lightingFor===currentLocation)return true;
-  const light=sun[currentLocation==='windmill'?'fishing':['mystery','scylla','egghead'].includes(currentLocation)?'deep':currentLocation];
+  const light=sun[currentLocation==='windmill'?'fishing':['mystery','scylla','egghead','kingdom'].includes(currentLocation)?'deep':currentLocation];
   if(!lightingFor){
     litSheet.width=shadeSheet.width=actorSheet.naturalWidth;
     litSheet.height=shadeSheet.height=actorSheet.naturalHeight;
@@ -1854,14 +1873,14 @@ const narrowStage={zoro:[-.247,4.72],sanji:[.189,4.62],nami:[-.372,3.88],usopp:[
 function stageCamera(){
   const tall=w/h<.75;
   const village=currentLocation==='windmill';
-  const positions=village?{luffy:[-.27,3.60],nami:[.17,3.68],robin:[.365,3.84],chopper:[.02,3.54]}:w/h<1.20?narrowStage:blocking[['mystery','scylla','egghead'].includes(currentLocation)?'deep':currentLocation];
+  const positions=village?{luffy:[-.27,3.60],nami:[.17,3.68],robin:[.365,3.84],chopper:[.02,3.54]}:w/h<1.20?narrowStage:blocking[['mystery','scylla','egghead','kingdom'].includes(currentLocation)?'deep':currentLocation];
   const nominalEye=tall?1.91:1.64;
   const baseline=currentLocation==='scylla'&&shoreView?(shoreView.ih*scyllaFootY-shoreView.sy)*shoreView.fit:village?Math.max(h*.91,(shoreView.ih*.83-shoreView.sy)*shoreView.fit):h*(currentLocation==='mystery'?.935:tall?.866:.925);
   const groundOffset=Math.max(h*.19,baseline-horizonY);
   // Pull the camera back together on narrow screens and keep its ground mark.
   const focal=Math.min(groundOffset*referenceDepth/nominalEye,w*(tall?.615:.516)*referenceDepth/1.74);
   // The luffy stage slot renders the currently selected angler and their tackle.
-  const castPositions=['egghead','scylla'].includes(currentLocation)?{luffy:positions.luffy}:positions;
+  const castPositions=['egghead','scylla','kingdom'].includes(currentLocation)?{luffy:positions.luffy}:positions;
   return {positions:castPositions,eyeHeight:groundOffset*referenceDepth/focal,focal};
 }
 function projectMember(camera,name,position){
@@ -2006,7 +2025,7 @@ function drawStageHero(p){
   ctx.drawImage(img,-width/2,-height,width,height);ctx.restore();
 }
 function castShadow(a){
-  const light=sun[currentLocation==='windmill'?'fishing':['mystery','scylla','egghead'].includes(currentLocation)?'deep':currentLocation],base=a.height;
+  const light=sun[currentLocation==='windmill'?'fishing':['mystery','scylla','egghead','kingdom'].includes(currentLocation)?'deep':currentLocation],base=a.height;
   ctx.save();ctx.globalCompositeOperation='multiply';
   ctx.globalAlpha=light.opacity*(1-Math.min(.28,a.lift/base));
   // Project the animated silhouette onto the ground, away from the sun. A jump
@@ -2063,7 +2082,7 @@ function drawRod(a,hx,hy,showLine){
 }
 function gearArt(){
  const c=BABA.hero(),reel=RPG.goods[c?.reel],rod=RPG.goods[c?.rod],style=reel?.style||rod?.style||'S';
- return {rod:c?.rod,reel:c?.reel,artKey:c?.reel==='electricReel'?'electricReel':reel?.treasure?'reelS9':(reel?.art||c?.reel),img:BABA.assets[c?.reel]||BABA.assets['toy'+style],bait:style==='B',scene:currentLocation,color:FightRig.equipmentColor(rod?.blank||'#977148',currentLocation),trim:FightRig.equipmentColor(rod?.trim||'#c8a77e',currentLocation),length:rod?.length||.95,diameter:rod?.diameter||.86,rank:reel?.rank||0}
+ return {rod:c?.rod,reel:c?.reel,artKey:c?.reel==='electricReel'?'electricReel':reel?.treasure?'reelS9':(reel?.art||c?.reel),img:BABA.assets[reel?.art==='knightReel'?reel.art:c?.reel]||BABA.assets['toy'+style],bait:style==='B',scene:currentLocation,color:FightRig.equipmentColor(rod?.blank||'#977148',currentLocation),trim:FightRig.equipmentColor(rod?.trim||'#c8a77e',currentLocation),length:rod?.length||.95,diameter:rod?.diameter||.86,rank:reel?.rank||0}
 }
 function drawFigure(a){
   const f=a.frame,s=a.scale;
@@ -2323,6 +2342,7 @@ function scenery(){
   const deep=currentLocation==='deep';
   const portraitDeck=deep&&w/h<1.29&&deepPortrait.complete&&deepPortrait.naturalWidth;
   const village=currentLocation==='windmill';
+  if(currentLocation==='kingdom'&&!backgrounds.kingdom){const image=new Image();image.src='rpg/kingdom/deck.webp';backgrounds.kingdom=image;}
   if(currentLocation==='egghead'&&!backgrounds.egghead){const image=new Image();image.src='assets/newsea/egghead.webp';backgrounds.egghead=image;}
   if(currentLocation==='scylla'&&!backgrounds.scylla){const image=new Image();image.src='rpg/strait/deck.webp';backgrounds.scylla=image;}
   const bg=village?villageDeck:portraitDeck?deepPortrait:backgrounds[currentLocation];
@@ -2334,7 +2354,7 @@ function scenery(){
   const focus=village?.60:portraitDeck?.63:w<h&&currentLocation==='rocks'?.78:.5;
   const sx=mx*focus+Math.sin(time*.22)*Math.min(2.5,mx*.3);
   const groundMark=deep?(portraitDeck?.65:.706):currentLocation==='rocks'?.722:.742;
-  const skyLine=currentLocation==='egghead'?.246:village?.245:deep?(portraitDeck?.412:.391):currentLocation==='rocks'?.448:.474;
+  const skyLine=currentLocation==='kingdom'?.245:currentLocation==='egghead'?.246:village?.245:deep?(portraitDeck?.412:.391):currentLocation==='rocks'?.448:.474;
   const defaultY=my*(fight?.36:.56);
   const wideY=bg.height*groundMark-h*(fight?.768:.745)/fit;
   const cropWeight=smooth01((w/h-1.7)/.65);
@@ -2390,12 +2410,15 @@ function draw(){
   const firstPerson=phase==='fight';
   if(document.body.dataset.phase!==phase){
     document.body.dataset.phase=phase;
-    canvas.setAttribute('aria-label',['scylla','egghead'].includes(currentLocation)&&!firstPerson?locationNames[currentLocation]+'에서 선택한 캐릭터가 혼자 낚시합니다.':currentLocation==='mystery'&&!firstPerson?'미스터리 섬 갑판에서 루피, 조로, 상디가 낚시합니다.':firstPerson?(RPG.heroes[BABA.hero()?.hero||'luffy'][0]+'의 1인칭 파이팅. 수면을 보며 낚싯대와 릴을 조작합니다.'):currentLocation==='windmill'?'풍차 마을 앞바다. 루피가 낚시하고 쵸파, 나미, 로빈이 응원합니다.':thirdPersonLabel);
+    canvas.setAttribute('aria-label',['scylla','egghead','kingdom'].includes(currentLocation)&&!firstPerson?locationNames[currentLocation]+'에서 선택한 캐릭터가 혼자 낚시합니다.':currentLocation==='mystery'&&!firstPerson?'미스터리 섬 갑판에서 루피, 조로, 상디가 낚시합니다.':firstPerson?(RPG.heroes[BABA.hero()?.hero||'luffy'][0]+'의 1인칭 파이팅. 수면을 보며 낚싯대와 릴을 조작합니다.'):currentLocation==='windmill'?'풍차 마을 앞바다. 루피가 낚시하고 쵸파, 나미, 로빈이 응원합니다.':thirdPersonLabel);
   }
   scenery();
   if(firstPerson){
     drawFight();
     drawStunStamp();
+    if(currentLocation==='kingdom'&&assignedCatch?.boss&&time<bellSignalUntil){
+     ctx.save();ctx.translate(w*.5,h*.25);ctx.rotate(.23*Math.sin(time*18));ctx.textAlign='center';ctx.font='36px sans-serif';ctx.fillText('🔔',0,0);ctx.restore();
+    }
     if(time<maxHookUntil&&maxStamp.complete&&maxStamp.naturalWidth){
       const size=Math.min(w*.50,260),point={x:w*.54,y:h*.58},contact=fishContact();
       ctx.save();

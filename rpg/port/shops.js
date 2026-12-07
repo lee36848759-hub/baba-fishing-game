@@ -114,6 +114,22 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
   if(view==='donga'||view==='market'){renderExpansion();return}
   if(view==='casino'){controls.append(button('🎲 주사위 홀짝',()=>open('dice')),button('🎟 즉석복권',()=>open('lottery')))}
   if(view==='alley'){controls.append(make('p','1회 70코인 · 오늘 구매 가능 '+remainingTickets+'회'));amount(remainingTickets,70,'tickets');
+   if(hero()){
+    if(readPending()){controls.append(button('이전 거래 결과 확인',()=>submitShop(null)));return;}
+    const scroll=button('문서 1장 구매 · 20,000코인',()=>submitShop('rpg',{op:'buyScroll'},'고대의 비밀조합 문서를 구매했습니다.',['구매',gearName('secretScroll'),1,20000,'장','',image('secretScroll')]));
+    scroll.disabled=hero().coins<20000;
+    itemRow('secretScroll',gearName('secretScroll'),'보유 '+(hero().bag.secretScroll||0)+'장',scroll);
+    for(const [id,name] of Object.entries(RPG.gemNames)){
+     const owned=hero().bag[id]||0;
+     const amount=quantityInput(name+' 판매 수량',owned);
+     const sell=button('개당 500코인에 판매',()=>{
+      const qty=Number(amount.value);
+      if(!Number.isSafeInteger(qty)||qty<1||qty>owned)return;
+      submitShop('rpg',{op:'sellGem',id,slot:qty},name+' '+qty+'개를 판매했습니다.',['판매',name,qty,500*qty,'개','',image(id)]);
+     });
+     sell.disabled=!owned;itemRow(id,name,'보유 '+owned+'개',sell);
+    }
+   }
    const owned=hero()?.papaPasses||0;
    controls.append(make('p','피싱파파 사용권 매입 · 장당 50코인 · 보유 '+owned+'장'));
    const input=quantityInput('판매할 사용권 수량',owned);
@@ -299,7 +315,7 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
   try{
    const result=await api(job.action,job.data);
    if(job.action==='market'){savePage(result,0);marketTab='browse'}
-   sessionStorage.removeItem(pendingKey(view));status.textContent=job.success;
+   sessionStorage.removeItem(pendingKey(view));status.textContent=result.crafted?job.success+' · '+gearEffect(result.crafted):job.success;
   }catch(e){
    if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))sessionStorage.removeItem(pendingKey(view));
    else if(local)sessionStorage.removeItem(pendingKey(view));
@@ -340,6 +356,10 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
     itemRow(id,g.name,g.effect,buy);
    }
   }else if(workTab==='assemble'){
+   const needed=Object.entries(RPG.kingdomRecipe);
+   const forge=button('왕국기사의릴 조립',()=>submitShop('rpg',{op:'forgeKnight'},'왕국기사의릴 조립 완료'));
+   forge.disabled=needed.some(([id,qty])=>(c.bag[id]||0)<qty);
+   itemRow(null,'왕국기사의릴 · 에픽 스피닝 · 착용 Lv.45',needed.map(([id,qty])=>gearName(id)+' '+(c.bag[id]||0)+'/'+qty).join(' · ')+' · 조립 성공률 100% · 다섯 옵션 개별 추첨',forge);
    controls.append(make('p','부품 3종을 하나씩 모아 조립합니다. 완성 장비는 Lv.55부터 로드와 릴을 함께 착용할 수 있습니다.'));
    for(const [id,parts] of Object.entries(RPG.recipes)){
     const b=button('2,000코인 조립',()=>submitShop('rpg',{op:'assemble',id},gearName(id)+' 조립을 완료했습니다.'));
