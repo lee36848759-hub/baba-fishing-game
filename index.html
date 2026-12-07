@@ -1087,15 +1087,46 @@ for(const [id,item] of Object.entries(RPG.goods)){
   if(RPG.newsItem(id)||Object.hasOwn(RPG.gemNames,id))$('grantItem').add(new Option(item.name,id));
 }
 const epicGroup=document.createElement('optgroup');
-epicGroup.label='에픽 장비 생성 · 무작위 옵션';
+epicGroup.label='에픽 장비 생성 · 능력치 선택';
 for(const [id,epic] of Object.entries(RPG.epicEquipment)){
   epicGroup.append(new Option(epic.name+' · 생성', 'epic:'+id));
 }
 $('grantItem').options[0].after(epicGroup);
+const epicFields=document.createElement('fieldset');
+const epicPreview=document.createElement('small');
+epicFields.hidden=true;
+$('grantItem').closest('label').after(epicFields);
+const epicStatLabels={knight:['릴링 증가 (%p)','릴링 미스 감소 (%p)','릴 회수량 (cm/회전)','보물 발견 증가 (%)','보스 등장 증가 (%)']};
+function selectedEpicKey(id){
+  return [id,...Array.from(epicFields.querySelectorAll('select'),field=>field.value)].join('_');
+}
+function renderEpicFields(){
+  epicFields.replaceChildren();
+  const id=$('grantItem').value.slice(5);
+  const epic=$('grantItem').value.startsWith('epic:')&&RPG.epicEquipment[id];
+  epicFields.hidden=!epic;
+  if(!epic)return;
+  const legend=document.createElement('legend');
+  legend.textContent=epic.name+' 능력치 선택';
+  epicFields.append(legend);
+  epic.ranges.forEach(([min,max],i)=>{
+    const label=document.createElement('label');
+    label.textContent=epicStatLabels[id]?.[i]??('능력치 '+(i+1));
+    const field=document.createElement('select');
+    for(let value=min;value<=max;value++)field.add(new Option(String(value),String(value)));
+    label.append(field);
+    epicFields.append(label);
+  });
+  epicFields.append(epicPreview);
+  const preview=()=>{epicPreview.textContent=RPG.goods[selectedEpicKey(id)]?.effect??''};
+  epicFields.onchange=preview;
+  preview();
+}
+$('grantItem').addEventListener('change',renderEpicFields);
 $('grantSubmit').onclick=async()=>{
   const choice=$('grantItem').value;
   const epic=choice.startsWith('epic:')?choice.slice(5):null;
-  const item=epic?null:choice||null;
+  const item=epic?selectedEpicKey(epic):choice||null;
   const target=targetSelect.value,trips=Number($('grantTrips').value),coins=Number($('grantCoins').value);
   const message=$('grantStatus');
   if(!canResetQuota||payingMember||loadingMembers)return;
@@ -1103,20 +1134,20 @@ $('grantSubmit').onclick=async()=>{
     ![trips,coins].every(x=>Number.isSafeInteger(x)&&x>=0&&x<=2147483647)||(!trips&&!coins&&!choice)){
     message.textContent='회원을 선택하고 지급할 출조 횟수, 코인 또는 보물을 지정해 주세요.';return;
   }
+  if(epic&&!RPG.goods[item]){message.textContent='에픽 장비의 능력치를 다시 선택해 주세요.';return;}
   const name=targetSelect.selectedOptions[0].textContent;
-  const summary=[trips?'출조 '+trips+'회':'',coins?coins.toLocaleString()+'코인':'',epic?RPG.epicEquipment[epic].name+' 1개 (옵션 무작위 생성)':item?RPG.goods[item].name+' 1개':''].filter(Boolean).join(', ');
+  const summary=[trips?'출조 '+trips+'회':'',coins?coins.toLocaleString()+'코인':'',epic?RPG.goods[item].name+' 1개 ('+RPG.goods[item].effect+')':item?RPG.goods[item].name+' 1개':''].filter(Boolean).join(', ');
   if(!confirm(name+' 회원에게 '+summary+'을 지급할까요?'))return;
   payingMember=true;$('grantSubmit').disabled=true;
   try{
     const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
-    const key='baba-member-grant:'+JSON.stringify(choice?[memberId,day,target,trips,coins,choice]:[memberId,day,target,trips,coins]);
+    const key='baba-member-grant:'+JSON.stringify(choice?[memberId,day,target,trips,coins,item]:[memberId,day,target,trips,coins]);
     const requestId=readStored('sessionStorage',key)||crypto.randomUUID();
     writeStored('sessionStorage',key,requestId);
-    const result=await gameApi('grantMember',{requestId,target,day,trips,coins,item,...(epic?{epic}:{})});
+    await gameApi('grantMember',{requestId,target,day,trips,coins,item});
     writeStored('sessionStorage',key,null);
-    const created=epic&&RPG.goods[result.grantedItem];
-    message.textContent=name+' 회원에게 '+summary+' 지급 완료'+(created?' · '+created.name+' · '+created.effect:'');
-    $('grantTrips').value='';$('grantCoins').value='';$('grantItem').value='';
+    message.textContent=name+' 회원에게 '+summary+' 지급 완료';
+    $('grantTrips').value='';$('grantCoins').value='';$('grantItem').value='';renderEpicFields();
     if(choice)void refreshTreasureNews();
     if(target===memberId)await refreshQuota();
   }catch(e){message.textContent=e.message}
