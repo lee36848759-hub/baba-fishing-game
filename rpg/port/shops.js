@@ -116,7 +116,7 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
   if(view==='alley'){controls.append(make('p','1회 70코인 · 오늘 구매 가능 '+remainingTickets+'회'));amount(remainingTickets,70,'tickets');
    if(hero()){
     if(readPending()){controls.append(button('이전 거래 결과 확인',()=>submitShop(null)));return;}
-    const scroll=button('문서 1장 구매 · 20,000코인',()=>submitShop('rpg',{op:'buyScroll'},'고대의 비밀조합 문서를 구매했습니다.',['구매',gearName('secretScroll'),1,20000,'장','',image('secretScroll')]));
+    const scroll=button('문서 1장 구매 · 20,000코인',()=>submitShop('rpg',{op:'buyScroll'},gearName('secretScroll')+'를 구매했습니다.',['구매',gearName('secretScroll'),1,20000,'장','',image('secretScroll')]));
     scroll.disabled=hero().coins<20000;
     itemRow('secretScroll',gearName('secretScroll'),'보유 '+(hero().bag.secretScroll||0)+'장',scroll);
     for(const [id,name] of Object.entries(RPG.gemNames)){
@@ -250,7 +250,8 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
    details.append(summary,make('p',detailsText));
    row.append(details);
   }
-  row.append(action);controls.append(row);
+  if(action)row.append(action);
+  controls.append(row);
  }
  function field(title,control){
   const label=make('label',title,'tradeField');label.append(control);controls.append(label);return label;
@@ -358,6 +359,7 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
    const forge=button('왕국기사의릴 조립 · '+formatCoins(RPG.knightForgeCost),()=>submitShop('rpg',{op:'forgeKnight'},'왕국기사의릴 조립 완료'));
    forge.disabled=c.coins<RPG.knightForgeCost||needed.some(([id,qty])=>(c.bag[id]||0)<qty);
    itemRow(null,'왕국기사의릴 · 에픽 스피닝 · 착용 Lv.45',needed.map(([id,qty])=>gearName(id)+' '+(c.bag[id]||0)+'/'+qty).join(' · ')+' · 조립 성공률 100% · 다섯 옵션 개별 추첨 · 종합 점수 S 80점 이상 / A 60점 이상 / B 40점 이상 / C 40점 미만',forge,null,'rpg/kingdom/knightReel.webp');
+   itemRow('rodScroll',gearName('rodScroll'),'왕국기사의 로드 조합 예정 · 다이아·에메랄드·루비·텅스텐·사파이어 각 10개, 백각·녹슨 로드·로드 문서 각 1개');
    controls.append(make('p','부품 3종을 하나씩 모아 조립합니다. 완성 장비는 Lv.55부터 로드와 릴을 함께 착용할 수 있습니다.'));
    for(const [id,parts] of Object.entries(RPG.recipes)){
     const b=button('2,000코인 조립',()=>submitShop('rpg',{op:'assemble',id},gearName(id)+' 조립을 완료했습니다.'));
