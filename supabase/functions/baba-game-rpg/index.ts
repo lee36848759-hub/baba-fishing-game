@@ -100,7 +100,7 @@ const RPG = (() => {
  for(const [id,[name,type,effect]] of Object.entries(apparel))goods[id]={name,type,effect,price:6000,level:1};
  const treasureJigs=['devilJig','lureJig','poseidonShard'];
  goods.devilJig={name:'악마의 지그',type:'jig',price:50000,level:30,treasure:true,art:'j2',effect:'물고기가 돌진할 때마다 10% 확률로 5초 동안 스턴에 걸립니다.'};
- goods.lureJig={name:'유혹의 지그',type:'jig',price:50000,level:30,treasure:true,art:'j1',effect:'10% 확률로 두 마리 히트 · 발동 시 물고기 힘 25% 감소'};
+ goods.lureJig={name:'유혹의 지그',type:'jig',price:50000,level:30,treasure:true,art:'j1',effect:'한 마리 히트 시 원래 힘 100% · 10% 확률로 두 마리 히트 시에만 물고기 힘 75%'};
  goods.poseidonShard={name:'포세이돈의 창날조각',type:'jig',price:50000,level:45,treasure:true,art:'j4',effect:'대어 상대 후킹 MAX 확률 ×1.5 · 보물 획득 확률 ×1.5'};
  const copies=(c,id)=>c.slots.filter(item=>item===id).length;
  const activeItem=(c,id)=>c.hero===goods[id].owner?copies(c,id):0;
@@ -166,11 +166,12 @@ const RPG = (() => {
   }
  }
  const traits={luffy:[0,0,1.32,1.22,1,1],zoro:[0,.09,1,.65,1,1],sanji:[.055,0,1,1,1.3,1],nami:[0,-.14,.79,1,1,1],robin:[0,0,1,1,1,1],usopp:[-.14,0,1,1,.83,1],chopper:[0,0,1,1.32,1,1.35]};
+ function hitStrengthMultiplier(doubleHit){return doubleHit === true ? 0.75 : 1;}
  function fightStats(c,fish,afterRush=false){
   const r=goods[c.rod],e=goods[c.reel],lv=level(c),[wind,hook,range,payout,speed,drag]=traits[c.hero];
   const quality=(r?.rank||0)+(e?.rank||0),reel=e?.rank||0;
   const trait=[r,e].reduce((sum,g)=>sum+(g?(g.trait??(g.rank%2?1:-1))*(.025+.004*g.rank):0),0);
-  const load=(fish?.doubleHit?.75:1)*Math.min(2,Math.log1p((fish?.kg||0)/12)*.55+(fish?.cm||0)/260+(fish?.boss?.22:0));
+  const load=hitStrengthMultiplier(fish?.doubleHit)*Math.min(2,Math.log1p((fish?.kg||0)/12)*.55+(fish?.cm||0)/260+(fish?.boss?.22:0));
   const hookLength=c.shirt==='blackTee'?1.1:1;
   const mealBoost=statBonus(c)*((fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1);
   const cap=n=>Math.min(.88,Math.max(.035,n));
@@ -649,7 +650,7 @@ const RPG = (() => {
   }
   const burstDuration=(boss?4.1:2.6)+(boss?1.9:1.4)*rand();
   const doubleHit=c.jig==='lureJig'&&rand()<.10;
-  const rush=rushOutcome(c,name,kg*(doubleHit?.75:1),boss,rand);
+  const rush=rushOutcome(c,name,kg*hitStrengthMultiplier(doubleHit),boss,rand);
   const devil=c.jig==='devilJig',firstStun=devil&&rand()<.10;
   const deferredOverload=firstStun&&rush.overload;
   if(firstStun){rush.overload=false;rush.needsDrag=false}
