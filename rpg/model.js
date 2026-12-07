@@ -16,7 +16,7 @@ const RPG = (() => {
    const [low,high]=reelRanges[i];
    return sum+(v-low)*(120/(high-low));
   },0);
-  const grade=points>=450?'S':points>=360?'A':points>=240?'B':'C';
+  const grade=points>=480?'S':points>=360?'A':points>=240?'B':'C';
   return {name:'왕국기사의릴 ['+grade+'등급]',grade,type:'reel',style:'S',rank:13,level:45,price:50000,treasure:true,trait:0,
    wind,miss,value,find,boss,art:'knightReel',effect:grade+'등급 · 에픽 스피닝 릴 · 릴링 +'+wind+'%p · 릴링 미스 −'+miss+'%p · 릴 회수량 '+value+'cm/회전 · 보물 발견 +'+find+'% · 보스 등장 +'+boss+'%'};
  }
