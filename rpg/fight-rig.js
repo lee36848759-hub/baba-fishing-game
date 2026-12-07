@@ -93,12 +93,19 @@ const FightRig = (() => {
   const point=([u,v])=>[(u-u0)*span,footY+(v-v0)*height+(u-u0)*rise];
   return {span,height,rise,point,u0};
  }
- function reelBody(ctx,img,p,geometry,clipCrank,scene) {
+ const steadyGlow=window.matchMedia('(prefers-reduced-motion: reduce)');
+ function glow(ctx){
+  const pulse=steadyGlow.matches ? 0.5 : (1+Math.sin(performance.now()*Math.PI/2800))/2;
+  ctx.shadowColor='#ffd36c';
+  ctx.shadowBlur=3+5*pulse;
+ }
+ function reelBody(ctx,img,p,geometry,clipCrank,scene,glowing) {
   if(!img?.naturalWidth)return;
   const art=equipmentImage(img,scene);
   const {span,height,rise,point,u0}=geometry;
   const [x,y]=point([0,0]);
   ctx.save();
+  if(glowing)glow(ctx);
   ctx.transform(span,rise,0,height,x,y);
   if(clipCrank&&p.clip){
    ctx.beginPath();p.clip.forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.closePath();ctx.clip();
@@ -136,7 +143,7 @@ const FightRig = (() => {
   stroke(ctx,-39,-8,1,-8,'#484743',7);
   stroke(ctx,-22,-9,centre[0],centre[1],'#535352',8);
   ctx.save();ctx.translate(...centre);ctx.rotate(turn);ctx.translate(-origin[0],-origin[1]);
-  reelBody(ctx,gear.img,p,geometry,true,gear.scene);ctx.restore();
+  reelBody(ctx,gear.img,p,geometry,true,gear.scene,gear.glowing);ctx.restore();
   return {point,outlet};
  }
  // The powered reel's integral crank stays parked. The hands support the grips on either side.
@@ -167,7 +174,7 @@ const FightRig = (() => {
   const footY=gear.bait?-8:8;
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);rodGrip(ctx,gear);
   const facing=gear.bait?aimBaitReel(ctx,gear,p,geometry,guide):null;
-  if(!facing)reelBody(ctx,gear.img,p,geometry,true,gear.scene);
+  if(!facing)reelBody(ctx,gear.img,p,geometry,true,gear.scene,gear.glowing);
   ctx.restore();
   const point=facing?facing.point:geometry.point;
   const axle=point(p.axle),feed=project(...point(facing?facing.outlet:p.line));
@@ -198,7 +205,7 @@ const FightRig = (() => {
   const p=profile(gear),width=size*(.070+gear.rank*.001);
   const geometry=reelGeometry(gear,p,p.width);
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale((gear.bait&&gear.reel?1:-1)*width/p.width,width/p.width);
-  reelBody(ctx,gear.img,p,geometry,false,gear.scene);ctx.restore();
+  reelBody(ctx,gear.img,p,geometry,false,gear.scene,gear.glowing);ctx.restore();
  }
  // Reel-foot center and edge slope measured in the source art.
  const reelMounts={
@@ -246,6 +253,7 @@ const FightRig = (() => {
   // The face on the left of the source points toward the tip (positive cabin X).
   ctx.save();
   ctx.translate(x,y);
+  if(gear.glowing)glow(ctx);
   ctx.transform(-1,-slope,0,1,0,0);
   ctx.drawImage(art,-width*u,-size*v,width,size);
   ctx.restore();
