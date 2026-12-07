@@ -335,7 +335,7 @@ const BABA = (() => {
  }
  for(const id of ['knightReel','bladeNecklace','secretScroll','rodScroll',...Object.keys(RPG.gemNames)]){
   Object.defineProperty(assets,id,{configurable:true,get(){
-   const img=new Image();img.onload=scheduleTackle;img.src='rpg/kingdom/'+id+'.webp'+(Object.hasOwn(RPG.gemNames,id)?'?v=facets-1':id==='secretScroll'?'?v=reel-document-1':'');
+   const img=new Image();img.onload=scheduleTackle;img.src='rpg/kingdom/'+id+'.webp'+(Object.hasOwn(RPG.gemNames,id)?'?v=facets-1':id==='secretScroll'?'?v=original-royal-reel':'');
    Object.defineProperty(assets,id,{value:img});return img;
   }});
  }
