@@ -652,17 +652,25 @@ const BABA = (() => {
   const logo=new Image();logo.src='rpg/scenes/papa-logo.png';logo.alt='';banner.append(logo,'피싱파파 스마트스토어 ↗');box.append(banner);
   row('피싱파파 사용권 '+(c.papaPasses||0)+'장','상품 구매 시 사용권 1장 소모');
   for(const tab of ['rod','reel','jig','sell']){const b=button(labels[tab]||'매입',()=>{category=tab;render()});b.classList.toggle('chosen',category===tab);tabs.append(b)}
+  function buybackRow(id,g){
+   const qty=c.bag[id]||0,holders=RPG.wearers(state,id);
+   const available=qty-holders.length;
+   const detail='매입가 '+RPG.salePrice(g).toLocaleString('ko-KR')+'코인 · 보유 '+qty+'개'+(holders.length?' · '+holders.map(h=>RPG.heroes[h.hero][0]).join(', ')+' 착용 중':'');
+   row(g.name,[detail,g.level&&g.type!=='part'?'착용 Lv.'+g.level:null,gearEffect(id)].filter(Boolean).join(' · '),[button('판매',()=>sellItems('papaSell',id,available),available<=0)],thumbnail(id,g));
+  }
+  function showCraftedGear(art,name,description){
+   const owned=Object.entries(c.bag).filter(([id,qty])=>qty>0&&RPG.goods[id]?.art===art);
+   if(!owned.length)row(name,'동아Inc. 조립 · 매입가 20,000코인 · 보유 0개 · '+description,[button('판매',null,true)],art);
+   for(const [id] of owned)buybackRow(id,RPG.goods[id]);
+  }
+  function showRoyalRod(){
+   showCraftedGear('royalRod','왕국기사의 로드','착용 Lv.65 · 버티기 1,800~2,200 · 후킹 +35~55%p · MAX 확률 +30~100% · 보물 +10~30% · MAX 적중 시 20% 확률로 3~6초 기절');
+  }
   function showKnightReels(){
-   const reels=Object.entries(c.bag).filter(([id,count])=>count>0&&RPG.goods[id]?.art==='knightReel');
-   if(!reels.length)row('왕국기사의릴','매입가 20,000코인 · 보유 0개 · 동아Inc.에서 조립',[button('판매',null,true)],'knightReel');
-   for(const [id,qty] of reels){
-    const g=RPG.goods[id],worn=RPG.wearers(state,id).length;
-    const info='매입가 '+RPG.salePrice(g).toLocaleString('ko-KR')+'코인 · 보유 '+qty+'개'+(worn?' · 착용 중 '+worn+'개':'');
-    row(g.name,info+' · '+gearEffect(id),[button('판매',()=>sellItems('papaSell',id,qty-worn),qty<=worn)],thumbnail(id,g));
-   }
+   showCraftedGear('knightReel','왕국기사의릴','착용 Lv.45');
   }
   if(category==='sell'){
-   const goods=[...Object.entries(RPG.goods),...Object.keys(c.bag).filter(id=>RPG.goods[id]?.art==='royalRod').map(id=>[id,RPG.goods[id]])];
+   const goods=Object.entries(RPG.goods);
    const groups=[
     ['보물 낚싯대',goods.filter(([,g])=>g.treasure&&g.type==='rod')],
     ['보물 지그',goods.filter(([,g])=>g.treasure&&g.type==='jig')],
@@ -674,13 +682,8 @@ const BABA = (() => {
    for(const [title,items] of groups){
     if(!items.length)continue;
     const heading=document.createElement('h3');heading.textContent=title;box.append(heading);
-    for(const [id,g] of items){
-     const qty=c.bag[id]||0,price=RPG.salePrice(g);
-     const holders=RPG.wearers(state,id);
-     const detail='매입가 '+price.toLocaleString('ko-KR')+'코인 · 보유 '+qty+'개'+(holders.length?' · '+holders.map(h=>RPG.heroes[h.hero][0]).join(', ')+' 착용 중':'');
-     const effect=gearEffect(id);
-     row(g.name,[detail,g.set?'Lv.'+g.level+' · 세트 착용':null,effect].filter(Boolean).join(' · '),[button('판매',()=>sellItems('papaSell',id,qty-holders.length),qty<=holders.length)],thumbnail(id,g));
-    }
+    for(const [id,g] of items)buybackRow(id,g);
+    if(title==='보물 낚싯대')showRoyalRod();
     if(title==='보물 릴')showKnightReels();
    }
    return;
@@ -690,6 +693,12 @@ const BABA = (() => {
    if(g.treasure||!g.price||g.type!==category)continue;
    const price=RPG.papaPrice(g);
    row(g.name,[gearEffect(id),price+'코인',g.style==='B'?'베이트':g.style==='S'?'스피닝':''].filter(Boolean).join(' · '),[button('구매',()=>act('papaBuy',id),!!qty||!c.papaPasses||c.coins<price)],thumbnail(id,g));
+  }
+  if(category==='rod'){
+   const heading=document.createElement('h3');heading.textContent='보물 로드 · 매입';box.append(heading);
+   for(const [id,g] of Object.entries(RPG.goods))if(g.type==='rod'&&g.treasure)buybackRow(id,g);
+   showRoyalRod();
+   buybackRow('rustRod',RPG.goods.rustRod);
   }
   if(category==='reel'){
    const heading=document.createElement('h3');heading.textContent='보물 릴';box.append(heading);
