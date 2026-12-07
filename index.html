@@ -333,7 +333,7 @@ const BABA = (() => {
    Object.defineProperty(assets,id,{value:img});return img;
   }});
  }
- assets.afterglowRod={src:'rpg/lighthouse/afterglowRod.webp'};
+ assets.afterglowRod={src:'rpg/lighthouse/afterglowRod.webp?v=cutout-1'};
  assets.rustReel=assets.reelS0;
  const breadArt=Object.fromEntries([...Object.keys(RPG.breads),...Object.keys(RPG.events)].map((id,i)=>{
   const art='bread-'+id;
@@ -1914,6 +1914,7 @@ function heroPose(){
 const referenceDepth=3.60;
 // Centre of the clear floorboards in the painted Scylla deck.
 const scyllaFootY=.92;
+const lighthouseFootY=.85;
 const blocking={
   fishing:{zoro:[-.255,4.57],sanji:[.251,4.77],nami:[-.355,3.79],usopp:[.34,3.90],luffy:[-.025,3.60],chopper:[.165,3.46]},
   rocks:{zoro:[-.295,4.68],sanji:[.272,4.46],nami:[-.402,3.91],usopp:[.405,3.81],luffy:[-.008,3.60],chopper:[.155,3.49]},
@@ -1926,7 +1927,7 @@ function stageCamera(){
   const village=currentLocation==='windmill';
   const positions=village?{luffy:[-.27,3.60],nami:[.17,3.68],robin:[.365,3.84],chopper:[.02,3.54]}:w/h<1.20?narrowStage:blocking[['mystery','scylla','egghead','kingdom','lighthouse'].includes(currentLocation)?'deep':currentLocation];
   const nominalEye=tall?1.91:1.64;
-  const baseline=currentLocation==='scylla'&&shoreView?(shoreView.ih*scyllaFootY-shoreView.sy)*shoreView.fit:village?Math.max(h*.91,(shoreView.ih*.83-shoreView.sy)*shoreView.fit):h*(currentLocation==='mystery'?.935:tall?.866:.925);
+  const baseline=currentLocation==='lighthouse'&&shoreView?(shoreView.ih*lighthouseFootY-shoreView.sy)*shoreView.fit:currentLocation==='scylla'&&shoreView?(shoreView.ih*scyllaFootY-shoreView.sy)*shoreView.fit:village?Math.max(h*.91,(shoreView.ih*.83-shoreView.sy)*shoreView.fit):h*(currentLocation==='mystery'?.935:tall?.866:.925);
   const groundOffset=Math.max(h*.19,baseline-horizonY);
   // Pull the camera back together on narrow screens and keep its ground mark.
   const focal=Math.min(groundOffset*referenceDepth/nominalEye,w*(tall?.615:.516)*referenceDepth/1.74);
@@ -2393,7 +2394,7 @@ function scenery(){
   const deep=currentLocation==='deep';
   const portraitDeck=deep&&w/h<1.29&&deepPortrait.complete&&deepPortrait.naturalWidth;
   const village=currentLocation==='windmill';
-  if(currentLocation==='lighthouse'&&!backgrounds.lighthouse){const image=new Image();image.src='rpg/lighthouse/deck.webp';backgrounds.lighthouse=image;}
+  if(currentLocation==='lighthouse'&&!backgrounds.lighthouse){const image=new Image();image.src='rpg/lighthouse/deck.webp?v=planks-1';backgrounds.lighthouse=image;}
   if(currentLocation==='kingdom'&&!backgrounds.kingdom){const image=new Image();image.src='rpg/kingdom/deck.webp';backgrounds.kingdom=image;}
   if(currentLocation==='egghead'&&!backgrounds.egghead){const image=new Image();image.src='assets/newsea/egghead.webp';backgrounds.egghead=image;}
   if(currentLocation==='scylla'&&!backgrounds.scylla){const image=new Image();image.src='rpg/strait/deck.webp';backgrounds.scylla=image;}
@@ -2410,7 +2411,7 @@ function scenery(){
   const defaultY=my*(fight?.36:.56);
   const wideY=bg.height*groundMark-h*(fight?.768:.745)/fit;
   const cropWeight=smooth01((w/h-1.7)/.65);
-  const sy=currentLocation==='scylla'&&!fight?Math.max(0,Math.min(my,bg.height*scyllaFootY-sh*.92)):currentLocation==='egghead'?Math.max(0,Math.min(my,bg.height*skyLine-sh*(fight?.18:.26))):village&&fight?Math.max(0,Math.min(my,bg.height*.31-sh*.23)):Math.max(0,Math.min(my,defaultY+(wideY-defaultY)*cropWeight+Math.sin(time*.7)*Math.min(1.15,my*.35)));
+  const sy=currentLocation==='lighthouse'&&!fight?Math.max(0,Math.min(my,bg.height*lighthouseFootY-sh*.85)):currentLocation==='scylla'&&!fight?Math.max(0,Math.min(my,bg.height*scyllaFootY-sh*.92)):currentLocation==='egghead'?Math.max(0,Math.min(my,bg.height*skyLine-sh*(fight?.18:.26))):village&&fight?Math.max(0,Math.min(my,bg.height*.31-sh*.23)):Math.max(0,Math.min(my,defaultY+(wideY-defaultY)*cropWeight+Math.sin(time*.7)*Math.min(1.15,my*.35)));
   horizonY=(bg.height*skyLine-sy)*fit;
   shoreView={sx,sy,fit,iw:bg.width,ih:bg.height};
   ctx.save();
