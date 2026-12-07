@@ -637,13 +637,17 @@ const BABA = (() => {
   const logo=new Image();logo.src='rpg/scenes/papa-logo.png';logo.alt='';banner.append(logo,'피싱파파 스마트스토어 ↗');box.append(banner);
   row('피싱파파 사용권 '+(c.papaPasses||0)+'장','상품 구매 시 사용권 1장 소모');
   for(const tab of ['rod','reel','jig','sell']){const b=button(labels[tab]||'매입',()=>{category=tab;render()});b.classList.toggle('chosen',category===tab);tabs.append(b)}
+  if(category==='reel'||category==='sell'){
+   const reels=Object.entries(c.bag).filter(([id,count])=>count>0&&RPG.goods[id]?.art==='knightReel');
+   if(!reels.length)row('왕국기사의릴','매입가 20,000코인 · 보유 0개 · 동아Inc.에서 조립',[button('판매',null,true)],'knightReel');
+   for(const [id,qty] of reels){
+    const g=RPG.goods[id],worn=RPG.wearers(state,id).length;
+    const info='매입가 '+Math.floor(g.price*.4).toLocaleString('ko-KR')+'코인 · 보유 '+qty+'개'+(worn?' · 착용 중 '+worn+'개':'');
+    row(g.name,info+' · '+gearEffect(id),[button('판매',()=>sellItems('papaSell',id,qty-worn),qty<=worn)],thumbnail(id,g));
+   }
+  }
   if(category==='sell'){
    const goods=Object.entries(RPG.goods);
-   // Crafted reels carry their rolled stats in the inventory key.
-   for(const [id,count] of Object.entries(c.bag)){
-    const item=RPG.goods[id];
-    if(count>0&&item?.art==='knightReel')goods.push([id,item]);
-   }
    const groups=[
     ['보물 낚싯대',goods.filter(([,g])=>g.treasure&&g.type==='rod')],
     ['보물 지그',goods.filter(([,g])=>g.treasure&&g.type==='jig')],
