@@ -650,7 +650,7 @@ const RPG = (() => {
   return {overload:peak>limit*1.25,needsDrag:peak>limit&&peak<=limit*1.25};
  }
  const pointLengthLimits={fishing:60,rocks:100,deep:100};
- const bungmanLocations=['fishing','rocks','deep','mystery','windmill','scylla','egghead','kingdom'];
+ const bungmanLocations=['fishing','rocks','deep','mystery','windmill','scylla','egghead','kingdom','lighthouse'];
  function bungmanLocation(now=Date.now()){
   // All members share the same result for each half-hour.
   if(now%1800000>=600000)return null;
@@ -664,6 +664,7 @@ const RPG = (() => {
   const c=current(s),lv=level(c),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
   const strait=loc==='scylla',egghead=loc==='egghead';
+  if(loc==='lighthouse'&&lv<73)throw Error('절망의 등대섬은 Lv.73부터 입장할 수 있습니다.');
   if(loc==='kingdom'&&lv<65)throw Error('가라앉은 왕국은 Lv.65부터 입장할 수 있습니다.');
   if(egghead&&lv<55)throw Error('에그헤드 해역은 Lv.55부터 입장할 수 있습니다.');
   const wearTypes=gearTypes.filter(type=>c[type]!==(type==='rod'?'staffUpper':'staffLower'));
@@ -692,7 +693,7 @@ const RPG = (() => {
    const rawLength=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
    // Scale the whole species range so capped catches retain individual sizes.
    const sizeFactor=pointLimit&&!boss?Math.min(1,pointLimit/(hi*1.06)):1;
-   const championEligible=boss || ((strait || egghead || loc==='kingdom') && (large || trophy));
+   const championEligible=boss || ((strait || egghead || loc==='kingdom' || loc==='lighthouse') && (large || trophy));
    const champion=championEligible && rand()<.20;
    const giantBoss=boss && (large || champion);
    let length=rawLength*sizeFactor;
@@ -702,7 +703,7 @@ const RPG = (() => {
     length=min+(max-min)*rand();
    }
    if(champion)length*=1+rand()*.5;
-   const scale=loc==='mystery'?2.09:1,cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
+   const scale=loc==='mystery'?2.09:loc==='lighthouse'?2:1,cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
    let kg=Math.max(.01,Math.round(light*(length/lo)**exp*scale**2.4*100)/100);
 
    const rate=/다금바리|돗돔|크라켄/.test(name)?180:/참돔|돌돔|능성어/.test(name)?140:/고등어|정어리|멸치/.test(name)?80:100;
@@ -729,11 +730,11 @@ const RPG = (() => {
   if(loc==='lighthouse'&&boss&&rand()<.10)reward='afterglowRod';
   if(egghead&&boss&&rand()<.25*bossLootBonus)reward='metalNecklace';
   const parts=Object.values(recipes).flat();
-  if(['mystery','scylla','egghead','kingdom'].includes(loc)&&!reward&&rand()<.003*treasureBonus*findBonus){
+  if(['mystery','scylla','egghead','kingdom','lighthouse'].includes(loc)&&!reward&&rand()<.003*treasureBonus*findBonus){
    reward=treasureJigs[Math.floor(rand()*treasureJigs.length)];
   }
   const part=egghead&&rand()<.012?parts[Math.floor(rand()*parts.length)]:null;
-  const extraDrop=reward?part:null;
+  let extraDrop=reward?part:null;
   reward??=part;
   const papaPass=rand()<.12;
   c.condition??={};
@@ -756,6 +757,7 @@ const RPG = (() => {
   const deferredOverload=firstStun&&rush.overload;
   if(firstStun){rush.overload=false;rush.needsDrag=false}
   const secondFish=doubleHit?rollFish():null;
+  if(loc==='lighthouse'&&secondFish?.boss&&rand()<.10)extraDrop='afterglowRod';
   if(loc==='kingdom')for(const item of [first,secondFish].filter(Boolean)){
    const bonus=kingdomFind*poseidon*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'))*findBonus;
    const drops=item.kingdomDrops=[];

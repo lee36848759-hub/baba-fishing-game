@@ -651,7 +651,7 @@ const RPG = (() => {
   return {overload:peak>limit*1.25,needsDrag:peak>limit&&peak<=limit*1.25};
  }
  const pointLengthLimits={fishing:60,rocks:100,deep:100};
- const bungmanLocations=['fishing','rocks','deep','mystery','windmill','scylla','egghead','kingdom'];
+ const bungmanLocations=['fishing','rocks','deep','mystery','windmill','scylla','egghead','kingdom','lighthouse'];
  function bungmanLocation(now=Date.now()){
   // All members share the same result for each half-hour.
   if(now%1800000>=600000)return null;
@@ -665,6 +665,7 @@ const RPG = (() => {
   const c=current(s),lv=level(c),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
   const strait=loc==='scylla',egghead=loc==='egghead';
+  if(loc==='lighthouse'&&lv<73)throw Error('절망의 등대섬은 Lv.73부터 입장할 수 있습니다.');
   if(loc==='kingdom'&&lv<65)throw Error('가라앉은 왕국은 Lv.65부터 입장할 수 있습니다.');
   if(egghead&&lv<55)throw Error('에그헤드 해역은 Lv.55부터 입장할 수 있습니다.');
   const wearTypes=gearTypes.filter(type=>c[type]!==(type==='rod'?'staffUpper':'staffLower'));
@@ -693,7 +694,7 @@ const RPG = (() => {
    const rawLength=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
    // Scale the whole species range so capped catches retain individual sizes.
    const sizeFactor=pointLimit&&!boss?Math.min(1,pointLimit/(hi*1.06)):1;
-   const championEligible=boss || ((strait || egghead || loc==='kingdom') && (large || trophy));
+   const championEligible=boss || ((strait || egghead || loc==='kingdom' || loc==='lighthouse') && (large || trophy));
    const champion=championEligible && rand()<.20;
    const giantBoss=boss && (large || champion);
    let length=rawLength*sizeFactor;
@@ -703,7 +704,7 @@ const RPG = (() => {
     length=min+(max-min)*rand();
    }
    if(champion)length*=1+rand()*.5;
-   const scale=loc==='mystery'?2.09:1,cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
+   const scale=loc==='mystery'?2.09:loc==='lighthouse'?2:1,cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
    let kg=Math.max(.01,Math.round(light*(length/lo)**exp*scale**2.4*100)/100);
 
    const rate=/다금바리|돗돔|크라켄/.test(name)?180:/참돔|돌돔|능성어/.test(name)?140:/고등어|정어리|멸치/.test(name)?80:100;
@@ -730,11 +731,11 @@ const RPG = (() => {
   if(loc==='lighthouse'&&boss&&rand()<.10)reward='afterglowRod';
   if(egghead&&boss&&rand()<.25*bossLootBonus)reward='metalNecklace';
   const parts=Object.values(recipes).flat();
-  if(['mystery','scylla','egghead','kingdom'].includes(loc)&&!reward&&rand()<.003*treasureBonus*findBonus){
+  if(['mystery','scylla','egghead','kingdom','lighthouse'].includes(loc)&&!reward&&rand()<.003*treasureBonus*findBonus){
    reward=treasureJigs[Math.floor(rand()*treasureJigs.length)];
   }
   const part=egghead&&rand()<.012?parts[Math.floor(rand()*parts.length)]:null;
-  const extraDrop=reward?part:null;
+  let extraDrop=reward?part:null;
   reward??=part;
   const papaPass=rand()<.12;
   c.condition??={};
@@ -757,6 +758,7 @@ const RPG = (() => {
   const deferredOverload=firstStun&&rush.overload;
   if(firstStun){rush.overload=false;rush.needsDrag=false}
   const secondFish=doubleHit?rollFish():null;
+  if(loc==='lighthouse'&&secondFish?.boss&&rand()<.10)extraDrop='afterglowRod';
   if(loc==='kingdom')for(const item of [first,secondFish].filter(Boolean)){
    const bonus=kingdomFind*poseidon*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'))*findBonus;
    const drops=item.kingdomDrops=[];
@@ -903,6 +905,51 @@ for(const [group,power,burst,rest,weight] of kingdomSchools){
  }
 }
 waters.kingdom=['왕좌의 백철갑상어',...Object.keys(kingdomFish).filter(name=>name!=='왕좌의 백철갑상어')];
+
+const lighthouseFish = {
+ '등대지기 대왕곰치':'대왕곰치',
+ '등불우럭':'우럭',
+ '안개광어':'광어',
+ '잿빛참돔':'참돔',
+ '먹구름농어':'농어',
+ '밤비늘감성돔':'감성돔',
+ '파수꾼방어':'방어',
+ '검은띠부시리':'부시리',
+ '달그늘삼치':'삼치',
+ '침선대구':'대구',
+ '종소리민어':'민어',
+ '밤눈다금바리':'다금바리',
+ '균열자바리':'자바리',
+ '잿불붉바리':'붉바리',
+ '돌계단능성어':'능성어',
+ '초승달갈치':'갈치',
+ '먹물문어':'문어',
+ '유령갑오징어':'갑오징어',
+ '별무리한치':'한치',
+ '등불황새치':'황새치',
+ '파도창청새치':'청새치',
+ '무월흑새치':'흑새치',
+ '석탑녹새치':'대서양녹새치',
+ '검은등참다랑어':'참다랑어',
+ '밤눈눈다랑어':'눈다랑어',
+ '달무리날개다랑어':'날개다랑어',
+ '송곳니이빨다랑어':'이빨다랑어',
+ '망루꼬치고기':'꼬치고기',
+ '쇠사슬대왕꼬치고기':'대왕꼬치고기',
+ '검푸른날새기':'날새기',
+ '해무붕장어':'유럽붕장어',
+ '수문대왕바리':'대왕바리',
+ '해저골리앗바리':'대서양골리앗바리',
+ '그림자넙치':'대서양넙치',
+ '잿빛청새리상어':'청새리상어',
+ '흑철청상아리':'청상아리',
+ '망치귀상어':'귀상어',
+ '낫날환도상어':'환도상어',
+ '장막매가오리':'매가오리',
+ '은등갈전갱이':'무명갈전갱이',
+};
+waters.lighthouse=Object.keys(lighthouseFish);
+for(const [name,base] of Object.entries(lighthouseFish)) profiles[name]=profiles[base];
 
 function randomFraction() {return crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;}
 const cors = {
