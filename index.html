@@ -632,6 +632,11 @@ const BABA = (() => {
   for(const tab of ['rod','reel','jig','sell']){const b=button(labels[tab]||'매입',()=>{category=tab;render()});b.classList.toggle('chosen',category===tab);tabs.append(b)}
   if(category==='sell'){
    const goods=Object.entries(RPG.goods);
+   // Crafted reels carry their rolled stats in the inventory key.
+   for(const [id,count] of Object.entries(c.bag)){
+    const item=RPG.goods[id];
+    if(count>0&&item?.art==='knightReel')goods.push([id,item]);
+   }
    const groups=[
     ['보물 낚싯대',goods.filter(([,g])=>g.treasure&&g.type==='rod')],
     ['보물 지그',goods.filter(([,g])=>g.treasure&&g.type==='jig')],
