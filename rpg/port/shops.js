@@ -237,14 +237,12 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
   }
   controls.append(nav);
  }
- function itemRow(id,name,description,action,detailsText){
+ function itemRow(id,name,description,action,detailsText,previewImage){
   const row=make('div','','tradeRow'),copy=make('div');
   const details=detailsText?make('details','','listingDetails'):null;
   const summary=details?make('summary'):row;
-  if(id&&RPG.goods[id]){
-   const src=image(id);
-   if(src){const icon=make('img');icon.alt='';icon.src=src;summary.append(icon);summary.classList.add('withImage')}
-  }
+  const src=previewImage||(id&&RPG.goods[id]&&image(id));
+  if(src){const icon=make('img');icon.alt='';icon.src=src;summary.append(icon);summary.classList.add('withImage')}
   copy.append(make('strong',name),make('small',description));
   summary.append(copy);
   if(details){
@@ -359,7 +357,7 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
    const needed=Object.entries(RPG.kingdomRecipe);
    const forge=button('왕국기사의릴 조립 · '+formatCoins(RPG.knightForgeCost),()=>submitShop('rpg',{op:'forgeKnight'},'왕국기사의릴 조립 완료'));
    forge.disabled=c.coins<RPG.knightForgeCost||needed.some(([id,qty])=>(c.bag[id]||0)<qty);
-   itemRow(null,'왕국기사의릴 · 에픽 스피닝 · 착용 Lv.45',needed.map(([id,qty])=>gearName(id)+' '+(c.bag[id]||0)+'/'+qty).join(' · ')+' · 조립 성공률 100% · 다섯 옵션 개별 추첨 · 종합 점수 S 75점 / A 60점 / B 40점 이상 / C 40점 미만',forge);
+   itemRow(null,'왕국기사의릴 · 에픽 스피닝 · 착용 Lv.45',needed.map(([id,qty])=>gearName(id)+' '+(c.bag[id]||0)+'/'+qty).join(' · ')+' · 조립 성공률 100% · 다섯 옵션 개별 추첨 · 종합 점수 S 75점 / A 60점 / B 40점 이상 / C 40점 미만',forge,null,'rpg/kingdom/knightReel.webp');
    controls.append(make('p','부품 3종을 하나씩 모아 조립합니다. 완성 장비는 Lv.55부터 로드와 릴을 함께 착용할 수 있습니다.'));
    for(const [id,parts] of Object.entries(RPG.recipes)){
     const b=button('2,000코인 조립',()=>submitShop('rpg',{op:'assemble',id},gearName(id)+' 조립을 완료했습니다.'));
