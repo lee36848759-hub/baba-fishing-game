@@ -93,6 +93,7 @@ const RPG = (() => {
  goods.secretScroll={name:'고대의 비밀조합 문서',type:'part',level:1,price:0,treasure:true,effect:'왕국기사의릴 조립에 1장 필요합니다.'};
  goods.bladeNecklace={name:'치명의 칼날 목걸이',type:'acc',level:55,price:50000,treasure:true};
 
+ goods.afterglowRod={...goods.ancientrod0,name:'등대지기의 잔광 낚싯대',level:50,rank:13,trait:0,hookBonus:40,rushLimit:2000,blank:'#272329',trim:'#bf985a',effect:'에픽 스피닝 로드 · 버티기 한도 2,000 · 후킹 +40%p · 파워후킹 MAX 확률 2배 · MAX의 50%가 더블 MAX(회수량 1.5배) · 돌진 종료 시 드랙을 풀고 있으면 3초 안에 첫 파워후킹 적중 시 회수량 +30%'};
  goods.ruby={name:'루비 목걸이',type:'acc',treasure:true,level:40,price:50000};
  goods.staffUpper={...goods.ancientrod0,name:'푸른 지팡이 상단',rank:13,level:40,set:true,blank:'#155385',trim:'#51e8ee'};
  goods.staffLower={...goods.ancientreel2,name:'푸른 지팡이 하단',level:40,set:true};
@@ -187,6 +188,10 @@ const RPG = (() => {
   if(tier<15&&blades){
    const base=Math.min(1,maxChance*(1+(boss?activeItem(c,'strawHat'):0))*(large&&c.jig==='poseidonShard'?1.5:1));
    if(rand()<Math.min(1,.5*blades*base/(1-base)))tier=15;
+  }
+  if(c.rod==='afterglowRod'&&tier<15){
+   const current=Math.min(1,maxChance*(1+(boss?activeItem(c,'strawHat'):0))*(large&&c.jig==='poseidonShard'?1.5:1)*(1+.5*blades));
+   if(current>=.5||rand()<current/(1-current))tier=15;
   }
   return tier;
  }
@@ -312,7 +317,7 @@ const RPG = (() => {
   return lv;
  }
  const equipped=(c,id)=>[c.rod,c.reel,c.jig,c.shirt,c.pants,...c.slots].includes(id);
- function stats(c,fish){const bonus=statBonus(c)*((fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1);const h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];return {hook:bonus*(h[1]+2*c.stats[0]+(isElectric(c)?30:(r?.rank||0)*3))/100*(1+.1*copies(c,'a5')),wind:bonus*(h[2]+c.stats[1]+(isElectric(c)?50:e?.wind??(e?e.rank*2+e.value/12:0)))/100,hold:bonus*(h[3]+.04*c.stats[2]),slip:1/bonus/(1+.05*c.stats[2]+.06*(r?.rank||0))}}
+ function stats(c,fish){const bonus=statBonus(c)*((fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1);const h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];return {hook:bonus*(h[1]+2*c.stats[0]+(isElectric(c)?30:(r?.hookBonus??(r?.rank||0)*3)))/100*(1+.1*copies(c,'a5')),wind:bonus*(h[2]+c.stats[1]+(isElectric(c)?50:e?.wind??(e?e.rank*2+e.value/12:0)))/100,hold:bonus*(h[3]+.04*c.stats[2]),slip:1/bonus/(1+.05*c.stats[2]+.06*(r?.rank||0))}}
  const gearTypes=['rod','reel'];
  const starterKey=type=>type==='rod'?'starterRod':'starterReel';
  function wearSnapshot(s){
@@ -721,6 +726,7 @@ const RPG = (() => {
   if(coinBag){
    reward=name==='스킬라'?(rand()<.25*bossLootBonus?'ruby':null):(rand()<.5*bossLootBonus?(rand()<.5?'staffUpper':'staffLower'):null);
   }
+  if(loc==='lighthouse'&&boss&&rand()<.10)reward='afterglowRod';
   if(egghead&&boss&&rand()<.25*bossLootBonus)reward='metalNecklace';
   const parts=Object.values(recipes).flat();
   if(['mystery','scylla','egghead','kingdom'].includes(loc)&&!reward&&rand()<.003*treasureBonus*findBonus){
