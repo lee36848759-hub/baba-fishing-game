@@ -6,6 +6,19 @@ const RPG = (() => {
  const kingdomRecipe={rustReel:1,secretScroll:1,diamondGem:5,emeraldGem:5,rubyGem:5,tungstenGem:5};
  const reelRanges=[[30,50],[10,20],[160,200],[5,20],[5,20]];
  // Encoding the five rolls in the stock key preserves them through existing inventory and market transactions.
+ const epicEquipment={
+  knight:{name:'왕국기사의릴',ranges:reelRanges,describe:knightItem}
+ };
+ function rollEpic(id,random=Math.random){
+  if(!Object.hasOwn(epicEquipment,id))throw Error('등록되지 않은 에픽 장비입니다.');
+  const values=epicEquipment[id].ranges.map(([low,high])=>low+Math.floor(random()*(high-low+1)));
+  return [id,...values].join('_');
+ }
+ function epicItem(key){
+  if(typeof key!=='string')return;
+  const id=key.split('_',1)[0];
+  if(Object.hasOwn(epicEquipment,id))return epicEquipment[id].describe(key);
+ }
  function knightItem(key){
   if(typeof key!=='string'||!/^knight(?:_[1-9][0-9]{0,2}){5}$/.test(key))return;
   const values=key.slice(7).split('_').map(Number);
@@ -21,11 +34,11 @@ const RPG = (() => {
    wind,miss,value,find,boss,art:'knightReel',effect:grade+'등급 · 에픽 스피닝 릴 · 릴링 +'+wind+'%p · 릴링 미스 −'+miss+'%p · 릴 회수량 '+value+'cm/회전 · 보물 발견 +'+find+'% · 보스 등장 +'+boss+'%'};
  }
  const goods=new Proxy({},{
-  get(target,key){return target[key]??knightItem(key)},
+  get(target,key){return target[key]??epicItem(key)},
   getOwnPropertyDescriptor(target,key){
    const stored=Object.getOwnPropertyDescriptor(target,key);
    if(stored)return stored;
-   const value=knightItem(key);
+   const value=epicItem(key);
    if(value)return {value,configurable:true,enumerable:true};
   }
  });
@@ -424,7 +437,7 @@ const RPG = (() => {
    const entries=Object.entries(kingdomRecipe);
    if(entries.some(([k,qty])=>(c.bag[k]||0)<qty))fail('녹슨 릴, 문서와 보석 4종을 각각 5개씩 준비해 주세요.');
    if((c.coins||0)<knightForgeCost)fail('조립 비용 5,000코인이 필요합니다.');
-   const key='knight_'+reelRanges.map(([lo,hi])=>lo+Math.floor(Math.random()*(hi-lo+1))).join('_');
+   const key=rollEpic('knight');
    c.coins-=knightForgeCost;
    for(const [k,qty] of entries)c.bag[k]-=qty;
    c.bag[key]=(c.bag[key]||0)+1;
@@ -812,5 +825,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {knightForgeCost,kingdomRecipe,gemNames,hitStrengthMultiplier,bungmanLocation,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,hitStrengthMultiplier,bungmanLocation,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

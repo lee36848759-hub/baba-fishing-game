@@ -7,6 +7,19 @@ const RPG = (() => {
  const kingdomRecipe={rustReel:1,secretScroll:1,diamondGem:5,emeraldGem:5,rubyGem:5,tungstenGem:5};
  const reelRanges=[[30,50],[10,20],[160,200],[5,20],[5,20]];
  // Encoding the five rolls in the stock key preserves them through existing inventory and market transactions.
+ const epicEquipment={
+  knight:{name:'왕국기사의릴',ranges:reelRanges,describe:knightItem}
+ };
+ function rollEpic(id,random=Math.random){
+  if(!Object.hasOwn(epicEquipment,id))throw Error('등록되지 않은 에픽 장비입니다.');
+  const values=epicEquipment[id].ranges.map(([low,high])=>low+Math.floor(random()*(high-low+1)));
+  return [id,...values].join('_');
+ }
+ function epicItem(key){
+  if(typeof key!=='string')return;
+  const id=key.split('_',1)[0];
+  if(Object.hasOwn(epicEquipment,id))return epicEquipment[id].describe(key);
+ }
  function knightItem(key){
   if(typeof key!=='string'||!/^knight(?:_[1-9][0-9]{0,2}){5}$/.test(key))return;
   const values=key.slice(7).split('_').map(Number);
@@ -17,16 +30,16 @@ const RPG = (() => {
    const [low,high]=reelRanges[i];
    return sum+(v-low)*(120/(high-low));
   },0);
-  const grade=points>=450?'S':points>=360?'A':points>=240?'B':'C';
+  const grade=points>=480?'S':points>=360?'A':points>=240?'B':'C';
   return {name:'왕국기사의릴 ['+grade+'등급]',grade,type:'reel',style:'S',rank:13,level:45,price:50000,treasure:true,trait:0,
    wind,miss,value,find,boss,art:'knightReel',effect:grade+'등급 · 에픽 스피닝 릴 · 릴링 +'+wind+'%p · 릴링 미스 −'+miss+'%p · 릴 회수량 '+value+'cm/회전 · 보물 발견 +'+find+'% · 보스 등장 +'+boss+'%'};
  }
  const goods=new Proxy({},{
-  get(target,key){return target[key]??knightItem(key)},
+  get(target,key){return target[key]??epicItem(key)},
   getOwnPropertyDescriptor(target,key){
    const stored=Object.getOwnPropertyDescriptor(target,key);
    if(stored)return stored;
-   const value=knightItem(key);
+   const value=epicItem(key);
    if(value)return {value,configurable:true,enumerable:true};
   }
  });
@@ -425,7 +438,7 @@ const RPG = (() => {
    const entries=Object.entries(kingdomRecipe);
    if(entries.some(([k,qty])=>(c.bag[k]||0)<qty))fail('녹슨 릴, 문서와 보석 4종을 각각 5개씩 준비해 주세요.');
    if((c.coins||0)<knightForgeCost)fail('조립 비용 5,000코인이 필요합니다.');
-   const key='knight_'+reelRanges.map(([lo,hi])=>lo+Math.floor(Math.random()*(hi-lo+1))).join('_');
+   const key=rollEpic('knight');
    c.coins-=knightForgeCost;
    for(const [k,qty] of entries)c.bag[k]-=qty;
    c.bag[key]=(c.bag[key]||0)+1;
@@ -813,7 +826,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {knightForgeCost,kingdomRecipe,gemNames,hitStrengthMultiplier,bungmanLocation,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,hitStrengthMultiplier,bungmanLocation,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -1127,15 +1140,29 @@ Deno.serve(async req => {
         typeof input.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(input.day)||
         ![input.trips,input.coins].every(x=>Number.isSafeInteger(x)&&x>=0&&x<=2147483647)||
         (input.item!=null && (typeof input.item!=='string'||!Object.hasOwn(RPG.goods,input.item)||(!RPG.newsItem(input.item)&&!Object.hasOwn(RPG.gemNames,input.item))))||
-        !(input.trips||input.coins||input.item))return response({error:'INVALID_REQUEST'},400);
+        (input.epic!=null && (typeof input.epic!=='string'||!Object.hasOwn(RPG.epicEquipment,input.epic)||input.item!=null))||
+        !(input.trips||input.coins||input.item||input.epic))return response({error:'INVALID_REQUEST'},400);
+      let grantedItem=input.item??null;
+      if(input.epic){
+        // Replaying an acknowledged or interrupted grant must produce the same inventory key.
+        const ranges=RPG.epicEquipment[input.epic].ranges;
+        const rolls=[];
+        for(let i=0;i<ranges.length;i+=8){
+          const seed=JSON.stringify([member.id,input.target,input.requestId,input.epic,i]);
+          const digest=new DataView(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(seed)));
+          for(let j=0;j<8;j++)rolls.push(digest.getUint32(j*4)/4294967296);
+        }
+        let index=0;
+        grantedItem=RPG.rollEpic(input.epic,()=>rolls[index++]);
+      }
       const {error}=await db.rpc('baba_rpg_member_grant_v2',{p_admin:member.id,p_request:input.requestId,
-        p_member:input.target,p_day:input.day,p_trips:input.trips,p_coins:input.coins,p_item:input.item??null});
+        p_member:input.target,p_day:input.day,p_trips:input.trips,p_coins:input.coins,p_item:grantedItem});
       if(error){
         if(error.message.includes('RESET_DAY_CHANGED'))return response({error:'RESET_DAY_CHANGED'},409);
         if(error.code==='23503'||error.message.includes('INVALID_REQUEST'))return response({error:'INVALID_REQUEST'},400);
         throw error;
       }
-      return response({ok:true});
+      return response({ok:true,grantedItem});
     }
     if(action==='launchGift'){
       if(version!==5||!member.canResetQuota)return response({error:'ADMIN_REQUIRED'},403);
