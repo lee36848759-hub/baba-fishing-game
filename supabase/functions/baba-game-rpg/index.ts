@@ -759,12 +759,14 @@ const RPG = (() => {
   if(firstStun){rush.overload=false;rush.needsDrag=false}
   const secondFish=doubleHit?rollFish():null;
   if(loc==='lighthouse'&&secondFish?.boss&&rand()<.10)extraDrop='afterglowRod';
-  if(loc==='kingdom')for(const item of [first,secondFish].filter(Boolean)){
-   const bonus=kingdomFind*poseidon*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'))*findBonus;
+  if(loc==='kingdom'||loc==='lighthouse')for(const item of [first,secondFish].filter(Boolean)){
    const drops=item.kingdomDrops=[];
    if(rand()<.12)drops.push(Object.keys(gemNames)[Math.floor(rand()*4)]);
-   if(item.boss&&rand()<.10*bonus)drops.push('secretScroll');
-   if(item.boss&&rand()<.05*bonus)drops.push('bladeNecklace');
+   if(loc==='kingdom'&&item.boss){
+    const bonus=kingdomFind*poseidon*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'))*findBonus;
+    if(rand()<.10*bonus)drops.push('secretScroll');
+    if(rand()<.05*bonus)drops.push('bladeNecklace');
+   }
   }
   return {...first,doubleHit,...(doubleHit?{secondFish}:{}),devil,firstStun,deferredOverload,rodDamage,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',extraDrop,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,bungman,loc,hero:c.hero,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
  }
