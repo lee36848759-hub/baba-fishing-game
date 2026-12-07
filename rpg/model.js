@@ -89,7 +89,7 @@ const RPG = (() => {
  for(const [id,name] of [['rustRod','녹슨 낚싯대'],['rustReel','녹슨 릴']])goods[id]={name,type:'scrap',price:500,treasure:true};
  goods.jLarge={name:'대물 유혹 지그',type:'jig',price:6500,level:1,papa:true,effect:'대어 확률 +50%',art:'j3'};
  goods.jBoss={name:'심해의 보스 지그',type:'jig',price:10000,level:1,papa:true,effect:'보스 출현 확률 +30%',art:'j4'};
- for(const [id,name] of Object.entries(gemNames))goods[id]={name,type:'part',level:1,price:0,treasure:true,effect:'왕국기사의릴 조립 재료 · 골목길 매입가 500코인'};
+ for(const [id,name] of Object.entries(gemNames))goods[id]={name,type:'part',level:1,price:0,effect:'일반 드롭 · 왕국기사의릴 조립 재료 · 골목길 매입가 500코인'};
  goods.secretScroll={name:'고대의 비밀조합 문서',type:'part',level:1,price:0,treasure:true,effect:'왕국기사의릴 조립에 1장 필요합니다.'};
  goods.bladeNecklace={name:'치명의 칼날 목걸이',type:'acc',level:55,price:50000,treasure:true};
 
@@ -516,7 +516,7 @@ const RPG = (() => {
   if(op==='starter'&&['rod','reel'].includes(id)){c[id]=null;const other=id==='rod'?'reel':'rod';if(tackleStyle(c,other)==='B')c[other]=null;return}
   if(!g)fail('선택한 항목을 확인해 주세요.');
   if(op==='buy'){
-   if(g.treasure||g.papa)fail('이 매장에서는 구매할 수 없어요.');
+   if(g.treasure||g.papa||g.type==='part')fail('이 매장에서는 구매할 수 없어요.');
    if(c.coins<g.price||g.type!=='acc'&&c.bag[id])fail('잔액 또는 보유 상태를 확인해 주세요.');
    c.coins-=g.price;c.bag[id]=(c.bag[id]||0)+1;return
   }
@@ -753,7 +753,7 @@ const RPG = (() => {
   if(loc==='kingdom')for(const item of [first,secondFish].filter(Boolean)){
    const bonus=kingdomFind*poseidon*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'))*findBonus;
    const drops=item.kingdomDrops=[];
-   if(rand()<.12*bonus)drops.push(Object.keys(gemNames)[Math.floor(rand()*4)]);
+   if(rand()<.12)drops.push(Object.keys(gemNames)[Math.floor(rand()*4)]);
    if(item.boss&&rand()<.10*bonus)drops.push('secretScroll');
    if(item.boss&&rand()<.05*bonus)drops.push('bladeNecklace');
   }
