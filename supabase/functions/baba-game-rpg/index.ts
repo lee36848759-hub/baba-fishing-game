@@ -3,6 +3,7 @@
 const RPG = (() => {
  const heroes={luffy:['루피',100,100,3.5],zoro:['조로',90,115,3],sanji:['상디',110,105,2.5],nami:['나미',115,90,3.5],robin:['로빈',90,95,4.5],usopp:['우솝',125,95,2.5],chopper:['쵸파',85,105,4]};
  const gemNames={diamondGem:'다이아',emeraldGem:'에메랄드',rubyGem:'루비',tungstenGem:'텅스텐'};
+ const knightForgeCost=5000;
  const kingdomRecipe={rustReel:1,secretScroll:1,diamondGem:5,emeraldGem:5,rubyGem:5,tungstenGem:5};
  const reelRanges=[[30,50],[10,20],[160,200],[5,20],[5,20]];
  // Encoding the five rolls in the stock key preserves them through existing inventory and market transactions.
@@ -11,8 +12,14 @@ const RPG = (() => {
   const values=key.slice(7).split('_').map(Number);
   if(values.some((v,i)=>v<reelRanges[i][0]||v>reelRanges[i][1]))return;
   const [wind,miss,value,find,boss]=values;
-  return {name:'왕국기사의릴',type:'reel',style:'S',rank:13,level:45,price:50000,treasure:true,trait:0,
-   wind,miss,value,find,boss,art:'knightReel',effect:'에픽 스피닝 릴 · 릴링 +'+wind+'%p · 릴링 미스 −'+miss+'%p · 릴 회수량 '+value+'cm/회전 · 보물 발견 +'+find+'% · 보스 등장 +'+boss+'%'};
+  // All five range widths divide 120, so comparisons at grade boundaries are exact.
+  const points=values.reduce((sum,v,i)=>{
+   const [low,high]=reelRanges[i];
+   return sum+(v-low)*(120/(high-low));
+  },0);
+  const grade=points>=450?'S':points>=360?'A':points>=240?'B':'C';
+  return {name:'왕국기사의릴 ['+grade+'등급]',grade,type:'reel',style:'S',rank:13,level:45,price:50000,treasure:true,trait:0,
+   wind,miss,value,find,boss,art:'knightReel',effect:grade+'등급 · 에픽 스피닝 릴 · 릴링 +'+wind+'%p · 릴링 미스 −'+miss+'%p · 릴 회수량 '+value+'cm/회전 · 보물 발견 +'+find+'% · 보스 등장 +'+boss+'%'};
  }
  const goods=new Proxy({},{
   get(target,key){return target[key]??knightItem(key)},
@@ -402,7 +409,9 @@ const RPG = (() => {
   if(op==='forgeKnight'){
    const entries=Object.entries(kingdomRecipe);
    if(entries.some(([k,qty])=>(c.bag[k]||0)<qty))fail('녹슨 릴, 문서와 보석 4종을 각각 5개씩 준비해 주세요.');
+   if((c.coins||0)<knightForgeCost)fail('조립 비용 5,000코인이 필요합니다.');
    const key='knight_'+reelRanges.map(([lo,hi])=>lo+Math.floor(Math.random()*(hi-lo+1))).join('_');
+   c.coins-=knightForgeCost;
    for(const [k,qty] of entries)c.bag[k]-=qty;
    c.bag[key]=(c.bag[key]||0)+1;
    return key;
@@ -784,7 +793,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {kingdomRecipe,gemNames,hitStrengthMultiplier,bungmanLocation,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {knightForgeCost,kingdomRecipe,gemNames,hitStrengthMultiplier,bungmanLocation,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function

@@ -357,9 +357,9 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
    }
   }else if(workTab==='assemble'){
    const needed=Object.entries(RPG.kingdomRecipe);
-   const forge=button('왕국기사의릴 조립',()=>submitShop('rpg',{op:'forgeKnight'},'왕국기사의릴 조립 완료'));
-   forge.disabled=needed.some(([id,qty])=>(c.bag[id]||0)<qty);
-   itemRow(null,'왕국기사의릴 · 에픽 스피닝 · 착용 Lv.45',needed.map(([id,qty])=>gearName(id)+' '+(c.bag[id]||0)+'/'+qty).join(' · ')+' · 조립 성공률 100% · 다섯 옵션 개별 추첨',forge);
+   const forge=button('왕국기사의릴 조립 · '+formatCoins(RPG.knightForgeCost),()=>submitShop('rpg',{op:'forgeKnight'},'왕국기사의릴 조립 완료'));
+   forge.disabled=c.coins<RPG.knightForgeCost||needed.some(([id,qty])=>(c.bag[id]||0)<qty);
+   itemRow(null,'왕국기사의릴 · 에픽 스피닝 · 착용 Lv.45',needed.map(([id,qty])=>gearName(id)+' '+(c.bag[id]||0)+'/'+qty).join(' · ')+' · 조립 성공률 100% · 다섯 옵션 개별 추첨 · 종합 점수 S 75점 / A 60점 / B 40점 이상 / C 40점 미만',forge);
    controls.append(make('p','부품 3종을 하나씩 모아 조립합니다. 완성 장비는 Lv.55부터 로드와 릴을 함께 착용할 수 있습니다.'));
    for(const [id,parts] of Object.entries(RPG.recipes)){
     const b=button('2,000코인 조립',()=>submitShop('rpg',{op:'assemble',id},gearName(id)+' 조립을 완료했습니다.'));
