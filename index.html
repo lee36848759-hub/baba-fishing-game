@@ -637,7 +637,7 @@ const BABA = (() => {
   const logo=new Image();logo.src='rpg/scenes/papa-logo.png';logo.alt='';banner.append(logo,'피싱파파 스마트스토어 ↗');box.append(banner);
   row('피싱파파 사용권 '+(c.papaPasses||0)+'장','상품 구매 시 사용권 1장 소모');
   for(const tab of ['rod','reel','jig','sell']){const b=button(labels[tab]||'매입',()=>{category=tab;render()});b.classList.toggle('chosen',category===tab);tabs.append(b)}
-  if(category==='reel'||category==='sell'){
+  function showKnightReels(){
    const reels=Object.entries(c.bag).filter(([id,count])=>count>0&&RPG.goods[id]?.art==='knightReel');
    if(!reels.length)row('왕국기사의릴','매입가 20,000코인 · 보유 0개 · 동아Inc.에서 조립',[button('판매',null,true)],'knightReel');
    for(const [id,qty] of reels){
@@ -666,6 +666,7 @@ const BABA = (() => {
      const effect=gearEffect(id);
      row(g.name,[detail,g.set?'Lv.'+g.level+' · 세트 착용':null,effect].filter(Boolean).join(' · '),[button('판매',()=>sellItems('papaSell',id,qty-holders.length),qty<=holders.length)],thumbnail(id,g));
     }
+    if(title==='보물 릴')showKnightReels();
    }
    return;
   }
@@ -674,6 +675,10 @@ const BABA = (() => {
    if(g.treasure||!g.price||g.type!==category)continue;
    const price=RPG.papaPrice(g);
    row(g.name,[gearEffect(id),price+'코인',g.style==='B'?'베이트':g.style==='S'?'스피닝':''].filter(Boolean).join(' · '),[button('구매',()=>act('papaBuy',id),!!qty||!c.papaPasses||c.coins<price)],thumbnail(id,g));
+  }
+  if(category==='reel'){
+   const heading=document.createElement('h3');heading.textContent='보물 릴';box.append(heading);
+   showKnightReels();
   }
   return;
  }
