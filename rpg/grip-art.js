@@ -28,8 +28,8 @@ const GripArt = (() => {
   if(Math.abs(direction)<1e-6)return Infinity;
   return ((direction>0?limit+margin:-margin)-value)/direction;
  }
- function draw(ctx,hero,kind,at,size,rotation,flip,scene){
-  const plainPalm=hero==='usopp'&&kind==='bait';
+ function draw(ctx,hero,kind,at,size,rotation,flip,scene,rightBait=false){
+  const plainPalm=hero==='usopp'&&kind==='bait'&&!rightBait;
   const src=plainPalm?BabaArt.image('rpg/hands/cel/usopp-rod-palm.webp'):prepare(hero);
   if(!BabaArt.ready(src)||!Number.isFinite(size)||size<=0)return false;
   const [ax,ay,,,split,end,elbowX,drift]=marks(hero,kind);
@@ -62,14 +62,14 @@ const GripArt = (() => {
   const [, ,width,direction]=marks(hero,'spin'),flip=mirror?-1:1;
   return draw(ctx,hero,hero==='usopp'&&mirror?'spinLeft':'spin',at,diameter/width,axis-(mirror?Math.PI-direction:direction),flip,scene);
  }
- function palm(ctx,hero,at,axis,spoolHeight,scene,back=false){
+ function palm(ctx,hero,at,axis,spoolHeight,scene,back=false,rightBait=false){
   const [,,height,direction]=marks(hero,'bait');
-  return draw(ctx,hero,back?'back':'bait',at,spoolHeight/height,axis+direction,-1,scene);
+  return draw(ctx,hero,back?'back':'bait',at,spoolHeight/height,rightBait?axis-direction:axis+direction,rightBait?1:-1,scene,rightBait);
  }
- function knob(ctx,hero,at,width,mirrored,scene,roll=0){
-  if(hero==='chopper')return hoof(ctx,'hoofKnob',at,width*.72,(mirrored?-1.03:.66)+roll,scene);
+ function knob(ctx,hero,at,width,mirrored,scene,roll=0,rightBait=false){
+  if(hero==='chopper')return hoof(ctx,'hoofKnob',at,width*.72,(rightBait?-.64:mirrored?-1.03:.66)+roll,scene);
   const [,,diameter,direction]=marks(hero,'knob');
-  return draw(ctx,hero,hero==='usopp'?'knobLeft':'knob',at,width/diameter,(mirrored?-direction:direction)+roll,mirrored?-1:1,scene);
+  return draw(ctx,hero,hero==='usopp'&&!rightBait?'knobLeft':'knob',at,width/diameter,(mirrored?-direction:direction)+roll,mirrored?-1:1,scene,rightBait);
  }
  return {prepare,rod,palm,knob,hoof};
 })();
