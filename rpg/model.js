@@ -57,40 +57,24 @@ const RPG = (() => {
    if(value)return {value,configurable:true,enumerable:true};
   }
  });
- function series(type,style,names,values){
-  const prices=[1500,2500,4000,6200,9000,12500,17000,23000,30000,39500];
-  names.split('|').forEach((name,i)=>{const id=type+style+i;
-   goods[id]={name,type,style,value:values[i],price:prices[i]+(type==='rod'?200:0)+(style==='B'?100:0),rank:i+1,level:[1,1,3,5,8,12,16,20,25,30][i]};
-  });
- }
- series('rod','S','솔티 어드밴스 지깅|그래플러 타입 J|아웃레이지 J|게임 타입 J|솔티가 SLJ|솔티가 LJ|오시아 지거 콘셉트 S|솔티가 J 하이리스폰스|솔티가 J 익스페디션|오시아 지거 리미티드',[120,140,180,160,40,120,150,200,300,180]);
- series('rod','B','라이트게임 X|오슬로 코어엑스|그래플러 타입 J 풀벤드|게임 타입 슬로우 J|오시아 지거 LJ|솔티가 J 로우리스폰스|솔티가 SJ|오시아 지거 풀벤드|솔티가 SJ TG|오시아 지거 인피니티',[60,120,350,150,100,220,300,120,250,200]);
- series('reel','S','세도나|레가리스|스트라딕|트윈파워 XD|사라고사 SW|세르테이트|트윈파워 SW|세르테이트 SW|솔티가|스텔라 SW',[91,87,86,101,107,105,101,110,94,107]);
- series('reel','B','PT150|SLX XT|티에라 IC|티에라 LJ IC|오시아 콘퀘스트|오시아 지거|솔티가 IC|오시아 지거 F 커스텀|솔티가|오시아 지거 LD',[73,63,80,91,84,96,55,97,115,117]);
+ const ordinaryLevels=[1,5,10,15,20,25,30,35,40,45,50,55,60,70,80];
+ const ordinaryRanks=[1,1.6,2.2,2.8,3.5,4.2,5,5.8,6.6,7.4,8.2,9,9.7,10.4,11.2];
+ const ordinaryLimits=[20,35,55,80,120,175,250,350,480,650,820,1000,1180,1350,1500];
+ const ordinaryRecovery=[65,70,75,80,85,90,96,102,108,114,120,127,134,142,150];
+ const ordinaryGrams=[60,75,90,105,120,135,150,165,180,195,210,225,240,255,270];
+ const ordinaryNames={"rodS":["바다의 첫걸음","물결 사냥꾼","청해의 창","백파의 바늘","은빛 해류","폭풍의 길","파도 절단자","청룡의 송곳니","심연의 경계","해왕의 창","은하의 항로","해신의 숨결","푸른 천둥","대양의 수호자","오션 엠페러"],"rodB":["잔물결의 망치","조류 추적자","철갑의 채찍","흑파의 검","붉은 해류","해풍의 분노","강철 파쇄자","흑룡의 발톱","심해의 단죄","폭풍의 철퇴","검은 조류","용암의 심장","적색 천둥","심연의 군주","어비스 타이탄"],"reelS":["새벽의 나침반","순풍의 회전","은빛 스풀","청류의 바퀴","파도의 수레","해풍의 날개","푸른 터빈","백룡의 회전","대양의 심장","해왕의 수차","별빛 터빈","청해의 엔진","폭풍의 심장","해신의 회전","오션 크라운"],"reelB":["첫 항해의 기어","철제 톱니","검은 스풀","적류의 기어","강철 회전자","흑풍의 엔진","심해 구동기","적룡의 톱니","대양의 동력","폭풍의 기어","검은 터빈","용암의 회전자","심연의 엔진","강철 군왕","어비스 크라운"]};
  const finishes=['#445466','#334f5e','#495463','#453859','#165367','#404451','#383342','#324c66','#293b49','#181f33'];
  const threads=['#99a5a8','#4296a4','#bd9361','#8652a2','#77b8c5','#6b83a7','#b88740','#7499ac','#baa971','#d3aa5c'];
- for(const g of Object.values(goods)){
-  g.brand=g.name.startsWith('오슬로')?'오슬로':/^(솔티가|라이트게임|아웃레이지|레가리스|세르테이트|티에라|PT150)/.test(g.name)?'다이와':'시마노';
-  if(g.type==='rod'){
-   const index=g.rank-1;g.blank=finishes[index];g.trim=threads[index];
-   g.length=.92+index*.011+(g.style==='B'?-.015:.018);
-   g.diameter=.75+Math.min(350,g.value)/480;
-  }
- }
- // HIGH editions keep the original model's tackle style and specialization.
- for(const [id,base] of Object.entries(goods)){
-  if(base.rank<6)continue;
-  const tier=base.rank-6;
-  const topNormalPrice=goods[base.type+base.style+9].price;
-  const high={...base,name:base.name+' HIGH',rank:base.rank+2,level:32+tier*5,
-   price:Math.round(topNormalPrice*(108+tier*8)/100),value:Math.round(base.value*1.15)};
-  if(base.type==='rod'){
-   high.trait=base.rank%2?1:-1;
-   high.rank=[10.4,10.8,11.2,11.6,12][tier];
-   high.rushLimit=760+58*(tier+1);
-   high.trim='#e6b966';
-  }else high.art=id;
-  goods[id+'High']=high;
+ const ordinaryPrices=[1500,2500,4000,6200,9000,12500,17000,23000,30000,39500];
+ for(const type of ['rod','reel'])for(const style of ['S','B'])for(let i=0;i<15;i++){
+  const high=i>=10,baseIndex=high?i-5:i,id=type+style+baseIndex+(high?'High':'');
+  const priceBase=ordinaryPrices[baseIndex]+(type==='rod'?200:0)+(style==='B'?100:0);
+  const topPrice=ordinaryPrices[9]+(type==='rod'?200:0)+(style==='B'?100:0);
+  const g={name:ordinaryNames[type+style][i]+' '+(type==='rod'?'로드':'릴'),type,style,ordinary:true,rank:ordinaryRanks[i],level:ordinaryLevels[i],trait:0,
+   price:high?Math.round(topPrice*(108+(i-10)*8)/100):priceBase,value:type==='rod'?ordinaryGrams[i]:ordinaryRecovery[i]};
+  if(type==='rod')Object.assign(g,{rushLimit:ordinaryLimits[i],blank:finishes[baseIndex],trim:high?'#e6b966':threads[baseIndex],length:.92+baseIndex*.011+(style==='B'?-.015:.018),diameter:.75+Math.min(350,g.value)/480});
+  else if(high)g.art=type+style+baseIndex;
+  goods[id]=g;
  }
  const standardJigs=[
   ['숏지그',0,'챔질 성공 시간 +5%'],
@@ -368,6 +352,13 @@ const RPG = (() => {
   target.bag??={};target.fish??=[];
   for(const [id,count] of Object.entries(s.pendingBag||{}))target.bag[id]=(target.bag[id]||0)+count;
   delete s.pendingBag;
+  const before=wearSnapshot(s);
+  for(const h of Object.values(s.crew)){
+   let changed=false;
+   for(const type of ['rod','reel'])if(goods[h[type]]?.ordinary&&level(h)<goods[h[type]].level){h[type]=null;changed=true;}
+   if(changed&&!tackleReady(h))for(const type of ['rod','reel'])if(goods[h[type]]?.style==='B')h[type]=null;
+  }
+  updateWornStock(s,before);
  }
  function wearers(s,id){return Object.values(s.crew).flatMap(h=>[h.rod,h.reel,h.jig,h.shirt,h.pants,...h.slots].filter(item=>item===id).map(()=>h))}
  const current=s=>s.crew[s.active];
@@ -579,7 +570,7 @@ const RPG = (() => {
   }
   if(op==='staffOff'){
    if(c.rod!=='staffUpper')return;
-   [c.rod,c.reel]=(c.previousStaffGear||[null,null]).map(key=>key&&(c.bag[key]||0)>wearers(s,key).length?key:null);
+   [c.rod,c.reel]=(c.previousStaffGear||[null,null]).map(key=>key&&(c.bag[key]||0)>wearers(s,key).length&&(!goods[key]?.ordinary||level(c)>=goods[key].level)?key:null);
    delete c.previousStaffGear;return;
   }
   if(op==='electricOn'){
