@@ -1668,9 +1668,12 @@ function animateTackle(dt){
   spring('reach','reachV',.12*run+.05*(reel?1:0)-.10*powerKick,7.5,dt);
   spring('roll','rollV',motion.aim*.045+(reel?Math.sin(motion.crank)*.018:0),8,dt);
   motion.aim+=(fishSide*(.38+.55*run)-motion.aim)*smooth(1.9);
-  const fixedGrip=['electricReel','staffLower'].includes(BABA.hero()?.reel)||BABA.hero()?.rod==='staffUpper';
+  const gear=gearArt();
+  const fixedGrip=gear.reel==='electricReel'||gear.reel==='staffLower'||gear.rod==='staffUpper';
   motion.rpm+=((reel&&!fixedGrip?5.6-load*2.4:0)-motion.rpm)*smooth(reel?9:19);
-  motion.crank=(motion.crank-motion.rpm*dt)%(Math.PI*2);
+  // Match the projected crank to the reel's drive side. Both hand and knob use this phase.
+  const crankDirection=gear.bait&&!fixedGrip?1:-1;
+  motion.crank=(motion.crank+crankDirection*motion.rpm*dt)%(Math.PI*2);
   motion.slip+=((drag?(2+run*9+load*3):0)-motion.slip)*smooth(9);
   motion.spool=(motion.spool+motion.slip*dt)%(Math.PI*2);
 }
