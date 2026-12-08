@@ -1672,7 +1672,8 @@ function animateTackle(dt){
   const fixedGrip=gear.reel==='electricReel'||gear.reel==='staffLower'||gear.rod==='staffUpper';
   motion.rpm+=((reel&&!fixedGrip?5.6-load*2.4:0)-motion.rpm)*smooth(reel?9:19);
   // Match the projected crank to the reel's drive side. Both hand and knob use this phase.
-  const crankDirection=gear.bait&&!fixedGrip?1:-1;
+  // Right-side crank winds forward in the right-hand perspective.
+  const crankDirection=-1;
   motion.crank=(motion.crank+crankDirection*motion.rpm*dt)%(Math.PI*2);
   motion.slip+=((drag?(2+run*9+load*3):0)-motion.slip)*smooth(9);
   motion.spool=(motion.spool+motion.slip*dt)%(Math.PI*2);
