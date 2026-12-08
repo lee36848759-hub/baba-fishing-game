@@ -55,8 +55,9 @@ const FightRig = (() => {
  }
  const equipmentImage=BabaArt.material;
  function prepare(hero){return GripArt.prepare(hero);}
- function prepareGear(gear){
-  if(gear.rod==='staffUpper'){BabaArt.image('rpg/rig/staff-views.webp');return;}
+ function prepareGear(gear,hero){
+  if(gear.rod==='staffUpper'){staffArt(hero);BabaArt.image('rpg/rig/staff-views.webp');return;}
+  prepare(hero);
   prepareAngles(viewKey(gear));
   if(gear.bait&&gear.reel!=='electricReel'){paddles();BabaArt.image('rpg/rig/grips/trigger-seat.webp');}
   else BabaArt.image('rpg/rig/rod-seats.webp');
@@ -186,18 +187,24 @@ const FightRig = (() => {
    ctx.restore();
   }
  }
- let staffPortrait;
+ let staffHero,staffPortrait;
+ function staffArt(hero){
+  if(staffHero!==hero||!staffPortrait){
+   staffHero=hero;
+   staffPortrait=hero==='robin'?BabaArt.image('rpg/hands/staff-illustrated-full.avif?v=1','rpg/hands/staff/robin.webp'):BabaArt.image('rpg/hands/staff/'+hero+'.webp');
+  }
+  return staffPortrait;
+ }
  function illustratedStaff(ctx,hero,w,h,contact,pose,scene){
-  if(hero!=='robin')return false;
-  staffPortrait??=BabaArt.image('rpg/hands/staff-illustrated-full.avif?v=1','rpg/hands/staff-illustrated.webp?v=1');
-  if(!staffPortrait.naturalWidth)return false;
-  const art=equipmentImage(staffPortrait,scene,.12);
-  const width=Math.min(w*.93,h*.69),height=width*staffPortrait.naturalHeight/staffPortrait.naturalWidth;
+  const portrait=staffArt(hero);
+  if(!BabaArt.ready(portrait))return false;
+  const art=equipmentImage(portrait,scene,.90);
+  const width=Math.min(w*.93,h*.69),height=width*portrait.naturalHeight/portrait.naturalWidth;
   const left=w<h?(w-width)*.5:w*.57-width*.5;
   const pivotX=left+width*.76,pivotY=h+height*.016;
   const rotation=Math.max(-.055,Math.min(.055,(pose.lift||0)*.22+(pose.roll||0)*.30));
   const localX=-width*.76,localY=-height;
-  const sx=localX+width*.17,sy=localY+height*.055;
+  const sx=localX+width*.10,sy=localY+height*.013;
   const x=pivotX+sx*Math.cos(rotation)-sy*Math.sin(rotation),y=pivotY+sx*Math.sin(rotation)+sy*Math.cos(rotation);
   ctx.save();ctx.strokeStyle='rgba(246,250,227,.82)';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo((x+contact.x)/2,(y+contact.y)/2+12*(1-(pose.load||0)),contact.x,contact.y);ctx.stroke();
   ctx.translate(pivotX,pivotY);ctx.rotate(rotation);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(art,localX,localY,width,height);ctx.restore();return true;

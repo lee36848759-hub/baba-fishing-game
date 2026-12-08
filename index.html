@@ -314,7 +314,7 @@ body[data-phase="menu"] #game{touch-action:pinch-zoom}
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=standard-model-numbers-1"></script><script src="rpg/fish.js?v=sunken-gate-1"></script><script src="rpg/angler-art.js?v=predecode-4"></script><script src="rpg/grip-art.js?v=sharp-wrist-3"></script><script src="rpg/fight-rig.js?v=palms-2"></script><script>
+</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=standard-model-numbers-1"></script><script src="rpg/fish.js?v=sunken-gate-1"></script><script src="rpg/angler-art.js?v=seaward-cel-1"></script><script src="rpg/grip-art.js?v=seaward-cel-1"></script><script src="rpg/fight-rig.js?v=seaward-cel-1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 const BABA = (() => {
  const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',shirt:'티셔츠',pants:'반바지',acc:'장신구'};
@@ -1726,10 +1726,10 @@ function drawFight(){
   const f=fishContact(),phaseAngle=motion.crank,load=motion.bend;
   const gear=gearArt(),hero=BABA.hero()?.hero||'luffy';
   const portrait=w<h;
-  const sc=Math.min(h*.00124,w*(portrait?.00173:.00186));
+  const sc=Math.min(h*.00143,w*(portrait?.00188:.00205));
   const manualBait=gear.bait&&gear.reel!=='electricReel';
-  const hubX=(portrait?w*(manualBait?.56:.655):w-310*sc)+motion.aim*sc*10+motion.reach*sc*22;
-  const hubY=(portrait?Math.min(h*(hero==='chopper'?.85:.79),h-96):h*(hero==='chopper'?.94:.85))+motion.reach*sc*66+Math.sin(time*1.55)*sc*2;
+  const hubX=(portrait?w*(manualBait?.54:.61):Math.min(w*.70,w-262*sc))+motion.aim*sc*10+motion.reach*sc*22;
+  const hubY=(portrait?Math.min(h*(hero==='chopper'?.85:.79),h-96):h*(hero==='chopper'?.90:.82))+motion.reach*sc*66+Math.sin(time*1.55)*sc*2;
   const wrist=motion.lift+Math.sin(time*1.75)*.011+motion.roll-(manualBait?.21:0);
   const cs=Math.cos(wrist),sn=Math.sin(wrist);
   // All solid parts use one wrist transform. Compute water contact in that same local frame.
@@ -1930,7 +1930,7 @@ function frameBudget(cost,interval){
  if(heavyFrames>=48&&renderScale>.76){renderScale=Math.max(.76,renderScale-.12);heavyFrames=0;lightFrames=0;syncResolution();}
  if(lightFrames>=240&&renderScale<1){renderScale=Math.min(1,renderScale+.12);lightFrames=0;syncResolution();}
 }
-addEventListener('resize',resize);new ResizeObserver(()=>{resize();draw();}).observe(canvas);resize();function notice(s,t=2){msg=s;msgTime=t;$('message').textContent=s}function showMenu(title,description){const top=$('menu').classList.contains('hidden')?boardReturnTop:boardScroller.scrollTop;phase='menu';syncHarborMusic();holdingReel=false;holdingDrag=false;$('modalTitle').textContent=title;$('modalDesc').innerHTML=description;$('menu').classList.remove('hidden');updateRecords();boardScroller.scrollTop=top;refreshTreasureNews()}function recordValue(r){return Math.round(r.kg*100)+10*r.cm}function updateRecords(){const rows=Object.entries(records).sort((a,b)=>recordValue(b[1])-recordValue(a[1]));$('score').innerHTML=rows.length?'🏆 이 기기 최고 기록<br>'+rows.map(([name,r])=>`${name}: ${r.kg.toFixed(2)}kg / ${r.cm}cm`).join('<br>'):'아직 기록이 없습니다.';$('best').textContent=rows.length?`내 최고 기록: ${rows[0][1].kg.toFixed(2)}kg`:'최고 기록: -'}async function start(){if(!BABA.hero()){BABA.open("crew");return;}if(phase!=='menu'||needsLogin)return;if($('location').value==='egghead'&&RPG.level(BABA.hero())<55){showMenu('에그헤드 해역','Lv.55부터 입장할 수 있습니다.');return;}if($('location').value==='scylla'&&RPG.level(BABA.hero())<40){showMenu('스킬라의 해협','Lv.40부터 입장할 수 있어요.');return;}const selectedHero=BABA.hero().hero;FightRig.prepare(selectedHero);FightRig.prepareGear(gearArt());anglerSprites(selectedHero);victorySprite(selectedHero);if(saving){$('saveState').textContent='기록을 저장하고 있습니다. 잠시만 기다려 주세요.';return;}if(quotaRemaining===null||quotaRemaining<=0){if(!await refreshQuota()||phase!=='menu')return;}if(quotaRemaining<=0&&RPG.bungmanLocation()!==currentLocation){showMenu('이번 회차 종료','이번 회차의 출조 횟수를 모두 사용했습니다.');return;}activePlayId=null;assignedCatch=null;requestId=null;if(!pendingSaves.size)saveState='';renderSave();document.body.dataset.result='';castAge=99;charge=0;updateSpot();$('catchArt').hidden=true;currentLocation=$('location').value;surgeClock=0;surgeStrength=0;fishMotion=0;phase='ready';syncHarborMusic();fish=null;dist=85;energy=100;tension=0;wait=1.5+Math.random()*3;boardReturnTop=boardScroller.scrollTop;$('menu').classList.add('hidden');$('cast').textContent='채비 투하';notice(locationNames[currentLocation]+' 출조! 채비를 투하하세요',4)}async function cast(){if(phase==='ready'){
+addEventListener('resize',resize);new ResizeObserver(()=>{resize();draw();}).observe(canvas);resize();function notice(s,t=2){msg=s;msgTime=t;$('message').textContent=s}function showMenu(title,description){const top=$('menu').classList.contains('hidden')?boardReturnTop:boardScroller.scrollTop;phase='menu';syncHarborMusic();holdingReel=false;holdingDrag=false;$('modalTitle').textContent=title;$('modalDesc').innerHTML=description;$('menu').classList.remove('hidden');updateRecords();boardScroller.scrollTop=top;refreshTreasureNews()}function recordValue(r){return Math.round(r.kg*100)+10*r.cm}function updateRecords(){const rows=Object.entries(records).sort((a,b)=>recordValue(b[1])-recordValue(a[1]));$('score').innerHTML=rows.length?'🏆 이 기기 최고 기록<br>'+rows.map(([name,r])=>`${name}: ${r.kg.toFixed(2)}kg / ${r.cm}cm`).join('<br>'):'아직 기록이 없습니다.';$('best').textContent=rows.length?`내 최고 기록: ${rows[0][1].kg.toFixed(2)}kg`:'최고 기록: -'}async function start(){if(!BABA.hero()){BABA.open("crew");return;}if(phase!=='menu'||needsLogin)return;if($('location').value==='egghead'&&RPG.level(BABA.hero())<55){showMenu('에그헤드 해역','Lv.55부터 입장할 수 있습니다.');return;}if($('location').value==='scylla'&&RPG.level(BABA.hero())<40){showMenu('스킬라의 해협','Lv.40부터 입장할 수 있어요.');return;}const selectedHero=BABA.hero().hero;FightRig.prepareGear(gearArt(),selectedHero);anglerSprites(selectedHero);victorySprite(selectedHero);if(saving){$('saveState').textContent='기록을 저장하고 있습니다. 잠시만 기다려 주세요.';return;}if(quotaRemaining===null||quotaRemaining<=0){if(!await refreshQuota()||phase!=='menu')return;}if(quotaRemaining<=0&&RPG.bungmanLocation()!==currentLocation){showMenu('이번 회차 종료','이번 회차의 출조 횟수를 모두 사용했습니다.');return;}activePlayId=null;assignedCatch=null;requestId=null;if(!pendingSaves.size)saveState='';renderSave();document.body.dataset.result='';castAge=99;charge=0;updateSpot();$('catchArt').hidden=true;currentLocation=$('location').value;surgeClock=0;surgeStrength=0;fishMotion=0;phase='ready';syncHarborMusic();fish=null;dist=85;energy=100;tension=0;wait=1.5+Math.random()*3;boardReturnTop=boardScroller.scrollTop;$('menu').classList.add('hidden');$('cast').textContent='채비 투하';notice(locationNames[currentLocation]+' 출조! 채비를 투하하세요',4)}async function cast(){if(phase==='ready'){
   if(!RPG.tackleReady(BABA.hero())){notice(RPG.tackleMessage,5);showMenu('장비 조합을 확인해 주세요',RPG.tackleMessage);return;}
   if(quotaBusy)return;
   quotaBusy=true;$('cast').disabled=true;
@@ -2052,13 +2052,13 @@ function clipPier(){
   ctx.closePath();ctx.clip();
 }
 const victoryGrips={luffy:[.928,.331],zoro:[.929,.325],sanji:[.924,.321],nami:[.925,.332],robin:[.932,.279],usopp:[.935,.289],chopper:[.836,.557]};
+const originalCastGrips={luffy:[.77,.42],zoro:[.68,.41],sanji:[.89,.44],nami:[.80,.43],robin:[.91,.41],usopp:[.71,.42],chopper:[.91,.59]};
 let selectedSprites;
 function anglerSprites(hero){
  if(selectedSprites?.hero!==hero){
-  // Robin's current cast atlas has the wrong costume. Retain her canonical rear art until matching poses exist.
-  const original=BABA.assets[hero];
-  selectedSprites={hero,original,strip:hero==='robin'?null:BabaArt.image('rpg/cast-hd/'+hero+'.webp'),front:null};
-  BabaArt.ready(original);
+  const path='rpg/cast-seaward/'+hero;
+  selectedSprites={hero,idle:BabaArt.image(path+'-ready.webp'),strip:BabaArt.image(path+'.webp'),front:null};
+  BabaArt.ready(selectedSprites.idle);
  }
  return selectedSprites;
 }
@@ -2069,35 +2069,36 @@ function victorySprite(hero){
 function anglerPose(){
  const hero=BABA.hero()?.hero||'luffy',result=phase==='outcome'||(phase==='menu'&&document.body.dataset.result==='yes');
  const victory=result&&resultWon&&resultAge>=.22;
+ const offshore=phase==='waiting'||phase==='bite';
  const casting=phase==='waiting'&&castAge<1.31;
- const frame=casting?(castAge<.14?0:castAge<.43?1:castAge<.70?2:castAge<1.15?3:0):0;
- const strip=anglerSprites(hero).strip,front=victory?victorySprite(hero):null;
- const face=BabaArt.ready(front);
- const img=face?front:BabaArt.ready(strip)?strip:anglerSprites(hero).original;
+ const frame=offshore?(castAge<.15?0:castAge<.44?1:castAge<.73?2:3):0;
+ const sprites=anglerSprites(hero),front=victory?victorySprite(hero):null,face=BabaArt.ready(front);
+ const stripReady=BabaArt.ready(sprites.strip);
+ const posterReady=BabaArt.ready(sprites.idle);
+ const img=face?front:stripReady?sprites.strip:posterReady?sprites.idle:BABA.assets[hero];
  if(!BabaArt.ready(img))return null;
- const inStrip=img===strip,cel=inStrip?frame:0;
+ const original=!face&&!stripReady&&!posterReady;
+ const cel=face||!stripReady?0:frame,inStrip=img===sprites.strip;
  const metrics=BabaArt.poses[hero][cel],base=BabaArt.poses[hero][0];
  const plane=({scylla:scyllaFootY,lighthouse:lighthouseFootY,sunkenGate:sunkenGateFootY})[currentLocation];
  const projected=plane?(shoreView.ih*plane-shoreView.sy)*shoreView.fit:null;
- const ground=Math.min(h*.952,Math.max(h*.72,projected??h*(currentLocation==='mystery'?.93:w<h?.873:.918)));
+ const deckY=Math.min(h*.952,Math.max(h*.72,projected??h*(currentLocation==='mystery'?.93:w<h?.873:.918)));
  const tall=w/h<.75;
- const bodyHeight=Math.max(12,Math.min((ground-horizonY)*1.74/(tall?1.91:1.64),w*(tall?.645:.55),h*.70))*heroHeights[hero];
- const height=bodyHeight/(inStrip?base.standing:1),baseline=inStrip?metrics.baseline:1;
+ const standing=Math.max(12,Math.min((deckY-horizonY)*1.74/(tall?1.91:1.64),w*(tall?.645:.55),h*.70))*heroHeights[hero];
+ const {wind,release,settle}=castMotion();
+ // The leading foot moves away from the camera as the cast is released.
+ const step=offshore?(casting?-.009*wind+.036*release-.010*settle:.017):0;
+ const ground=deckY-standing*step,bodyHeight=standing*(1-step*.48);
+ const height=bodyHeight/(face||original?1:base.standing),baseline=face||original?1:metrics.baseline;
  const sourceWidth=img.naturalWidth/(inStrip?4:1),width=height*sourceWidth/img.naturalHeight;
- const originalGrips={luffy:[.77,.42],zoro:[.68,.41],sanji:[.89,.44],nami:[.80,.43],robin:[.91,.41],usopp:[.71,.42],chopper:[.91,.59]};
- const [gx,gy]=face?victoryGrips[hero]:inStrip?metrics.grip:originalGrips[hero];
- // Register the back foot on wind-up and the lead foot through release and follow-through.
- const contact=cel===1?0:1;
- const plant=inStrip&&casting?width*(base.feet[contact][0]-metrics.feet[contact][0]):0;
- const lunge=casting?height*(-.018*castMotion().wind+.068*castMotion().release-.05*castMotion().settle):0;
- // The existing rear-quarter artwork releases to the right. Place the angler
- // just left of the water contact, so the hands, blank and line face together.
- const maxGrip=inStrip?Math.max(...BabaArt.poses[hero].map(p=>p.grip[0])):originalGrips[hero][0];
- const center=Math.min(w*.46,w*.55-width*(maxGrip-.5)-height*.09);
- const x=Math.max(width*.49,Math.min(w-width*.49,center+Math.max(-height*.035,Math.min(height*.035,plant+lunge))));
+ const [gx,gy]=face?victoryGrips[hero]:original?originalCastGrips[hero]:metrics.grip;
+ const foot=cel===1?0:1,plant=casting?width*(base.feet[foot][0]-metrics.feet[foot][0]):0;
+ // An over-the-shoulder camera leaves the seaward vanishing point clear of the body.
+ const center=w*.5-(victory?0:Math.min(w*.14,standing*.214));
+ const x=Math.max(width*.5,Math.min(w-width*.5,center+Math.max(-height*.032,Math.min(height*.032,plant))));
  const hop=(start,duration)=>Math.sin(Math.PI*Math.max(0,Math.min(1,(resultAge-start)/duration)));
  const lift=victory?height*(.07*hop(.24,.56)+.035*hop(.91,.40)):0;
- const feet=face?[[.32,.995],[.65,.995]]:inStrip?metrics.feet:hero==='robin'?[[.12,.995],[.80,.995]]:[[.20,.995],[.80,.995]];
+ const feet=face?[[.32,.995],[.65,.995]]:original?[[hero==='robin'?.12:.20,.995],[.80,.995]]:metrics.feet;
  return {hero,img,sourceWidth,frame:cel,width,height,bodyHeight,baseline,x,ground,lift,feet,victory,finished:result,
   hx:width*(gx-.5),hy:height*(gy-baseline),casting};
 }
@@ -2121,25 +2122,39 @@ function castShadow(p){
  }
  ctx.restore();
 }
+// Normalized sea-surface heights measured on each uncropped background.
+const castWaterHeights={fishing:.565,windmill:.45,rocks:.566,deep:.465,mystery:.548,scylla:.567,egghead:.515,kingdom:.47,lighthouse:.667,sunkenGate:.54};
+function castWaterTarget(){
+ const level=castWaterHeights[currentLocation]??.56;
+ const water=(shoreView.ih*level-shoreView.sy)*shoreView.fit;
+ return {x:w*.5,y:Math.max(h*.13,Math.min(h*.73,water))+Math.sin(time*2.1)*.8};
+}
+function castRodProjection(a,hx,hy,gear){
+ const {wind,release,settle,follow}=castMotion(),water=castWaterTarget();
+ const targetX=water.x-a.x,targetY=water.y-a.ground+a.lift;
+ const offshore=phase==='waiting'||phase==='bite',settled=offshore&&!a.casting;
+ const swing=settled?1:release,lift=wind*(1-swing);
+ const reach=a.bodyHeight*.66*gear.length,dx=targetX-hx,dy=targetY-hy;
+ const fraction=Math.min(.70,reach*.58/Math.max(1,Math.hypot(dx,dy)));
+ const readyX=reach*(.055+.08*lift),readyY=-reach*(.73+.20*lift);
+ const forwardX=dx*fraction;
+ const forwardY=Math.min(dy*fraction-reach*(.16+(settled?0:1-settle)*.14),dy-reach*.23);
+ const nod=phase==='bite'?Math.sin(time*12)*reach*.024:Math.sin(time*2.1)*reach*.006;
+ const tx=hx+readyX*(1-swing)+forwardX*swing;
+ const ty=hy+readyY*(1-swing)+forwardY*swing+nod+reach*.024*follow;
+ const angle=Math.atan2(ty-hy,tx-hx),length=Math.hypot(tx-hx,ty-hy);
+ return {targetX,targetY,tx,ty,angle,length,foreshorten:Math.max(.56,Math.min(1,length/reach)),follow};
+}
 function drawRod(a,hx,hy,showLine){
-  const size=a.bodyHeight,cast=phase==='waiting'&&castAge<1.31;
-  const {wind,release,settle,follow}=castMotion();
-  // All characters cast toward the same water contact, rather than a fixed right-facing screen angle.
-  const targetX=w*.55-a.x,targetY=crewWaterY+Math.sin(time*3)*1.2-a.ground+a.lift;
-  const aimX=targetX-hx,aimY=Math.min(-size*.10,targetY-hy);
-  const aim=Math.atan2(aimY,Math.max(size*.018,aimX));
-  // Backswing ends at release; follow-through converges to the water direction.
-  const angle=aim-1.15*wind*(1-release)+follow*.055+Math.sin(time*2.35)*.008+(phase==='bite'?.035*Math.sin(time*12):0);
-  const gear=gearArt(),baseLength=size*.65*gear.length;
-  const projectedLength=Math.min(baseLength,Math.max(size*.22,Math.hypot(aimX,aimY)*.82));
-  const length=baseLength+(projectedLength-baseLength)*(cast?release:1),tx=hx+Math.cos(angle)*length,ty=hy+Math.sin(angle)*length;
-  const bend=size*(cast?(.052*Math.sin(Math.min(castAge/.8,1)*Math.PI*2)+follow*.025):phase==='bite'?.016*Math.sin(time*12):.003*Math.sin(time*2));
+  const size=a.bodyHeight,cast=a.casting,gear=gearArt();
+  const {targetX,targetY,tx,ty,angle,length,foreshorten,follow}=castRodProjection(a,hx,hy,gear);
+  const bend=size*(cast?(.024*Math.sin(Math.min(castAge/.8,1)*Math.PI*2)+follow*.016):phase==='bite'?.008*Math.sin(time*12):.002*Math.sin(time*2));
   ctx.lineCap='round';
-  const view=cast?(castAge<.43?0:castAge<.76?1:2):2;
+  const view=cast?(castAge<.43?0:castAge<.76?1:2):phase==='waiting'||phase==='bite'?2:0;
   if(gear.rod==='staffUpper')FightRig.staff(ctx,BABA.assets.staff,hx,hy,angle,length,view,currentLocation);
   else{
    // Single continuous blank and rear grip use the same angle and actual hand anchor.
-   const bx=hx-Math.cos(angle)*size*.15,by=hy-Math.sin(angle)*size*.15;
+   const bx=hx-Math.cos(angle)*size*.15*foreshorten,by=hy-Math.sin(angle)*size*.15*foreshorten;
    ctx.strokeStyle='#222832';ctx.lineWidth=Math.max(2,size*.017);
    ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(hx+Math.cos(angle)*size*.08,hy+Math.sin(angle)*size*.08);ctx.stroke();
    ctx.strokeStyle=gear.trim;ctx.lineWidth=Math.max(.6,size*.003);ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(hx-Math.cos(angle)*size*.118,hy-Math.sin(angle)*size*.118);ctx.stroke();
@@ -2147,8 +2162,8 @@ function drawRod(a,hx,hy,showLine){
    ctx.beginPath();ctx.moveTo(hx,hy);
    ctx.bezierCurveTo(hx+(tx-hx)*.34+bend*.25,hy+(ty-hy)*.34-size*.012,hx+(tx-hx)*.72+bend,hy+(ty-hy)*.72-size*.025,tx,ty);ctx.stroke();
    ctx.strokeStyle=gear.trim;ctx.lineWidth=.75;ctx.stroke();
-   FightRig.stageGrip(ctx,gear,hx,hy,angle,size,view);
-   FightRig.stageReel(ctx,gear,hx,hy,angle,size,view);
+   FightRig.stageGrip(ctx,gear,hx,hy,angle,size*foreshorten,view);
+   FightRig.stageReel(ctx,gear,hx,hy,angle,size*foreshorten,view);
   }
   if(!showLine)return;
   const flight=cast?smooth01((castAge-.49)/.55):1,drop=phase==='menu'||phase==='ready'||(cast&&castAge<.49);
@@ -2159,7 +2174,14 @@ function drawRod(a,hx,hy,showLine){
   if(drop&&jig?.naturalWidth){const j=Math.max(5,size*.042);const jw=j*jig.naturalWidth/jig.naturalHeight;ctx.drawImage(FightRig.equipmentImage(jig,currentLocation),fx-jw*.5,fy,jw,j)}
   if(!drop){
     ctx.fillStyle='#de5c36';ctx.beginPath();ctx.ellipse(fx,fy,2.4,3.6,0,0,Math.PI*2);ctx.fill();
-    if(flight===1){ctx.strokeStyle='#e9fbf5ba';ctx.beginPath();ctx.ellipse(fx,fy+3,6+1.8*Math.sin(time*2.4),1.8,0,0,Math.PI*2);ctx.stroke();}
+    if(flight===1){
+     ctx.strokeStyle='#e9fbf5ba';ctx.beginPath();ctx.ellipse(fx,fy+3,6+1.8*Math.sin(time*2.4),1.8,0,0,Math.PI*2);ctx.stroke();
+     if(phase==='waiting'&&castAge>=1.04&&castAge<1.64){
+      const spread=(castAge-1.04)/.60,radius=3+size*.075*spread;
+      ctx.save();ctx.globalAlpha=1-spread;ctx.lineWidth=1.35;ctx.beginPath();
+      ctx.ellipse(fx,fy+3,radius,1.6+radius*.20,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+     }
+    }
   }
 }
 let equippedView;
