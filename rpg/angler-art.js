@@ -19,6 +19,8 @@ const BabaArt = (() => {
   img=new Image();img.decoding='async';
   if(fallback)img.onerror=()=>{img.onerror=null;img.src=fallback;};
   img.src=path;spriteCache.set(path,img);
+  // Decode during preloading, not on the first visible animation frame.
+  ready(img);
   if(spriteCache.size>10)spriteCache.delete(spriteCache.keys().next().value);
   return img;
  }
@@ -26,10 +28,12 @@ const BabaArt = (() => {
  // the file. Only build persistent canvas textures from decoded pixels.
  const decoding=new WeakMap();
  function ready(img){
-  if(!img?.complete||!img.naturalWidth||!img.naturalHeight)return false;
-  if(typeof img.decode!=='function')return true;
+  if(!img)return false;
+  const drawable=!!(img.complete&&img.naturalWidth&&img.naturalHeight);
+  if(typeof img.decode!=='function')return drawable;
   const url=img.currentSrc||img.src,previous=decoding.get(img);
-  if(previous?.url===url)return previous.ready;
+  if(!url)return false;
+  if(previous?.url===url)return drawable&&previous.ready;
   if(previous){painted.delete(img);silhouettes.delete(img);}
   const state={url,ready:false};decoding.set(img,state);
   img.decode().then(()=>{state.ready=true;},()=>{
