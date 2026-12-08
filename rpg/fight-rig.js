@@ -86,14 +86,15 @@ const FightRig = (() => {
   const contact=cloven?[px-157,py+29]:[px-25,py+7];
   GripArt.knob(ctx,hero,frame.point(contact),width*(cloven?.34:.37),false,gear.scene,Math.sin(phase)*.08);
  }
- const baitFightAngle=-1.16;
+ const rightBaitAtlas={path:'rpg/rig/grips/bait-b1.webp',cols:4,bodyView:3,rightFacing:true,views:[{foot:[.49,.70636],outlet:[.35,.42385],axle:[.49,.57376]},{foot:[.25,.65447],outlet:[.21,.48727],axle:[.59,.52187]},{foot:[.26,.65447],outlet:[.22,.45844],axle:[.61,.53916],grip:[.3,.37196]},{foot:[.305,.881],outlet:[.21,.578],axle:[.894,.648],grip:[.415,.376]}]};
  function manualBait(gear){return gear.bait&&gear.reel!=='electricReel';}
- function modelView(ctx,gear,view,width,bodyOnly=false,mountOffset=gear.bait?-8:8,beforeBody,poseAngle=0){
-  const key=viewKey(gear),meta=angleSets[key],img=prepareAngles(key);
+ function modelView(ctx,gear,view,width,bodyOnly=false,mountOffset=gear.bait?-8:8,beforeBody,poseAngle=0,rightBait=false){
+  const key=viewKey(gear),blueRight=rightBait&&angleKey(gear.artKey||gear.reel)==='reelB1';
+  const meta=blueRight?rightBaitAtlas:angleSets[key],img=blueRight?BabaArt.image(rightBaitAtlas.path):prepareAngles(key);
   if(!meta||!img?.naturalWidth)return null;
   const tileWidth=img.naturalWidth/meta.cols,tileHeight=img.naturalHeight,height=width*tileHeight/tileWidth;
   const index=bodyOnly&&view===2&&meta.bodyView!=null?meta.bodyView:Math.max(0,Math.min(2,Math.round(view)));
-  const v=meta.views[index],[ax,ay]=v.foot,sgn=v.flip?-1:1;
+  const v=meta.views[index],[ax,ay]=v.foot,sgn=(v.flip?-1:1)*(rightBait&&!meta.rightFacing?-1:1);
   // Rigidly rotate the entire product about its mounting shoe, including every
   // contact point. The spool, rotor, bail and gearbox always share one frame.
   const correction=poseAngle-(v.tilt||0)*sgn,c=Math.cos(correction),s=Math.sin(correction);
@@ -128,7 +129,7 @@ const FightRig = (() => {
  function prepareGear(gear,hero){
   if(gear.rod==='staffUpper'){staffArt(hero);BabaArt.image('rpg/rig/staff-views.webp');return;}
   GripArt.prepare(hero,gear.bait);
-  if(blueImage(gear))return;
+  if(blueImage(gear)){BabaArt.image(rightBaitAtlas.path);paddles();BabaArt.image('rpg/rig/grips/trigger-seat.webp');return;}
   prepareAngles(viewKey(gear));
   if(gear.bait&&gear.reel!=='electricReel'){paddles();BabaArt.image('rpg/rig/grips/trigger-seat.webp');}
   else BabaArt.image('rpg/rig/rod-seats.webp');
@@ -184,16 +185,16 @@ const FightRig = (() => {
   if(!gear.bait)return profiles.spin;
   const model=String(gear.artKey||gear.reel).match(/reelB(\d+)/);return model&&Number(model[1])<4?profiles.low:profiles.round;
  }
- function reelGeometry(gear,p,width,mount,poseAngle=0) {
+ function reelGeometry(gear,p,width,mount,poseAngle=0,reflect=false) {
   const img=gear.img;
   const height=img?.naturalWidth?width*img.naturalHeight/img.naturalWidth:width;
   const [u0,v0,slope]=mount||[...p.foot,0],footY=gear.bait?-8:8;
-  const turn=poseAngle-Math.atan(slope),c=Math.cos(turn),s=Math.sin(turn);
+  const sign=reflect?-1:1,turn=poseAngle-Math.atan(slope*sign),c=Math.cos(turn),s=Math.sin(turn);
   const point=([u,v])=>{
-   const dx=(u-u0)*width,dy=(v-v0)*height;
+   const dx=(u-u0)*width*sign,dy=(v-v0)*height;
    return [dx*c-dy*s,footY+dx*s+dy*c];
   };
-  return {span:width,height,turn,footY,u0,v0,point};
+  return {span:width,height,turn,footY,u0,v0,point,sign};
  }
  const steadyGlow=window.matchMedia('(prefers-reduced-motion: reduce)');
  function glow(ctx){
@@ -204,9 +205,9 @@ const FightRig = (() => {
  function reelBody(ctx,img,p,geometry,clipCrank,scene,glowing) {
   if(!img?.naturalWidth)return;
   const art=equipmentImage(img,scene);
-  const {span,height,turn,footY,u0,v0}=geometry;
+  const {span,height,turn,footY,u0,v0,sign=1}=geometry;
   ctx.save();if(glowing)glow(ctx);
-  ctx.translate(0,footY);ctx.rotate(turn);ctx.scale(span,height);ctx.translate(-u0,-v0);
+  ctx.translate(0,footY);ctx.rotate(turn);ctx.scale(span*sign,height);ctx.translate(-u0,-v0);
   if(clipCrank&&p.clip){
    ctx.beginPath();p.clip.forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.closePath();ctx.clip();
   }
@@ -228,7 +229,7 @@ const FightRig = (() => {
  };
  function baitKey(gear){const key=String(gear.artKey||gear.reel||'toyB').replace(/High$/,'');return baitFacing[key]?key:'toyB';}
  function aimBaitReel(ctx,gear,p,geometry,guide){
-  const key=baitKey(gear),outlet=baitFacing[key][1];
+  const key=baitKey(gear),outlet=key==='toyB'&&geometry.sign===-1?[.82,.51]:baitFacing[key][1];
   // Preserve the original perspective and mounting-foot alignment. Positive local X
   // points toward the player; negative Y is above the rod for baitcasting.
   reelBody(ctx,gear.img,p,geometry,true,gear.scene,gear.glowing);
@@ -306,25 +307,26 @@ const FightRig = (() => {
  }
  function paint(ctx,gear,hero,guide,phase){
   if(gear.reel==='electricReel'){poweredRig(ctx,gear,hero,guide);return;}
-  const blue=blueImage(gear);
-  if(blue?.naturalWidth){blueFight(ctx,blue,gear,hero,guide,phase);return;}
-  const p=profile(gear),poseAngle=gear.bait?baitFightAngle:0;
-  const geometry=reelGeometry(gear,p,p.width,reelMount(gear),poseAngle);
+  const rightBait=manualBait(gear);
+  // Image sources were left-sideplate views: reflect their lateral axis in rod space,
+  // without flipping the foot vertically or rotating the levelwind away from the tip.
+  const p=profile(gear),poseAngle=0;
+  const geometry=reelGeometry(gear,p,p.width,reelMount(gear),poseAngle,rightBait);
   const footY=gear.bait?-10:8;
   let thumb,palmSize;
   const modelWidth=(gear.bait?127:149)+(gear.bait?1.5:2.35)*Math.min(12,gear.rank||0);
   const mount=(point,ref)=>{
    if(gear.bait&&hero!=='chopper'){
     const pad=ref||baitThumb(gear);
-    thumb=point([pad[0]+.018,pad[1]+.060]);
+    thumb=point([pad[0],pad[1]+.045]);
     // Both palm layers share a stable reel-relative size.
     palmSize=Math.min(66,modelWidth*.39);
-    GripArt.palm(ctx,hero,thumb,-2*angle,palmSize,gear.scene,true);
+    GripArt.palm(ctx,hero,thumb,.62-angle,palmSize,gear.scene,true,true);
    }
    rodGrip(ctx,gear);
   };
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);
-  const illustrated=modelView(ctx,gear,2,modelWidth,true,footY,mount,poseAngle);
+  const illustrated=modelView(ctx,gear,2,modelWidth,true,footY,mount,poseAngle,rightBait);
   if(!illustrated)mount(geometry.point);
   const facing=illustrated||(gear.bait?aimBaitReel(ctx,gear,p,geometry,guide):null);
   if(!facing)reelBody(ctx,gear.img,p,geometry,true,gear.scene,gear.glowing);
@@ -336,7 +338,7 @@ const FightRig = (() => {
    // The hub is anchored on the actual spindle in the bare side-plate illustration.
    // Project the double crank's orbit into the player's view independently of the rod.
    const extension=baitKey(gear)==='toyB'?22:20;
-   stub=[axle[0]-Math.cos(poseAngle)*extension,axle[1]-Math.sin(poseAngle)*extension];
+   stub=[axle[0]+cs*extension,axle[1]-sn*extension];
    const radius=modelWidth*.275;
    const sx=radius*(.13*c+.54*s),sy=radius*(.99*c-.08*s);
    vx=cs*sx+sn*sy;vy=-sn*sx+cs*sy;
@@ -349,8 +351,10 @@ const FightRig = (() => {
   ctx.restore();
   stroke(ctx,...feed,...guide,'rgba(233,245,235,.82)',1.25);
   if(gear.bait){
-   if(hero==='chopper')GripArt.hoof(ctx,'hoofRod',project(10,-4),64,-1.06,gear.scene);
-   else GripArt.palm(ctx,hero,project(...thumb),-angle,palmSize,gear.scene);
+   if(hero==='chopper'){
+    const pad=point(facing?.grip||baitThumb(gear));
+    GripArt.hoof(ctx,'hoofRod',project(pad[0],pad[1]+12),modelWidth*.47,.68,gear.scene);
+   }else GripArt.palm(ctx,hero,project(...thumb),.62,palmSize,gear.scene,false,true);
   }else{
    // Align the reel stem with the space between the loaded middle and ring finger.
    GripArt.rod(ctx,hero,project(0,0),angle,19,false,gear.scene);
@@ -358,7 +362,7 @@ const FightRig = (() => {
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);
   stroke(ctx,...axle,...stub,'#303238',8);stroke(ctx,axle[0],axle[1]-2,stub[0],stub[1]-2,'#ccd0cb',3);
   const cloven=hero==='chopper',roll=Math.sin(phase)*.08;
-  const knobAxis=gear.bait?Math.PI+.015-angle:cloven?-angle+.66+roll:-angle-.13;
+  const knobAxis=gear.bait?.015-angle:cloven?-angle+.66+roll:-angle-.13;
   if(gear.bait)doubleHandle(ctx,stub,vx,vy,gear.scene,!cloven,knobAxis,modelWidth*.19);
   else singleHandle(ctx,stub,vx,vy,gear);
   ctx.restore();
@@ -370,7 +374,7 @@ const FightRig = (() => {
    if(!gear.bait)drawKnob(ctx,...crank,width,face,gear.scene);
    crank[0]+=Math.cos(face)*width*(gear.bait?.72:.46);crank[1]+=Math.sin(face)*width*(gear.bait?.72:.46);
   }
-  GripArt.knob(ctx,hero,crank,gear.bait?36:32,false,gear.scene,roll);
+  GripArt.knob(ctx,hero,crank,gear.bait?36:32,rightBait,gear.scene,roll,rightBait);
  }
  function stageReel(ctx,gear,x,y,axis,size,view=0){
   if(!gear.img?.naturalWidth&&!prepareAngles(viewKey(gear))?.naturalWidth)return;
