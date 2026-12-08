@@ -314,7 +314,7 @@ body[data-phase="menu"] #game{touch-action:pinch-zoom}
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=standard-model-numbers-1"></script><script src="rpg/fish.js?v=sunken-gate-1"></script><script src="rpg/angler-art.js?v=decoded-actors-1"></script><script src="rpg/grip-art.js?v=grip-1"></script><script src="rpg/fight-rig.js?v=grip-1"></script><script>
+</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=standard-model-numbers-1"></script><script src="rpg/fish.js?v=sunken-gate-1"></script><script src="rpg/angler-art.js?v=decoded-actors-1"></script><script src="rpg/grip-art.js?v=grip-1"></script><script src="rpg/fight-rig.js?v=palms-2"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 const BABA = (() => {
  const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',shirt:'티셔츠',pants:'반바지',acc:'장신구'};
@@ -2055,7 +2055,10 @@ const victoryGrips={luffy:[.928,.331],zoro:[.929,.325],sanji:[.924,.321],nami:[.
 let selectedSprites;
 function anglerSprites(hero){
  if(selectedSprites?.hero!==hero){
-  selectedSprites={hero,strip:BabaArt.image('rpg/cast-hd/'+hero+'.webp'),front:null};
+  // Robin's current cast atlas has the wrong costume. Retain her canonical rear art until matching poses exist.
+  const original=BABA.assets[hero];
+  selectedSprites={hero,original,strip:hero==='robin'?null:BabaArt.image('rpg/cast-hd/'+hero+'.webp'),front:null};
+  BabaArt.ready(original);
  }
  return selectedSprites;
 }
@@ -2070,7 +2073,7 @@ function anglerPose(){
  const frame=casting?(castAge<.14?0:castAge<.43?1:castAge<.70?2:castAge<1.15?3:0):0;
  const strip=anglerSprites(hero).strip,front=victory?victorySprite(hero):null;
  const face=BabaArt.ready(front);
- const img=face?front:BabaArt.ready(strip)?strip:BABA.assets[hero];
+ const img=face?front:BabaArt.ready(strip)?strip:anglerSprites(hero).original;
  if(!BabaArt.ready(img))return null;
  const inStrip=img===strip,cel=inStrip?frame:0;
  const metrics=BabaArt.poses[hero][cel],base=BabaArt.poses[hero][0];
@@ -2081,7 +2084,8 @@ function anglerPose(){
  const bodyHeight=Math.max(12,Math.min((ground-horizonY)*1.74/(tall?1.91:1.64),w*(tall?.645:.55),h*.70))*heroHeights[hero];
  const height=bodyHeight/(inStrip?base.standing:1),baseline=inStrip?metrics.baseline:1;
  const sourceWidth=img.naturalWidth/(inStrip?4:1),width=height*sourceWidth/img.naturalHeight;
- const [gx,gy]=face?victoryGrips[hero]:inStrip?metrics.grip:[.78,.4];
+ const originalGrips={luffy:[.77,.42],zoro:[.68,.41],sanji:[.89,.44],nami:[.80,.43],robin:[.91,.41],usopp:[.71,.42],chopper:[.91,.59]};
+ const [gx,gy]=face?victoryGrips[hero]:inStrip?metrics.grip:originalGrips[hero];
  // Register the back foot on wind-up and the lead foot through release and follow-through.
  const contact=cel===1?0:1;
  const plant=inStrip&&casting?width*(base.feet[contact][0]-metrics.feet[contact][0]):0;
@@ -2089,7 +2093,7 @@ function anglerPose(){
  const x=Math.max(width*.49,Math.min(w-width*.49,w*.49+Math.max(-height*.11,Math.min(height*.11,plant))+lunge));
  const hop=(start,duration)=>Math.sin(Math.PI*Math.max(0,Math.min(1,(resultAge-start)/duration)));
  const lift=victory?height*(.07*hop(.24,.56)+.035*hop(.91,.40)):0;
- const feet=face||!inStrip?[[.32,.995],[.65,.995]]:metrics.feet;
+ const feet=face?[[.32,.995],[.65,.995]]:inStrip?metrics.feet:hero==='robin'?[[.12,.995],[.80,.995]]:[[.20,.995],[.80,.995]];
  return {hero,img,sourceWidth,frame:cel,width,height,bodyHeight,baseline,x,ground,lift,feet,victory,finished:result,
   hx:width*(gx-.5),hy:height*(gy-baseline),casting};
 }
@@ -2116,8 +2120,14 @@ function castShadow(p){
 function drawRod(a,hx,hy,showLine){
   const size=a.bodyHeight,cast=phase==='waiting'&&castAge<1.31;
   const {wind,release,settle,follow}=castMotion();
-  const angle=-1.10-wind*1.07+release*1.83-settle*.76+follow*.12+Math.sin(time*2.35)*.015+(phase==='bite'?.045*Math.sin(time*12):0);
-  const gear=gearArt(),length=size*.65*gear.length,tx=hx+Math.cos(angle)*length,ty=hy+Math.sin(angle)*length;
+  // All characters cast toward the same water contact, rather than a fixed right-facing screen angle.
+  const targetX=w*.5-a.x,targetY=crewWaterY+Math.sin(time*3)*1.2-a.ground+a.lift;
+  const aimX=targetX-hx,aimY=Math.min(-size*.30,targetY-hy);
+  const aim=Math.atan2(aimY,aimX);
+  const angle=aim-.80*wind+.80*release+follow*.10+Math.sin(time*2.35)*.015+(phase==='bite'?.045*Math.sin(time*12):0);
+  const gear=gearArt(),baseLength=size*.65*gear.length;
+  const projectedLength=Math.min(baseLength,Math.max(size*.28,Math.hypot(aimX,aimY)*.86));
+  const length=baseLength+(projectedLength-baseLength)*(cast?release:1),tx=hx+Math.cos(angle)*length,ty=hy+Math.sin(angle)*length;
   const bend=size*(cast?(.052*Math.sin(Math.min(castAge/.8,1)*Math.PI*2)+follow*.025):phase==='bite'?.016*Math.sin(time*12):.003*Math.sin(time*2));
   ctx.lineCap='round';
   const view=cast?(castAge<.43?0:castAge<.76?1:2):0;
@@ -2137,8 +2147,6 @@ function drawRod(a,hx,hy,showLine){
   }
   if(!showLine)return;
   const flight=cast?smooth01((castAge-.49)/.55):1,drop=phase==='menu'||phase==='ready'||(cast&&castAge<.49);
-  const targetY=crewWaterY+Math.sin(time*3)*1.2-a.ground+a.lift;
-  const targetX=w*.531-a.x;
   const fx=drop?tx+2:tx+(targetX-tx)*flight;
   const fy=drop?ty+size*.12:ty+(targetY-ty)*flight-Math.sin(flight*Math.PI)*size*.24;
   ctx.strokeStyle='#fff6dfbf';ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(tx,ty);ctx.quadraticCurveTo((tx+fx)*.5,(ty+fy)*.5+size*.030,fx,fy);ctx.stroke();
