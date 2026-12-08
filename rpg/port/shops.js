@@ -375,14 +375,14 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
   }else{
    controls.append(make('p','에그헤드 금속 물고기를 일반 판매가보다 10% 높게 매입합니다.'));
    const fish=(c.fish||[]).map((catchItem,index)=>({catchItem,index,price:RPG.metalPrice(catchItem)})).filter(row=>row.price>0);
+   const total=fish.reduce((sum,row)=>sum+row.price,0);
+   const sellAll=button('일괄판매 · '+fish.length+'마리 · '+formatCoins(total),()=>submitShop('rpg',{op:'sellMetalAll'},'금속 물고기를 모두 판매했습니다.',['일괄 판매','금속 물고기',fish.length,total,'마리']),'gold');
+   sellAll.disabled=!fish.length;
+   controls.append(sellAll);
    if(!fish.length){controls.append(make('p','보관 중인 금속 물고기가 없습니다.'));return}
    for(const {catchItem,index,price} of fish){
     const b=button(formatCoins(price)+' 판매',()=>submitShop('rpg',{op:'sellMetal',id:catchItem.name,slot:index},'금속 물고기를 판매했습니다.',['판매',catchItem.name,1,price,'마리','',fishImage(catchItem)]));
     itemRow(null,catchItem.name,catchItem.cm+'cm · '+catchItem.kg+'kg',b);
-   }
-   if(fish.length>1){
-    const total=fish.reduce((sum,row)=>sum+row.price,0);
-    controls.append(button('전체 '+fish.length+'마리 판매 · '+formatCoins(total),()=>submitShop('rpg',{op:'sellMetalAll'},'금속 물고기를 모두 판매했습니다.',['일괄 판매','금속 물고기',fish.length,total,'마리'])));
    }
   }
  }

@@ -851,6 +851,14 @@ const RPG = (() => {
     if(rand()<.05*bonus)drops.push('bladeNecklace');
    }
   }
+  // Each awarded treasure gets one final roll after equipment bonuses and item substitutions.
+  // Persist the result with the catch so landing or retrying never rerolls an item.
+  const keepDrop=id=>!newsItem(id)||rand()<.5;
+  if(reward&&!keepDrop(reward))reward=null;
+  if(extraDrop&&!keepDrop(extraDrop))extraDrop=null;
+  for(const item of [first,secondFish]){
+   if(item?.kingdomDrops)item.kingdomDrops=item.kingdomDrops.filter(keepDrop);
+  }
   return {...first,doubleHit,...(doubleHit?{secondFish}:{}),devil,firstStun,deferredOverload,rodDamage,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',extraDrop,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,bungman,loc,hero:c.hero,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
  }
  function landedFish(f){return f.doubleHit?[f,f.secondFish||f]:[f]}
