@@ -195,7 +195,7 @@ const BabaArt = (() => {
    {"foot":[0.587,0.0455],"tilt":-0.0964,"outlet":[0.2159,0.6722],"axle":[0.7304,0.6435]},
    {"foot":[0.6075,0.0532],"tilt":-0.0968,"outlet":[0.375,0.812],"axle":[0.781,0.735],"neutral":[0.6575,1.1629]}
   ]},
-  blackKnightReel:{path:"rpg/angles/field/blackKnightReel.webp",cols:4,bodyView:3,views:[
+  blackKnightReel:{path:"rpg/angles/field/blackKnightReel-clean.svg?v=1",cols:4,bodyView:3,views:[
    {"foot":[0.5698,0.0356],"tilt":-0.0,"outlet":[0.2106,0.6722],"axle":[0.7326,0.6435]},
    {"foot":[0.5542,0.0431],"tilt":-0.0687,"outlet":[0.2027,0.6722],"axle":[0.7411,0.6435]},
    {"foot":[0.5404,0.0489],"tilt":-0.0979,"outlet":[0.2123,0.6722],"axle":[0.7313,0.6435]},
