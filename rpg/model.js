@@ -47,8 +47,9 @@ const RPG = (() => {
   return {name:'왕국기사의릴 ['+grade+'등급]',grade,type:'reel',style:'S',rank:13,level:45,price:50000,treasure:true,trait:0,
    wind,miss,value,find,boss,art:'knightReel',effect:grade+'등급 · 에픽 스피닝 릴 · 릴링 +'+wind+'%p · 릴링 미스 −'+miss+'%p · 릴 회수량 '+value+'cm/회전 · 보물 발견 +'+find+'% · 보스 등장 +'+boss+'%'};
  }
+ const canonicalAncient=id=>typeof id==='string'?id.replace(/^ancient(rod|reel)[12]$/,(_,type)=>'ancient'+type+'0'):id;
  const goods=new Proxy({},{
-  get(target,key){return target[key]??epicItem(key)},
+  get(target,key){return target[canonicalAncient(key)]??epicItem(key)},
   getOwnPropertyDescriptor(target,key){
    const stored=Object.getOwnPropertyDescriptor(target,key);
    if(stored)return stored;
@@ -120,9 +121,7 @@ const RPG = (() => {
   mistBagel:['해무 베이글', '해무붕장어', 3, '후킹 최대 회수 거리 +1%', '절망의 등대섬 Lv.73'],
   moonPie:['초승달 파이', '낫날환도상어', 3, '물고기 정산가 +1%', '절망의 등대섬 Lv.73']
  };
- for(const [i,special] of ['후킹','버티기','릴링'].entries()){
-  for(const type of ['rod','reel'])goods['ancient'+type+i]={name:'고대의 '+special+(type==='rod'?' 낚싯대':' 릴'),type,style:'S',rank:12,value:180,level:20,price:50000,treasure:true,trait:i===0?1:i===1?-1:0,blank:'#45465e',trim:'#e3bb70',length:1.03,diameter:1.12};
- }
+ for(const type of ['rod','reel'])goods['ancient'+type+'0']={name:type==='rod'?'고대의 낚싯대':'고대의 릴',type,style:'S',rank:12,value:180,level:20,price:50000,treasure:true,trait:0,blank:'#45465e',trim:'#e3bb70',length:1.03,diameter:1.12};
  for(const [id,name] of [['rustRod','녹슨 낚싯대'],['rustReel','녹슨 릴']])goods[id]={name,type:'scrap',price:500,treasure:true};
  goods.jLarge={name:'대물 유혹 지그',type:'jig',price:6500,level:1,papa:true,effect:'대어 확률 +50%',art:'j3'};
  goods.jBoss={name:'심해의 보스 지그',type:'jig',price:10000,level:1,papa:true,effect:'보스 출현 확률 +30%',art:'j4'};
@@ -140,8 +139,8 @@ const RPG = (() => {
  }
  goods.afterglowRod={...goods.ancientrod0,name:'등대지기의 잔광 낚싯대',level:50,rank:13,trait:0,hookBonus:40,rushLimit:2000,blank:'#272329',trim:'#bf985a',effect:'에픽 스피닝 로드 · 버티기 한도 2,000 · 후킹 +40%p · 파워후킹 MAX 확률 2배 · MAX의 50%가 더블 MAX(회수량 1.5배) · 돌진 종료 시 드랙을 풀고 있으면 3초 안에 첫 파워후킹 적중 시 회수량 +30%'};
  goods.ruby={name:'루비 목걸이',type:'acc',treasure:true,level:40,price:50000};
- goods.staffUpper={...goods.ancientrod0,name:'푸른 지팡이 상단',rank:13,level:40,set:true,blank:'#155385',trim:'#51e8ee'};
- goods.staffLower={...goods.ancientreel2,name:'푸른 지팡이 하단',level:40,set:true};
+ goods.staffUpper={...goods.ancientrod0,trait:1,name:'푸른 지팡이 상단',rank:13,level:40,set:true,blank:'#155385',trim:'#51e8ee'};
+ goods.staffLower={...goods.ancientreel0,name:'푸른 지팡이 하단',level:40,set:true};
 
  const recipes={
   electricRod:['rodPart1','rodPart2','rodPart3'],
@@ -152,8 +151,8 @@ const RPG = (() => {
   goods[id]={name:'에그헤드 '+partNames[i],type:'part',level:1,price:0,treasure:true,effect:'동아Inc. 조립 부품 · '+(i<3?'붉은 릴링 낚싯대':'에그헤드 붉은 전동릴')+' 제작에 필요합니다.'};
  });
  goods.metalNecklace={name:'금속탐지목걸이',type:'acc',level:55,price:50000,treasure:true};
- goods.electricRod={...goods.ancientrod2,name:'에그헤드 붉은 릴링 낚싯대',style:'B',level:55,set:true,price:45000,blank:'#a31b25',trim:'#ecbd62',effect:'Lv.55 전동 세트 · 후킹 +30%p · 기본 로드 버티기 한도 1,500'};
- goods.electricReel={...goods.ancientreel2,name:'에그헤드 붉은 전동릴',style:'B',level:55,set:true,price:45000,brand:'다이와',effect:'Lv.55 전동 세트 · 릴 회수량 '+goods.ancientreel2.value+'cm/회전 · 릴링 +50%p · 릴링 미스 확률 −20%p · 고대 릴링 세트 대비 파워후킹 미스 확률 +5%p'};
+ goods.electricRod={...goods.ancientrod0,name:'에그헤드 붉은 릴링 낚싯대',style:'B',level:55,set:true,price:45000,blank:'#a31b25',trim:'#ecbd62',effect:'Lv.55 전동 세트 · 후킹 +30%p · 기본 로드 버티기 한도 1,500'};
+ goods.electricReel={...goods.ancientreel0,name:'에그헤드 붉은 전동릴',style:'B',level:55,set:true,price:45000,brand:'다이와',effect:'Lv.55 전동 세트 · 릴 회수량 '+goods.ancientreel0.value+'cm/회전 · 릴링 +50%p · 릴링 미스 확률 −20%p · 고대 세트 대비 파워후킹 미스 확률 +5%p'};
  const isElectric=c=>c?.rod==='electricRod'&&c.reel==='electricReel';
  const keepsakes=[
   ['worldMap','미완성 세계지도','nami'],
@@ -314,9 +313,31 @@ const RPG = (() => {
  const salePrice=g=>g.sellPrice??Math.floor(g.price*.4);
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
  const fresh=()=>({active:null,crew:{},trips:{},day:'',used:0});
+ function normalizeAncientStock(stock,wear=false){
+  if(!stock)return;
+  for(const id of Object.keys(stock)){
+   const key=canonicalAncient(id);if(key===id)continue;
+   if(wear)(stock[key]??=[]).push(...stock[id]);else stock[key]=(stock[key]||0)+stock[id];
+   delete stock[id];
+  }
+ }
+ function normalizeAncientCatch(f){
+  if(!f)return;
+  for(const key of ['castRod','castReel','drop','extraDrop'])if(Object.hasOwn(f,key))f[key]=canonicalAncient(f[key]);
+  if(f.secondFish)normalizeAncientCatch(f.secondFish);
+ }
+ function normalizeAncient(s){
+  normalizeAncientStock(s.pendingBag);
+  for(const h of Object.values(s.crew||{})){
+   normalizeAncientStock(h.bag);normalizeAncientStock(h.wornStock,true);
+   for(const type of ['rod','reel'])if(Object.hasOwn(h,type))h[type]=canonicalAncient(h[type]);
+  }
+  for(const f of Object.values(s.trips||{}))normalizeAncientCatch(f);
+ }
  // Keep the single account stock on the active crew record, which is also
  // the wallet addressed by the transactional administrator grant functions.
  function poolInventory(s){
+  normalizeAncient(s);
   const target=s.crew[s.active];if(!target)return;
   for(const source of Object.values(s.crew)){
    if(treasureJigs.includes(source.jig)&&level(source)<goods[source.jig].level)source.jig=null;
@@ -431,6 +452,7 @@ const RPG = (() => {
   f.wearApplied=true;
  }
  function command(s,op,id,slot){
+  id=canonicalAncient(id);
   const switching=['staffOn','staffOff','electricOn','electricOff','starter','equip','transfer','unequip'].includes(op);
   const before=switching?wearSnapshot(s):null;
   const result=performCommand(s,op,id,slot);
@@ -782,7 +804,7 @@ const RPG = (() => {
   const bossLootBonus=treasureBonus*ringBonus;
   const pick=rand()/treasureBonus/findBonus,cuts=[.002,.0025,.003,.0034,.0038,.0042,.0046],i=cuts.findIndex(v=>pick<v);
   const keepsakeIndex=Math.floor((pick-.0046)/.0004);
-  const extra=rand()/treasureBonus,drop=i>=0?'a'+i:keepsakeIndex>=0&&keepsakeIndex<keepsakes.length?keepsakes[keepsakeIndex][0]:extra<.0012*findBonus?'ancient'+(rand()<.5?'rod':'reel')+Math.floor(rand()*3):extra<.06/poseidon?(rand()<.5?'rustRod':'rustReel'):null;
+  const extra=rand()/treasureBonus,drop=i>=0?'a'+i:keepsakeIndex>=0&&keepsakeIndex<keepsakes.length?keepsakes[keepsakeIndex][0]:extra<.0012*findBonus?'ancient'+(rand()<.5?'rod':'reel')+'0':extra<.06/poseidon?(rand()<.5?'rustRod':'rustReel'):null;
   let reward=drop;
   if(coinBag){
    reward=name==='스킬라'?(rand()<.25*bossLootBonus?'ruby':null):(rand()<.5*bossLootBonus?(rand()<.5?'staffUpper':'staffLower'):null);
@@ -841,7 +863,7 @@ const RPG = (() => {
   return {...first,doubleHit,...(doubleHit?{secondFish}:{}),devil,firstStun,deferredOverload,rodDamage,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',extraDrop,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,bungman,loc,hero:c.hero,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
  }
  function landedFish(f){return f.doubleHit?[f,f.secondFish||f]:[f]}
- function land(s,f){const c=s.crew[f.hero],stock=current(s);applyFightWear(s,f);const fish=landedFish(f),quantity=fish.length;
+ function land(s,f){normalizeAncientCatch(f);const c=s.crew[f.hero],stock=current(s);applyFightWear(s,f);const fish=landedFish(f),quantity=fish.length;
   if(f.recoverWear){
    c.condition??={};
    for(const [type,id] of [['rod',f.castRod],['reel',f.castReel]]){
@@ -873,5 +895,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,hitStrengthMultiplier,bungmanLocation,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,hitStrengthMultiplier,bungmanLocation,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
