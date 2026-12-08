@@ -176,16 +176,21 @@ const FightRig = (() => {
   const col=knob?384:0,anchor=knob?(hoof?[255,76]:[278,65]):(hoof?[91,54]:[89,70]);
   const scale=hoof?.60:.66;
   const flip=knob?(side>0?-1:1):(side<0?-1:1);
-  const desired=Math.atan2(805-at[1],(side<0?-105:725)-at[0]);
+  const exit=[side<0?-200:800,900],dx=exit[0]-at[0],dy=exit[1]-at[1];
+  const desired=Math.atan2(dy,dx);
   const original=Math.atan2(256-anchor[1],flip*((knob?95:330)-anchor[0]));
   const delta=Math.atan2(Math.sin(desired-original),Math.cos(desired-original));
-  const rotation=Math.max(-.43,Math.min(.43,delta));
+  const rotation=Math.max(-.66,Math.min(.66,delta));
+  const exitX=anchor[0]+(dx*Math.cos(rotation)+dy*Math.sin(rotation))/(flip*scale);
+  const exitY=anchor[1]+(-dx*Math.sin(rotation)+dy*Math.cos(rotation))/scale;
   ctx.save();ctx.translate(...at);ctx.rotate(rotation);ctx.scale(flip*scale,scale);ctx.translate(-anchor[0],-anchor[1]);
   // Keep the fingers at native proportions. Extend the full lower forearm
   // rather than turning two pixel rows into a long blurred sleeve.
-  const split=154,extend=2.2,slope=knob?-1.05:1.12;
+  const split=180,lower=256-split;
+  const extend=Math.max(1,Math.min(13,(exitY-split)/lower));
+  const slope=Math.max(-12,Math.min(12,(exitX-(knob?95:330))/lower));
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  ctx.save();ctx.translate(0,split);ctx.transform(1,0,slope*(extend-1),extend,0,0);
+  ctx.save();ctx.translate(0,split);ctx.transform(1,0,slope,extend,0,0);
   ctx.drawImage(art,col,split,384,256-split,0,0,384,256-split);ctx.restore();
   ctx.drawImage(art,col,0,384,split,0,0,384,split);ctx.restore();
  }
