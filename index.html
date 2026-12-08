@@ -642,7 +642,7 @@ const BABA = (() => {
  if(section==='bag'&&c){if(actor.parentElement.dataset.hero!==c.hero){actor.src='rpg/front/'+c.hero+'.webp?v=grip2';actor.parentElement.dataset.hero=c.hero}}
  scheduleTackle();box.replaceChildren();tabs.replaceChildren();box.classList.toggle('displayCase',section==='bag'&&!!c);box.classList.toggle('heroPicker',section==='crew'&&(!c||picker));
  $('rpgTitle').textContent=({crew:'내 캐릭터',bag:'통나무집 공용 보관함',shop:'항구 낚시 상점',bakery:'제과점',papa:'피싱파파'})[section];$('rpgSub').textContent=c?RPG.heroes[c.hero][0]+' · Lv.'+RPG.level(c)+' · 공용 '+c.coins.toLocaleString()+'코인':'첫 낚시꾼을 골라 주세요';
- function row(title,sub,actions=[],image){const r=document.createElement('article');if(image&&assets[image]){const img=new Image();img.src=assets[image].src;img.alt='';if(image==='rustReel')img.style.filter='sepia(.85) saturate(.72) brightness(.77)';r.append(img)}const d=document.createElement('div');d.className='rpgDetail';const t=document.createElement('b'),small=document.createElement('small');t.textContent=title;small.textContent=sub;d.append(t,small);r.append(d,...actions);box.append(r)}
+ function row(title,sub,actions=[],image){const r=document.createElement('article');if(image&&assets[image]){const img=new Image();img.src=section==='papa'&&image==='blackKnightReel'?'rpg/gate/blackKnightReel-shop.svg?v=1':assets[image].src;img.alt='';if(image==='rustReel')img.style.filter='sepia(.85) saturate(.72) brightness(.77)';r.append(img)}const d=document.createElement('div');d.className='rpgDetail';const t=document.createElement('b'),small=document.createElement('small');t.textContent=title;small.textContent=sub;d.append(t,small);r.append(d,...actions);box.append(r)}
  if(section==='crew'){
   $('rpgTitle').textContent='캐릭터 선택';
   if(crewOrigin==='bag')tabs.append(button('보관함으로',()=>open('bag')));
@@ -691,7 +691,7 @@ const BABA = (() => {
    showCraftedGear('royalRod','왕국기사의 로드','착용 Lv.65 · 버티기 1,800~2,200 · 후킹 +35~55%p · MAX 확률 +30~100% · 보물 +10~30% · MAX 적중 시 20% 확률로 3~6초 기절');
   }
   function showKnightReels(){
-   showCraftedGear('knightReel','왕국기사의릴','착용 Lv.45');
+   showCraftedGear('knightReel','왕국기사의릴','착용 Lv.45 · 에픽 스피닝 릴 · 릴링 +30~50%p · 릴링 미스 확률 −10~20%p · 릴 회수량 160~200cm/회전 · 보물 발견 +5~20% · 보스 등장 +5~20% · 조립 시 능력치 무작위 결정 (S/A/B/C 등급)');
   }
   if(category==='sell'){
    const goods=Object.entries(RPG.goods);
