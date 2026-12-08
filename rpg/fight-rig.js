@@ -152,40 +152,39 @@ const FightRig = (() => {
   ctx.save();ctx.translate(...point);ctx.scale(-1,1);
   hand(ctx,hero,false,[0,0],.1);ctx.restore();
  }
- // Draw a continuous forearm and a closed grip around an actual contact point.
- // Every grip uses the same coordinates as the tackle; no rectangular sprite extensions.
- const cuffColors={luffy:'#ad3028',zoro:'#365549',sanji:'#242b37',nami:'#e8c9a0',robin:'#563758',usopp:'#9a7744',chopper:'#b87165'};
+ // Use the original character-specific painted hand and forearm sprites, not flat vector fists.
+ // The fist and crank grip have different contact anchors and are mirrored only as needed.
  function gripArt(ctx,hero,at,side,axis,mode='rod',scene='fishing'){
-  const hoof=hero==='chopper',scale=hoof?.74:1;
-  const [dark,light]=(handColors[hero]||handColors.luffy).map(color=>equipmentColor(color,scene));
-  const sx=side<0?-1:1;
-  // Aim the wrist toward the corresponding lower corner, rather than rotating a whole hand bitmap.
-  const exit=[side<0?-110:720,850],dx=exit[0]-at[0],dy=exit[1]-at[1];
-  const theta=Math.atan2(dy,dx)-Math.PI/2,reach=Math.max(220,Math.hypot(dx,dy)+100);
-  ctx.save();ctx.translate(...at);ctx.rotate(theta);ctx.scale(scale,scale);
-  const grad=ctx.createLinearGradient(-45,0,45,0);grad.addColorStop(0,dark);grad.addColorStop(.42,light);grad.addColorStop(.78,light);grad.addColorStop(1,dark);
-  ctx.fillStyle=grad;ctx.strokeStyle=equipmentColor('#694737',scene);ctx.lineWidth=1.7;ctx.lineJoin='round';
-  ctx.beginPath();ctx.moveTo(-28,8);ctx.bezierCurveTo(-33,28,-26,43,-27,63);ctx.bezierCurveTo(-29,100,-43,reach*.47,-56,reach);ctx.lineTo(59,reach);ctx.bezierCurveTo(46,reach*.48,26,99,25,66);ctx.bezierCurveTo(25,44,36,27,32,9);ctx.closePath();ctx.fill();ctx.stroke();
-  if(hero==='sanji'||hero==='robin'||hero==='usopp'||hero==='zoro'){
-   const sleeve=equipmentColor(cuffColors[hero],scene);ctx.fillStyle=sleeve;ctx.strokeStyle=equipmentColor('#343039',scene);ctx.beginPath();ctx.moveTo(-32,94);ctx.quadraticCurveTo(0,107,32,94);ctx.lineTo(59,reach);ctx.lineTo(-56,reach);ctx.closePath();ctx.fill();ctx.stroke();
-   ctx.strokeStyle='rgba(255,255,255,.20)';ctx.beginPath();ctx.moveTo(-18,115);ctx.quadraticCurveTo(-9,reach*.58,-19,reach*.85);ctx.stroke();
-  }else if(!hoof){ctx.strokeStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.moveTo(-11,49);ctx.bezierCurveTo(-18,85,-15,115,-27,reach*.7);ctx.stroke();}
-  ctx.restore();
-  // Rotate the knuckles independently of the forearm so fingers wrap across the rod axis.
-  ctx.save();ctx.translate(...at);ctx.rotate(axis);ctx.scale(scale,scale);
-  const palm=ctx.createLinearGradient(-30,-25,28,28);palm.addColorStop(0,light);palm.addColorStop(.55,light);palm.addColorStop(1,dark);
-  ctx.fillStyle=palm;ctx.strokeStyle=equipmentColor('#694737',scene);ctx.lineWidth=1.7;
-  if(hoof){ctx.beginPath();ctx.roundRect(-24,-23,48,46,14);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-1,-19);ctx.quadraticCurveTo(-4,1,2,20);ctx.stroke();ctx.restore();return;}
-  const reverse=side<0?-1:1;ctx.scale(1,reverse);
-  const width=mode==='knob'?23:30;
-  ctx.beginPath();ctx.moveTo(-width,-12);ctx.bezierCurveTo(-width-3,7,-width+3,24,-13,29);ctx.bezierCurveTo(6,34,width,22,width,7);ctx.lineTo(width,-8);ctx.quadraticCurveTo(10,-18,-width,-12);ctx.closePath();ctx.fill();ctx.stroke();
-  // Four connected, rounded fingers cross the grip; the thumb closes opposite them.
-  const fingerWidth=mode==='knob'?11:13;
-  for(let i=0;i<4;i++){const x=(i-1.5)*fingerWidth,len=[22,27,26,19][i]*(mode==='knob'?.85:1);
-   ctx.fillStyle=palm;ctx.beginPath();ctx.roundRect(x-fingerWidth*.53,-len,fingerWidth+1,len+12,5);ctx.fill();ctx.stroke();
-   ctx.strokeStyle='rgba(255,255,255,.27)';ctx.beginPath();ctx.moveTo(x-fingerWidth*.22,-len+4);ctx.lineTo(x-fingerWidth*.22,-len+10);ctx.stroke();ctx.strokeStyle=equipmentColor('#694737',scene);
-  }
-  ctx.save();ctx.translate(-width*.70,9);ctx.rotate(-.60);ctx.fillStyle=palm;ctx.beginPath();ctx.roundRect(-7,-21,15,32,7);ctx.fill();ctx.stroke();ctx.restore();ctx.restore();
+  const src=prepare(hero);
+  if(!src.naturalWidth)return;
+  const art=equipmentImage(src,scene),hoof=hero==='chopper',knob=mode==='knob';
+  const col=knob?384:0,anchor=knob?(hoof?[255,76]:[278,65]):(hoof?[91,54]:[89,70]);
+  const scale=hoof?.67:.76;
+  const flip=knob?(side>0?-1:1):(side<0?-1:1);
+  const desired=Math.atan2(805-at[1],(side<0?-105:725)-at[0]);
+  const original=Math.atan2(256-anchor[1],flip*((knob?95:330)-anchor[0]));
+  const delta=Math.atan2(Math.sin(desired-original),Math.cos(desired-original));
+  const rotation=Math.max(-.43,Math.min(.43,delta));
+  ctx.save();ctx.translate(...at);ctx.rotate(rotation);ctx.scale(flip*scale,scale);ctx.translate(-anchor[0],-anchor[1]);
+  // The lower cuff is continued beyond the viewport, in the forearm's own direction.
+  const slope=knob?-1.03:1.06;
+  ctx.save();ctx.translate(0,254);ctx.transform(1,0,slope,1,0,0);
+  ctx.drawImage(art,col,254,384,2,0,0,384,1150);ctx.restore();
+  ctx.drawImage(art,col,0,384,256,0,0,384,256);ctx.restore();
+ }
+ // The approved transparent illustration fixes both hands and the staff into one perspective.
+ const staffPortrait=new Image();staffPortrait.src='rpg/hands/staff-illustrated.webp?v=1';
+ function illustratedStaff(ctx,hero,w,h,contact,pose,scene){
+  if(hero==='chopper'||!staffPortrait.naturalWidth)return false;
+  const art=equipmentImage(staffPortrait,scene);
+  const width=Math.min(w*1.06,h*.73),height=width*4/3;
+  const pivotX=w-width*.24,pivotY=h+height*.035;
+  const rotation=Math.max(-.12,Math.min(.12,(pose.lift||0)*.35+(pose.roll||0)*.45));
+  const localX=-width*.76,localY=-height;
+  const sx=localX+width*.32,sy=localY+height*.245;
+  const x=pivotX+sx*Math.cos(rotation)-sy*Math.sin(rotation),y=pivotY+sx*Math.sin(rotation)+sy*Math.cos(rotation);
+  ctx.save();ctx.strokeStyle='rgba(246,250,227,.82)';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo((x+contact.x)/2,(y+contact.y)/2+12*(1-(pose.load||0)),contact.x,contact.y);ctx.stroke();
+  ctx.translate(pivotX,pivotY);ctx.rotate(rotation);ctx.drawImage(art,localX,localY,width,height);ctx.restore();return true;
  }
  function poweredRig(ctx,gear,hero,guide){
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);rodGrip(ctx,gear);
@@ -308,5 +307,5 @@ const FightRig = (() => {
   gripArt(ctx,hero,front,-1,axis,'rod',scene);
   gripArt(ctx,hero,back,1,axis,'rod',scene);
  }
- return {staff,staffHands,paint,prepare,stageReel,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
+ return {staff,staffHands,illustratedStaff,paint,prepare,stageReel,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
 })();
