@@ -664,10 +664,21 @@ const BABA = (() => {
    const input=document.createElement('input');input.type='number';input.min=1;input.max=Math.max(1,limit);input.value=1;input.setAttribute('aria-label',title+' 구매 수량');
    row(title,effect+(id==='plain'?'':' · 출조 5회')+' · '+price+'코인 · 보유 '+RPG.breadStock(c,id),[input,button('구매',()=>act('buyBread',id,input.valueAsNumber),limit<1)],breadArt[id]);
   }
+  // Derive bread ingredient locations from the same fish pools used by the catalogue.
+  const ingredientSpots=Array.from($('location').options,option=>({
+   key:option.value,name:option.textContent.split('★')[0].trim(),
+   level:option.textContent.match(/Lv\.\s*(\d+)/)?.[1]||''
+  }));
+  function breadIngredientArea(species,legacyArea){
+   const found=ingredientSpots.filter(spot=>waters[spot.key]?.includes(species));
+   if(!found.length)return legacyArea?'추천 지역: '+legacyArea:'출현 지역 정보 없음';
+   const label=spot=>spot.name+(spot.level?' Lv.'+spot.level:'');
+   return '추천 지역: '+label(found[0])+(found.length>1?' · 추가 출현: '+found.slice(1).map(label).join(', '):'');
+  }
   for(const [id,[title,species,need,effect,area]] of Object.entries(RPG.events)){
    const progress=c.deposits?.[id]||0,index=c.fish.findIndex(f=>f.name===species);
    const made=RPG.fishBreadMade(state,id),complete=made>=RPG.fishBreadLimit;
-   row(title,(area?area+' · ':'')+species+' '+progress+'/'+need+' · 제작 '+made+'/'+RPG.fishBreadLimit+'개 · '+effect,[button(complete?'적립 완료':'1마리 적립',()=>act('deposit',species,index),complete||index<0||progress>=need),button('빵 받기',()=>act('claimBread',id),complete||progress<need||RPG.breadCount(c)>=100)],breadArt[id]);
+   row(title,'재료: '+species+' '+progress+'/'+need+' · '+breadIngredientArea(species,area)+' · 제작 '+made+'/'+RPG.fishBreadLimit+'개 · '+effect,[button(complete?'적립 완료':'1마리 적립',()=>act('deposit',species,index),complete||index<0||progress>=need),button('빵 받기',()=>act('claimBread',id),complete||progress<need||RPG.breadCount(c)>=100)],breadArt[id]);
   }
   return;
  }
