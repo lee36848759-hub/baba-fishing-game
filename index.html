@@ -314,7 +314,7 @@ body[data-phase="menu"] #game{touch-action:pinch-zoom}
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=standard-model-numbers-1"></script><script src="rpg/fish.js?v=sunken-gate-1"></script><script src="rpg/angler-art.js?v=field-2"></script><script src="rpg/grip-art.js?v=grip-1"></script><script src="rpg/fight-rig.js?v=grip-1"></script><script>
+</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=standard-model-numbers-1"></script><script src="rpg/fish.js?v=sunken-gate-1"></script><script src="rpg/angler-art.js?v=decoded-actors-1"></script><script src="rpg/grip-art.js?v=grip-1"></script><script src="rpg/fight-rig.js?v=grip-1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 const BABA = (() => {
  const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',shirt:'티셔츠',pants:'반바지',acc:'장신구'};
@@ -1436,7 +1436,7 @@ function finish(win){
   document.body.dataset.result='yes';
   const playId=activePlayId;if(win)assignedCatch.playId=playId;landedCatch=win?assignedCatch:null;activePlayId=null;assignedCatch=null;
   if(!pendingSaves.size&&!saving)saveState='';
-  if(win)queueCatch(playId);
+  if(win){victorySprite(BABA.hero()?.hero||'luffy');queueCatch(playId);}
   renderSave();
   if(!win){tone(180,.3,'sawtooth');return;}
   tone(880,.2,'triangle');setTimeout(()=>tone(1175,.3,'triangle'),170);
@@ -2049,16 +2049,26 @@ function clipPier(){
   ctx.closePath();ctx.clip();
 }
 const victoryGrips={luffy:[.928,.331],zoro:[.929,.325],sanji:[.924,.321],nami:[.925,.332],robin:[.932,.279],usopp:[.935,.289],chopper:[.836,.557]};
+let selectedSprites;
+function anglerSprites(hero){
+ if(selectedSprites?.hero!==hero){
+  selectedSprites={hero,strip:BabaArt.image('rpg/cast-hd/'+hero+'.webp'),front:null};
+ }
+ return selectedSprites;
+}
+function victorySprite(hero){
+ const sprites=anglerSprites(hero);
+ return sprites.front??=BabaArt.image('rpg/front/'+hero+'.webp');
+}
 function anglerPose(){
  const hero=BABA.hero()?.hero||'luffy',result=phase==='outcome'||(phase==='menu'&&document.body.dataset.result==='yes');
  const victory=result&&resultWon&&resultAge>=.22;
  const casting=phase==='waiting'&&castAge<1.31;
  const frame=casting?(castAge<.14?0:castAge<.43?1:castAge<.70?2:castAge<1.15?3:0):0;
- const strip=BabaArt.image('rpg/cast-hd/'+hero+'.webp');
- const front=victory?BabaArt.image('rpg/front/'+hero+'.webp'):null;
- const face=!!front?.naturalWidth;
- const img=face?front:strip.naturalWidth?strip:BABA.assets[hero];
- if(!img?.naturalWidth)return null;
+ const strip=anglerSprites(hero).strip,front=victory?victorySprite(hero):null;
+ const face=BabaArt.ready(front);
+ const img=face?front:BabaArt.ready(strip)?strip:BABA.assets[hero];
+ if(!BabaArt.ready(img))return null;
  const inStrip=img===strip,cel=inStrip?frame:0;
  const metrics=BabaArt.poses[hero][cel],base=BabaArt.poses[hero][0];
  const plane=({scylla:scyllaFootY,lighthouse:lighthouseFootY,sunkenGate:sunkenGateFootY})[currentLocation];
@@ -2077,7 +2087,7 @@ function anglerPose(){
  const hop=(start,duration)=>Math.sin(Math.PI*Math.max(0,Math.min(1,(resultAge-start)/duration)));
  const lift=victory?height*(.07*hop(.24,.56)+.035*hop(.91,.40)):0;
  const feet=face||!inStrip?[[.32,.995],[.65,.995]]:metrics.feet;
- return {hero,img,sourceWidth,frame:cel,width,height,bodyHeight,baseline,x,ground,lift,feet,victory:face,finished:result,
+ return {hero,img,sourceWidth,frame:cel,width,height,bodyHeight,baseline,x,ground,lift,feet,victory,finished:result,
   hx:width*(gx-.5),hy:height*(gy-baseline),casting};
 }
 function paintAngler(image,p){
@@ -2086,8 +2096,11 @@ function paintAngler(image,p){
 function castShadow(p){
  const light=BabaArt.lights[currentLocation]||BabaArt.lights.fishing;
  ctx.save();clipPier();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=light.opacity;
- ctx.save();ctx.translate(p.x+light.dx*p.lift,p.ground+light.dy*p.lift);
- ctx.transform(1,0,-light.dx,-light.dy,0,0);paintAngler(BabaArt.silhouette(p.img),p);ctx.restore();
+ const shadow=BabaArt.silhouette(p.img);
+ if(shadow){
+  ctx.save();ctx.translate(p.x+light.dx*p.lift,p.ground+light.dy*p.lift);
+  ctx.transform(1,0,-light.dx,-light.dy,0,0);paintAngler(shadow,p);ctx.restore();
+ }
  for(const [u,v] of p.feet){
   const air=p.lift+p.height*(p.baseline-v);
   const contact=Math.max(.08,1-air/(p.height*.082));

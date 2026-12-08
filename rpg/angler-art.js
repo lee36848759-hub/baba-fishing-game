@@ -22,29 +22,58 @@ const BabaArt = (() => {
   if(spriteCache.size>10)spriteCache.delete(spriteCache.keys().next().value);
   return img;
  }
+ // WebP dimensions can become available while the browser is still receiving
+ // the file. Only build persistent canvas textures from decoded pixels.
+ const decoding=new WeakMap();
+ function ready(img){
+  if(!img?.complete||!img.naturalWidth||!img.naturalHeight)return false;
+  if(typeof img.decode!=='function')return true;
+  const url=img.currentSrc||img.src,previous=decoding.get(img);
+  if(previous?.url===url)return previous.ready;
+  if(previous){painted.delete(img);silhouettes.delete(img);}
+  const state={url,ready:false};decoding.set(img,state);
+  img.decode().then(()=>{state.ready=true;},()=>{
+   // A failed or superseded source must not displace a drawable character.
+   // Retry transient decoder failures without enqueuing a decode every frame.
+   setTimeout(()=>{if(decoding.get(img)===state)decoding.delete(img);},1500);
+  });
+  return false;
+ }
  const painted=new WeakMap();
+ // Reuse a single scratch surface. The final source-atop pass can only shade
+ // pixels already occupied by the original; alpha outside the sprite stays zero.
+ const shading=document.createElement('canvas');
  function material(img,scene,intensity=1){
-  if(!img?.naturalWidth)return img;
+  if(!ready(img))return img;
   const light=lights[scene]||lights.fishing,key=scene+'/'+intensity;
   let variants=painted.get(img);
   if(!variants){variants=new Map();painted.set(img,variants);}
   if(variants.has(key))return variants.get(key);
-  const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
-  const p=c.getContext('2d');p.drawImage(img,0,0);
-  p.globalCompositeOperation='multiply';p.globalAlpha=Math.min(1,light.strength*intensity);
-  p.fillStyle=light.ambient;p.fillRect(0,0,c.width,c.height);
-  p.globalCompositeOperation='screen';p.globalAlpha=.075*intensity;
-  const top=p.createLinearGradient(0,0,0,c.height);top.addColorStop(0,light.sun);top.addColorStop(1,'rgba(0,0,0,0)');
-  p.fillStyle=top;p.fillRect(0,0,c.width,c.height);
-  p.globalAlpha=1;p.globalCompositeOperation='destination-in';p.drawImage(img,0,0);
-  // Retain the active location only. Decoded canvases are much larger than WebP files.
+  const w=img.naturalWidth,h=img.naturalHeight,c=document.createElement('canvas');
+  c.width=w;c.height=h;
+  const p=c.getContext('2d');
+  if(!p)return img;
+  p.drawImage(img,0,0);
+  if(shading.width!==w)shading.width=w;
+  if(shading.height!==h)shading.height=h;
+  const blend=shading.getContext('2d');
+  if(!blend)return img;
+  blend.clearRect(0,0,w,h);blend.save();blend.drawImage(c,0,0);
+  blend.globalCompositeOperation='multiply';blend.globalAlpha=Math.min(1,light.strength*intensity);
+  blend.fillStyle=light.ambient;blend.fillRect(0,0,w,h);
+  blend.globalCompositeOperation='screen';blend.globalAlpha=.075*intensity;
+  const top=blend.createLinearGradient(0,0,0,h);top.addColorStop(0,light.sun);top.addColorStop(1,'rgba(0,0,0,0)');
+  blend.fillStyle=top;blend.fillRect(0,0,w,h);blend.restore();
+  p.globalCompositeOperation='source-atop';p.drawImage(shading,0,0);
   variants.clear();variants.set(key,c);return c;
  }
  const silhouettes=new WeakMap();
  function silhouette(img){
+  if(!ready(img))return null;
   if(silhouettes.has(img))return silhouettes.get(img);
   const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
-  const p=c.getContext('2d');p.drawImage(img,0,0);p.globalCompositeOperation='source-in';
+  const p=c.getContext('2d');if(!p)return null;
+  p.drawImage(img,0,0);p.globalCompositeOperation='source-in';
   p.fillStyle='#28313d';p.fillRect(0,0,c.width,c.height);silhouettes.set(img,c);return c;
  }
  const poses={
@@ -181,5 +210,5 @@ const BabaArt = (() => {
    {"foot":[0.5925,0.0287],"tilt":-0.0,"outlet":[0.325,0.385],"axle":[0.794,0.69],"neutral":[0.6845,1.1639]}
   ]}
  };
- return {image,material,silhouette,lights,poses,reels};
+ return {image,ready,material,silhouette,lights,poses,reels};
 })();
