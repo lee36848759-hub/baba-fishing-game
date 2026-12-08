@@ -16,6 +16,7 @@ const GripArt = (() => {
  function prepare(hero){
   const id=Object.hasOwn(registrations,hero)?hero:'luffy';
   if(currentHero!==id){currentHero=id;currentImage=BabaArt.image('rpg/rig/grips/'+id+'.webp');}
+  BabaArt.ready(currentImage);
   return currentImage;
  }
  function marks(hero,kind){return (registrations[hero]||registrations.luffy)[kind==='back'?'bait':kind];}
@@ -25,7 +26,7 @@ const GripArt = (() => {
  }
  function draw(ctx,hero,kind,at,size,rotation,flip,scene){
   const src=prepare(hero);
-  if(!src.naturalWidth||!Number.isFinite(size)||size<=0)return false;
+  if(!BabaArt.ready(src)||!Number.isFinite(size)||size<=0)return false;
   const [ax,ay,,,split,end,elbowX,drift]=marks(hero,kind);
   const art=BabaArt.material(src,scene,.90),column=columns[kind]*cellWidth;
   ctx.save();ctx.translate(...at);ctx.rotate(rotation);ctx.scale(flip*size,size);ctx.translate(-ax,-ay);
@@ -36,13 +37,16 @@ const GripArt = (() => {
   const screenX=m.a*elbowX+m.c*split+m.e,screenY=m.b*elbowX+m.d*split+m.f;
   const margin=100*Math.hypot(m.a,m.b)+4;
   const reach=Math.min(edgeDistance(screenX,dx,ctx.canvas.width,margin),edgeDistance(screenY,dy,ctx.canvas.height,margin));
-  const extension=Math.max(1,reach/(end-split));
+  const extension=Math.max(1,Number.isFinite(reach)?reach/(end-split):1);
+  // Keep the visible wrist and sleeve sharp: stretch only the final edge of the arm.
+  const tail=Math.min(64,Math.floor((end-split)*.45)),seam=end-tail;
+  const extra=(end-split)*(extension-1);
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   // The distal forearm can reach the screen boundary. The hand, wrist and
   // photographed grip keep one rigid transform at every aspect ratio.
-  ctx.save();ctx.translate(0,split);ctx.transform(1,0,drift*(extension-1),extension,0,0);
-  ctx.drawImage(art,column,split,cellWidth,end-split,0,0,cellWidth,end-split);ctx.restore();
-  ctx.drawImage(art,column,0,cellWidth,split+.75,0,0,cellWidth,split+.75);ctx.restore();
+  ctx.save();ctx.translate(0,seam);ctx.transform(1,0,drift*extra/tail,1+extra/tail,0,0);
+  ctx.drawImage(art,column,seam,cellWidth,tail,0,0,cellWidth,tail);ctx.restore();
+  ctx.drawImage(art,column,0,cellWidth,seam+.5,0,0,cellWidth,seam+.5);ctx.restore();
   return true;
  }
  function rod(ctx,hero,at,axis,diameter,mirror,scene){
