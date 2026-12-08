@@ -1316,7 +1316,9 @@ function badgeRow(earned=[]){
  return Object.keys(badges).filter(k=>earned.includes(k)).map(k=>'<span class="badgeRow" title="'+locationNames[k]+' 도감 완성 훈장">'+badges[k]+'</span>').join(' ');
 }
 let journalData=null,journalSerial=0;
-for(const k of Object.keys(catalog))$('journalSpot').add(new Option(locationNames[k],k));
+for(const {value} of $('location').options){
+ if(catalog[value])$('journalSpot').add(new Option(locationNames[value],value));
+}
 function renderJournal(){
  if(!journalData)return;
  const k=$('journalSpot').value,data=journalData;
