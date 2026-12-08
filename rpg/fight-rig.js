@@ -225,17 +225,19 @@ const FightRig = (() => {
   if(gear.reel==='electricReel'){poweredRig(ctx,gear,hero,guide);return;}
   const p=profile(gear),geometry=reelGeometry(gear,p,p.width,reelMount(gear));
   const footY=gear.bait?-10:8;
-  let thumb;
+  let thumb,palmSize;
+  const modelWidth=(gear.bait?127:149)+(gear.bait?1.5:2.35)*Math.min(12,gear.rank||0);
   const mount=(point,ref)=>{
    if(gear.bait){
     const pad=ref||baitThumb(gear);
     thumb=point([pad[0]-.028,pad[1]+.078]);
-    GripArt.palm(ctx,hero,thumb,0,Math.max(16,-thumb[1]),gear.scene,true);
+    // Both palm layers share a stable reel-relative size.
+    palmSize=Math.max(38,Math.min(74,Math.max(modelWidth*.34,-thumb[1])));
+    GripArt.palm(ctx,hero,thumb,0,palmSize,gear.scene,true);
    }
    rodGrip(ctx,gear);
   };
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);
-  const modelWidth=(gear.bait?127:149)+(gear.bait?1.5:2.35)*Math.min(12,gear.rank||0);
   const illustrated=modelView(ctx,gear,2,modelWidth,true,footY,mount);
   if(!illustrated)mount(geometry.point);
   const facing=illustrated||(gear.bait?aimBaitReel(ctx,gear,p,geometry,guide):null);
@@ -250,7 +252,7 @@ const FightRig = (() => {
   ctx.restore();
   stroke(ctx,...feed,...guide,'rgba(233,245,235,.82)',1.25);
   if(gear.bait){
-   GripArt.palm(ctx,hero,project(...thumb),angle,Math.max(16,-thumb[1]),gear.scene);
+   GripArt.palm(ctx,hero,project(...thumb),angle,palmSize,gear.scene);
   }else{
    // Align the reel stem with the space between the loaded middle and ring finger.
    GripArt.rod(ctx,hero,project(0,0),angle,19,false,gear.scene);
