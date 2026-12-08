@@ -5,9 +5,28 @@ const FightRig = (() => {
  const hands = {};
  const lighting={
   fishing:['#6699b0',.13],rocks:['#75a5b9',.19],deep:['#426e8e',.23],
-  egghead:['#dcab89',.12],mystery:['#333b72',.31],windmill:['#c8a877',.16]
+  egghead:['#dcab89',.12],mystery:['#333b72',.31],windmill:['#c8a877',.16],scylla:['#386d83',.22],kingdom:['#397c86',.22],lighthouse:['#2d4266',.36],sunkenGate:['#42697d',.29]
  };
  const litArt=new WeakMap();
+ // Each model has its own independently illustrated views. Unregistered models
+ // retain their actual artwork, never another model's image.
+ const angleSets={electricReel:{path:'rpg/angles/electric-reel.webp?v=1',cols:3,anchors:[[.40,.95],[.40,.95],[.43,.96]],outlets:[[.26,.52],[.24,.50],[.26,.49]]}};
+ const angleImages=new Map();
+ function prepareAngles(key){
+  const set=angleSets[key];if(!set)return null;
+  if(!angleImages.has(key)){const image=new Image();image.decoding='async';image.src=set.path;angleImages.set(key,image);}
+  return angleImages.get(key);
+ }
+ function modelView(ctx,gear,view,width){
+  const key=gear.reel,meta=angleSets[key],img=prepareAngles(key);
+  if(!meta||!img?.naturalWidth)return null;
+  const tileWidth=img.naturalWidth/meta.cols,tileHeight=img.naturalHeight,height=width*tileHeight/tileWidth;
+  const index=Math.max(0,Math.min(meta.cols-1,Math.round(view)));
+  const [ax,ay]=meta.anchors[index],outlet=meta.outlets[index];
+  const x=-width*ax,y=-8-height*ay;
+  ctx.drawImage(equipmentImage(img,gear.scene),index*tileWidth,0,tileWidth,tileHeight,x,y,width,height);
+  return [x+outlet[0]*width,y+outlet[1]*height];
+ }
  function equipmentColor(color,scene){
   const [tint,amount]=lighting[scene]||lighting.fishing;
   const blend=i=>Math.round(parseInt(color.slice(i,i+2),16)*(1-amount)+parseInt(tint.slice(i,i+2),16)*amount).toString(16).padStart(2,'0');
@@ -175,7 +194,7 @@ const FightRig = (() => {
  // The approved transparent illustration fixes both hands and the staff into one perspective.
  const staffPortrait=new Image();staffPortrait.src='rpg/hands/staff-illustrated.webp?v=1';
  function illustratedStaff(ctx,hero,w,h,contact,pose,scene){
-  if(hero==='chopper'||!staffPortrait.naturalWidth)return false;
+  if(hero!=='robin'||!staffPortrait.naturalWidth)return false;
   const art=equipmentImage(staffPortrait,scene);
   const width=Math.min(w*1.06,h*.73),height=width*4/3;
   const pivotX=w-width*.24,pivotY=h+height*.035;
@@ -194,8 +213,10 @@ const FightRig = (() => {
   ctx.restore();
   const p=profile(gear),geometry=reelGeometry(gear,p,p.width,reelMount(gear));
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);
-  reelBody(ctx,gear.img,p,geometry,false,gear.scene,gear.glowing);ctx.restore();
-  const feed=project(...geometry.point(p.line));stroke(ctx,...feed,...guide,'rgba(230,242,230,.8)',1.25);
+  const outlet=modelView(ctx,gear,2,170);
+  if(!outlet)reelBody(ctx,gear.img,p,geometry,false,gear.scene,gear.glowing);
+  ctx.restore();
+  const feed=project(...(outlet||geometry.point(p.line)));stroke(ctx,...feed,...guide,'rgba(230,242,230,.8)',1.25);
   gripArt(ctx,hero,project(-124,0),-1,angle,'rod',gear.scene);
   gripArt(ctx,hero,project(84,0),1,angle,'rod',gear.scene);
  }
@@ -232,11 +253,19 @@ const FightRig = (() => {
    drawThumb(ctx,hero,[right[0]+6,right[1]-8],rest,11);
   }
  }
- function stageReel(ctx,gear,x,y,angle,size){
-  if(!gear.img?.naturalWidth)return;
-  const p=profile(gear),width=size*(.070+gear.rank*.001);
-  const geometry=reelGeometry(gear,p,p.width);
-  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale((gear.bait&&gear.reel?1:-1)*width/p.width,width/p.width);
+ function stageReel(ctx,gear,x,y,axis,size,view=0){
+  if(!gear.img?.naturalWidth&&!prepareAngles(gear.reel)?.naturalWidth)return;
+  const p=profile(gear),width=size*(.090+gear.rank*.001);
+  const geometry=reelGeometry(gear,p,p.width,reelMount(gear));
+  // Grip is on the rod, not the centre of the reel. Mount just aft of the hand.
+  const offset=gear.bait?.008:.045;
+  ctx.save();ctx.translate(x-Math.cos(axis)*size*offset,y-Math.sin(axis)*size*offset);ctx.rotate(axis);
+  if(angleSets[gear.reel]){
+   ctx.save();ctx.scale(-1,1);
+   const drawn=modelView(ctx,gear,view,width*1.16);ctx.restore();
+   if(drawn){ctx.restore();return;}
+  }
+  ctx.scale((gear.bait&&gear.reel?1:-1)*width/p.width,width/p.width);
   reelBody(ctx,gear.img,p,geometry,false,gear.scene,gear.glowing);ctx.restore();
  }
  // Reel-foot center and edge slope measured in the source art.
@@ -307,5 +336,5 @@ const FightRig = (() => {
   gripArt(ctx,hero,front,-1,axis,'rod',scene);
   gripArt(ctx,hero,back,1,axis,'rod',scene);
  }
- return {staff,staffHands,illustratedStaff,paint,prepare,stageReel,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
+ return {staff,staffHands,illustratedStaff,paint,prepare,prepareAngles,stageReel,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
 })();
