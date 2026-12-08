@@ -314,7 +314,7 @@ body[data-phase="menu"] #game{touch-action:pinch-zoom}
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=standard-model-numbers-1"></script><script src="rpg/fish.js?v=sunken-gate-1"></script><script src="rpg/fight-rig.js?v=hires-angle-4"></script><script>
+</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=standard-model-numbers-1"></script><script src="rpg/fish.js?v=sunken-gate-1"></script><script src="rpg/fight-rig.js?v=solo-cast-1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 const BABA = (() => {
  const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',shirt:'티셔츠',pants:'반바지',acc:'장신구'};
@@ -1824,7 +1824,7 @@ function usePower(){
 function sizeLabel(f){return ['갑오징어','한치'].includes(f.name)?'몸통 길이':f.name==='참치'?'가랑이 길이':'길이';}
 function updateSpot(){
   currentLocation=$('location').value;
-  canvas.setAttribute('aria-label',['scylla','egghead','kingdom','lighthouse','sunkenGate'].includes(currentLocation)?locationNames[currentLocation]+'에서 선택한 캐릭터가 혼자 낚시합니다.':currentLocation==='mystery'?'미스터리 섬 갑판에서 루피, 조로, 상디가 낚시합니다.':currentLocation==='windmill'?'풍차 마을 앞바다. 루피가 낚시하고 쵸파, 나미, 로빈이 응원합니다.':thirdPersonLabel);
+  canvas.setAttribute('aria-label',locationNames[currentLocation]+'에서 선택한 캐릭터가 혼자 낚시합니다.');
   const c=BABA.hero(); $('spotBoss').textContent='희귀 보스 · '+bosses[currentLocation]+' · '+(100*(c?RPG.bossChance(c,currentLocation):['scylla','egghead','kingdom','lighthouse','sunkenGate'].includes(currentLocation)?.01:.00134)).toFixed(2)+'%'+(RPG.pointLengthLimits[currentLocation]?' · 일반어 최대 '+RPG.pointLengthLimits[currentLocation]+'cm':'')+(currentLocation==='mystery'?' · 길이 2.09배 · 챔질 후 200m':'');
   $('spotName').textContent=locationNames[currentLocation];
 }
@@ -2171,51 +2171,39 @@ function clipPier(){
   coords.forEach(([x,y],i)=>{const px=(x*iw-sx)*fit,py=(y*ih-sy)*fit;if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py);});
   ctx.closePath();ctx.clip();
 }
-// Normalized image coordinates for the shoulder, joined hands, and casting arm.
-const stageCastArms={
-  zoro:{pivot:[.49,.24],grip:[.67,.40],outline:[[.45,.21],[.53,.20],[.68,.30],[.78,.36],[.78,.48],[.60,.49],[.57,.40],[.50,.34]]},
-  sanji:{pivot:[.58,.23],grip:[.91,.44],outline:[[.51,.19],[.62,.17],[.74,.25],[.92,.36],[1,.38],[1,.51],[.76,.51],[.69,.42],[.61,.34]]},
-  nami:{pivot:[.51,.24],grip:[.79,.43],outline:[[.47,.22],[.54,.20],[.64,.25],[.75,.36],[.88,.38],[.89,.49],[.73,.51],[.67,.43],[.57,.35]]},
-  robin:{pivot:[.64,.23],grip:[.92,.41],outline:[[.61,.21],[.67,.19],[.76,.23],[.87,.34],[1,.35],[1,.46],[.83,.47],[.77,.39],[.69,.32]]},
-  usopp:{pivot:[.52,.23],grip:[.68,.40],outline:[[.48,.20],[.56,.19],[.64,.26],[.76,.36],[.79,.43],[.68,.49],[.59,.44],[.57,.35]]},
-  chopper:{pivot:[.73,.53],grip:[.91,.61],outline:[[.70,.49],[.79,.47],[.89,.53],[1,.55],[1,.69],[.89,.71],[.80,.63],[.74,.61]]}
-};
+// Joined-hand contacts measured in each full-body casting frame.
+const castContacts={"sanji":[[0.6509,0.4019],[0.2818,0.1851],[0.7273,0.0622],[0.7927,0.2362]],"zoro":[[0.7,0.442],[0.1709,0.1865],[0.7491,0.0663],[0.8964,0.2583]],"usopp":[[0.6909,0.4323],[0.2455,0.2044],[0.8273,0.0663],[0.9145,0.2638]],"nami":[[0.66,0.4185],[0.3091,0.2086],[0.7582,0.0566],[0.8618,0.2459]],"chopper":[[0.7782,0.6464],[0.2909,0.5428],[0.8345,0.2804],[0.8491,0.5041]],"robin":[[0.7255,0.3978],[0.26,0.1257],[0.9309,0.0124],[0.9418,0.1436]]};
+const castSprites=new Map();
+function castSprite(hero){
+ if(!castSprites.has(hero)){
+  const image=new Image();image.decoding='async';image.src='rpg/cast/'+hero+'.webp';
+  castSprites.set(hero,image);
+ }
+ return castSprites.get(hero);
+}
 const victoryGrips={zoro:[.94,.32],sanji:[.93,.31],nami:[.93,.33],robin:[.95,.29],usopp:[.93,.29],chopper:[.86,.55]};
 const victorySprites=Object.fromEntries(Object.keys(victoryGrips).map(key=>{
   const img=new Image();
   img.src='rpg/front/'+key+'.webp';
   return [key,img];
 }));
-// Rigid articulated parts: the legs and torso keep their proportions.
 function stageHero(a){
- const key=BABA.hero()?.hero,front=victorySprites[key],arm=stageCastArms[key];
- // The original Luffy sheet contains actual full-body casting poses, not warped standing art.
- if(key==='luffy'&&phase==='waiting'&&castAge<1.31&&actorSheet.naturalWidth&&litSheet.width===actorSheet.naturalWidth)return null;
- if(!arm)return null;
- const victory=a.pose===9&&!!front?.naturalWidth,img=victory?front:BABA.assets[key];
+ const key=BABA.hero()?.hero,contacts=castContacts[key];
+ if(!contacts)return null;
+ const strip=castSprite(key),front=victorySprites[key];
+ const victory=a.pose===9&&!!front?.naturalWidth;
+ const useStrip=!victory&&strip.naturalWidth>0;
+ const img=victory?front:useStrip?strip:BABA.assets[key];
  if(!img?.naturalWidth)return null;
- const height=a.height*(key==='chopper'?.55:1),width=height*img.naturalWidth/img.naturalHeight;
- const [u,v]=victory?victoryGrips[key]:arm.grip;
- const cast=castMotion(),active=!victory&&phase==='waiting'&&castAge<1.31;
- const torso=active?-.11*cast.wind+.25*cast.release-.14*cast.settle+.018*cast.follow:0;
- const swing=active?.36*cast.wind-.82*cast.release+.46*cast.settle+.06*cast.follow:0;
- const hip=[0,-height*(key==='chopper'?.34:.45)],pivot=[width*(arm.pivot[0]-.5),height*(arm.pivot[1]-1)];
- const rotate=(pt,centre,angle)=>{const x=pt[0]-centre[0],y=pt[1]-centre[1];return [centre[0]+x*Math.cos(angle)-y*Math.sin(angle),centre[1]+x*Math.sin(angle)+y*Math.cos(angle)]};
- const [hx,hy]=rotate(rotate([width*(u-.5),height*(v-1)],pivot,swing),hip,torso);
- return {img,width,height,hx,hy,victory,active,hip,pivot,outline:arm.outline,torso,swing};
+ const casting=phase==='waiting'&&castAge<1.31;
+ const frame=useStrip&&casting?(castAge<.14?0:castAge<.43?1:castAge<.7?2:castAge<1.13?3:0):0;
+ const height=a.height*(key==='chopper'?.55:1),sourceWidth=img.naturalWidth/(useStrip?4:1);
+ const width=height*sourceWidth/img.naturalHeight;
+ const [u,v]=victory?victoryGrips[key]:useStrip?contacts[frame]:[.78,.4];
+ return {img,width,height,sourceWidth,frame,hx:width*(u-.5),hy:height*(v-1),victory};
 }
 function drawStageHero(p){
- const {img,width,height,active,hip,pivot,outline,torso,swing}=p;
- const x=-width/2,y=-height;
- if(!active){ctx.drawImage(img,x,y,width,height);return;}
- const waist=hip[1];
- const armPath=()=>{outline.forEach(([u,v],i)=>{const px=width*(u-.5),py=height*(v-1);i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.closePath()};
- // The feet and legs remain intact. Rotate the torso at the waist and arm at the shoulder.
- ctx.save();ctx.beginPath();ctx.rect(x,waist,width,-waist+1);ctx.clip();ctx.drawImage(img,x,y,width,height);ctx.restore();
- ctx.save();ctx.translate(...hip);ctx.rotate(torso);ctx.translate(-hip[0],-hip[1]);
- ctx.save();ctx.beginPath();ctx.rect(x,y,width,waist-y+height*.035);armPath();ctx.clip('evenodd');ctx.drawImage(img,x,y,width,height);ctx.restore();
- ctx.save();ctx.translate(...pivot);ctx.rotate(swing);ctx.translate(-pivot[0],-pivot[1]);ctx.beginPath();armPath();ctx.clip();ctx.drawImage(img,x,y,width,height);ctx.restore();
- ctx.restore();
+ ctx.drawImage(p.img,p.frame*p.sourceWidth,0,p.sourceWidth,p.img.naturalHeight,-p.width/2,-p.height,p.width,p.height);
 }
 function castShadow(a){
   const light=sun[currentLocation==='windmill'?'fishing':['mystery','scylla','egghead','kingdom','lighthouse','sunkenGate'].includes(currentLocation)?'deep':currentLocation],base=a.height;
@@ -2453,55 +2441,9 @@ function drawStage(){
    if(img?.naturalWidth){const scale=Math.min(w*.75/img.width,h*.47/img.height);ctx.drawImage(img,w*.54-img.width*scale/2,h*.65-img.height*scale,img.width*scale,img.height*scale);}
   }
   const camera=stageCamera();
-  const cast=currentLocation==='mystery'?Object.entries(camera.positions).filter(([name])=>['luffy','zoro','sanji'].includes(name)):Object.entries(camera.positions);
-  const actors=cast.filter(([name])=>name!=='robin'&&(name==='luffy'||name!==BABA.hero()?.hero)).map(([name,position])=>placeActor(camera,name,position));
-  actors.sort((a,b)=>b.z-a.z);
-  const useVillageCrew=!!camera.positions.robin;
-  ctx.save();clipPier();
-  for(const actor of actors){
-    const sprite=useVillageCrew&&villageCrewSprites[actor.name];
-    if(sprite?.image?.naturalWidth)drawVillageCrew(actor,sprite,true);
-    else castShadow(actor);
-  }
-  ctx.restore();
-  for(const actor of actors)if(actor.frame.tip)drawCrewLine(actor);
-  if(BABA.hero()?.hero!=='robin'&&camera.positions.robin&&villageRobin.naturalWidth){
-    const robin=projectMember(camera,'robin',camera.positions.robin);
-    const width=robin.height*.345;
-    const x=Math.min(robin.x,w-width*1.04-4);
-    const beat=(actors.find(actor=>actor.name==='nami')?.beat??crewTime*2);
-    const sway=Math.sin(beat),shear=.014*sway,stretch=1+(.009+.014*crewEnergy)*sway;
-    const cycle=(beat/(Math.PI*2)+1)%1;
-    const casting=cycle>=.11&&cycle<.88&&villageRobinCast.naturalWidth;
-    const pose=casting?villageRobinCast:villageRobin;
-    const poseWidth=casting?robin.height*pose.naturalWidth/pose.naturalHeight:width;
-    const poseX=-(casting?.40:.49)*poseWidth;
-    drawVillageContact(x-width*.06,robin.ground,width*.62,robin.height*.045);
-    beginVillageShadow(x,robin.ground,0,shear,stretch);
-    ctx.drawImage(pose,poseX,-robin.height,poseWidth,robin.height);
-    ctx.restore();
-
-    ctx.save();
-    ctx.transform(1,0,shear,stretch,x,robin.ground);
-    ctx.translate(-width*.49,-robin.height);
-    ctx.scale(width/478,robin.height/1402);
-    ctx.filter=villageActorGrade;
-    drawRobinRoseThrow(cycle);
-    ctx.restore();
-    ctx.save();
-    ctx.transform(1,0,shear,stretch,x,robin.ground);
-    ctx.filter=villageActorGrade;
-    ctx.drawImage(pose,poseX,-robin.height,poseWidth,robin.height);
-    ctx.restore();
-  }
-  const winner=actors.find(actor=>actor.name==='luffy'&&actor.pose===9);
-  for(const actor of actors){
-    if(actor===winner)continue;
-    const sprite=useVillageCrew&&villageCrewSprites[actor.name];
-    if(sprite?.image?.naturalWidth)drawVillageCrew(actor,sprite);
-    else drawFigure(actor);
-  }
-  if(winner)drawFigure(winner);
+  const hero=placeActor(camera,'luffy',camera.positions.luffy);
+  ctx.save();clipPier();castShadow(hero);ctx.restore();
+  drawFigure(hero);
 }
 
 const islandDeckArt=new Image();
@@ -2617,7 +2559,7 @@ function draw(){
   const firstPerson=phase==='fight';
   if(document.body.dataset.phase!==phase){
     document.body.dataset.phase=phase;
-    canvas.setAttribute('aria-label',['scylla','egghead','kingdom','lighthouse','sunkenGate'].includes(currentLocation)&&!firstPerson?locationNames[currentLocation]+'에서 선택한 캐릭터가 혼자 낚시합니다.':currentLocation==='mystery'&&!firstPerson?'미스터리 섬 갑판에서 루피, 조로, 상디가 낚시합니다.':firstPerson?(RPG.heroes[BABA.hero()?.hero||'luffy'][0]+'의 1인칭 파이팅. 수면을 보며 낚싯대와 릴을 조작합니다.'):currentLocation==='windmill'?'풍차 마을 앞바다. 루피가 낚시하고 쵸파, 나미, 로빈이 응원합니다.':thirdPersonLabel);
+  canvas.setAttribute('aria-label',firstPerson?RPG.heroes[BABA.hero()?.hero||'luffy'][0]+'의 1인칭 파이팅.':locationNames[currentLocation]+'에서 선택한 캐릭터가 혼자 낚시합니다.');
   }
   captureCameraCut();
   ctx.save();

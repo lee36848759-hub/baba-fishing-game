@@ -31,12 +31,12 @@ const FightRig = (() => {
   if(!angleImages.has(key)){const image=new Image();image.decoding='async';image.src=set.path;angleImages.set(key,image);}
   return angleImages.get(key);
  }
- function modelView(ctx,gear,view,width,bodyOnly=false){
+ function modelView(ctx,gear,view,width,bodyOnly=false,mountOffset=gear.bait?-8:8){
   const key=angleKey(gear.reel),meta=angleSets[key],img=prepareAngles(key);
   if(!meta||!img?.naturalWidth)return null;
   const tileWidth=img.naturalWidth/meta.cols,tileHeight=img.naturalHeight,height=width*tileHeight/tileWidth;
   const index=Math.max(0,Math.min(meta.cols-1,Math.round(view))),v=meta.views[index];
-  const [ax,ay]=v.foot,sgn=v.flip?-1:1,footY=gear.bait?-8:8;
+  const [ax,ay]=v.foot,sgn=v.flip?-1:1,footY=mountOffset;
   const point=([u,y])=>[(u-ax)*width*sgn,footY+(y-ay)*height];
   const [x,y]=point([0,0]);
   ctx.save();if(gear.glowing)glow(ctx);
@@ -288,7 +288,7 @@ const FightRig = (() => {
   ctx.save();ctx.translate(x-Math.cos(axis)*size*offset,y-Math.sin(axis)*size*offset);ctx.rotate(axis);
   if(angleSets[angleKey(gear.reel)]){
    ctx.save();ctx.scale(-1,1);
-   const drawn=modelView(ctx,gear,view,width*1.16);ctx.restore();
+   const drawn=modelView(ctx,gear,view,width*1.16,false,size*(gear.bait?-.007:.007));ctx.restore();
    if(drawn){ctx.restore();return;}
   }
   ctx.scale(-width/p.width,width/p.width);
