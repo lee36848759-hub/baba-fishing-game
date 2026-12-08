@@ -144,50 +144,50 @@ const BabaArt = (() => {
    {"foot":[0.5688,0.0334],"tilt":-0.011,"outlet":[0.1991,0.6722],"axle":[0.742,0.6435]},
    {"foot":[0.5877,0.0605],"tilt":-0.007,"outlet":[0.07,0.665],"axle":[0.799,0.684],"neutral":[0.7144,1.1261]}
   ]},
-  reelB0:{path:"rpg/angles/field/reelB0.webp",cols:3,bareThird:true,views:[
-   {"foot":[0.5485,0.9009],"tilt":0.0,"outlet":[0.1833,0.4483],"axle":[0.692,0.4656],"grip":[0.3752,0.3105]},
-   {"foot":[0.5922,0.8894],"tilt":0.0,"outlet":[0.1833,0.448],"axle":[0.692,0.4654],"grip":[0.3752,0.3095]},
-   {"foot":[0.266,0.905],"tilt":0.0,"outlet":[0.122,0.55],"axle":[0.954,0.647],"grip":[0.421,0.274]}
+  reelB0:{path:"rpg/angles/field/reelB0.webp?v=left-sideplate-1",cols:3,bareThird:true,views:[
+   {"foot":[0.4515,0.9009],"tilt":0.0,"outlet":[0.8167,0.4483],"axle":[0.308,0.4656],"grip":[0.6248,0.3105]},
+   {"foot":[0.4078,0.8894],"tilt":0.0,"outlet":[0.8167,0.448],"axle":[0.308,0.4654],"grip":[0.6248,0.3095]},
+   {"foot":[0.734,0.905],"tilt":0.0,"outlet":[0.878,0.55],"axle":[0.046,0.647],"grip":[0.579,0.274]}
   ]},
-  reelB2:{path:"rpg/angles/field/reelB2.webp",cols:3,bareThird:true,views:[
-   {"foot":[0.5819,0.9013],"tilt":0.0,"outlet":[0.1833,0.446],"axle":[0.692,0.464],"grip":[0.3752,0.3021]},
-   {"foot":[0.5908,0.8998],"tilt":0.0,"outlet":[0.1833,0.4457],"axle":[0.692,0.4638],"grip":[0.3752,0.3011]},
-   {"foot":[0.263,0.905],"tilt":0.0,"outlet":[0.125,0.554],"axle":[0.947,0.642],"grip":[0.422,0.25]}
+  reelB2:{path:"rpg/angles/field/reelB2.webp?v=left-sideplate-1",cols:3,bareThird:true,views:[
+   {"foot":[0.4181,0.9013],"tilt":0.0,"outlet":[0.8167,0.446],"axle":[0.308,0.464],"grip":[0.6248,0.3021]},
+   {"foot":[0.4092,0.8998],"tilt":0.0,"outlet":[0.8167,0.4457],"axle":[0.308,0.4638],"grip":[0.6248,0.3011]},
+   {"foot":[0.737,0.905],"tilt":0.0,"outlet":[0.875,0.554],"axle":[0.053,0.642],"grip":[0.578,0.25]}
   ]},
-  reelB3:{path:"rpg/angles/field/reelB3.webp",cols:3,bareThird:true,views:[
-   {"foot":[0.5951,0.8869],"tilt":0.0,"outlet":[0.1833,0.4461],"axle":[0.692,0.4637],"grip":[0.3752,0.3056]},
-   {"foot":[0.5963,0.9012],"tilt":0.0,"outlet":[0.1833,0.4435],"axle":[0.692,0.462],"grip":[0.3752,0.2962]},
-   {"foot":[0.26,0.902],"tilt":0.0,"outlet":[0.123,0.55],"axle":[0.951,0.637],"grip":[0.427,0.26]}
+  reelB3:{path:"rpg/angles/field/reelB3.webp?v=left-sideplate-1",cols:3,bareThird:true,views:[
+   {"foot":[0.4049,0.8869],"tilt":0.0,"outlet":[0.8167,0.4461],"axle":[0.308,0.4637],"grip":[0.6248,0.3056]},
+   {"foot":[0.4037,0.9012],"tilt":0.0,"outlet":[0.8167,0.4435],"axle":[0.308,0.462],"grip":[0.6248,0.2962]},
+   {"foot":[0.74,0.902],"tilt":0.0,"outlet":[0.877,0.55],"axle":[0.049,0.637],"grip":[0.573,0.26]}
   ]},
-  reelB4:{path:"rpg/angles/field/reelB4.webp",cols:3,bareThird:true,views:[
-   {"foot":[0.3252,0.7965],"tilt":0.0,"outlet":[0.1833,0.4499],"axle":[0.692,0.4662],"grip":[0.3752,0.3193]},
-   {"foot":[0.5853,0.9206],"tilt":0.0,"outlet":[0.1847,0.4426],"axle":[0.6911,0.4617],"grip":[0.3758,0.2895]},
-   {"foot":[0.305,0.916],"tilt":0.0,"outlet":[0.179,0.6],"axle":[0.955,0.542],"grip":[0.383,0.3]}
+  reelB4:{path:"rpg/angles/field/reelB4.webp?v=left-sideplate-1",cols:3,bareThird:true,views:[
+   {"foot":[0.6748,0.7965],"tilt":0.0,"outlet":[0.8167,0.4499],"axle":[0.308,0.4662],"grip":[0.6248,0.3193]},
+   {"foot":[0.4147,0.9206],"tilt":0.0,"outlet":[0.8153,0.4426],"axle":[0.3089,0.4617],"grip":[0.6242,0.2895]},
+   {"foot":[0.695,0.916],"tilt":0.0,"outlet":[0.821,0.6],"axle":[0.045,0.542],"grip":[0.617,0.3]}
   ]},
-  reelB5:{path:"rpg/angles/field/reelB5.webp",cols:3,bareThird:true,views:[
-   {"foot":[0.2964,0.7628],"tilt":0.0,"outlet":[0.1833,0.4484],"axle":[0.692,0.4652],"grip":[0.3752,0.3141]},
-   {"foot":[0.5843,0.9475],"tilt":0.0,"outlet":[0.205,0.4426],"axle":[0.677,0.4617],"grip":[0.3831,0.2895]},
-   {"foot":[0.302,0.924],"tilt":0.0,"outlet":[0.175,0.605],"axle":[0.955,0.555],"grip":[0.371,0.3]}
+  reelB5:{path:"rpg/angles/field/reelB5.webp?v=left-sideplate-1",cols:3,bareThird:true,views:[
+   {"foot":[0.7036,0.7628],"tilt":0.0,"outlet":[0.8167,0.4484],"axle":[0.308,0.4652],"grip":[0.6248,0.3141]},
+   {"foot":[0.4157,0.9475],"tilt":0.0,"outlet":[0.795,0.4426],"axle":[0.323,0.4617],"grip":[0.6169,0.2895]},
+   {"foot":[0.698,0.924],"tilt":0.0,"outlet":[0.825,0.605],"axle":[0.045,0.555],"grip":[0.629,0.3]}
   ]},
-  reelB6:{path:"rpg/angles/field/reelB6.webp",cols:3,bareThird:true,views:[
-   {"foot":[0.2916,0.804],"tilt":0.0,"outlet":[0.1833,0.4466],"axle":[0.692,0.4644],"grip":[0.3752,0.3042]},
-   {"foot":[0.5853,0.9376],"tilt":0.0,"outlet":[0.1976,0.4426],"axle":[0.6815,0.4617],"grip":[0.3802,0.2895]},
-   {"foot":[0.299,0.925],"tilt":0.0,"outlet":[0.165,0.605],"axle":[0.952,0.56],"grip":[0.38,0.312]}
+  reelB6:{path:"rpg/angles/field/reelB6.webp?v=left-sideplate-1",cols:3,bareThird:true,views:[
+   {"foot":[0.7084,0.804],"tilt":0.0,"outlet":[0.8167,0.4466],"axle":[0.308,0.4644],"grip":[0.6248,0.3042]},
+   {"foot":[0.4147,0.9376],"tilt":0.0,"outlet":[0.8024,0.4426],"axle":[0.3185,0.4617],"grip":[0.6198,0.2895]},
+   {"foot":[0.701,0.925],"tilt":0.0,"outlet":[0.835,0.605],"axle":[0.048,0.56],"grip":[0.62,0.312]}
   ]},
-  reelB7:{path:"rpg/angles/field/reelB7.webp",cols:3,bareThird:true,views:[
-   {"foot":[0.2551,0.8487],"tilt":0.0,"outlet":[0.1833,0.4518],"axle":[0.692,0.4678],"grip":[0.3752,0.3232]},
-   {"foot":[0.5938,0.851],"tilt":0.0,"outlet":[0.1833,0.4518],"axle":[0.692,0.4678],"grip":[0.3752,0.3232]},
-   {"foot":[0.31,0.923],"tilt":0.0,"outlet":[0.18,0.6],"axle":[0.956,0.57],"grip":[0.382,0.31]}
+  reelB7:{path:"rpg/angles/field/reelB7.webp?v=left-sideplate-1",cols:3,bareThird:true,views:[
+   {"foot":[0.7449,0.8487],"tilt":0.0,"outlet":[0.8167,0.4518],"axle":[0.308,0.4678],"grip":[0.6248,0.3232]},
+   {"foot":[0.4062,0.851],"tilt":0.0,"outlet":[0.8167,0.4518],"axle":[0.308,0.4678],"grip":[0.6248,0.3232]},
+   {"foot":[0.69,0.923],"tilt":0.0,"outlet":[0.82,0.6],"axle":[0.044,0.57],"grip":[0.618,0.31]}
   ]},
-  reelB8:{path:"rpg/angles/field/reelB8.webp",cols:3,bareThird:true,views:[
-   {"foot":[0.2964,0.8172],"tilt":0.0,"outlet":[0.1833,0.4532],"axle":[0.692,0.4688],"grip":[0.3752,0.3284]},
-   {"foot":[0.5845,0.851],"tilt":0.0,"outlet":[0.1833,0.4496],"axle":[0.692,0.466],"grip":[0.3752,0.3183]},
-   {"foot":[0.316,0.93],"tilt":0.0,"outlet":[0.18,0.602],"axle":[0.955,0.575],"grip":[0.377,0.31]}
+  reelB8:{path:"rpg/angles/field/reelB8.webp?v=left-sideplate-1",cols:3,bareThird:true,views:[
+   {"foot":[0.7036,0.8172],"tilt":0.0,"outlet":[0.8167,0.4532],"axle":[0.308,0.4688],"grip":[0.6248,0.3284]},
+   {"foot":[0.4155,0.851],"tilt":0.0,"outlet":[0.8167,0.4496],"axle":[0.308,0.466],"grip":[0.6248,0.3183]},
+   {"foot":[0.684,0.93],"tilt":0.0,"outlet":[0.82,0.602],"axle":[0.045,0.575],"grip":[0.623,0.31]}
   ]},
-  reelB9:{path:"rpg/angles/field/reelB9.webp",cols:3,bareThird:true,views:[
-   {"foot":[0.2844,0.8294],"tilt":0.0,"outlet":[0.1833,0.4513],"axle":[0.692,0.4671],"grip":[0.3752,0.3246]},
-   {"foot":[0.5932,0.8446],"tilt":0.0,"outlet":[0.1833,0.4521],"axle":[0.692,0.468],"grip":[0.3752,0.3242]},
-   {"foot":[0.306,0.923],"tilt":0.0,"outlet":[0.18,0.6],"axle":[0.955,0.565],"grip":[0.381,0.31]}
+  reelB9:{path:"rpg/angles/field/reelB9.webp?v=left-sideplate-1",cols:3,bareThird:true,views:[
+   {"foot":[0.7156,0.8294],"tilt":0.0,"outlet":[0.8167,0.4513],"axle":[0.308,0.4671],"grip":[0.6248,0.3246]},
+   {"foot":[0.4068,0.8446],"tilt":0.0,"outlet":[0.8167,0.4521],"axle":[0.308,0.468],"grip":[0.6248,0.3242]},
+   {"foot":[0.694,0.923],"tilt":0.0,"outlet":[0.82,0.6],"axle":[0.045,0.565],"grip":[0.619,0.31]}
   ]},
   toyS:{path:"rpg/angles/field/toyS.webp",cols:4,bodyView:3,views:[
    {"foot":[0.5789,0.0357],"tilt":0.0,"outlet":[0.1941,0.6722],"axle":[0.746,0.6435]},

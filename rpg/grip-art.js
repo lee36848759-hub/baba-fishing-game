@@ -64,7 +64,7 @@ const GripArt = (() => {
  }
  function palm(ctx,hero,at,axis,spoolHeight,scene,back=false){
   const [,,height,direction]=marks(hero,'bait');
-  return draw(ctx,hero,back?'back':'bait',at,spoolHeight/height,axis-direction,1,scene);
+  return draw(ctx,hero,back?'back':'bait',at,spoolHeight/height,axis+direction,-1,scene);
  }
  function knob(ctx,hero,at,width,mirrored,scene,roll=0){
   if(hero==='chopper')return hoof(ctx,'hoofKnob',at,width*.72,(mirrored?-1.03:.66)+roll,scene);
