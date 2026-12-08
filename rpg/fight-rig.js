@@ -225,7 +225,7 @@ const FightRig = (() => {
   stroke(ctx,...neck,...crank,'#353c43',7);
   stroke(ctx,neck[0],neck[1]-1,crank[0],crank[1]-1,'#c5bca7',3);
   ctx.fillStyle=gear.bait?'#343333':'#514537';ctx.beginPath();ctx.ellipse(...crank,12,9,-.4,0,Math.PI*2);ctx.fill();
-  const crankSide=crank[0]<right[0]?-1:1;
+  const crankSide=hub[0]<right[0]?-1:1;
   gripArt(ctx,hero,right,-crankSide,angle,gear.bait?'palm':'rod',gear.scene);
   gripArt(ctx,hero,crank,crankSide,angle+.20*Math.sin(phase),'knob',gear.scene);
   if(gear.bait&&hero!=='chopper'){
