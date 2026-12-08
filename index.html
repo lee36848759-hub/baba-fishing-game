@@ -1627,7 +1627,8 @@ function animateCamera(dt){
 function captureCameraCut(){
  const previous=cameraDissolve.phase;
  if(previous!==phase){
-  if(!calmMotion.matches&&((previous==='bite'&&phase==='fight')||(previous==='fight'&&phase==='outcome'))&&canvas.width&&canvas.height){
+  // A direct cut to the first-person view avoids ghosting the hands with the previous camera.
+  if(!calmMotion.matches&&previous==='fight'&&phase==='outcome'&&canvas.width&&canvas.height){
    const frame=cameraDissolve.canvas,scale=Math.min(1,960/Math.max(canvas.width,canvas.height));
    frame.width=Math.max(1,Math.round(canvas.width*scale));frame.height=Math.max(1,Math.round(canvas.height*scale));
    frame.getContext('2d').drawImage(canvas,0,0,frame.width,frame.height);
@@ -1910,7 +1911,9 @@ function tone(freq=500,duration=.1,type='sine',volume=.045){if(!soundOn)return;t
 let renderScale=1,heavyFrames=0,lightFrames=0;
 function syncResolution(){
  const native=Math.min(devicePixelRatio||1,3,Math.sqrt(4500000/(w*h)));
- dpr=Math.max(.5,native*renderScale);
+ // Protect the close-up hands and tackle from the low-resolution scenery budget.
+ const scale=phase==='fight'?Math.max(.90,renderScale):renderScale;
+ dpr=Math.max(.5,native*scale);
  const width=Math.round(w*dpr),height=Math.round(h*dpr);
  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
@@ -1927,7 +1930,7 @@ function frameBudget(cost,interval){
  if(heavyFrames>=48&&renderScale>.76){renderScale=Math.max(.76,renderScale-.12);heavyFrames=0;lightFrames=0;syncResolution();}
  if(lightFrames>=240&&renderScale<1){renderScale=Math.min(1,renderScale+.12);lightFrames=0;syncResolution();}
 }
-addEventListener('resize',resize);new ResizeObserver(()=>{resize();draw();}).observe(canvas);resize();function notice(s,t=2){msg=s;msgTime=t;$('message').textContent=s}function showMenu(title,description){const top=$('menu').classList.contains('hidden')?boardReturnTop:boardScroller.scrollTop;phase='menu';syncHarborMusic();holdingReel=false;holdingDrag=false;$('modalTitle').textContent=title;$('modalDesc').innerHTML=description;$('menu').classList.remove('hidden');updateRecords();boardScroller.scrollTop=top;refreshTreasureNews()}function recordValue(r){return Math.round(r.kg*100)+10*r.cm}function updateRecords(){const rows=Object.entries(records).sort((a,b)=>recordValue(b[1])-recordValue(a[1]));$('score').innerHTML=rows.length?'🏆 이 기기 최고 기록<br>'+rows.map(([name,r])=>`${name}: ${r.kg.toFixed(2)}kg / ${r.cm}cm`).join('<br>'):'아직 기록이 없습니다.';$('best').textContent=rows.length?`내 최고 기록: ${rows[0][1].kg.toFixed(2)}kg`:'최고 기록: -'}async function start(){if(!BABA.hero()){BABA.open("crew");return;}if(phase!=='menu'||needsLogin)return;if($('location').value==='egghead'&&RPG.level(BABA.hero())<55){showMenu('에그헤드 해역','Lv.55부터 입장할 수 있습니다.');return;}if($('location').value==='scylla'&&RPG.level(BABA.hero())<40){showMenu('스킬라의 해협','Lv.40부터 입장할 수 있어요.');return;}FightRig.prepare(BABA.hero().hero);FightRig.prepareGear(gearArt());if(saving){$('saveState').textContent='기록을 저장하고 있습니다. 잠시만 기다려 주세요.';return;}if(quotaRemaining===null||quotaRemaining<=0){if(!await refreshQuota()||phase!=='menu')return;}if(quotaRemaining<=0&&RPG.bungmanLocation()!==currentLocation){showMenu('이번 회차 종료','이번 회차의 출조 횟수를 모두 사용했습니다.');return;}activePlayId=null;assignedCatch=null;requestId=null;if(!pendingSaves.size)saveState='';renderSave();document.body.dataset.result='';castAge=99;charge=0;updateSpot();$('catchArt').hidden=true;currentLocation=$('location').value;surgeClock=0;surgeStrength=0;fishMotion=0;phase='ready';syncHarborMusic();fish=null;dist=85;energy=100;tension=0;wait=1.5+Math.random()*3;boardReturnTop=boardScroller.scrollTop;$('menu').classList.add('hidden');$('cast').textContent='채비 투하';notice(locationNames[currentLocation]+' 출조! 채비를 투하하세요',4)}async function cast(){if(phase==='ready'){
+addEventListener('resize',resize);new ResizeObserver(()=>{resize();draw();}).observe(canvas);resize();function notice(s,t=2){msg=s;msgTime=t;$('message').textContent=s}function showMenu(title,description){const top=$('menu').classList.contains('hidden')?boardReturnTop:boardScroller.scrollTop;phase='menu';syncHarborMusic();holdingReel=false;holdingDrag=false;$('modalTitle').textContent=title;$('modalDesc').innerHTML=description;$('menu').classList.remove('hidden');updateRecords();boardScroller.scrollTop=top;refreshTreasureNews()}function recordValue(r){return Math.round(r.kg*100)+10*r.cm}function updateRecords(){const rows=Object.entries(records).sort((a,b)=>recordValue(b[1])-recordValue(a[1]));$('score').innerHTML=rows.length?'🏆 이 기기 최고 기록<br>'+rows.map(([name,r])=>`${name}: ${r.kg.toFixed(2)}kg / ${r.cm}cm`).join('<br>'):'아직 기록이 없습니다.';$('best').textContent=rows.length?`내 최고 기록: ${rows[0][1].kg.toFixed(2)}kg`:'최고 기록: -'}async function start(){if(!BABA.hero()){BABA.open("crew");return;}if(phase!=='menu'||needsLogin)return;if($('location').value==='egghead'&&RPG.level(BABA.hero())<55){showMenu('에그헤드 해역','Lv.55부터 입장할 수 있습니다.');return;}if($('location').value==='scylla'&&RPG.level(BABA.hero())<40){showMenu('스킬라의 해협','Lv.40부터 입장할 수 있어요.');return;}const selectedHero=BABA.hero().hero;FightRig.prepare(selectedHero);FightRig.prepareGear(gearArt());anglerSprites(selectedHero);victorySprite(selectedHero);if(saving){$('saveState').textContent='기록을 저장하고 있습니다. 잠시만 기다려 주세요.';return;}if(quotaRemaining===null||quotaRemaining<=0){if(!await refreshQuota()||phase!=='menu')return;}if(quotaRemaining<=0&&RPG.bungmanLocation()!==currentLocation){showMenu('이번 회차 종료','이번 회차의 출조 횟수를 모두 사용했습니다.');return;}activePlayId=null;assignedCatch=null;requestId=null;if(!pendingSaves.size)saveState='';renderSave();document.body.dataset.result='';castAge=99;charge=0;updateSpot();$('catchArt').hidden=true;currentLocation=$('location').value;surgeClock=0;surgeStrength=0;fishMotion=0;phase='ready';syncHarborMusic();fish=null;dist=85;energy=100;tension=0;wait=1.5+Math.random()*3;boardReturnTop=boardScroller.scrollTop;$('menu').classList.add('hidden');$('cast').textContent='채비 투하';notice(locationNames[currentLocation]+' 출조! 채비를 투하하세요',4)}async function cast(){if(phase==='ready'){
   if(!RPG.tackleReady(BABA.hero())){notice(RPG.tackleMessage,5);showMenu('장비 조합을 확인해 주세요',RPG.tackleMessage);return;}
   if(quotaBusy)return;
   quotaBusy=true;$('cast').disabled=true;
@@ -2267,19 +2270,16 @@ function drawBungman(){
   bungmanSpot=RPG.bungmanLocation(now);
   $('bungmanNews').textContent=bungmanSpot?'벙맨 등장 · '+locationNames[bungmanSpot]+' · 출조 횟수 차감 없음 · 물고기 판매가 2배':'';
  }
- const visible=currentLocation===bungmanSpot&&phase!=='fight';
- if(!visible)return;
- const bungmanArt=BabaArt.image('game-art/bungman.webp?v=slim-1');
- if(!bungmanArt.naturalWidth)return;
- const height=Math.min(h*.43,w*.53,300),width=height*bungmanArt.naturalWidth/bungmanArt.naturalHeight;
- ctx.drawImage(bungmanArt,w*.95-width,h*.81-height,width,height);
+ // Keep the event notification and server-side rewards, but leave the fishing scene to the selected angler.
 }
 function draw(){
   syncFightButtons();
   updateFishingSignal();
   const firstPerson=phase==='fight';
   if(document.body.dataset.phase!==phase){
+    const previousPhase=document.body.dataset.phase;
     document.body.dataset.phase=phase;
+    if(previousPhase==='fight'||phase==='fight')syncResolution();
     canvas.setAttribute('aria-label',firstPerson?RPG.heroes[BABA.hero()?.hero||'luffy'][0]+'의 1인칭 파이팅.':locationNames[currentLocation]+'에서 선택한 캐릭터가 혼자 낚시합니다.');
   }
   captureCameraCut();
