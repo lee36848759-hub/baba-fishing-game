@@ -2276,13 +2276,14 @@ function draw(){
   syncFightButtons();
   updateFishingSignal();
   const firstPerson=phase==='fight';
+  // Capture the previous camera before a phase-specific canvas resize clears its pixels.
+  captureCameraCut();
   if(document.body.dataset.phase!==phase){
     const previousPhase=document.body.dataset.phase;
     document.body.dataset.phase=phase;
     if(previousPhase==='fight'||phase==='fight')syncResolution();
     canvas.setAttribute('aria-label',firstPerson?RPG.heroes[BABA.hero()?.hero||'luffy'][0]+'의 1인칭 파이팅.':locationNames[currentLocation]+'에서 선택한 캐릭터가 혼자 낚시합니다.');
   }
-  captureCameraCut();
   ctx.save();
   const cinematic=phase==='waiting'||phase==='bite'||phase==='fight'||phase==='outcome';
   if(cinematic&&!calmMotion.matches){const zoom=1+Math.max(.015,motion.camZoom);ctx.translate(w*.5+motion.camX,h*.5+motion.camY);ctx.scale(zoom,zoom);ctx.rotate(motion.camRoll);ctx.translate(-w*.5,-h*.5);}
