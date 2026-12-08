@@ -62,7 +62,7 @@ const RPG = (() => {
  const ordinaryLimits=[20,35,55,80,120,175,250,350,480,650,820,1000,1180,1350,1500];
  const ordinaryRecovery=[65,70,75,80,85,90,96,102,108,114,120,127,134,142,150];
  const ordinaryGrams=[60,75,90,105,120,135,150,165,180,195,210,225,240,255,270];
- const ordinaryNames={"rodS":["바다의 첫걸음","물결 사냥꾼","청해의 창","백파의 바늘","은빛 해류","폭풍의 길","파도 절단자","청룡의 송곳니","심연의 경계","해왕의 창","은하의 항로","해신의 숨결","푸른 천둥","대양의 수호자","오션 엠페러"],"rodB":["잔물결의 망치","조류 추적자","철갑의 채찍","흑파의 검","붉은 해류","해풍의 분노","강철 파쇄자","흑룡의 발톱","심해의 단죄","폭풍의 철퇴","검은 조류","용암의 심장","적색 천둥","심연의 군주","어비스 타이탄"],"reelS":["새벽의 나침반","순풍의 회전","은빛 스풀","청류의 바퀴","파도의 수레","해풍의 날개","푸른 터빈","백룡의 회전","대양의 심장","해왕의 수차","별빛 터빈","청해의 엔진","폭풍의 심장","해신의 회전","오션 크라운"],"reelB":["첫 항해의 기어","철제 톱니","검은 스풀","적류의 기어","강철 회전자","흑풍의 엔진","심해 구동기","적룡의 톱니","대양의 동력","폭풍의 기어","검은 터빈","용암의 회전자","심연의 엔진","강철 군왕","어비스 크라운"]};
+ const ordinaryModels={rodS:"SR",rodB:"BR",reelS:"SP",reelB:"BC"};
  const finishes=['#445466','#334f5e','#495463','#453859','#165367','#404451','#383342','#324c66','#293b49','#181f33'];
  const threads=['#99a5a8','#4296a4','#bd9361','#8652a2','#77b8c5','#6b83a7','#b88740','#7499ac','#baa971','#d3aa5c'];
  const ordinaryPrices=[1500,2500,4000,6200,9000,12500,17000,23000,30000,39500];
@@ -70,7 +70,7 @@ const RPG = (() => {
   const high=i>=10,baseIndex=high?i-5:i,id=type+style+baseIndex+(high?'High':'');
   const priceBase=ordinaryPrices[baseIndex]+(type==='rod'?200:0)+(style==='B'?100:0);
   const topPrice=ordinaryPrices[9]+(type==='rod'?200:0)+(style==='B'?100:0);
-  const g={name:ordinaryNames[type+style][i]+' '+(type==='rod'?'로드':'릴'),type,style,ordinary:true,rank:ordinaryRanks[i],level:ordinaryLevels[i],trait:0,
+  const g={name:'BABA '+ordinaryModels[type+style]+' '+((i+1)*1000),type,style,ordinary:true,rank:ordinaryRanks[i],level:ordinaryLevels[i],trait:0,
    price:high?Math.round(topPrice*(108+(i-10)*8)/100):priceBase,value:type==='rod'?ordinaryGrams[i]:ordinaryRecovery[i]};
   if(type==='rod')Object.assign(g,{rushLimit:ordinaryLimits[i],blank:finishes[baseIndex],trim:high?'#e6b966':threads[baseIndex],length:.92+baseIndex*.011+(style==='B'?-.015:.018),diameter:.75+Math.min(350,g.value)/480});
   else if(high)g.art=type+style+baseIndex;
