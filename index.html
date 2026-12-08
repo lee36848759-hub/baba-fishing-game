@@ -1726,9 +1726,10 @@ function drawFight(){
   const gear=gearArt(),hero=BABA.hero()?.hero||'luffy';
   const portrait=w<h;
   const sc=Math.min(h*.00124,w*(portrait?.00173:.00186));
-  const hubX=(portrait?w*.655:w-310*sc)+motion.aim*sc*10+motion.reach*sc*22;
+  const manualBait=gear.bait&&gear.reel!=='electricReel';
+  const hubX=(portrait?w*(manualBait?.56:.655):w-310*sc)+motion.aim*sc*10+motion.reach*sc*22;
   const hubY=(portrait?Math.min(h*(hero==='chopper'?.85:.79),h-96):h*(hero==='chopper'?.94:.85))+motion.reach*sc*66+Math.sin(time*1.55)*sc*2;
-  const wrist=motion.lift+Math.sin(time*1.75)*.011+motion.roll-(gear.bait&&gear.reel!=='electricReel'?.21:0);
+  const wrist=motion.lift+Math.sin(time*1.75)*.011+motion.roll-(manualBait?.21:0);
   const cs=Math.cos(wrist),sn=Math.sin(wrist);
   // All solid parts use one wrist transform. Compute water contact in that same local frame.
   const xw=(f.x-hubX)/sc,yw=(f.y-hubY)/sc;
