@@ -313,6 +313,7 @@ body[data-phase="menu"] #game{touch-action:pinch-zoom}
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
 </div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=sunken-gate-1"></script><script src="rpg/fish.js?v=sunken-gate-1"></script><script src="rpg/fight-rig.js?v=royal-glow"></script><script>
+function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 const BABA = (() => {
  const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',shirt:'티셔츠',pants:'반바지',acc:'장신구'};
  for(const key of ['toyS','toyB','metalS','metalB',...Object.keys(RPG.goods).filter(k=>/^reel[BS]\d+$/.test(k)),...Object.keys(RPG.heroes),...Object.keys(RPG.goods).filter(id=>/^[aj]\d/.test(id)||RPG.goods[id].art===id)]){
@@ -546,7 +547,7 @@ const BABA = (() => {
   const special=c?RPG.specialtyBread(c):null;
   const id=special||'plain',name=RPG.breads[id][0],stock=c?RPG.breadStock(c,id):0;
   const stamina=special?(RPG.buffTrips(c,id)||5)+'/5':quota.dataset.stamina?quota.dataset.stamina+'/20':'–';
-  quota.textContent='남은 출조 '+quota.dataset.remaining+'/'+(quota.dataset.limit||20)+'회 · 스태미나 '+stamina+' · '+name+' '+stock+'개';
+  quota.textContent=formatTripQuota(quota.dataset.remaining)+' · 스태미나 '+stamina+' · '+name+' '+stock+'개';
  }
  function refresh(){
   renderBreadQuota();
@@ -994,10 +995,9 @@ async function getSession(){
   }
   return openingSession;
 }
-function displayQuota(remaining,stamina,dailyLimit){
+function displayQuota(remaining,stamina){
   quotaRemaining=remaining;
-  if(dailyLimit!==undefined)$('babaQuota').dataset.limit=dailyLimit;
-  const total='남은 출조 '+remaining+'/'+($('babaQuota').dataset.limit||20)+'회';
+  const total=formatTripQuota(remaining);
   const quota=$('babaQuota');
   quota.dataset.remaining=remaining;
   if(stamina!==undefined)quota.dataset.stamina=stamina;
@@ -1007,7 +1007,7 @@ function displayQuota(remaining,stamina,dailyLimit){
 async function gameApi(action,extra={}){
   try{
     const result=await BABA.request(action,extra,async()=>postGame({...extra,expectedHero:action==='port'?extra.expectedHero:BABA.hero()?.hero??null,action,sessionToken:await getSession()}));
-    if(action==='status'&&result.stamina!==undefined)displayQuota(result.remaining,result.stamina,result.dailyLimit);
+    if(action==='status'&&result.stamina!==undefined)displayQuota(result.remaining,result.stamina);
     return result;
   }catch(e){
     if(['INVALID_OR_EXPIRED_LAUNCH_TOKEN','GAME_SESSION_EXPIRED','LAUNCH_TOKEN_REQUIRED'].includes(e.code))requireNewLaunch();
@@ -1231,7 +1231,7 @@ function refreshQuota(){
       if(s.version!==5||s.limit!==20||typeof s.memberId!=='string'||!s.memberId)throw apiError('GAME_UPDATE_REQUIRED');
       memberId=s.memberId;quotaDay=s.day;canResetQuota=s.canResetQuota===true;
       $('adminQuota').hidden=!canResetQuota;showGift(s.giftOpen===true);$('retryQuota').hidden=true;
-      if(revision===quotaRevision)displayQuota(s.remaining,s.stamina,s.dailyLimit);
+      if(revision===quotaRevision)displayQuota(s.remaining,s.stamina);
       $('start').disabled=false;$('cast').disabled=quotaBusy;
       return true;
     }catch(e){
@@ -1823,7 +1823,7 @@ function tone(freq=500,duration=.1,type='sine',volume=.045){if(!soundOn)return;t
   if(!RPG.tackleReady(BABA.hero())){notice(RPG.tackleMessage,5);showMenu('장비 조합을 확인해 주세요',RPG.tackleMessage);return;}
   if(quotaBusy)return;
   quotaBusy=true;$('cast').disabled=true;
-  try{const plainBefore=RPG.breadStock(BABA.hero(),'plain');requestId??=crypto.randomUUID();const result=await gameApi('start',{location:currentLocation,playId:requestId});quotaRevision++;displayQuota(result.remaining,result.stamina,result.dailyLimit);activePlayId=result.playId;assignedCatch=result.catch;getCatchImage(assignedCatch.name);requestId=null;castAge=0;phase='waiting';notice(RPG.breadStock(BABA.hero(),'plain')<plainBefore&&result.stamina===4?'일반 빵 자동 사용 · 스태미나 +5':result.catch.powerBread?RPG.breads.power[0]+' 적용 · '+RPG.breadEffects.power:result.catch.luckyBread?RPG.breads.luck[0]+' 적용 · '+RPG.breadEffects.luck:'채비를 내리는 중… 입질을 기다리세요',3);tone(360,.12)}
+  try{const plainBefore=RPG.breadStock(BABA.hero(),'plain');requestId??=crypto.randomUUID();const result=await gameApi('start',{location:currentLocation,playId:requestId});quotaRevision++;displayQuota(result.remaining,result.stamina);activePlayId=result.playId;assignedCatch=result.catch;getCatchImage(assignedCatch.name);requestId=null;castAge=0;phase='waiting';notice(RPG.breadStock(BABA.hero(),'plain')<plainBefore&&result.stamina===4?'일반 빵 자동 사용 · 스태미나 +5':result.catch.powerBread?RPG.breads.power[0]+' 적용 · '+RPG.breadEffects.power:result.catch.luckyBread?RPG.breads.luck[0]+' 적용 · '+RPG.breadEffects.luck:'채비를 내리는 중… 입질을 기다리세요',3);tone(360,.12)}
   catch(e){notice(e.message,5);if(e.code==='STAMINA_EMPTY')showMenu('스태미나 소진','스태미나와 일반 빵이 모두 떨어졌어요.');else if(needsLogin)showMenu('출조 프로그램에서 다시 인증해 주세요','같은 계정으로 게임을 열어 주세요.');else if(e.code==='DAILY_LIMIT_REACHED')showMenu('이번 회차 종료','이번 회차의 출조 횟수를 모두 사용했습니다. 한국시간 00시·12시·18시에 초기화됩니다.');}
   finally{quotaBusy=false;$('cast').disabled=needsLogin;}
 }else if(phase==='bite'){phase='fight';
