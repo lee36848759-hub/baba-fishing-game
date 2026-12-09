@@ -2,6 +2,19 @@
 const RPG = (() => {
  const heroes={luffy:['루피',100,100,3.5],zoro:['조로',90,115,3],sanji:['상디',110,105,2.5],nami:['나미',115,90,3.5],robin:['로빈',90,95,4.5],usopp:['우솝',125,95,2.5],chopper:['쵸파',85,105,4]};
  const gemNames={diamondGem:'다이아',emeraldGem:'에메랄드',rubyGem:'루비',tungstenGem:'텅스텐',sapphireGem:'사파이어'};
+ const commonGemPool=Object.keys(gemNames).filter(id=>id!=='sapphireGem'),allGemPool=Object.keys(gemNames);
+ // Multiply the previous probability of finding at least one gem per fish by five, capped at 100%.
+ // Gate: 5*(1-.88*.97); dream island: min(1,5*(1-.76*.94)), including its existing 2x bonus.
+ const gemDropRules={
+  kingdom:{chance:.6,pool:commonGemPool},lighthouse:{chance:.6,pool:commonGemPool},
+  sunkenGate:{chance:.732,pool:allGemPool},dreamIsland:{chance:1,pool:allGemPool}
+ };
+ function rollGemDrops(loc,rand=Math.random){
+  const rule=Object.hasOwn(gemDropRules,loc)?gemDropRules[loc]:null;
+  if(!rule||rand()>=rule.chance)return [];
+  // Independent draws allow either two different gems or two of the same gem.
+  return Array.from({length:2},()=>rule.pool[Math.floor(rand()*rule.pool.length)]);
+ }
  const knightForgeCost=5000;
  const kingdomRecipe={rustReel:1,secretScroll:1,diamondGem:5,emeraldGem:5,rubyGem:5,tungstenGem:5};
  const rodRecipe={rustRod:1,rodScroll:1,whiteHorn:1,...Object.fromEntries(Object.keys(gemNames).map(id=>[id,10]))};
@@ -862,13 +875,12 @@ const RPG = (() => {
     if(rand()<.0003*bonus)drops.push('blackKnightReel');
    }
    if(loc==='egghead')continue;
-   if((loc==='sunkenGate'||dreamIsland)&&rand()<.03*itemDropMultiplier)drops.push('sapphireGem');
    if(loc==='sunkenGate'&&item.boss){
     drops.push('whiteHorn');
     if(rand()<.03*bonus)drops.push('whaleEye');
     if(rand()<.10*bonus)drops.push('rodScroll');
    }
-   if(rand()<.12*itemDropMultiplier)drops.push(Object.keys(gemNames)[Math.floor(rand()*4)]);
+   drops.push(...rollGemDrops(loc,rand));
    if(loc==='kingdom'&&item.boss){
     if(rand()<.10*bonus)drops.push('secretScroll');
     if(rand()<.05*bonus)drops.push('bladeNecklace');
@@ -918,5 +930,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,hitStrengthMultiplier,bungmanLocation,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,rollGemDrops,hitStrengthMultiplier,bungmanLocation,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
