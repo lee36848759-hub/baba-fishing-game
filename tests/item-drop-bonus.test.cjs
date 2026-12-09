@@ -26,7 +26,7 @@ function roll(location, { boss = false, rewardDraws = [], fallback = 0, randomAt
   const fish = RPG.roll(state, location, waters, profiles, () => {
     const i = calls++;
     return randomAt ? randomAt(i, opening) : opening[i] ?? fallback;
-  });
+  }, false, () => 0.999999); // Keep the independent mega encounter out of item-odds fixtures.
   return { state, fish, calls };
 }
 

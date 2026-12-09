@@ -782,6 +782,16 @@ const RPG = (() => {
   return null;
  }
  const pointLengthLimits={fishing:60,rocks:100,deep:100};
+ const megaChance=.005;
+ function megaRush(f,age){
+  if(!f?.mega)return null;
+  const burst=f.burstDuration??10,firstEnd=1+burst,secondStart=firstEnd+.7,secondEnd=secondStart+2.5;
+  const period=secondEnd+2.8,elapsed=Math.max(0,age-3),cycle=elapsed%period;
+  return {cycle,rushNumber:Math.floor(elapsed/period),
+   inRush:cycle>=1&&cycle<firstEnd||cycle>=secondStart&&cycle<secondEnd,
+   afterRush:cycle>=firstEnd&&cycle<secondStart||cycle>=secondEnd,
+   warning:cycle<1?'first':cycle>=firstEnd&&cycle<secondStart?'second':''};
+ }
  const bungmanLocations=['fishing','rocks','deep','mystery','windmill','scylla','egghead','kingdom','lighthouse','sunkenGate','dreamIsland'];
  function bungmanLocation(now=Date.now()){
   // Share one hourly result; active for ten minutes from 08:00 through 23:00 KST.
@@ -793,7 +803,7 @@ const RPG = (() => {
   const draw=((hash^(hash>>>15))>>>0)/4294967296;
   return draw<0.50?bungmanLocations[Math.floor(draw/0.50*bungmanLocations.length)]:null;
  }
- function roll(s,loc,pools,profiles,rand=Math.random,master=false){
+ function roll(s,loc,pools,profiles,rand=Math.random,master=false,megaRand=rand){
   const c=current(s),lv=level(c),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
   const strait=loc==='scylla',egghead=loc==='egghead';
@@ -894,11 +904,11 @@ const RPG = (() => {
    if(next){c.meal={id:next.id,left:next.left??20};if(--next.qty===0)c.mealQueue.shift()}
    else delete c.meal;
   }
-  const burstDuration=loc==='kingdom'?kingdomFish[name].burst+rand()*.7:(boss?4.1:2.6)+(boss?1.9:1.4)*rand();
+  let burstDuration=loc==='kingdom'?kingdomFish[name].burst+rand()*.7:(boss?4.1:2.6)+(boss?1.9:1.4)*rand();
   const doubleHit=c.jig==='lureJig'&&rand()<.10;
   const rush=rushOutcome(c,name,kg*hitStrengthMultiplier(doubleHit),boss,rand);
   const devil=c.jig==='devilJig',firstStun=devil&&rand()<.10;
-  const deferredOverload=firstStun&&rush.overload;
+  let deferredOverload=firstStun&&rush.overload;
   if(firstStun){rush.overload=false;rush.needsDrag=false}
   const secondFish=doubleHit?rollFish():null;
   if(loc==='lighthouse'&&secondFish?.boss&&rand()<.10)extraDrop='afterglowRod';
@@ -938,6 +948,26 @@ const RPG = (() => {
   for(const item of [first,secondFish]){
    if(item?.kingdomDrops)item.kingdomDrops=item.kingdomDrops.filter(keepDrop);
   }
+  // Upgrade only the fighting fish, after every ordinary reward and wear roll.
+  // A second lure-jig catch keeps its own size, rewards and rarity unchanged.
+  if(megaRand()<megaChance){
+   const factor=3+2*megaRand(),[,hi,,heavy]=profiles[name];
+   const scale=loc==='mystery'?2.09:['lighthouse','sunkenGate','dreamIsland'].includes(loc)?2:1;
+   first.cm=Math.max(Math.round(hi*scale*factor),Math.round(first.cm*1.5));
+   first.kg=Math.max(Math.round(heavy*(first.cm/hi)**2.4*100)/100,Math.round(first.kg*1.5**2.4*100)/100);
+   first.mega=true;first.megaPower=5+(factor-3);first.large=true;
+   first.score=Math.round(first.kg*100)+first.cm*10;
+   const rate=/다금바리|돗돔|크라켄/.test(name)?180:/참돔|돌돔|능성어/.test(name)?140:/고등어|정어리|멸치/.test(name)?80:100;
+   const price=Math.max(5,Math.round((19+23*Math.log1p(first.kg)+58*(first.cm/scale)/hi+Math.min(60,lv)*1.2)*(rate/100)*(boss?4:first.trophy?2:1.3)*(1+.15*copies(c,'a4'))*(1+.15*activeItem(c,'chefKnife'))*(1+.01*benefit(c,'moonPie'))));
+   const coinBasis=coinBag?1000:price;
+   first.price=coinBag?0:price*(bungman?2:1);
+   first.coinBonus=Math.floor(coinBasis*.05*copies(c,'metalNecklace'))+(c.pants==='blackShorts'?Math.floor(coinBasis/10):0);
+   burstDuration=10+megaRand()*6;
+   Object.assign(rush,rushOutcome(c,name,Math.max(first.kg,600+megaRand()*400)*hitStrengthMultiplier(doubleHit),boss,megaRand));
+   // Gear limits change the pressure; landing is decided by the player's control.
+   first.megaPressure=rush.overload?1.35:rush.needsDrag?1.15:1;
+   rush.overload=false;rush.needsDrag=false;deferredOverload=false;
+  }
   return {...first,doubleHit,...(doubleHit?{secondFish}:{}),devil,firstStun,deferredOverload,rodDamage,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',extraDrop,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,bungman,loc,hero:c.hero,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
  }
  function landedFish(f){return f.doubleHit?[f,f.secondFish||f]:[f]}
@@ -960,10 +990,10 @@ const RPG = (() => {
    for(const id of item.kingdomDrops||[])stock.bag[id]=(stock.bag[id]||0)+1;
    stock.coins+=item.coinBonus||0;
    c.seen[f.loc+'/'+item.name]=true;
-   c.count++;c.xp+=item.boss?3:item.champion?2:1;
+   c.count++;c.xp+=item.mega?5:item.boss?3:item.champion?2:1;
    if(f.book&&++c.book%5===0)c.xp+=Number(f.book);
    if(item.coinBag)stock.coins+=1000;
-   else stock.fish.push({name:item.name,kg:item.kg,cm:item.cm,price:item.price,...(item.champion?{champion:true,boss:item.boss}:{}),...(f.loc==='egghead'?{metal:true}:{})});
+   else stock.fish.push({name:item.name,kg:item.kg,cm:item.cm,price:item.price,...(item.champion?{champion:true,boss:item.boss}:{}),...(item.mega?{mega:true}:{}),...(f.loc==='egghead'?{metal:true}:{})});
   }
   if(['staffUpper','staffLower'].includes(f.drop)){
    const found=s.staffDiscoveries??={};
@@ -973,7 +1003,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function

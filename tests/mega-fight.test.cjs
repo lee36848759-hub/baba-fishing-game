@@ -1,0 +1,133 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const root = path.resolve(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const model = vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(root, 'rpg/model.js'), 'utf8') + '\n' +
+  fs.readFileSync(path.join(root, 'rpg/fish.js'), 'utf8') +
+  '\n;globalThis.subject = { RPG, kingdomFish };', model);
+const { RPG, kingdomFish } = model.subject;
+function section(from, until) {
+  const a = html.indexOf(from), b = html.indexOf(until, a);
+  assert.ok(a >= 0 && b > a, from);
+  return html.slice(a, b);
+}
+const combat = section('function update(dt){', 'function poly(');
+const escape = section('function escapeReason(', 'function fishContact(');
+const stun = section('function stunFish(seconds,source){', 'function drawCriticalStamp(');
+const power = section('function usePower(){', 'function sizeLabel(');
+
+function battle({ pressure = 1, burst = 13, start = 190, mega = true, overload = false } = {}) {
+  const account = RPG.fresh();
+  RPG.command(account, 'create', 'luffy');
+  const hero = RPG.current(account);
+  Object.assign(hero, { xp: RPG.xpForLevel(100), stats: [35, 40, 24],
+    rod: 'royalrod_2200_55_100_30_6', reel: 'rainbowReel', shirt: 'whiteTee' });
+  const nodes = {}, results = [], messages = [];
+  let random = () => 0.5;
+  const math = Object.create(Math);
+  math.random = () => random();
+  let live;
+  live = vm.createContext({
+    RPG, kingdomFish, BABA: { hero: () => hero }, Math: math,
+    $: id => nodes[id] ||= { style: { setProperty() {} }, classList: { contains: () => false }, textContent: '' },
+    phase: 'fight', fishingPaused: false, time: 3, fightAge: 3,
+    bitePulse: 0, splashes: [], wait: 0, hookWindow: 0,
+    currentLocation: 'sunkenGate', fish: { name: '참치', power: 2, pattern: { frequency: 4.3 } },
+    assignedCatch: { mega, megaPower: 6, megaPressure: pressure, burstDuration: burst,
+      kg: 6000, cm: 1200, large: true, boss: false, doubleHit: false, overload, needsDrag: false },
+    dist: start, hookedDistance: 220, energy: 100, tension: 28,
+    holdingReel: false, holdingDrag: false, runningFish: false,
+    charge: 0, powerCooldown: () => 7, reelNext: 0, lastReelRecovery: 0,
+    rushIndex: -1, holdStunRush: -1, stunEnd: 0, stunStampUntil: 0,
+    zeroLanding: null, zeroTension: null, lighthouseSurgeEnd: null,
+    peakCleared: false, afterglowUntil: 0, bellSignalUntil: 0,
+    megaWarning: '', surgeStrength: 0, fishMotion: 0, msgTime: 0,
+    powerPressUntil: 0, doubleMaxUntil: 0, maxHookUntil: 0, powerKick: 0,
+    cameraUpdate(dt) { if (live.phase === 'fight' && live.fightAge >= 3) live.charge = Math.min(7, live.charge + dt); },
+    notice(message, duration) { messages.push(message); live.msgTime = duration; },
+    finish(won) { results.push({ won, age: live.fightAge, reason: live.resultReason, distance: live.dist, tension: live.tension }); live.phase = 'outcome'; },
+    tone() {}, vibrate() {}, fightVibration() {}, showMiss() {}, splash() {},
+    fishContact: () => ({ x: 0, y: 0 }),
+  });
+  vm.runInContext(escape + '\n' + stun + '\n' + power + '\n' + combat, live);
+  return { live, results, messages, setRandom(fn) { random = fn; },
+    step(dt = 0.05) { live.update(dt); },
+    hook() { live.usePower(); },
+  };
+}
+
+function play(b, control, seconds = 90) {
+  for (let i = 0; i < seconds * 20 && b.live.phase === 'fight'; i++) {
+    control(b);
+    b.step();
+  }
+  return b.results[0];
+}
+
+test('reeling blindly during a mega rush breaks the line through actual tension', () => {
+  const b = battle();
+  const result = play(b, ({ live }) => { live.holdingReel = true; live.holdingDrag = false; });
+  assert.equal(result.won, false);
+  assert.match(result.reason, /줄이 끊어/);
+  assert.ok(result.tension >= 100);
+  assert.ok(result.age < 7);
+});
+
+test('holding drag throughout the long rush can lose the fish by distance, not a preset defeat', () => {
+  const b = battle({ pressure: 1.35, burst: 16, start: 235 });
+  const result = play(b, ({ live }) => { live.holdingReel = false; live.holdingDrag = true; });
+  assert.equal(result.won, false);
+  assert.match(result.reason, /300m|10초/);
+  assert.ok(result.tension < 100);
+  assert.ok(result.age > 5, 'the long rush actually unfolds before losing the fish');
+});
+
+test('a skilled sequence survives the rush and can land with power hooks and stun windows', () => {
+  const b = battle();
+  // Successful rolls exercise real recovery/stun mechanics without instant landing.
+  const result = play(b, fight => {
+    const f = fight.live, stunned = f.fightAge < f.stunEnd;
+    const rush = RPG.megaRush(f.assignedCatch, f.fightAge).inRush;
+    f.holdingDrag = !stunned && f.tension > (rush ? 42 : 65);
+    f.holdingReel = !f.holdingDrag;
+    if (f.charge >= 7) {
+      const draws = [0.9, 0.999999, 0.9, 0]; // hook hit, MAX, no instant, rod stun
+      fight.setRandom(() => draws.shift() ?? 0.5);
+      fight.hook();
+      fight.setRandom(() => 0.5);
+    }
+  });
+  assert.equal(result?.won, true, JSON.stringify(result));
+  assert.ok(result.age > 10);
+  assert.ok(b.messages.some(message => message.includes('기절')));
+  assert.equal(b.live.assignedCatch.instantLandSource, undefined);
+});
+
+test('pausing a real mega fight preserves its timers, tension, distance, and power charge', () => {
+  const b = battle();
+  b.live.holdingDrag = true;
+  for (let i = 0; i < 45; i++) b.step();
+  const fields = ['time', 'fightAge', 'dist', 'tension', 'charge', 'stunEnd', 'reelNext', 'zeroLanding', 'zeroTension'];
+  const snapshot = () => Object.fromEntries(fields.map(key => [key, b.live[key]]));
+  const before = snapshot();
+  b.live.fishingPaused = true;
+  b.step(600);
+  assert.deepEqual(snapshot(), before);
+  assert.equal(b.results.length, 0);
+  b.live.fishingPaused = false;
+  b.step();
+  assert.ok(Math.abs(b.live.fightAge - before.fightAge - 0.05) < 1e-9);
+});
+
+test('the existing ordinary rod overload rule remains in force', () => {
+  const b = battle({ mega: false, overload: true, burst: 3 });
+  const result = play(b, ({ live }) => { live.holdingDrag = true; });
+  assert.equal(result.won, false);
+  assert.match(result.reason, /낚시대가 버티지/);
+  assert.ok(result.age < 4.2);
+});

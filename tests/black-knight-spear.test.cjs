@@ -116,7 +116,7 @@ function cast(location, boss = false, double = false) {
   const fish = RPG.roll(state, location, waters, profiles, () => {
     if (first) { first = false; return boss ? 0 : 0.999999; }
     return 0;
-  });
+  }, false, () => 0.999999);
   return { state, hero, fish };
 }
 
@@ -161,7 +161,7 @@ function fightHarness({ heroId = 'nami', tier = 15, draws = [], distance = 200, 
   const fields = { power: {}, exitOverlay: { classList: { contains: () => false } } };
   const live = vm.createContext({
     RPG: { ...RPG, hookTier: () => tier }, BABA: { hero: () => hero }, Math: math,
-    phase: 'fight', charge: 8, powerCooldown: () => 8, $: id => fields[id],
+    phase: 'fight', fishingPaused: false, charge: 8, powerCooldown: () => 8, $: id => fields[id],
     time: 5, fightAge: 10, powerPressUntil: 0, hookedDistance: 200, dist: distance,
     afterglowUntil: 0, doubleMaxUntil: 0, maxHookUntil: 0, powerKick: 0, energy: 100,
     assignedCatch: { boss: false, large: false },

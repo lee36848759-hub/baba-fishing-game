@@ -50,7 +50,7 @@ function rolled(location, { boss = false, jig = 'j0', remainingDraw = 0 } = {}) 
     if (first) { first = false; return boss ? 0 : 0.999999; }
     return remainingDraw;
   };
-  const fish = RPG.roll(state, location, waters, profiles, random);
+  const fish = RPG.roll(state, location, waters, profiles, random, false, () => 0.999999);
   return { state, fish };
 }
 
