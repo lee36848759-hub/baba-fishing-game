@@ -749,7 +749,9 @@ const RPG = (() => {
   const c=current(s),lv=level(c),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
   const strait=loc==='scylla',egghead=loc==='egghead';
-  if(loc==='dreamIsland'&&lv<85)throw Error('몽환의 섬은 Lv.85부터 입장할 수 있습니다.');
+  const dreamIsland=loc==='dreamIsland';
+  const itemDropMultiplier=dreamIsland?2:1;
+  if(dreamIsland&&lv<85)throw Error('몽환의 섬은 Lv.85부터 입장할 수 있습니다.');
   if(loc==='sunkenGate'&&lv<80)throw Error('백각기사의 침수 성문은 Lv.80부터 입장할 수 있습니다.');
   if(loc==='lighthouse'&&lv<73)throw Error('절망의 등대섬은 Lv.73부터 입장할 수 있습니다.');
   if(loc==='kingdom'&&lv<65)throw Error('가라앉은 왕국은 Lv.65부터 입장할 수 있습니다.');
@@ -775,14 +777,14 @@ const RPG = (() => {
     }
    }
    let ticket=rand()*weights.reduce((a,b)=>a+b,0),index=0;while(index<weights.length-1&&ticket>=weights[index])ticket-=weights[index++];
-   const name=boss?pool[strait&&rand()<.5?1:0]:ordinary[index],[lo,hi,light,heavy]=profiles[name],large=loc==='dreamIsland'||rand()<12*(100+largeBonus)/10000*mapMultiplier*((c.jig==='jLarge'||c.jig==='rainbowJig')?1.5:1),trophy=!boss&&lv>=30&&rand()<.005;
+   const name=boss?pool[strait&&rand()<.5?1:0]:ordinary[index],[lo,hi,light,heavy]=profiles[name],large=dreamIsland||rand()<12*(100+largeBonus)/10000*mapMultiplier*((c.jig==='jLarge'||c.jig==='rainbowJig')?1.5:1),trophy=!boss&&lv>=30&&rand()<.005;
    const pointLimit=pointLengthLimits[loc];
    const cap=pointLimit?1:Math.min(1,.40+lv*.021),low=strait?Math.max(101,lo):Math.min(lo,hi*cap*.85);
    const rawLength=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
    // Scale the whole species range so capped catches retain individual sizes.
    const sizeFactor=pointLimit&&!boss?Math.min(1,pointLimit/(hi*1.06)):1;
-   const championEligible=boss || ((strait || egghead || loc==='kingdom' || loc==='lighthouse' || loc==='sunkenGate' || loc==='dreamIsland') && (large || trophy));
-   const champion=championEligible && rand()<.20;
+   const championEligible=boss || ((strait || egghead || loc==='kingdom' || loc==='lighthouse' || loc==='sunkenGate') && (large || trophy));
+   const champion=dreamIsland || (championEligible && rand()<.20);
    const giantBoss=boss && (large || champion);
    let length=rawLength*sizeFactor;
    if(giantBoss){
@@ -826,7 +828,7 @@ const RPG = (() => {
   const part=egghead&&rand()<.012?parts[Math.floor(rand()*parts.length)]:null;
   let extraDrop=reward?part:null;
   reward??=part;
-  const papaPass=rand()<.12;
+  const papaPass=rand()<.12*itemDropMultiplier;
   c.condition??={};
   for(const type of wearTypes)c.condition[type]=(c.condition[type]??100)-1;
   const rodDamage=c.rod!=='staffUpper'&&rand()<.05?10+Math.floor(rand()*21):0;
@@ -852,7 +854,7 @@ const RPG = (() => {
    const drops=item.kingdomDrops=[];
    const bonus=kingdomFind*jigFind*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'))*findBonus;
    if(loc==='dreamIsland'){
-    // Each guardian relic has the gate boss accessory rate; only one can drop per boss.
+    // A guardian can award at most one of the two equally weighted relics.
     if(item.boss&&rand()<Math.min(1,.06*bonus))drops.push(rand()<.5?'keeperFang':'keeperScale');
     if(rand()<.0003*bonus)drops.push('deepSeaRod');
     if(rand()<.0003*bonus)drops.push('rainbowReel');
@@ -861,13 +863,13 @@ const RPG = (() => {
     if(rand()<.0003*bonus)drops.push('blackKnightReel');
    }
    if(loc==='egghead')continue;
-   if((loc==='sunkenGate'||loc==='dreamIsland')&&rand()<.03)drops.push('sapphireGem');
+   if((loc==='sunkenGate'||dreamIsland)&&rand()<.03*itemDropMultiplier)drops.push('sapphireGem');
    if(loc==='sunkenGate'&&item.boss){
     drops.push('whiteHorn');
     if(rand()<.03*bonus)drops.push('whaleEye');
     if(rand()<.10*bonus)drops.push('rodScroll');
    }
-   if(rand()<.12)drops.push(Object.keys(gemNames)[Math.floor(rand()*4)]);
+   if(rand()<.12*itemDropMultiplier)drops.push(Object.keys(gemNames)[Math.floor(rand()*4)]);
    if(loc==='kingdom'&&item.boss){
     if(rand()<.10*bonus)drops.push('secretScroll');
     if(rand()<.05*bonus)drops.push('bladeNecklace');
@@ -875,7 +877,8 @@ const RPG = (() => {
   }
   // Each awarded treasure gets one final roll after equipment bonuses and item substitutions.
   // Persist the result with the catch so landing or retrying never rerolls an item.
-  const keepDrop=id=>!newsItem(id)||rand()<.5;
+  // Apply the island bonus at the final treasure check to preserve exclusive loot and jig weights.
+  const keepDrop=id=>!newsItem(id)||rand()<.5*itemDropMultiplier;
   if(reward&&!keepDrop(reward))reward=null;
   if(extraDrop&&!keepDrop(extraDrop))extraDrop=null;
   for(const item of [first,secondFish]){
