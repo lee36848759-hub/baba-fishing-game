@@ -1,34 +1,203 @@
 (()=>{
  const pages={
-  fishing:['주인 없는 낚싯대','낚시터 끝자리에는 손잡이가 반질반질한 낚싯대가 있습니다. “우리 영감 거예요. 삼 년째 저 장어한테 지고 있지.” 매점 할머니가 국수를 마는 사이, 방울이 딸랑 울렸습니다. 옆자리 어르신들이 약속이라도 한 듯 뜰채를 듭니다. 발판 아래 대왕뱀장어의 누런 배가 뒤집힙니다.','방울이 울리면 챔질할 때입니다. 입질을 기다려 보세요.'],
-  rocks:['반쪽짜리 돌돔 탁본','출조점 벽에는 꼬리가 잘린 돌돔 탁본이 있습니다. “종이는 남았어요. 이놈이 한 번 더 뛸 줄을 몰랐지.” 썰물에 따개비가 하얗게 벗겨진 자리가 드러났습니다. 그 위를 대왕돌돔이 훑고 지나갑니다. 오늘 짐에는 먹 한 병과 유난히 긴 종이 한 장이 들어 있습니다.','돌진할 때 드랙을 풀어 줄과 낚싯대를 지키세요.'],
-  deep:['줄의 끝에서 온 대답','선장은 이 바다에 들어서면 시동을 끕니다. 릴에서 줄 풀리는 소리만 들립니다. 추가 바닥에 닿아 한 바퀴 감았을 뿐인데 초릿대가 물에 잠겼습니다. 걸렸다던 바닥이 배 밑을 지나 반대편으로 옮겨 갑니다. 대왕돗돔의 얼굴을 본 사람은 아직 선장 한 명뿐입니다.','물고기가 쉬는 사이 줄을 감아 거리를 좁히세요.'],
-  windmill:['바람보다 먼저 오는 손님','“은색 날치가 뛰면 망치, 파란 돛이 보이면 밧줄을 다오.” 풍차지기의 말에 막내가 밧줄을 들고 뛰어왔습니다. 깃발은 축 늘어졌는데 폭풍돛새치가 방파제를 가로지릅니다. 물보라가 선착장에 닿자 풍차가 첫 바퀴를 돌았습니다.','짧은 휴식에 파워후킹을 맞혀 보세요.'],
-  mystery:['닻을 돌려주는 섬','해 질 무렵 뱃전에 쿵 소리가 났습니다. 어제 잃어버린 닻이 갑판 위에 있었습니다. 닻줄은 여덟 가닥으로 곱게 땋여 있었습니다. 오늘 가져온 줄도 벌써 200미터가 풀렸습니다. 빨판 하나가 뱃전을 두드립니다. 선장이 모자를 벗습니다. “지난번엔 고마웠습니다.”','챔질 뒤 200미터에서 시작합니다. 남은 거리를 살펴보세요.'],
-  scylla:['붉은 등과 푸른 등','절벽 아래 루비처럼 붉은 불빛이, 맞은편 깊은 물에는 지팡이 끝처럼 푸른 불빛이 뜹니다. 붉은 물살이 바위 여섯 곳을 때리면 스킬라가 움직이는 밤입니다. 푸른빛이 배 밑을 지나면 글라우코스가 해협을 건넙니다. 뱃사공의 일지에는 두 빛이 나란히 뜬 날이 딱 한 번 있습니다. 그날 조과란만 비어 있습니다.','두 보스에게서 서로 다른 보물을 발견할 수 있습니다.', ['ruby','staffUpper','staffLower']],
-  egghead:['수리 번호 0001','기계 물고기의 배에는 “고장 시 부두로 돌아올 것”이라고 새겨져 있습니다. 부두는 무너졌지만 녀석들은 저녁마다 줄을 섭니다. 오늘 맨 앞의 물고기가 붉은 릴 부품을 뱉었습니다. 수리 번호 0001. 동아Inc. 주인이 작업대를 비웠습니다. “이걸 아직도 물고 다녔네.”','기계 장비 부품을 모아 동아Inc.에서 조립하세요. 이곳부터 흑기사 장비도 발견할 수 있습니다.', ['blackKnightRod','blackKnightReel']],
-  kingdom:['기사가 남긴 왼손 자국','왕국의 마지막 배에 오른 아이는 기사가 황금 릴로 피란선의 밧줄을 건져 올리는 모습을 보았습니다. 세월이 흐른 뒤, 왕좌의 백철갑상어가 지나간 자리에서 녹슨 릴이 올라왔습니다. 손잡이 왼쪽만은 매끈했습니다. 도면 귀퉁이에 다른 필체로 적혀 있습니다. “내 릴을 찾으신 분, 로드는 성문에 두었습니다.”','보스의 종소리를 들으면 드랙을 준비하세요.', ['secretScroll','bladeNecklace']],
-  lighthouse:['불이 꺼진 일곱 밤','숙소 장부에는 손님 이름 대신 포기한 날짜가 적혀 있습니다. 사흘, 닷새, 일주일. 마지막 줄에는 날짜가 없습니다. “빛이 돌아왔을 때 한 번 더 감을 것.” 등대지기 대왕곰치가 어둠 속으로 파고듭니다. 벽에 걸린 잔광 낚싯대도 꼭 이만큼 휘었던 자리에 흠집이 남아 있습니다.','보스가 발밑에 다가왔어도 마지막 돌진을 경계하세요.', ['afterglowRod']],
-  sunkenGate:['마지막 배가 지나간 자리','끊어진 돌다리에서 릴을 감자 성문 너머에서 같은 소리가 돌아왔습니다. 백각일각고래의 흰 뿔에는 오래된 밧줄 자국이 나선 모양으로 남아 있습니다. 마지막 피란선을 끌어낸 건 기사 혼자가 아니었습니다. 고래가 꼬리를 치자 깊고 투명한 푸른 눈에 새벽빛이 닿았습니다. 왕실 세공사가 왜 목걸이에 그 이름을 붙였는지 알 것 같습니다. 썰물에 드러난 성문 가장자리에는 이런 글이 새겨져 있습니다. “지금의 성문으로는 이걸 막을 수 없다. 너무 강하다. 대체 무엇일까.” 옆에 희미하게 그려진 괴어의 등에는 줄무늬가 있습니다. 일행이 손을 멈춥니다. “이거…… 몽환의 섬에서 본 것 같은데요.”','흰 뿔이 남아 있으면 두 번째 돌진입니다. 꼬리가 수면을 친 뒤 줄을 감으세요. 백각은 보스 랜딩 시 반드시 획득합니다.', ['whiteHorn','sapphireGem','whaleEye','rodScroll']],
-  dreamIsland:['무지개 폭포 아래의 심해','무지개 나무 사이로 일곱 빛깔의 폭포가 흘러내립니다. 폭포를 마주 보고 채비를 내리자, 빛이 닿지 않는 뱃전 아래에서 길게 이어진 청백색 등지느러미가 돌아눕습니다. 일행이 성문에서 베낀 그림을 폅니다. “여기 봐요. 줄무늬가 똑같아요.”','몽환섬지기를 포함한 모든 해왕류가 챔피언으로 등장합니다. 이곳에서는 아이템 드롭 확률이 2배입니다. 이곳의 모든 어종에서 보석 5종과 몽환의 섬 전용 장비인 심해의낚시대와 무지개 릴을 발견할 수 있습니다. 섬의 무지개 나무로 만든 무지개 지그도 이곳에서 발견됩니다. 몽환섬지기에게서 송곳니 또는 비늘을 발견할 수 있습니다.', ['keeperFang','keeperScale','deepSeaRod','rainbowReel','rainbowJig']]
+  fishing: {
+   title: "반쪽짜리 서적",
+   story: [
+    "우리 마을 낚시터에서 친구들과 찌를 보고 있던 날이었다. 갈대 사이로 책 한 권이 떠밀려 왔다. 뜰채로 건져 돌 위에 펼쳐 보니, 어른들 이야기 속에나 나오던 고대 왕국의 기록이었다. 책에는 우리 마을에서 본 적도 없는 정교한 기계들의 그림과 작동 원리가 적혀 있었다.",
+    "장을 넘기던 손이 멈췄다. 젖어서 붙은 줄 알았던 책은 중간부터 통째로 뜯겨 있었다. “뒤쪽도 바다 어딘가에 있지 않을까?” 우리는 썰물이 되면 갯바위를 뒤져 보기로 했다."
+   ],
+   hint: "방울이 울리면 챔질할 때입니다. 입질을 기다려 보세요."
+  },
+  rocks: {
+   title: "갯바위에서 만난 노인",
+   story: [
+    "썰물이 물러간 뒤 친구들과 갯바위 틈을 하나씩 살폈다. 파도에 떠밀린 통나무와 해진 밧줄은 많았지만 책장은 한 장도 없었다. 바위에 앉아 젖은 신발을 털고 있는데 지나가던 노인이 내 손에 들린 책을 보셨다.",
+    "“그렇게 오래된 물건이라면 깊은 바다에서 낚싯줄에 걸려 올라오기도 한단다.” 우리는 신발 끈을 도로 매고 항구로 달려갔다. 심해로 나가는 배부터 찾아야 했다."
+   ],
+   hint: "돌진할 때 드랙을 풀어 줄과 낚싯대를 지키세요."
+  },
+  deep: {
+   title: "깊은 바다에서 빈손으로",
+   story: [
+    "선장님이 배를 세워 주신 곳에서 줄을 내렸다. 마을에서 쓰던 길이만큼 풀고도 낚싯줄은 한참이나 더 내려갔다. 하루 종일 건져 올린 것들을 살펴봤지만 책은 없었다.",
+    "돌아오는 길에 선장님이 물으셨다. “처음에 그 책이 물 위에 떠 있었다고? 그럼 풍차 마을 앞바다도 살펴보렴. 이 근방 물살이 떠다니는 물건을 그리로 자주 밀어 주거든.”"
+   ],
+   hint: "물고기가 쉬는 사이 줄을 감아 거리를 좁히세요."
+  },
+  windmill: {
+   title: "지도에 없는 섬",
+   story: [
+    "풍차가 보이는 앞바다에서 우리는 물 위에 뜬 종이 한 장을 건졌다. 귀퉁이부터 조심스레 펴 보니, 우리가 찾던 책장이 아니라 지도였다. 친구 하나가 마을 항구 앞에 그려진 조그만 섬을 가리켰다. “여기 원래 섬이 있었나?”",
+    "항구에 걸린 지도와 포개 보았다. 해안선도 여울의 위치도 맞았는데 그 섬 하나만 달랐다. 다음 날 우리는 그 자리를 향해 배를 저었다."
+   ],
+   hint: "짧은 휴식에 파워후킹을 맞혀 보세요."
+  },
+  mystery: {
+   title: "미스터리 섬의 두 번째 지도",
+   story: [
+    "지도에 찍힌 자리에 정말 섬이 있었다. 배를 대고 낚싯줄을 내리자 입질은 금방 왔지만, 물고기 이름을 맞히는 데는 아무도 성공하지 못했다. 마을에서 보던 모양을 한 녀석이 하나도 없었다.",
+    "이 섬에서 우리는 또 다른 지도를 찾았다. 이번에는 반쪽짜리 책에서 읽었던 고대 왕국의 위치가 표시되어 있었다. 바다 건너편이었다. 마을로 돌아와 마침 그 방향으로 떠나는 배를 수소문했다. 우리는 지도를 들고 선장님을 찾아가 함께 데려가 달라고 부탁했다."
+   ],
+   hint: "챔질 뒤 200미터에서 시작합니다. 남은 거리를 살펴보세요."
+  },
+  scylla: {
+   title: "해협 끝의 급류",
+   story: [
+    "선장님이 택한 항로는 스킬라의 해협을 통과했다. 양옆 절벽이 바짝 붙은 협곡에서 파도가 갑판까지 들이쳤다. 마침내 절벽이 멀어지자 친구가 주먹을 번쩍 들었다. “빠져나왔다!”",
+    "그 말이 끝나기도 전에 뱃머리가 옆으로 홱 돌았다. 선장님이 키를 꺾어도 배는 급류에 떠밀려 갔다. 물살이 잦아든 뒤 친구가 지도를 펴 들었다. 이번에는 선장님조차 우리가 어디 있는지 짚어 내지 못하셨다."
+   ],
+   hint: "두 보스에게서 서로 다른 보물을 발견할 수 있습니다.",
+   items: ["ruby","staffUpper","staffLower"]
+  },
+  kingdom: {
+   title: "가라앉은 지붕들",
+   story: [
+    "배 밑에 바위가 있다며 친구가 몸을 숙였다. 나도 들여다보았다. 바위에는 지붕 기와가 얹혀 있었고, 그 아래로는 창문과 골목이 물속에 고스란히 남아 있었다. “여기가 그 고대 왕국일까?” 아는 사람은 없었다.",
+    "고개를 들었을 때 저 멀리서 불빛 하나가 보였다. 사람을 만나면 이곳이 어디인지 물어볼 수 있을 것이다. 선장님은 빛을 놓치지 않도록 뱃머리를 천천히 돌리셨다."
+   ],
+   hint: "보스의 종소리를 들으면 드랙을 준비하세요.",
+   items: ["secretScroll","bladeNecklace"]
+  },
+  egghead: {
+   title: "대답할 수 없는 로봇",
+   story: [
+    "불을 밝혀 둔 섬에 사람은 한 명도 없었다. 부두에서 우리를 맞은 일꾼들은 모두 로봇이었고, 물고기의 벌어진 아가미 안으로도 작은 톱니가 돌고 있었다. 섬 가운데 달걀 모양 건물 입구에 ‘에그헤드’라고 쓰여 있었다. 우리도 이곳을 에그헤드 섬이라 부르기로 했다.",
+    "고대 왕국을 아느냐고 묻자 안내 로봇이 고개를 저었다. “저는 말씀드릴 수 없습니다. 동쪽 바다에 고대의 등대가 있습니다. 그곳의 등대지기라면 알지도 모릅니다.” 우리는 여기까지 데려다주신 선장님과 작별했다. 로봇이 만들어 준 배를 타고 동쪽으로 떠나는 우리에게 선장님은 부두 끝에서 오래도록 손을 흔들어 주셨다."
+   ],
+   hint: "기계 장비 부품을 모아 동아Inc.에서 조립하세요. 이곳부터 흑기사 장비도 발견할 수 있습니다.",
+   items: ["blackKnightRod","blackKnightReel"]
+  },
+  lighthouse: {
+   title: "새벽빛에 드러난 글귀",
+   story: [
+    "등대섬에서는 밤마다 사람이 사라졌다. 우리가 왕국의 행방을 물으러 온 바로 그 등대지기가 밤이 되면 사람들을 잡아먹고 있었다. 마침내 녀석을 낚아 올렸을 때는 친구의 젖은 얼굴을 알아볼 만큼 날이 밝아 있었다.",
+    "해가 비스듬히 들자 등대 벽에 새겨진 글이 보였다. “등대가 가리키는 곳에 영광이 있을 것이다.” 고개를 돌려 보니 아직 등불이 꺼지지 않았다. 우리는 남은 빛이 향하는 쪽으로 배를 몰았다."
+   ],
+   hint: "보스가 발밑에 다가왔어도 마지막 돌진을 경계하세요.",
+   items: ["afterglowRod"]
+  },
+  sunkenGate: {
+   title: "성문 가장자리의 경고",
+   story: [
+    "등대 불빛 끝에서 바다에 잠긴 성문을 발견했다. 우리는 고대 왕국의 입구를 찾았다고 생각했다. 성문을 지키던 백각고래를 잡고 문의 가장자리를 살피자 글씨가 남아 있었다. “지금의 성문으로는 이걸 막을 수 없다. 너무 강하다. 대체 무엇인가.” 옆에는 등지느러미에 줄무늬가 난 괴어가 희미하게 새겨져 있었다.",
+    "친구 하나가 어릴 때 할아버지에게 들은 이야기를 떠올렸다. “몽환의 섬에 저렇게 생긴 물고기가 산댔어. 해 질 무렵 노을 아래 생기는 물결을 따라가면 거기 닿을 수 있대.” 우리는 해가 기울 때까지 성문 곁에서 기다렸다."
+   ],
+   hint: "흰 뿔이 남아 있으면 두 번째 돌진입니다. 꼬리가 수면을 친 뒤 줄을 감으세요. 백각은 보스 랜딩 시 반드시 획득합니다.",
+   items: ["whiteHorn","sapphireGem","whaleEye","rodScroll"]
+  },
+  dreamIsland: {
+   title: "몽환섬지기의 목걸이",
+   story: [
+    "노을 아래 물결을 따라가자 섬 가운데로 일곱 빛깔 폭포가 흐르고, 그 둘레에는 무지개 나무가 자라고 있었다. 성문에 그려진 괴어들이 폭포 앞 깊은 물속을 헤엄쳐 다녔다. 한 번 꼬리를 휘두를 때마다 배가 옆으로 밀렸다. 사투 끝에 몽환섬지기를 잡았을 때, 그 목에 걸린 목걸이가 눈에 들어왔다.",
+    "새겨진 말은 ‘흑기사 플래툰’뿐이었다. 이 기사가 괴어를 이끌고 성문을 친 걸까? 우리는 몽환섬지기의 꼬리에 긴 줄을 감아 배에 연결하고 녀석을 풀어 주었다. 줄이 팽팽해지면서 배가 움직였다. 몽환섬지기는 짙은 안개 속으로 헤엄쳐 들어갔다."
+   ],
+   hint: "몽환섬지기를 포함한 모든 해왕류가 챔피언으로 등장합니다. 이곳에서는 아이템 드롭 확률이 2배입니다. 이곳의 모든 어종에서 보석 5종과 몽환의 섬 전용 장비인 심해의낚시대와 무지개 릴을 발견할 수 있습니다. 섬의 무지개 나무로 만든 무지개 지그도 이곳에서 발견됩니다. 몽환섬지기에게서 송곳니 또는 비늘을 발견할 수 있습니다.",
+   items: ["keeperFang","keeperScale","deepSeaRod","rainbowReel","rainbowJig"]
+  },
+  abyssalBlackSea: {
+   title: "흑기사 플래툰의 증언",
+   story: [
+    "몽환섬지기가 배를 이끈 곳은 심연의 흑해였다. 안개에 뱃머리마저 가려진 그곳에서 마침내 흑기사 플래툰을 만나 싸웠다. 그를 쓰러뜨린 뒤 목걸이에 새겨진 이름을 보여 주자 플래툰이 고대 왕국의 마지막 날에 대해 입을 열었다.",
+    "왕국의 기술이 신들마저 위협할 만큼 발전하자 신들은 왕국을 멸망시키기로 했다. 바다의 신 포세이돈이 바다 생물들을 이끌고 왕국을 친 것은 그 때문이었다. 반인반신인 플래툰은 그날 왕국 사람 몇 명을 구해 한 섬으로 피신시켰다고 했다. “그 섬으로 가 봐라. 내가 길을 알려 주마.”"
+   ],
+   name: "심연의 흑해"
+  },
+  descendantsSea: {
+   title: "책에 없는 뒷이야기",
+   story: [
+    "플래툰이 알려 준 섬에서 왕국 사람들의 후손을 만났다. 그들은 자신들이 어디에서 왔는지 숨기며 살아왔고, 언젠가 포세이돈과 싸우기 위해 왕국에서 전해 내려온 기술을 연구하고 있었다. 나는 품에서 반쪽짜리 책을 꺼내 놓고, 친구들과 낚시터에서 이걸 건진 날부터 지금까지의 이야기를 들려주었다.",
+    "우리 말을 들은 후손들은 자신들이 개발한 최고의 낚시 장비를 내주었다. 이어 오랫동안 모은 자료와 지도를 펼치더니 포세이돈이 머물 법한 바다를 가리켰다. 우리는 새 장비를 배에 싣고 그곳을 향해 떠났다."
+   ],
+   name: "후손들의 바다"
+  },
+  poseidonSea: {
+   title: "마지막 출조",
+   story: [
+    "나는 배에 앉아 후손들이 건네준 낚싯대에 줄을 걸었다. 친구 하나가 첫 출조 때 그랬던 것처럼 내 매듭을 한 번 당겨 봤다. 뜰채로 젖은 책을 건지던 날에는 우리가 이 바다까지 오게 될 줄 아무도 몰랐다.",
+    "후손들이 지도에 짚어 준 곳에 닿자 물고기들이 잇따라 배 아래를 스쳐 한곳으로 모였다. 바다가 솟구치고 그 한가운데 포세이돈이 모습을 드러냈다. 친구들이 제자리를 잡았다. 왕국의 후손들이 만든 낚싯대가 처음으로 휘었다. 우리의 결전이 시작됐다."
+   ],
+   name: "포세이돈의 바다"
+  },
  };
- const spot=document.getElementById('location'),book=document.createElement('dialog');
- book.id='voyageLog';book.setAttribute('aria-labelledby','voyageTitle');
- book.innerHTML='<form method="dialog"><button autofocus>닫기</button></form><label>항해일지 <select></select></label><h2 id="voyageTitle"></h2><img class="logScene" alt=""><p class="entry"></p><p class="pencil"></p><div class="keepsakes"></div><details><summary>공통 낚시 조작</summary><p>입질에 맞춰 챔질하세요. 릴링으로 거리를 줄이고, 돌진할 때는 드랙을 풀어 장력을 낮추세요. 조작을 놓으면 버티기에 들어갑니다. 장력이 100%에 닿으면 줄이 끊어집니다. 장비 내구도는 동아Inc.에서 수리할 수 있습니다.</p></details>';
+ const spot=document.getElementById('location');
+ const book=document.createElement('dialog');
+ book.id='voyageLog';
+ book.setAttribute('aria-labelledby','voyageTitle');
+ book.innerHTML=`
+  <div class="logHeader">
+   <label>항해일지<select aria-label="항해일지 장소"></select></label>
+   <form method="dialog"><button autofocus>닫기</button></form>
+  </div>
+  <h2 id="voyageTitle"></h2>
+  <img class="logScene" alt="">
+  <div class="entry"></div>
+  <p class="pencil"></p>
+  <div class="keepsakes"></div>
+  <details><summary>공통 낚시 조작</summary><p>입질에 맞춰 챔질하세요. 릴링으로 거리를 줄이고, 돌진할 때는 드랙을 풀어 장력을 낮추세요. 조작을 놓으면 버티기에 들어갑니다. 장력이 100%에 닿으면 줄이 끊어집니다. 장비 내구도는 동아Inc.에서 수리할 수 있습니다.</p></details>
+  <nav class="logNav" aria-label="항해일지 페이지"><button type="button" class="prev">이전 기록</button><span></span><button type="button" class="next">다음 기록</button></nav>`;
  const style=document.createElement('style');
- style.textContent='#voyageLog{width:min(94vw,560px);max-height:88dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:linear-gradient(95deg,#dbc39b,#fff2d3 7%,#f4e4bd 96%,#d2b286);color:#3a2a20;border:4px double #9b784d;border-radius:7px;padding:clamp(16px,4vw,28px);font:16px/1.75 Georgia,serif;text-align:left}#voyageLog::backdrop{background:#121519bb}#voyageLog form{float:right}#voyageLog button,#voyageLog select{font:inherit;padding:5px 9px;height:auto;color:#372c25;background:#f3dfb7;border:1px solid #987448;border-radius:5px;box-shadow:none}#voyageLog h2{clear:both;margin:.6em 0}#voyageLog .logScene{display:block;width:100%;border-radius:4px}#voyageLog .pencil{color:#63533f;border-left:2px solid #917856;padding-left:12px}#voyageLog .keepsakes img{width:48px;height:48px;object-fit:contain;vertical-align:middle}';
- document.head.append(style);document.body.append(book);
- const select=book.querySelector('select');
- for(const opt of spot.options)if(pages[opt.value])select.add(new Option(opt.textContent,opt.value));
+ style.textContent=`
+  #voyageLog{box-sizing:border-box;width:min(94vw,620px);max-height:88dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:linear-gradient(95deg,#dbc39b,#fff2d3 7%,#f4e4bd 96%,#d2b286);color:#3a2a20;border:4px double #9b784d;border-radius:7px;padding:clamp(14px,3.5vw,28px);font:16px/1.75 Georgia,serif;text-align:left}
+  #voyageLog::backdrop{background:#121519bb}
+  #voyageLog .logHeader,#voyageLog .logNav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  #voyageLog .logHeader label{min-width:0;flex:1;display:grid;gap:2px}
+  #voyageLog .logHeader form{align-self:start;margin:0}
+  #voyageLog button,#voyageLog select{font:inherit;padding:5px 9px;height:auto;color:#372c25;background:#f3dfb7;border:1px solid #987448;border-radius:5px;box-shadow:none}
+  #voyageLog select{min-width:0;width:100%;text-overflow:ellipsis}
+  #voyageLog h2{margin:.55em 0;line-height:1.35}
+  #voyageLog .logScene{display:block;width:100%;height:auto;border-radius:4px}
+  #voyageLog .entry p{margin:.8em 0;overflow-wrap:break-word}
+  #voyageLog .pencil{color:#63533f;border-left:2px solid #917856;padding-left:12px}
+  #voyageLog .keepsakes img{width:48px;height:48px;object-fit:contain;vertical-align:middle}
+  #voyageLog .logNav{margin-top:1em;padding-top:.65em;border-top:1px solid #bd9e72}
+  #voyageLog .logNav button:disabled{opacity:.45}
+ `;
+ document.head.append(style);
+ document.body.append(book);
+
+ const select=book.querySelector('select'),art=book.querySelector('.logScene');
+ const entry=book.querySelector('.entry'),hint=book.querySelector('.pencil');
+ const keepsakes=book.querySelector('.keepsakes'),controls=book.querySelector('details');
+ const nav=book.querySelector('.logNav'),prev=nav.querySelector('.prev'),next=nav.querySelector('.next');
+ const playable=new Map([...spot.options].map(opt=>[opt.value,opt.textContent]));
+ const currentGroup=document.createElement('optgroup'),upcomingGroup=document.createElement('optgroup');
+ currentGroup.label='현재 낚시 포인트';
+ upcomingGroup.label='앞으로의 항해 · 출조 예정';
+ for(const [key,page] of Object.entries(pages)){
+  if(playable.has(key))currentGroup.append(new Option(playable.get(key),key));
+  else if(page.name)upcomingGroup.append(new Option(page.name+' · 출조 예정',key));
+ }
+ select.append(currentGroup,upcomingGroup);
+
  function render(){
-  const key=select.value,[title,story,hint,items=[]]=pages[key];
-  book.querySelector('h2').textContent=title;book.querySelector('.entry').textContent=story;book.querySelector('.pencil').textContent=hint;
-  const art=book.querySelector('.logScene');art.src=key==='dreamIsland'?'rpg/scene-hd/dreamIsland.webp':'rpg/gate/journal'+Object.keys(pages).indexOf(key)+'.webp';art.alt=title+' 삽화';
-  const keepsakes=book.querySelector('.keepsakes');keepsakes.replaceChildren();
-  for(const id of items)if(BABA.hero()?.bag?.[id]>0){
-   const img=new Image();img.src=BABA.shopImage(id);img.alt='';keepsakes.append(img,document.createTextNode(RPG.goods[id].name+' '));
+  const key=select.value,page=pages[key];
+  book.querySelector('h2').textContent=page.title;
+  art.alt=page.title+' 삽화';
+  art.src='rpg/voyage/'+key+'.webp';
+  entry.replaceChildren(...page.story.map(text=>{
+   const p=document.createElement('p');p.textContent=text;return p;
+  }));
+  hint.textContent=page.hint||'';
+  hint.hidden=!page.hint;
+  controls.hidden=!playable.has(key);
+  keepsakes.replaceChildren();
+  for(const id of page.items||[])if(BABA.hero()?.bag?.[id]>0){
+   const img=new Image();img.src=BABA.shopImage(id);img.alt='';
+   keepsakes.append(img,document.createTextNode(RPG.goods[id].name+' '));
   }
+  prev.disabled=select.selectedIndex===0;
+  next.disabled=select.selectedIndex===select.length-1;
+  nav.querySelector('span').textContent=(select.selectedIndex+1)+' / '+select.length;
+  book.scrollTop=0;
  }
  select.onchange=render;
- document.getElementById('openLogbook').onclick=()=>{select.value=spot.value;render();book.showModal();book.scrollTop=0};
+ prev.onclick=()=>{select.selectedIndex--;render()};
+ next.onclick=()=>{select.selectedIndex++;render()};
+ document.getElementById('openLogbook').onclick=()=>{
+  select.value=spot.value;
+  if(select.selectedIndex<0)select.selectedIndex=0;
+  render();
+  book.showModal();
+  book.scrollTop=0;
+ };
 })();
