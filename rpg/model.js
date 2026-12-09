@@ -166,8 +166,8 @@ const RPG = (() => {
   const sale='물고기 판매가 +'+15*count+'%';
   const stunEffect=' · 파워후킹 MAX 적중 시 3초 기절 확률 +'+stunBonusPoints*count+'%p (최종 '+Math.min(100,10+stunBonusPoints*count)+'%)';
   const labels={
-   keeperFang:'섬지기 장신구 중 1개만 착용 · 파워후킹 MAX 적중 시 '+10*count+'% 확률로 즉사·랜딩 · MAX 확률 +'+20*count+'% · 보스 등장 +'+50*count+'%',
-   keeperScale:'섬지기 장신구 중 1개만 착용 · 기본 능력치 +'+10*count+'% (우솝 +'+20*count+'%) · 보물 발견 +'+50*count+'%',
+   keeperFang:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 파워후킹 MAX 적중 시 '+10*count+'% 확률로 즉사·랜딩 · MAX 확률 +'+20*count+'% · 보스 등장 +'+50*count+'%',
+   keeperScale:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 기본 능력치 +'+10*count+'% (우솝 +'+20*count+'%) · 보물 발견 +'+50*count+'%',
    whaleEye:'보스 등장·보물 발견·미확인 어종 확률 각각 +50% · 캐릭터당 1개 착용',
    a0:'대어 확률 +'+15*count+'%',
    a1:boss+30*count+'%',
@@ -208,7 +208,7 @@ const RPG = (() => {
  const copies=(c,id)=>c.slots.filter(item=>item===id).length;
  const activeItem=(c,id)=>c.hero===goods[id].owner?copies(c,id):0;
  const keeperRelics=['keeperFang','keeperScale'];
- const keeperConflict=(c,id,slot)=>keeperRelics.includes(id)&&c.slots.some((other,i)=>i!==slot&&keeperRelics.includes(other));
+ const keeperConflict=(c,id,slot)=>keeperRelics.includes(id)&&c.slots.some((other,i)=>i!==slot&&other===id);
  const statBonus=c=>1+.05*activeItem(c,'crewDiary')+.03*activeItem(c,'strawHat')+(c.hero==='usopp'?.20:.10)*copies(c,'keeperScale');
  function hookTier(c,boss,rand=Math.random,large=false){
   let tier=Math.floor(rand()*16);
@@ -621,7 +621,7 @@ const RPG = (() => {
    const owner=op==='transfer'?slot?.from:null;
    if(op==='transfer')slot=slot.slot;
    if(g.type==='acc'&&![0,1,2,3].includes(slot))fail('장착 위치를 선택해 주세요.');
-   if(keeperConflict(c,id,slot))fail('섬지기의송곳니와 섬지기의비늘은 둘 중 1개만 착용할 수 있습니다.');
+   if(keeperConflict(c,id,slot))fail('같은 섬지기 장신구는 캐릭터당 1개만 착용할 수 있습니다.');
    if(id==='whaleEye'&&c.slots.some((item,i)=>item===id&&i!==slot))fail('백각고래의 눈은 캐릭터당 1개만 착용할 수 있습니다.');
    const already=g.type==='acc'?c.slots[slot]===id:equipped(c,id);
    if(!already&&wearers(s,id).length>=c.bag[id]){

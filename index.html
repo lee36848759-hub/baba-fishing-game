@@ -314,7 +314,7 @@ body[data-phase="menu"] #game{touch-action:pinch-zoom}
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=dream-champions-1"></script><script src="rpg/fish.js?v=dream-island-1"></script><script src="rpg/angler-art.js?v=dream-sea-light-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rainbow-spinning-1"></script><script>
+</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=keeper-pair-1"></script><script src="rpg/fish.js?v=dream-island-1"></script><script src="rpg/angler-art.js?v=dream-sea-light-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rainbow-spinning-1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 const BABA = (() => {
  const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',shirt:'티셔츠',pants:'반바지',acc:'장신구'};
@@ -936,12 +936,12 @@ const BABA = (() => {
    const detail=(gearType?gearType+' · ':'')+(on?'장착 중':level<g.level?'Lv.'+g.level+' 필요':category==='acc'?((slot+1)+'번 슬롯')+'에 장착':conflict?'장착 시 기존 '+(otherType==='rod'?'로드':'릴')+' 해제':'장착');
    const holders=RPG.wearers(state,id);
    const from=!on&&holders.length>=count?holders.find(holder=>holder!==c):null;
-   const otherRelic=RPG.keeperConflict(c,id,slot);
+   const duplicateRelic=RPG.keeperConflict(c,id,slot);
    const duplicateEye=id==='whaleEye'&&!on&&c.slots.includes(id);
    const spareNeeded=!on&&!from&&holders.length>=count;
    const use=g.set?()=>act((id==='electricRod'||id==='electricReel'?'electric':'staff')+(on?'Off':'On')):()=>from?act('transfer',id,{from:from.hero,slot}):act('equip',id,slot);
    const move=from?' · '+RPG.heroes[from.hero][0]+'에게서 옮기기':'';
-   display(stock,g.name,itemArt(id),(otherRelic?'섬지기 장신구 중 1개만 착용 가능':duplicateEye?'캐릭터당 1개만 착용 가능':spareNeeded?'같은 장신구가 1개 더 필요해요':(!on&&!from?'미장착 · ':'')+detail+move)+(count>1?' · '+count+'개':''),!on&&!otherRelic&&!duplicateEye&&!spareNeeded&&level>=g.level?use:null,gearEffect(id))
+   display(stock,g.name,itemArt(id),(duplicateRelic||duplicateEye?'캐릭터당 1개만 착용 가능':spareNeeded?'같은 장신구가 1개 더 필요해요':(!on&&!from?'미장착 · ':'')+detail+move)+(count>1?' · '+count+'개':''),!on&&!duplicateRelic&&!duplicateEye&&!spareNeeded&&level>=g.level?use:null,gearEffect(id))
   }
   if(!stock.childElementCount)display(stock,'보유 '+labels[category]+' 없음',null,'빈 진열대')
  }
