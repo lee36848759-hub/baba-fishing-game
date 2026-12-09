@@ -3,11 +3,11 @@ const RPG = (() => {
  const heroes={luffy:['루피',100,100,3.5],zoro:['조로',90,115,3],sanji:['상디',110,105,2.5],nami:['나미',115,90,3.5],robin:['로빈',90,95,4.5],usopp:['우솝',125,95,2.5],chopper:['쵸파',85,105,4]};
  const gemNames={diamondGem:'다이아',emeraldGem:'에메랄드',rubyGem:'루비',tungstenGem:'텅스텐',sapphireGem:'사파이어'};
  const commonGemPool=Object.keys(gemNames).filter(id=>id!=='sapphireGem'),allGemPool=Object.keys(gemNames);
- // Multiply the previous probability of finding at least one gem per fish by five, capped at 100%.
- // Gate: 5*(1-.88*.97); dream island: min(1,5*(1-.76*.94)), including its existing 2x bonus.
+ // Double the original probability of finding at least one gem per fish.
+ // Gate: 2*(1-.88*.97); dream island: 2*(1-.76*.94), including its existing 2x bonus.
  const gemDropRules={
-  kingdom:{chance:.6,pool:commonGemPool},lighthouse:{chance:.6,pool:commonGemPool},
-  sunkenGate:{chance:.732,pool:allGemPool},dreamIsland:{chance:1,pool:allGemPool}
+  kingdom:{chance:.24,pool:commonGemPool},lighthouse:{chance:.24,pool:commonGemPool},
+  sunkenGate:{chance:.2928,pool:allGemPool},dreamIsland:{chance:.5712,pool:allGemPool}
  };
  function rollGemDrops(loc,rand=Math.random){
   const rule=Object.hasOwn(gemDropRules,loc)?gemDropRules[loc]:null;
