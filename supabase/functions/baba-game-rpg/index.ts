@@ -21,20 +21,20 @@ const RPG = (() => {
  const rodRecipe={rustRod:1,rodScroll:1,whiteHorn:1,...Object.fromEntries(Object.keys(gemNames).map(id=>[id,10]))};
  const rodRanges=[[1800,2200],[35,55],[30,100],[10,30],[3,6]];
  const rodForgeCost=20000;
- const reelRanges=[[30,50],[10,20],[160,200],[5,20],[5,20]];
+ const reelRanges=[[30,50],[10,20],[160,200],[10,40],[10,40]];
  // Encoding the five rolls in the stock key preserves them through existing inventory and market transactions.
  const epicEquipment={
   royalrod:{name:'왕국기사의 로드',ranges:rodRanges,describe:royalRod},
-  knight:{name:'왕국기사의릴',ranges:reelRanges,describe:knightItem}
+  knight:{name:'왕국기사의릴',ranges:reelRanges,keyPrefix:'knightv2',describe:knightItem}
  };
  function rollEpic(id,random=Math.random){
   if(!Object.hasOwn(epicEquipment,id))throw Error('등록되지 않은 에픽 장비입니다.');
   const values=epicEquipment[id].ranges.map(([low,high])=>low+Math.floor(random()*(high-low+1)));
-  return [id,...values].join('_');
+  return [epicEquipment[id].keyPrefix||id,...values].join('_');
  }
  function epicItem(key){
   if(typeof key!=='string')return;
-  const id=key.split('_',1)[0];
+  const prefix=key.split('_',1)[0],id=prefix==='knightv2'?'knight':prefix;
   if(Object.hasOwn(epicEquipment,id))return epicEquipment[id].describe(key);
  }
  function royalRod(key){
@@ -48,8 +48,10 @@ const RPG = (() => {
    effect:'버티기 '+rushLimit+' · 후킹 +'+hookBonus+'%p · 파워후킹 MAX 확률 +'+maxBoost+'% · 보물 발견 +'+find+'% · MAX 적중 시 20% 확률로 '+stunSeconds+'초 스턴'};
  }
  function knightItem(key){
-  if(typeof key!=='string'||!/^knight(?:_[1-9][0-9]{0,2}){5}$/.test(key))return;
-  const values=key.slice(7).split('_').map(Number);
+  if(typeof key!=='string'||!/^knight(?:v2)?(?:_[1-9][0-9]{0,2}){5}$/.test(key))return;
+  // Legacy keys keep their identity and grade while their two 5-20 bonuses double.
+  const legacy=key.startsWith('knight_');
+  const values=key.split('_').slice(1).map((v,i)=>Number(v)*(legacy&&i>=3?2:1));
   if(values.some((v,i)=>v<reelRanges[i][0]||v>reelRanges[i][1]))return;
   const [wind,miss,value,find,boss]=values;
   // All five range widths divide 120, so comparisons at grade boundaries are exact.

@@ -358,10 +358,10 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
     itemRow(id,g.name,g.effect,buy);
    }
   }else if(workTab==='assemble'){
-   const needed=Object.entries(RPG.kingdomRecipe);
+   const needed=Object.entries(RPG.kingdomRecipe),reelRanges=RPG.epicEquipment.knight.ranges;
    const forge=button('왕국기사의릴 조립 · '+formatCoins(RPG.knightForgeCost),()=>submitShop('rpg',{op:'forgeKnight'},'왕국기사의릴 조립 완료'));
    forge.disabled=c.coins<RPG.knightForgeCost||needed.some(([id,qty])=>(c.bag[id]||0)<qty);
-   itemRow(null,'왕국기사의릴 · 에픽 스피닝 · 착용 Lv.45',needed.map(([id,qty])=>gearName(id)+' '+(c.bag[id]||0)+'/'+qty).join(' · ')+' · 조립 성공률 100% · 다섯 옵션 개별 추첨 · 종합 점수 S 80점 이상 / A 60점 이상 / B 40점 이상 / C 40점 미만',forge,null,'rpg/kingdom/knightReel.webp');
+   itemRow(null,'왕국기사의릴 · 에픽 스피닝 · 착용 Lv.45',needed.map(([id,qty])=>gearName(id)+' '+(c.bag[id]||0)+'/'+qty).join(' · ')+' · 보물 발견 +'+reelRanges[3].join('~')+'% · 보스 등장 +'+reelRanges[4].join('~')+'% · 조립 성공률 100% · 다섯 옵션 개별 추첨 · 종합 점수 S 80점 이상 / A 60점 이상 / B 40점 이상 / C 40점 미만',forge,null,'rpg/kingdom/knightReel.webp');
    const rodParts=Object.entries(RPG.rodRecipe);
    const forgeRod=button('왕국기사의 로드 조립 · '+formatCoins(RPG.rodForgeCost),()=>submitShop('rpg',{op:'forgeRoyalRod'},'왕국기사의 로드 조립 완료',['조립','왕국기사의 로드',1,RPG.rodForgeCost,'개','재료를 소모합니다.','rpg/gate/royalRod.webp']));
    forgeRod.disabled=c.coins<RPG.rodForgeCost||rodParts.some(([id,qty])=>(c.bag[id]||0)<qty);
