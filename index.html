@@ -314,7 +314,7 @@ body[data-phase="menu"] #game{touch-action:pinch-zoom}
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=rainbow-jig-1"></script><script src="rpg/fish.js?v=dream-island-1"></script><script src="rpg/angler-art.js?v=dream-sea-light-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rainbow-spinning-1"></script><script>
+</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=rainbow-reel-1"></script><script src="rpg/fish.js?v=dream-island-1"></script><script src="rpg/angler-art.js?v=dream-sea-light-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rainbow-spinning-1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 const BABA = (() => {
  const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',shirt:'티셔츠',pants:'반바지',acc:'장신구'};
@@ -458,7 +458,7 @@ const BABA = (() => {
   line(-h*.13,0,seat+h*.034,0,rod?'#282b2a':'#805531',gripWidth);
   line(-h*.127,-gripWidth*.19,h*.082,-gripWidth*.19,rod?'#555652':'#bc8c52',gripWidth*.30);
   line(-h*.132,0,-h*.124,0,'#382b20',gripWidth*1.10);
-  const cabinetGear={rod:c.rod,reel:c.reel,artKey:reel?.art||(c.reel?.startsWith('ancientreel')?'reelS9':c.reel)||(bait?'toyB':'toyS'),bait,scene:'windmill',trim,glowing:reel?.grade==='S'};
+  const cabinetGear={rod:c.rod,reel:c.reel,artKey:reel?.art||(c.reel?.startsWith('ancientreel')?'reelS9':c.reel)||(bait?'toyB':'toyS'),bait,scene:'windmill',trim,glowing:reel?.grade==='S'||reel?.art==='rainbowReel'};
   for(const image of [FightRig.prepareAngles(cabinetGear.artKey),BabaArt.image('rpg/rig/rod-seats.webp')]){
    if(image&&!image.complete)image.addEventListener('load',scheduleTackle,{once:true});
   }
@@ -1894,7 +1894,7 @@ function usePower(){
   const label=(glowing?'잔광 ':'')+(doubleMax?'더블 MAX':maxHit?'MAX':'파워후킹');
   const message=label+' · '+amount.toFixed(1)+'m 회수';
   if(maxHit&&fight.instantLandChance>0&&Math.random()<fight.instantLandChance){
-   assignedCatch.instantLandSource=BABA.hero().rod==='deepSeaRod'?'심해의낚시대':'섬지기의송곳니';energy=0;dist=0;notice(assignedCatch.instantLandSource+' · 즉사! 랜딩 성공',2);finish(true);return;
+   assignedCatch.instantLandSource=[BABA.hero().rod==='deepSeaRod'&&'심해의낚시대',BABA.hero().reel==='rainbowReel'&&'무지개 릴',BABA.hero().slots.includes('keeperFang')&&'섬지기의송곳니'].filter(Boolean).join(' + ');energy=0;dist=0;notice(assignedCatch.instantLandSource+' · 즉사! 랜딩 성공',2);finish(true);return;
   }
   const rodStun=RPG.goods[BABA.hero().rod]?.stunSeconds;
   const rodStunHit=maxHit&&rodStun&&Math.random()<.2;
@@ -2269,7 +2269,7 @@ function gearArt(){
  const c=BABA.hero(),reel=RPG.goods[c?.reel],rod=RPG.goods[c?.rod],style=reel?.style||rod?.style||'S';
  if(equippedView&&equippedView.rod===c?.rod&&equippedView.reel===c?.reel&&equippedView.scene===currentLocation)return equippedView;
  const artKey=reel?.art||((c?.reel||'').startsWith('ancientreel')?'reelS9':c?.reel)||'toy'+style;
- return equippedView={rod:c?.rod,reel:c?.reel,glowing:reel?.grade==='S',artKey,img:BABA.assets[c?.reel]||BABA.assets[artKey]||BABA.assets['toy'+style],bait:style==='B',scene:currentLocation,color:FightRig.equipmentColor(rod?.blank||'#977148',currentLocation),trim:FightRig.equipmentColor(rod?.trim||'#c8a77e',currentLocation),length:rod?.length||.95,diameter:rod?.diameter||.86,rank:reel?.rank||0}
+ return equippedView={rod:c?.rod,reel:c?.reel,glowing:reel?.grade==='S'||reel?.art==='rainbowReel',artKey,img:BABA.assets[c?.reel]||BABA.assets[artKey]||BABA.assets['toy'+style],bait:style==='B',scene:currentLocation,color:FightRig.equipmentColor(rod?.blank||'#977148',currentLocation),trim:FightRig.equipmentColor(rod?.trim||'#c8a77e',currentLocation),length:rod?.length||.95,diameter:rod?.diameter||.86,rank:reel?.rank||0}
 }
 function drawFigure(p){
  ctx.save();ctx.translate(p.x,p.ground-p.lift);
@@ -2552,4 +2552,4 @@ document.getElementById('cancelExit').addEventListener('click',()=>{overlay.clas
 document.getElementById('confirmExit').addEventListener('click',()=>{window.location.assign(home);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=rainbow-jig-1"></script></body></html>
+</script><script src="rpg/gate/logbook.js?v=rainbow-reel-1"></script></body></html>

@@ -125,6 +125,7 @@ const RPG = (() => {
    effect:(type==='rod'?'버티기 1,980 · 후킹 +39.6%p':'회수량 198cm · 릴링 +42.9%p')+' · 후킹 특화 · 흑기사 로드와 릴 동시 착용 시 파워후킹 MAX 확률 2배'};
  }
  goods.deepSeaRod={...goods.ancientrod0,name:'심해의낚시대',style:'S',level:70,rank:13,hookBonus:44,rushLimit:2200,maxBoost:100,blank:'#202e47',trim:'#b8a17c',effect:'몽환의 섬 전용 드롭 · 무지개빛 스피닝 로드 · 버티기 2,200 · 후킹 +44%p · 파워후킹 MAX 확률 2배 · MAX 적중 시 즉사 20% (섬지기의송곳니와 함께 착용 시 30%)'};
+ goods.rainbowReel={...goods.ancientreel0,name:'무지개 릴',art:'rainbowReel',level:70,rank:13,value:210,wind:45,maxBoost:20,effect:'몽환의 섬 전용 드롭 · 무지개빛 스피닝 릴 · 회수량 210cm/회전 · 릴링 +45%p · 파워후킹 MAX 확률 +20% · MAX 적중 시 즉사 확률 +10%p'};
  goods.afterglowRod={...goods.ancientrod0,name:'등대지기의 잔광 낚싯대',level:50,rank:13,trait:0,hookBonus:40,rushLimit:2000,blank:'#272329',trim:'#bf985a',effect:'에픽 스피닝 로드 · 버티기 한도 2,000 · 후킹 +40%p · 파워후킹 MAX 확률 2배 · MAX의 50%가 더블 MAX(회수량 1.5배) · 돌진 종료 시 드랙을 풀고 있으면 3초 안에 첫 파워후킹 적중 시 회수량 +30%'};
  goods.ruby={name:'루비 목걸이',type:'acc',treasure:true,level:40,price:50000};
  goods.staffUpper={...goods.ancientrod0,trait:1,name:'푸른 지팡이 상단',rank:13,level:40,set:true,blank:'#155385',trim:'#51e8ee'};
@@ -228,7 +229,8 @@ const RPG = (() => {
    const base=Math.min(1,maxChance*(1+(boss?activeItem(c,'strawHat'):0))*(large&&c.jig==='poseidonShard'?1.5:1));
    if(rand()<Math.min(1,maxAccessoryBonus*base/(1-base)))tier=15;
   }
-  const gearMaxBonus=(goods[c.rod]?.maxBoost||0)/100+Number(c.rod==='afterglowRod'||(c.rod==='blackKnightRod'&&c.reel==='blackKnightReel'));
+  const rodMaxBonus=(goods[c.rod]?.maxBoost||0)/100+Number(c.rod==='afterglowRod'||(c.rod==='blackKnightRod'&&c.reel==='blackKnightReel'));
+  const gearMaxBonus=(1+rodMaxBonus)*(1+(goods[c.reel]?.maxBoost||0)/100)-1;
   if(gearMaxBonus>0&&tier<15){
    const current=Math.min(1,maxChance*(1+(boss?activeItem(c,'strawHat'):0))*(large&&c.jig==='poseidonShard'?1.5:1)*(1+maxAccessoryBonus));
    if(current>=1||rand()<gearMaxBonus*current/(1-current))tier=15;
@@ -294,7 +296,7 @@ const RPG = (() => {
   const cap=n=>Math.min(.88,Math.max(.035,n));
   const electric=isElectric(c);
   return {load,trait,
-   instantLandChance:((c.rod==='deepSeaRod'?20:0)+10*copies(c,'keeperFang'))/100,
+   instantLandChance:((c.rod==='deepSeaRod'?20:0)+(c.reel==='rainbowReel'?10:0)+10*copies(c,'keeperFang'))/100,
    powerHookStunChance:Math.min(100,10+10*copies(c,'bladeNecklace')+stunBonusPoints*activeItem(c,'strawHat'))/100,
    holdStunChance:stunBonusPoints*activeItem(c,'threeBelt')/100,
    biteWindow:2.4*(1+.02*benefit(c,'swordFougasse'))*(c.jig==='j0'?1.05:1),
@@ -853,6 +855,7 @@ const RPG = (() => {
     // Each guardian relic has the gate boss accessory rate; only one can drop per boss.
     if(item.boss&&rand()<Math.min(1,.06*bonus))drops.push(rand()<.5?'keeperFang':'keeperScale');
     if(rand()<.0003*bonus)drops.push('deepSeaRod');
+    if(rand()<.0003*bonus)drops.push('rainbowReel');
    }else{
     if(rand()<.0003*bonus)drops.push('blackKnightRod');
     if(rand()<.0003*bonus)drops.push('blackKnightReel');
