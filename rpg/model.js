@@ -199,6 +199,8 @@ const RPG = (() => {
  };
  for(const [id,[name,type,effect]] of Object.entries(apparel))goods[id]={name,type,effect,price:6000,level:1};
  const treasureJigs=['devilJig','lureJig','poseidonShard'];
+ const dreamTreasureJigs=[...treasureJigs,'rainbowJig'];
+ goods.rainbowJig={name:'무지개 지그',type:'jig',price:50000,level:65,treasure:true,art:'rainbowJig',effect:'몽환의 섬 무지개 나무로 깎은 지그 · 보물 발견 +50% · 대어 확률 +50% · 파워후킹 MAX 적중 시 10% 확률로 물고기가 5초간 기절합니다.'};
  goods.devilJig={name:'악마의 지그',type:'jig',price:50000,level:30,treasure:true,art:'devilJig',effect:'돌진할 때마다 10% 확률로 물고기가 5초 동안 기절합니다. 기절 중 장력은 0%입니다.'};
  goods.lureJig={name:'유혹의 지그',type:'jig',price:50000,level:30,treasure:true,art:'lureJig',effect:'한 마리 히트 시 원래 힘 100% · 10% 확률로 두 마리 히트 시에만 물고기 힘 75%'};
  goods.poseidonShard={name:'포세이돈의 창날조각',type:'jig',price:50000,level:45,treasure:true,art:'poseidonShard',effect:'대어 상대 파워후킹 MAX 확률 +50% · 보물 발견 확률 +50%'};
@@ -332,7 +334,7 @@ const RPG = (() => {
   normalizeAncient(s);
   const target=s.crew[s.active];if(!target)return;
   for(const source of Object.values(s.crew)){
-   if(treasureJigs.includes(source.jig)&&level(source)<goods[source.jig].level)source.jig=null;
+   if(dreamTreasureJigs.includes(source.jig)&&level(source)<goods[source.jig].level)source.jig=null;
    if(!Array.isArray(source.slots))source.slots=[];
    while(source.slots.length<4)source.slots.push(null);
    if(source.slots?.includes('ruby')&&level(source)<goods.ruby.level){
@@ -770,7 +772,7 @@ const RPG = (() => {
     }
    }
    let ticket=rand()*weights.reduce((a,b)=>a+b,0),index=0;while(index<weights.length-1&&ticket>=weights[index])ticket-=weights[index++];
-   const name=boss?pool[strait&&rand()<.5?1:0]:ordinary[index],[lo,hi,light,heavy]=profiles[name],large=loc==='dreamIsland'||rand()<12*(100+largeBonus)/10000*mapMultiplier*(c.jig==='jLarge'?1.5:1),trophy=!boss&&lv>=30&&rand()<.005;
+   const name=boss?pool[strait&&rand()<.5?1:0]:ordinary[index],[lo,hi,light,heavy]=profiles[name],large=loc==='dreamIsland'||rand()<12*(100+largeBonus)/10000*mapMultiplier*((c.jig==='jLarge'||c.jig==='rainbowJig')?1.5:1),trophy=!boss&&lv>=30&&rand()<.005;
    const pointLimit=pointLengthLimits[loc];
    const cap=pointLimit?1:Math.min(1,.40+lv*.021),low=strait?Math.max(101,lo):Math.min(lo,hi*cap*.85);
    const rawLength=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
@@ -797,15 +799,15 @@ const RPG = (() => {
   }
   const first=rollFish();
   const {name,kg,boss,coinBag}=first;
-  const poseidon=c.jig==='poseidonShard'?1.5:1;
+  const jigFind=(c.jig==='poseidonShard'||c.jig==='rainbowJig')?1.5:1;
   const kingdomFind=(1+.5*copies(c,'keeperScale'))*(c.slots.includes('whaleEye')?1.5:1)*(1+(goods[c.rod]?.find||0)/100)*(1+.15*copies(c,'bladeNecklace'))*(1+(goods[c.reel]?.find||0)/100);
-  const treasureBonus=kingdomFind*poseidon*(boss?1.25:1)*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'));
+  const treasureBonus=kingdomFind*jigFind*(boss?1.25:1)*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'));
   const ringBonus=1+.2*copies(c,'a2');
   const findBonus=(meal==='herring'?1.2:1)*ringBonus;
   const bossLootBonus=treasureBonus*ringBonus;
   const pick=rand()/treasureBonus/findBonus,cuts=[.002,.0025,.003,.0034,.0038,.0042,.0046],i=cuts.findIndex(v=>pick<v);
   const keepsakeIndex=Math.floor((pick-.0046)/.0004);
-  const extra=rand()/treasureBonus,drop=i>=0?'a'+i:keepsakeIndex>=0&&keepsakeIndex<keepsakes.length?keepsakes[keepsakeIndex][0]:extra<.0012*findBonus?'ancient'+(rand()<.5?'rod':'reel')+'0':extra<.06/poseidon?(rand()<.5?'rustRod':'rustReel'):null;
+  const extra=rand()/treasureBonus,drop=i>=0?'a'+i:keepsakeIndex>=0&&keepsakeIndex<keepsakes.length?keepsakes[keepsakeIndex][0]:extra<.0012*findBonus?'ancient'+(rand()<.5?'rod':'reel')+'0':extra<.06/jigFind?(rand()<.5?'rustRod':'rustReel'):null;
   let reward=drop;
   if(coinBag){
    reward=name==='스킬라'?(rand()<.25*bossLootBonus?'ruby':null):(rand()<.5*bossLootBonus?(rand()<.5?'staffUpper':'staffLower'):null);
@@ -813,8 +815,10 @@ const RPG = (() => {
   if(loc==='lighthouse'&&boss&&rand()<.10)reward='afterglowRod';
   if(egghead&&boss&&rand()<.25*bossLootBonus)reward='metalNecklace';
   const parts=Object.values(recipes).flat();
-  if(['mystery','scylla','egghead','kingdom','lighthouse','sunkenGate','dreamIsland'].includes(loc)&&!reward&&rand()<.003*treasureBonus*findBonus){
-   reward=treasureJigs[Math.floor(rand()*treasureJigs.length)];
+  const jigPool=loc==='dreamIsland'?dreamTreasureJigs:treasureJigs;
+  // Keep each eligible jig's original 0.1% candidate weight before the common treasure checks.
+  if(['mystery','scylla','egghead','kingdom','lighthouse','sunkenGate','dreamIsland'].includes(loc)&&!reward&&rand()<.001*jigPool.length*treasureBonus*findBonus){
+   reward=jigPool[Math.floor(rand()*jigPool.length)];
   }
   const part=egghead&&rand()<.012?parts[Math.floor(rand()*parts.length)]:null;
   let extraDrop=reward?part:null;
@@ -843,7 +847,7 @@ const RPG = (() => {
   if(loc==='lighthouse'&&secondFish?.boss&&rand()<.10)extraDrop='afterglowRod';
   if(['egghead','kingdom','lighthouse','sunkenGate','dreamIsland'].includes(loc))for(const item of [first,secondFish].filter(Boolean)){
    const drops=item.kingdomDrops=[];
-   const bonus=kingdomFind*poseidon*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'))*findBonus;
+   const bonus=kingdomFind*jigFind*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'))*findBonus;
    if(loc==='dreamIsland'){
     // Each guardian relic has the gate boss accessory rate; only one can drop per boss.
     if(item.boss&&rand()<Math.min(1,.06*bonus))drops.push(rand()<.5?'keeperFang':'keeperScale');

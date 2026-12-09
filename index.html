@@ -314,7 +314,7 @@ body[data-phase="menu"] #game{touch-action:pinch-zoom}
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=dream-gems-2"></script><script src="rpg/fish.js?v=dream-island-1"></script><script src="rpg/angler-art.js?v=dream-sea-light-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rainbow-spinning-1"></script><script>
+</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=rainbow-jig-1"></script><script src="rpg/fish.js?v=dream-island-1"></script><script src="rpg/angler-art.js?v=dream-sea-light-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rainbow-spinning-1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 const BABA = (() => {
  const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',shirt:'티셔츠',pants:'반바지',acc:'장신구'};
@@ -796,10 +796,10 @@ const BABA = (() => {
   $('catchTreasureEffect').textContent=gearEffect(id);
   treasureDialog.showModal();
  }
- function notifyTreasure(id){
+ function notifyTreasure(id,defer=false){
   if(!RPG.newsItem(id))return;
   treasureQueue.push(id);
-  showNextTreasure();
+  if(!defer)showNextTreasure();
  }
  treasureDialog.querySelector('button').onclick=()=>treasureDialog.close();
  treasureDialog.addEventListener('cancel',event=>event.preventDefault());
@@ -946,7 +946,7 @@ const BABA = (() => {
   if(!stock.childElementCount)display(stock,'보유 '+labels[category]+' 없음',null,'빈 진열대')
  }
  function open(v,origin='main'){crewOrigin=origin;section=v;category=v==='shop'?'fish':v==='bag'?'status':'rod';picker=false;$('rpgMsg').textContent='';$('rpgPanel').hidden=false;render()}
- return {gearEffect,shopState:()=>state,shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
+ return {gearEffect,shopState:()=>state,shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
 </script><script src="rpg/port/shops.js?v=left-crank-metal-1"></script><script src="windmill/fish-art.js"></script><script>
@@ -1429,7 +1429,7 @@ async function flushSaves(){
   let saved=0,expired=0;
   try{
     for(const id of pendingSaves){
-      try{const result=await gameApi('saveCatch',{playId:id});if(landedCatch?.playId===id&&'landedDrop' in result)landedCatch.drop=result.landedDrop;BABA.notifyTreasure(result.landedDrop);BABA.notifyTreasure(result.landedExtraDrop);for(const id of result.kingdomDrops||[])BABA.notifyTreasure(id);saved++;}
+      try{const result=await gameApi('saveCatch',{playId:id});if(landedCatch?.playId===id&&'landedDrop' in result)landedCatch.drop=result.landedDrop;const defer=phase==='outcome'&&landedCatch?.instantLandSource;for(const drop of [result.landedDrop,result.landedExtraDrop,...(result.kingdomDrops||[])])BABA.notifyTreasure(drop,defer);saved++;}
       catch(e){
         if(e.code!=='INVALID_OR_EXPIRED_PLAY')throw e;
         expired++;
@@ -1487,7 +1487,8 @@ function openResult(){
     const label=landedCatch?.doubleHit?'두 마리 랜딩 성공!':landedCatch?.champion?(landedCatch.boss?'챔피언 보스 랜딩 성공!':'챔피언 대어 랜딩 성공!'):landedCatch?.giantBoss?'대어 보스 랜딩 성공!':landedCatch?.boss?'희귀 보스 랜딩 성공!':'랜딩 성공!';
     showMenu(label,`<strong>${fish.name}</strong> · ${fish.kg.toFixed(2)}kg · ${sizeLabel(fish)} ${fish.cm}cm<br>${locationNames[currentLocation]}${landedCatch?(landedCatch.coinBag?(landedCatch.doubleHit?'<br>금화주머니 2개 · +2,000코인':'<br>금화주머니 획득 · +1,000코인'):(landedCatch.bungman?'<br>벙맨 판매가 2배 · 상점 정산액 ':'<br>상점 정산액 ')+(landedCatch.price*(landedCatch.doubleHit?2:1)).toLocaleString()+'코인')+(landedCatch.drop?'<br>보물 발견 · '+RPG.goods[landedCatch.drop].name:''):''}${gemResult(landedCatch)}`);
   }else showMenu('다음을 노려봐요!',resultReason);
-  if(resultWon&&landedCatch?.instantLandSource)$('modalDesc').insertAdjacentHTML('afterbegin','<strong>'+landedCatch.instantLandSource+' · MAX 즉사</strong><br>');
+  if(resultWon&&landedCatch?.instantLandSource)$('modalDesc').insertAdjacentHTML('afterbegin','<strong>'+landedCatch.instantLandSource+' · 크리티컬 (MAX 즉사)</strong><br>');
+  BABA.showNextTreasure();
   $('start').textContent='다시 출조';renderSave();
 }
 
@@ -1714,6 +1715,21 @@ function stunFish(seconds,source){
  vibrate(0);
  notice(source+' · 물고기가 기절했습니다!',1);
 }
+function drawCriticalStamp(){
+ const size=Math.min(74,w*.132,h*.15);
+ ctx.save();ctx.translate(w*.5,h*.46);
+ if(!calmMotion.matches){
+  const scale=1+.16*Math.max(0,1-resultAge/.18);
+  ctx.scale(scale,scale);ctx.rotate(-.075);
+ }
+ ctx.globalAlpha=Math.min(1,(1.15-resultAge)*5);
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+ ctx.font='italic 1000 '+size+'px system-ui,sans-serif';
+ const gold=ctx.createLinearGradient(0,-size*.48,0,size*.48);
+ gold.addColorStop(0,'#fff9c2');gold.addColorStop(.45,'#ffdc61');gold.addColorStop(1,'#ff8b26');
+ ctx.lineWidth=size*.15;ctx.strokeStyle='#652118';ctx.fillStyle=gold;
+ ctx.strokeText('크리티컬',0,0);ctx.fillText('크리티컬',0,0);ctx.restore();
+}
 function drawStunStamp(){
  const remaining=stunStampUntil-time;
  if(remaining<=0)return;
@@ -1881,7 +1897,10 @@ function usePower(){
    assignedCatch.instantLandSource=BABA.hero().rod==='deepSeaRod'?'심해의낚시대':'섬지기의송곳니';energy=0;dist=0;notice(assignedCatch.instantLandSource+' · 즉사! 랜딩 성공',2);finish(true);return;
   }
   const rodStun=RPG.goods[BABA.hero().rod]?.stunSeconds;
-  if(maxHit&&rodStun&&Math.random()<.2)stunFish(rodStun,'왕국기사의 로드');
+  const rodStunHit=maxHit&&rodStun&&Math.random()<.2;
+  const jigStunHit=maxHit&&BABA.hero().jig==='rainbowJig'&&Math.random()<.10;
+  if(jigStunHit&&(!rodStunHit||rodStun<=5))stunFish(5,'무지개 지그');
+  else if(rodStunHit)stunFish(rodStun,'왕국기사의 로드');
   else if(maxHit&&Math.random()<fight.powerHookStunChance)stunFish(3,keeper?message:'파워후킹');
   else notice(keeper?message:'파워후킹 · '+amount.toFixed(1)+'m 회수',1);
 }
@@ -2418,6 +2437,7 @@ function draw(){
     drawBungman();
   }
   ctx.restore();drawCameraCut();
+  if(phase==='outcome'&&landedCatch?.instantLandSource&&resultAge<1.15)drawCriticalStamp();
 }
 function frame(t){const began=performance.now();if($('tradeConfirm').open||$('catchTreasure').open||$('portShop').open){last=t;requestAnimationFrame(frame);return}const dt=Math.max(0,Math.min(.25,(t-last)/1000||0));last=t;const steps=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<steps;i++)update(dt/steps);draw();frameBudget(performance.now()-began,dt*1000);requestAnimationFrame(frame)}Object.keys(speciesData).sort().forEach(name=>{const opt=document.createElement('option');opt.value=name;opt.textContent=name;$('speciesRank').appendChild(opt)});for(const [opened,other] of [['recordDetails','rankDetails'],['rankDetails','recordDetails']]){$(opened).addEventListener('toggle',()=>{if($(opened).open)$(other).open=false;});}$('location').addEventListener('change',()=>{if(!$('menu').classList.contains('hidden'))updateSpot();});$('retrySave').addEventListener('click',flushSaves);
 $('retryQuota').addEventListener('click',initQuota);
@@ -2532,4 +2552,4 @@ document.getElementById('cancelExit').addEventListener('click',()=>{overlay.clas
 document.getElementById('confirmExit').addEventListener('click',()=>{window.location.assign(home);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=dream-gems-2"></script></body></html>
+</script><script src="rpg/gate/logbook.js?v=rainbow-jig-1"></script></body></html>
