@@ -881,7 +881,7 @@ const RPG = (() => {
    for(const id of item.kingdomDrops||[])stock.bag[id]=(stock.bag[id]||0)+1;
    stock.coins+=item.coinBonus||0;
    c.seen[f.loc+'/'+item.name]=true;
-   c.count++;c.xp++;
+   c.count++;c.xp+=item.boss?3:item.champion?2:1;
    if(f.book&&++c.book%5===0)c.xp+=Number(f.book);
    if(item.coinBag)stock.coins+=1000;
    else stock.fish.push({name:item.name,kg:item.kg,cm:item.cm,price:item.price,...(item.champion?{champion:true,boss:item.boss}:{}),...(f.loc==='egghead'?{metal:true}:{})});
