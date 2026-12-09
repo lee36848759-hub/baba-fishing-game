@@ -2,8 +2,9 @@
 const RPG = (() => {
  const heroes={luffy:['루피',100,100,3.5],zoro:['조로',90,115,3],sanji:['상디',110,105,2.5],nami:['나미',115,90,3.5],robin:['로빈',90,95,4.5],usopp:['우솝',125,95,2.5],chopper:['쵸파',85,105,4]};
  const gemNames={diamondGem:'다이아',emeraldGem:'에메랄드',rubyGem:'루비',tungstenGem:'텅스텐',sapphireGem:'사파이어'};
+ const pointDropBonus=loc=>['kingdom','lighthouse','sunkenGate','dreamIsland'].includes(loc)?1.1:1;
  const commonGemPool=Object.keys(gemNames).filter(id=>id!=='sapphireGem'),allGemPool=Object.keys(gemNames);
- // Double the original probability of finding at least one gem per fish.
+ // Base rates double original gem discovery; the point bonus applies at draw time.
  // Gate: 2*(1-.88*.97); dream island: 2*(1-.76*.94), including its existing 2x bonus.
  const gemDropRules={
   kingdom:{chance:.24,pool:commonGemPool},lighthouse:{chance:.24,pool:commonGemPool},
@@ -11,7 +12,7 @@ const RPG = (() => {
  };
  function rollGemDrops(loc,rand=Math.random){
   const rule=Object.hasOwn(gemDropRules,loc)?gemDropRules[loc]:null;
-  if(!rule||rand()>=rule.chance)return [];
+  if(!rule||rand()>=Math.min(1,rule.chance*pointDropBonus(loc)))return [];
   // Independent draws allow either two different gems or two of the same gem.
   return Array.from({length:2},()=>rule.pool[Math.floor(rand()*rule.pool.length)]);
  }
@@ -128,6 +129,8 @@ const RPG = (() => {
  goods.secretScroll={name:'고대의 비밀조합 문서(릴)',type:'part',level:1,price:0,treasure:true,effect:'왕국기사의릴 조립에 1장 필요합니다.'};
  goods.rodScroll={name:'고대의 비밀조합 문서(로드)',type:'part',level:1,price:0,treasure:true,effect:'왕국기사의 로드 조립에 1장 필요합니다.'};
  goods.bladeNecklace={name:'치명의 칼날 목걸이',type:'acc',level:55,price:50000,treasure:true};
+ goods.blackKnightSpearTip={name:'흑기사의 부러진 창끝',type:'acc',level:60,price:50000,sellPrice:50000,treasure:true};
+ const blackKnightDropChance=.0003;
 
  goods.whiteHorn={name:'성문지기의 백각',type:'part',level:1,price:0,treasure:true,effect:'백각일각고래의 뿔 · 왕국기사의 로드 조립 재료'};
  goods.keeperFang={name:'섬지기의송곳니',type:'acc',level:70,treasure:true,price:50000};
@@ -184,6 +187,7 @@ const RPG = (() => {
    keeperFang:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 파워후킹 MAX 적중 시 '+10*count+'% 확률로 즉사·랜딩 · MAX 확률 +'+20*count+'% · 보스 등장 +'+50*count+'%',
    keeperScale:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 기본 능력치 +'+10*count+'% (우솝 +'+20*count+'%) · 보물 발견 +'+50*count+'%',
    whaleEye:'보스 등장·보물 발견·미확인 어종 확률 각각 +50% · 캐릭터당 1개 착용',
+   blackKnightSpearTip:'목걸이 · 파워후킹 MAX 적중 시 10% 확률로 물고기 5초 기절 · 즉사·랜딩 10% (루피 착용 시 두 확률 각각 15%) · 캐릭터당 1개 착용',
    a0:'대어 확률 +'+15*count+'%',
    a1:boss+30*count+'%',
    a2:treasureChance(20*count),
@@ -309,8 +313,10 @@ const RPG = (() => {
   const mealBoost=statBonus(c)*((fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1);
   const cap=n=>Math.min(.88,Math.max(.035,n));
   const electric=isElectric(c);
+  const spearChance=c.slots.includes('blackKnightSpearTip')?(c.hero==='luffy'?15:10):0;
   return {load,trait,
-   instantLandChance:((c.rod==='deepSeaRod'?20:0)+(c.reel==='rainbowReel'?10:0)+10*copies(c,'keeperFang'))/100,
+   spearStunChance:spearChance/100,
+   instantLandChance:((c.rod==='deepSeaRod'?20:0)+(c.reel==='rainbowReel'?10:0)+10*copies(c,'keeperFang')+spearChance)/100,
    powerHookStunChance:Math.min(100,10+10*copies(c,'bladeNecklace')+stunBonusPoints*activeItem(c,'strawHat'))/100,
    holdStunChance:stunBonusPoints*activeItem(c,'threeBelt')/100,
    biteWindow:2.4*(1+.02*benefit(c,'swordFougasse'))*(c.jig==='j0'?1.05:1),
@@ -638,6 +644,7 @@ const RPG = (() => {
    if(g.type==='acc'&&![0,1,2,3].includes(slot))fail('장착 위치를 선택해 주세요.');
    if(keeperConflict(c,id,slot))fail('같은 섬지기 장신구는 캐릭터당 1개만 착용할 수 있습니다.');
    if(id==='whaleEye'&&c.slots.some((item,i)=>item===id&&i!==slot))fail('백각고래의 눈은 캐릭터당 1개만 착용할 수 있습니다.');
+   if(id==='blackKnightSpearTip'&&c.slots.some((item,i)=>item===id&&i!==slot))fail('흑기사의 부러진 창끝은 캐릭터당 1개만 착용할 수 있습니다.');
    const already=g.type==='acc'?c.slots[slot]===id:equipped(c,id);
    if(!already&&wearers(s,id).length>=c.bag[id]){
     const from=s.crew[owner];
@@ -748,16 +755,42 @@ const RPG = (() => {
   const peak=base*strength;
   return {overload:peak>limit*1.25,needsDrag:peak>limit&&peak<=limit*1.25};
  }
+ function rollDreamReward(treasureBonus,findBonus,jigFind,rand=Math.random){
+  // Preserve every item's original unconditional weight, including fallback items.
+  // Scaling each nested threshold separately would reduce ancient, scrap and jig gains.
+  const clamp=n=>Math.max(0,Math.min(1,n)),scale=treasureBonus*findBonus;
+  const weights=[],cuts=[.002,.0025,.003,.0034,.0038,.0042,.0046];
+  let previous=0;
+  cuts.forEach((cut,i)=>{
+   const next=clamp(cut*scale);weights.push(['a'+i,next-previous]);previous=next;
+  });
+  keepsakes.forEach(([id],i)=>{
+   const next=clamp((.0046+.0004*(i+1))*scale);weights.push([id,next-previous]);previous=next;
+  });
+  const emptyPick=1-previous,ancient=clamp(.0012*scale);
+  const scrap=Math.max(0,clamp(.06*treasureBonus/jigFind)-ancient);
+  for(const type of ['rod','reel'])weights.push(['ancient'+type+'0',emptyPick*ancient/2]);
+  for(const id of ['rustRod','rustReel'])weights.push([id,emptyPick*scrap/2]);
+  const emptyReward=Math.max(0,1-weights.reduce((sum,[,weight])=>sum+weight,0));
+  const jigWeight=emptyReward*clamp(.001*dreamTreasureJigs.length*scale)/dreamTreasureJigs.length;
+  for(const id of dreamTreasureJigs)weights.push([id,jigWeight]);
+  const total=weights.reduce((sum,[,weight])=>sum+weight,0);
+  const multiplier=Math.min(pointDropBonus('dreamIsland'),total>0?1/total:1);
+  let ticket=rand();
+  for(const [id,weight] of weights){ticket-=weight*multiplier;if(ticket<0)return id;}
+  return null;
+ }
  const pointLengthLimits={fishing:60,rocks:100,deep:100};
  const bungmanLocations=['fishing','rocks','deep','mystery','windmill','scylla','egghead','kingdom','lighthouse','sunkenGate','dreamIsland'];
  function bungmanLocation(now=Date.now()){
-  // All members share the same result for each half-hour.
-  if(now%1800000>=600000)return null;
-  let hash=Math.floor(now/1800000)>>>0;
+  // Share one hourly result; active for ten minutes from 08:00 through 23:00 KST.
+  const kstHour=new Date(now+9*3600000).getUTCHours();
+  if(kstHour<8||now%3600000>=600000)return null;
+  let hash=Math.floor(now/3600000)>>>0;
   hash=Math.imul(hash^(hash>>>16),0x21f0aaad);
   hash=Math.imul(hash^(hash>>>15),0x735a2d97);
   const draw=((hash^(hash>>>15))>>>0)/4294967296;
-  return draw<0.10?bungmanLocations[Math.floor(draw/0.10*bungmanLocations.length)]:null;
+  return draw<0.50?bungmanLocations[Math.floor(draw/0.50*bungmanLocations.length)]:null;
  }
  function roll(s,loc,pools,profiles,rand=Math.random,master=false){
   const c=current(s),lv=level(c),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
@@ -824,10 +857,14 @@ const RPG = (() => {
   const ringBonus=1+.2*copies(c,'a2');
   const findBonus=(meal==='herring'?1.2:1)*ringBonus;
   const bossLootBonus=treasureBonus*ringBonus;
-  const pick=rand()/treasureBonus/findBonus,cuts=[.002,.0025,.003,.0034,.0038,.0042,.0046],i=cuts.findIndex(v=>pick<v);
-  const keepsakeIndex=Math.floor((pick-.0046)/.0004);
-  const extra=rand()/treasureBonus,drop=i>=0?'a'+i:keepsakeIndex>=0&&keepsakeIndex<keepsakes.length?keepsakes[keepsakeIndex][0]:extra<.0012*findBonus?'ancient'+(rand()<.5?'rod':'reel')+'0':extra<.06/jigFind?(rand()<.5?'rustRod':'rustReel'):null;
-  let reward=drop;
+  let reward;
+  if(dreamIsland)reward=rollDreamReward(treasureBonus,findBonus,jigFind,rand);
+  else{
+   const pick=rand()/treasureBonus/findBonus,cuts=[.002,.0025,.003,.0034,.0038,.0042,.0046],i=cuts.findIndex(v=>pick<v);
+   const keepsakeIndex=Math.floor((pick-.0046)/.0004);
+   const extra=rand()/treasureBonus;
+   reward=i>=0?'a'+i:keepsakeIndex>=0&&keepsakeIndex<keepsakes.length?keepsakes[keepsakeIndex][0]:extra<.0012*findBonus?'ancient'+(rand()<.5?'rod':'reel')+'0':extra<.06/jigFind?(rand()<.5?'rustRod':'rustReel'):null;
+  }
   if(coinBag){
    reward=name==='스킬라'?(rand()<.25*bossLootBonus?'ruby':null):(rand()<.5*bossLootBonus?(rand()<.5?'staffUpper':'staffLower'):null);
   }
@@ -836,13 +873,13 @@ const RPG = (() => {
   const parts=Object.values(recipes).flat();
   const jigPool=loc==='dreamIsland'?dreamTreasureJigs:treasureJigs;
   // Keep each eligible jig's original 0.1% candidate weight before the common treasure checks.
-  if(['mystery','scylla','egghead','kingdom','lighthouse','sunkenGate','dreamIsland'].includes(loc)&&!reward&&rand()<.001*jigPool.length*treasureBonus*findBonus){
+  if(!dreamIsland&&['mystery','scylla','egghead','kingdom','lighthouse','sunkenGate'].includes(loc)&&!reward&&rand()<.001*jigPool.length*treasureBonus*findBonus){
    reward=jigPool[Math.floor(rand()*jigPool.length)];
   }
   const part=egghead&&rand()<.012?parts[Math.floor(rand()*parts.length)]:null;
   let extraDrop=reward?part:null;
   reward??=part;
-  const papaPass=rand()<.12*itemDropMultiplier;
+  const papaPass=rand()<Math.min(1,.12*itemDropMultiplier*pointDropBonus(loc));
   c.condition??={};
   for(const type of wearTypes)c.condition[type]=(c.condition[type]??100)-1;
   const rodDamage=c.rod!=='staffUpper'&&rand()<.05?10+Math.floor(rand()*21):0;
@@ -867,16 +904,19 @@ const RPG = (() => {
   if(['egghead','kingdom','lighthouse','sunkenGate','dreamIsland'].includes(loc))for(const item of [first,secondFish].filter(Boolean)){
    const drops=item.kingdomDrops=[];
    const bonus=kingdomFind*jigFind*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'))*findBonus;
+   // Dream Island already keeps all treasures, so its bonus applies to candidates.
+   const candidateBonus=bonus*(dreamIsland?pointDropBonus(loc):1);
    if(loc==='dreamIsland'){
     // A guardian can award at most one of the two equally weighted relics.
-    if(item.boss&&rand()<Math.min(1,.06*bonus))drops.push(rand()<.5?'keeperFang':'keeperScale');
-    if(rand()<.0003*bonus)drops.push('deepSeaRod');
-    if(rand()<.0003*bonus)drops.push('rainbowReel');
+    if(item.boss&&rand()<Math.min(1,.06*candidateBonus))drops.push(rand()<.5?'keeperFang':'keeperScale');
+    if(rand()<Math.min(1,.0003*candidateBonus))drops.push('deepSeaRod');
+    if(rand()<Math.min(1,.0003*candidateBonus))drops.push('rainbowReel');
    }else{
-    if(rand()<.0003*bonus)drops.push('blackKnightRod');
-    if(rand()<.0003*bonus)drops.push('blackKnightReel');
+    if(rand()<blackKnightDropChance*bonus)drops.push('blackKnightRod');
+    if(rand()<blackKnightDropChance*bonus)drops.push('blackKnightReel');
    }
    if(loc==='egghead')continue;
+   if(rand()<Math.min(1,blackKnightDropChance*candidateBonus))drops.push('blackKnightSpearTip');
    if(loc==='sunkenGate'&&item.boss){
     drops.push('whiteHorn');
     if(rand()<.03*bonus)drops.push('whaleEye');
@@ -890,8 +930,8 @@ const RPG = (() => {
   }
   // Each awarded treasure gets one final roll after equipment bonuses and item substitutions.
   // Persist the result with the catch so landing or retrying never rerolls an item.
-  // Apply the island bonus at the final treasure check to preserve exclusive loot and jig weights.
-  const keepDrop=id=>!newsItem(id)||rand()<.5*itemDropMultiplier;
+  // A single final bonus preserves all conditional reward weights outside Dream Island.
+  const keepDrop=id=>!newsItem(id)||rand()<Math.min(1,.5*itemDropMultiplier*pointDropBonus(loc));
   if(reward&&!keepDrop(reward))reward=null;
   if(extraDrop&&!keepDrop(extraDrop))extraDrop=null;
   for(const item of [first,secondFish]){
@@ -932,5 +972,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,rollGemDrops,hitStrengthMultiplier,bungmanLocation,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

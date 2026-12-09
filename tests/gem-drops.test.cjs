@@ -15,7 +15,7 @@ vm.runInContext(
 const { RPG, waters, profiles } = context.subject;
 
 // Acceptance values are deliberately independent of the implementation's formula.
-const chances = { kingdom: 0.24, lighthouse: 0.24, sunkenGate: 0.2928, dreamIsland: 0.5712 };
+const chances = { kingdom: 0.264, lighthouse: 0.264, sunkenGate: 0.32208, dreamIsland: 0.62832 };
 const MAX_RANDOM = 1 - Number.EPSILON / 2;
 const ordinaryGems = ['diamondGem', 'emeraldGem', 'rubyGem', 'tungstenGem'];
 const allGems = [...ordinaryGems, 'sapphireGem'];
@@ -54,13 +54,14 @@ function rolled(location, { boss = false, jig = 'j0', remainingDraw = 0 } = {}) 
   return { state, fish };
 }
 
-test('each eligible point uses exactly the approved double discovery probability', () => {
+test('each eligible point adds ten percent to its previously doubled discovery probability', () => {
   for (const [location, chance] of Object.entries(chances)) {
-    const below = sequence([chance - Number.EPSILON, 0, 0.999999]);
+    // Test either side of the boundary without depending on multiplication's final binary ulp.
+    const below = sequence([chance - 1e-12, 0, 0.999999]);
     assert.equal(RPG.rollGemDrops(location, below.draw).length, 2, `${location}: just below threshold`);
     assert.equal(below.consumed, 3);
 
-    for (const draw of [chance, chance + Number.EPSILON, MAX_RANDOM]) {
+    for (const draw of [chance + 1e-12, MAX_RANDOM]) {
       const atOrAbove = sequence([draw]);
       assert.deepEqual([...RPG.rollGemDrops(location, atOrAbove.draw)], [], `${location}: ${draw}`);
       assert.equal(atOrAbove.consumed, 1);
@@ -90,7 +91,7 @@ test('a successful discovery selects exactly two independent gems from the exist
 });
 
 test('all discovery outcomes contain zero or two gems, including Dream Island', () => {
-  const draws = [0, 0.1, 0.2399, 0.24, 0.2927, 0.2928, 0.5711, 0.5712, 0.999999, 1 - 2 ** -32, MAX_RANDOM];
+  const draws = [0, 0.1, 0.2639, 0.264, 0.32207, 0.32208, 0.62831, 0.62832, 0.999999, 1 - 2 ** -32, MAX_RANDOM];
   for (const location of eligible) {
     for (const draw of draws) {
       const result = [...RPG.rollGemDrops(location, () => draw)];
