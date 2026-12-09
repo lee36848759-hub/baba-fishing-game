@@ -659,7 +659,7 @@ const RPG = (() => {
  }
  const meals={flatfish:['도다리세꼬시','대어 확률 +20%'],herring:['청어구이',findEffect(20)],sashimi:['모듬회','후킹·릴링·버티기 +20%']};
  const lotteryTiers=[
-  {prize:20000,weight:4},{prize:10000,weight:160},{prize:500,weight:200},
+  {prize:200000,weight:4},{prize:100000,weight:160},{prize:500,weight:200},
   {prize:300,weight:400},{prize:100,weight:1200},{prize:50,weight:3200}
  ];
  function drawLottery(random){
