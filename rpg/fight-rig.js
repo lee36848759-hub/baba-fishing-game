@@ -119,6 +119,15 @@ const FightRig = (() => {
   ctx.restore();
   return {point,outlet:v.outlet,axle:v.axle,grip:v.grip,neutral:v.neutral};
  }
+ function rainbowBlank(ctx,x,y,tipX,tipY,seconds=0){
+  const coat=ctx.createLinearGradient(x,y,tipX,tipY);
+  const hues=[355,27,51,131,186,222,282];
+  for(let i=0;i<hues.length;i++){
+   const highlight=(1+Math.cos(seconds*1.8-i*.92))/2;
+   coat.addColorStop(i/(hues.length-1),'hsl('+hues[i]+' 88% '+(54+18*highlight)+'%)');
+  }
+  return coat;
+ }
  function equipmentColor(color,scene){
   const light=BabaArt.lights[scene]||BabaArt.lights.fishing,tint=light.ambient,amount=light.strength*.66;
   const blend=i=>Math.round(parseInt(color.slice(i,i+2),16)*(1-amount+amount*parseInt(tint.slice(i,i+2),16)/255)).toString(16).padStart(2,'0');
@@ -477,5 +486,5 @@ const FightRig = (() => {
   GripArt.rod(ctx,hero,front,axis+Math.PI,19,true,scene);
   GripArt.rod(ctx,hero,back,axis+Math.PI,21,false,scene);
  }
- return {staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
+ return {rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
 })();

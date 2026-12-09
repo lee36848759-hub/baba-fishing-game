@@ -314,7 +314,7 @@ body[data-phase="menu"] #game{touch-action:pinch-zoom}
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=dream-island-1"></script><script src="rpg/fish.js?v=dream-island-1"></script><script src="rpg/angler-art.js?v=dream-sea-light-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=right-handle-1"></script><script>
+</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=dream-gems-2"></script><script src="rpg/fish.js?v=dream-island-1"></script><script src="rpg/angler-art.js?v=dream-sea-light-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rainbow-spinning-1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 const BABA = (() => {
  const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',shirt:'티셔츠',pants:'반바지',acc:'장신구'};
@@ -358,7 +358,7 @@ const BABA = (() => {
  for(const id of ['whiteHorn','whaleEye','blackKnightRod','blackKnightReel','royalRod']){
   registerAsset(id,id==='blackKnightReel'?'rpg/gate/blackKnightReel-shop.svg?v=2':'rpg/gate/'+id+'.webp');
  }
- for(const id of ['keeperFang','keeperScale','deepSeaRod'])registerAsset(id,'rpg/dream/'+id+'.webp');
+ for(const id of ['keeperFang','keeperScale','deepSeaRod'])registerAsset(id,'rpg/dream/'+id+'.webp'+(id==='deepSeaRod'?'?v=rainbow-1':''));
  assets.royalRodGlow={src:'rpg/gate/royalRod.webp#s-grade'};
  assets.afterglowRod={src:'rpg/lighthouse/afterglowRod.webp?v=cutout-1'};
  lazyAsset('rustReel',()=>assets.reelS0);
@@ -448,7 +448,8 @@ const BABA = (() => {
    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
   }
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.lineCap='round';
-  const thickness=Math.max(2,h*.007)*(rod?.diameter||.95),blank=rod?.blank||'#9d6f3b',trim=rod?.trim||'#e0b574';
+  const thickness=Math.max(2,h*.007)*(rod?.diameter||.95),blank=c.rod==='deepSeaRod'?FightRig.rainbowBlank(ctx,0,0,len,0):rod?.blank||'#9d6f3b',trim=rod?.trim||'#e0b574';
+  if(c.rod==='deepSeaRod'){ctx.shadowColor='#bbbcff';ctx.shadowBlur=7;}
   if(rod?.grade==='S'){ctx.shadowColor='#b7eeff';ctx.shadowBlur=9;}
   line(-h*.13,0,len*.51,0,blank,thickness);
   line(len*.50,0,len*.84,-1,blank,thickness*.70);line(len*.83,-1,len,-1,blank,thickness*.43);
@@ -1775,10 +1776,17 @@ function drawFight(){
     const p=nodes[i-1],seg=blankLength/sections;
     nodes.push({x:p.x+Math.cos(ang)*seg,y:p.y+Math.sin(ang)*seg,ang});
   }
+  const rainbow=gear.rod==='deepSeaRod';
+  const tip=nodes[nodes.length-1];
+  const coat=rainbow?FightRig.rainbowBlank(ctx,nodes[0].x,nodes[0].y,tip.x,tip.y,time):gear.color;
+  if(rainbow){
+   ctx.save();ctx.strokeStyle=coat;ctx.shadowColor='#b2baff';ctx.shadowBlur=8;ctx.lineWidth=3.4;
+   ctx.beginPath();nodes.forEach((node,i)=>i?ctx.lineTo(node.x,node.y):ctx.moveTo(node.x,node.y));ctx.stroke();ctx.restore();
+  }
   if(gear.rod!=='staffUpper')for(let i=1;i<=sections;i++){
     const a=nodes[i-1],b=nodes[i],t=i/sections;
     const width=(8.2*(1-t)**1.15+1.3)*gear.diameter;
-    metalStroke([[a.x,a.y],[b.x,b.y]],gear.color,width);
+    metalStroke([[a.x,a.y],[b.x,b.y]],coat,width);
     metalStroke([[a.x-.55,a.y],[b.x-.55,b.y]],'#728895',Math.max(.65,width*.23));
   }
   for(const i of [3,8,13,17,21,24,26,28]){
@@ -2198,10 +2206,22 @@ function drawRod(a,hx,hy,showLine){
    ctx.strokeStyle='#222832';ctx.lineWidth=Math.max(2,size*.017);
    ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(hx+Math.cos(angle)*size*.08,hy+Math.sin(angle)*size*.08);ctx.stroke();
    ctx.strokeStyle=gear.trim;ctx.lineWidth=Math.max(.6,size*.003);ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(hx-Math.cos(angle)*size*.118,hy-Math.sin(angle)*size*.118);ctx.stroke();
-   ctx.strokeStyle=gear.color;ctx.lineWidth=Math.max(1.6,size*.009);
+   const rainbow=gear.rod==='deepSeaRod';
+   ctx.save();
+   if(rainbow){ctx.shadowColor='#b2baff';ctx.shadowBlur=7;}
+   ctx.strokeStyle=rainbow?FightRig.rainbowBlank(ctx,hx,hy,tx,ty,time):gear.color;ctx.lineWidth=Math.max(1.6,size*.009);
    ctx.beginPath();ctx.moveTo(hx,hy);
    ctx.bezierCurveTo(hx+(tx-hx)*.34+bend*.25,hy+(ty-hy)*.34-size*.012,hx+(tx-hx)*.72+bend,hy+(ty-hy)*.72-size*.025,tx,ty);ctx.stroke();
-   ctx.strokeStyle=gear.trim;ctx.lineWidth=.75;ctx.stroke();
+   ctx.strokeStyle=rainbow?'rgba(255,250,229,.5)':gear.trim;ctx.lineWidth=.75;ctx.stroke();ctx.restore();
+   if(rainbow){
+    ctx.save();ctx.translate(hx,hy);ctx.rotate(angle);ctx.strokeStyle=gear.trim;ctx.lineWidth=1;
+    for(const fraction of [.25,.47,.67,.83,.96]){
+     const r=Math.max(.8,size*.014*(1-fraction));
+     const arch=-size*(.036*(1-fraction)**2*fraction+.075*(1-fraction)*fraction**2)*Math.cos(angle);
+     ctx.beginPath();ctx.ellipse(length*fraction,arch+r,r*.72,r,0,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.restore();
+   }
    FightRig.stageGrip(ctx,gear,hx,hy,angle,size*foreshorten,view);
    FightRig.stageReel(ctx,gear,hx,hy,angle,size*foreshorten,view);
   }
@@ -2512,4 +2532,4 @@ document.getElementById('cancelExit').addEventListener('click',()=>{overlay.clas
 document.getElementById('confirmExit').addEventListener('click',()=>{window.location.assign(home);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=dream-island-1"></script></body></html>
+</script><script src="rpg/gate/logbook.js?v=dream-gems-2"></script></body></html>

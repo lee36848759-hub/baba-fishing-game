@@ -109,7 +109,7 @@ const RPG = (() => {
  for(const [id,name] of [['rustRod','녹슨 낚싯대'],['rustReel','녹슨 릴']])goods[id]={name,type:'scrap',price:500,treasure:true};
  goods.jLarge={name:'대물 유혹 지그',type:'jig',price:6500,level:1,papa:true,effect:'대어 확률 +50%',art:'j3'};
  goods.jBoss={name:'심해의 보스 지그',type:'jig',price:10000,level:1,papa:true,effect:'보스 출현 확률 +30%',art:'j4'};
- for(const [id,name] of Object.entries(gemNames))goods[id]={name,type:'part',level:1,price:0,effect:(id==='sapphireGem'?'침수 성문 드롭 · 왕국기사의 로드 조립 재료':'왕국기사의 릴·로드 조립 재료')+' · 골목길 매입가 500코인'};
+ for(const [id,name] of Object.entries(gemNames))goods[id]={name,type:'part',level:1,price:0,effect:(id==='sapphireGem'?'침수 성문·몽환의 섬 드롭 · 왕국기사의 로드 조립 재료':'왕국기사의 릴·로드 조립 재료')+' · 골목길 매입가 500코인'};
  goods.secretScroll={name:'고대의 비밀조합 문서(릴)',type:'part',level:1,price:0,treasure:true,effect:'왕국기사의릴 조립에 1장 필요합니다.'};
  goods.rodScroll={name:'고대의 비밀조합 문서(로드)',type:'part',level:1,price:0,treasure:true,effect:'왕국기사의 로드 조립에 1장 필요합니다.'};
  goods.bladeNecklace={name:'치명의 칼날 목걸이',type:'acc',level:55,price:50000,treasure:true};
@@ -123,7 +123,7 @@ const RPG = (() => {
   goods[id]={...ancient,name:'사라진 흑기사의 '+title,level:50,rank:13.2,value:198,trait:1.1*(.025+.004*12)/(.025+.004*13.2),rushLimit:1980,blank:'#191c22',trim:'#555963',sellPrice:50000,
    effect:(type==='rod'?'버티기 1,980 · 후킹 +39.6%p':'회수량 198cm · 릴링 +42.9%p')+' · 후킹 특화 · 흑기사 로드와 릴 동시 착용 시 파워후킹 MAX 확률 2배'};
  }
- goods.deepSeaRod={...goods.ancientrod0,name:'심해의낚시대',level:70,rank:13,hookBonus:44,rushLimit:2200,maxBoost:100,blank:'#202e47',trim:'#b8a17c',effect:'스피닝 로드 · 버티기 2,200 · 후킹 +44%p · 파워후킹 MAX 확률 2배 · MAX 적중 시 즉사 20% (섬지기의송곳니와 함께 착용 시 30%)'};
+ goods.deepSeaRod={...goods.ancientrod0,name:'심해의낚시대',style:'S',level:70,rank:13,hookBonus:44,rushLimit:2200,maxBoost:100,blank:'#202e47',trim:'#b8a17c',effect:'몽환의 섬 전용 드롭 · 무지개빛 스피닝 로드 · 버티기 2,200 · 후킹 +44%p · 파워후킹 MAX 확률 2배 · MAX 적중 시 즉사 20% (섬지기의송곳니와 함께 착용 시 30%)'};
  goods.afterglowRod={...goods.ancientrod0,name:'등대지기의 잔광 낚싯대',level:50,rank:13,trait:0,hookBonus:40,rushLimit:2000,blank:'#272329',trim:'#bf985a',effect:'에픽 스피닝 로드 · 버티기 한도 2,000 · 후킹 +40%p · 파워후킹 MAX 확률 2배 · MAX의 50%가 더블 MAX(회수량 1.5배) · 돌진 종료 시 드랙을 풀고 있으면 3초 안에 첫 파워후킹 적중 시 회수량 +30%'};
  goods.ruby={name:'루비 목걸이',type:'acc',treasure:true,level:40,price:50000};
  goods.staffUpper={...goods.ancientrod0,trait:1,name:'푸른 지팡이 상단',rank:13,level:40,set:true,blank:'#155385',trim:'#51e8ee'};
@@ -841,33 +841,29 @@ const RPG = (() => {
   if(firstStun){rush.overload=false;rush.needsDrag=false}
   const secondFish=doubleHit?rollFish():null;
   if(loc==='lighthouse'&&secondFish?.boss&&rand()<.10)extraDrop='afterglowRod';
-  if(['egghead','kingdom','lighthouse','sunkenGate'].includes(loc))for(const item of [first,secondFish].filter(Boolean)){
+  if(['egghead','kingdom','lighthouse','sunkenGate','dreamIsland'].includes(loc))for(const item of [first,secondFish].filter(Boolean)){
    const drops=item.kingdomDrops=[];
    const bonus=kingdomFind*poseidon*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'))*findBonus;
-   if(rand()<.0003*bonus)drops.push('blackKnightRod');
-   if(rand()<.0003*bonus)drops.push('blackKnightReel');
+   if(loc==='dreamIsland'){
+    // Each guardian relic has the gate boss accessory rate; only one can drop per boss.
+    if(item.boss&&rand()<Math.min(1,.06*bonus))drops.push(rand()<.5?'keeperFang':'keeperScale');
+    if(rand()<.0003*bonus)drops.push('deepSeaRod');
+   }else{
+    if(rand()<.0003*bonus)drops.push('blackKnightRod');
+    if(rand()<.0003*bonus)drops.push('blackKnightReel');
+   }
    if(loc==='egghead')continue;
-   if(loc==='sunkenGate'){
-    if(rand()<.03)drops.push('sapphireGem');
-    if(item.boss){
-     drops.push('whiteHorn');
-     if(rand()<.03*bonus)drops.push('whaleEye');
-     if(rand()<.10*bonus)drops.push('rodScroll');
-    }
+   if((loc==='sunkenGate'||loc==='dreamIsland')&&rand()<.03)drops.push('sapphireGem');
+   if(loc==='sunkenGate'&&item.boss){
+    drops.push('whiteHorn');
+    if(rand()<.03*bonus)drops.push('whaleEye');
+    if(rand()<.10*bonus)drops.push('rodScroll');
    }
    if(rand()<.12)drops.push(Object.keys(gemNames)[Math.floor(rand()*4)]);
    if(loc==='kingdom'&&item.boss){
     if(rand()<.10*bonus)drops.push('secretScroll');
     if(rand()<.05*bonus)drops.push('bladeNecklace');
    }
-  }
-  if(loc==='dreamIsland')for(const item of [first,secondFish]){
-   if(!item)continue;
-   const bonus=kingdomFind*poseidon*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'))*findBonus;
-   // Two equally likely, exclusive relics; each uses the gate boss accessory rate.
-   const drops=item.kingdomDrops=[];
-   if(item.boss&&rand()<Math.min(1,.06*bonus))drops.push(rand()<.5?'keeperFang':'keeperScale');
-   if(rand()<.0003*bonus)drops.push('deepSeaRod');
   }
   // Each awarded treasure gets one final roll after equipment bonuses and item substitutions.
   // Persist the result with the catch so landing or retrying never rerolls an item.
