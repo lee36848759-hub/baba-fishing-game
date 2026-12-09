@@ -10,6 +10,7 @@ const BabaArt = (() => {
   egghead:    {ambient:'#d5cddb', sun:'#f6aa79', shadow:'#49465a', strength:.32, dx:.51, dy:.14, opacity:.39},
   kingdom:    {ambient:'#bddfdc', sun:'#ffd49f', shadow:'#355158', strength:.26, dx:.41, dy:.11, opacity:.35},
   lighthouse: {ambient:'#7388a2', sun:'#ffc370', shadow:'#182336', strength:.58, dx:-.65,dy:.15, opacity:.49},
+  dreamIsland: {ambient:'#a7bdd9', sun:'#ffdaa7', shadow:'#263a5b', strength:.29, dx:.43, dy:.12, opacity:.38},
   sunkenGate: {ambient:'#99a7bf', sun:'#e5b5b1', shadow:'#2b344c', strength:.42, dx:-.32,dy:.11, opacity:.41}
  };
  const spriteCache=new Map();

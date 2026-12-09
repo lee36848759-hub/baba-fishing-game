@@ -9,7 +9,8 @@
   egghead:['수리 번호 0001','기계 물고기의 배에는 “고장 시 부두로 돌아올 것”이라고 새겨져 있습니다. 부두는 무너졌지만 녀석들은 저녁마다 줄을 섭니다. 오늘 맨 앞의 물고기가 붉은 릴 부품을 뱉었습니다. 수리 번호 0001. 동아Inc. 주인이 작업대를 비웠습니다. “이걸 아직도 물고 다녔네.”','기계 장비 부품을 모아 동아Inc.에서 조립하세요. 이곳부터 흑기사 장비도 발견할 수 있습니다.', ['blackKnightRod','blackKnightReel']],
   kingdom:['기사가 남긴 왼손 자국','왕국의 마지막 배에 오른 아이는 기사가 황금 릴로 피란선의 밧줄을 건져 올리는 모습을 보았습니다. 세월이 흐른 뒤, 왕좌의 백철갑상어가 지나간 자리에서 녹슨 릴이 올라왔습니다. 손잡이 왼쪽만은 매끈했습니다. 도면 귀퉁이에 다른 필체로 적혀 있습니다. “내 릴을 찾으신 분, 로드는 성문에 두었습니다.”','보스의 종소리를 들으면 드랙을 준비하세요.', ['secretScroll','bladeNecklace']],
   lighthouse:['불이 꺼진 일곱 밤','숙소 장부에는 손님 이름 대신 포기한 날짜가 적혀 있습니다. 사흘, 닷새, 일주일. 마지막 줄에는 날짜가 없습니다. “빛이 돌아왔을 때 한 번 더 감을 것.” 등대지기 대왕곰치가 어둠 속으로 파고듭니다. 벽에 걸린 잔광 낚싯대도 꼭 이만큼 휘었던 자리에 흠집이 남아 있습니다.','보스가 발밑에 다가왔어도 마지막 돌진을 경계하세요.', ['afterglowRod']],
-  sunkenGate:['마지막 배가 지나간 자리','끊어진 돌다리에서 릴을 감자 성문 너머에서 같은 소리가 돌아왔습니다. 백각일각고래의 흰 뿔에는 오래된 밧줄 자국이 나선 모양으로 남아 있습니다. 마지막 피란선을 끌어낸 건 기사 혼자가 아니었습니다. 고래가 꼬리를 치자 깊고 투명한 푸른 눈에 새벽빛이 닿았습니다. 왕실 세공사가 왜 목걸이에 그 이름을 붙였는지 알 것 같습니다.','흰 뿔이 남아 있으면 두 번째 돌진입니다. 꼬리가 수면을 친 뒤 줄을 감으세요. 백각은 보스 랜딩 시 반드시 획득합니다.', ['whiteHorn','sapphireGem','whaleEye','rodScroll']]
+  sunkenGate:['마지막 배가 지나간 자리','끊어진 돌다리에서 릴을 감자 성문 너머에서 같은 소리가 돌아왔습니다. 백각일각고래의 흰 뿔에는 오래된 밧줄 자국이 나선 모양으로 남아 있습니다. 마지막 피란선을 끌어낸 건 기사 혼자가 아니었습니다. 고래가 꼬리를 치자 깊고 투명한 푸른 눈에 새벽빛이 닿았습니다. 왕실 세공사가 왜 목걸이에 그 이름을 붙였는지 알 것 같습니다. 썰물에 드러난 성문 가장자리에는 이런 글이 새겨져 있습니다. “지금의 성문으로는 이걸 막을 수 없다. 너무 강하다. 대체 무엇일까.” 옆에 희미하게 그려진 괴어의 등에는 줄무늬가 있습니다. 일행이 손을 멈춥니다. “이거…… 몽환의 섬에서 본 것 같은데요.”','흰 뿔이 남아 있으면 두 번째 돌진입니다. 꼬리가 수면을 친 뒤 줄을 감으세요. 백각은 보스 랜딩 시 반드시 획득합니다.', ['whiteHorn','sapphireGem','whaleEye','rodScroll']],
+  dreamIsland:['무지개 폭포 아래의 심해','무지개 나무 사이로 일곱 빛깔의 폭포가 흘러내립니다. 폭포를 마주 보고 채비를 내리자, 빛이 닿지 않는 뱃전 아래에서 길게 이어진 청백색 등지느러미가 돌아눕습니다. 일행이 성문에서 베낀 그림을 폅니다. “여기 봐요. 줄무늬가 똑같아요.”','모든 해왕류가 대어이며, 어느 어종에서든 심해의낚시대를 발견할 수 있습니다. 몽환섬지기에게서 송곳니 또는 비늘을 발견할 수 있습니다.', ['keeperFang','keeperScale','deepSeaRod']]
  };
  const spot=document.getElementById('location'),book=document.createElement('dialog');
  book.id='voyageLog';book.setAttribute('aria-labelledby','voyageTitle');
@@ -22,7 +23,7 @@
  function render(){
   const key=select.value,[title,story,hint,items=[]]=pages[key];
   book.querySelector('h2').textContent=title;book.querySelector('.entry').textContent=story;book.querySelector('.pencil').textContent=hint;
-  const art=book.querySelector('.logScene');art.src='rpg/gate/journal'+Object.keys(pages).indexOf(key)+'.webp';art.alt=title+' 삽화';
+  const art=book.querySelector('.logScene');art.src=key==='dreamIsland'?'rpg/scene-hd/dreamIsland.webp':'rpg/gate/journal'+Object.keys(pages).indexOf(key)+'.webp';art.alt=title+' 삽화';
   const keepsakes=book.querySelector('.keepsakes');keepsakes.replaceChildren();
   for(const id of items)if(BABA.hero()?.bag?.[id]>0){
    const img=new Image();img.src=BABA.shopImage(id);img.alt='';keepsakes.append(img,document.createTextNode(RPG.goods[id].name+' '));

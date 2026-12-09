@@ -147,3 +147,40 @@ const gateSpecies=[["은갑청어", "청어"], ["푸른실까나리", "멸치"],
 waters.sunkenGate=[gateSpecies[44][0],...gateSpecies.slice(0,44).map(([name])=>name)];
 for(const [name,reference] of gateSpecies)profiles[name]=profiles[reference];
 profiles[waters.sunkenGate[0]]=[250,520,95,660];
+
+const dreamSpecies = [
+ ['안개돛가오리','매가오리'],
+ ['성문철갑어','청상아리'],
+ ['달갈기갈치','유럽붕장어'],
+ ['청등산갈치','유럽붕장어'],
+ ['먹구름복어','무명갈전갱이'],
+ ['돌고리곰치','대왕곰치'],
+ ['유리턱아귀','대왕바리'],
+ ['붉은닻귀상어','귀상어'],
+ ['등불초롱어','참다랑어'],
+ ['폭풍부채새치','청새치'],
+ ['흑요비늘돔','대서양골리앗바리'],
+ ['나팔주둥이실고기','꼬치고기'],
+ ['푸른창황새치','황새치'],
+ ['파도뿔쥐치','무명갈전갱이'],
+ ['노을볏쏨뱅이','대왕바리'],
+ ['돌탑그루퍼','대서양골리앗바리'],
+ ['보름달개복치','대왕바리'],
+ ['검은깃날치','날새기'],
+ ['백야톱가오리','매가오리'],
+ ['장막해마','유럽붕장어'],
+ ['은사슬꼬치고기','대왕꼬치고기'],
+ ['번개무늬전기가오리','매가오리'],
+ ['용골고등어','날개다랑어'],
+ ['종소리민어','대왕바리'],
+ ['산호관쏠배감펭','대왕바리'],
+ ['금환눈다랑어','눈다랑어'],
+ ['난파선넙치','대서양넙치'],
+ ['빙하송곳니늑대고기','대왕곰치'],
+ ['별무리철갑상어','청상아리'],
+ ['몽환섬지기','성문지기 백각일각고래']
+];
+waters.dreamIsland=[dreamSpecies.at(-1)[0],...dreamSpecies.slice(0,-1).map(([name])=>name)];
+for(const [name,reference] of dreamSpecies)profiles[name]=profiles[reference];
+// Its long, slender body can be landed with late-game gear. Champion rushes can still overload it.
+profiles['몽환섬지기']=[250,520,35,175];
