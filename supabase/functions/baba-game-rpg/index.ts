@@ -410,6 +410,45 @@ const RPG = (() => {
  function stats(c,fish){const bonus=statBonus(c)*((fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1);const h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];return {hook:bonus*(h[1]+2*c.stats[0]+(isElectric(c)?30:(r?.hookBonus??(r?.rank||0)*3)))/100*(1+.1*copies(c,'a5')),wind:bonus*(h[2]+c.stats[1]+(isElectric(c)?50:e?.wind??(e?e.rank*2+e.value/12:0)))/100,hold:bonus*(h[3]+.04*c.stats[2]),slip:1/bonus/(1+.05*c.stats[2]+.06*(r?.rank||0))}}
  const gearTypes=['rod','reel'];
  const starterKey=type=>type==='rod'?'starterRod':'starterReel';
+ // A request identifies a catalog item (or an epic family and grade).
+ // On fulfillment, transfer the seller's exact stock key, preserving all five options.
+ function marketCategory(id){
+  if(typeof id!=='string')return null;
+  if(/^want_(rod|reel)_[SABC]$/.test(id))return 'gear';
+  const key=canonicalAncient(id);
+  if(key==='j0'||!Object.hasOwn(goods,key))return null;
+  const type=goods[key].type;
+  return type==='acc'?'acc':['rod','reel','jig','shirt','pants'].includes(type)?'gear':'etc';
+ }
+ function requestKey(id){
+  if(typeof id!=='string'||id.length>90||id==='j0'||!Object.hasOwn(goods,id))return null;
+  const g=goods[id];
+  return g.grade?'want_'+g.type+'_'+g.grade:id;
+ }
+ function requestCatalog(){
+  const entries=Object.entries(goods).filter(([id])=>id!=='j0').map(([id,g])=>({
+   id,name:g.name,type:g.type,level:g.level,description:g.effect||'',artId:id
+  }));
+  for(const kind of ['royalrod','knight']){
+   for(const roll of [.95,.70,.50,.1]){
+    const artId=rollEpic(kind,()=>roll),g=goods[artId];
+    entries.push({id:requestKey(artId),name:g.name,type:g.type,level:g.level,artId,
+     description:'에픽 '+g.grade+'등급 한정 · 세부 옵션은 판매자가 보유한 장비에 따라 달라집니다. 같은 옵션의 장비로만 수량 전체를 거래합니다.'});
+   }
+  }
+  return entries;
+ }
+ function requestStock(s,requestItem){
+  const stock=s?.crew?.[s.active];
+  if(!stock||typeof requestItem!=='string')return [];
+  const matches=[];
+  for(const [id,total] of Object.entries(stock.bag||{})){
+   if(requestKey(id)!==requestItem)continue;
+   const qty=total-wearers(s,id).length-(stock.wornStock?.[id]?.length||0);
+   if(qty>0)matches.push({id,qty});
+  }
+  return matches;
+ }
  function wearSnapshot(s){
   return Object.values(s.crew).flatMap(c=>gearTypes.map(type=>({c,type,id:c[type],value:c.condition?.[type]??100})));
  }
@@ -999,7 +1038,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -1412,42 +1451,72 @@ Deno.serve(async req => {
           return response({ok:true,buyers:data.map(row=>row.nickname)});
         }
         if(op==='ackSales'){
-          const ids=input.ids;
-          if(!Array.isArray(ids)||ids.length<1||ids.length>25||ids.some(id=>typeof id!=='string'||!uuid.test(id)))
+          const {ids=[],purchaseIds=[]}=input;
+          if(!Array.isArray(ids)||!Array.isArray(purchaseIds)||ids.length+purchaseIds.length<1||ids.length+purchaseIds.length>50||
+             [...ids,...purchaseIds].some(id=>typeof id!=='string'||!uuid.test(id)))
             return response({error:'확인할 거래를 선택해 주세요.'},400);
-          const {error}=await db.from('baba_market_sale_notices').delete().eq('seller',member.id).in('listing_id',ids);
-          if(error)throw error;
+          if(ids.length){
+            const {error}=await db.from('baba_market_sale_notices').delete().eq('seller',member.id).in('listing_id',ids);
+            if(error)throw error;
+          }
+          if(purchaseIds.length){
+            const {error}=await db.from('baba_market_buy_notices').delete().eq('buyer',member.id).in('listing_id',purchaseIds);
+            if(error)throw error;
+          }
           return response({ok:true});
         }
-        if(!['list','post','buy','cancel'].includes(op))return response({error:'거래 요청을 확인해 주세요.'},400);
-        const offset=input.offset??0;
+        const reverse=['request','fulfill','withdraw'].includes(op);
+        const side=input.side??(reverse?'request':'sale'),category=input.category??'all';
+        if(!['list','post','buy','cancel','request','fulfill','withdraw'].includes(op)||
+           !['sale','request'].includes(side)||!['all','gear','acc','etc'].includes(category)||
+           (op!=='list'&&reverse!==(side==='request')))
+          return response({error:'거래 종류를 확인해 주세요.'},400);
+        const offset=op==='list'?(input.offset??0):0;
         if(!Number.isSafeInteger(offset)||offset<0||offset>2147483647)return response({error:'페이지 번호를 확인해 주세요.'},400);
+        const catalog=RPG.requestCatalog();
         if(op!=='list'){
+          const posting=op==='post'||op==='request';
           if(typeof requestId!=='string'||!uuid.test(requestId))return response({error:'거래 요청 번호를 확인해 주세요.'},400);
-          if(op!=='post'&&(typeof listing!=='string'||!uuid.test(listing)))return response({error:'거래를 선택해 주세요.'},400);
-          if(op==='post'&&(!Object.hasOwn(RPG.goods,item)||item==='j0'||!Number.isSafeInteger(input.qty)||input.qty<1||!Number.isSafeInteger(input.price)||input.price<1||
-            (input.target!=null&&(typeof input.target!=='string'||input.target.length>200))))return response({error:'판매 상품, 수량, 금액을 확인해 주세요.'},400);
+          if(!posting&&(typeof listing!=='string'||!uuid.test(listing)))return response({error:'거래를 선택해 주세요.'},400);
+          if(posting&&(!Number.isSafeInteger(input.qty)||input.qty<1||!Number.isSafeInteger(input.price)||input.price<1))
+            return response({error:'수량과 총액을 확인해 주세요.'},400);
+          if(op==='post'&&(!RPG.requestKey(item)||(input.target!=null&&(typeof input.target!=='string'||input.target.length>200))))
+            return response({error:'판매 상품과 구매 대상을 확인해 주세요.'},400);
+          // Resolve grade from the actual inventory key. Never trust a client-supplied price,
+          // grade, account, or quantity when filling someone else's request.
+          const matchKey=op==='request'?catalog.find(entry=>entry.id===item)?.id:op==='fulfill'?RPG.requestKey(item):null;
+          if((op==='request'||op==='fulfill')&&!matchKey)return response({error:'거래 가능한 물품을 선택해 주세요.'},400);
           for(let attempt=0;attempt<3;attempt++){
             const {revision,state}=await read();
-            const result=await db.rpc('baba_market_trade',{m:member.id,n:member.nickname,rev:revision,body:state,op,rid:requestId,
-              listing_id:op==='post'?null:listing,item_key:op==='post'?item:null,num:op==='post'?input.qty:null,cost:op==='post'?input.price:null,
-              target_nick:op==='post'?(input.target||null):null,has_wear:op==='post'&&['rod','reel'].includes(RPG.goods[item].type)});
+            const args={m:member.id,n:member.nickname,rev:revision,body:state,op,rid:requestId,
+              item_key:posting||op==='fulfill'?item:null,num:posting?input.qty:null,cost:posting?input.price:null};
+            const result=reverse?
+              await db.rpc('baba_market_request_trade',{...args,request_key:posting?null:listing,match_key:matchKey}):
+              await db.rpc('baba_market_trade',{...args,listing_id:posting?null:listing,target_nick:posting?(input.target||null):null,
+                has_wear:posting&&['rod','reel'].includes(RPG.goods[item].type)});
             if(!result.error)break;
             if(result.error.message==='RPG_CONFLICT'&&attempt<2)continue;
             if(result.error.code==='P0001')return response({error:result.error.message==='RPG_CONFLICT'?'다른 변경이 먼저 처리되었습니다. 다시 시도해 주세요.':result.error.message},409);
             throw result.error;
           }
         }
-        const [page,profile]=await Promise.all([db.rpc('baba_market_page',{m:member.id,skip_rows:offset}),read()]);
+        const keys=group=>catalog.filter(x=>RPG.marketCategory(x.id)===group).map(x=>x.id);
+        const [page,profile]=await Promise.all([db.rpc('baba_market_board',{m:member.id,board:side,category,
+          accessory_keys:keys('acc'),misc_keys:keys('etc'),skip_rows:offset}),read()]);
         if(page.error)throw page.error;
         let sales=[];
         if(op==='list'&&offset===0){
-          const {data,error}=await db.from('baba_market_sale_notices').select('listing_id,item,qty,price,buyer_name')
-            .eq('seller',member.id).order('sold_at').order('listing_id').limit(25);
-          if(error)throw error;
-          sales=data;
+          const [sold,bought]=await Promise.all([
+            db.from('baba_market_sale_notices').select('listing_id,item,qty,price,buyer_name')
+              .eq('seller',member.id).order('sold_at').order('listing_id').limit(25),
+            input.side==null?Promise.resolve({data:[],error:null}):
+              db.from('baba_market_buy_notices').select('listing_id,item,qty,price,seller_name')
+                .eq('buyer',member.id).order('sold_at').order('listing_id').limit(25)
+          ]);
+          if(sold.error||bought.error)throw sold.error||bought.error;
+          sales=[...sold.data,...bought.data.map(row=>({...row,kind:'purchase',buyer_name:row.seller_name}))].slice(0,25);
         }
-        return response({ok:true,...page.data,listings:(page.data.listings||[]).map(row=>({...row,item:RPG.canonicalAncient(row.item)})),...view(profile),sales:sales.map(row=>({...row,item:RPG.canonicalAncient(row.item)}))});
+        return response({ok:true,...page.data,side,category,listings:(page.data.listings||[]).map(row=>({...row,item:RPG.canonicalAncient(row.item)})),...view(profile),sales:sales.map(row=>({...row,item:RPG.canonicalAncient(row.item)}))});
       }
       if(action==='status'){
         const profile=await read();

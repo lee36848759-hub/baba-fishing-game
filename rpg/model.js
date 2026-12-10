@@ -409,6 +409,45 @@ const RPG = (() => {
  function stats(c,fish){const bonus=statBonus(c)*((fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1);const h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];return {hook:bonus*(h[1]+2*c.stats[0]+(isElectric(c)?30:(r?.hookBonus??(r?.rank||0)*3)))/100*(1+.1*copies(c,'a5')),wind:bonus*(h[2]+c.stats[1]+(isElectric(c)?50:e?.wind??(e?e.rank*2+e.value/12:0)))/100,hold:bonus*(h[3]+.04*c.stats[2]),slip:1/bonus/(1+.05*c.stats[2]+.06*(r?.rank||0))}}
  const gearTypes=['rod','reel'];
  const starterKey=type=>type==='rod'?'starterRod':'starterReel';
+ // A request identifies a catalog item (or an epic family and grade).
+ // On fulfillment, transfer the seller's exact stock key, preserving all five options.
+ function marketCategory(id){
+  if(typeof id!=='string')return null;
+  if(/^want_(rod|reel)_[SABC]$/.test(id))return 'gear';
+  const key=canonicalAncient(id);
+  if(key==='j0'||!Object.hasOwn(goods,key))return null;
+  const type=goods[key].type;
+  return type==='acc'?'acc':['rod','reel','jig','shirt','pants'].includes(type)?'gear':'etc';
+ }
+ function requestKey(id){
+  if(typeof id!=='string'||id.length>90||id==='j0'||!Object.hasOwn(goods,id))return null;
+  const g=goods[id];
+  return g.grade?'want_'+g.type+'_'+g.grade:id;
+ }
+ function requestCatalog(){
+  const entries=Object.entries(goods).filter(([id])=>id!=='j0').map(([id,g])=>({
+   id,name:g.name,type:g.type,level:g.level,description:g.effect||'',artId:id
+  }));
+  for(const kind of ['royalrod','knight']){
+   for(const roll of [.95,.70,.50,.1]){
+    const artId=rollEpic(kind,()=>roll),g=goods[artId];
+    entries.push({id:requestKey(artId),name:g.name,type:g.type,level:g.level,artId,
+     description:'에픽 '+g.grade+'등급 한정 · 세부 옵션은 판매자가 보유한 장비에 따라 달라집니다. 같은 옵션의 장비로만 수량 전체를 거래합니다.'});
+   }
+  }
+  return entries;
+ }
+ function requestStock(s,requestItem){
+  const stock=s?.crew?.[s.active];
+  if(!stock||typeof requestItem!=='string')return [];
+  const matches=[];
+  for(const [id,total] of Object.entries(stock.bag||{})){
+   if(requestKey(id)!==requestItem)continue;
+   const qty=total-wearers(s,id).length-(stock.wornStock?.[id]?.length||0);
+   if(qty>0)matches.push({id,qty});
+  }
+  return matches;
+ }
  function wearSnapshot(s){
   return Object.values(s.crew).flatMap(c=>gearTypes.map(type=>({c,type,id:c[type],value:c.condition?.[type]??100})));
  }
@@ -998,5 +1037,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

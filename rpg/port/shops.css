@@ -50,3 +50,38 @@
 #portShop .listingHint::after{content:' ▾'}
 #portShop .listingDetails[open] .listingHint::after{content:' ▴'}
 #portShop .listingDetails p{margin:6px 0 0;padding:8px;border-left:2px solid #c19662;color:#fff0ce;overflow-wrap:anywhere}
+#portShop[data-view=market] aside{min-width:0;container-type:inline-size}
+#portShop[data-view=market] #portControls{grid-template-columns:minmax(0,1fr);line-height:1.45;overflow-wrap:anywhere}
+#portShop[data-view=market] .tradeTabs,#portShop .marketActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#portShop[data-view=market] .tradeTabs+.tradeTabs{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.35fr)}
+#portShop[data-view=market] .tradeTabs+.tradeTabs button{font-size:14px;padding:8px 2px;min-height:40px}
+#portShop[data-view=market] .tradeTabs:first-child button{min-height:44px}
+#portShop .marketActions{grid-template-columns:minmax(0,1fr) auto}
+#portShop .marketActions button,#portShop .marketReturn{font-size:15px}
+#portShop .marketReturn{justify-self:start;padding:6px 10px}
+#portShop .marketResults{display:grid;gap:4px;max-height:min(240px,33dvh);overflow:auto;overscroll-behavior:auto;touch-action:pan-y;padding:0 3px 3px 0}
+#portShop .marketResults button{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:15px;text-align:left;min-height:44px}
+#portShop .marketResults small{flex-shrink:0;color:#ffe2a6;font:12px system-ui,sans-serif}
+#portShop .marketResults[hidden],#portShop .marketPreview[hidden]{display:none}
+#portShop .marketPreview,#portShop .marketVariant,#portShop .marketEmpty{background:#25170e99;border:1px solid #967146;border-radius:9px;padding:11px}
+#portShop .marketPreview img{float:left;width:48px;height:53px;object-fit:contain;margin-right:10px}
+#portShop .marketPreview strong,#portShop .marketPreview small{display:block;color:#ffda90}
+#portShop .marketPreview small,#portShop .marketNote,#portShop .marketHint,#portShop .marketVariant small{font-size:13px;color:#f0dfc5;line-height:1.5}
+#portShop .marketHint{color:#ffdc91}
+#portShop .marketNote{border-left:2px solid #c19662;padding-left:10px}
+#portShop .marketEmpty{text-align:center;color:#ead5b7}
+#portShop[data-view=market] .tradeField{min-width:0;grid-template-columns:minmax(0,1fr)}
+#portShop[data-view=market] .tradeField :is(input,select){max-width:100%;font-size:16px;min-height:44px}
+#portShop[data-view=market] .tradeRow button{padding:8px;font-size:15px}
+#portShop[data-view=market] .listingDetails{min-width:0}
+#portShop[data-view=market] .listingDetails summary>div{min-width:0}
+@container (max-width:330px){
+ #portShop[data-view=market] .tradeRow{grid-template-columns:minmax(0,1fr)}
+ #portShop[data-view=market] .tradeRow button{max-width:none;width:100%}
+ #portShop[data-view=market] .tradeTabs+.tradeTabs button{font-size:13px}
+ #portShop .marketResults button{display:block}
+ #portShop .marketResults small{display:block;margin-top:2px}
+}
+@media(min-aspect-ratio:4/3) and (max-width:960px){
+ #portShop[data-view=market][open]{grid-template-columns:minmax(0,1fr) minmax(320px,46%)}
+}
