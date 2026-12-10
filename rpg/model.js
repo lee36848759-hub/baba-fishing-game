@@ -142,9 +142,9 @@ const RPG = (() => {
    effect:(type==='rod'?'버티기 1,980 · 후킹 +39.6%p':'회수량 198cm · 릴링 +42.9%p')+' · 후킹 특화 · 흑기사 로드와 릴 동시 착용 시 파워후킹 MAX 확률 2배'};
  }
  goods.deepSeaRod={...goods.ancientrod0,name:'심해의낚시대',style:'S',level:70,rank:13,hookBonus:44,rushLimit:2200,maxBoost:100,blank:'#202e47',trim:'#b8a17c',effect:'몽환의 섬 전용 드롭 · 무지개빛 스피닝 로드 · 버티기 2,200 · 후킹 +44%p · 파워후킹 MAX 확률 2배 · MAX 적중 시 즉사 20% (섬지기의송곳니와 함께 착용 시 30%)'};
- goods.rainbowReel={...goods.ancientreel0,name:'무지개 릴',art:'rainbowReel',level:70,rank:13,value:210,wind:45,maxBoost:20,effect:'몽환의 섬 전용 드롭 · 무지개빛 스피닝 릴 · 회수량 210cm/회전 · 릴링 +45%p · 파워후킹 MAX 확률 +20% · MAX 적중 시 즉사 확률 +10%p'};
+ goods.rainbowReel={...goods.ancientreel0,name:'무지개 릴',art:'rainbowReel',level:70,rank:13,value:210,wind:45,maxBoost:30,effect:'몽환의 섬 전용 드롭 · 무지개빛 스피닝 릴 · 회수량 210cm/회전 · 릴링 +45%p · 파워후킹 MAX 확률 +30% · MAX 적중 시 즉사 확률 +10%p'};
  goods.afterglowRod={...goods.ancientrod0,name:'등대지기의 잔광 낚싯대',level:50,rank:13,trait:0,hookBonus:40,rushLimit:2000,blank:'#272329',trim:'#bf985a',effect:'에픽 스피닝 로드 · 버티기 한도 2,000 · 후킹 +40%p · 파워후킹 MAX 확률 2배 · MAX의 50%가 더블 MAX(회수량 1.5배) · 돌진 종료 시 드랙을 풀고 있으면 3초 안에 첫 파워후킹 적중 시 회수량 +30%'};
- goods.ruby={name:'루비 목걸이',type:'acc',treasure:true,level:40,price:50000};
+ goods.ruby={name:'루비 목걸이',type:'acc',treasure:true,level:40,price:50000,maxBoost:30};
  goods.staffUpper={...goods.ancientrod0,trait:1,name:'푸른 지팡이 상단',rank:13,level:40,set:true,blank:'#155385',trim:'#51e8ee'};
  goods.staffLower={...goods.ancientreel0,name:'푸른 지팡이 하단',level:40,set:true};
 
@@ -196,7 +196,7 @@ const RPG = (() => {
    a5:'후킹 +'+10*count+'%',
    a6:'물고기 5마리마다 추가 경험치 +'+count,
    bladeNecklace:'파워후킹 MAX 확률 +'+50*count+'% · MAX 적중 시 스턴 확률 +'+10*count+'%p (3초) · 보물 발견 +'+15*count+'%',
-   ruby:boss+50*count+'% · 파워후킹 MAX 확률 증가 (추가 판정 '+20*count+'%) · MAX 적중 시 기본 10% 확률로 물고기 3초 기절',
+   ruby:boss+50*count+'% · 파워후킹 MAX 확률 +'+goods.ruby.maxBoost*count+'% · MAX 적중 시 기본 10% 확률로 물고기 3초 기절',
    metalNecklace:treasure+' · 랜딩 시 정산 기준액의 '+5*count+'% 추가 코인',
    worldMap:'대어 확률 +'+20*count+'% · 미등록 일반 어종 출현 확률 +'+20*count+'%',
    threeBelt:'로드 버티기 한도 +'+10*count+'% · 돌진 중 버티기 시 5초 기절 확률 '+stunBonusPoints*count+'% (돌진당 1회)',
@@ -231,9 +231,7 @@ const RPG = (() => {
  const statBonus=c=>1+.05*activeItem(c,'crewDiary')+.03*activeItem(c,'strawHat')+(c.hero==='usopp'?.20:.10)*copies(c,'keeperScale');
  function hookTier(c,boss,rand=Math.random,large=false){
   let tier=Math.floor(rand()*16);
-  const rubyChance=.2*copies(c,'ruby');
-  const maxChance=(1+15*rubyChance)/16;
-  if(tier<15&&rubyChance>0&&rand()<rubyChance)tier=15;
+  const maxChance=1/16;
   if(tier<15&&boss&&activeItem(c,'strawHat')){
    const base=maxChance;
    if(rand()<activeItem(c,'strawHat')*base/(1-base))tier=15;
@@ -248,7 +246,10 @@ const RPG = (() => {
    if(rand()<Math.min(1,maxAccessoryBonus*base/(1-base)))tier=15;
   }
   const rodMaxBonus=(goods[c.rod]?.maxBoost||0)/100+Number(c.rod==='afterglowRod'||(c.rod==='blackKnightRod'&&c.reel==='blackKnightReel'));
-  const gearMaxBonus=(1+rodMaxBonus)*(1+(goods[c.reel]?.maxBoost||0)/100)-1;
+  const reelMaxBonus=(goods[c.reel]?.maxBoost||0)/100;
+  // Stack copies of the necklace additively, then apply the same relative boost as the reel.
+  const rubyMaxBonus=goods.ruby.maxBoost*copies(c,'ruby')/100;
+  const gearMaxBonus=(1+rodMaxBonus)*(1+reelMaxBonus)*(1+rubyMaxBonus)-1;
   if(gearMaxBonus>0&&tier<15){
    const current=Math.min(1,maxChance*(1+(boss?activeItem(c,'strawHat'):0))*(large&&c.jig==='poseidonShard'?1.5:1)*(1+maxAccessoryBonus));
    if(current>=1||rand()<gearMaxBonus*current/(1-current))tier=15;
