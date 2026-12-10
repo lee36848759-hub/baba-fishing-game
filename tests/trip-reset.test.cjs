@@ -13,7 +13,7 @@ assert.ok(start >= 0 && end > start, 'test the active inline local operation');
 const localOperation = html.slice(start, end);
 const plain = value => JSON.parse(JSON.stringify(value));
 
-function harness({ at = '2026-12-10T05:59:59.999+09:00', day = '2026-12-10', period = `${day}-0`, timezoneHours = 9, state: override = {} } = {}) {
+function harness({ at = '2026-12-10T08:59:59.999+09:00', day = '2026-12-10', period = `${new Date(Date.parse(day + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10)}-21`, timezoneHours = 9, state: override = {} } = {}) {
   let clock = Date.parse(at);
   const NativeDate = Date;
   // The clock is absolute. Local browser getters deliberately vary, while UTC
@@ -42,7 +42,7 @@ function harness({ at = '2026-12-10T05:59:59.999+09:00', day = '2026-12-10', per
   RPG.command(state, 'create', 'luffy');
   Object.assign(state, {
     day, quotaPeriod: period, used: 20, staminaDay: day, stamina: 7,
-    ticketDay: day, ticketCount: 0, periodTicketOffset: 0,
+    ticketDay: day, ticketCount: 0, periodTicketOffset: 0, periodTicketCarry: 0,
     diceDay: day, diceCount: 6, lotteryDay: day, lotteryCount: 8,
   }, override);
   const hero = RPG.current(state);
@@ -72,70 +72,108 @@ function harness({ at = '2026-12-10T05:59:59.999+09:00', day = '2026-12-10', per
   };
 }
 
-test('06:00 KST restores twenty trips exactly at the new boundary', () => {
+test('09:00 KST restores twenty trips after the previous-day 21 window', () => {
   const h = harness();
   const before = h.run();
   assert.equal(before.remaining, 0);
   assert.equal(before.rpg.used, 20);
-  assert.equal(before.rpg.quotaPeriod, '2026-12-10-0');
-  h.at('2026-12-10T06:00:00.000+09:00');
+  assert.equal(before.rpg.quotaPeriod, '2026-12-09-21');
+  h.at('2026-12-10T09:00:00.000+09:00');
   const after = h.run();
   assert.equal(after.remaining, 20);
   assert.equal(after.dailyLimit, 20);
   assert.equal(after.limit, 20);
   assert.equal(after.rpg.used, 0);
-  assert.equal(after.rpg.quotaPeriod, '2026-12-10-6');
+  assert.equal(after.rpg.quotaPeriod, '2026-12-10-9');
 });
 
-test('repeated status reads in the 06 to 12 window preserve trips already used', () => {
-  const h = harness({ at: '2026-12-10T06:00:00+09:00' });
+test('repeated reads within one window preserve trips already used', () => {
+  const h = harness({ at: '2026-12-10T09:00:00+09:00' });
   h.run();
   h.update(s => { s.used = 3; });
-  for (const at of ['2026-12-10T06:00:00.001+09:00', '2026-12-10T09:30:00+09:00', '2026-12-10T11:59:59.999+09:00']) {
+  for (const at of ['2026-12-10T09:00:00.001+09:00', '2026-12-10T12:00:00+09:00', '2026-12-10T12:59:59.999+09:00']) {
     h.at(at);
     const result = h.run();
     assert.equal(result.remaining, 17, at);
     assert.equal(result.rpg.used, 3, at);
-    assert.equal(result.rpg.quotaPeriod, '2026-12-10-6', at);
+    assert.equal(result.rpg.quotaPeriod, '2026-12-10-9', at);
   }
 });
 
-test('12, 18 and 00 boundaries retain their behavior through month and year rollover', () => {
-  const cases = [
-    ['2026-12-10', '6', '2026-12-10T11:59:59.999+09:00', '2026-12-10T12:00:00+09:00', '2026-12-10-12'],
-    ['2026-12-10', '12', '2026-12-10T17:59:59.999+09:00', '2026-12-10T18:00:00+09:00', '2026-12-10-18'],
-    ['2026-12-10', '18', '2026-12-10T23:59:59.999+09:00', '2026-12-11T00:00:00+09:00', '2026-12-11-0'],
-    ['2026-11-30', '18', '2026-11-30T23:59:59.999+09:00', '2026-12-01T00:00:00+09:00', '2026-12-01-0'],
-    ['2026-12-31', '18', '2026-12-31T23:59:59.999+09:00', '2027-01-01T00:00:00+09:00', '2027-01-01-0'],
-  ];
-  for (const [day, period, before, after, expected] of cases) {
-    const h = harness({ day, period: `${day}-${period}`, at: before });
-    assert.equal(h.run().remaining, 0, before);
-    h.at(after);
-    const result = h.run();
-    assert.equal(result.remaining, 20, after);
-    assert.equal(result.rpg.quotaPeriod, expected, after);
-    assert.equal(result.day, expected.slice(0, 10), after);
+test('13, 17 and 21 boundaries reset exactly once', () => {
+  for (const [from, to] of [[9, 13], [13, 17], [17, 21]]) {
+    const h = harness({
+      period: `2026-12-10-${from}`,
+      at: `2026-12-10T${String(to - 1).padStart(2, '0')}:59:59.999+09:00`,
+    });
+    assert.equal(h.run().remaining, 0);
+    h.at(`2026-12-10T${to}:00:00.000+09:00`);
+    const after = h.run();
+    assert.equal(after.remaining, 20);
+    assert.equal(after.rpg.quotaPeriod, `2026-12-10-${to}`);
+    h.update(s => { s.used = 2; });
+    h.at(`2026-12-10T${to}:00:00.001+09:00`);
+    assert.equal(h.run().remaining, 18);
   }
 });
 
-test('a late return grants one current window and a legacy state crosses the new 06 boundary once', () => {
-  const late = harness({ at: '2026-12-10T18:20:00+09:00' });
-  assert.equal(late.run().remaining, 20, 'missed windows are not accumulated');
-  assert.equal(late.read().quotaPeriod, '2026-12-10-18');
-  const legacy = harness();
-  legacy.update(s => { delete s.quotaPeriod; });
-  assert.equal(legacy.run().remaining, 0);
-  legacy.at('2026-12-10T06:00:00+09:00');
-  assert.equal(legacy.run().remaining, 20);
-  legacy.update(s => { s.used = 1; });
-  assert.equal(legacy.run().remaining, 19);
+test('midnight keeps the previous 21 window through day, month and year rollover', () => {
+  for (const [day, nextDay] of [
+    ['2026-12-10', '2026-12-11'],
+    ['2026-11-30', '2026-12-01'],
+    ['2026-12-31', '2027-01-01'],
+  ]) {
+    const h = harness({ day, period: `${day}-21`, at: `${day}T23:59:59.999+09:00`, state: { used: 7 } });
+    assert.equal(h.run().remaining, 13);
+    for (const time of ['00:00:00.000', '06:00:00.000', '08:59:59.999']) {
+      h.at(`${nextDay}T${time}+09:00`);
+      const result = h.run();
+      assert.equal(result.remaining, 13);
+      assert.equal(result.rpg.used, 7);
+      assert.equal(result.rpg.quotaPeriod, `${day}-21`);
+      assert.equal(result.day, nextDay);
+    }
+    h.at(`${nextDay}T09:00:00.000+09:00`);
+    assert.equal(h.run().remaining, 20);
+    assert.equal(h.read().quotaPeriod, `${nextDay}-9`);
+  }
 });
 
-test('purchased trips expire by window while the daily purchase cap remains in force', () => {
+test('obsolete 06, 12 and 18 boundaries no longer reset trips', () => {
+  for (const [period, before, after] of [
+    ['2026-12-09-21', '05:59:59.999', '06:00:00.000'],
+    ['2026-12-10-9', '11:59:59.999', '12:00:00.000'],
+    ['2026-12-10-17', '17:59:59.999', '18:00:00.000'],
+  ]) {
+    const h = harness({ period, at: `2026-12-10T${before}+09:00`, state: { used: 6 } });
+    assert.equal(h.run().remaining, 14);
+    h.at(`2026-12-10T${after}+09:00`);
+    assert.equal(h.run().remaining, 14);
+    assert.equal(h.read().quotaPeriod, period);
+  }
+});
+
+test('late returns grant one current window and legacy states migrate only once', () => {
+  const late = harness({ at: '2026-12-13T21:20:00+09:00' });
+  assert.equal(late.run().remaining, 20, 'missed windows do not accumulate');
+  assert.equal(late.read().quotaPeriod, '2026-12-13-21');
+  for (const legacyPeriod of [undefined, '2026-12-10-6']) {
+    const legacy = harness({ at: '2026-12-10T09:30:00+09:00' });
+    legacy.update(s => {
+      if (legacyPeriod === undefined) delete s.quotaPeriod;
+      else s.quotaPeriod = legacyPeriod;
+    });
+    assert.equal(legacy.run().remaining, 20);
+    legacy.update(s => { s.used = 1; });
+    assert.equal(legacy.run().remaining, 19);
+    assert.equal(legacy.read().quotaPeriod, '2026-12-10-9');
+  }
+});
+
+test('purchased trips expire at the next window while the daily purchase cap stays in force', () => {
   const h = harness({ state: { ticketCount: 3 } });
   assert.equal(h.run().remaining, 3);
-  h.at('2026-12-10T06:00:00+09:00');
+  h.at('2026-12-10T09:00:00+09:00');
   const reset = h.run();
   assert.equal(reset.remaining, 20);
   assert.equal(reset.rpg.periodTicketOffset, 3);
@@ -148,33 +186,78 @@ test('purchased trips expire by window while the daily purchase cap remains in f
   assert.equal(capped.ticketCount, 10);
   assert.equal(capped.dailyLimit, 27);
   assert.throws(() => h.run('port', { op: 'tickets', qty: 1, requestId: 'ticket-over-limit' }), /하루에 최대 10회/);
-  h.at('2026-12-10T12:00:00+09:00');
-  const noon = h.run();
-  assert.equal(noon.remaining, 20);
-  assert.equal(noon.rpg.periodTicketOffset, 10);
-  assert.equal(noon.ticketCount, 10);
-  assert.throws(() => h.run('port', { op: 'tickets', qty: 1, requestId: 'ticket-after-noon' }), /하루에 최대 10회/);
+  h.at('2026-12-10T13:00:00+09:00');
+  const next = h.run();
+  assert.equal(next.remaining, 20);
+  assert.equal(next.rpg.periodTicketOffset, 10);
+  assert.equal(next.ticketCount, 10);
+  assert.throws(() => h.run('port', { op: 'tickets', qty: 1, requestId: 'ticket-after-reset' }), /하루에 최대 10회/);
 });
 
-test('the new reset preserves stamina, buffs, bread, meals, coins, fish, inventory and pending catches', () => {
+test('21-window purchased trips survive midnight without carrying over the daily purchase cap', () => {
+  const h = harness({
+    at: '2026-12-10T23:59:59.999+09:00',
+    period: '2026-12-10-21',
+    state: { used: 21, ticketCount: 7, periodTicketOffset: 5 },
+  });
+  assert.equal(h.run().remaining, 1);
+  h.at('2026-12-11T00:00:00+09:00');
+  let after = h.run();
+  assert.equal(after.dailyLimit, 22);
+  assert.equal(after.remaining, 1);
+  assert.equal(after.rpg.used, 21);
+  assert.equal(after.ticketCount, 0);
+  assert.equal(after.rpg.periodTicketCarry, 2);
+  for (let i = 0; i < 3; i++) assert.equal(h.run().dailyLimit, 22, 'carry is counted only once');
+  const purchase = { op: 'tickets', qty: 3, requestId: 'after-midnight' };
+  after = h.run('port', purchase);
+  assert.equal(after.dailyLimit, 25);
+  assert.equal(after.remaining, 4);
+  assert.equal(after.ticketCount, 3);
+  assert.equal(h.run('port', purchase).dailyLimit, 25, 'retry does not double the purchase');
+  h.at('2026-12-11T08:59:59.999+09:00');
+  assert.equal(h.run().remaining, 4);
+  h.at('2026-12-11T09:00:00+09:00');
+  after = h.run();
+  assert.equal(after.remaining, 20);
+  assert.equal(after.rpg.periodTicketCarry, 0);
+  assert.equal(after.rpg.periodTicketOffset, 3);
+  assert.equal(after.ticketCount, 3);
+});
+
+test('same-day trip resets preserve stamina, buffs, bread, meals, coins, fish and pending catches', () => {
   for (const stamina of [0, 7, 17]) {
     const h = harness({ state: { stamina } });
     const before = h.read();
-    h.at('2026-12-10T06:00:00+09:00');
+    h.at('2026-12-10T09:00:00+09:00');
     const result = h.run();
     assert.equal(result.stamina, stamina);
     assert.equal(result.rpg.staminaDay, before.staminaDay);
     const preserved = h.read();
-    // Only the two quota fields should change in this same-day transition.
     preserved.used = before.used;
     preserved.quotaPeriod = before.quotaPeriod;
     assert.deepEqual(preserved, before);
   }
 });
 
-test('06 and 12 do not reset daily dice or lottery counters or bypass their caps', () => {
+test('midnight preserves the existing daily stamina renewal without resetting trip usage or bread buffs', () => {
+  const h = harness({ at: '2026-12-10T23:59:59.999+09:00', period: '2026-12-10-21', state: { used: 15, stamina: 4 } });
+  const before = h.run();
+  assert.equal(before.stamina, 4);
+  h.at('2026-12-11T00:00:00+09:00');
+  const after = h.run();
+  assert.equal(after.remaining, 5);
+  assert.equal(after.rpg.used, 15);
+  assert.equal(after.stamina, 20);
+  assert.equal(after.rpg.staminaDay, '2026-12-11');
+  assert.deepEqual(after.rpg.crew, before.rpg.crew);
+  assert.deepEqual(after.rpg.inventory, before.rpg.inventory);
+});
+
+test('09, 13, 17 and 21 do not reset daily dice or lottery caps', () => {
   const h = harness({ state: { diceCount: 10, lotteryCount: 10 } });
-  for (const at of ['2026-12-10T06:00:00+09:00', '2026-12-10T12:00:00+09:00']) {
+  for (const hour of [9, 13, 17, 21]) {
+    const at = `2026-12-10T${String(hour).padStart(2, '0')}:00:00+09:00`;
     h.at(at);
     assert.equal(h.run('diceStatus').diceCount, 10);
     assert.equal(h.run('lotteryStatus').lotteryCount, 10);
@@ -185,17 +268,33 @@ test('06 and 12 do not reset daily dice or lottery counters or bypass their caps
   }
 });
 
-test('absolute UTC boundary timestamps select KST windows regardless of browser timezone', () => {
+test('daily casino limits still renew at midnight while the trip window remains unchanged', () => {
+  const h = harness({
+    at: '2026-12-10T23:59:59.999+09:00', period: '2026-12-10-21',
+    state: { used: 7, diceCount: 10, lotteryCount: 10 },
+  });
+  h.run();
+  h.at('2026-12-11T00:00:00+09:00');
+  assert.equal(h.run('diceStatus').diceCount, 0);
+  assert.equal(h.run('lotteryStatus').lotteryCount, 0);
+  assert.equal(h.run('port', { op: 'dice', qty: 1, choice: 'odd', requestId: 'new-day-dice' }).diceCount, 1);
+  assert.equal(h.run('port', { op: 'lottery', qty: 1, requestId: 'new-day-lottery' }).lotteryCount, 1);
+  assert.equal(h.run().remaining, 13);
+  assert.equal(h.read().quotaPeriod, '2026-12-10-21');
+});
+
+test('absolute UTC timestamps select KST windows regardless of browser timezone', () => {
   const browserHours = new Set();
   for (const timezoneHours of [-12, -8, 0, 9, 14]) {
-    const h = harness({ at: '2026-12-09T20:59:59.999Z', timezoneHours });
+    const h = harness({ at: '2026-12-09T23:59:59.999Z', timezoneHours });
     browserHours.add(h.browserHour());
-    assert.equal(h.run().rpg.quotaPeriod, '2026-12-10-0');
-    h.at('2026-12-09T21:00:00.000Z');
+    assert.equal(h.run().rpg.quotaPeriod, '2026-12-09-21');
+    h.at('2026-12-10T00:00:00.000Z');
     const result = h.run();
     assert.equal(result.day, '2026-12-10');
-    assert.equal(result.rpg.quotaPeriod, '2026-12-10-6');
+    assert.equal(result.rpg.quotaPeriod, '2026-12-10-9');
     assert.equal(result.remaining, 20);
   }
-  assert.equal(browserHours.size, 5, 'the test actually exercises different local hours');
+  assert.equal(browserHours.size, 5, 'different local hours are actually exercised');
 });
+
