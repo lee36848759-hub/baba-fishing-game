@@ -140,11 +140,11 @@ const RPG = (() => {
  for(const [id,type,title] of [['blackKnightRod','rod','로드'],['blackKnightReel','reel','릴']]){
   const ancient=goods['ancient'+type+'0'];
   goods[id]={...ancient,name:'사라진 흑기사의 '+title,level:50,rank:13.2,value:198,trait:1.1*(.025+.004*12)/(.025+.004*13.2),rushLimit:1980,blank:'#191c22',trim:'#555963',sellPrice:50000,
-   effect:(type==='rod'?'버티기 1,980 · 후킹 +39.6%p':'회수량 198cm · 릴링 +42.9%p')+' · 후킹 특화 · 흑기사 로드와 릴 동시 착용 시 파워후킹 MAX 확률 2배'};
+   effect:(type==='rod'?'버티기 1,980 · 후킹 +39.6%p':'회수량 198cm · 릴링 +42.9%p')+' · 후킹 특화 · 흑기사 로드와 릴 동시 착용 시 파워후킹 MAX 확률 +100%'};
  }
- goods.deepSeaRod={...goods.ancientrod0,name:'심해의낚시대',style:'S',level:70,rank:13,hookBonus:44,rushLimit:2200,maxBoost:100,blank:'#202e47',trim:'#b8a17c',effect:'몽환의 섬 전용 드롭 · 무지개빛 스피닝 로드 · 버티기 2,200 · 후킹 +44%p · 파워후킹 MAX 확률 2배 · MAX 적중 시 즉사 20% (섬지기의송곳니와 함께 착용 시 30%)'};
+ goods.deepSeaRod={...goods.ancientrod0,name:'심해의낚시대',style:'S',level:70,rank:13,hookBonus:44,rushLimit:2200,maxBoost:100,blank:'#202e47',trim:'#b8a17c',effect:'몽환의 섬 전용 드롭 · 무지개빛 스피닝 로드 · 버티기 2,200 · 후킹 +44%p · 파워후킹 MAX 확률 +100% · MAX 적중 시 즉사 20% (섬지기의송곳니와 함께 착용 시 30%)'};
  goods.rainbowReel={...goods.ancientreel0,name:'무지개 릴',art:'rainbowReel',level:70,rank:13,value:210,wind:45,maxBoost:30,effect:'몽환의 섬 전용 드롭 · 무지개빛 스피닝 릴 · 회수량 210cm/회전 · 릴링 +45%p · 파워후킹 MAX 확률 +30% · MAX 적중 시 즉사 확률 +10%p'};
- goods.afterglowRod={...goods.ancientrod0,name:'등대지기의 잔광 낚싯대',level:50,rank:13,trait:0,hookBonus:40,rushLimit:2000,blank:'#272329',trim:'#bf985a',effect:'에픽 스피닝 로드 · 버티기 한도 2,000 · 후킹 +40%p · 파워후킹 MAX 확률 2배 · MAX의 50%가 더블 MAX(회수량 1.5배) · 돌진 종료 시 드랙을 풀고 있으면 3초 안에 첫 파워후킹 적중 시 회수량 +30%'};
+ goods.afterglowRod={...goods.ancientrod0,name:'등대지기의 잔광 낚싯대',level:50,rank:13,trait:0,hookBonus:40,rushLimit:2000,blank:'#272329',trim:'#bf985a',effect:'에픽 스피닝 로드 · 버티기 한도 2,000 · 후킹 +40%p · 파워후킹 MAX 확률 +100% · MAX의 50%가 더블 MAX(회수량 1.5배) · 돌진 종료 시 드랙을 풀고 있으면 3초 안에 첫 파워후킹 적중 시 회수량 +30%'};
  goods.ruby={name:'루비 목걸이',type:'acc',treasure:true,level:40,price:50000,maxBoost:30};
  goods.staffUpper={...goods.ancientrod0,trait:1,name:'푸른 지팡이 상단',rank:13,level:40,set:true,blank:'#155385',trim:'#51e8ee'};
  goods.staffLower={...goods.ancientreel0,name:'푸른 지팡이 하단',level:40,set:true};
@@ -185,7 +185,7 @@ const RPG = (() => {
   const sale='물고기 판매가 +'+15*count+'%';
   const stunEffect=' · 파워후킹 MAX 적중 시 3초 기절 확률 +'+stunBonusPoints*count+'%p (최종 '+Math.min(100,10+stunBonusPoints*count)+'%)';
   const labels={
-   keeperFang:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 파워후킹 MAX 적중 시 '+10*count+'% 확률로 즉사·랜딩 · MAX 확률 +'+20*count+'% · 보스 등장 +'+50*count+'%',
+   keeperFang:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 파워후킹 MAX 적중 시 '+10*count+'% 확률로 즉사·랜딩 · 파워후킹 MAX 확률 +'+20*count+'% · 보스 등장 +'+50*count+'%',
    keeperScale:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 기본 능력치 +'+10*count+'% (우솝 +'+20*count+'%) · 보물 발견 +'+50*count+'%',
    whaleEye:'보스 등장·보물 발견·미확인 어종 확률 각각 +50% · 캐릭터당 1개 착용',
    blackKnightSpearTip:'목걸이 · 파워후킹 MAX 적중 시 10% 확률로 물고기 5초 기절 · 즉사·랜딩 10% (루피 착용 시 두 확률 각각 15%) · 캐릭터당 1개 착용',
@@ -230,32 +230,27 @@ const RPG = (() => {
  const keeperRelics=['keeperFang','keeperScale'];
  const keeperConflict=(c,id,slot)=>keeperRelics.includes(id)&&c.slots.some((other,i)=>i!==slot&&other===id);
  const statBonus=c=>1+.05*activeItem(c,'crewDiary')+.03*activeItem(c,'strawHat')+(c.hero==='usopp'?.20:.10)*copies(c,'keeperScale');
- function hookTier(c,boss,rand=Math.random,large=false){
-  let tier=Math.floor(rand()*16);
-  const maxChance=1/16;
-  if(tier<15&&boss&&activeItem(c,'strawHat')){
-   const base=maxChance;
-   if(rand()<activeItem(c,'strawHat')*base/(1-base))tier=15;
-  }
-  if(tier<15&&large&&c.jig==='poseidonShard'){
-   const base=Math.min(1,maxChance*(1+(boss?activeItem(c,'strawHat'):0)));
-   if(rand()<.5*base/(1-base))tier=15;
-  }
-  const maxAccessoryBonus=.5*copies(c,'bladeNecklace')+.2*copies(c,'keeperFang');
-  if(tier<15&&maxAccessoryBonus){
-   const base=Math.min(1,maxChance*(1+(boss?activeItem(c,'strawHat'):0))*(large&&c.jig==='poseidonShard'?1.5:1));
-   if(rand()<Math.min(1,maxAccessoryBonus*base/(1-base)))tier=15;
-  }
-  const rodMaxBonus=(goods[c.rod]?.maxBoost||0)/100+Number(c.rod==='afterglowRod'||(c.rod==='blackKnightRod'&&c.reel==='blackKnightReel'));
-  const reelMaxBonus=(goods[c.reel]?.maxBoost||0)/100;
-  // Stack copies of the necklace additively, then apply the same relative boost as the reel.
-  const rubyMaxBonus=goods.ruby.maxBoost*copies(c,'ruby')/100;
-  const gearMaxBonus=(1+rodMaxBonus)*(1+reelMaxBonus)*(1+rubyMaxBonus)-1;
-  if(gearMaxBonus>0&&tier<15){
-   const current=Math.min(1,maxChance*(1+(boss?activeItem(c,'strawHat'):0))*(large&&c.jig==='poseidonShard'?1.5:1)*(1+maxAccessoryBonus));
-   if(current>=1||rand()<gearMaxBonus*current/(1-current))tier=15;
-  }
-  return tier;
+ // All MAX boosts are percentages of the original 1/16 chance, not of each other.
+ function powerHookMax(c,fish={}){
+  const boss=!!fish.boss,mega=!!fish.mega;
+  const large=!!(fish.large||fish.champion||fish.trophy||mega);
+  const set=c.rod==='blackKnightRod'&&c.reel==='blackKnightReel';
+  const rod=set||c.rod==='afterglowRod'?100:(goods[c.rod]?.maxBoost||0);
+  const reel=goods[c.reel]?.maxBoost||0;
+  const charms=goods.ruby.maxBoost*copies(c,'ruby')+50*copies(c,'bladeNecklace')+20*copies(c,'keeperFang');
+  const hat=boss?100*activeItem(c,'strawHat'):0;
+  const jig=large&&c.jig==='poseidonShard'?50:0;
+  const bonus=rod+reel+charms+hat+jig;
+  // A mega boss benefits from both conditional boosts but always uses the mega ceiling.
+  const cap=mega ? .30 : boss ? .45 : large ? .40 : .35;
+  return {bonus,cap,chance:Math.min(cap,(100+bonus)/1600)};
+ }
+ function hookTier(c,boss,rand=Math.random,large=false,mega=false){
+  const tier=Math.floor(rand()*16);
+  if(tier===15)return tier;
+  const {chance}=powerHookMax(c,{boss,large,mega});
+  // Preserve the original 16-tier draw; distribute the extra chance over non-MAX hits.
+  return chance>1/16&&rand()<(16*chance-1)/15?15:tier;
  }
  function newsItem(id){const g=goods[id];return !!g&&(g.type==='acc'||g.treasure||g.rare)}
  function bossChance(c,loc){
@@ -1004,7 +999,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
