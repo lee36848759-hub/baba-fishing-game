@@ -196,7 +196,7 @@ const RPG = (() => {
    a5:'후킹 +'+10*count+'%',
    a6:'물고기 5마리마다 추가 경험치 +'+count,
    bladeNecklace:'파워후킹 MAX 확률 +'+50*count+'% · MAX 적중 시 스턴 확률 +'+10*count+'%p (3초) · 보물 발견 +'+15*count+'%',
-   ruby:boss+50*count+'% · 파워후킹 적중 시 MAX 승급 확률 '+20*count+'% · MAX 적중 시 기본 10% 확률로 물고기 3초 기절',
+   ruby:boss+50*count+'% · 파워후킹 MAX 확률 증가 (추가 판정 '+20*count+'%) · MAX 적중 시 기본 10% 확률로 물고기 3초 기절',
    metalNecklace:treasure+' · 랜딩 시 정산 기준액의 '+5*count+'% 추가 코인',
    worldMap:'대어 확률 +'+20*count+'% · 미등록 일반 어종 출현 확률 +'+20*count+'%',
    threeBelt:'로드 버티기 한도 +'+10*count+'% · 돌진 중 버티기 시 5초 기절 확률 '+stunBonusPoints*count+'% (돌진당 1회)',
