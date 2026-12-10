@@ -2,6 +2,11 @@
 const RPG = (() => {
  const heroes={luffy:['루피',100,100,3.5],zoro:['조로',90,115,3],sanji:['상디',110,105,2.5],nami:['나미',115,90,3.5],robin:['로빈',90,95,4.5],usopp:['우솝',125,95,2.5],chopper:['쵸파',85,105,4]};
  const gemNames={diamondGem:'다이아',emeraldGem:'에메랄드',rubyGem:'루비',tungstenGem:'텅스텐',sapphireGem:'사파이어'};
+ const gemSellPrice=500;
+ function gemBuyPrice(id){
+  if(typeof id!=='string'||!Object.hasOwn(gemNames,id))return 0;
+  return id==='sapphireGem'?10000:3000;
+ }
  const pointDropBonus=loc=>['kingdom','lighthouse','sunkenGate','dreamIsland'].includes(loc)?1.1:1;
  const commonGemPool=Object.keys(gemNames).filter(id=>id!=='sapphireGem'),allGemPool=Object.keys(gemNames);
  // Base rates double original gem discovery; the point bonus applies at draw time.
@@ -125,7 +130,7 @@ const RPG = (() => {
  for(const [id,name] of [['rustRod','녹슨 낚싯대'],['rustReel','녹슨 릴']])goods[id]={name,type:'scrap',price:500,treasure:true};
  goods.jLarge={name:'대물 유혹 지그',type:'jig',price:6500,level:1,papa:true,effect:'대어 확률 +50%',art:'j3'};
  goods.jBoss={name:'심해의 보스 지그',type:'jig',price:10000,level:1,papa:true,effect:'보스 출현 확률 +30%',art:'j4'};
- for(const [id,name] of Object.entries(gemNames))goods[id]={name,type:'part',level:1,price:0,effect:(id==='sapphireGem'?'침수 성문·몽환의 섬 드롭 · 왕국기사의 로드 조립 재료':'왕국기사의 릴·로드 조립 재료')+' · 골목길 매입가 500코인'};
+ for(const [id,name] of Object.entries(gemNames))goods[id]={name,type:'part',level:1,price:0,effect:(id==='sapphireGem'?'침수 성문·몽환의 섬 드롭 · 왕국기사의 로드 조립 재료':'왕국기사의 릴·로드 조립 재료')+` · 골목길 구매 ${gemBuyPrice(id).toLocaleString('ko-KR')}코인 / 판매 ${gemSellPrice}코인`};
  goods.secretScroll={name:'고대의 비밀조합 문서(릴)',type:'part',level:1,price:0,treasure:true,effect:'왕국기사의릴 조립에 1장 필요합니다.'};
  goods.rodScroll={name:'고대의 비밀조합 문서(로드)',type:'part',level:1,price:0,treasure:true,effect:'왕국기사의 로드 조립에 1장 필요합니다.'};
  goods.bladeNecklace={name:'치명의 칼날 목걸이',type:'acc',level:55,price:50000,treasure:true};
@@ -562,9 +567,17 @@ const RPG = (() => {
    if(c.coins<20000)fail('20,000코인이 필요합니다.');
    c.coins-=20000;const scroll=id==='rodScroll'?'rodScroll':'secretScroll';c.bag[scroll]=(c.bag[scroll]||0)+1;return;
   }
+  if(op==='buyGem'){
+   const price=gemBuyPrice(id);
+   if(!price||!Number.isSafeInteger(slot)||slot<1)fail('구매할 보석과 수량을 확인해 주세요.');
+   const cost=price*slot,stock=(c.bag[id]||0)+slot;
+   if(!Number.isSafeInteger(cost)||!Number.isSafeInteger(stock))fail('구매 수량을 확인해 주세요.');
+   if(c.coins<cost)fail('코인이 부족합니다.');
+   c.coins-=cost;c.bag[id]=stock;return;
+  }
   if(op==='sellGem'){
-   if(!Object.hasOwn(gemNames,id)||!Number.isSafeInteger(slot)||slot<1||slot>(c.bag[id]||0)||!Number.isSafeInteger(c.coins+500*slot))fail('판매 수량을 확인해 주세요.');
-   c.bag[id]-=slot;c.coins+=500*slot;return;
+   if(!Object.hasOwn(gemNames,id)||!Number.isSafeInteger(slot)||slot<1||slot>(c.bag[id]||0)||!Number.isSafeInteger(c.coins+gemSellPrice*slot))fail('판매 수량을 확인해 주세요.');
+   c.bag[id]-=slot;c.coins+=gemSellPrice*slot;return;
   }
   if(op==='assemble'){
    const parts=Object.hasOwn(recipes,id)?recipes[id]:null;
@@ -1037,5 +1050,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

@@ -123,14 +123,19 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
      itemRow(id,name,'보유 '+(hero().bag[id]||0)+'장',scroll);
     }
     for(const [id,name] of Object.entries(RPG.gemNames)){
-     const owned=hero().bag[id]||0;
-     const amount=quantityInput(name+' 판매 수량',owned);
-     const sell=button('개당 500코인에 판매',()=>{
-      const qty=Number(amount.value);
-      if(!Number.isSafeInteger(qty)||qty<1||qty>owned)return;
-      submitShop('rpg',{op:'sellGem',id,slot:qty},name+' '+qty+'개를 판매했습니다.',['판매',name,qty,500*qty,'개','',image(id)]);
-     });
-     sell.disabled=!owned;itemRow(id,name,'보유 '+owned+'개',sell);
+     const owned=hero().bag[id]||0,buyPrice=RPG.gemBuyPrice(id),sellPrice=RPG.gemSellPrice;
+     const maxBuy=Math.min(Math.floor(hero().coins/buyPrice),Number.MAX_SAFE_INTEGER-owned);
+     const maxSell=Math.min(owned,Math.floor((Number.MAX_SAFE_INTEGER-hero().coins)/sellPrice));
+     const actions=make('div','','pair');
+     function gemButton(label,op,price,limit){
+      const action=button(label,async()=>{
+       const qty=await confirmTrade(label,name,1,price,'개','개당 '+formatCoins(price),image(id),limit);
+       if(qty)await submitShop('rpg',{op,id,slot:qty},name+' '+qty+'개 '+label+' 완료');
+      });
+      action.disabled=limit<1;return action;
+     }
+     actions.append(gemButton('구매','buyGem',buyPrice,maxBuy),gemButton('판매','sellGem',sellPrice,maxSell));
+     itemRow(id,name,'보유 '+owned+'개 · 개당 구매 '+formatCoins(buyPrice)+' / 판매 '+formatCoins(sellPrice),actions);
     }
    }
    const owned=hero()?.papaPasses||0;
