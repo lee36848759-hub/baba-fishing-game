@@ -131,3 +131,48 @@ test('the existing ordinary rod overload rule remains in force', () => {
   assert.match(result.reason, /낚시대가 버티지/);
   assert.ok(result.age < 4.2);
 });
+
+test('single and double lure-jig hits apply the proper strength from bite through an actual rush', async () => {
+  const castAndBite = section('async function cast(){', 'function update(dt){');
+  async function startFight(mega, doubleHit) {
+    const b = battle({ mega, burst: 5 });
+    const { live } = b;
+    live.BABA.hero().jig = 'lureJig';
+    Object.assign(live.assignedCatch, { name: '참치', kg: 55, cm: 110, doubleHit,
+      ...(doubleHit ? { secondFish: { name: '참치', kg: 55, cm: 110 } } : {}) });
+    Object.assign(live, {
+      speciesData: { '참치': { power: 1.4, max: 145 } }, lighthouseFish: {},
+      getCatchImage() {}, fishStyle() {}, fishPattern: () => ({ frequency: 4.3 }), setTimeout() {},
+    });
+    vm.runInContext(castAndBite, live);
+    live.bite();
+    assert.equal(live.phase, 'bite');
+    assert.equal(b.messages.at(-1).includes('150%'), doubleHit);
+    await live.cast();
+    assert.equal(live.phase, 'fight');
+    return b;
+  }
+
+  for (const mega of [false, true]) {
+    const solo = await startFight(mega, false), pair = await startFight(mega, true);
+    assert.equal(solo.live.energy, 100);
+    assert.equal(pair.live.energy, 150);
+    const soloPower = 1.4 * (0.8 + 55 / 145 * 0.55);
+    assert.equal(solo.live.fish.power, soloPower);
+    assert.ok(Math.abs(pair.live.fish.power - 1.5 * soloPower) < 1e-10);
+    const load = b => RPG.fightStats(b.live.BABA.hero(), b.live.assignedCatch).load;
+    assert.ok(Math.abs(load(pair) - 1.5 * load(solo)) < 1e-10);
+
+    function rushPressure(b) {
+      const dt = 0.05, start = b.live.tension;
+      b.live.fightAge = 4.1;
+      b.step(dt);
+      assert.equal(b.live.runningFish, true);
+      // During a free rush the tension rate is 20 + 8 times the fight pressure.
+      return ((b.live.tension - start) / dt - 20) / 8;
+    }
+    const soloPressure = rushPressure(solo);
+    assert.ok(soloPressure > 0);
+    assert.ok(Math.abs(rushPressure(pair) - 1.5 * soloPressure) < 1e-8);
+  }
+});

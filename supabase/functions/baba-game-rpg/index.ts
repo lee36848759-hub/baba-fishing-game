@@ -228,7 +228,7 @@ const RPG = (() => {
  const dreamTreasureJigs=[...treasureJigs,'rainbowJig'];
  goods.rainbowJig={name:'무지개 지그',type:'jig',price:50000,level:65,treasure:true,art:'rainbowJig',effect:'몽환의 섬 무지개 나무로 깎은 지그 · 보물 발견 +50% · 대어 확률 +50% · 파워후킹 MAX 적중 시 10% 확률로 물고기가 5초간 기절합니다.'};
  goods.devilJig={name:'악마의 지그',type:'jig',price:50000,level:30,treasure:true,art:'devilJig',effect:'돌진할 때마다 10% 확률로 물고기가 5초 동안 기절합니다. 기절 중 장력은 0%입니다.'};
- goods.lureJig={name:'유혹의 지그',type:'jig',price:50000,level:30,treasure:true,art:'lureJig',effect:'한 마리 히트 시 원래 힘 100% · 10% 확률로 두 마리 히트 시에만 물고기 힘 75%'};
+ goods.lureJig={name:'유혹의 지그',type:'jig',price:50000,level:30,treasure:true,art:'lureJig',effect:'한 마리 히트 시 힘 100% · 10% 확률로 두 마리 히트 시 각각 75%씩, 합산 힘 150%'};
  goods.poseidonShard={name:'포세이돈의 창날조각',type:'jig',price:50000,level:45,treasure:true,art:'poseidonShard',effect:'대어 상대 파워후킹 MAX 확률 +50% · 보물 발견 확률 +50%'};
  const copies=(c,id)=>c.slots.filter(item=>item===id).length;
  const activeItem=(c,id)=>c.hero===goods[id].owner?copies(c,id):0;
@@ -305,7 +305,11 @@ const RPG = (() => {
   }
  }
  const traits={luffy:[0,0,1.32,1.22,1,1],zoro:[0,.09,1,.65,1,1],sanji:[.055,0,1,1,1.3,1],nami:[0,-.14,.79,1,1,1],robin:[0,0,1,1,1,1],usopp:[-.14,0,1,1,.83,1],chopper:[0,0,1,1.32,1,1.35]};
- function hitStrengthMultiplier(doubleHit){return doubleHit === true ? 0.75 : 1;}
+ const pairedFishShare=.75;
+ function hitStrengthMultiplier(doubleHit){
+  // A double hit fights as one encounter; each of the two fish contributes 75%.
+  return doubleHit === true ? 2 * pairedFishShare : 1;
+ }
  function fightStats(c,fish,afterRush=false){
   const r=goods[c.rod],e=goods[c.reel],lv=level(c),[wind,hook,range,payout,speed,drag]=traits[c.hero];
   const quality=(r?.rank||0)+(e?.rank||0),reel=e?.rank||0;
@@ -795,13 +799,14 @@ const RPG = (() => {
   const limits=[9,16,24,38,60,90,135,200,300,480,760,1000,1800,1900];
   return (isElectric(c)?1500:(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'))*(goods[c.shirt]?.type==='shirt'?1.1:1)*(1+.01*benefit(c,'knightScone'));
  }
- function rushOutcome(c,name,kg,boss,rand){
+ function rushOutcome(c,name,kg,boss,rand,doubleHit=false){
   const limit=rodLimit(c);
   const base=kg*(/참치|새치|방어|부시리|상어/.test(name)?1.45:1)*(boss?1.15:1);
-  // Roll once per fish, so the peak doesn't change on retries or on every frame.
-  const exceptional=kg>=150&&rand()<.01;
+  // Exceptional rushes use one fish's contribution; only the rod feels their combined peak.
+  const individualLoad=kg*(doubleHit ? pairedFishShare : 1);
+  const exceptional=individualLoad>=150&&rand()<.01;
   const strength=exceptional?3+4*rand():.8+.4*rand();
-  const peak=base*strength;
+  const peak=base*strength*hitStrengthMultiplier(doubleHit);
   return {overload:peak>limit*1.25,needsDrag:peak>limit&&peak<=limit*1.25};
  }
  function rollDreamReward(treasureBonus,findBonus,jigFind,rand=Math.random){
@@ -954,7 +959,7 @@ const RPG = (() => {
   }
   let burstDuration=loc==='kingdom'?kingdomFish[name].burst+rand()*.7:(boss?4.1:2.6)+(boss?1.9:1.4)*rand();
   const doubleHit=c.jig==='lureJig'&&rand()<.10;
-  const rush=rushOutcome(c,name,kg*hitStrengthMultiplier(doubleHit),boss,rand);
+  const rush=rushOutcome(c,name,kg,boss,rand,doubleHit);
   const devil=c.jig==='devilJig',firstStun=devil&&rand()<.10;
   let deferredOverload=firstStun&&rush.overload;
   if(firstStun){rush.overload=false;rush.needsDrag=false}
@@ -1011,7 +1016,7 @@ const RPG = (() => {
    first.price=coinBag?0:price*(bungman?2:1);
    first.coinBonus=Math.floor(coinBasis*.05*copies(c,'metalNecklace'))+(c.pants==='blackShorts'?Math.floor(coinBasis/10):0);
    burstDuration=10+megaRand()*6;
-   Object.assign(rush,rushOutcome(c,name,Math.max(first.kg,600+megaRand()*400)*hitStrengthMultiplier(doubleHit),boss,megaRand));
+   Object.assign(rush,rushOutcome(c,name,Math.max(first.kg,600+megaRand()*400),boss,megaRand,doubleHit));
    // Gear limits change the pressure; landing is decided by the player's control.
    first.megaPressure=rush.overload?1.35:rush.needsDrag?1.15:1;
    rush.overload=false;rush.needsDrag=false;deferredOverload=false;

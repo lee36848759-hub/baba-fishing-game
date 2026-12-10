@@ -192,6 +192,21 @@ test('mega experience adds to a second catch and the existing fifth-fish book bo
   assert.equal(hero.book, 6);
 });
 
+test('lure jig double-hit chance remains 10%, with separate results for both fish', () => {
+  for (const [draw, expected] of [[0.099999, true], [0.1, false]]) {
+    const { state, hero, fish } = encounter('fishing', { jig: 'lureJig', tail: draw, megaDraw: 1 });
+    assert.equal(fish.doubleHit, expected);
+    assert.equal(Boolean(fish.secondFish), expected);
+    const caught = expected ? [fish, fish.secondFish] : [fish];
+    const xp = hero.xp, count = hero.count;
+    RPG.land(state, fish);
+    assert.equal(hero.count - count, caught.length);
+    assert.equal(hero.xp - xp, caught.reduce((total, f) => total + (f.boss ? 3 : f.champion ? 2 : 1), 0));
+    assert.deepEqual(plain(hero.fish.map(f => [f.name, f.kg, f.cm, f.price])),
+      caught.map(f => [f.name, f.kg, f.cm, f.price]));
+  }
+});
+
 test('every catalogue species at maximum mega size stays within database weight and score limits', () => {
   let count = 0;
   for (const location of locations) for (const name of waters[location]) {
@@ -236,21 +251,23 @@ test('mega rushes last ten to sixteen seconds and include a second two-and-a-hal
 
 // Hashes captured from deployed pre-mega model cfa3d618. Each includes 64 seeded
 // full catches, complete mutated account states and consumed ordinary RNG counts.
+// Scylla and Lighthouse include the corrected double-hit rod peak. Across these
+// fixtures only seed 16 in those two regions changed its overload/drag flags.
 const originalResults = {
   fishing: 'b4630a1d77e9e75cfb6313e7c750bc89f061b2a2571b90cb3de2bdd272907d66',
   rocks: 'c36021a52f3f2b69b752a19e4f527103cd8dbbb4f49a362b296dc625ca565730',
   deep: '7cee9ac8410d348131b4bc68f7b6646271c220f9b99972333cf7bc5332e5b0ba',
   mystery: '47b7958855de7eeb714be070914054d81db91d43090a75a5ac5407f1c86444e6',
   windmill: '61ae17afdba293eab1ed07cfa92017a0cb3e23e84fe72fcee0e09b2d9beffeb8',
-  scylla: '92d5bef2b37efeb48942fb30cd17aba2380cb527d802b3f90fdb62f533d65659',
+  scylla: '4631535ba832dbb872cc53eff95a1fbfa7b82548099b5d37d32e81eb3636c108',
   egghead: '16c977dcfc928fad160914889ccfbb501d4ad2822fad5a31b1c3d5279ba0bfac',
   kingdom: 'f78b0d51b37816bf15dee72a105ceab4393e918a9a7d04105bf3c891506a68fc',
-  lighthouse: '68493718acce6946fc1f5cfd2b315a0503241af43a11ef52243764e3f9981739',
+  lighthouse: 'a3ebc7646415f5c7af81c75b85a2d031144be13a0dfd2a1cc3e461c7dc4f312e',
   sunkenGate: 'aa04bb200fd59e6a5e3f49d0784aa136df2fb8c409a0c13c0eb743bbd6ca0382',
   dreamIsland: '4c3513c97604bc73d7f2c04176a18d543ff40eb38f12e9cff082cc453eb56986',
 };
 
-test('non-mega catches exactly preserve the deployed ordinary game across 704 seeded scenarios', () => {
+test('ordinary catches exactly match the expected outcomes across 704 seeded scenarios', () => {
   for (const location of locations) {
     const rows = [];
     for (let seed = 1; seed <= 64; seed++) {
