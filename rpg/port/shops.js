@@ -36,7 +36,7 @@ function confirmTrade(action,name,quantity,total,unit='개',note='',art='',maxQu
   dialog.showModal();
  });
 }
-function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gearEffect,local}){
+function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gearEffect,notifyCrafted,local}){
  const dialog=document.getElementById('portShop'),controls=document.getElementById('portControls');
  const token=dialog.querySelector('.portToken');
  const picture=dialog.querySelector('img'),status=dialog.querySelector('.portStatus'),board=dialog.querySelector('.portNews');
@@ -356,6 +356,7 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
   }
   busy=true;home.disabled=true;controls.inert=true;++boardRequest;
   status.textContent='처리 중입니다.';
+  let crafted;
   try{
    const result=await api(job.action,job.data);
    if(job.action==='market'){
@@ -363,13 +364,16 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
     savePage(result,0);marketTab='browse';
    }
    sessionStorage.removeItem(pendingKey(view));
-   if(result.crafted)setEpicItemText(status,job.success+' · '+gearEffect(result.crafted),result.crafted);
-   else status.textContent=job.success;
+   if(job.action==='rpg'&&typeof result.crafted==='string'&&RPG.goods[result.crafted]?.grade){
+    crafted=result.crafted;
+    setEpicItemText(status,job.success+' · '+gearEffect(crafted),crafted);
+   }else status.textContent=job.success;
   }catch(e){
    if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))sessionStorage.removeItem(pendingKey(view));
    else if(local)sessionStorage.removeItem(pendingKey(view));
    status.textContent=e.message;
   }finally{busy=false;home.disabled=false;controls.inert=false;render()}
+  if(crafted)notifyCrafted(crafted);
  }
  function renderExpansion(){
   if(!hero()){controls.append(make('p','먼저 캐릭터를 선택해 주세요.'));return}

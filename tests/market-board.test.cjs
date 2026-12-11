@@ -31,6 +31,7 @@ class El {
  setAttribute(k,v){this.attrs[k]=String(v);if(k.startsWith('data-'))this.dataset[camel(k.slice(5))]=String(v);else if(k==='class')this.className=v;else if(k==='hidden'||k==='disabled')this[k]=true;else if(!k.startsWith('aria-'))this[k]=String(v)}
  removeAttribute(k){delete this.attrs[k];delete this[k]}
  getAttribute(k){return this.attrs[k]??null}
+ toggleAttribute(k,on){if(on)this.setAttribute(k,'');else this.removeAttribute(k)}
  matches(sel){if(sel.startsWith('#'))return this.id===sel.slice(1);if(sel.startsWith('.'))return this.classList.contains(sel.slice(1));if(sel.startsWith('['))return sel.slice(1,-1) in this.attrs;return this.tagName===sel.toUpperCase()}
  querySelectorAll(sel){return this.children.flatMap(n=>[...(n.matches(sel)?[n]:[]),...n.querySelectorAll(sel)])}
  querySelector(sel){return this.querySelectorAll(sel)[0]??null}
@@ -45,8 +46,8 @@ class El {
 class Option extends El{constructor(name,v){super('option');this.textContent=name;this.value=v}}
 function buildDOM(){
  const doc=new El('document');
- const blocks=html.match(/<dialog id="(?:saleNotice|portShop|tradeConfirm)"[\s\S]*?<\/dialog>|<button [^>]*data-port-open="market"[^>]*>[\s\S]*?<\/button>/g);
- assert.equal(blocks.length,4);
+ const blocks=html.match(/<dialog id="(?:saleNotice|portShop|tradeConfirm|catchTreasure)"[\s\S]*?<\/dialog>|<button [^>]*data-port-open="(?:market|donga)"[^>]*>[\s\S]*?<\/button>/g);
+ assert.equal(blocks.length,6);
  for(const block of blocks){
   let current=doc;
   for(const piece of block.match(/<[^>]+>|[^<]+/g)){
@@ -72,7 +73,7 @@ const fixtureRequests=[
  {id:randomUUID(),buyer:'요청자2',item:'ruby',price:1100,qty:2,mine:false},
  {id:randomUUID(),buyer:'나',item:'rodS0',price:8500,qty:1,mine:true}
 ];
-function harness({local=false,notices=false,networkFail=false,delayed=false,sales=fixtureSales,requests=fixtureRequests}={}){
+function harness({local=false,notices=false,networkFail=false,delayed=false,sales=fixtureSales,requests=fixtureRequests,forgeApi}={}){
  const document=buildDOM(), store=new Map(), calls=[];
  const sessionStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
  const ctx=vm.createContext({document,sessionStorage,Option,crypto:{randomUUID},console,setTimeout,clearTimeout,clearInterval,setInterval});
@@ -85,7 +86,9 @@ function harness({local=false,notices=false,networkFail=false,delayed=false,sale
  const state={active:'hero1',crew:{hero1:hero,hero2:{slots:['ruby'],rod:'rodS0'}}};
  const category=id=>id.startsWith('want_')?'gear':({rod:'gear',reel:'gear',jig:'gear',shirt:'gear',pants:'gear',acc:'acc'}[RPG.goods[id].type]||'etc');
  const api=async (action,p)=>{
-  assert.equal(action,'market');calls.push(structuredClone(p));
+  calls.push(structuredClone(p));
+  if(action==='rpg'&&forgeApi)return forgeApi(p,RPG,state);
+  assert.equal(action,'market');
   if(p.op==='ackSales'){notices=false;return {ok:true}}
   if(p.op==='searchBuyers')return {buyers:['구매자']};
   if(networkFail&&p.op!=='list'){networkFail=false;throw Object.assign(new Error('network'),{code:'NETWORK'})}
@@ -94,17 +97,25 @@ function harness({local=false,notices=false,networkFail=false,delayed=false,sale
   const listings=rows.filter(r=>!p.category||p.category==='all'||category(r.item)===p.category);
   return {ok:true,listings,hasMore:false,sales:notices?[{listing_id:notice,item:'ruby',qty:1,price:700,buyer_name:'판매알림구매자'},{kind:'purchase',listing_id:purchaseId,item:'rubyGem',qty:1,price:800,buyer_name:'구매알림판매자'}]:[]};
  };
- setupPort({api,hero:()=>hero,state:()=>state,member:()=>'member1',local,image:id=>'mock://'+id,gearEffect:id=>RPG.goods[id]?.effect||'테스트 효과',fishImage:()=>'',refresh:()=>{},mealCount:()=>0});
+ let notifyCrafted,notifyTreasure;
+ if(forgeApi){
+  const thumbnail=html.slice(html.indexOf('function thumbnail('),html.indexOf('// Grip positions are measured'));
+  const rewards=html.slice(html.indexOf('function gearEffect('),html.indexOf('let breadEffectsOpen='));
+  ctx.assets={knightReel:{src:'knight.webp'},royalRod:{src:'royal.webp'},royalRodGlow:{src:'royal.webp#s-grade'},ruby:{src:'ruby.webp'}};
+  ctx.$=id=>document.getElementById(id);
+  ({notifyCrafted,notifyTreasure}=vm.runInContext(thumbnail+'\n'+rewards+'\n;({notifyCrafted,notifyTreasure})',ctx));
+ }
+ setupPort({api,notifyCrafted,hero:()=>hero,state:()=>state,member:()=>'member1',local,image:id=>'mock://'+id,gearEffect:id=>RPG.goods[id]?.effect||'테스트 효과',fishImage:()=>'',refresh:()=>{},mealCount:()=>0});
  const $=id=>document.getElementById(id), controls=$('portControls'), dlg=$('tradeConfirm'), saleNotice=$('saleNotice');
  const buttons=(parent=controls)=>parent.querySelectorAll('button');
  const btn=(match,parent=controls)=>{const out=buttons(parent).find(b=>typeof match==='string'?b.textContent===match:match.test(b.textContent));assert.ok(out,'Missing '+match+' in '+buttons(parent).map(b=>b.textContent).join(' | ')+' status '+$('portShop').querySelector('.portStatus').textContent);return out};
  function click(b){if(typeof b==='string'||b instanceof RegExp)b=btn(b);assert(b.isConnected,'disconnected '+b.textContent);assert(!b.disabled,'disabled '+b.textContent);return b.emit('click')}
- async function enter(){await click(document.querySelector('[data-port-open]'));await tick();assert($('portShop').open)}
+ async function enter(shop='market'){await click(document.querySelectorAll('[data-port-open]').find(b=>b.dataset.portOpen===shop));await tick();assert($('portShop').open)}
  const write=(el,v)=>{el.value=v;return el.emit(el.tagName==='SELECT'?'change':'input')};
  const rows=()=>controls.querySelectorAll('.tradeRow');
  const list=()=>rows().map(r=>r.textContent).join('\n');
  const accept=async (pending,cancel=false)=>{assert.equal(dlg.open,true);await click(dlg.querySelector(cancel?'.tradeCancel':'.tradeAccept'));await pending;await tick();assert.equal(dlg.open,false)};
- return {document,RPG,calls,store,controls,hero,btn,buttons,click,enter,write,rows,list,accept,dlg,$,saleNotice};
+ return {document,RPG,calls,store,controls,hero,btn,buttons,click,enter,write,rows,list,accept,dlg,$,saleNotice,notifyTreasure};
 }
 async function basic(){
  const t=harness();await t.enter();
@@ -126,6 +137,7 @@ async function run(){
  await expanded();
  await sellerPreview();
  await epicLabels();
+ await epicForgeReceipts();
 }
 run().catch(e=>{console.error(e);process.exitCode=1});
 async function expanded(){
@@ -317,4 +329,55 @@ async function epicLabels(){
  for(const {name} of variants){const item=t.buttons(catalog).find(b=>b.textContent.includes(name));assertLabel(item)}
  const gem=t.buttons(catalog).find(b=>b.textContent.startsWith('사파이어'));assert.equal(labels(gem).length,0);
  log('All four epic grades in both families have a text-only label in market lists, confirmations, and catalog while ordinary items and member names stay plain');
+}
+
+
+async function epicForgeReceipts(){
+ const receipts=new Map();
+ let loseFirstResponse=true;
+ const t=harness({forgeApi:(p,RPG,state)=>{
+  if(!receipts.has(p.requestId)){
+   receipts.set(p.requestId,{crafted:RPG.command(state,p.op,p.id,p.slot)});
+  }
+  if(loseFirstResponse){loseFirstResponse=false;throw Object.assign(Error('응답 끊김'),{code:'NETWORK'})}
+  return receipts.get(p.requestId);
+ }});
+ for(const recipe of [t.RPG.kingdomRecipe,t.RPG.rodRecipe])for(const [id,qty] of Object.entries(recipe)){
+  t.hero.bag[id]=(t.hero.bag[id]||0)+qty;
+ }
+ t.hero.coins=30000;
+ await t.enter('donga');await t.click('부품 조립');
+ const dialog=t.$('catchTreasure'),workshop=t.$('portShop');
+ const confirm=()=>t.click(dialog.querySelector('button'));
+ function checkItem(id,art){
+  const g=t.RPG.goods[id];
+  assert.ok(dialog.open&&workshop.open);
+  assert.equal(t.$('catchTreasureTitle').textContent,'에픽 장비 조립 완료!');
+  assert.ok(t.$('catchTreasureName').textContent.includes(g.name));
+  assert.match(t.$('catchTreasureName').textContent,/에픽/);
+  assert.ok(dialog.querySelector('img').src.startsWith(art));
+  assert.deepEqual(t.$('catchTreasureEffect').children.map(row=>row.textContent),
+   g.effect.split(' · ').filter(row=>row!==g.grade+'등급'&&!row.startsWith('에픽 ')));
+  assert.equal(t.controls.inert,false);
+ }
+ await t.click(/^왕국기사의릴 조립/);
+ assert.equal(dialog.open,false);
+ const reelRequest=t.calls.at(-1).requestId;
+ await t.click(/이전 요청 결과 확인/);
+ assert.equal(t.calls.at(-1).requestId,reelRequest);
+ checkItem(receipts.get(reelRequest).crafted,'knight.webp');
+ assert.equal(t.hero.coins,25000);
+ // A real catch waiting behind the forge must use the ordinary treasure title and description.
+ t.notifyTreasure('ruby');
+ confirm();assert.ok(dialog.open);assert.equal(t.$('catchTreasureTitle').textContent,'보물 획득!');
+ assert.equal(dialog.querySelector('img').src,'ruby.webp');confirm();
+ assert.equal(dialog.open,false);assert.ok(workshop.open);
+ const before=t.calls.length;
+ await t.accept(t.click(/^왕국기사의 로드 조립/),true);
+ assert.equal(t.calls.length,before);assert.equal(dialog.open,false);
+ await t.accept(t.click(/^왕국기사의 로드 조립/));
+ checkItem(receipts.get(t.calls.at(-1).requestId).crafted,'royal.webp');
+ assert.equal(t.hero.coins,5000);
+ confirm();assert.equal(dialog.open,false);assert.ok(workshop.open);
+ log('Both epic recipes reveal their actual received equipment, resume a lost receipt without paying twice, and preserve the normal treasure queue');
 }
