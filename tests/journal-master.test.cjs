@@ -1,0 +1,128 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
+const test = require('node:test');
+const vm = require('node:vm');
+const root = path.join(__dirname, '..');
+const read = file => readFileSync(path.join(root, file), 'utf8');
+const page = read('index.html');
+const model = read('rpg/model.js');
+const species = read('rpg/fish.js');
+const waters = vm.runInNewContext(species + '\n;waters');
+
+function section(start, end) {
+  const from = page.indexOf(start), to = page.indexOf(end, from);
+  assert.ok(from >= 0 && to > from, start);
+  return page.slice(from, to);
+}
+
+test('the game journal requires exactly the species found in each of the eleven point pools', () => {
+  const catalog = vm.runInNewContext(species + '\n' + section('const catalog=', 'const villageFishIndex=') + '\n;catalog');
+  assert.equal(Object.keys(catalog).length, 11);
+  for (const [location, names] of Object.entries(waters)) {
+    assert.deepEqual([...catalog[location]].sort(), [...new Set(names)].sort(), location);
+  }
+});
+
+test('the existing second catch completes the kingdom master on migration, once per member and point', () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    db.exec("ATTACH ':memory:' AS public");
+    db.exec('CREATE TABLE public.baba_catalog(location TEXT, species TEXT, PRIMARY KEY(location,species))');
+    db.exec('CREATE TABLE public.baba_game_plays_v3(id INTEGER PRIMARY KEY, member_id TEXT, nickname TEXT, location TEXT, species TEXT, weight_kg REAL, length_cm INTEGER, caught_at TEXT, second_fish TEXT)');
+    // Run the shipped SELECTs. JSON already yields numbers here, so the two
+    // PostgreSQL-only numeric casts in the earlier landed-fish view can be omitted.
+    function view(name, file) {
+      const ddl = read('supabase/migrations/' + file);
+      const match = ddl.match(new RegExp('create(?: or replace)? view public\\.' + name + '(?: with \\([^)]+\\))? as\\s*([\\s\\S]+?);', 'i'));
+      assert.ok(match, name);
+      db.exec('CREATE VIEW public.' + name + ' AS ' + match[1].replace(/::(?:numeric|integer)\b/gi, ''));
+    }
+    view('baba_landed_fish', '20261206232500_double_hit_fish.sql');
+    const addSpecies = db.prepare('INSERT INTO public.baba_catalog VALUES (?,?)');
+    for (const [spot, names] of Object.entries(waters)) for (const name of names) addSpecies.run(spot, name);
+    const add = db.prepare('INSERT INTO public.baba_game_plays_v3(member_id,nickname,location,species,weight_kg,length_cm,caught_at,second_fish) VALUES (?, ?, ?, ?, 3, 25, ?, ?)');
+    const record = (member, location, first, second = null, landed = true) =>
+      add.run(member, member, location, first, landed ? '2026-12-10' : null, second && JSON.stringify({ name: second, kg: 8.4, cm: 56 }));
+    const required = waters.kingdom;
+    assert.equal(required.length, 45);
+    for (const member of ['pair', 'incomplete', 'solo']) {
+      for (const name of required.slice(0, -1)) record(member, 'kingdom', name);
+      record(member, 'kingdom', required[0], required[0]);
+    }
+    record('pair', 'kingdom', required[0], required.at(-1));
+    record('solo', 'kingdom', required.at(-1));
+    record('incomplete', 'kingdom', '은퇴한 어종');
+    record('incomplete', 'kingdom', required[0], required.at(-1), false);
+    record('incomplete', 'fishing', required.at(-1));
+    for (const name of waters.fishing) record('incomplete', 'fishing', name);
+    // All catches exist before the new view is applied, matching legacy accounts.
+    view('baba_masters', '20261211015529_baba_master_landed_fish.sql');
+    const winners = db.prepare('SELECT member_id,location FROM public.baba_masters ORDER BY member_id,location');
+    assert.deepEqual(winners.all().map(r => [r.member_id, r.location]),
+      [['incomplete','fishing'], ['pair','kingdom'], ['solo','kingdom']]);
+  } finally {
+    db.close();
+  }
+});
+
+test('journal shows the selected point’s verified master, ignores unknown fish and retains the last valid result for the same member', async () => {
+  const spot = 'kingdom';
+  const required = waters[spot];
+  const nodes = {
+    journal: {}, journalSpot: { value: spot, add() {} }, location: { options: [{ value: spot }] },
+    journalContent: { innerHTML: '', querySelectorAll: () => [], replaceChildren() { this.innerHTML = ''; } },
+    journalStatus: { textContent: '' },
+  };
+  const caught = name => ({ location: spot, species: name });
+  const partial = { nickname: '테스트', caught: [...required.slice(0, -1).map(caught), caught(required[0]), caught('은퇴한 어종'), { location: 'rocks', species: required.at(-1) }], badges: [], roster: [] };
+  let reply = partial;
+  const context = vm.createContext({
+    $: id => nodes[id], Option: class {}, locationNames: { kingdom: '가라앉은 왕국' },
+    catchArtSources: {}, straitArt: {}, islandCatchArt: {}, memberId: 'example',
+    gameApi: async action => { assert.equal(action, 'journal'); return reply; },
+  });
+  vm.runInContext(species + '\n' + section('function escapeRank(s){', 'async function refreshRank(){'), context);
+  await context.refreshJournal();
+  const content = () => nodes.journalContent.innerHTML;
+  assert.match(content(), /44 \/ 45/);
+  assert.match(content(), /미발견/);
+  assert.doesNotMatch(content(), /마스터 달성/);
+  reply = { ...partial, caught: [...partial.caught, caught(required.at(-1))], badges: [spot],
+    roster: [{ nickname: '테스트', badges: [spot] }, { nickname: '다른 포인트 회원', badges: ['rocks'] }] };
+  await context.refreshJournal();
+  assert.match(content(), /45 \/ 45/);
+  assert.match(content(), /가라앉은 왕국 마스터 달성/);
+  assert.match(content(), /완성자 · 1명<\/h4>테스트/);
+  assert.doesNotMatch(content(), /미발견|다른 포인트 회원/);
+  const complete = content();
+  reply = {};
+  await context.refreshJournal();
+  assert.equal(content(), complete);
+  assert.match(nodes.journalStatus.textContent, /마지막으로 확인한 도감/);
+  context.memberId = 'other-user';
+  await context.refreshJournal();
+  assert.equal(content(), '');
+});
+
+test('standalone journal excludes false seen flags and keeps masters specific to each crew member', () => {
+  let saved;
+  const context = vm.createContext({ store: 'test', localStorage: { getItem: () => saved, setItem: (_, value) => { saved = value; } } });
+  vm.runInContext(species + '\n' + model + '\n' + section('function medals(c){', 'async function request(action,p,remote){') + '\n;globalThis.game = RPG;', context);
+  const game = context.game, state = game.fresh();
+  for (const hero of ['luffy','zoro']) game.command(state, 'create', hero);
+  const names = waters.kingdom;
+  for (const hero of Object.values(state.crew)) {
+    hero.seen = Object.fromEntries(names.map(name => ['kingdom/' + name, true]));
+  }
+  state.crew.zoro.seen['kingdom/' + names.at(-1)] = false;
+  state.active = 'zoro';
+  saved = JSON.stringify(state);
+  const journal = context.localOp('journal', {});
+  assert.equal(journal.caught.length, names.length - 1);
+  assert.equal(journal.badges.includes('kingdom'), false);
+  assert.deepEqual(Array.from(journal.roster.filter(member => member.badges.includes('kingdom')), member => member.nickname), ['루피']);
+});
