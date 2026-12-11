@@ -1366,7 +1366,7 @@ Deno.serve(async req => {
     }
     if(action==='treasureNews'){
       const {data,error}=await db.from('baba_rpg_treasure_news')
-        .select('nickname,item_id,found_at').order('found_at',{ascending:false})
+        .select('nickname,item_id,found_at,quantity,news_message').order('found_at',{ascending:false})
         .order('play_id',{ascending:false}).limit(10);
       if(error)throw error;
       return response({ok:true,news:data});
@@ -1422,6 +1422,14 @@ Deno.serve(async req => {
         (input.item!=null && (typeof input.item!=='string'||!Object.hasOwn(RPG.goods,input.item)||(!RPG.newsItem(input.item)&&!Object.hasOwn(RPG.gemNames,input.item))))||
         (input.epic!=null && (typeof input.epic!=='string'||!Object.hasOwn(RPG.epicEquipment,input.epic)||input.item!=null))||
         !(input.trips||input.coins||input.item||input.epic))return response({error:'INVALID_REQUEST'},400);
+      const quantity=input.quantity===undefined?1:input.quantity;
+      const publishNews=input.publishNews===undefined?true:input.publishNews;
+      if(!Number.isSafeInteger(quantity)||quantity<1||quantity>2147483647||typeof publishNews!=='boolean'||
+        (input.newsMessage!=null&&(typeof input.newsMessage!=='string'||input.newsMessage.length>200)))
+        return response({error:'INVALID_REQUEST'},400);
+      const newsMessage=input.newsMessage?.trim()||null;
+      if((!publishNews&&newsMessage)||(!input.item&&!input.epic&&(quantity!==1||!publishNews||newsMessage)))
+        return response({error:'INVALID_REQUEST'},400);
       let grantedItem=input.item??null;
       if(input.epic){
         // Replaying an acknowledged or interrupted grant must produce the same inventory key.
@@ -1435,8 +1443,9 @@ Deno.serve(async req => {
         let index=0;
         grantedItem=RPG.rollEpic(input.epic,()=>rolls[index++]);
       }
-      const {error}=await db.rpc('baba_rpg_member_grant_v2',{p_admin:member.id,p_request:input.requestId,
-        p_member:input.target,p_day:input.day,p_trips:input.trips,p_coins:input.coins,p_item:grantedItem});
+      const {error}=await db.rpc('baba_rpg_member_grant_v3',{p_admin:member.id,p_request:input.requestId,
+        p_member:input.target,p_day:input.day,p_trips:input.trips,p_coins:input.coins,p_item:grantedItem,
+        p_quantity:quantity,p_publish_news:publishNews,p_news_message:newsMessage});
       if(error){
         if(error.message.includes('RESET_DAY_CHANGED'))return response({error:'RESET_DAY_CHANGED'},409);
         if(error.code==='23503'||error.message.includes('INVALID_REQUEST'))return response({error:'INVALID_REQUEST'},400);
