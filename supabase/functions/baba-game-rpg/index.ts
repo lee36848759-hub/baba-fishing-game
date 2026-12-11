@@ -149,7 +149,7 @@ const RPG = (() => {
  }
  goods.deepSeaRod={...goods.ancientrod0,name:'심해의낚시대',style:'S',level:70,rank:13,hookBonus:44,rushLimit:2200,maxBoost:100,blank:'#202e47',trim:'#b8a17c',effect:'몽환의 섬 전용 드롭 · 무지개빛 스피닝 로드 · 버티기 2,200 · 후킹 +44%p · 파워후킹 MAX 확률 +100% · MAX 적중 시 즉사 20% (섬지기의송곳니와 함께 착용 시 30%)'};
  goods.rainbowReel={...goods.ancientreel0,name:'무지개 릴',art:'rainbowReel',level:70,rank:13,value:210,wind:45,maxBoost:30,effect:'몽환의 섬 전용 드롭 · 무지개빛 스피닝 릴 · 회수량 210cm/회전 · 릴링 +45%p · 파워후킹 MAX 확률 +30% · MAX 적중 시 즉사 확률 +10%p'};
- goods.afterglowRod={...goods.ancientrod0,name:'등대지기의 잔광 낚싯대',level:50,rank:13,trait:0,hookBonus:40,rushLimit:2000,blank:'#272329',trim:'#bf985a',effect:'에픽 스피닝 로드 · 버티기 한도 2,000 · 후킹 +40%p · 파워후킹 MAX 확률 +100% · MAX의 50%가 더블 MAX(회수량 1.5배) · 돌진 종료 시 드랙을 풀고 있으면 3초 안에 첫 파워후킹 적중 시 회수량 +30%'};
+ goods.afterglowRod={...goods.ancientrod0,name:'등대지기의 잔광 낚싯대',level:50,rank:13,trait:0,hookBonus:40,rushLimit:2000,blank:'#272329',trim:'#bf985a',effect:'에픽 스피닝 로드 · 버티기 한도 2,000 · 후킹 +40%p · 파워후킹 MAX 확률 +100% · MAX의 50%가 더블 MAX(회수량 1.5배) · 잔광 12초 자동 충전 · 완충 후 다음 파워후킹에 잔광 소모(적중 시 회수량 +30%, 미스 시에도 재충전)'};
  goods.ruby={name:'루비 목걸이',type:'acc',treasure:true,level:40,price:50000,maxBoost:30};
  goods.staffUpper={...goods.ancientrod0,trait:1,name:'푸른 지팡이 상단',rank:13,level:40,set:true,blank:'#155385',trim:'#51e8ee'};
  goods.staffLower={...goods.ancientreel0,name:'푸른 지팡이 하단',level:40,set:true};
