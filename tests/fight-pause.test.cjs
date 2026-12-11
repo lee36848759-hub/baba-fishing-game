@@ -19,7 +19,7 @@ const castCode = section('async function cast(){', 'function bite(){');
 const powerCode = section('function usePower(){', 'function sizeLabel(');
 
 function harness(phase = 'fight') {
-  const nodes = {}, events = {}, clock = { now: 1000 }, counts = { updates: 0, draws: 0, raf: 0, vibrate: [] };
+  const nodes = {}, events = {}, clock = { now: 1000 }, counts = { updates: 0, draws: 0, raf: 0, vibrate: [], soundStops: 0 };
   function node(id) {
     return nodes[id] ||= {
       open: false, hidden: true, dataset: {}, textContent: '', disabled: false,
@@ -38,7 +38,7 @@ function harness(phase = 'fight') {
     performance: { now: () => clock.now },
     document: { hidden: false, body: { dataset: {} }, addEventListener }, addEventListener,
     audio: { state: 'running', suspend() { this.state = 'suspended'; return Promise.resolve(); }, resume() { this.state = 'running'; return Promise.resolve(); } },
-    syncFightButtons() {}, vibrate(value) { counts.vibrate.push(value); },
+    stopLineSounds() { counts.soundStops++; }, syncFightButtons() {}, vibrate(value) { counts.vibrate.push(value); },
     draw() { counts.draws++; }, requestAnimationFrame() { counts.raf++; }, frameBudget() {},
     bindings: { cast: 'Enter', reel: 'Space', drag: 'KeyD', power: 'KeyF' },
     update(dt) {
@@ -67,6 +67,7 @@ test('manual pause freezes the fight through a long phone call and resumes witho
   assert.equal(h.live.holdingDrag, false);
   assert.equal(h.nodes.fightPause.open, true);
   assert.equal(h.live.audio.state, 'suspended');
+  assert.equal(h.counts.soundStops, 1, 'ringing and scheduled line sounds stop on pause');
   h.clock.now = 601000;
   h.run('frame(601000)');
   assert.deepEqual(battleState(h.live), before);
