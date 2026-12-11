@@ -587,6 +587,25 @@ const BABA = (() => {
 
  const cabinObserver=new ResizeObserver(scheduleTackle);cabinObserver.observe(room);cabinObserver.observe(portrait);
  function medals(c){return Object.keys(waters).filter(k=>waters[k].every(n=>c.seen?.[k+'/'+n]))}
+ function localJournal(s){
+  const c=RPG.current(s), myRanks={}, totals={};
+  const crew=Object.values(s.crew);
+  const roster=crew.map(h=>({nickname:RPG.heroes[h.hero][0],badges:medals(h),ranks:{}}));
+  for(const location of Object.keys(waters)){
+   // Pre-existing offline badges have no timestamp. Keep their saved order at the front.
+   const winners=crew.map((h,i)=>({hero:h,row:roster[i]})).filter(entry=>entry.row.badges.includes(location));
+   winners.sort((a,b)=>(a.hero.masteredAt?.[location]||0)-(b.hero.masteredAt?.[location]||0));
+   totals[location]=winners.length;
+   winners.forEach(({hero,row},i)=>{
+    if(i<10)row.ranks[location]=i+1;
+    if(hero===c)myRanks[location]=i+1;
+   });
+  }
+  const caught=Object.entries(c?.seen||{}).filter(([,found])=>found).map(([key])=>{
+   const [location,species]=key.split('/');return {location,species};
+  });
+  return {nickname:c?RPG.heroes[c.hero][0]:'',caught,badges:c?medals(c):[],roster,myRanks,totals};
+ }
  function localOp(action,p){
   let s=JSON.parse(localStorage.getItem(store)||'null')||RPG.fresh();
   RPG.poolInventory(s);
@@ -631,8 +650,13 @@ const BABA = (() => {
   if(action==='start'){
    let f=s.trips[p.playId];if(!f){if(!RPG.tackleReady(RPG.current(s)))throw Error(RPG.tackleMessage);RPG.spendStamina(s,s.used,s.day,0);f=RPG.roll(s,p.location,waters,profiles,Math.random,medals(RPG.current(s)).includes(p.location));if(s.used>=tripLimit()&&!f.bungman)throw Object.assign(Error('이번 회차의 출조 횟수를 모두 사용했습니다.'),{code:'DAILY_LIMIT_REACHED'});s.trips[p.playId]=f;if(!f.bungman)s.used++;for(const key of Object.keys(s.trips).slice(0,-80))delete s.trips[key]}out={playId:p.playId,catch:f}
   }
-  if(action==='saveCatch'){const f=s.trips[p.playId];if(!f)throw Error('기록을 찾을 수 없어요.');if(f.overload)throw Error('물고기의 돌진을 낚시대가 버티지 못했어요.');if(!f.landed){RPG.land(s,f);f.landed=true;const month=day().slice(0,7);s.history??={};const perHero=s.history[month]??={};const catches=perHero[f.hero]??={};for(const item of RPG.landedFish(f)){const prev=catches[item.name];if(!prev||item.score>prev.score)catches[item.name]={species:item.name,weight_kg:item.kg,length_cm:item.cm,score:item.score,nickname:RPG.heroes[f.hero][0],hero:f.hero}}}out.saved=true;out.landedDrop=f.drop;out.landedExtraDrop=f.extraDrop;out.kingdomDrops=RPG.landedFish(f).flatMap(item=>item.kingdomDrops||[])}
-  if(action==='journal'){const c=RPG.current(s);out={nickname:c?RPG.heroes[c.hero][0]:'',caught:Object.entries(c?.seen||{}).filter(([,found])=>found).map(([k])=>{const [location,species]=k.split('/');return {location,species}}),badges:c?medals(c):[],roster:Object.values(s.crew).map(h=>({nickname:RPG.heroes[h.hero][0],badges:medals(h)}))}}
+  if(action==='saveCatch'){const f=s.trips[p.playId];if(!f)throw Error('기록을 찾을 수 없어요.');if(f.overload)throw Error('물고기의 돌진을 낚시대가 버티지 못했어요.');if(!f.landed){
+   const hero=s.crew[f.hero],complete=()=>waters[f.loc].every(name=>hero.seen?.[f.loc+'/'+name]);
+   const wasMaster=complete();
+   RPG.land(s,f);
+   if(!wasMaster&&complete()){hero.masteredAt??={};hero.masteredAt[f.loc]=Date.now();}
+   f.landed=true;const month=day().slice(0,7);s.history??={};const perHero=s.history[month]??={};const catches=perHero[f.hero]??={};for(const item of RPG.landedFish(f)){const prev=catches[item.name];if(!prev||item.score>prev.score)catches[item.name]={species:item.name,weight_kg:item.kg,length_cm:item.cm,score:item.score,nickname:RPG.heroes[f.hero][0],hero:f.hero}}}out.saved=true;out.landedDrop=f.drop;out.landedExtraDrop=f.extraDrop;out.kingdomDrops=RPG.landedFish(f).flatMap(item=>item.kingdomDrops||[])}
+  if(action==='journal')out=localJournal(s);
   if(action==='leaderboard'){
    const rows=Object.values(s.history?.[p.month]||{}).flatMap(Object.values).sort((a,b)=>b.score-a.score);
    const mine=rows.filter(f=>f.hero===s.active);out={mine,top:rows.slice(0,10),speciesTop:rows.filter(f=>f.species===p.species).sort((a,b)=>b.weight_kg-a.weight_kg).slice(0,10),myOverall:mine.length?{...mine[0],rank:rows.indexOf(mine[0])+1}:null}
@@ -1511,21 +1535,24 @@ for(const key of ['windmill','dreamIsland']){
 }
 const villageFishIndex=new Map(windmillFish.map((name,index)=>[name,index]));
 const badges={dreamIsland:'🌈',sunkenGate:"🐋",lighthouse:"🌙",kingdom:'👑',egghead:'⚙️',scylla:'🔱',windmill:'⛵',fishing:'🎣',rocks:'🪨',deep:'⚓',mystery:'🐙'};
+const journalLocations=Array.from($('location').options,o=>o.value).filter(k=>catalog[k]);
 function badgeRow(earned=[]){
- return Object.keys(badges).filter(k=>earned.includes(k)).map(k=>'<span class="badgeRow" title="'+locationNames[k]+' 도감 완성 훈장">'+badges[k]+'</span>').join(' ');
+ return journalLocations.filter(k=>earned.includes(k)).map(k=>'<span class="badgeRow" title="'+locationNames[k]+' 도감 완성 훈장">'+badges[k]+'</span>').join(' ');
 }
 let journalData=null,journalSerial=0,journalOwner='';
-for(const {value} of $('location').options){
- if(catalog[value])$('journalSpot').add(new Option(locationNames[value],value));
-}
+for(const k of journalLocations)$('journalSpot').add(new Option(locationNames[k],k));
 function renderJournal(){
  if(!journalData)return;
  const k=$('journalSpot').value,data=journalData;
  const seen=new Set(data.caught.filter(r=>r.location===k).map(r=>r.species));
  const count=catalog[k].filter(name=>seen.has(name)).length;
  const cards=catalog[k].map(n=>seen.has(n)?'<div>'+((k==='windmill'||k==='scylla'&&villageFishIndex.has(n)&&!catchArtSources[n])?'<img alt="" data-village-fish="'+n+'">':'<img alt="" src="'+(k==='scylla'&&straitArt[n]||k==='mystery'&&islandCatchArt[n]||catchArtSources[n])+'">')+n+'</div>':'<div><b>?</b>미발견</div>').join('');
- const masters=data.roster.filter(r=>r.badges.includes(k));
- $('journalContent').innerHTML='<p>'+escapeRank(data.nickname)+' '+badgeRow(data.badges)+'</p><b>'+locationNames[k]+' 도감 · '+count+' / '+catalog[k].length+'</b>'+(data.badges.includes(k)?'<p><strong>'+badges[k]+' '+locationNames[k]+' 마스터 달성</strong> · 이 포인트 대어 확률 +50%</p>':'')+'<div class="journalGrid">'+cards+'</div><h4>'+badges[k]+' '+locationNames[k]+' 도감 완성자 · '+masters.length+'명</h4>'+ (masters.map(r=>escapeRank(r.nickname)+' '+badgeRow(r.badges)).join('<br>')||'아직 완성한 회원이 없습니다.');
+ const masters=data.roster.filter(r=>r.ranks[k]>0&&r.ranks[k]<=10).sort((a,b)=>a.ranks[k]-b.ranks[k]);
+ const names=masters.map(r=>r.ranks[k]+'위 · '+escapeRank(r.nickname)+' '+badgeRow(r.badges)).join('<br>');
+ const myRank=data.myRanks[k];
+ const standings='<h4>'+badges[k]+' '+locationNames[k]+' 도감 완성자 · '+(data.totals[k]||0)+'명</h4>'+
+  (names||'아직 완성한 회원이 없습니다.')+'<p><strong>내 순위</strong> · '+(myRank?myRank+'위':'미달성')+'</p>';
+ $('journalContent').innerHTML='<p>'+escapeRank(data.nickname)+' '+badgeRow(data.badges)+'</p><b>'+locationNames[k]+' 도감 · '+count+' / '+catalog[k].length+'</b>'+(data.badges.includes(k)?'<p><strong>'+badges[k]+' '+locationNames[k]+' 마스터 달성</strong> · 이 포인트 대어 확률 +50%</p>':'')+'<div class="journalGrid">'+cards+'</div>'+standings;
  for(const img of $('journalContent').querySelectorAll('[data-village-fish]')){
   getVillageFishArt(villageFishIndex.get(img.dataset.villageFish)).ready.then(art=>{
    if(art&&img.isConnected)img.src=art.url;
@@ -1544,7 +1571,7 @@ async function refreshJournal(){
   if(serial!==journalSerial||(owner&&owner!==memberId))return;
   if(!Array.isArray(data?.badges)||!Array.isArray(data.caught)||!Array.isArray(data.roster)||
    !data.caught.every(r=>r&&typeof r.location==='string'&&typeof r.species==='string')||
-   !data.roster.every(r=>r&&Array.isArray(r.badges)))throw Error('도감 응답을 확인할 수 없습니다.');
+   !data.myRanks||!data.totals||!data.roster.every(r=>r&&r.ranks&&Array.isArray(r.badges)))throw Error('도감 응답을 확인할 수 없습니다.');
   journalData=data;journalOwner=memberId;renderJournal();status.textContent='';
  }catch(e){
   if(serial===journalSerial&&(!owner||owner===memberId))status.textContent=(journalData?'마지막으로 확인한 도감입니다. ':'')+'도감 조회 실패 · '+e.message;

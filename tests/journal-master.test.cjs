@@ -73,15 +73,15 @@ test('journal shows the selected point’s verified master, ignores unknown fish
   const spot = 'kingdom';
   const required = waters[spot];
   const nodes = {
-    journal: {}, journalSpot: { value: spot, add() {} }, location: { options: [{ value: spot }] },
+    journal: {}, journalSpot: { value: spot, add() {} }, location: { options: [{ value: 'rocks' }, { value: spot }] },
     journalContent: { innerHTML: '', querySelectorAll: () => [], replaceChildren() { this.innerHTML = ''; } },
     journalStatus: { textContent: '' },
   };
   const caught = name => ({ location: spot, species: name });
-  const partial = { nickname: '테스트', caught: [...required.slice(0, -1).map(caught), caught(required[0]), caught('은퇴한 어종'), { location: 'rocks', species: required.at(-1) }], badges: [], roster: [] };
+  const partial = { nickname: '테스트', caught: [...required.slice(0, -1).map(caught), caught(required[0]), caught('은퇴한 어종'), { location: 'rocks', species: required.at(-1) }], badges: [], roster: [], totals: {}, myRanks: {} };
   let reply = partial;
   const context = vm.createContext({
-    $: id => nodes[id], Option: class {}, locationNames: { kingdom: '가라앉은 왕국' },
+    $: id => nodes[id], Option: class {}, locationNames: { rocks: '갯바위', kingdom: '가라앉은 왕국' },
     catchArtSources: {}, straitArt: {}, islandCatchArt: {}, memberId: 'example',
     gameApi: async action => { assert.equal(action, 'journal'); return reply; },
   });
@@ -91,12 +91,18 @@ test('journal shows the selected point’s verified master, ignores unknown fish
   assert.match(content(), /44 \/ 45/);
   assert.match(content(), /미발견/);
   assert.doesNotMatch(content(), /마스터 달성/);
+  assert.match(content(), /내 순위<\/strong> · 미달성/);
   reply = { ...partial, caught: [...partial.caught, caught(required.at(-1))], badges: [spot],
-    roster: [{ nickname: '테스트', badges: [spot] }, { nickname: '다른 포인트 회원', badges: ['rocks'] }] };
+    totals: { [spot]: 12 }, myRanks: { [spot]: 11 },
+    roster: [{ nickname: '열번째', badges: [spot], ranks: { [spot]: 10 } },
+      { nickname: '첫번째', badges: [spot,'rocks'], ranks: { [spot]: 1 } },
+      { nickname: '다른 포인트 회원', badges: [spot,'rocks'], ranks: { rocks: 1 } }] };
   await context.refreshJournal();
   assert.match(content(), /45 \/ 45/);
   assert.match(content(), /가라앉은 왕국 마스터 달성/);
-  assert.match(content(), /완성자 · 1명<\/h4>테스트/);
+  assert.match(content(), /완성자 · 12명<\/h4>1위 · 첫번째 .*🪨.*👑.*10위 · 열번째/);
+  assert.match(content(), /내 순위<\/strong> · 11위/);
+  assert.match(context.badgeRow([spot,'rocks']), /🪨.*👑/);
   assert.doesNotMatch(content(), /미발견|다른 포인트 회원/);
   const complete = content();
   reply = {};
@@ -124,5 +130,14 @@ test('standalone journal excludes false seen flags and keeps masters specific to
   const journal = context.localOp('journal', {});
   assert.equal(journal.caught.length, names.length - 1);
   assert.equal(journal.badges.includes('kingdom'), false);
+  assert.equal(journal.myRanks.kingdom, undefined);
+  assert.equal(journal.totals.kingdom, 1);
   assert.deepEqual(Array.from(journal.roster.filter(member => member.badges.includes('kingdom')), member => member.nickname), ['루피']);
+  state.crew.zoro.seen['kingdom/' + names.at(-1)] = true;
+  state.crew.zoro.masteredAt = { kingdom: 100 };
+  state.crew.luffy.masteredAt = { kingdom: 200 };
+  saved = JSON.stringify(state);
+  const ranked = context.localOp('journal', {});
+  assert.equal(ranked.myRanks.kingdom, 1);
+  assert.equal(ranked.roster.find(row => row.nickname === '루피').ranks.kingdom, 2);
 });
