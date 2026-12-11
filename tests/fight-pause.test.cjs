@@ -143,7 +143,7 @@ test('a cast response arriving after the app was hidden enters a paused waiting 
   let complete;
   Object.assign(h.live, {
     RPG: { tackleReady: () => true, breadStock: () => 0 }, BABA: { hero: () => ({}) },
-    quotaBusy: false, quotaRevision: 0, requestId: null, activePlayId: null, assignedCatch: null,
+    quotaBusy: false, quotaRevision: 0, pendingCast: null, activePlayId: null, assignedCatch: null,
     currentLocation: 'fishing', crypto: { randomUUID: () => 'new-play' }, needsLogin: false,
     gameApi: () => new Promise(resolve => { complete = resolve; }),
     displayQuota() {}, getCatchImage() {}, notice() {}, tone() {}, castAge: 0,

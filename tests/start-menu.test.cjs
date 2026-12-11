@@ -1,0 +1,112 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+function section(first, last) {
+  const start = html.indexOf(first), end = html.indexOf(last, start);
+  assert.ok(start >= 0 && end > start, first);
+  return html.slice(start, end);
+}
+const functions = [
+  section('let boardReturnTop=', "$('boardTop').onclick="),
+  section('function showMenu(', 'function recordValue('),
+  section('async function start(){', 'function bite(){'),
+].join('\n');
+
+function lobby() {
+  const nodes = new Map(), calls = [], hero = { hero: 'nami' }, noop = () => {};
+  function $(id) {
+    if (!nodes.has(id)) {
+      const classes = new Set();
+      nodes.set(id, {
+        classList: { add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c) },
+        hidden: false, textContent: '', addEventListener(event, fn) { this[event] = fn; }, focus() {},
+      });
+    }
+    return nodes.get(id);
+  }
+  $('modalTitle').textContent = '바바 대물낚시';
+  $('location').value = 'fishing'; $('blockedMain').hidden = true;
+  const ctx = vm.createContext({
+    $, phase: 'menu', boardScroller: { scrollTop: 91 }, document: { body: { dataset: {} }, hidden: false },
+    BABA: { hero: () => hero }, RPG: { level: () => 1, tackleReady: () => true, breadStock: () => 0, bungmanLocation: () => null },
+    needsLogin: false, currentLocation: 'fishing', locationNames: { fishing: '앞바다', rocks: '갯바위' }, saving: false,
+    FightRig: { prepareGear: noop }, gearArt: noop, anglerSprites: noop, victorySprite: noop, updateSpot: noop,
+    syncHarborMusic: noop, updateRecords: noop, refreshTreasureNews: noop, renderSave: noop, displayQuota: noop,
+    getCatchImage: noop, notice: noop, tone: noop, quotaRemaining: 1, quotaBusy: false, quotaRevision: 0,
+    fishingPaused: false, pendingCast: null, pendingSaves: new Set(), vibrationFocused: true,
+    crypto: { randomUUID: (() => { let id = 0; return () => String(++id); })() },
+    refreshQuota: async () => true,
+    gameApi: async (_, data) => { calls.push(data.playId); return { playId: data.playId, catch: { name: '우럭' } }; },
+  });
+  vm.runInContext(functions, ctx);
+  return { $, ctx, calls, hero };
+}
+
+test('ready lobby exit costs no trip and restores the chosen spot, scroll, and original lobby', async () => {
+  const { $, ctx, calls } = lobby();
+  await ctx.start();
+  assert.equal(ctx.phase, 'ready');
+  $('readyMain').click();
+  assert.equal(ctx.phase, 'menu'); assert.equal(ctx.boardScroller.scrollTop, 91);
+  assert.equal($('location').value, 'fishing'); assert.equal($('modalTitle').textContent, '바바 대물낚시');
+  assert.equal($('start').textContent, '낚시 시작'); assert.equal(calls.length, 0);
+});
+
+test('quota, level and equipment blocks offer a return without sending a cast', async () => {
+  const { $, ctx, calls } = lobby();
+  for (const block of ['level', 'quota', 'gear']) {
+    $('location').value = block === 'level' ? 'scylla' : 'fishing';
+    ctx.quotaRemaining = block === 'quota' ? 0 : 1;
+    await ctx.start();
+    if (block === 'gear') {
+      ctx.RPG.tackleReady = () => false; ctx.RPG.tackleMessage = '장비를 확인해 주세요.';
+      await ctx.cast();
+    }
+    assert.equal($('blockedMain').hidden, false, block);
+    $('blockedMain').click();
+    assert.equal(ctx.phase, 'menu'); assert.equal($('blockedMain').hidden, true);
+  }
+  assert.equal(calls.length, 0);
+  ctx.quotaRemaining = 0; ctx.RPG.bungmanLocation = () => 'fishing';
+  await ctx.start(); assert.equal(ctx.phase, 'ready', '벙맨 keeps its free outing');
+});
+
+test('an unresolved cast cannot navigate away mid-request and reuses its play ID after a lost response', async () => {
+  const { $, ctx } = lobby();
+  const ids = [];
+  let rejectFirst;
+  ctx.gameApi = (_, data) => {
+    ids.push(data.playId);
+    return ids.length === 1 ? new Promise((_, reject) => { rejectFirst = reject; }) :
+      Promise.resolve({playId: data.playId, catch: {name: '우럭'}});
+  };
+  await ctx.start();
+  const unresolved = ctx.cast();
+  $('readyMain').click(); assert.equal(ctx.phase, 'ready'); assert.equal($('readyMain').disabled, true);
+  rejectFirst(Object.assign(Error('연결 끊김'), {code:'NETWORK'})); await unresolved;
+  assert.equal($('readyMain').disabled, false);
+  $('readyMain').click(); assert.equal(ctx.phase, 'menu');
+  ctx.quotaRemaining = 0;
+  await ctx.start(); assert.equal(ctx.phase, 'ready');
+  await ctx.cast(); assert.equal(ctx.phase, 'waiting');
+  assert.deepEqual(ids, ['1','1']);
+  $('readyMain').click(); assert.equal(ctx.phase, 'waiting');
+});
+
+test('blocked stamina can return to the game lobby while a later quota refresh is outstanding', async () => {
+  const { $, ctx } = lobby();
+  ctx.gameApi = async () => { throw Object.assign(Error('스태미나 소진'), {code:'STAMINA_EMPTY'}); };
+  await ctx.start(); await ctx.cast();
+  assert.equal(ctx.phase, 'menu'); assert.equal($('modalTitle').textContent, '스태미나 소진');
+  assert.equal($('blockedMain').hidden, false); assert.equal(ctx.pendingCast, null);
+  ctx.quotaRemaining = null;
+  let finishCheck;
+  ctx.refreshQuota = () => new Promise(resolve => { finishCheck = resolve; });
+  const pending = ctx.start();
+  $('blockedMain').click(); ctx.quotaRemaining = 5; finishCheck(true);
+  await pending;
+  assert.equal(ctx.phase, 'menu'); assert.equal($('modalTitle').textContent, '바바 대물낚시');
+});
