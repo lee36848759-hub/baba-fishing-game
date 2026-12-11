@@ -1971,7 +1971,15 @@ function drawFight(){
    ctx.save();ctx.shadowColor='#b3eaff';ctx.shadowBlur=10;ctx.strokeStyle=gear.glowing&&maxHookUntil>time?'#ffe7a0':'#d9f6ff';ctx.lineWidth=2;
    ctx.beginPath();nodes.forEach((node,i)=>i?ctx.lineTo(node.x,node.y):ctx.moveTo(node.x,node.y));ctx.stroke();ctx.restore();
   }
-  if(gear.rod==='afterglowRod')drawAfterglowTip(last[0],last[1],sc);
+  if(gear.rod==='afterglowRod'){
+   // The tip can swing offscreen on a phone. Its warm reflection stays on the curved blank.
+   const start=12,from=nodes[start],light=ctx.createLinearGradient(from.x,from.y,tip.x,tip.y);
+   light.addColorStop(0,'rgba(255,180,68,0)');light.addColorStop(.60,'#ffbd58');light.addColorStop(1,'#fff0b1');
+   ctx.save();ctx.globalAlpha*=.45+.5*(afterglowCharge/afterglowRecharge);
+   ctx.strokeStyle=light;ctx.lineWidth=2.4/sc;ctx.beginPath();ctx.moveTo(from.x,from.y);
+   for(let i=start+1;i<nodes.length;i++)ctx.lineTo(nodes[i].x,nodes[i].y);
+   ctx.stroke();ctx.restore();drawAfterglowTip(last[0],last[1],sc);
+  }
   ctx.strokeStyle='rgba(249,250,218,.79)';ctx.lineWidth=Math.max(.75,1/sc);
   if(gear.rod!=='staffUpper'){ctx.beginPath();ctx.moveTo(...guides[0]);for(const [x,y] of guides)ctx.lineTo(x,y);ctx.stroke();}
   const dx=target.x-last[0],dy=target.y-last[1],slack=(1-motion.load)*(holdingDrag?29:16);
