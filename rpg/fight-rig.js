@@ -55,7 +55,7 @@ const FightRig = (() => {
  function drawBlue(ctx,image,gear,frame,phase=0){
   const {dx,dy,tx,ty}=frame,art=equipmentImage(image,gear.scene,.8);
   ctx.save();ctx.transform(dx,dy,-dy,dx,tx,ty);
-  if(gear.glowing)glow(ctx);
+  if(gear.reelGlow)glow(ctx);
   if(Math.abs(phase)<.001){bluePart(ctx,art,'whole');}
   else{
    const top=bluePin(0,phase),bottom=bluePin(1,phase);
@@ -104,13 +104,13 @@ const FightRig = (() => {
   };
   ctx.save();
   if(beforeBody)beforeBody(point,v.grip);
-  ctx.save();if(gear.glowing)glow(ctx);
+  ctx.save();
   ctx.translate(0,mountOffset);ctx.rotate(correction);ctx.scale(sgn,1);ctx.translate(-ax*width,-ay*height);
   if(bodyOnly&&v.clip){
    ctx.beginPath();v.clip.forEach(([u,y],i)=>i?ctx.lineTo(u*width,y*height):ctx.moveTo(u*width,y*height));ctx.closePath();ctx.clip();
   }
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  ctx.drawImage(equipmentImage(img,gear.scene,.80),index*tileWidth,0,tileWidth,tileHeight,0,0,width,height);
+  drawReelImage(ctx,gear.reelGlow,equipmentImage(img,gear.scene,.80),index*tileWidth,0,tileWidth,tileHeight,0,0,width,height);
   ctx.restore();
   if(meta.bareThird&&view===2&&!bodyOnly){
    const hub=point(v.axle);
@@ -211,16 +211,47 @@ const FightRig = (() => {
   ctx.shadowColor='#ffd36c';
   ctx.shadowBlur=3+5*pulse;
  }
- function reelBody(ctx,img,p,geometry,clipCrank,scene,glowing) {
+ function reelGlow(reel){
+  if(reel?.grade==='S')return 'epic';
+  return reel?.art==='rainbowReel'?'rainbow':null;
+ }
+ function epicPulse(){
+  return steadyGlow.matches ? .65 : (1-Math.cos(performance.now()*2*Math.PI/2600))*.5;
+ }
+ function strokeEpicRod(ctx,width,core='#ecfaff'){
+  const pulse=epicPulse();
+  ctx.save();
+  ctx.shadowColor='#8ad8ff';ctx.shadowBlur=7+15*pulse;
+  ctx.lineWidth=width+1.5+2.5*pulse;ctx.strokeStyle='rgba(139,217,255,'+(.24+.44*pulse)+')';ctx.stroke();
+  ctx.shadowColor='#c7f3ff';ctx.shadowBlur=3+4*pulse;
+  ctx.globalAlpha*=.6+.4*pulse;ctx.lineWidth=width;ctx.strokeStyle=core;ctx.stroke();
+  ctx.restore();
+ }
+ function drawReelImage(ctx,mode,img,...bounds){
+  if(mode==='epic'){
+   const pulse=epicPulse();
+   const i=bounds.length-4,x=bounds[i],y=bounds[i+1],w=bounds[i+2],h=bounds[i+3];
+   const spread=.58+.35*pulse;
+   ctx.save();ctx.translate(x+w*.51,y+h*.52);ctx.scale(w*spread,h*spread*.88);
+   ctx.globalAlpha*=.24+.58*pulse;
+   const light=ctx.createRadialGradient(0,0,0,0,0,1);
+   light.addColorStop(0,'#fff5b8');light.addColorStop(.36,'rgba(255,214,113,.66)');
+   light.addColorStop(.70,'rgba(255,177,47,.20)');light.addColorStop(1,'rgba(255,177,47,0)');
+   ctx.fillStyle=light;ctx.fillRect(-1,-1,2,2);ctx.restore();
+   ctx.shadowColor='#ffefa8';ctx.shadowBlur=2+5*pulse;
+  }else if(mode)glow(ctx);
+  ctx.drawImage(img,...bounds);
+ }
+ function reelBody(ctx,img,p,geometry,clipCrank,scene,mode) {
   if(!img?.naturalWidth)return;
   const art=equipmentImage(img,scene);
   const {span,height,turn,footY,u0,v0,sign=1}=geometry;
-  ctx.save();if(glowing)glow(ctx);
+  ctx.save();
   ctx.translate(0,footY);ctx.rotate(turn);ctx.scale(span*sign,height);ctx.translate(-u0,-v0);
   if(clipCrank&&p.clip){
    ctx.beginPath();p.clip.forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.closePath();ctx.clip();
   }
-  ctx.drawImage(art,0,0,1,1);ctx.restore();
+  drawReelImage(ctx,mode,art,0,0,1,1);ctx.restore();
  }
  // Spool centre and line outlet in the source image, measured for each bait reel.
  const baitFacing={
@@ -241,7 +272,7 @@ const FightRig = (() => {
   const key=baitKey(gear),outlet=key==='toyB'&&geometry.sign===-1?[.82,.51]:baitFacing[key][1];
   // Preserve the original perspective and mounting-foot alignment. Positive local X
   // points toward the player; negative Y is above the rod for baitcasting.
-  reelBody(ctx,gear.img,p,geometry,true,gear.scene,gear.glowing);
+  reelBody(ctx,gear.img,p,geometry,true,gear.scene,gear.reelGlow);
   return {point:geometry.point,outlet,axle:baitAxles[key]};
  }
  let paddleImage;
@@ -299,7 +330,7 @@ const FightRig = (() => {
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);rodGrip(ctx,gear);
   const p=profile(gear),geometry=reelGeometry(gear,p,p.width,reelMount(gear));
   const view=modelView(ctx,gear,2,180);
-  if(!view)reelBody(ctx,gear.img,p,geometry,false,gear.scene,gear.glowing);
+  if(!view)reelBody(ctx,gear.img,p,geometry,false,gear.scene,gear.reelGlow);
   ctx.restore();
   const feed=project(...(view?view.point(view.outlet):geometry.point(p.line)));
   stroke(ctx,...feed,...guide,'rgba(230,242,230,.8)',1.25);
@@ -338,7 +369,7 @@ const FightRig = (() => {
   const illustrated=modelView(ctx,gear,2,modelWidth,true,footY,mount,poseAngle,rightBait);
   if(!illustrated)mount(geometry.point);
   const facing=illustrated||(gear.bait?aimBaitReel(ctx,gear,p,geometry,guide):null);
-  if(!facing)reelBody(ctx,gear.img,p,geometry,true,gear.scene,gear.glowing);
+  if(!facing)reelBody(ctx,gear.img,p,geometry,true,gear.scene,gear.reelGlow);
   const point=facing?facing.point:geometry.point;
   const axle=point(facing?.axle||p.axle),feed=project(...point(facing?.outlet||p.line));
   const c=Math.cos(phase),s=Math.sin(phase);
@@ -401,7 +432,7 @@ const FightRig = (() => {
    if(drawn){ctx.restore();return;}
   }
   ctx.scale((manual?1:-1)*width/p.width,width/p.width);
-  reelBody(ctx,gear.img,p,geometry,false,gear.scene,gear.glowing);
+  reelBody(ctx,gear.img,p,geometry,false,gear.scene,gear.reelGlow);
   if(manual&&baitKey(gear)==='toyB')doubleHandle(ctx,geometry.point(baitAxles.toyB),-10,25,gear.scene,false,Math.PI);
   ctx.restore();
  }
@@ -462,7 +493,7 @@ const FightRig = (() => {
   const width=size*img.naturalWidth/img.naturalHeight;
   const geometry=reelGeometry(gear,profile(gear),width,reelMount(gear),manual&&baitKey(gear)==='toyB'?1.20:0);
   ctx.save();ctx.translate(x,y);ctx.scale(sign,1);ctx.translate(0,-geometry.footY);
-  reelBody(ctx,img,profile(gear),geometry,false,'windmill',gear.glowing);
+  reelBody(ctx,img,profile(gear),geometry,false,'windmill',gear.reelGlow);
   if(manual&&baitKey(gear)==='toyB')doubleHandle(ctx,geometry.point(baitAxles.toyB),-width*.07,width*.18,'windmill',false,Math.PI);
   ctx.restore();
   if(bait){
@@ -486,5 +517,5 @@ const FightRig = (() => {
   GripArt.rod(ctx,hero,front,axis+Math.PI,19,true,scene);
   GripArt.rod(ctx,hero,back,axis+Math.PI,21,false,scene);
  }
- return {rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
+ return {reelGlow,strokeEpicRod,reducedMotion:steadyGlow,rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
 })();

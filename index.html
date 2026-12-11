@@ -317,14 +317,20 @@ body[data-phase="menu"] #game{touch-action:pinch-zoom}
 #menu .spotHeadingTitle{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;white-space:nowrap}
 #menu .modal #openLogbook{display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:0;max-width:none;height:auto;min-height:28px;margin:0;padding:3px 7px;font-size:11px;line-height:1.2;white-space:nowrap;border-radius:5px;box-shadow:inset 0 1px #e9c39d55,0 1px #2a160c;flex:0 0 auto}
 #tripResetTime{color:#ffe1a8;font-size:12px;white-space:nowrap}
-.jigPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0}.jigFish{display:grid;align-content:start;padding:6px;background:#352213;border:1px solid #996e43;border-radius:8px;color:#fff1d0;font-size:13px}.jigFish canvas{width:100%;height:52px;object-fit:contain}.jigFish b{color:#ffdc94}img[src$="#s-grade"]{filter:brightness(1.08) drop-shadow(0 0 3px #ffc54d);animation:royalReelGlow 2.8s ease-in-out infinite alternate}
-@keyframes royalReelGlow{to{filter:brightness(1.19) drop-shadow(0 0 6px #ffcf68) drop-shadow(0 0 2px #fff2bc)}}
-@media(prefers-reduced-motion:reduce){img[src$="#s-grade"]{animation:none}}
+.jigPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0}.jigFish{display:grid;align-content:start;padding:6px;background:#352213;border:1px solid #996e43;border-radius:8px;color:#fff1d0;font-size:13px}.jigFish canvas{width:100%;height:52px;object-fit:contain}.jigFish b{color:#ffdc94}
+img[src$="#s-grade"],#rpgPanel #rpgRows img[src$="#s-grade"]{
+ filter:brightness(1.11) drop-shadow(0 0 2px #fff0ae) drop-shadow(0 0 6px #eda83bc9);
+ animation:epicArtPulse 2.6s ease-in-out infinite;
+}
+@keyframes epicArtPulse{50%{filter:brightness(1.25) drop-shadow(0 0 3px #fff9dc) drop-shadow(0 0 9px #ffd368) drop-shadow(0 0 12px #eea72c99)}}
+@media(prefers-reduced-motion:reduce){img[src$="#s-grade"],#rpgPanel #rpgRows img[src$="#s-grade"]{animation:none}}
 /* The rarity word stays readable even when animation is disabled. */
 .epicItemLabel{display:inline-block;padding:0 .24em;border-radius:.25em;background:#39274d;color:#fff2bd;font-weight:700;line-height:1.28;text-shadow:0 0 .2em #dca756;box-shadow:0 0 .18em #e9ad5b;animation:epicLabelGlow 2.6s ease-in-out infinite alternate}
 @keyframes epicLabelGlow{to{box-shadow:0 0 .36em #e9ad5b;text-shadow:0 0 .3em #ffd48b}}
-@media(prefers-reduced-motion:reduce){.epicItemLabel{animation:none}}
-@media(forced-colors:active){.epicItemLabel{animation:none;color:CanvasText;background:Canvas;border:1px solid CanvasText;box-shadow:none;text-shadow:none}}
+.epicItemLabel.sGrade{color:#fff8df;box-shadow:0 0 .18em #fff1b0,0 0 .42em #e7a03dbb;animation:epicBadgePulse 2.6s ease-in-out infinite}
+@keyframes epicBadgePulse{50%{box-shadow:0 0 .25em #fff6ce,0 0 .65em #ffd268,0 0 .9em #f4a94899}}
+@media(prefers-reduced-motion:reduce){.epicItemLabel,.epicItemLabel.sGrade{animation:none}}
+@media(forced-colors:active){.epicItemLabel,.epicItemLabel.sGrade{animation:none;color:CanvasText;background:Canvas;border:1px solid CanvasText;box-shadow:none;text-shadow:none}}
 
 
 /* Keep pause controls reachable above the fishing HUD on phones and desktop. */
@@ -370,7 +376,7 @@ body:not([data-phase="menu"]) #gameTools > button{
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=afterglow-3.15.56"></script><script src="rpg/fish.js?v=dream-island-1"></script><script src="rpg/angler-art.js?v=dream-sea-light-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rainbow-spinning-1"></script><script>
+</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=afterglow-3.15.56"></script><script src="rpg/fish.js?v=dream-island-1"></script><script src="rpg/angler-art.js?v=dream-sea-light-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=epic-s-pulse-1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 function setEpicItemText(element,text,item,addLabel = true){
@@ -384,7 +390,7 @@ function setEpicItemText(element,text,item,addLabel = true){
   element.textContent=value;
   return element;
  }
- const badge=document.createElement('span');badge.className='epicItemLabel';badge.textContent='에픽';
+ const badge=document.createElement('span');badge.className=gear?.grade==='S'||/^want_(rod|reel)_S$/.test(key||'')?'epicItemLabel sGrade':'epicItemLabel';badge.textContent='에픽';
  if(at<0)element.replaceChildren(badge,' '+value);
  else element.replaceChildren(value.slice(0,at),badge,value.slice(at+2));
  return element;
@@ -490,17 +496,20 @@ const BABA = (() => {
   robin:[192/206,136/487],usopp:[.9349,.2892],chopper:[.8362,.5567]
  };
  const portrait=$('cabinHero'),tackle=$('cabinTackle'),room=tackle.parentElement;
- let paintPending=false;
+ let paintPending=false,tacklePulseTimer;
  function scheduleTackle(){
-  if(section!=='bag'||$('rpgPanel').hidden||paintPending)return;
+  if(section!=='bag'||$('rpgPanel').hidden||document.hidden||paintPending)return;
   paintPending=true;requestAnimationFrame(()=>{paintPending=false;paintTackle()})
  }
  function paintTackle(){
+  clearTimeout(tacklePulseTimer);
   const c=hero(),area=room.getBoundingClientRect(),frame=portrait.getBoundingClientRect();
   if(!area.width||!area.height||section!=='bag')return;
   const dpr=Math.min(devicePixelRatio||1,2);
-  tackle.width=Math.round(area.width*dpr);tackle.height=Math.round(area.height*dpr);
-  const ctx=tackle.getContext('2d');ctx.scale(dpr,dpr);
+  const width=Math.round(area.width*dpr),height=Math.round(area.height*dpr);
+  if(tackle.width!==width)tackle.width=width;
+  if(tackle.height!==height)tackle.height=height;
+  const ctx=tackle.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,area.width,area.height);
   if(!c||!RPG.tackleReady(c)||!portrait.complete||!portrait.naturalWidth)return;
   const scale=Math.min(frame.width/portrait.naturalWidth,frame.height/portrait.naturalHeight);
   const w=portrait.naturalWidth*scale,h=portrait.naturalHeight*scale,[gx,gy]=cabinGrip[c.hero];
@@ -524,15 +533,18 @@ const BABA = (() => {
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.lineCap='round';
   const thickness=Math.max(2,h*.007)*(rod?.diameter||.95),blank=c.rod==='deepSeaRod'?FightRig.rainbowBlank(ctx,0,0,len,0):rod?.blank||'#9d6f3b',trim=rod?.trim||'#e0b574';
   if(c.rod==='deepSeaRod'){ctx.shadowColor='#bbbcff';ctx.shadowBlur=7;}
-  if(rod?.grade==='S'){ctx.shadowColor='#b7eeff';ctx.shadowBlur=9;}
   line(-h*.13,0,len*.51,0,blank,thickness);
   line(len*.50,0,len*.84,-1,blank,thickness*.70);line(len*.83,-1,len,-1,blank,thickness*.43);
   ctx.shadowBlur=0;
+  if(rod?.grade==='S'){
+   ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(len*.51,0);ctx.lineTo(len*.84,-1);ctx.lineTo(len,-1);
+   FightRig.strokeEpicRod(ctx,Math.max(1,thickness*.45));
+  }
   const gripWidth=Math.max(2.8,h*.013),seat=h*(bait?.020:.004);
   line(-h*.13,0,seat+h*.034,0,rod?'#282b2a':'#805531',gripWidth);
   line(-h*.127,-gripWidth*.19,h*.082,-gripWidth*.19,rod?'#555652':'#bc8c52',gripWidth*.30);
   line(-h*.132,0,-h*.124,0,'#382b20',gripWidth*1.10);
-  const cabinetGear={rod:c.rod,reel:c.reel,artKey:reel?.art||(c.reel?.startsWith('ancientreel')?'reelS9':c.reel)||(bait?'toyB':'toyS'),bait,scene:'windmill',trim,glowing:reel?.grade==='S'||reel?.art==='rainbowReel'};
+  const cabinetGear={rod:c.rod,reel:c.reel,artKey:reel?.art||(c.reel?.startsWith('ancientreel')?'reelS9':c.reel)||(bait?'toyB':'toyS'),bait,scene:'windmill',trim,reelGlow:FightRig.reelGlow(reel)};
   for(const image of [FightRig.prepareAngles(cabinetGear.artKey),BabaArt.image('rpg/rig/rod-seats.webp')]){
    if(image&&!image.complete)image.addEventListener('load',scheduleTackle,{once:true});
   }
@@ -583,7 +595,10 @@ const BABA = (() => {
    FightRig.drawThumb(ctx,c.hero,[gripWidth*.48,-gripWidth*.10],thumbRest,gripWidth*.99);
    ctx.restore();
   }
+  if((rod?.grade==='S'||reel?.grade==='S')&&!FightRig.reducedMotion.matches)tacklePulseTimer=setTimeout(scheduleTackle,64);
  }
+ FightRig.reducedMotion.addEventListener('change',scheduleTackle);
+ document.addEventListener('visibilitychange',scheduleTackle);
  portrait.addEventListener('load',scheduleTackle);
 
  const cabinObserver=new ResizeObserver(scheduleTackle);cabinObserver.observe(room);cabinObserver.observe(portrait);
@@ -2080,9 +2095,9 @@ function drawFight(){
     guides.push([gx,gy]);
   }
   const last=guides[guides.length-1];
-  if(RPG.goods[gear.rod]?.grade==='S'){
-   ctx.save();ctx.shadowColor='#b3eaff';ctx.shadowBlur=10;ctx.strokeStyle=gear.glowing&&maxHookUntil>time?'#ffe7a0':'#d9f6ff';ctx.lineWidth=2;
-   ctx.beginPath();nodes.forEach((node,i)=>i?ctx.lineTo(node.x,node.y):ctx.moveTo(node.x,node.y));ctx.stroke();ctx.restore();
+  if(gear.sGradeRod){
+   ctx.beginPath();nodes.forEach((node,i)=>i?ctx.lineTo(node.x,node.y):ctx.moveTo(node.x,node.y));
+   FightRig.strokeEpicRod(ctx,2,gear.reelGlow&&maxHookUntil>time?'#fff2bd':'#ecfaff');
   }
   if(gear.rod==='afterglowRod'){
    // The tip can swing offscreen on a phone. Its warm reflection stays on the curved blank.
@@ -2622,7 +2637,9 @@ function drawRod(a,hx,hy,showLine){
    ctx.strokeStyle=rainbow?FightRig.rainbowBlank(ctx,hx,hy,tx,ty,time):gear.color;ctx.lineWidth=Math.max(1.6,size*.009);
    ctx.beginPath();ctx.moveTo(hx,hy);
    ctx.bezierCurveTo(hx+(tx-hx)*.34+bend*.25,hy+(ty-hy)*.34-size*.012,hx+(tx-hx)*.72+bend,hy+(ty-hy)*.72-size*.025,tx,ty);ctx.stroke();
-   ctx.strokeStyle=rainbow?'rgba(255,250,229,.5)':gear.trim;ctx.lineWidth=.75;ctx.stroke();ctx.restore();
+   ctx.strokeStyle=rainbow?'rgba(255,250,229,.5)':gear.trim;ctx.lineWidth=.75;ctx.stroke();
+   if(gear.sGradeRod)FightRig.strokeEpicRod(ctx,Math.max(1,size*.004));
+   ctx.restore();
    if(rainbow){
     ctx.save();ctx.translate(hx,hy);ctx.rotate(angle);ctx.strokeStyle=gear.trim;ctx.lineWidth=1;
     for(const fraction of [.25,.47,.67,.83,.96]){
@@ -2661,7 +2678,7 @@ function gearArt(){
  const c=BABA.hero(),reel=RPG.goods[c?.reel],rod=RPG.goods[c?.rod],style=reel?.style||rod?.style||'S';
  if(equippedView&&equippedView.rod===c?.rod&&equippedView.reel===c?.reel&&equippedView.scene===currentLocation)return equippedView;
  const artKey=reel?.art||((c?.reel||'').startsWith('ancientreel')?'reelS9':c?.reel)||'toy'+style;
- return equippedView={rod:c?.rod,reel:c?.reel,glowing:reel?.grade==='S'||reel?.art==='rainbowReel',artKey,img:BABA.assets[c?.reel]||BABA.assets[artKey]||BABA.assets['toy'+style],bait:style==='B',scene:currentLocation,color:FightRig.equipmentColor(rod?.blank||'#977148',currentLocation),trim:FightRig.equipmentColor(rod?.trim||'#c8a77e',currentLocation),length:rod?.length||.95,diameter:rod?.diameter||.86,rank:reel?.rank||0}
+ return equippedView={rod:c?.rod,sGradeRod:rod?.grade==='S',reel:c?.reel,reelGlow:FightRig.reelGlow(reel),artKey,img:BABA.assets[c?.reel]||BABA.assets[artKey]||BABA.assets['toy'+style],bait:style==='B',scene:currentLocation,color:FightRig.equipmentColor(rod?.blank||'#977148',currentLocation),trim:FightRig.equipmentColor(rod?.trim||'#c8a77e',currentLocation),length:rod?.length||.95,diameter:rod?.diameter||.86,rank:reel?.rank||0}
 }
 function drawFigure(p){
  ctx.save();ctx.translate(p.x,p.ground-p.lift);
