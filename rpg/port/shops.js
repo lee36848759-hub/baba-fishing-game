@@ -158,18 +158,24 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
    input.oninput=syncSale;syncSale();controls.append(sell)
   }
   if(view==='restaurant'){
-   const meal=hero()?.meal;if(meal)controls.append(make('p','현재 식사 · '+RPG.meals[meal.id].join(' · ')+' · 남은 출조 '+meal.left+'회'));
-   const queue=hero()?.mealQueue||[];
+   const c=hero(),meal=c?.meal,queue=c?.mealQueue||[];
+   if(meal?.left){
+    controls.append(make('p','식사 적용 중 · '+RPG.meals[meal.id].join(' · ')+' · 남은 출조 '+meal.left+'회'),
+     button('식사 미적용',()=>trade('pauseMeal',meal.id,1)));
+   }else if(queue.length){
+    controls.append(make('p','식사 미적용 · 보관 중에는 출조해도 남은 횟수가 유지돼요.'));
+   }
    if(queue.length){
-    const label=make('label','보유한 식사 선택'),select=make('select');
-    for(const [id,[name,effect]] of Object.entries(RPG.meals)){
+    const label=make('label','적용할 식사'),select=make('select');
+    for(const id of new Set(queue.map(item=>item.id))){
+     if(meal?.id===id)continue;
+     const [name,effect]=RPG.meals[id];
      const stock=queue.filter(item=>item.id===id);
-     if(!stock.length||meal?.id===id)continue;
      const qty=stock.reduce((sum,item)=>sum+item.qty,0);
      select.add(new Option(name+' · '+effect+' · '+qty+'개 · '+(stock[0].left??20)+'회 남음',id));
     }
     if(select.options.length){
-     label.append(select);controls.append(label,button('선택한 식사 먹기',()=>trade('chooseMeal',select.value,1),'gold'));
+     label.append(select);controls.append(label,button('선택한 식사 적용',()=>trade('chooseMeal',select.value,1),'gold'));
     }
    }
    const owned=mealCount(),free=Math.max(0,RPG.mealLimit-owned);
@@ -184,7 +190,7 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
     btn.disabled=!Number.isSafeInteger(n)||n<1||n>max;btn.textContent=title+(btn.disabled?'':' | '+(100*n).toLocaleString()+'코인 구매')
    }}
    input.oninput=syncMeals;syncMeals();
-   controls.append(make('p','한 끼는 출조 20회 동안 적용돼요. 메뉴를 바꾸면 먹던 식사의 남은 횟수는 보관돼요. 한 끼를 다 쓰면 대기 중인 식사를 자동 사용해요.'));
+   controls.append(make('p','구매한 식사는 보관돼요. 한 끼를 적용하면 최대 20회 동안 효과를 받아요. 메뉴를 바꾸거나 미적용을 누르면 남은 횟수가 보관돼요. 적용한 식사를 다 쓰면 대기 중인 식사가 이어져요.'));
    const a=make('a','네이버에서 해달비 보기 ↗');a.href='https://naver.me/IFgdYq5R';a.target='_blank';a.rel='noopener noreferrer';controls.append(a)
   }
   if(view==='dice'){
@@ -226,10 +232,11 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
    if(!Number.isSafeInteger(qty)||qty<1){status.textContent='양의 정수를 입력해 주세요.';return}
    const offers={
     tickets:['구매','출조권',70,'장'],lottery:['구매','즉석복권',50,'장'],
-    sellPass:['판매','피싱파파 사용권',50,'장'],meal:['구매',RPG.meals[choice]?.[0],100,'개']
+    sellPass:['판매','피싱파파 사용권',50,'장'],meal:['구매',RPG.meals[choice]?.[0],100,'개',
+     hero().meal?.left?'구매한 식사는 대기 목록에 보관돼요.':'구매한 식사는 보관돼요. 해달비에서 적용하면 다음 출조부터 사용할 수 있어요.']
    };
    const offer=offers[op];
-   if(offer&&!await confirmTrade(offer[0],offer[1],qty,offer[2]*qty,offer[3]))return;
+   if(offer&&!await confirmTrade(offer[0],offer[1],qty,offer[2]*qty,offer[3],offer[4]))return;
    p={op,choice,qty,requestId:crypto.randomUUID(),expectedHero:hero().hero,day:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date())};
    sessionStorage.setItem(key(),JSON.stringify(p))
   }
@@ -239,8 +246,9 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
    if(p.op==='lottery'){lotteryDay=r.lotteryDay||'';lotteryCount=r.lotteryCount;results=r.tickets;ranks=r.ranks||[];card=0;saveCards();status.textContent=results.length+'장 구매 완료'}
    if(p.op==='dice'){if(r.diceDay===today()){diceCount=r.diceCount;diceDay=r.diceDay}token.hidden=false;token.textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][r.face];token.setAttribute('aria-label','주사위 '+r.face)}
    if(p.op==='dice')status.textContent='주사위 '+r.face+' · '+(r.face%2?'홀':'짝')+' · '+(r.prize?'적중! 총 '+r.prize.toLocaleString()+'코인':'미적중');
-   if(p.op==='chooseMeal')status.textContent=RPG.meals[p.choice][0]+' 선택 완료 · 다음 출조부터 적용돼요.';
-   if(p.op==='meal')status.textContent=RPG.meals[p.choice][0]+' '+p.qty+'개 구매 완료';
+   if(p.op==='chooseMeal')status.textContent=RPG.meals[p.choice][0]+' 적용 완료 · 다음 출조부터 효과를 받아요.';
+   if(p.op==='pauseMeal')status.textContent=RPG.meals[p.choice][0]+' 미적용 · 남은 횟수를 보관했어요.';
+   if(p.op==='meal')status.textContent=RPG.meals[p.choice][0]+' '+p.qty+'개 구매 · 보관 완료';
    if(p.op==='sellPass')status.textContent='사용권 '+p.qty+'장 판매 · '+(50*p.qty).toLocaleString()+'코인 받았어요.';
    if(p.op==='tickets'){remainingTickets=10-r.ticketCount;status.textContent='출조권 '+p.qty+'회 지급 완료';await refresh()}
   }catch(e){if(e.code==='DICE_DAILY_LIMIT'){diceCount=10;diceDay=today()}if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))sessionStorage.removeItem(key());status.textContent=e.message;if(e.code==='LOTTERY_DAILY_LIMIT'||e.code==='RESET_DAY_CHANGED'&&p.op==='lottery')await loadLottery()}

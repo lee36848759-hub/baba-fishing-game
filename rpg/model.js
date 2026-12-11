@@ -731,18 +731,30 @@ const RPG = (() => {
   }
   return 0;
  }
+ function storeAppliedMeal(c){
+  if(c.meal?.left>0){
+   const queue=c.mealQueue??=[];
+   queue.unshift({id:c.meal.id,qty:1,left:c.meal.left});
+  }
+  delete c.meal;
+ }
  function portTrade(state,op,choice,qty,day,random){
   const c=current(state);
   if(!c)throw Error('먼저 캐릭터를 선택해 주세요.');
   if(!Number.isSafeInteger(qty)||qty<1)throw Error('수량을 확인해 주세요.');
-  if(op==='chooseMeal'){
+  if(op==='chooseMeal'||op==='pauseMeal'){
    if(qty!==1||!Object.hasOwn(meals,choice))throw Error('보유한 메뉴를 선택해 주세요.');
+   if(op==='pauseMeal'){
+    if(!c.meal?.left)return {};
+    if(c.meal.id!==choice)throw Error('적용 중인 식사가 바뀌었어요. 다시 확인해 주세요.');
+    storeAppliedMeal(c);return {};
+   }
    if(c.meal?.id===choice&&c.meal.left>0)return {};
    const queue=c.mealQueue||[],index=queue.findIndex(item=>item.id===choice&&item.qty>0);
    if(index<0)throw Error('보유한 식사가 없어요.');
    const serving=queue[index],left=serving.left??20;
    if(--serving.qty===0)queue.splice(index,1);
-   if(c.meal?.left>0)queue.unshift({id:c.meal.id,qty:1,left:c.meal.left});
+   storeAppliedMeal(c);
    c.meal={id:choice,left};return {};
   }
   let cost=0,prize=0,result={};
@@ -779,13 +791,9 @@ const RPG = (() => {
   c.coins=balance;
   if(op==='sellPass')c.papaPasses-=qty;
   if(op==='meal'){
-   let waiting=qty;
-   if(!c.meal?.left){c.meal={id:choice,left:20};waiting--}
-   if(waiting){
-    const queue=c.mealQueue??=[],last=queue[queue.length-1];
-    if(last?.id===choice&&(last.left??20)===20)last.qty+=waiting;
-    else queue.push({id:choice,qty:waiting});
-   }
+   const queue=c.mealQueue??=[],last=queue[queue.length-1];
+   if(last?.id===choice&&(last.left??20)===20)last.qty+=qty;
+   else queue.push({id:choice,qty});
   }
   if(op==='tickets'){
    state.ticketCount=(state.ticketDay===day?state.ticketCount||0:0)+qty;state.ticketDay=day;
