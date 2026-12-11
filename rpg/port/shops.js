@@ -550,8 +550,24 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
    .map(([id,qty])=>[id,qty-RPG.wearers(state(),id).length]).filter(([,qty])=>qty>0);
   if(!stock.length){controls.append(make('p','이 분류에 판매할 수 있는 미장착 물품이 없습니다.'));return}
   const item=make('select'),audience=make('select'),target=make('input');
-  for(const [id,n] of stock)item.add(new Option(gearName(id)+' · '+n+'개',id));
+  const groups=new Map();
+  for(const [id,available] of stock){
+   const name=gearName(id);
+   if(!groups.has(name))groups.set(name,[]);
+   groups.get(name).push({id,available,stats:gearEffect(id).split(' · ')});
+  }
+  for(const [name,variants] of groups){
+   const differing=variants[0].stats.findIndex((stat,index)=>variants.some(v=>v.stats[index]!==stat));
+   variants.forEach(({id,available,stats},index)=>{
+    const label=[name];
+    if(variants.length>1)label.push('옵션 '+(index+1),stats[differing]);
+    label.push(available+'개');
+    item.add(new Option(label.filter(Boolean).join(' · '),id));
+   });
+  }
   field('판매할 아이템',item);
+  const preview=make('div','','marketPreview');
+  preview.setAttribute('aria-live','polite');controls.append(preview);
   const qty=numberField('판매 수량');qty.value='1';
   const price=numberField('전체 수량의 판매가 (코인)');
   for(const [id,name] of [['public','공개 판매'],['named','지정 판매']])audience.add(new Option(name,id));
@@ -580,13 +596,28 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
     }catch(e){if(current())hint.textContent=e.message}
    },250);
   }
-  const b=button('판매 등록',()=>submitShop('market',{op:'post',item:item.value,qty:Number(qty.value),price:Number(price.value),target:audience.value==='named'?target.value.trim():''},'판매 등록을 완료했습니다.',['판매 등록',gearName(item.value),Number(qty.value),Number(price.value),'개',audience.value==='named'?'지정 구매자 '+target.value.trim():'공개 판매',image(item.value)]),'gold');
+  const details=id=>[marketType(RPG.goods[id]),gearEffect(id)].filter(Boolean).join(' · ');
+  const b=button('판매 등록',()=>{
+   const id=item.value,n=Number(qty.value),total=Number(price.value);
+   const buyer=audience.value==='named'?target.value.trim():'';
+   const note=[buyer?'지정 구매자 '+buyer:'공개 판매',details(id)].join(' · ');
+   return submitShop('market',{op:'post',item:id,qty:n,price:total,target:buyer},'판매 등록을 완료했습니다.',
+    ['판매 등록',gearName(id),n,total,'개',note,image(id)]);
+  },'gold');
   function sync(){
    const max=stock.find(([id])=>id===item.value)[1],n=Number(qty.value),coins=Number(price.value);
    qty.max=String(max);targetLabel.hidden=audience.value==='public';hint.hidden=matches.hidden=targetLabel.hidden;
    b.disabled=!Number.isSafeInteger(n)||n<1||n>max||!Number.isSafeInteger(coins)||coins<1||(!targetLabel.hidden&&!target.value.trim());
   }
-  item.onchange=()=>{qty.value='1';sync()};audience.onchange=search;target.oninput=search;qty.oninput=sync;price.oninput=sync;sync();controls.append(b);
+  function selectItem(){
+   const id=item.value,src=image(id);
+   preview.replaceChildren();
+   if(src){const img=make('img');img.src=src;img.alt='';preview.append(img)}
+   preview.append(make('strong',gearName(id)),make('small',details(id)));
+   qty.value='1';sync();
+  }
+  item.onchange=selectItem;audience.onchange=search;target.oninput=search;qty.oninput=sync;price.oninput=sync;
+  selectItem();controls.append(b);
  }
  for(const el of document.querySelectorAll('[data-port-open]'))el.onclick=()=>open(el.dataset.portOpen);
 }

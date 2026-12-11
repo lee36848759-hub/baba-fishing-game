@@ -121,6 +121,7 @@ async function run(){
  await basic();
  if(process.argv.includes('--basic'))return;
  await expanded();
+ await sellerPreview();
 }
 run().catch(e=>{console.error(e);process.exitCode=1});
 async function expanded(){
@@ -210,4 +211,65 @@ async function requestForm(t){
  fixtureRequests[2]=original;
  t.click(t.$('portShop').querySelector('[data-port-home]'));await t.enter();
  assert.deepEqual(t.calls.at(-1),{op:'list',offset:0,side:'sale',category:'all'});log('Reopen resets to default sale view');
+}
+
+async function sellerPreview(){
+ const t=harness();
+ // These reels share a displayed name and grade. The original-format key doubles the last two stats.
+ const older='knight_50_20_180_20_20', newer='knightv2_48_19_199_39_38';
+ t.hero.bag[older]=2;t.hero.bag[newer]=1;
+ assert.equal(t.RPG.goods[older].name,t.RPG.goods[newer].name);
+ assert.equal(t.RPG.goods[older].grade,'S');
+ const stats={
+  [older]:['릴링 +50%p','릴링 미스 −20%p','180cm/회전','보물 발견 +40%','보스 등장 +40%'],
+  [newer]:['릴링 +48%p','릴링 미스 −19%p','199cm/회전','보물 발견 +39%','보스 등장 +38%']
+ };
+ function checkStats(text,id){
+  for(const stat of stats[id])assert.ok(text.includes(stat),stat+' missing from '+text);
+  for(const stat of stats[id===older?newer:older])assert.ok(!text.includes(stat),stat+' from the wrong reel in '+text);
+ }
+ await t.enter();await t.click('장비');await t.click('판매 등록');
+ const selectors=()=>t.controls.querySelectorAll('select');
+ const fields=()=>t.controls.querySelectorAll('input');
+ let [item,audience]=selectors();
+ let [qty,price,target]=fields();
+ const preview=()=>t.controls.querySelector('.marketPreview').textContent;
+ assert.equal(item.value,older);
+ const optionFor=id=>item.options.find(option=>option.value===id).textContent;
+ for(const id of [older,newer])assert.ok(stats[id].some(stat=>optionFor(id).includes(stat)),optionFor(id));
+ checkStats(preview(),older);
+ t.write(qty,2);t.write(price,6500);
+ assert.equal(t.btn('판매 등록').disabled,false);
+ t.write(item,newer);
+ assert.equal(qty.value,'1');
+ checkStats(preview(),newer);
+ t.write(qty,2);assert.equal(t.btn('판매 등록').disabled,true);
+ t.write(qty,1);t.write(audience,'named');
+ assert.equal(t.btn('판매 등록').disabled,true);
+ t.write(target,'구');await sleep(300);t.click('구매자');
+ const named=t.click('판매 등록');
+ const note=()=>t.$('tradeNote').textContent;
+ checkStats(note(),newer);
+ assert.match(note(),/지정 구매자 구매자/);
+ assert.equal(t.$('tradeTotal').textContent,'총 6,500코인');
+ await t.accept(named,true);
+ assert.ok(!t.calls.some(p=>p.op==='post'));
+ await t.accept(t.click('판매 등록'));
+ const namedPost=t.calls.at(-1);
+ assert.deepEqual([namedPost.op,namedPost.item,namedPost.qty,namedPost.price,namedPost.target],['post',newer,1,6500,'구매자']);
+ await t.click('판매 등록');
+ [item,audience]=selectors();[qty,price,target]=fields();
+ t.write(item,older);t.write(qty,2);t.write(price,6500);t.write(audience,'public');
+ checkStats(preview(),older);
+ const publicSale=t.click('판매 등록');checkStats(note(),older);
+ assert.match(note(),/공개 판매/);
+ assert.equal(t.$('tradeName').textContent,t.RPG.goods[older].name+' 2개');
+ await t.accept(publicSale);
+ const posted=t.calls.filter(p=>p.op==='post');assert.equal(posted.length,2);
+ assert.deepEqual([posted[1].item,posted[1].qty,posted[1].price,posted[1].target],[older,2,6500,'']);
+ await t.click('전체');await t.click('판매 등록');
+ [item]=selectors();t.write(item,newer);checkStats(preview(),newer);
+ t.write(item,'rubyGem');assert.ok(preview().includes(t.RPG.goods.rubyGem.effect));
+ assert.ok(!preview().includes('릴 회수량'));
+ log('Same-grade original and current reels show their own five stats, confirm and post the right key, and clear stale options when switching to a material');
 }
