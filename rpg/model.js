@@ -24,12 +24,15 @@ const RPG = (() => {
  const knightForgeCost=5000;
  const kingdomRecipe={rustReel:1,secretScroll:1,diamondGem:5,emeraldGem:5,rubyGem:5,tungstenGem:5};
  const rodRecipe={rustRod:1,rodScroll:1,whiteHorn:1,...Object.fromEntries(Object.keys(gemNames).map(id=>[id,10]))};
- const rodRanges=[[1800,2200],[35,55],[30,100],[10,30],[3,6]];
+ const rodRanges=[[1800,2200],[35,55],[30,100],[30,50],[5,10]];
+ const legacyRodRanges=[...rodRanges.slice(0,3),[10,30],[3,6]];
+ const rodStunChance=.5;
+ const rodOptions='버티기 1,800~2,200 · 후킹 +35~55%p · MAX 확률 +30~100% · 보물 발견 +'+rodRanges[3].join('~')+'% · MAX 적중 시 '+(rodStunChance*100)+'% 확률로 '+rodRanges[4].join('~')+'초 스턴';
  const rodForgeCost=20000;
  const reelRanges=[[30,50],[10,20],[160,200],[10,40],[10,40]];
  // Encoding the five rolls in the stock key preserves them through existing inventory and market transactions.
  const epicEquipment={
-  royalrod:{name:'왕국기사의 로드',ranges:rodRanges,describe:royalRod},
+  royalrod:{name:'왕국기사의 로드',ranges:rodRanges,keyPrefix:'royalrodv2',options:rodOptions,describe:royalRod},
   knight:{name:'왕국기사의릴',ranges:reelRanges,keyPrefix:'knightv2',describe:knightItem}
  };
  function rollEpic(id,random=Math.random){
@@ -39,18 +42,22 @@ const RPG = (() => {
  }
  function epicItem(key){
   if(typeof key!=='string')return;
-  const prefix=key.split('_',1)[0],id=prefix==='knightv2'?'knight':prefix;
+  const id=key.split('_',1)[0].replace(/^(knight|royalrod)v2$/,'$1');
   if(Object.hasOwn(epicEquipment,id))return epicEquipment[id].describe(key);
  }
  function royalRod(key){
-  if(!/^royalrod(?:_[1-9][0-9]{0,3}){5}$/.test(key))return;
+  if(!/^royalrod(?:v2)?(?:_[1-9][0-9]{0,3}){5}$/.test(key))return;
   const values=key.split('_').slice(1).map(Number);
-  if(values.some((v,i)=>v<rodRanges[i][0]||v>rodRanges[i][1]))return;
-  const points=values.reduce((sum,v,i)=>sum+(v-rodRanges[i][0])*(8400/(rodRanges[i][1]-rodRanges[i][0])),0);
+  // Grade the original rolls to keep existing equipment and market listings in the same grade.
+  const legacy=key.startsWith('royalrod_'),ranges=legacy?legacyRodRanges:rodRanges;
+  if(values.some((v,i)=>v<ranges[i][0]||v>ranges[i][1]))return;
+  const points=values.reduce((sum,v,i)=>sum+(v-ranges[i][0])*(8400/(ranges[i][1]-ranges[i][0])),0);
   const grade=points>=33600?'S':points>=25200?'A':points>=16800?'B':'C';
-  const [rushLimit,hookBonus,maxBoost,find,stunSeconds]=values;
-  return {...goods.ancientrod0,name:'왕국기사의 로드 ['+grade+'등급]',grade,level:65,rank:13,trait:0,art:'royalRod',blank:'#ddd5b8',trim:'#729bba',rushLimit,hookBonus,maxBoost,find,stunSeconds,
-   effect:'버티기 '+rushLimit+' · 후킹 +'+hookBonus+'%p · 파워후킹 MAX 확률 +'+maxBoost+'% · 보물 발견 +'+find+'% · MAX 적중 시 20% 확률로 '+stunSeconds+'초 스턴'};
+  const [rushLimit,hookBonus,maxBoost,rolledFind,rolledStun]=values;
+  const find=legacy?rolledFind+20:rolledFind;
+  const stunSeconds=legacy?5+Math.round((rolledStun-3)*5/3):rolledStun;
+  return {...goods.ancientrod0,name:'왕국기사의 로드 ['+grade+'등급]',grade,level:65,rank:13,trait:0,art:'royalRod',blank:'#ddd5b8',trim:'#729bba',rushLimit,hookBonus,maxBoost,find,stunSeconds,stunChance:rodStunChance,
+   effect:'버티기 '+rushLimit+' · 후킹 +'+hookBonus+'%p · 파워후킹 MAX 확률 +'+maxBoost+'% · 보물 발견 +'+find+'% · MAX 적중 시 '+(rodStunChance*100)+'% 확률로 '+stunSeconds+'초 스턴'};
  }
  function knightItem(key){
   if(typeof key!=='string'||!/^knight(?:v2)?(?:_[1-9][0-9]{0,2}){5}$/.test(key))return;

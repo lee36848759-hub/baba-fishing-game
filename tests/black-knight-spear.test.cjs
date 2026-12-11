@@ -216,10 +216,41 @@ test('ordinary hooks, missed hooks, and zero-recovery MAX cannot trigger either 
   }
 });
 
-test('a successful six-second rod stun and an already longer stun are never shortened', () => {
-  const rod = fightHarness({ rod: 'royalrod_2200_55_100_30_6', draws: [0.999999, 0.999999, 0, 0] });
-  rod.run();
-  assert.equal(rod.live.stunEnd, 16);
+test('royal rod rolls cover the new ranges and legacy rods keep their grade and stock key', () => {
+  const min = RPG.rollEpic('royalrod', () => 0);
+  const max = RPG.rollEpic('royalrod', () => .999999);
+  assert.equal(min, 'royalrodv2_1800_35_30_30_5');
+  assert.equal(max, 'royalrodv2_2200_55_100_50_10');
+  for (const [i, seconds] of [5, 7, 8, 10].entries()) {
+    const key = 'royalrod_1800_55_100_30_' + (3+i);
+    const g = RPG.goods[key];
+    assert.equal(g.find, 50);
+    assert.equal(g.stunSeconds, seconds);
+    assert.equal(g.stunChance, .5);
+    assert.equal(RPG.requestKey(key), i===3?'want_rod_S':'want_rod_A');
+  }
+  // Rounding this old five-second roll to eight seconds would drop its grade if rescored.
+  assert.equal(RPG.goods.royalrod_1860_52_100_17_5.grade, 'A');
+  assert.equal(RPG.goods.royalrod_2200_55_100_10_3.find, 30);
+  assert.equal(RPG.goods.royalrodv2_2200_55_100_10_3, undefined);
+  assert.equal(RPG.goods.royalrod_2200_55_100_50_10, undefined);
+});
+
+test('MAX rolls the royal rod stun at 50% and keeps the longer simultaneous stun', () => {
+  for (const [key, seconds] of [
+    ['royalrodv2_1800_35_30_30_5', 5], ['royalrodv2_2200_55_100_50_10', 10],
+    ['royalrod_2200_55_100_30_6', 10],
+  ]) {
+    const success = fightHarness({ rod: key, draws: [.99, .99, .499999, 0] });
+    success.run();
+    assert.equal(success.live.stunEnd, 10 + seconds);
+    const miss = fightHarness({ rod: key, draws: [.99, .99, .5] });
+    miss.run();
+    assert.equal(miss.live.stunEnd, 0);
+    const normal = fightHarness({ rod: key, tier: 14, draws: [.99, 0] });
+    normal.run();
+    assert.equal(normal.live.stunEnd, 0);
+  }
   const existing = fightHarness({ stunEnd: 20, draws: [0.999999, 0.999999, 0] });
   existing.run();
   assert.equal(existing.live.stunEnd, 20);
