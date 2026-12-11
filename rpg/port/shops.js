@@ -1,16 +1,25 @@
-function confirmTrade(action,name,quantity,total,unit='개',note='',art='',maxQuantity=1){
+function confirmTrade(action,name,quantity,total,unit='개',note='',art='',maxQuantity=1,itemId=null){
  const dialog=document.getElementById('tradeConfirm');
  if(dialog.open)return Promise.resolve(0);
  const input=dialog.querySelector('input'),accept=dialog.querySelector('.tradeAccept');
  const img=dialog.querySelector('img'),noteEl=document.getElementById('tradeNote');
  const variable=maxQuantity>1;
  document.getElementById('tradeTitle').textContent=action+' 확인';
- document.getElementById('tradeName').textContent=variable?name:name+' '+quantity+unit;
+ const title=variable?name:name+' '+quantity+unit;
+ const [context='',itemDetails='']=Array.isArray(note)?note:[note];
+ setEpicItemText(document.getElementById('tradeName'),title,itemId,!itemDetails.includes('에픽'));
  img.hidden=true;img.removeAttribute('src');
  if(art)Promise.resolve(art).then(src=>{
   if(dialog.open&&src&&dialog.querySelector('input').oninput===sync){img.onerror=()=>{img.hidden=true};img.src=src;img.hidden=false}
  }).catch(()=>{});
- noteEl.textContent=note;noteEl.hidden=!note;
+ noteEl.textContent=context;
+ if(itemDetails){
+  const detail=document.createElement('span');
+  setEpicItemText(detail,itemDetails,itemId,false);
+  if(context)noteEl.append(' · ');
+  noteEl.append(detail);
+ }
+ noteEl.hidden=!context&&!itemDetails;
  input.parentElement.hidden=!variable;input.max=maxQuantity;input.value=quantity;
  accept.textContent=action;
  function sync(){
@@ -38,6 +47,9 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
  let results=[],ranks=[],card=0;
  function make(tag,text,cls){const el=document.createElement(tag);el.textContent=text||'';if(cls)el.className=cls;return el}
+ function itemText(tag,text,id,addLabel=true){
+  return setEpicItemText(make(tag),text,id,addLabel);
+ }
  function button(label,fn,cls){const el=make('button',label,cls);el.type='button';el.onclick=fn;return el}
  function key(){return 'baba-port-pending:'+member()}
  function cardsKey(){return 'baba-scratch:'+member()+':'+hero()?.hero}
@@ -264,11 +276,11 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
   const summary=details?make('summary'):row;
   const src=previewImage||(id&&RPG.goods[id]&&image(id));
   if(src){const icon=make('img');icon.alt='';icon.src=src;summary.append(icon);summary.classList.add('withImage')}
-  copy.append(make('strong',name),make('small',description));
+  copy.append(itemText('strong',name,id),make('small',description));
   summary.append(copy);
   if(details){
    summary.append(make('span','설명','listingHint'));
-   details.append(summary,make('p',detailsText));
+   details.append(summary,itemText('p',detailsText,id,false));
    row.append(details);
   }
   if(action)row.append(action);
@@ -297,7 +309,7 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
   lines.replaceChildren(...sales.map(s=>{
    const row=make('div'),purchase=s.kind==='purchase';
    const itemName=RPG.goods[s.item]?.name||RPG.requestCatalog().find(g=>g.id===s.item)?.name||s.item;
-   row.append(make('strong',itemName+' × '+s.qty),make('span',(purchase?'판매자 ':'구매자 ')+(s.buyer_name||'기록 없음')),make('span',(purchase?'구매 금액 ':'판매 금액 ')+formatCoins(s.price)));
+   row.append(itemText('strong',itemName+' × '+s.qty,s.item),make('span',(purchase?'판매자 ':'구매자 ')+(s.buyer_name||'기록 없음')),make('span',(purchase?'구매 금액 ':'판매 금액 ')+formatCoins(s.price)));
    return row;
   }));
   message.textContent='';ack.disabled=false;
@@ -342,7 +354,9 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
     marketSide=job.data.side||'sale';marketCategory=job.data.category||'all';
     savePage(result,0);marketTab='browse';
    }
-   sessionStorage.removeItem(pendingKey(view));status.textContent=result.crafted?job.success+' · '+gearEffect(result.crafted):job.success;
+   sessionStorage.removeItem(pendingKey(view));
+   if(result.crafted)setEpicItemText(status,job.success+' · '+gearEffect(result.crafted),result.crafted);
+   else status.textContent=job.success;
   }catch(e){
    if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))sessionStorage.removeItem(pendingKey(view));
    else if(local)sessionStorage.removeItem(pendingKey(view));
@@ -394,11 +408,11 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
    const needed=Object.entries(RPG.kingdomRecipe),reelRanges=RPG.epicEquipment.knight.ranges;
    const forge=button('왕국기사의릴 조립 · '+formatCoins(RPG.knightForgeCost),()=>submitShop('rpg',{op:'forgeKnight'},'왕국기사의릴 조립 완료'));
    forge.disabled=c.coins<RPG.knightForgeCost||needed.some(([id,qty])=>(c.bag[id]||0)<qty);
-   itemRow(null,'왕국기사의릴 · 에픽 스피닝 · 착용 Lv.45',needed.map(([id,qty])=>gearName(id)+' '+(c.bag[id]||0)+'/'+qty).join(' · ')+' · 보물 발견 +'+reelRanges[3].join('~')+'% · 보스 등장 +'+reelRanges[4].join('~')+'% · 조립 성공률 100% · 다섯 옵션 개별 추첨 · 종합 점수 S 80점 이상 / A 60점 이상 / B 40점 이상 / C 40점 미만',forge,null,'rpg/kingdom/knightReel.webp');
+   itemRow('knight','왕국기사의릴 · 에픽 스피닝 · 착용 Lv.45',needed.map(([id,qty])=>gearName(id)+' '+(c.bag[id]||0)+'/'+qty).join(' · ')+' · 보물 발견 +'+reelRanges[3].join('~')+'% · 보스 등장 +'+reelRanges[4].join('~')+'% · 조립 성공률 100% · 다섯 옵션 개별 추첨 · 종합 점수 S 80점 이상 / A 60점 이상 / B 40점 이상 / C 40점 미만',forge,null,'rpg/kingdom/knightReel.webp');
    const rodParts=Object.entries(RPG.rodRecipe);
-   const forgeRod=button('왕국기사의 로드 조립 · '+formatCoins(RPG.rodForgeCost),()=>submitShop('rpg',{op:'forgeRoyalRod'},'왕국기사의 로드 조립 완료',['조립','왕국기사의 로드',1,RPG.rodForgeCost,'개','재료를 소모합니다.','rpg/gate/royalRod.webp']));
+   const forgeRod=button('왕국기사의 로드 조립 · '+formatCoins(RPG.rodForgeCost),()=>submitShop('rpg',{op:'forgeRoyalRod'},'왕국기사의 로드 조립 완료',['조립','왕국기사의 로드',1,RPG.rodForgeCost,'개','재료를 소모합니다.','rpg/gate/royalRod.webp',1,'royalrod']));
    forgeRod.disabled=c.coins<RPG.rodForgeCost||rodParts.some(([id,qty])=>(c.bag[id]||0)<qty);
-   itemRow(null,'왕국기사의 로드 · 에픽 스피닝 · 착용 Lv.65',rodParts.map(([id,qty])=>gearName(id)+' '+(c.bag[id]||0)+'/'+qty).join(' · ')+' · 버티기 1,800~2,200 · 후킹 +35~55%p · MAX 확률 +30~100% · 보물 +10~30% · MAX 시 20% 확률로 3~6초 기절 · S 80점 이상',forgeRod,null,'rpg/gate/royalRod.webp');
+   itemRow('royalrod','왕국기사의 로드 · 에픽 스피닝 · 착용 Lv.65',rodParts.map(([id,qty])=>gearName(id)+' '+(c.bag[id]||0)+'/'+qty).join(' · ')+' · 버티기 1,800~2,200 · 후킹 +35~55%p · MAX 확률 +30~100% · 보물 +10~30% · MAX 시 20% 확률로 3~6초 기절 · S 80점 이상',forgeRod,null,'rpg/gate/royalRod.webp');
    controls.append(make('p','부품 3종을 하나씩 모아 조립합니다. 완성 장비는 Lv.55부터 로드와 릴을 함께 착용할 수 있습니다.'));
    for(const [id,parts] of Object.entries(RPG.recipes)){
     const b=button('2,000코인 조립',()=>submitShop('rpg',{op:'assemble',id},gearName(id)+' 조립을 완료했습니다.'));
@@ -434,7 +448,7 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
   }
   for(const row of listings){
    const action=row.mine?'cancel':'buy',b=button(row.mine?'등록 취소':'구매하기',
-    ()=>submitShop('market',{op:action,listing:row.id},row.mine?'판매 등록을 취소했습니다.':'구매를 완료했습니다.',row.mine?null:['구매',gearName(row.item),row.qty,row.price,'개','',image(row.item)]));
+    ()=>submitShop('market',{op:action,listing:row.id},row.mine?'판매 등록을 취소했습니다.':'구매를 완료했습니다.',row.mine?null:['구매',gearName(row.item),row.qty,row.price,'개','',image(row.item),1,row.item]));
    b.disabled=!row.mine&&hero().coins<row.price;
    const info=[row.seller+' 판매',row.target?'지정 · '+row.target:'공개','총 '+formatCoins(row.price)];
    if(!row.mine&&hero().coins<row.price)info.push('코인 부족');
@@ -466,7 +480,7 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
    info.push('내 요청 · 금액 보관 중');
    action=button('요청 취소',()=>submitShop('market',{op:'withdraw',listing:row.id},
     '구매 요청을 취소하고 '+formatCoins(row.price)+'을 돌려받았습니다.',
-    ['요청 취소',name,row.qty,row.price,'개','보관 중인 금액을 전액 돌려받습니다.',art]));
+    ['요청 취소',name,row.qty,row.price,'개','보관 중인 금액을 전액 돌려받습니다.',art,1,row.item]));
   }else{
    const stock=g?RPG.requestStock(state(),row.item).filter(s=>s.qty>=row.qty):[];
    const choose=stock.length>1;
@@ -474,9 +488,9 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
    if(!stock.length)info.push(fullWear(g)?'미장착·내구도 100 수량 부족':'판매 가능 수량 부족');
    action=button('판매하기',()=>{
     if(!chosen)return;
-    const note=['구매자 '+row.buyer,fullWear(g)?'내구도 100':'',gearEffect(chosen.id)].filter(Boolean).join(' · ');
+    const note=[['구매자 '+row.buyer,fullWear(g)?'내구도 100':''].filter(Boolean).join(' · '),gearEffect(chosen.id)];
     submitShop('market',{op:'fulfill',listing:row.id,item:chosen.id},'판매를 완료했습니다. '+formatCoins(row.price)+'을 받았습니다.',
-     ['판매',gearName(chosen.id),row.qty,row.price,'개',note,image(chosen.id)]);
+     ['판매',gearName(chosen.id),row.qty,row.price,'개',note,image(chosen.id),1,chosen.id]);
    },'gold');
    action.disabled=!chosen;
    if(choose){
@@ -486,12 +500,12 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
     stock.forEach((s,i)=>select.add(new Option((i+1)+'. '+gearName(s.id)+' · '+s.qty+'개 · '+gearEffect(s.id),s.id)));
     select.onchange=()=>{
      chosen=stock.find(s=>s.id===select.value);action.disabled=!chosen;
-     desc.textContent=chosen?gearEffect(chosen.id):'';
+     setEpicItemText(desc,chosen?gearEffect(chosen.id):'',chosen?.id);
     };
     variants.append(select,desc);
    }
   }
-  itemRow(null,name+' × '+row.qty,info.join(' · '),action,requestDetails(g),art);
+  itemRow(row.item,name+' × '+row.qty,info.join(' · '),action,requestDetails(g),art);
   if(variants)controls.append(variants);
  }
  function renderRequestForm(){
@@ -510,7 +524,7 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
    if(!chosen||submit.disabled)return;
    submitShop('market',{op:'request',item:chosen.id,qty:Number(qty.value),price:Number(price.value)},
     '구매 요청을 등록했습니다.',['구매 요청 등록',chosen.name,Number(qty.value),Number(price.value),'개',
-     [fullWear(chosen)?'내구도 100인 장비만 구매합니다.':'',chosen.id.startsWith('want_')?'해당 등급 내 세부 옵션은 지정되지 않습니다.':'',note].filter(Boolean).join(' '),image(chosen.artId||chosen.id)]);
+     [fullWear(chosen)?'내구도 100인 장비만 구매합니다.':'',chosen.id.startsWith('want_')?'해당 등급 내 세부 옵션은 지정되지 않습니다.':'',note].filter(Boolean).join(' '),image(chosen.artId||chosen.id),1,chosen.id]);
   },'gold');
   controls.append(submit);
   function sync(){
@@ -533,13 +547,15 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
    });
    hint.textContent=matches.length?matches.length+'종 · 구매할 물품을 선택해 주세요.':'검색 결과가 없습니다. 다른 이름이나 분류를 선택해 주세요.';
    for(const g of matches){
-    const option=button(g.name,()=>{
+    const option=button('',()=>{
      chosen=g;search.value=g.name;results.hidden=true;hint.textContent='다른 물품을 찾으려면 검색어를 바꿔 주세요.';
      const src=image(g.artId||g.id);preview.replaceChildren();
      if(src){const img=make('img');img.src=src;img.alt='';preview.append(img)}
-     preview.append(make('strong',g.name),make('small',requestDetails(g)));preview.hidden=false;sync();
+     const detail=requestDetails(g);
+     preview.append(itemText('strong',g.name,g.id,!detail.includes('에픽')),itemText('small',detail,g.id,false));
+     preview.hidden=false;sync();
     });
-    option.append(make('small',marketType(g)));results.append(option);
+    option.append(itemText('span',g.name,g.id),make('small',marketType(g)));results.append(option);
    }
    results.scrollTop=0;sync();
   }
@@ -600,9 +616,9 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
   const b=button('판매 등록',()=>{
    const id=item.value,n=Number(qty.value),total=Number(price.value);
    const buyer=audience.value==='named'?target.value.trim():'';
-   const note=[buyer?'지정 구매자 '+buyer:'공개 판매',details(id)].join(' · ');
+   const note=[buyer?'지정 구매자 '+buyer:'공개 판매',details(id)];
    return submitShop('market',{op:'post',item:id,qty:n,price:total,target:buyer},'판매 등록을 완료했습니다.',
-    ['판매 등록',gearName(id),n,total,'개',note,image(id)]);
+    ['판매 등록',gearName(id),n,total,'개',note,image(id),1,id]);
   },'gold');
   function sync(){
    const max=stock.find(([id])=>id===item.value)[1],n=Number(qty.value),coins=Number(price.value);
@@ -613,7 +629,8 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
    const id=item.value,src=image(id);
    preview.replaceChildren();
    if(src){const img=make('img');img.src=src;img.alt='';preview.append(img)}
-   preview.append(make('strong',gearName(id)),make('small',details(id)));
+   const detail=details(id);
+   preview.append(itemText('strong',gearName(id),id,!detail.includes('에픽')),itemText('small',detail,id,false));
    qty.value='1';sync();
   }
   item.onchange=selectItem;audience.onchange=search;target.oninput=search;qty.oninput=sync;price.oninput=sync;

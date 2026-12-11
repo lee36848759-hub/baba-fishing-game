@@ -72,11 +72,14 @@ const fixtureRequests=[
  {id:randomUUID(),buyer:'요청자2',item:'ruby',price:1100,qty:2,mine:false},
  {id:randomUUID(),buyer:'나',item:'rodS0',price:8500,qty:1,mine:true}
 ];
-function harness({local=false,notices=false,networkFail=false,delayed=false}={}){
+function harness({local=false,notices=false,networkFail=false,delayed=false,sales=fixtureSales,requests=fixtureRequests}={}){
  const document=buildDOM(), store=new Map(), calls=[];
  const sessionStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
  const ctx=vm.createContext({document,sessionStorage,Option,crypto:{randomUUID},console,setTimeout,clearTimeout,clearInterval,setInterval});
  const RPG=vm.runInContext(model+'\n;RPG',ctx,{filename:'rpg/model.js'});
+ const labelStart=html.indexOf('function formatTripQuota('),labelEnd=html.indexOf('const BABA =',labelStart);
+ assert.ok(labelStart>=0&&labelEnd>labelStart);
+ vm.runInContext(html.slice(labelStart,labelEnd),ctx,{filename:'item labels in index.html'});
  const setupPort=vm.runInContext(source+'\n;setupPort',ctx,{filename:'shops.js'});
  const hero={hero:'hero1',bag:{j0:1,rubyGem:3,ruby:2,rodS0:1,emeraldGem:1},slots:[],coins:10000};
  const state={active:'hero1',crew:{hero1:hero,hero2:{slots:['ruby'],rod:'rodS0'}}};
@@ -86,7 +89,7 @@ function harness({local=false,notices=false,networkFail=false,delayed=false}={})
   if(p.op==='ackSales'){notices=false;return {ok:true}}
   if(p.op==='searchBuyers')return {buyers:['구매자']};
   if(networkFail&&p.op!=='list'){networkFail=false;throw Object.assign(new Error('network'),{code:'NETWORK'})}
-  const rows=p.side==='request'?fixtureRequests:fixtureSales;
+  const rows=p.side==='request'?requests:sales;
   if(delayed&&p.op==='list'&&p.category==='gear')await sleep(35);
   const listings=rows.filter(r=>!p.category||p.category==='all'||category(r.item)===p.category);
   return {ok:true,listings,hasMore:false,sales:notices?[{listing_id:notice,item:'ruby',qty:1,price:700,buyer_name:'판매알림구매자'},{kind:'purchase',listing_id:purchaseId,item:'rubyGem',qty:1,price:800,buyer_name:'구매알림판매자'}]:[]};
@@ -122,6 +125,7 @@ async function run(){
  if(process.argv.includes('--basic'))return;
  await expanded();
  await sellerPreview();
+ await epicLabels();
 }
 run().catch(e=>{console.error(e);process.exitCode=1});
 async function expanded(){
@@ -263,7 +267,7 @@ async function sellerPreview(){
  checkStats(preview(),older);
  const publicSale=t.click('판매 등록');checkStats(note(),older);
  assert.match(note(),/공개 판매/);
- assert.equal(t.$('tradeName').textContent,t.RPG.goods[older].name+' 2개');
+ assert.ok(t.$('tradeName').textContent.includes(t.RPG.goods[older].name+' 2개'));
  await t.accept(publicSale);
  const posted=t.calls.filter(p=>p.op==='post');assert.equal(posted.length,2);
  assert.deepEqual([posted[1].item,posted[1].qty,posted[1].price,posted[1].target],[older,2,6500,'']);
@@ -272,4 +276,45 @@ async function sellerPreview(){
  t.write(item,'rubyGem');assert.ok(preview().includes(t.RPG.goods.rubyGem.effect));
  assert.ok(!preview().includes('릴 회수량'));
  log('Same-grade original and current reels show their own five stats, confirm and post the right key, and clear stale options when switching to a material');
+}
+
+async function epicLabels(){
+ const sales=[], requests=[], t=harness({sales,requests});
+ const variants=[];
+ const grades=['S','A','B','C'], rolls=[.95,.7,.5,.1];
+ const nickname='에픽 낚시꾼';
+ for(const family of ['royalrod','knight']){
+  for(const [i,grade] of grades.entries()){
+   const id=t.RPG.rollEpic(family,()=>rolls[i]), g=t.RPG.goods[id];
+   assert.equal(g.grade,grade);
+   variants.push({id,name:g.name});
+   sales.push({id:randomUUID(),seller:nickname,item:id,qty:1,price:800,mine:false});
+   requests.push({id:randomUUID(),buyer:nickname,item:t.RPG.requestKey(id),qty:1,price:800,mine:false});
+  }
+ }
+ sales.push({id:randomUUID(),seller:nickname,item:'rubyGem',qty:1,price:900,mine:false});
+ requests.push({id:randomUUID(),buyer:nickname,item:'rubyGem',qty:1,price:900,mine:false});
+ const labels=el=>el.querySelectorAll('.epicItemLabel');
+ function assertLabel(el){
+  const hits=labels(el);assert.ok(hits.length>0,el.textContent);
+  for(const hit of hits){assert.equal(hit.tagName,'SPAN');assert.equal(hit.textContent,'에픽');assert.equal(hit.children.filter(child=>child.tagName!=='TEXT').length,0)}
+ }
+ function checkBoard(){
+  for(const {name} of variants){
+   const row=t.rows().find(r=>r.textContent.includes(name));assert.ok(row,name);
+   assertLabel(row);
+   const member=row.querySelector('small');assert.ok(member.textContent.includes(nickname));assert.equal(labels(member).length,0);
+  }
+  const ordinary=t.rows().find(r=>r.querySelector('strong').textContent.startsWith(t.RPG.goods.rubyGem.name));
+  assert.ok(ordinary.textContent.includes(nickname));assert.equal(labels(ordinary).length,0);
+ }
+ await t.enter();checkBoard();
+ const buy=t.click(t.rows()[0].querySelector('button'));assertLabel(t.$('tradeName'));await t.accept(buy,true);
+ const simple=t.click(t.rows().at(-1).querySelector('button'));assert.equal(labels(t.dlg).length,0);await t.accept(simple,true);
+ await t.click('구매 요청');await tick();checkBoard();
+ t.click('구매 요청 등록');
+ const catalog=t.controls.querySelector('.marketResults');
+ for(const {name} of variants){const item=t.buttons(catalog).find(b=>b.textContent.includes(name));assertLabel(item)}
+ const gem=t.buttons(catalog).find(b=>b.textContent.startsWith('사파이어'));assert.equal(labels(gem).length,0);
+ log('All four epic grades in both families have a text-only label in market lists, confirmations, and catalog while ordinary items and member names stay plain');
 }
