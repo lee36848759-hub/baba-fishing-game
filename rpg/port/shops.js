@@ -4,7 +4,10 @@ function confirmTrade(action,name,quantity,total,unit='개',note='',art='',maxQu
  const input=dialog.querySelector('input'),accept=dialog.querySelector('.tradeAccept');
  const img=dialog.querySelector('img'),noteEl=document.getElementById('tradeNote');
  const variable=maxQuantity>1;
- document.getElementById('tradeTitle').textContent=action+' 확인';
+ const listing=action==='판매 등록',sale=listing||action==='판매'||action==='일괄 판매';
+ dialog.dataset.sale=String(sale);
+ const saleTitle=listing?'판매 등록할까요?':action==='일괄 판매'?'모두 판매할까요?':'판매할까요?';
+ document.getElementById('tradeTitle').textContent=sale?saleTitle:action+' 확인';
  const title=variable?name:name+' '+quantity+unit;
  const [context='',itemDetails='']=Array.isArray(note)?note:[note];
  setEpicItemText(document.getElementById('tradeName'),title,itemId,!itemDetails.includes('에픽'));
@@ -21,11 +24,12 @@ function confirmTrade(action,name,quantity,total,unit='개',note='',art='',maxQu
  }
  noteEl.hidden=!context&&!itemDetails;
  input.parentElement.hidden=!variable;input.max=maxQuantity;input.value=quantity;
- accept.textContent=action;
+ accept.textContent=sale?(listing?'판매 등록하기':'판매하기'):action;
+ const totalLabel=listing?'등록 총액 ':sale?'받을 금액 ':'총 ';
  function sync(){
   const qty=variable?input.valueAsNumber:quantity;
   accept.disabled=!Number.isSafeInteger(qty)||qty<1||(variable&&qty>maxQuantity);
-  document.getElementById('tradeTotal').textContent=accept.disabled?'1~'+maxQuantity+'개를 입력해 주세요.':'총 '+(variable?total*qty:total).toLocaleString('ko-KR')+'코인';
+  document.getElementById('tradeTotal').textContent=accept.disabled?'수량을 1~'+maxQuantity+' 사이로 입력해 주세요.':totalLabel+(variable?total*qty:total).toLocaleString('ko-KR')+'코인';
  }
  input.oninput=sync;sync();
  return new Promise(resolve=>{
@@ -137,7 +141,8 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
     for(const [id,name] of Object.entries(RPG.gemNames)){
      const owned=hero().bag[id]||0,buyPrice=RPG.gemBuyPrice(id),sellPrice=RPG.gemSellPrice;
      const maxBuy=Math.min(Math.floor(hero().coins/buyPrice),Number.MAX_SAFE_INTEGER-owned);
-     const maxSell=Math.min(owned,Math.floor((Number.MAX_SAFE_INTEGER-hero().coins)/sellPrice));
+     const locked=RPG.tradeLocked(state(),id);
+     const maxSell=locked?0:Math.min(owned,Math.floor((Number.MAX_SAFE_INTEGER-hero().coins)/sellPrice));
      const actions=make('div','','pair');
      function gemButton(label,op,price,limit){
       const action=button(label,async()=>{
@@ -146,15 +151,15 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
       });
       action.disabled=limit<1;return action;
      }
-     actions.append(gemButton('구매','buyGem',buyPrice,maxBuy),gemButton('판매','sellGem',sellPrice,maxSell));
+     actions.append(gemButton('구매','buyGem',buyPrice,maxBuy),gemButton(locked?'🔒 거래 잠금':'판매','sellGem',sellPrice,maxSell));
      itemRow(id,name,'보유 '+owned+'개 · 개당 구매 '+formatCoins(buyPrice)+' / 판매 '+formatCoins(sellPrice),actions);
     }
    }
-   const owned=hero()?.papaPasses||0;
+   const owned=hero()?.papaPasses||0,passLocked=RPG.tradeLocked(state(),'papaPass');
    controls.append(make('p','피싱파파 사용권 매입 · 장당 50코인 · 보유 '+owned+'장'));
    const input=quantityInput('판매할 사용권 수량',owned);
    const sell=button('',()=>trade('sellPass','',Number(input.value)));
-   function syncSale(){const n=Number(input.value);sell.disabled=!Number.isSafeInteger(n)||n<1||n>owned;sell.textContent=sell.disabled?'사용권 판매':n+'장 판매 · '+(n*50).toLocaleString()+'코인 받기'}
+   function syncSale(){const n=Number(input.value);sell.disabled=passLocked||!Number.isSafeInteger(n)||n<1||n>owned;sell.textContent=passLocked?'🔒 거래 잠금':sell.disabled?'사용권 판매':n+'장 판매 · '+(n*50).toLocaleString()+'코인 받기'}
    input.oninput=syncSale;syncSale();controls.append(sell)
   }
   if(view==='restaurant'){
@@ -574,9 +579,9 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
   search.oninput=searchItems;qty.oninput=sync;price.oninput=sync;searchItems();
  }
  function renderListingForm(){
-  const c=hero(),stock=Object.entries(c.bag||{}).filter(([id])=>id!=='j0'&&Object.hasOwn(RPG.goods,id)&&matchesCategory(id))
+  const c=hero(),stock=Object.entries(c.bag||{}).filter(([id])=>!RPG.tradeLocked(state(),id)&&id!=='j0'&&Object.hasOwn(RPG.goods,id)&&matchesCategory(id))
    .map(([id,qty])=>[id,qty-RPG.wearers(state(),id).length]).filter(([,qty])=>qty>0);
-  if(!stock.length){controls.append(make('p','이 분류에 판매할 수 있는 미장착 물품이 없습니다.'));return}
+  if(!stock.length){controls.append(make('p','이 분류에 판매 가능한 미장착 물품이 없습니다. 잠금을 해제하려면 보관함의 거래 잠금을 확인해 주세요.'));return}
   const item=make('select'),audience=make('select'),target=make('input');
   const groups=new Map();
   for(const [id,available] of stock){

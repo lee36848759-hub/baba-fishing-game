@@ -453,12 +453,14 @@ const RPG = (() => {
   }
   return entries;
  }
+ const tradeLocked=(s,id)=>s?.tradeLocks?.[canonicalAncient(id)]===true;
+ const tradeLockMessage='거래 잠금 중입니다. 보관함에서 잠금을 해제한 후 판매해 주세요.';
  function requestStock(s,requestItem){
   const stock=s?.crew?.[s.active];
   if(!stock||typeof requestItem!=='string')return [];
   const matches=[];
   for(const [id,total] of Object.entries(stock.bag||{})){
-   if(requestKey(id)!==requestItem)continue;
+   if(tradeLocked(s,id)||requestKey(id)!==requestItem)continue;
    const qty=total-wearers(s,id).length-(stock.wornStock?.[id]?.length||0);
    if(qty>0)matches.push({id,qty});
   }
@@ -543,6 +545,15 @@ const RPG = (() => {
   }
   if(op==='select'&&Object.hasOwn(s.crew,id)){s.active=id;poolInventory(s);return}
   if(!c)fail('먼저 캐릭터를 만들어 주세요.');
+  if(op==='setTradeLock'){
+   const count=id==='papaPass'?(c.papaPasses||0):(c.bag[id]||0);
+   if(typeof slot!=='boolean'||(id!=='papaPass'&&!marketCategory(id))||(slot&&count<1))
+    fail('거래 잠금을 설정할 보유 아이템을 선택해 주세요.');
+   if(slot)(s.tradeLocks??={})[id]=true;
+   else if(s.tradeLocks)delete s.tradeLocks[id];
+   return;
+  }
+  if((op==='papaSell'||op==='sell'||op==='sellGem')&&tradeLocked(s,id))fail(tradeLockMessage);
   if(op==='repair'){
    const row=repairRows(s).find(r=>r.id===id&&r.slot===slot);
    if(!row)fail('수리할 장비를 확인해 주세요.');
@@ -775,6 +786,7 @@ const RPG = (() => {
    cost=100*qty;
    if(!Number.isSafeInteger(cost))throw Error('수량을 확인해 주세요.');
   }else if(op==='sellPass'){
+   if(tradeLocked(state,'papaPass'))throw Error(tradeLockMessage);
    if(qty>(c.papaPasses||0))throw Error('보유한 사용권 수량을 확인해 주세요.');
    prize=50*qty;
   }else if(op==='dice'){
@@ -1070,5 +1082,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

@@ -115,7 +115,7 @@ function harness({local=false,notices=false,networkFail=false,delayed=false,sale
  const rows=()=>controls.querySelectorAll('.tradeRow');
  const list=()=>rows().map(r=>r.textContent).join('\n');
  const accept=async (pending,cancel=false)=>{assert.equal(dlg.open,true);await click(dlg.querySelector(cancel?'.tradeCancel':'.tradeAccept'));await pending;await tick();assert.equal(dlg.open,false)};
- return {document,RPG,calls,store,controls,hero,btn,buttons,click,enter,write,rows,list,accept,dlg,$,saleNotice,notifyTreasure};
+ return {document,RPG,state,calls,store,controls,hero,btn,buttons,click,enter,write,rows,list,accept,dlg,$,saleNotice,notifyTreasure};
 }
 async function basic(){
  const t=harness();await t.enter();
@@ -135,6 +135,7 @@ async function run(){
  await basic();
  if(process.argv.includes('--basic'))return;
  await expanded();
+ await lockedMarket();
  await sellerPreview();
  await epicLabels();
  await epicForgeReceipts();
@@ -186,7 +187,7 @@ async function requestForm(t){
  assert(currentRow(/요청자2/).querySelector('button').disabled,'another hero equipped the second necklace');
  assert(!currentRow(/요청자1/).querySelector('button').disabled);
  const fulfilled=t.click(currentRow(/요청자1/).querySelector('button'));assert.match(t.$('tradeNote').textContent,/요청자1/);
- assert.equal(t.$('tradeTotal').textContent,'총 3,177코인');await t.accept(fulfilled);
+ assert.equal(t.$('tradeTitle').textContent,'판매할까요?');assert.equal(t.$('tradeTotal').textContent,'받을 금액 3,177코인');await t.accept(fulfilled);
  const sell=t.calls.at(-1);assert.equal(sell.op,'fulfill');assert.equal(sell.listing,reqId);assert.equal(sell.item,'rubyGem');assert.equal(sell.side,'request');
  const withdraw=t.click('요청 취소');assert.match(t.$('tradeNote').textContent,/전액/);await t.accept(withdraw);
  assert.equal(t.calls.at(-1).op,'withdraw');assert.equal(t.calls.at(-1).listing,fixtureRequests[2].id);
@@ -229,6 +230,22 @@ async function requestForm(t){
  assert.deepEqual(t.calls.at(-1),{op:'list',offset:0,side:'sale',category:'all'});log('Reopen resets to default sale view');
 }
 
+async function lockedMarket(){
+ const t=harness();
+ t.RPG.command(t.state,'setTradeLock','rubyGem',true);
+ await t.enter();
+ await t.click('판매 등록');
+ assert(!t.controls.querySelector('select').options.some(o=>o.value==='rubyGem'));
+ await t.click('구매 요청');await tick();
+ const request=t.rows().find(row=>row.textContent.includes('요청자1'));
+ assert(request.querySelector('button').disabled);
+ t.RPG.command(t.state,'setTradeLock','rubyGem',false);
+ await t.click('새로고침');await tick();
+ const pending=t.click(t.rows().find(row=>row.textContent.includes('요청자1')).querySelector('button'));
+ assert.equal(t.dlg.querySelector('.tradeAccept').textContent,'판매하기');
+ await t.accept(pending,true);
+ assert(!t.calls.some(p=>p.op==='fulfill'));
+}
 async function sellerPreview(){
  const t=harness();
  // These reels share a displayed name and grade. The original-format key doubles the last two stats.
@@ -267,7 +284,7 @@ async function sellerPreview(){
  const note=()=>t.$('tradeNote').textContent;
  checkStats(note(),newer);
  assert.match(note(),/지정 구매자 구매자/);
- assert.equal(t.$('tradeTotal').textContent,'총 6,500코인');
+ assert.equal(t.$('tradeTitle').textContent,'판매 등록할까요?');assert.equal(t.$('tradeTotal').textContent,'등록 총액 6,500코인');
  await t.accept(named,true);
  assert.ok(!t.calls.some(p=>p.op==='post'));
  await t.accept(t.click('판매 등록'));
