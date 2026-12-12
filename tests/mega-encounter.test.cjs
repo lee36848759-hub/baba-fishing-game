@@ -272,6 +272,8 @@ test('ordinary catches exactly match the expected outcomes across 704 seeded sce
     const rows = [];
     for (let seed = 1; seed <= 64; seed++) {
       const state = account(seed), random = seeded(seed);
+      // These snapshots contain profiles saved before the separate health stat.
+      RPG.current(state).stats = [0, 0, 0];
       let calls = 0;
       const fish = RPG.roll(state, location, waters, profiles, () => { calls++; return random(); }, false, NEVER_MEGA);
       rows.push({ state, fish, calls });

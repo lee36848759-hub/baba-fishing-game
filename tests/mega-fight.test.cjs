@@ -40,7 +40,7 @@ function battle({ pressure = 1, burst = 13, start = 190, mega = true, overload =
     currentLocation: 'sunkenGate', fish: { name: '참치', power: 2, pattern: { frequency: 4.3 } },
     assignedCatch: { mega, megaPower: 6, megaPressure: pressure, burstDuration: burst,
       kg: 6000, cm: 1200, large: true, boss: false, doubleHit: false, overload, needsDrag: false },
-    dist: start, hookedDistance: 220, energy: 100, tension: 28,
+    dist: start, hookedDistance: 220, energy: 100, fishEndurance: 1, playerHealth: 100, playerMaxHealth: 100, tension: 28,
     holdingReel: false, holdingDrag: false, runningFish: false,
     charge: 0, powerCooldown: () => 7, reelNext: 0, lastReelRecovery: 0,
     rushIndex: -1, holdStunRush: -1, stunEnd: 0, stunStampUntil: 0,
@@ -112,7 +112,7 @@ test('pausing a real mega fight preserves its timers, tension, distance, and pow
   const b = battle();
   b.live.holdingDrag = true;
   for (let i = 0; i < 45; i++) b.step();
-  const fields = ['time', 'fightAge', 'dist', 'tension', 'charge', 'stunEnd', 'reelNext', 'zeroLanding', 'zeroTension'];
+  const fields = ['time', 'fightAge', 'dist', 'tension', 'charge', 'stunEnd', 'reelNext', 'zeroLanding', 'zeroTension', 'energy', 'playerHealth'];
   const snapshot = () => Object.fromEntries(fields.map(key => [key, b.live[key]]));
   const before = snapshot();
   b.live.fishingPaused = true;
@@ -156,7 +156,10 @@ test('single and double lure-jig hits apply the proper strength from bite throug
   for (const mega of [false, true]) {
     const solo = await startFight(mega, false), pair = await startFight(mega, true);
     assert.equal(solo.live.energy, 100);
-    assert.equal(pair.live.energy, 150);
+    assert.equal(pair.live.energy, 100);
+    assert.equal(pair.live.fishEndurance, 1.5);
+    assert.equal(solo.live.playerHealth, solo.live.playerMaxHealth);
+    assert.equal(pair.live.playerHealth, pair.live.playerMaxHealth);
     const soloPower = 1.4 * (0.8 + 55 / 145 * 0.55);
     assert.equal(solo.live.fish.power, soloPower);
     assert.ok(Math.abs(pair.live.fish.power - 1.5 * soloPower) < 1e-10);
@@ -175,4 +178,60 @@ test('single and double lure-jig hits apply the proper strength from bite throug
     assert.ok(soloPressure > 0);
     assert.ok(Math.abs(rushPressure(pair) - 1.5 * soloPressure) < 1e-8);
   }
+});
+
+test('a fish at zero health stays on the line with weaker runs and a tired status', () => {
+  const fresh=battle({mega:false}), tired=battle({mega:false});
+  for(const [b,hp] of [[fresh,100],[tired,0]]){
+    b.live.energy=hp;
+    b.live.fightAge=4.2;
+    b.step();
+    assert.equal(b.live.phase,'fight');
+  }
+  assert.equal(tired.live.$('state').textContent,'물고기 지침');
+  assert.equal(tired.live.$('stamina').textContent,'0%');
+  assert.ok(Math.abs((tired.live.tension-28)/(fresh.live.tension-28)-.6)<1e-8);
+  assert.ok(Math.abs((tired.live.dist-190)/(fresh.live.dist-190)-.6)<1e-8);
+  assert.ok(fresh.live.energy<100 && fresh.live.playerHealth<100);
+});
+
+test('at half health the angler can keep fighting with reduced reel and power-hook recovery', () => {
+  const fresh=battle({mega:false}), tired=battle({mega:false});
+  tired.live.playerHealth=50;
+  for(const b of [fresh,tired]){
+    b.live.holdingReel=true;
+    b.step();
+  }
+  assert.ok(Math.abs(tired.live.lastReelRecovery / fresh.live.lastReelRecovery-.75)<1e-8);
+  assert.match(tired.live.$('anglerHealth').textContent,/50% · 지침/);
+  const amount=b=>{
+    b.live.charge=7;
+    b.setRandom(()=>.7);
+    const start=b.live.dist;
+    b.hook();
+    return start-b.live.dist;
+  };
+  assert.ok(Math.abs(amount(tired)/amount(fresh)-.75)<1e-8);
+  tired.live.playerHealth=0;
+  tired.step();
+  assert.equal(tired.live.phase,'fight');
+  assert.equal(tired.live.playerHealth,0);
+});
+
+test('health starts untrained, can be bought separately and respects the total level budget', () => {
+  const state=RPG.fresh();
+  RPG.command(state,'create','robin');
+  const hero=RPG.current(state);
+  hero.xp=RPG.xpForLevel(4);
+  hero.stats=[1,1,1];
+  assert.equal(RPG.spentGrowth(hero),2);
+  assert.equal(RPG.stats(hero).maxHealth,100);
+  RPG.command(state,'stat',null,3);
+  assert.deepEqual([...hero.stats],[1,1,1,1]);
+  assert.equal(RPG.stats(hero).maxHealth,105);
+  assert.equal(RPG.stats(hero,{meal:'sashimi'}).maxHealth,126);
+  assert.throws(()=>RPG.command(state,'stat',null,3));
+  RPG.command(state,'reset');
+  assert.deepEqual([...hero.stats],[0,0,0,0]);
+  assert.equal(RPG.stats(hero).maxHealth,100);
 });

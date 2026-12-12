@@ -229,7 +229,7 @@ const BABA = (() => {
   if(crewOrigin==='bag')tabs.append(button('보관함으로',()=>open('bag')));
   for(const h of Object.keys(state.crew)){const x=state.crew[h];row(RPG.heroes[h][0]+' · Lv.'+RPG.level(x),x.count+'마리',[button(h===state.active?'선택됨':'선택',()=>act('select',h),h===state.active)],h)}
   if(c&&Object.keys(state.crew).length<Object.keys(RPG.heroes).length)tabs.append(button(picker?'생성 목록 닫기':'＋ 새 캐릭터 만들기',()=>{picker=!picker;render()}));
-  if(picker||!c){$('rpgSub').textContent='캐릭터 '+Object.keys(state.crew).length+' / '+Object.keys(RPG.heroes).length+' · 코인과 보관함은 계정 공유';for(const [h,[n,k,w,t]] of Object.entries(RPG.heroes))if(!state.crew[h])row(n,'후킹 '+k+' · 릴링 '+w+' · 버티기 '+t+'초',[button('육성 시작',()=>act('create',h))],h)}
+  if(picker||!c){$('rpgSub').textContent='캐릭터 '+Object.keys(state.crew).length+' / '+Object.keys(RPG.heroes).length+' · 코인과 보관함은 계정 공유';for(const [h,[n,k,w]] of Object.entries(RPG.heroes))if(!state.crew[h])row(n,'후킹 '+k+' · 릴링 '+w+' · 체력 '+RPG.baseHealth+' HP',[button('육성 시작',()=>act('create',h))],h)}
 
   return
  }
@@ -342,7 +342,7 @@ const BABA = (() => {
    growth.append(element('b','',level===60?'최고 레벨':'다음 레벨까지 '+(next-c.xp)+' 경험치'),element('span','','누적 '+c.count+'마리'));
    if(level<60){const bar=element('progress','heroProgress');bar.max=next-start;bar.value=c.xp-start;bar.setAttribute('aria-label','다음 레벨 진행도');growth.append(bar)}
    box.append(growth);
-   const points=Math.max(0,level-1-c.stats.reduce((a,b)=>a+b,0));
+   const points=Math.max(0,level-1-RPG.spentGrowth(c));
    const panel=element('section','cabinAbilityPanel');
    const head=element('div','cabinAbilityHead');
    head.append(element('b','','능력치 정보'),element('strong','','성장 포인트 '+points+' P'),button('재분배',()=>act('reset'),busy));
@@ -352,15 +352,15 @@ const BABA = (() => {
    const base=RPG.stats(bare),withoutBread={...c,breadEffects:{}},baseFight=RPG.fightStats(bare),gearFight=RPG.fightStats(withoutBread);
    const pct=n=>Math.round(n*100)+'%';
    const delta=(n,unit='%p')=>{const v=Math.round(n*100);return (v>0?'+':'')+v+unit};
-   const fields=[['후킹',base.hook,stats.hook,stats.hook,0],['릴링',base.wind,stats.wind,stats.wind,1],['드랙 방출',baseFight.line,gearFight.line,fight.line,2],['릴링 미스',baseFight.reelMiss,gearFight.reelMiss,fight.reelMiss,null],['후킹 미스',baseFight.hookMiss,gearFight.hookMiss,fight.hookMiss,null]];
+   const fields=[['후킹',base.hook,stats.hook,stats.hook,0],['릴링',base.wind,stats.wind,stats.wind,1],['최대 체력',base.maxHealth,RPG.stats(withoutBread).maxHealth,stats.maxHealth,3],['드랙 방출',baseFight.line,gearFight.line,fight.line,null],['릴링 미스',baseFight.reelMiss,gearFight.reelMiss,fight.reelMiss,null],['후킹 미스',baseFight.hookMiss,gearFight.hookMiss,fight.hookMiss,null]];
    for(const label of ['능력치','캐릭터','장비','빵','합계','배분'])table.append(element('b','abilityLabel',label));
    for(const [label,a,b,d,i] of fields){
-    table.append(element('span','abilityName',label),element('span','',pct(a)),element('span','abilityGear',delta(b-a)),element('span','abilityBread',delta(d-b)),element('b','abilityTotal',pct(d)));
+    table.append(element('span','abilityName',label),element('span','',i===3?a:pct(a)),element('span','abilityGear',i===3?String(b-a):delta(b-a)),element('span','abilityBread',i===3?String(d-b):delta(d-b)),element('b','abilityTotal',i===3?d+' HP':pct(d)));
     const cell=element('span','abilityControl');
-    if(i!==null){cell.append(element('small','','+'+c.stats[i]),button('+1',()=>act('stat',null,i),busy||points<1));}else cell.textContent='—';
+    if(i!==null){cell.append(element('small','','+'+(c.stats[i]??0)),button('+1',()=>act('stat',null,i),busy||points<1));}else cell.textContent='—';
     table.append(cell);
    }
-   panel.append(table,element('small','abilityNote','버티기 '+stats.hold.toFixed(2)+'초 · 장비 특화 '+delta(fight.trait)+' · 미스/줄 방출은 낮을수록 유리'));
+   panel.append(table,element('small','abilityNote','체력 1P당 기본 최대 체력 +'+RPG.healthPerPoint+' HP · 장비 특화 '+delta(fight.trait)+' · 미스/줄 방출은 낮을수록 유리'));
    box.append(panel);
    const gear=shelf('착용 장비');
    display(gear,name(c.rod)||'막대기 낚싯대',c.rod?itemArt(c.rod):starterRod,c.rod?'후킹 +'+(RPG.goods[c.rod].rank*3)+'%p':'기본 로드',()=>changeTab('rod'));

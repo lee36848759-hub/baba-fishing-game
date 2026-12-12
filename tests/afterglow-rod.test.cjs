@@ -29,12 +29,13 @@ function stage() {
   const math = Object.create(Math);
   math.random = () => 0.4;
   const ctx = vm.createContext({
+    energy: 100, fishEndurance: 1, playerHealth: 100, playerMaxHealth: 100,
     phase: 'ready', currentLocation: 'kingdom', fishingPaused: false, vibrationFocused: true,
     time: 9, castAge: 0, fightAge: 9, powerKick: 0, charge: 7, powerPressUntil: 0,
     maxHookUntil: 0, doubleMaxUntil: 0, stunEnd: 0, hookedDistance: 100, dist: 100,
     assignedCatch: { boss: false }, document: { hidden: false, body: { dataset: {} } }, $: node, Math: math,
     BABA: { hero: () => hero }, RPG: {
-      stats: () => ({ hook: 0 }), hitStrengthMultiplier: () => 1,
+      stats: () => ({ hook: 0, maxHealth: 100 }), hitStrengthMultiplier: () => 1,
       fightStats: () => ({ hookMiss: .15, hookMin: .1, hookMax: .2 }),
       goods: {}, hookTier: () => 0,
     },

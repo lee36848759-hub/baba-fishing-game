@@ -133,7 +133,7 @@
   <div class="entry"></div>
   <p class="pencil"></p>
   <div class="keepsakes"></div>
-  <details><summary>공통 낚시 조작</summary><p>입질에 맞춰 챔질하세요. 릴링으로 거리를 줄이고, 돌진할 때는 드랙을 풀어 장력을 낮추세요. 조작을 놓으면 버티기에 들어갑니다. 장력이 100%에 닿으면 줄이 끊어집니다. 장비 내구도는 동아Inc.에서 수리할 수 있습니다.</p></details>
+  <details><summary>공통 낚시 조작</summary><p>입질에 맞춰 챔질하세요. 릴링으로 거리를 줄이고, 돌진할 때는 드랙을 풀어 장력을 낮추세요. 물고기와 내 체력은 매 파이팅에서 100%로 시작합니다. 물고기가 0%가 되면 지쳐서 돌진이 약해지고 릴로 끌어오기 쉬워집니다. 내 체력이 50% 이하로 내려가면 릴링과 파워후킹의 회수 거리가 25% 줄어듭니다. 보관함에서 체력에 성장 포인트를 배분하면 1P당 기본 최대 체력이 5 HP 늘어납니다. 장력이 100%에 닿으면 줄이 끊어집니다. 장비 내구도는 동아Inc.에서 수리할 수 있습니다.</p></details>
   <nav class="logNav" aria-label="항해일지 페이지"><button type="button" class="prev">이전 기록</button><span></span><button type="button" class="next">다음 기록</button></nav>`;
  const style=document.createElement('style');
  style.textContent=`
