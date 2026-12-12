@@ -30,6 +30,32 @@ test('MAX uses one additive pool including copies, not separate gear multipliers
   assert.equal(chance({...gear,slots:['bladeNecklace','keeperFang','ruby','ruby']}),.225);
   assert.equal(hits({...gear,slots:Array(4).fill('bladeNecklace')}),6450);
 });
+test('allocated hooking points add percentage points once after equipment and update the live tier roll',()=>{
+  const state=RPG.fresh();
+  RPG.command(state,'create','nami');
+  const c=RPG.current(state);
+  c.xp=RPG.xpForLevel(100);
+  c.reel='rainbowReel';
+  const base=chance(c);
+  function borderlineHook(){
+    const draws=[0,.0001];
+    return RPG.hookTier(c,false,()=>draws.shift());
+  }
+  assert.equal(RPG.powerHookMax(c).growthBonus,0);
+  RPG.command(state,'stat',null,1);
+  assert.equal(chance(c),base);
+  RPG.command(state,'reset');
+  const reel=c.reel;c.reel=null;
+  assert.equal(borderlineHook(),0);
+  RPG.command(state,'stat',null,0);
+  assert.equal(borderlineHook(),15);
+  c.reel=reel;
+  for(let i=1;i<99;i++)RPG.command(state,'stat',null,0);
+  assert.ok(Math.abs(chance(c)-base-.0099)<1e-12);
+  assert.equal(chance({...gear,stats:c.stats},{mega:true,boss:true}),.30);
+  RPG.command(state,'reset');
+  assert.equal(chance(c),base);
+});
 test('royal options and set bonuses count once and only with the correct equipment',()=>{
   assert.equal(chance({...plain,rod:'blackKnightRod'}),.0625);
   assert.equal(chance({...plain,rod:'blackKnightRod',reel:'blackKnightReel'}),.125);
@@ -62,8 +88,9 @@ test('inventory distinguishes boss, large and mega results and uses actual MAX e
   const html=read('index.html');
   const build=vm.runInNewContext(html.slice(html.indexOf(' function maxChancePanel('),html.indexOf(' function renderShelves('))+'\nmaxChancePanel',{RPG});
   const node=(tag,cls,value)=>({tag,cls,value,children:[],append(...nodes){this.children.push(...nodes)}});
-  const panel=build(gear,{instantLandChance:.3,powerHookStunChance:.9},node);
+  const panel=build({...gear,stats:[10,0,0,0]},{instantLandChance:.3,powerHookStunChance:.9},node);
   const grid=panel.children.find(x=>x.cls==='maxChanceGrid');
-  assert.deepEqual(grid.children.map(x=>x.children[1].value),['14.375%','17.5%','39.375%','42.5%','17.5%','30%']);
+  assert.deepEqual(grid.children.map(x=>x.children[1].value),['14.475%','17.6%','39.475%','42.6%','17.6%','30%']);
+  assert.match(panel.children.find(x=>x.value?.includes('후킹 1P당')).value,/현재 10P로 \+0\.1%p/);
   assert.match(panel.children.find(x=>x.cls==='maxChanceExtras').value,/30%.*90%/);
 });
