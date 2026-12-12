@@ -208,6 +208,8 @@ const RPG = (() => {
  };
  for(const [kind,[name,level]] of Object.entries(healthTreasures)){
   const item={name,level,type:'acc',treasure:true,price:50000,healthKind:kind};
+  if(['ambrosia','hebeBlessing','heraclesRing'].includes(kind))item.singleEquipKind=kind;
+  if(kind==='heraclesRing')item.sellPrice=60000;
   if(kind==='ambrosia'){
    // The inventory key carries the original roll through landing, equip and trade.
    for(let find=30;find<=50;find++)goods[kind+find]={...item,name:name+' (+'+find+'%)',art:kind,find};
@@ -240,9 +242,9 @@ const RPG = (() => {
   switch(item?.healthKind){
    case 'biscuitPouch':return '파이팅 중 10초마다 체력 '+5*count+' 회복';
    case 'nectar':return '파이팅당 1회 · 체력이 처음 50% 이하가 될 때 50% 확률로 최대 체력의 30% 회복';
-   case 'ambrosia':return '15초마다 체력 '+15*count+' 회복 · 보물 발견 확률 +'+item.find*count+'%';
-   case 'hebeBlessing':return '15초마다 체력 '+20*count+' 회복 · 체력이 30% 이하로 내려갈 때 50% 확률로 최대 체력의 50% 회복 · 이 회복 후 첫 파워후킹 확정 MAX';
-   case 'heraclesRing':return '최대 체력 +'+20*count+'% · 10초마다 체력 '+10*count+' 회복 · 파워후킹 MAX 확률 +'+20*count+'%';
+   case 'ambrosia':return '15초마다 체력 15 회복 · 보물 발견 확률 +'+item.find+'% (획득 시 +30~50% 중 하나로 고정) · 수치와 관계없이 캐릭터당 1개 착용';
+   case 'hebeBlessing':return '15초마다 체력 20 회복 · 체력이 30% 이하로 내려갈 때 50% 확률로 최대 체력의 50% 회복 · 이 회복 후 첫 파워후킹 확정 MAX · 캐릭터당 1개 착용';
+   case 'heraclesRing':return '최대 체력 +20% · 10초마다 체력 10 회복 · 파워후킹 MAX 확률 +20% · 캐릭터당 1개 착용';
   }
   const stats='후킹·릴링·체력';
   const treasureChance=percent=>'보물 발견 확률 +'+percent+'%';
@@ -297,6 +299,24 @@ const RPG = (() => {
  const activeItem=(c,id)=>c.hero===goods[id].owner?copies(c,id):0;
  const keeperRelics=['keeperFang','keeperScale'];
  const keeperConflict=(c,id,slot)=>keeperRelics.includes(id)&&c.slots.some((other,i)=>i!==slot&&other===id);
+ function healthTreasureConflict(c,id,slot){
+  const kind=goods[id]?.singleEquipKind;
+  return !!kind&&c.slots.some((other,i)=>i!==slot&&goods[other]?.singleEquipKind===kind);
+ }
+ // Stock already includes equipped copies. Only clear surplus slot references on old saves.
+ function clearDuplicateHealthTreasures(slots){
+  const kept=new Map();
+  slots.forEach((id,i)=>{
+   const item=goods[id],kind=item?.singleEquipKind;
+   if(!kind)return;
+   const prior=kept.get(kind);
+   if(prior===undefined){kept.set(kind,i);return;}
+   if((item.find||0)>(goods[slots[prior]].find||0)){
+    slots[prior]=null;
+    kept.set(kind,i);
+   }else slots[i]=null;
+  });
+ }
  const statBonus=c=>1+.05*activeItem(c,'crewDiary')+.03*activeItem(c,'strawHat')+(c.hero==='usopp'?.20:.10)*copies(c,'keeperScale');
  // Equipment boosts scale the original 1/16 chance. Growth adds to the resulting probability.
  const hookMaxChancePerPoint=.0001;
@@ -435,6 +455,7 @@ const RPG = (() => {
    if(dreamTreasureJigs.includes(source.jig)&&level(source)<goods[source.jig].level)source.jig=null;
    if(!Array.isArray(source.slots))source.slots=[];
    while(source.slots.length<4)source.slots.push(null);
+   clearDuplicateHealthTreasures(source.slots);
    if(source.slots?.includes('ruby')&&level(source)<goods.ruby.level){
     source.slots=source.slots.map(id=>id==='ruby'?null:id);
    }
@@ -775,6 +796,7 @@ const RPG = (() => {
    const owner=op==='transfer'?slot?.from:null;
    if(op==='transfer')slot=slot.slot;
    if(g.type==='acc'&&![0,1,2,3].includes(slot))fail('장착 위치를 선택해 주세요.');
+   if(healthTreasureConflict(c,id,slot))fail(healthTreasures[g.singleEquipKind][0]+' 장착 한도는 캐릭터당 1개입니다.');
    if(keeperConflict(c,id,slot))fail('같은 섬지기 장신구는 캐릭터당 1개만 착용할 수 있습니다.');
    if(id==='whaleEye'&&c.slots.some((item,i)=>item===id&&i!==slot))fail('백각고래의 눈은 캐릭터당 1개만 착용할 수 있습니다.');
    if(id==='blackKnightSpearTip'&&c.slots.some((item,i)=>item===id&&i!==slot))fail('흑기사의 부러진 창끝은 캐릭터당 1개만 착용할 수 있습니다.');
@@ -1155,5 +1177,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
