@@ -67,17 +67,44 @@ test('all 100 island species have distinct profiles and exactly match their serv
 
 test('island landing art and journal use all 100 numbered sprites without a boss offset', () => {
   const display = vm.runInNewContext(species + '\nconst speciesData={},catchArtSources={};\n' +
-    section('const islandCatchAnchors=', 'const catchImageCache=') + '\n;({speciesData,catchArtSources,islandCatchAnchors})');
-  assert.deepEqual(Object.keys(display.islandCatchAnchors), [...waters.descendantsSea].slice(90));
+    section('// All island entries', 'const catchImageCache=') + '\n;({speciesData,catchArtSources})');
+  const poses = vm.runInNewContext(read('rpg/landing-fish.js') + '\n;landingFishArt');
   for(const [i,name] of waters.descendantsSea.entries()){
     const record=display.speciesData[name];
     assert.equal(display.catchArtSources[name], 'rpg/island/fish/'+String(i+1).padStart(3,'0')+'.webp');
+    assert.ok(poses[display.catchArtSources[name]], name);
     const sprite=readFileSync(path.join(root, display.catchArtSources[name]));
     assert.equal(sprite.toString('ascii',8,12), 'WEBP', name);
     assert.ok(record.max>0 && record.power>0 && Number.isFinite(record.max*record.power), name);
   }
   assert.ok(page.includes('<option value="descendantsSea">후손들의 섬'));
   assert.ok(page.includes("BabaArt.image('rpg/island/deck.webp')"));
+});
+
+test('every landing image resolves to a mouth on its own sprite, including reused fish names across points', () => {
+  const art = vm.runInNewContext([
+    species, read('rpg/landing-fish.js'), section('const windmillFish=', 'const catalog='),
+    section('const villageFishIndex=', 'const badges='), 'const speciesData={};',
+    section('const straitArt=', 'function caughtFish('), '({getCatchImage,landingFishArt})'
+  ].join('\n'), {
+    Image: class { constructor(){ this.dataset={}; } },
+    getVillageFishArt: () => ({image:{dataset:{}}})
+  });
+  for(const [loc,names] of Object.entries(waters)){
+    for(const name of names){
+      const key=art.getCatchImage(name,loc)?.dataset.landingArt;
+      const pose=art.landingFishArt[key];
+      assert.ok(pose,loc+' · '+name);
+      const [x,y,angle,span]=pose;
+      assert.ok(x>=0&&x<=1&&y>=0&&y<=1&&Number.isFinite(angle)&&span>0,key);
+    }
+  }
+  const poseAt=(name,loc)=>art.landingFishArt[art.getCatchImage(name,loc).dataset.landingArt];
+  const [left,,leftAngle]=poseAt('그림자넙치','lighthouse');
+  const [right,,rightAngle]=poseAt('침선대구','lighthouse');
+  assert.ok(left<.10&&leftAngle>60&&leftAngle<120);
+  assert.ok(right>.90&&rightAngle>240&&rightAngle<300);
+  assert.notEqual(art.getCatchImage('광어','mystery'),art.getCatchImage('광어','fishing'));
 });
 
 test('island results combine tranium with conventional gems and leave other drops alone', () => {
