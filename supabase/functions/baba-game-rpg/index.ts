@@ -160,7 +160,7 @@ const RPG = (() => {
  goods.blackKnightSpearTip={name:'흑기사의 부러진 창끝',type:'acc',level:60,price:50000,sellPrice:50000,treasure:true};
  const blackKnightDropChance=.0003;
 
- goods.whiteHorn={name:'성문지기의 백각',type:'part',level:1,price:0,treasure:true,effect:'백각일각고래의 뿔 · 왕국기사의 로드 조립 재료'};
+ goods.whiteHorn={name:'성문지기의 백각',type:'part',level:1,price:0,treasure:true,effect:'성문지기 백각일각고래 랜딩 시 마리당 1개 확정 · 왕국기사의 로드 조립 재료'};
  goods.keeperFang={name:'섬지기의송곳니',type:'acc',level:70,treasure:true,price:50000};
  goods.keeperScale={name:'섬지기의비늘',type:'acc',level:70,treasure:true,price:50000};
  goods.whaleEye={name:'백각고래의 눈',type:'acc',level:70,treasure:true,price:50000};
@@ -1105,6 +1105,7 @@ const RPG = (() => {
    if(loc==='egghead')continue;
    if(rand()<Math.min(1,blackKnightDropChance*candidateBonus))drops.push('blackKnightSpearTip');
    if(loc==='sunkenGate'&&item.boss){
+    // Keep the existing reward draw order for the other items on this catch.
     drops.push('whiteHorn');
     if(rand()<.03*bonus)drops.push('whaleEye');
     if(rand()<.10*bonus)drops.push('rodScroll');
@@ -1123,7 +1124,9 @@ const RPG = (() => {
   if(reward&&!keepDrop(reward))reward=null;
   if(extraDrop&&!keepDrop(extraDrop))extraDrop=null;
   for(const item of [first,secondFish]){
-   if(item?.kingdomDrops)item.kingdomDrops=item.kingdomDrops.filter(keepDrop);
+   if(!item)continue;
+   if(item.kingdomDrops)item.kingdomDrops=item.kingdomDrops.filter(keepDrop);
+   ensureBossHorn(loc,item);
   }
   // Upgrade only the fighting fish, after every ordinary reward and wear roll.
   // A second lure-jig catch keeps its own size, rewards and rarity unchanged.
@@ -1147,6 +1150,11 @@ const RPG = (() => {
   }
   return {...first,doubleHit,...(doubleHit?{secondFish}:{}),devil,firstStun,deferredOverload,rodDamage,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',extraDrop,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,bungman,loc,hero:c.hero,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
  }
+ function ensureBossHorn(loc,item){
+  if(loc!=='sunkenGate'||!item.boss)return;
+  const drops=item.kingdomDrops??=[];
+  if(!drops.includes('whiteHorn'))drops.push('whiteHorn');
+ }
  function landedFish(f){return f.doubleHit?[f,f.secondFish||f]:[f]}
  function land(s,f){normalizeAncientCatch(f);const c=s.crew[f.hero],stock=current(s);applyFightWear(s,f);const fish=landedFish(f),quantity=fish.length;
   if(f.recoverWear){
@@ -1164,6 +1172,8 @@ const RPG = (() => {
    }
   }
   for(const item of fish){
+   // A cast saved before the guarantee can still be landed after deployment.
+   ensureBossHorn(f.loc,item);
    for(const id of item.kingdomDrops||[])stock.bag[id]=(stock.bag[id]||0)+1;
    stock.coins+=item.coinBonus||0;
    c.seen[f.loc+'/'+item.name]=true;

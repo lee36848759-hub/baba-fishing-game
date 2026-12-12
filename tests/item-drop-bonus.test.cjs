@@ -76,7 +76,7 @@ test('rare gear, boss necklaces and documents use the same increased final accep
   const expected = {
     kingdom: ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip', 'secretScroll', 'bladeNecklace'],
     lighthouse: ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip', 'afterglowRod'],
-    sunkenGate: ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip', 'whiteHorn', 'whaleEye', 'rodScroll'],
+    sunkenGate: ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip', 'whaleEye', 'rodScroll'],
   };
   for (const [location, ids] of Object.entries(expected)) {
     const options = { boss: true };
@@ -89,16 +89,35 @@ test('rare gear, boss necklaces and documents use the same increased final accep
   }
 });
 
-test('the boss horn is always a candidate and its actual award chance is now 55 percent', () => {
-  // Make every optional candidate miss, so the horn is the last and only final check.
-  const candidate = roll('sunkenGate', { boss: true, fallback: 0.999999 });
-  assert.deepEqual(treasures(candidate.fish), []);
-  for (const [draw, expected] of [[0.55 - EPSILON, true], [0.55 + EPSILON, false]]) {
-    const { fish } = roll('sunkenGate', {
-      boss: true,
-      randomAt: (i, opening) => i === candidate.calls - 1 ? draw : opening[i] ?? 0.999999,
-    });
-    assert.equal((fish.kingdomDrops || []).includes('whiteHorn'), expected);
+test('a landed gate boss always grants exactly one horn regardless of other treasure rolls', () => {
+  for (const draw of [0, 0.55 - EPSILON, 0.55 + EPSILON, 0.999999]) {
+    const {state, fish} = roll('sunkenGate', {boss: true, fallback: draw});
+    assert.equal(fish.kingdomDrops.filter(id => id === 'whiteHorn').length, 1);
+    assert.equal(RPG.current(state).bag.whiteHorn, undefined);
+    RPG.land(state, fish);
+    assert.equal(RPG.current(state).bag.whiteHorn, 1);
+    assert.equal(fish.kingdomDrops.filter(id => id === 'whiteHorn').length, 1);
+  }
+  for (const [point, boss] of [['sunkenGate', false], ['kingdom', true], ['dreamIsland', true]]) {
+    const {state, fish} = roll(point, {boss, fallback: 0.999999});
+    RPG.land(state, fish);
+    assert.equal(RPG.current(state).bag.whiteHorn, undefined);
+  }
+});
+
+test('landing older double catches reconciles each boss separately in the bag and reward receipt', () => {
+  for (const [firstBoss, secondBoss] of [[false, true], [true, false], [true, true]]) {
+    const {state, fish} = roll('sunkenGate', {boss: firstBoss, fallback: 0.999999});
+    const second = roll('sunkenGate', {boss: secondBoss, fallback: 0.999999}).fish;
+    delete second.kingdomDrops;
+    fish.kingdomDrops = firstBoss ? ['whiteHorn', 'whaleEye'] : [];
+    fish.doubleHit = true;
+    fish.secondFish = second;
+    RPG.land(state, fish);
+    const expected = Number(firstBoss) + Number(secondBoss);
+    assert.equal(RPG.current(state).bag.whiteHorn, expected);
+    assert.equal(RPG.landedFish(fish).flatMap(item => item.kingdomDrops || []).filter(id => id === 'whiteHorn').length, expected);
+    assert.equal(RPG.current(state).bag.whaleEye, firstBoss ? 1 : undefined);
   }
 });
 
