@@ -39,7 +39,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(['blackKnightSpearTip'],kingdom,{short:fromKingdom});
  add(['ruby'],['scylla'],{boss:waters.scylla[0]});
  add(['metalNecklace'],['egghead'],{boss:waters.egghead[0]});
- add(['bladeNecklace'],['kingdom'],{boss:waters.kingdom[0]});
+ add(['bladeNecklace','ancientRoyalCrown'],['kingdom'],{boss:waters.kingdom[0]});
  add(['whaleEye'],['sunkenGate'],{boss:waters.sunkenGate[0]});
  add(['keeperFang','keeperScale'],['dreamIsland'],{boss:waters.dreamIsland[0]});
  add(['guardianRing','knightBelt'],['blackSea'],{boss:waters.blackSea[0]});
