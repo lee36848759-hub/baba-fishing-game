@@ -341,6 +341,7 @@ const RPG = (() => {
   g.effect=describeAccessory(originalId,g,1);
   return g;
  }
+ const hebeAttemptLimit=2;
  function healthEquipment(c){
   const hoodie=c.shirt==='blackHoodie',pants=c.pants==='blackCargoPants';
   let heal10=5*(Number(hoodie)+Number(pants)+Number(hoodie&&pants)),heal15=0;
@@ -354,7 +355,7 @@ const RPG = (() => {
    }
   }
   const nectar=uniqueRate(c,'nectar'),hebe=uniqueRate(c,'hebeBlessing');
-  return {heal10,heal15,nectar:!!nectar,hebe:!!hebe,
+  return {heal10,heal15,nectar:!!nectar,hebeAttemptsLeft:hebe?hebeAttemptLimit:0,
    nectarChance:.5*nectar,nectarHeal:30*nectar,hebeChance:.5*hebe,hebeHeal:50*hebe,
    next10:10,next15:15,elapsed:0,maxReady:false};
  }
@@ -373,7 +374,7 @@ const RPG = (() => {
    case 'biscuitPouch':return '파이팅 중 10초마다 체력 '+amount(5)+' 회복';
    case 'nectar':return '파이팅당 1회 · 체력이 처음 50% 이하가 될 때 '+boost(50)+'% 확률로 최대 체력의 '+boost(30)+'% 회복';
    case 'ambrosia':return '15초마다 체력 '+boost(15)+' 회복 · 보물 발견 확률 +'+item.find+'% (획득 시 +30~50% 중 하나로 고정'+(lab?', 이후 연구소 강화 반영':'')+') · 수치와 관계없이 캐릭터당 1개 착용';
-   case 'hebeBlessing':return '15초마다 체력 '+boost(20)+' 회복 · 체력이 30% 이하로 내려갈 때 '+boost(50)+'% 확률로 최대 체력의 '+boost(50)+'% 회복 · 이 회복 후 첫 파워후킹 확정 MAX · 캐릭터당 1개 착용';
+   case 'hebeBlessing':return '15초마다 체력 '+boost(20)+' 회복 · 체력이 30% 이하로 내려갈 때 '+boost(50)+'% 확률로 최대 체력의 '+boost(50)+'% 회복 (파이팅당 최대 '+hebeAttemptLimit+'회 시도, 실패해도 1회 차감) · 이 회복 후 첫 파워후킹 확정 MAX · 캐릭터당 1개 착용';
    case 'heraclesRing':return '최대 체력 +'+boost(20)+'% · 10초마다 체력 '+boost(10)+' 회복 · 파워후킹 MAX 확률 +'+boost(20)+'% · 캐릭터당 1개 착용';
   }
   const stats='후킹·릴링·체력';

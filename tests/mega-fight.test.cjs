@@ -300,6 +300,32 @@ test('nectar rolls once, Hebe rolls on a downward crossing and only its rescue r
   f.charge=7;const hp=f.energy;b.hook();assert.equal(f.energy,hp,'the next ordinary hook can miss');
 });
 
+test('Hebe spends two attempts per fight including failed rolls, independently of passive healing', () => {
+  for(const id of ['hebeBlessing','lab_hebeBlessing']){
+    for(const rolls of [[.9,.9],[.9,0],[0,0]]){
+      const b=battle({mega:false}),f=b.live,h=f.BABA.hero();
+      h.slots=[id];
+      const kit=f.assignedCatch.healthKit=RPG.healthEquipment(h);
+      const heal=id==='hebeBlessing'?50:60;
+      assert.match(RPG.accessoryEffect(id),/파이팅당 최대 2회 시도, 실패해도 1회 차감/);
+      let draws=0;b.setRandom(()=>rolls[draws++]??0);
+      for(let i=0;i<3;i++){
+        f.playerHealth=31;kit.maxReady=false;
+        f.spendFightHealth(1);
+        const healed=i<2&&rolls[i]===0;
+        assert.equal(f.playerHealth,healed?30+heal:30);
+        assert.equal(kit.maxReady,healed);
+        assert.equal(kit.hebeAttemptsLeft,Math.max(0,1-i));
+      }
+      assert.equal(draws,2);
+      f.tickHealthGear(15);assert.equal(f.playerHealth,30+kit.heal15);
+      const next=f.assignedCatch.healthKit=RPG.healthEquipment(h);
+      f.playerHealth=31;f.spendFightHealth(1);
+      assert.equal(f.playerHealth,30+heal);assert.equal(next.hebeAttemptsLeft,1);
+    }
+  }
+});
+
 test('the same reeling stat increases retrieval and reduces payout only while dragging a rush', () => {
   function move(points, age, drag, reel, mega, catchMeal) {
     const b=battle({mega}),f=b.live,hero=f.BABA.hero();
