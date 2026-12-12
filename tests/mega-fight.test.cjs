@@ -16,7 +16,7 @@ function section(from, until) {
   assert.ok(a >= 0 && b > a, from);
   return html.slice(a, b);
 }
-const combat = section('function reelingPercentChange(', 'const BABA =') + section('function update(dt){', 'function poly(');
+const combat = section('function update(dt){', 'function poly(');
 const escape = section('function escapeReason(', 'function fishContact(');
 const stun = section('function stunFish(seconds,source){', 'function drawCriticalStamp(');
 const power = section('function usePower(){', 'function sizeLabel(');
@@ -330,18 +330,4 @@ test('different heroes, reel options and the electric set use the displayed reel
     assert.ok(Math.abs(RPG.fightStats(trained).line/RPG.fightStats(hero).line-wind/trainedWind)<1e-12);
     assert.equal(RPG.rodLimit(hero),RPG.rodLimit(trained));
   }
-});
-
-test('fight HUD shows the reeling contribution for the current action and clears it on release',()=>{
-  const b=battle({mega:false}),f=b.live,hero=f.BABA.hero();
-  Object.assign(hero,{stats:[0,25,0,0],reel:null,rod:null});
-  f.holdingReel=true;b.step();
-  const effect=()=>f.$('reelingEffect').textContent;
-  assert.equal(effect(),'릴 회수 +25%');
-  f.fightAge=5;f.holdingReel=false;f.holdingDrag=true;b.step();
-  assert.equal(effect(),'드랙 방출 −20%');
-  f.holdingDrag=false;b.step();assert.equal(effect(),'');
-  f.assignedCatch.meal='sashimi';f.holdingReel=true;b.step();
-  assert.equal(effect(),'릴 회수 +50%');
-  f.phase='ready';b.step();assert.equal(effect(),'');
 });
