@@ -588,7 +588,8 @@ const RPG = (() => {
  const soldInShop=g=>!g.lab&&!g.papa&&g.type!=='part'&&(!g.treasure||g.shopStock===true);
  const salePrice=g=>g.sellPrice??Math.floor(g.price*.4);
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
- const fresh=()=>({active:null,crew:{},trips:{},day:'',used:0});
+ const xpCurveVersion=2;
+ const fresh=()=>({xpCurveVersion,active:null,crew:{},trips:{},day:'',used:0});
  function normalizeAncientStock(stock,wear=false){
   if(!stock)return;
   for(const id of Object.keys(stock)){
@@ -613,6 +614,7 @@ const RPG = (() => {
  // Keep the single account stock on the active crew record, which is also
  // the wallet addressed by the transactional administrator grant functions.
  function poolInventory(s){
+  upgradeExperience(s);
   normalizeAncient(s);
   const target=s.crew[s.active];if(!target)return;
   for(const source of Object.values(s.crew)){
@@ -659,24 +661,45 @@ const RPG = (() => {
  const tackleStyle=(c,type)=>goods[c[type]]?.style||'S';
  const tackleReady=c=>!!c&&tackleStyle(c,'rod')===tackleStyle(c,'reel');
  const tackleMessage='베이트 낚싯대와 베이트 릴을 모두 장착하거나 스피닝 장비로 변경해 주세요.';
- // Preserve every legacy threshold. After Lv.100 compound the original
- // 99 → 100 cost (153 XP), rounding each increment only once.
- const levelXp=[0];
+ // Keep the previous curve to interpret saves and in-flight clients from before this update.
+ const legacyLevelXp=[0];
  for(let lv=1;lv<=100;lv++){
   const steps=lv-60;
-  levelXp[lv]=lv<=60?Math.ceil((lv-1)**2/3.55):981+steps*36+3*steps*(steps-1)/2;
+  legacyLevelXp[lv]=lv<=60?Math.ceil((lv-1)**2/3.55):981+steps*36+3*steps*(steps-1)/2;
  }
- const baseStep=levelXp[100]-levelXp[99];
- for(let lv=101;lv<=maxLevel;lv++)levelXp[lv]=levelXp[lv-1]+Math.round(baseStep*1.01**(lv-100));
+ const baseStep=legacyLevelXp[100]-legacyLevelXp[99];
+ for(let lv=101;lv<=maxLevel;lv++)legacyLevelXp[lv]=legacyLevelXp[lv-1]+Math.round(baseStep*1.01**(lv-100));
+ const levelXp=legacyLevelXp.slice();
+ for(let lv=86;lv<=maxLevel;lv++){
+  const cost=legacyLevelXp[lv]-legacyLevelXp[lv-1];
+  levelXp[lv]=levelXp[lv-1]+Math.round(cost*13/10);
+ }
  function xpForLevel(lv){return levelXp[Math.min(maxLevel,lv)]}
- function level(c){
+ function levelAtXp(xp,thresholds){
   let low=1,high=maxLevel;
   while(low<high){
    const mid=(low+high+1)>>1;
-   if(c.xp>=levelXp[mid])low=mid;else high=mid-1;
+   if(xp>=thresholds[mid])low=mid;else high=mid-1;
   }
   return low;
  }
+ function level(c){return levelAtXp(c.xp,levelXp)}
+ function savedLevel(xp,version){return levelAtXp(xp,version>=xpCurveVersion?levelXp:legacyLevelXp)}
+ function convertXp(xp,from,to){
+  if(xp<=from[85])return xp;
+  const lv=levelAtXp(xp,from),earned=xp-from[lv];
+  if(lv===maxLevel)return to[lv]+earned;
+  const oldCost=from[lv+1]-from[lv],newCost=to[lv+1]-to[lv];
+  return to[lv]+Math.min(newCost-1,Math.round(earned*newCost/oldCost));
+ }
+ function upgradeExperience(state){
+  if(state.xpCurveVersion>=xpCurveVersion)return;
+  for(const hero of Object.values(state.crew||{})){
+   if(Number.isFinite(hero.xp))hero.xp=convertXp(hero.xp,legacyLevelXp,levelXp);
+  }
+  state.xpCurveVersion=xpCurveVersion;
+ }
+ function legacyDisplayXp(xp){return convertXp(xp,levelXp,legacyLevelXp)}
  const equipped=(c,id)=>[c.rod,c.reel,c.jig,c.shirt,c.pants,...c.slots].includes(id);
  function stats(c,fish){
   const bonus=statMultiplier(c,fish),h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];
@@ -1476,5 +1499,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {maxLevel,wingLevel,wings,activeWing,baseId,labCost,labTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labCost,labTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

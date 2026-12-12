@@ -16,22 +16,49 @@ function account(lv=100,hero='nami'){
 }
 const choose=(s,wing)=>RPG.command(s,'chooseWing',wing);
 
-test('old thresholds remain intact and each new step is 153 × 1.01^n rounded once',()=>{
+function legacyThresholds(){
+ const old=[0];
+ for(let lv=1;lv<=200;lv++){
+  if(lv<=60)old[lv]=Math.ceil((lv-1)**2/3.55);
+  else old[lv]=old[lv-1]+(lv<=100?36+3*(lv-61):Math.round(153*1.01**(lv-100)));
+ }
+ return old;
+}
+test('each step from 85 to 200 costs 130% of the former step, rounded to whole XP',()=>{
  assert.equal(RPG.wingLevel,100);
  assert.equal(RPG.maxLevel,200);
+ const old=legacyThresholds();
  let expected=0;
  for(let lv=1;lv<=200;lv++){
-  if(lv<=60)expected=Math.ceil((lv-1)**2/3.55);
-  else if(lv<=100)expected+=36+3*(lv-61);
-  else expected+=Math.round(153*1.01**(lv-100));
+  const cost=old[lv]-old[lv-1];
+  expected+=lv>85?Math.round(cost*1.3):cost;
   assert.equal(RPG.xpForLevel(lv),expected);
   assert.equal(RPG.level({xp:expected}),lv);
   if(lv>1)assert.equal(RPG.level({xp:expected-1}),lv-1);
  }
- assert.equal(RPG.xpForLevel(100),4761);
- assert.equal(RPG.xpForLevel(101),4916);
- assert.equal(RPG.xpForLevel(200),31104);
  assert.equal(RPG.level({xp:1e7}),200);
+});
+
+test('legacy saves retain every level, relative progress, inactive crew and cap overflow exactly once',()=>{
+ const old=legacyThresholds();
+ for(let xp=0;xp<=old[200]+10;xp++){
+  const state={crew:{luffy:{xp},nami:{xp:old[100],wing:'wisdom'}}};
+  const lv=RPG.savedLevel(xp,1);
+  RPG.upgradeExperience(state);
+  const converted=state.crew.luffy.xp;
+  assert.equal(RPG.savedLevel(converted,state.xpCurveVersion),lv);
+  assert.equal(RPG.legacyDisplayXp(converted),xp);
+  if(lv<85)assert.equal(converted,xp);
+  else if(lv===200)assert.equal(converted-RPG.xpForLevel(200),xp-old[200]);
+  else{
+   const ratio=(xp-old[lv])/(old[lv+1]-old[lv]);
+   const step=RPG.xpForLevel(lv+1)-RPG.xpForLevel(lv);
+   assert.ok(Math.abs(converted-RPG.xpForLevel(lv)-step*ratio)<0.500001);
+  }
+  assert.equal(RPG.activeWing(state.crew.nami),'wisdom');
+  RPG.upgradeExperience(state);
+  assert.equal(state.crew.luffy.xp,converted);
+ }
 });
 
 test('a catch unlocks the selection and a character still gains growth points after Lv100',()=>{

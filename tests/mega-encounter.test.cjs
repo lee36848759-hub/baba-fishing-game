@@ -278,6 +278,11 @@ test('ordinary catches exactly match the expected outcomes across 704 seeded sce
       RPG.current(state).stats = [0, 0, 0];
       let calls = 0;
       const fish = RPG.roll(state, location, waters, profiles, () => { calls++; return random(); }, false, NEVER_MEGA);
+      // Compare the account in the XP representation used to capture these fixtures.
+      assert.equal(RPG.current(state).xp, RPG.xpForLevel(100));
+      assert.equal(state.xpCurveVersion, RPG.xpCurveVersion);
+      RPG.current(state).xp = RPG.legacyDisplayXp(RPG.current(state).xp);
+      delete state.xpCurveVersion;
       rows.push({ state, fish, calls });
     }
     const hash = crypto.createHash('sha256').update(JSON.stringify(rows)).digest('hex');
