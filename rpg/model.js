@@ -219,6 +219,7 @@ const RPG = (() => {
  }
  // The black seahorse's relics never enter the ordinary health treasure pool.
  // Fixed inventory keys carry the roll through transfers, trades and reconnects.
+ const beltStunChance=.50;
  const blackSeaRelics={
   guardianRing:{name:'검은기사의 수호반지',min:30,max:60},
   knightBelt:{name:'흑기사의 허리벨트',min:5,max:10}
@@ -260,7 +261,7 @@ const RPG = (() => {
   const item=goods[id];
   const owner=item?.owner;
   if((item?.art??id)==='guardianRing')return '보물 발견 +30% · 최대 체력 +10% · 파워후킹 MAX 확률 +'+(item?.maxBoost??'30~60')+'% (획득 시 고정) · MAX 적중 시 즉사·랜딩 10% · 캐릭터당 1개 착용';
-  if((item?.art??id)==='knightBelt')return '로드 버티기 한도 +20% · 릴링 +20% · 파워후킹 MAX 확률 +100% · MAX 적중 시 '+(item?.stunSeconds??'5~10')+'초 스턴 (획득 시 고정) · 캐릭터당 1개 착용';
+  if((item?.art??id)==='knightBelt')return '로드 버티기 한도 +20% · 릴링 +20% · 파워후킹 MAX 확률 +100% · MAX 적중 시 '+(beltStunChance*100)+'% 확률로 '+(item?.stunSeconds??'5~10')+'초 스턴 (획득 시 고정) · 캐릭터당 1개 착용';
   switch(item?.healthKind){
    case 'biscuitPouch':return '파이팅 중 10초마다 체력 '+5*count+' 회복';
    case 'nectar':return '파이팅당 1회 · 체력이 처음 50% 이하가 될 때 50% 확률로 최대 체력의 30% 회복';
@@ -439,7 +440,8 @@ const RPG = (() => {
   const electric=isElectric(c);
   const spearChance=c.slots.includes('blackKnightSpearTip')?(c.hero==='luffy'?15:10):0;
   const guardianRing=!!relic(c,'guardianRing');
-  return {load,trait,guardianRing,beltStunSeconds:relic(c,'knightBelt')?.stunSeconds||0,
+  const belt=relic(c,'knightBelt');
+  return {load,trait,guardianRing,beltStunSeconds:belt?.stunSeconds||0,beltStunChance:belt?beltStunChance:0,
    spearStunChance:spearChance/100,
    instantLandChance:((c.rod==='deepSeaRod'?20:0)+(c.reel==='rainbowReel'?10:0)+10*copies(c,'keeperFang')+spearChance+(guardianRing?10:0))/100,
    powerHookStunChance:Math.min(100,10+10*copies(c,'bladeNecklace')+stunBonusPoints*activeItem(c,'strawHat'))/100,
