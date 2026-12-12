@@ -31,7 +31,7 @@ function harness(phase = 'fight') {
   node('exitOverlay').classList.contains = () => false;
   const addEventListener = (name, fn) => (events[name] ||= []).push(fn);
   const live = vm.createContext({
-    $: node, phase, fishingPaused: false, resumeFramePending: false,
+    $: node, phase, quotaBusy: false, fishingPaused: false, resumeFramePending: false,
     holdingReel: true, holdingDrag: true, vibrationFocused: true, soundOn: true,
     last: 1000, time: 17, fightAge: 10, dist: 130, tension: 65, charge: 4,
     stunEnd: 13, maxHookUntil: 17.85, zeroLanding: 8000, zeroTension: 8000,
@@ -80,6 +80,19 @@ test('manual pause freezes the fight through a long phone call and resumes witho
   h.run('frame(601070)');
   assert.ok(Math.abs(h.live.fightAge - before.fightAge - 0.05) < 1e-9);
   assert.equal(h.live.holdingReel, false, 'a held reel never restarts by itself');
+});
+
+test('the ready-screen button and Escape pause and resume before a cast', () => {
+  for (const source of ['button', 'keyboard']) {
+    const h = harness('ready');
+    if (source === 'button') h.nodes.pauseGame.listeners.click();
+    else h.fire('keydown', { code: 'Escape', preventDefault() {} });
+    assert.equal(h.live.fishingPaused, true);
+    assert.equal(h.nodes.fightPause.open, true);
+    h.nodes.resumeFishing.listeners.click();
+    assert.equal(h.nodes.fightPause.open, false);
+    assert.equal(h.live.phase, 'ready');
+  }
 });
 
 test('blur, pagehide, and hidden-page events pause waiting, bite, and fight, without auto-resuming', () => {
@@ -150,6 +163,9 @@ test('a cast response arriving after the app was hidden enters a paused waiting 
   });
   vm.runInContext(castCode, h.live);
   const pending = h.run('cast()');
+  assert.equal(h.nodes.pauseGame.disabled, true);
+  h.fire('keydown', { code: 'Escape', preventDefault() {} });
+  assert.equal(h.live.fishingPaused, false);
   h.live.document.hidden = true; h.fire('blur');
   complete({ playId: 'new-play', remaining: 19, stamina: 4, catch: { name: '우럭' } });
   await pending;
@@ -157,4 +173,5 @@ test('a cast response arriving after the app was hidden enters a paused waiting 
   assert.equal(h.live.fishingPaused, true);
   assert.equal(h.live.activePlayId, 'new-play', 'the same server-issued trip remains in progress');
   assert.equal(h.live.quotaBusy, false);
+  assert.equal(h.nodes.pauseGame.disabled, false);
 });
