@@ -299,7 +299,8 @@ const RPG = (() => {
  const keeperRelics=['keeperFang','keeperScale'];
  const keeperConflict=(c,id,slot)=>keeperRelics.includes(id)&&c.slots.some((other,i)=>i!==slot&&other===id);
  const statBonus=c=>1+.05*activeItem(c,'crewDiary')+.03*activeItem(c,'strawHat')+(c.hero==='usopp'?.20:.10)*copies(c,'keeperScale');
- // All MAX boosts are percentages of the original 1/16 chance, not of each other.
+ // Equipment boosts scale the original 1/16 chance. Growth adds to the resulting probability.
+ const hookMaxChancePerPoint=.0001;
  function powerHookMax(c,fish={}){
   const boss=!!fish.boss,mega=!!fish.mega;
   const large=!!(fish.large||fish.champion||fish.trophy||mega);
@@ -312,7 +313,8 @@ const RPG = (() => {
   const bonus=rod+reel+charms+hat+jig;
   // A mega boss benefits from both conditional boosts but always uses the mega ceiling.
   const cap=mega ? .30 : boss ? .45 : large ? .40 : .35;
-  return {bonus,cap,chance:Math.min(cap,(100+bonus)/1600)};
+  const growthBonus=(c.stats?.[0]??0)*hookMaxChancePerPoint;
+  return {bonus,growthBonus,cap,chance:Math.min(cap,(100+bonus)/1600+growthBonus)};
  }
  function hookTier(c,boss,rand=Math.random,large=false,mega=false){
   const tier=Math.floor(rand()*16);
@@ -1154,7 +1156,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {healthEquipment,healthPerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,canonicalAncient,normalizeAncient,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
