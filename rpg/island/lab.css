@@ -1,16 +1,28 @@
+/* The overlay shares the canvas dimensions while the menu and deck are side by side. */
+#islandStage{position:fixed;top:0;left:0;width:100vw;height:100dvh;z-index:5;pointer-events:none}
 #islandScholar,#islandEnter{display:none}
-body[data-phase=ready][data-island] #islandScholar{
- display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:fixed;z-index:5;
- left:clamp(70%,calc(50% + 26vh),83%);bottom:10%;transform:translateX(-50%);
- width:min(24vw,21vh);height:min(47vh,56vw);border:0;padding:0;box-shadow:none;background:none;touch-action:manipulation;cursor:pointer;
+body[data-phase=ready][data-island] #islandScholar,
+body[data-phase=menu][data-island]:not([data-result=yes]) #islandScholar:enabled{
+ display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:absolute;pointer-events:auto;
+ left:80%;bottom:max(10%,calc(56px + max(13px,env(safe-area-inset-bottom))));transform:translateX(-50%);
+ width:min(24vw,21vh);height:min(47vh,56vw,calc(100% - 314px - env(safe-area-inset-top)));
+ border:0;padding:0;box-shadow:none;background:none;touch-action:manipulation;cursor:pointer;
+}
+body[data-phase=menu][data-island]:not([data-result=yes]) #islandScholar:enabled{
+ bottom:7%;height:52%;width:25%;
 }
 #islandScholar img{display:block;height:auto;width:auto;max-width:100%;max-height:calc(100% - 29px);object-fit:contain;filter:drop-shadow(0 3px 2px #261e1859)}
 #islandScholar:before{content:"";position:absolute;bottom:23px;left:8%;width:84%;height:6%;border-radius:50%;background:#4a341f55;filter:blur(3px);transform:skew(-35deg)}
 #islandScholar span{border:1px solid #ffe4a0;padding:3px 11px;font-weight:800;line-height:20px;color:#fff0bd;font-size:14px;white-space:nowrap;background:linear-gradient(#236874,#103646);border-radius:20px;box-shadow:0 2px 6px #1a323977}
 #islandScholar:focus-visible span,#islandScholar:hover span{background:#155365;color:white;outline:2px solid #ffe090}
 body[data-phase=menu][data-island] #islandEnter{display:block;width:100%;margin:6px auto 8px;min-height:38px;background:#1c5663;color:#fff1c6;border:1px solid #caa265}
-@media(orientation:portrait){body[data-phase=ready][data-island] #islandScholar{bottom:13%;width:28vw;height:min(43vh,62vw);left:81%}}
-@media(orientation:landscape) and (max-height:530px){body[data-phase=ready][data-island] #islandScholar{left:25%;bottom:10%;height:50vh;width:24vh}}
+@media(orientation:portrait){body[data-phase=ready][data-island] #islandScholar{bottom:max(13%,calc(56px + max(13px,env(safe-area-inset-bottom))));width:28vw;height:min(43vh,62vw);left:81%}}
+@media(orientation:landscape) and (max-height:500px){
+ body[data-phase=ready][data-island] #islandScholar{
+  left:clamp(78%,calc(50% + 186px),86%);bottom:10%;width:24vh;
+  height:min(50vh,calc(90% - 145px - env(safe-area-inset-top)));
+ }
+}
 #islandLab{box-sizing:border-box;width:min(94vw,550px);max-height:92dvh;overflow:auto;overscroll-behavior:contain;padding:0;background:#fff5de;border:2px solid #c99e57;box-shadow:0 25px 60px #06171dac;border-radius:15px;color:#332c25;font:15px/1.48 system-ui,sans-serif;word-break:keep-all;text-align:left}
 #islandLab::backdrop{background:#051c29a6}
 #islandLab *{box-sizing:border-box}

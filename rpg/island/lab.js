@@ -2,7 +2,7 @@
 function setupIslandLab({BABA,RPG,canVisit,afterChange}){
  const $=id=>document.getElementById(id);
  const host=document.createElement('div');
- host.innerHTML=`<button id="islandScholar" type="button" aria-label="왕국의 과학자와 대화하고 연구소 입장"><img src="rpg/island/scientist.webp" alt="왕국의 과학자"><span>연구소 ›</span></button>
+ host.innerHTML=`<div id="islandStage"><button id="islandScholar" type="button" aria-label="왕국의 과학자와 대화하고 연구소 입장"><img src="rpg/island/scientist.webp" alt="왕국의 과학자" draggable="false"><span>연구소 ›</span></button></div>
  <button type="button" id="islandEnter">후손들의 섬 연구소 · Lv.95</button>
  <dialog id="islandLab" aria-labelledby="labTitle">
  <div class="labTop"><h2 id="labTitle">후손들의 섬 연구소</h2><p id="labWallet"></p><button id="labExit" type="button">닫기</button></div>
@@ -102,7 +102,7 @@ function setupIslandLab({BABA,RPG,canVisit,afterChange}){
  function eligibility(){
   const island=$('location').value==='descendantsSea';
   document.body.toggleAttribute('data-island',island);
-  $('islandEnter').disabled=!island||!BABA.hero()||RPG.level(BABA.hero())<95;
+  $('islandScholar').disabled=$('islandEnter').disabled=!island||!BABA.hero()||RPG.level(BABA.hero())<95;
  }
  eligibility();$('location').addEventListener('change',eligibility);
  new MutationObserver(eligibility).observe($('babaQuota'),{subtree:true,childList:true,characterData:true});
