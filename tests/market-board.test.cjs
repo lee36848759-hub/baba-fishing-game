@@ -101,7 +101,7 @@ function harness({local=false,notices=false,networkFail=false,delayed=false,sale
  if(forgeApi){
   const thumbnail=html.slice(html.indexOf('function thumbnail('),html.indexOf('// Grip positions are measured'));
   const rewards=html.slice(html.indexOf('function gearEffect('),html.indexOf('let breadEffectsOpen='));
-  ctx.assets={knightReel:{src:'knight.webp'},royalRod:{src:'royal.webp'},royalRodGlow:{src:'royal.webp#s-grade'},ruby:{src:'ruby.webp'}};
+  ctx.assets={fusionRod:{src:'fusionRod.webp'},fusionReel:{src:'fusionReel.webp'},scholarJig:{src:'scholarJig.webp'},knightReel:{src:'knight.webp'},royalRod:{src:'royal.webp'},ruby:{src:'ruby.webp'}};
   ctx.$=id=>document.getElementById(id);
   ({notifyCrafted,notifyTreasure}=vm.runInContext(thumbnail+'\n'+rewards+'\n;({notifyCrafted,notifyTreasure})',ctx));
  }
@@ -115,7 +115,7 @@ function harness({local=false,notices=false,networkFail=false,delayed=false,sale
  const rows=()=>controls.querySelectorAll('.tradeRow');
  const list=()=>rows().map(r=>r.textContent).join('\n');
  const accept=async (pending,cancel=false)=>{assert.equal(dlg.open,true);await click(dlg.querySelector(cancel?'.tradeCancel':'.tradeAccept'));await pending;await tick();assert.equal(dlg.open,false)};
- return {document,RPG,state,calls,store,controls,hero,btn,buttons,click,enter,write,rows,list,accept,dlg,$,saleNotice,notifyTreasure};
+ return {document,RPG,state,calls,store,controls,hero,btn,buttons,click,enter,write,rows,list,accept,dlg,$,saleNotice,notifyTreasure,notifyCrafted};
 }
 async function basic(){
  const t=harness();await t.enter();
@@ -137,6 +137,7 @@ async function run(){
  await expanded();
  await lockedMarket();
  await sellerPreview();
+ await labListing();
  await epicLabels();
  await epicForgeReceipts();
 }
@@ -180,9 +181,9 @@ async function expanded(){
  await requestForm(t);
 }
 async function requestForm(t){
- const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,194);assert.equal(cat.length,194);assert(!cat.some(g=>g.id==='j0'));
+ const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,204);assert.equal(cat.length,204);assert(!cat.some(g=>g.id==='j0'));
  const count=id=>cat.filter(g=>t.RPG.marketCategory(g.id)===id).length;
- assert.equal(count('gear'),95);assert.equal(count('acc'),83);assert.equal(count('etc'),16);
+ assert.equal(count('gear'),104);assert.equal(count('acc'),83);assert.equal(count('etc'),17);
  const currentRow=(match)=>t.rows().find(r=>match.test(r.textContent));
  assert(currentRow(/요청자2/).querySelector('button').disabled,'another hero equipped the second necklace');
  assert(!currentRow(/요청자1/).querySelector('button').disabled);
@@ -195,7 +196,7 @@ async function requestForm(t){
  t.click('구매 요청 등록');
  const searchResults=()=>t.controls.querySelector('.marketResults'),opts=()=>t.buttons(searchResults());
  const fields=()=>t.controls.querySelectorAll('input');
- const submit=()=>t.btn('구매 요청 등록');assert(submit().disabled);assert.equal(opts().length,194);
+ const submit=()=>t.btn('구매 요청 등록');assert(submit().disabled);assert.equal(opts().length,204);
  const [search,qty,price]=fields();assert.equal(search.type,'search');assert.equal(qty.type,'number');assert.equal(price.type,'number');
  t.write(search,'루비');assert.equal(opts().length,2);
  t.write(search,' zz_UNMATCHED_zz ');assert.equal(opts().length,0);assert.match(t.controls.textContent,/검색 결과가 없습니다/);
@@ -210,13 +211,15 @@ async function requestForm(t){
  await t.accept(cancel,true);assert.equal(t.calls.length,before);
  await t.accept(t.click(submit()));const job=t.calls.at(-1);
  assert.equal(job.op,'request');assert.equal(job.side,'request');assert.equal(job.item,'sapphireGem');assert.equal(job.qty,4);assert.equal(job.price,4900);assert(job.requestId);
- log('194 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
+ log('204 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
  t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,83);
  const searchAccessories=fields()[0];
  t.write(searchAccessories,'수호반지');assert.equal(opts().length,31);
  t.write(searchAccessories,'허리벨트');assert.equal(opts().length,6);
- t.write(searchAccessories,'');t.click('기타 물품');assert.equal(opts().length,16);t.click('장비');assert.equal(opts().length,95);
- const [filter,,coin]=fields();t.write(filter,'에픽 로드 S등급');assert.equal(opts().length,1);t.click(opts()[0]);t.write(coin,10000);
+ t.write(searchAccessories,'');t.click('기타 물품');assert.equal(opts().length,17);t.click('장비');assert.equal(opts().length,104);
+ const [filter,,coin]=fields();t.write(filter,'에픽 로드 S등급');assert.equal(opts().length,2);
+ t.write(filter,'집성 로드 S등급');assert.equal(opts().length,1);assert.match(opts()[0].textContent,/왕국의 집성 로드/);
+ t.write(filter,'왕국기사의 로드 S등급');assert.equal(opts().length,1);t.click(opts()[0]);t.write(coin,10000);
  const epic=t.click(submit());assert.match(t.$('tradeNote').textContent,/내구도 100/);assert.match(t.$('tradeNote').textContent,/세부 옵션/);await t.accept(epic);
  assert.equal(t.calls.at(-1).item,'want_rod_S');assert.equal(t.calls.at(-1).category,'gear');
  log('Registration category totals and grade-specific epic request at full balance');
@@ -311,12 +314,39 @@ async function sellerPreview(){
  log('Same-grade original and current reels show their own five stats, confirm and post the right key, and clear stale options when switching to a material');
 }
 
+async function labListing(){
+ const t=harness(),base=t.RPG.rollEpic('fusionRod',()=>.9999),id='lab_'+base;
+ Object.assign(t.hero.bag,{[id]:1,tranium:20});
+ await t.enter();await t.click('판매 등록');
+ const item=t.controls.querySelectorAll('select')[0];
+ assert.ok(item.options.some(o=>o.value===id));
+ assert.ok(item.options.some(o=>o.value==='tranium'));
+ t.write(item,id);
+ const preview=t.controls.querySelector('.marketPreview');
+ assert.match(preview.textContent,/강화 \+20%/);
+ assert.match(preview.textContent,/버티기 2880/);
+ assert.match(preview.textContent,/즉사 72%/);
+ assert.ok(preview.querySelector('.epicItemLabel'));
+ const [,price]=t.controls.querySelectorAll('input');
+ t.write(price,57000);
+ const confirmation=t.click('판매 등록');
+ assert.match(t.$('tradeNote').textContent,/버티기 2880/);
+ assert.match(t.$('tradeNote').textContent,/연구소 강화 기회/);
+ await t.accept(confirmation);
+ assert.equal(t.calls.at(-1).item,id);
+ await t.click('구매 요청');await tick();await t.click('구매 요청 등록');
+ const catalog=t.controls.querySelector('.marketResults');
+ assert.ok(!catalog.textContent.includes('강화 +20%'));
+ assert.ok(catalog.textContent.includes('트라니륨'));
+ log('Upgraded epics show exact stats, stay out of ordinary requests and post with the enhanced key, while tranium is tradable');
+}
+
 async function epicLabels(){
  const sales=[], requests=[], t=harness({sales,requests});
  const variants=[];
  const grades=['S','A','B','C'], rolls=[.95,.7,.5,.1];
  const nickname='에픽 낚시꾼';
- for(const family of ['royalrod','knight']){
+ for(const family of ['royalrod','knight','fusionRod','fusionReel']){
   for(const [i,grade] of grades.entries()){
    const id=t.RPG.rollEpic(family,()=>rolls[i]), g=t.RPG.goods[id];
    assert.equal(g.grade,grade);
@@ -349,7 +379,7 @@ async function epicLabels(){
  const catalog=t.controls.querySelector('.marketResults');
  for(const {name} of variants){const item=t.buttons(catalog).find(b=>b.textContent.includes(name));assertLabel(item)}
  const gem=t.buttons(catalog).find(b=>b.textContent.startsWith('사파이어'));assert.equal(labels(gem).length,0);
- log('All four epic grades in both families have a text-only label in market lists, confirmations, and catalog while ordinary items and member names stay plain');
+ log('All four epic grades in all four families have a text-only label in market lists, confirmations, and catalog while ordinary items and member names stay plain');
 }
 
 
@@ -400,5 +430,31 @@ async function epicForgeReceipts(){
  checkItem(receipts.get(t.calls.at(-1).requestId).crafted,'royal.webp');
  assert.equal(t.hero.coins,5000);
  confirm();assert.equal(dialog.open,false);assert.ok(workshop.open);
- log('Both epic recipes reveal their actual received equipment, resume a lost receipt without paying twice, and preserve the normal treasure queue');
+ for(const [part,n] of Object.entries(t.RPG.fusionRecipe))t.hero.bag[part]=n*2;
+ t.hero.coins=2*t.RPG.fusionForgeCost;
+ await t.click('부품 조립');
+ for(const [label,op,art] of [[/^왕국의 집성 로드 조립/,'forgeFusionRod','fusionRod.webp'],[/^왕국의 집성 릴 조립/,'forgeFusionReel','fusionReel.webp']]){
+  const init=t.calls.length;
+  const pending=t.click(label);
+  assert.match(t.$('tradeNote').textContent,/트라니륨 20개/);
+  assert.match(t.$('tradeTotal').textContent,/50,000코인/);
+  await t.accept(pending,true);
+  assert.equal(t.calls.length,init);assert.equal(dialog.open,false);
+  await t.accept(t.click(label));
+  const request=t.calls.at(-1);
+  assert.equal(request.op,op);
+  checkItem(receipts.get(request.requestId).crafted,art);
+  confirm();assert.equal(dialog.open,false);assert.ok(workshop.open);
+ }
+ assert.equal(t.hero.coins,0);
+ for(const part of Object.keys(t.RPG.fusionRecipe))assert.equal(t.hero.bag[part],0);
+ assert.ok(t.btn(/^왕국의 집성 릴 조립/).disabled);
+ assert.ok(!t.controls.textContent.includes('학자의 텅스텐 지그'));
+ t.notifyCrafted('scholarJig');
+ assert.equal(t.$('catchTreasureTitle').textContent,'지그 조립 완료!');
+ assert.equal(t.$('catchTreasureName').textContent,'학자의 텅스텐 지그');
+ assert.equal(dialog.querySelector('img').src,'scholarJig.webp');
+ assert.deepEqual(t.$('catchTreasureEffect').children.map(r=>r.textContent),t.RPG.goods.scholarJig.effect.split(' · '));
+ confirm();assert.equal(dialog.open,false);
+ log('All epic recipes reveal their actual received equipment, resume a lost receipt without paying twice, and preserve the normal treasure queue');
 }

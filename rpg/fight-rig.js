@@ -149,8 +149,9 @@ const FightRig = (() => {
  }
  // Source landmarks on the rod sprite; all cameras place the reel foot at the seat.
  const royalRodFit={blank:.35,foregrip:.60,seat:.83,fightHeight:24};
- let royalSprite;
+ let royalSprite,fusionSprite;
  function royalRodImage(art){
+  if(art==='fusionRod')return fusionSprite??=BabaArt.image('rpg/island/fusionRod.webp');
   if(art!=='royalRod')return null;
   return royalSprite??=BabaArt.image('rpg/rig/royal-rod.webp');
  }
@@ -262,6 +263,7 @@ const FightRig = (() => {
   round:{foot:[0.765,.59],axle:[0.2,.43],line:[0.88,.39],width:153,clip:[[1.0,0.0],[0.27,0.0],[0.26,0.23],[0.15,0.34],[0.14,0.47],[0.24,0.56],[0.44,0.67],[1.0,0.71]]}
  };
  function profile(gear) {
+  if(gear.artKey==='fusionReel')return {foot:[.58,.055],axle:[.76,.61],line:[.08,.50],width:146,shear:-.05,shoe:.07,clip:[[0,0],[1,0],[1,.61],[.82,.68],[.65,.722],[.57,.78],[0,.83]]};
   if(gear.reel==='electricReel')return {foot:[.33,.84],width:154,line:[.16,.39]};
   if(!gear.reel)return gear.bait?profiles.toyB:profiles.toyS;
   if(!gear.bait)return profiles.spin;
@@ -511,6 +513,7 @@ const FightRig = (() => {
  }
  // Reel-foot center and edge slope measured in the source art.
  const reelMounts={
+  fusionReel:[.58,.055,-.01],
   electricReel:[.36,.85,.02],
   toyB:[.62,.92,-.04],toyS:[.60,.075,-.02],
   reelB0:[0.76,0.69,-0.16],reelB1:[0.78,0.68,-0.13],reelB2:[0.76,0.72,-0.1],reelB3:[0.75,0.73,-0.09],reelB4:[0.8,0.71,-0.12],

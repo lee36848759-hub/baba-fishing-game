@@ -44,7 +44,7 @@ test('entry thresholds precede any trip wear or consumption', () => {
 });
 
 test('40 returning champions and all 12 original bosses can be landed in order', () => {
-  const previous = Object.entries(waters).filter(([name]) => !['blackSea','blackRoad'].includes(name));
+  const previous = Object.entries(waters).filter(([name]) => !['blackSea','blackRoad','descendantsSea'].includes(name));
   const originalBosses = previous.flatMap(([key, names]) => names.slice(0, key === 'scylla' ? 2 : 1));
   assert.equal(bosses.length, 12);
   assert.deepEqual(new Set(bosses), new Set(originalBosses));

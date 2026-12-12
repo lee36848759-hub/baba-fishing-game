@@ -1,0 +1,54 @@
+#islandScholar,#islandEnter{display:none}
+body[data-phase=ready][data-island] #islandScholar{
+ display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:fixed;z-index:5;
+ left:clamp(70%,calc(50% + 26vh),83%);bottom:10%;transform:translateX(-50%);
+ width:min(24vw,21vh);height:min(47vh,56vw);border:0;padding:0;box-shadow:none;background:none;touch-action:manipulation;cursor:pointer;
+}
+#islandScholar img{display:block;height:auto;width:auto;max-width:100%;max-height:calc(100% - 29px);object-fit:contain;filter:drop-shadow(0 3px 2px #261e1859)}
+#islandScholar:before{content:"";position:absolute;bottom:23px;left:8%;width:84%;height:6%;border-radius:50%;background:#4a341f55;filter:blur(3px);transform:skew(-35deg)}
+#islandScholar span{border:1px solid #ffe4a0;padding:3px 11px;font-weight:800;line-height:20px;color:#fff0bd;font-size:14px;white-space:nowrap;background:linear-gradient(#236874,#103646);border-radius:20px;box-shadow:0 2px 6px #1a323977}
+#islandScholar:focus-visible span,#islandScholar:hover span{background:#155365;color:white;outline:2px solid #ffe090}
+body[data-phase=menu][data-island] #islandEnter{display:block;width:100%;margin:6px auto 8px;min-height:38px;background:#1c5663;color:#fff1c6;border:1px solid #caa265}
+@media(orientation:portrait){body[data-phase=ready][data-island] #islandScholar{bottom:13%;width:28vw;height:min(43vh,62vw);left:81%}}
+@media(orientation:landscape) and (max-height:530px){body[data-phase=ready][data-island] #islandScholar{left:25%;bottom:10%;height:50vh;width:24vh}}
+#islandLab{box-sizing:border-box;width:min(94vw,550px);max-height:92dvh;overflow:auto;overscroll-behavior:contain;padding:0;background:#fff5de;border:2px solid #c99e57;box-shadow:0 25px 60px #06171dac;border-radius:15px;color:#332c25;font:15px/1.48 system-ui,sans-serif;word-break:keep-all;text-align:left}
+#islandLab::backdrop{background:#051c29a6}
+#islandLab *{box-sizing:border-box}
+#islandLab [hidden]{display:none!important}
+#islandLab .labTop{position:relative;padding:17px 68px 15px 17px;color:white;background:linear-gradient(90deg,#082c3bfa 8%,#113e50e8 38%,#11405325 82%),url(../voyage/descendantsSea.webp) right 24%/cover}
+#islandLab h2,#islandLab p,#islandLab h3{margin:0}
+#islandLab h2{font-size:21px;letter-spacing:-.04em;color:#fff4d4}
+#islandLab #labWallet{font-size:13px;margin-top:4px;text-shadow:0 1px 3px #000}
+#islandLab button{font:inherit;font-weight:700;text-shadow:none;box-shadow:none;cursor:pointer;margin:0;line-height:1.35;color:#24414a;min-height:40px;padding:7px;border-radius:8px;border:1px solid #c5b899;background:#fffaf0;touch-action:manipulation}
+#islandLab button:disabled{opacity:.56;cursor:default}
+#islandLab #labExit{position:absolute;top:10px;right:10px;background:#123746dc;color:white;border-color:#eedbad94;padding:8px 11px;font-size:14px}
+#islandLab .labTabs{display:flex;background:#e9d8b5;padding:6px 10px;gap:7px}
+#islandLab .labTabs button{flex:1;background:transparent;border-color:transparent}
+#islandLab button[aria-pressed=true],#islandLab .labCTA{background:#145768;color:#fffbdf;border-color:#0b4150}
+#islandLab .labMain{padding:14px 16px;display:grid;gap:11px}
+#islandLab .labChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#islandLab .labChoices button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 3px;font-size:13px}
+#islandLab .labChoices button[aria-pressed=true]{background:#d8eee9;color:#144d51;border:2px solid #206865;padding:7px 2px}
+#islandLab .labChoices img{width:100%;height:54px;object-fit:contain;filter:drop-shadow(0 2px 2px #18070133)}
+#islandLab .labChoices [data-lab-gear=fusionRod]{overflow:hidden}
+#islandLab .labChoices [data-lab-gear=fusionRod] img{transform:rotate(-24deg) scale(1.05)}
+#islandLab #labPreview{font-size:14px;border-left:3px solid #ae8540;padding:8px 11px;background:#f2e6cc;line-height:1.65}
+#islandLab #labPreview strong{display:block;color:#704516;font-size:15px}
+#islandLab .labGems{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#islandLab .labGems div{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:4px;background:#fffcf6;border:1px solid #e2d4b8;border-radius:6px;padding:4px;font-size:12px}
+#islandLab .labGems img{grid-row:1/3;width:clamp(18px,6vw,30px);height:27px;object-fit:contain}
+#islandLab .labGems b{color:#14535b}
+#islandLab .labGems .short b,#islandLab .labWarn{color:#a1381c}
+#islandLab .labNote{font-size:13px;line-height:1.5}
+#islandLab #labTarget{min-height:46px;max-width:100%;width:100%;background:#fffdf7;color:#281c13;border:1px solid #bd9f66;border-radius:8px;padding:8px;font:inherit;font-size:15px}
+#islandLab .labMain>*{min-width:0}
+#islandLab #labAction,#islandLab #labConfirm{min-height:46px;background:linear-gradient(#21667a,#124453);color:#fff3bc}
+#islandLab #labAsk{display:grid;gap:10px;padding:17px 18px}
+#islandLab #labAsk h3{color:#174354}
+#islandLab #labAsk p{white-space:pre-line;font-size:14px}
+#islandLab .labBar{display:flex;gap:8px}
+#islandLab .labBar button{flex:1}
+#islandLab #labStatus:not(:empty){padding:10px 16px;font-size:14px;font-weight:650;color:#7d3613;white-space:pre-line;background:#ffebbe}
+#islandLab #labStatus[data-ok]{color:#134633;background:#ddebd5}
+@media(max-width:370px){#islandLab .labMain{padding:11px 9px}#islandLab .labGems div{font-size:11px}#islandLab .labChoices button{font-size:12px}}
+@media(orientation:landscape) and (max-height:540px){#islandLab{width:min(96vw,800px)}#islandLab .labMain{grid-template-columns:1fr 1fr;gap:9px 15px}#islandLab .labTop{padding:7px 15px}#islandLab .labTabs{padding:3px 10px}#islandLab .labMain #labPreview{grid-column:2;grid-row:1/4}#islandLab .labMain #labAction{grid-column:1/-1}#islandLab #labExit{top:7px}}

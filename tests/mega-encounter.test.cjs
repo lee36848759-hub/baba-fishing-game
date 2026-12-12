@@ -59,7 +59,7 @@ function encounter(location, { boss = false, tail = 0.5, jig = 'j0', megaDraw = 
 }
 
 test('every non-scripted point uses one unboosted 0.5 percent mega decision after its ordinary catch', () => {
-  assert.equal(locations.length, 12);
+  assert.equal(locations.length, 13);
   assert.equal(RPG.megaChance, 0.005);
   for (const location of locations) {
     for (const [draw, expected] of [[0, true], [0.005 - 1e-12, true], [0.005, false], [0.005 + 1e-12, false], [0.999999, false]]) {
@@ -76,7 +76,7 @@ test('mega catches exceed ordinary local caps, keep their species and class, and
     for (const factorDraw of [0, 0.999999]) {
       const mega = encounter(location, { boss, factorDraw, bonuses: true });
       const f = mega.fish, before = normal.fish;
-      const scale = location === 'mystery' ? 2.09 : ['lighthouse', 'sunkenGate', 'dreamIsland', 'blackSea'].includes(location) ? 2 : 1;
+      const scale = location === 'mystery' ? 2.09 : ['lighthouse', 'sunkenGate', 'dreamIsland', 'blackSea', 'descendantsSea'].includes(location) ? 2 : 1;
       assert.equal(f.name, before.name);
       assert.equal(f.boss, before.boss);
       assert.equal(f.champion, before.champion);
@@ -211,7 +211,7 @@ test('lure jig double-hit chance remains 10%, with separate results for both fis
 test('every catalogue species at maximum mega size stays within database weight and score limits', () => {
   let count = 0;
   for (const location of locations) for (const name of waters[location]) {
-    const bosses = waters[location].slice(0, location === 'scylla' ? 2 : 1);
+    const bosses = waters[location].slice(0, location === 'descendantsSea' ? 0 : location === 'scylla' ? 2 : 1);
     const pools = { ...waters, [location]: [...bosses, name] };
     const { fish } = encounter(location, { pools, tail: 0.999999, factorDraw: 0.999999 });
     assert.equal(fish.name, name);

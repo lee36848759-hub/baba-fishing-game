@@ -115,12 +115,14 @@
    relics: ["guardianRing","knightBelt"]
   },
   descendantsSea: {
-   title: "책에 없는 뒷이야기",
+   title: "후손들의 섬, 작은 흙성의 연구소",
    story: [
-    "플래툰이 알려 준 섬에서 왕국 사람들의 후손을 만났다. 그들은 자신들이 어디에서 왔는지 숨기며 살아왔고, 언젠가 포세이돈과 싸우기 위해 왕국에서 전해 내려온 기술을 연구하고 있었다. 나는 품에서 반쪽짜리 책을 꺼내 놓고, 친구들과 낚시터에서 이걸 건진 날부터 지금까지의 이야기를 들려주었다.",
-    "우리 말을 들은 후손들은 자신들이 개발한 최고의 낚시 장비를 내주었다. 이어 오랫동안 모은 자료와 지도를 펼치더니 포세이돈이 머물 법한 바다를 가리켰다. 우리는 새 장비를 배에 싣고 그곳을 향해 떠났다."
+    "안개를 벗어나자 바람에 익은 과일 냄새가 묻어 왔다. 언덕에는 볕에 말린 흙으로 쌓은 작은 성들이 옹기종기 모여 있었다. 부두에 걸터앉은 아이가 물속을 가리키며 물고기 이름을 하나씩 불러 주었다. 이 바다에 사는 백 가지를 다 안다며 제법 어깨를 으쓱했다.",
+    "우리를 마중 나온 과학자는 내 손에 들린 반쪽짜리 책을 보자 연구소로 달려갔다. 잠시 뒤 그녀가 가져온 낡은 도면을 책에 대 보니, 찢어진 자리를 사이에 두고 톱니바퀴 한 쌍이 꼭 맞물렸다. “이걸 어디서 찾았어요?” 우리는 처음 책을 건진 날부터 흑기사 플래툰을 만난 밤까지 이야기를 들려주었다.",
+    "고대 왕국의 후손들은 이 섬에 숨어 대대로 왕국의 기술을 이어 왔다고 했다. 과학자는 섬 앞바다에서 건진 트라니륨을 손바닥에 올려 보이더니, 그 돌로 완성한 로드와 릴을 우리에게 건넸다. 릴을 한 바퀴 돌리자 방금 본 톱니바퀴가 소리 없이 맞물려 돌아갔다.",
+    "해 질 무렵 그녀가 바다 지도를 펼쳤다. 한참 동안 고민하던 손끝이 조그만 소용돌이 하나에 멎었다. “여기서부터는 우리도 가 보지 못했어요.” 지도 한쪽에 포세이돈의 이름이 적혀 있었다."
    ],
-   name: "후손들의 바다"
+   hint: "보스 없이 100종이 살아갑니다. 트라니륨은 이 섬에서 낚시로만 획득하며, 보석을 뽑을 때 다른 보석 한 종류보다 나올 확률이 3배입니다. 상점에서 사고팔 수 없습니다. Lv.95부터 낚시 대기 화면의 과학자를 누르면 연구소에 들어갑니다."
   },
   poseidonSea: {
    title: "마지막 출조",
@@ -146,6 +148,13 @@
   <p class="pencil"></p>
   <div class="keepsakes"></div>
   <details><summary>공통 낚시 조작</summary><p>입질에 맞춰 챔질하세요. 돌진할 때는 드랙을 풀어 장력을 낮추세요. 릴링 능력치가 높을수록 한 번에 더 많이 감고, 돌진 중 드랙을 풀었을 때 물고기가 가져가는 줄도 줄어듭니다. 물고기와 내 체력은 매 파이팅에서 100%로 시작합니다. 돌진 중에는 양쪽 모두 체력을 더 많이 소모합니다. 릴링보다 파워후킹 한 번의 체력 소모가 조금 더 큽니다. 체력 회복 장비는 실제 파이팅 시간 동안 작동합니다. 물고기가 0%가 되면 지쳐서 돌진이 약해지고 릴로 끌어오기 쉬워집니다. 내 체력이 50% 이하로 내려가면 릴링과 파워후킹의 회수 거리가 25% 줄어듭니다. 보관함에서 체력에 성장 포인트를 배분하면 1P당 기본 최대 체력이 ${RPG.healthPerPoint} HP 늘어납니다. 장력이 100%에 닿으면 줄이 끊어집니다. 장비 내구도는 동아Inc.에서 수리할 수 있습니다.</p></details>
+  <details class="islandRecipes" hidden>
+   <summary>과학자의 연구 노트 · 강화와 제작</summary>
+   <p><b>장비 강화</b>는 캐릭터마다 평생 한 번만 가능합니다. 50,000코인을 내고 로드·릴·장신구 중 하나를 선택하면 그 장비의 기존 능력치가 20% 오릅니다. 에픽 장비는 강화 후에도 처음 받은 등급을 유지합니다.</p>
+   <p><b>제작 재료</b>는 장비 한 개당 다이아·에메랄드·루비·텅스텐·사파이어·트라니륨 각 20개와 50,000코인입니다. 조합 문서는 필요 없습니다.</p>
+   <p>세 장비 모두 Lv.90부터 착용합니다. 집성 로드와 릴은 연구소와 동아Inc.에서, 학자의 텅스텐 지그는 연구소에서만 제작합니다.</p>
+   <div class="islandGear"></div>
+  </details>
   <nav class="logNav" aria-label="항해일지 페이지"><button type="button" class="prev">이전 기록</button><span></span><button type="button" class="next">다음 기록</button></nav>`;
  const style=document.createElement('style');
  style.textContent=`
@@ -161,6 +170,11 @@
   #voyageLog .entry p{margin:.8em 0;overflow-wrap:break-word}
   #voyageLog .pencil{color:#63533f;border-left:2px solid #917856;padding-left:12px}
   #voyageLog .keepsakes img{width:48px;height:48px;object-fit:contain;vertical-align:middle}
+  #voyageLog .islandRecipes{margin-top:.5em;word-break:keep-all;overflow-wrap:anywhere}
+  #voyageLog .islandRecipes summary{cursor:pointer;font-weight:bold}
+  #voyageLog .islandGear p{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:0 12px;font-size:14px;line-height:1.55;padding:.7em 0;border-top:1px solid #bd9e72}
+  #voyageLog .islandGear img{grid-row:span 2;width:64px;height:64px;object-fit:contain}
+  #voyageLog .islandGear strong{font-size:16px;color:#674421}
   #voyageLog .logNav{margin-top:1em;padding-top:.65em;border-top:1px solid #bd9e72}
   #voyageLog .logNav button:disabled{opacity:.45}
  `;
@@ -170,6 +184,20 @@
  const select=book.querySelector('select'),art=book.querySelector('.logScene');
  const entry=book.querySelector('.entry'),hint=book.querySelector('.pencil');
  const keepsakes=book.querySelector('.keepsakes'),controls=book.querySelector('details');
+ const recipes=book.querySelector('.islandRecipes');
+ recipes.ontoggle=()=>{
+  const list=recipes.querySelector('.islandGear');
+  if(!recipes.open||list.childElementCount)return;
+  for(const key of ['fusionRod','fusionReel','scholarJig']){
+   const item=RPG.epicEquipment[key]||RPG.goods[key];
+   const row=document.createElement('p'),name=document.createElement('strong'),effect=document.createElement('span');
+   const img=new Image();img.src='rpg/island/'+key+'.webp';img.alt='';
+   name.textContent=item.name;
+   effect.textContent=item.options||item.effect;
+   row.append(img,name,effect);
+   list.append(row);
+  }
+ };
  const nav=book.querySelector('.logNav'),prev=nav.querySelector('.prev'),next=nav.querySelector('.next');
  const playable=new Map([...spot.options].map(opt=>[opt.value,opt.textContent]));
  const currentGroup=document.createElement('optgroup'),upcomingGroup=document.createElement('optgroup');
@@ -192,6 +220,8 @@
   hint.textContent=page.hint||'';
   hint.hidden=!page.hint;
   controls.hidden=!playable.has(key);
+  recipes.hidden=key!=='descendantsSea';
+  recipes.open=false;
   keepsakes.replaceChildren();
   const bag=BABA.hero()?.bag||{};
   function keepsake(id,name){

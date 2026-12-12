@@ -23,14 +23,16 @@ const RPG = (() => {
   if(typeof id!=='string'||!Object.hasOwn(gemNames,id))return 0;
   return id==='sapphireGem'?10000:3000;
  }
- const pointDropBonus=loc=>['kingdom','lighthouse','sunkenGate','dreamIsland','blackSea'].includes(loc)?1.1:1;
+ const pointDropBonus=loc=>['kingdom','lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'].includes(loc)?1.1:1;
  const commonGemPool=Object.keys(gemNames).filter(id=>id!=='sapphireGem'),allGemPool=Object.keys(gemNames);
  // Base rates double original gem discovery; the point bonus applies at draw time.
  // Gate: 2*(1-.88*.97); dream island: 2*(1-.76*.94), including its existing 2x bonus.
  const gemDropRules={
   kingdom:{chance:.24,pool:commonGemPool},lighthouse:{chance:.24,pool:commonGemPool},
   sunkenGate:{chance:.2928,pool:allGemPool},dreamIsland:{chance:.5712,pool:allGemPool},
-  blackSea:{chance:.2928,pool:allGemPool}
+  blackSea:{chance:.2928,pool:allGemPool},
+  // Three extra tickets preserve the five existing per-draw gem rates.
+  descendantsSea:{chance:.2928*8/5,pool:[...allGemPool,'tranium','tranium','tranium']}
  };
  function rollGemDrops(loc,rand=Math.random){
   const rule=Object.hasOwn(gemDropRules,loc)?gemDropRules[loc]:null;
@@ -41,6 +43,8 @@ const RPG = (() => {
  const knightForgeCost=5000;
  const kingdomRecipe={rustReel:1,secretScroll:1,diamondGem:5,emeraldGem:5,rubyGem:5,tungstenGem:5};
  const rodRecipe={rustRod:1,rodScroll:1,whiteHorn:1,...Object.fromEntries(Object.keys(gemNames).map(id=>[id,10]))};
+ const fusionForgeCost=50000;
+ const fusionRecipe={...Object.fromEntries(allGemPool.map(id=>[id,20])),tranium:20};
  const rodRanges=[[1800,2200],[35,55],[30,100],[30,50],[5,10]];
  const legacyRodRanges=[...rodRanges.slice(0,3),[10,30],[3,6]];
  const rodStunChance=.5;
@@ -50,7 +54,11 @@ const RPG = (() => {
  // Encoding the five rolls in the stock key preserves them through existing inventory and market transactions.
  const epicEquipment={
   royalrod:{name:'왕국기사의 로드',ranges:rodRanges,keyPrefix:'royalrodv2',options:rodOptions,describe:royalRod},
-  knight:{name:'왕국기사의릴',ranges:reelRanges,keyPrefix:'knightv2',describe:knightItem}
+  knight:{name:'왕국기사의릴',ranges:reelRanges,keyPrefix:'knightv2',describe:knightItem},
+  fusionRod:{name:'왕국의 집성 로드',ranges:[[2100,2400],[50,70],[80,150],[40,60],[30,60]],describe:fusionItem,
+   options:'버티기 2,100~2,400 · 후킹 +50~70%p · 파워후킹 MAX 확률 +80~150% · 보물 발견 +40~60% · MAX 적중 시 즉사 30~60%'},
+  fusionReel:{name:'왕국의 집성 릴',ranges:[[200,250],[40,70],[30,50],[40,60],[40,60]],describe:fusionItem,
+   options:'회수량 200~250cm/회전 · 릴링 +40~70%p · 릴링 미스 −30~50%p · 보물 발견 +40~60% · 보스 등장 +40~60%'}
  };
  function rollEpic(id,random=Math.random){
   if(!Object.hasOwn(epicEquipment,id))throw Error('등록되지 않은 에픽 장비입니다.');
@@ -61,6 +69,23 @@ const RPG = (() => {
   if(typeof key!=='string')return;
   const id=key.split('_',1)[0].replace(/^(knight|royalrod)v2$/,'$1');
   if(Object.hasOwn(epicEquipment,id))return epicEquipment[id].describe(key);
+ }
+ function fusionItem(key){
+  if(typeof key!=='string'||!/^fusion(?:Rod|Reel)(?:_[1-9][0-9]{0,3}){5}$/.test(key))return;
+  const [kind,...parts]=key.split('_'),values=parts.map(Number),{name,ranges}=epicEquipment[kind];
+  if(values.some((v,i)=>v<ranges[i][0]||v>ranges[i][1]))return;
+  // Each option contributes 20 points. All range widths divide 2100 exactly.
+  const score=values.reduce((sum,v,i)=>sum+(v-ranges[i][0])*(2100/(ranges[i][1]-ranges[i][0])),0);
+  const grade=score>=8400?'S':score>=6300?'A':score>=4200?'B':'C';
+  const common={name:name+' ['+grade+'등급]',grade,level:90,rank:13,trait:0,art:kind};
+  if(kind==='fusionRod'){
+   const [rushLimit,hookBonus,maxBoost,find,instantKill]=values;
+   return {...goods.ancientrod0,...common,blank:'#143b47',trim:'#e5b955',rushLimit,hookBonus,maxBoost,find,instantKill,
+    effect:'버티기 '+rushLimit+' · 후킹 +'+hookBonus+'%p · 파워후킹 MAX 확률 +'+maxBoost+'% · 보물 발견 +'+find+'% · MAX 적중 시 즉사 '+instantKill+'%'};
+  }
+  const [value,wind,miss,find,boss]=values;
+  return {...goods.ancientreel0,...common,value,wind,miss,find,boss,
+   effect:'릴 회수량 '+value+'cm/회전 · 릴링 +'+wind+'%p · 릴링 미스 −'+miss+'%p · 보물 발견 +'+find+'% · 보스 등장 +'+boss+'%'};
  }
  function royalRod(key){
   if(!/^royalrod(?:v2)?(?:_[1-9][0-9]{0,3}){5}$/.test(key))return;
@@ -93,12 +118,61 @@ const RPG = (() => {
    wind,miss,value,find,boss,art:'knightReel',effect:grade+'등급 · 에픽 스피닝 릴 · 릴링 +'+wind+'%p · 릴링 미스 −'+miss+'%p · 릴 회수량 '+value+'cm/회전 · 보물 발견 +'+find+'% · 보스 등장 +'+boss+'%'};
  }
  const canonicalAncient=id=>typeof id==='string'?id.replace(/^ancient(rod|reel)[12]$/,(_,type)=>'ancient'+type+'0'):id;
+ const baseId=id=>typeof id==='string'&&id.startsWith('lab_')?id.slice(4):id;
+ const labRate=id=>baseId(id)===id?1:1.2;
+ const labCost=50000;
+ // The inventory key belongs to one physical copy. The lifetime allowance belongs to its crafter.
+ function labItem(key){
+  const id=baseId(key);
+  if(id===key||!id||baseId(id)!==id||canonicalAncient(id)!==id||!Object.hasOwn(goods,id))return;
+  const item=goods[id];
+  if(!['rod','reel','acc'].includes(item.type))return;
+  const g=item.type==='acc'?enhancedAccessory(item,id):enhancedTackle(item,id);
+  return {...g,lab:true,baseId:id,name:g.name+' [강화 +20%]'};
+ }
+ function enhancedTackle(item,id){
+  // The base stock key records the original epic rolls. Boost the effect fields only.
+  const g={...item,art:item.art||id},lines=[];
+  if(item.grade){
+   g.grade=item.grade;
+   lines.push('최초 '+item.grade+'등급 유지');
+  }
+  const percent=(label,n,unit='%')=>{if(n)lines.push(label+' +'+n+unit)};
+  const v=x=>Math.round(x*1200)/1000;
+  if(item.type==='rod'){
+   g.rushLimit=v(item.rushLimit??(id==='electricRod'?1500:item.rank===13?1900:1800));
+   g.hookBonus=v(item.hookBonus??(id==='electricRod'?30:item.rank*3));
+   lines.push('버티기 '+g.rushLimit);percent('후킹',g.hookBonus,'%p');
+  }else{
+   g.value=v(item.value);
+   g.wind=v(item.wind??(id==='electricReel'?50:item.rank*2+item.value/12));
+   g.miss=v(item.miss??(id==='electricReel'?20:item.rank*1.4));
+   lines.push('릴 회수량 '+g.value+'cm/회전');percent('릴링',g.wind,'%p');lines.push('릴링 미스 −'+g.miss+'%p');
+  }
+  for(const [field,label] of [['maxBoost','파워후킹 MAX 확률'],['find','보물 발견'],['boss','보스 등장']]){
+   if(item[field]){g[field]=v(item[field]);percent(label,g[field])}
+  }
+  if(item.stunSeconds){
+   g.stunSeconds=v(item.stunSeconds);g.stunChance=Math.min(1,v(item.stunChance));
+   lines.push('MAX 적중 시 '+Math.round(g.stunChance*100)+'% 확률로 '+g.stunSeconds+'초 스턴');
+  }
+  const kill=item.instantKill||(id==='deepSeaRod'?20:id==='rainbowReel'?10:0);
+  if(kill){g.instantKill=v(kill);lines.push('MAX 적중 시 즉사 '+g.instantKill+'%')}
+  if(id==='afterglowRod'){
+   g.maxBoost=120;lines.push('MAX 확률 +120%','더블 MAX 확률 60% (회수량 1.6배)','잔광 12초 충전 후 첫 파워후킹 회수량 +36% · 미스 시 소모');
+  }
+  if(id.startsWith('blackKnight'))lines.push('흑기사 세트 효과 유지');
+  if(id.startsWith('staff'))lines.push('세트 장착 · 파손 면역');
+  if(id.startsWith('electric'))lines.push('전동 세트 장착 · 후킹 미스 +5%p');
+  g.effect=lines.join(' · ');
+  return g;
+ }
  const goods=new Proxy({},{
-  get(target,key){return target[canonicalAncient(key)]??epicItem(key)},
+  get(target,key){return target[canonicalAncient(key)]??epicItem(key)??labItem(key)},
   getOwnPropertyDescriptor(target,key){
    const stored=Object.getOwnPropertyDescriptor(target,key);
    if(stored)return stored;
-   const value=epicItem(key);
+   const value=epicItem(key)??labItem(key);
    if(value)return {value,configurable:true,enumerable:true};
   }
  });
@@ -154,7 +228,9 @@ const RPG = (() => {
  for(const [id,name] of [['rustRod','녹슨 낚싯대'],['rustReel','녹슨 릴']])goods[id]={name,type:'scrap',price:500,treasure:true};
  goods.jLarge={name:'대물 유혹 지그',type:'jig',price:6500,level:1,papa:true,effect:'대어 확률 +50%',art:'j3'};
  goods.jBoss={name:'심해의 보스 지그',type:'jig',price:10000,level:1,papa:true,effect:'보스 출현 확률 +30%',art:'j4'};
- for(const [id,name] of Object.entries(gemNames))goods[id]={name,type:'part',level:1,price:0,effect:(id==='sapphireGem'?'침수 성문·몽환의 섬·심연의 흑해 드롭 (흑해로 가는 길에서는 원래 서식지 기준) · 왕국기사의 로드 조립 재료':'왕국기사의 릴·로드 조립 재료')+` · 골목길 구매 ${gemBuyPrice(id).toLocaleString('ko-KR')}코인 / 판매 ${gemSellPrice}코인`};
+ for(const [id,name] of Object.entries(gemNames))goods[id]={name,type:'part',level:1,price:0,effect:(id==='sapphireGem'?'침수 성문·몽환의 섬·심연의 흑해·후손들의 섬 드롭 (흑해로 가는 길에서는 원래 서식지 기준) · 왕국기사의 로드 조립 재료':'왕국기사의 릴·로드 조립 재료')+` · 집성 장비와 학자의 텅스텐 지그 제작 시 장비당 20개 · 골목길 구매 ${gemBuyPrice(id).toLocaleString('ko-KR')}코인 / 판매 ${gemSellPrice}코인`};
+ // Drop material only. Keep it out of gemNames, which is the alley's stock list.
+ goods.tranium={name:'트라니륨',type:'part',level:1,price:0,effect:'후손들의 섬 일반 낚시에서만 획득 · 다른 보석 한 종류의 3배 확률 · 왕국의 집성 로드·릴과 학자의 텅스텐 지그 제작 시 장비당 20개 · 상점 구매·판매 불가'};
  goods.secretScroll={name:'고대의 비밀조합 문서(릴)',type:'part',level:1,price:0,treasure:true,effect:'왕국기사의릴 조립에 1장 필요합니다.'};
  goods.rodScroll={name:'고대의 비밀조합 문서(로드)',type:'part',level:1,price:0,treasure:true,effect:'왕국기사의 로드 조립에 1장 필요합니다.'};
  goods.bladeNecklace={name:'치명의 칼날 목걸이',type:'acc',level:55,price:50000,treasure:true};
@@ -188,7 +264,7 @@ const RPG = (() => {
  goods.metalNecklace={name:'금속탐지목걸이',type:'acc',level:55,price:50000,treasure:true};
  goods.electricRod={...goods.ancientrod0,name:'에그헤드 붉은 릴링 낚싯대',style:'B',level:55,set:true,price:45000,blank:'#a31b25',trim:'#ecbd62',effect:'Lv.55 전동 세트 · 후킹 +30%p · 기본 로드 버티기 한도 1,500'};
  goods.electricReel={...goods.ancientreel0,name:'에그헤드 붉은 전동릴',style:'B',level:55,set:true,price:45000,brand:'다이와',effect:'Lv.55 전동 세트 · 릴 회수량 '+goods.ancientreel0.value+'cm/회전 · 릴링 +50%p · 릴링 미스 확률 −20%p · 고대 세트 대비 파워후킹 미스 확률 +5%p'};
- const isElectric=c=>c?.rod==='electricRod'&&c.reel==='electricReel';
+ const isElectric=c=>baseId(c?.rod)==='electricRod'&&baseId(c?.reel)==='electricReel';
  const keepsakes=[
   ['worldMap','미완성 세계지도','nami'],
   ['threeBelt','삼도류 벨트','zoro'],
@@ -233,73 +309,93 @@ const RPG = (() => {
     maxBoost:ring?value:100,...(ring?{find:30}:{stunSeconds:value})};
   }
  }
- const blackSeaSet=c=>c?.rod==='blackKnightRod'&&c.reel==='blackKnightReel';
+ const blackSeaSet=c=>baseId(c?.rod)==='blackKnightRod'&&baseId(c?.reel)==='blackKnightReel';
  function relic(c,kind){
   for(const id of c.slots)if(id&&goods[id]?.singleEquipKind===kind)return goods[id];
  }
  // Points without a level gate are eligible for level-one treasures.
- const healthPointLevels={scylla:40,egghead:55,kingdom:65,lighthouse:73,sunkenGate:80,dreamIsland:85,blackSea:90};
+ const healthPointLevels={scylla:40,egghead:55,kingdom:65,lighthouse:73,sunkenGate:80,dreamIsland:85,blackSea:90,descendantsSea:95};
  function eligibleHealthTreasures(loc){
   const level=healthPointLevels[loc]||1;
   return Object.keys(healthTreasures).filter(id=>healthTreasures[id][1]<=level);
+ }
+ // Strengthen numerics on the selected copy, not health thresholds, cooldowns,
+ // rarity, prices or the number of equipment slots a character can use.
+ const labValue=n=>Math.round(n*12)/10;
+ function enhancedAccessory(item,originalId){
+  const g={...item,baseId:originalId,labAccessory:true,art:item.art||originalId};
+  for(const key of ['maxBoost','find','stunSeconds'])if(typeof item[key]==='number')g[key]=labValue(item[key]);
+  if(g.art==='guardianRing')g.name=blackSeaRelics.guardianRing.name+' (MAX +'+g.maxBoost+'%)';
+  if(g.art==='knightBelt')g.name=blackSeaRelics.knightBelt.name+' (스턴 '+g.stunSeconds+'초)';
+  if(g.healthKind==='ambrosia')g.name=healthTreasures.ambrosia[0]+' (+'+g.find+'%)';
+  g.effect=describeAccessory(originalId,g,1);
+  return g;
  }
  function healthEquipment(c){
   const hoodie=c.shirt==='blackHoodie',pants=c.pants==='blackCargoPants';
   let heal10=5*(Number(hoodie)+Number(pants)+Number(hoodie&&pants)),heal15=0;
   for(const id of c.slots){
-   switch(goods[id]?.healthKind){
-    case 'biscuitPouch': heal10+=5;break;
-    case 'heraclesRing': heal10+=10;break;
-    case 'ambrosia': heal15+=15;break;
-    case 'hebeBlessing': heal15+=20;break;
+   const item=goods[id],rate=item?.labAccessory?1.2:1;
+   switch(item?.healthKind){
+    case 'biscuitPouch': heal10+=5*rate;break;
+    case 'heraclesRing': heal10+=10*rate;break;
+    case 'ambrosia': heal15+=15*rate;break;
+    case 'hebeBlessing': heal15+=20*rate;break;
    }
   }
-  return {heal10,heal15,nectar:c.slots.includes('nectar'),hebe:c.slots.includes('hebeBlessing'),
+  const nectar=uniqueRate(c,'nectar'),hebe=uniqueRate(c,'hebeBlessing');
+  return {heal10,heal15,nectar:!!nectar,hebe:!!hebe,
+   nectarChance:.5*nectar,nectarHeal:30*nectar,hebeChance:.5*hebe,hebeHeal:50*hebe,
    next10:10,next15:15,elapsed:0,maxReady:false};
  }
  const stunBonusPoints=20;
  function accessoryEffect(id,count=1){
   const item=goods[id];
-  const owner=item?.owner;
-  if((item?.art??id)==='guardianRing')return '보물 발견 +30% · 최대 체력 +10% · 파워후킹 MAX 확률 +'+(item?.maxBoost??'30~60')+'% (획득 시 고정) · MAX 적중 시 즉사·랜딩 10% · 캐릭터당 1개 착용';
-  if((item?.art??id)==='knightBelt')return '로드 버티기 한도 +20% · 릴링 +20% · 파워후킹 MAX 확률 +100% · MAX 적중 시 '+(beltStunChance*100)+'% 확률로 '+(item?.stunSeconds??'5~10')+'초 스턴 (획득 시 고정) · 캐릭터당 1개 착용';
+  return describeAccessory(item?.baseId??id,item,count);
+ }
+ function describeAccessory(id,item,count){
+  const owner=item?.owner,lab=item?.labAccessory;
+  const boost=n=>lab?labValue(n):n,amount=n=>boost(n*count);
+  const accrued=lab?' (소수점은 누적 지급)':'';
+  if((item?.art??id)==='guardianRing')return '보물 발견 +'+(item?.find??30)+'% · 최대 체력 +'+boost(10)+'% · 파워후킹 MAX 확률 +'+(item?.maxBoost??'30~60')+'% (획득 시 고정) · MAX 적중 시 즉사·랜딩 '+boost(10)+'% · 캐릭터당 1개 착용';
+  if((item?.art??id)==='knightBelt')return '로드 버티기 한도 +'+boost(20)+'% · 릴링 +'+boost(20)+'% · 파워후킹 MAX 확률 +'+(item?.maxBoost??100)+'% · MAX 적중 시 '+boost(beltStunChance*100)+'% 확률로 '+(item?.stunSeconds??'5~10')+'초 스턴 (획득 시 고정) · 캐릭터당 1개 착용';
   switch(item?.healthKind){
-   case 'biscuitPouch':return '파이팅 중 10초마다 체력 '+5*count+' 회복';
-   case 'nectar':return '파이팅당 1회 · 체력이 처음 50% 이하가 될 때 50% 확률로 최대 체력의 30% 회복';
-   case 'ambrosia':return '15초마다 체력 15 회복 · 보물 발견 확률 +'+item.find+'% (획득 시 +30~50% 중 하나로 고정) · 수치와 관계없이 캐릭터당 1개 착용';
-   case 'hebeBlessing':return '15초마다 체력 20 회복 · 체력이 30% 이하로 내려갈 때 50% 확률로 최대 체력의 50% 회복 · 이 회복 후 첫 파워후킹 확정 MAX · 캐릭터당 1개 착용';
-   case 'heraclesRing':return '최대 체력 +20% · 10초마다 체력 10 회복 · 파워후킹 MAX 확률 +20% · 캐릭터당 1개 착용';
+   case 'biscuitPouch':return '파이팅 중 10초마다 체력 '+amount(5)+' 회복';
+   case 'nectar':return '파이팅당 1회 · 체력이 처음 50% 이하가 될 때 '+boost(50)+'% 확률로 최대 체력의 '+boost(30)+'% 회복';
+   case 'ambrosia':return '15초마다 체력 '+boost(15)+' 회복 · 보물 발견 확률 +'+item.find+'% (획득 시 +30~50% 중 하나로 고정'+(lab?', 이후 연구소 강화 반영':'')+') · 수치와 관계없이 캐릭터당 1개 착용';
+   case 'hebeBlessing':return '15초마다 체력 '+boost(20)+' 회복 · 체력이 30% 이하로 내려갈 때 '+boost(50)+'% 확률로 최대 체력의 '+boost(50)+'% 회복 · 이 회복 후 첫 파워후킹 확정 MAX · 캐릭터당 1개 착용';
+   case 'heraclesRing':return '최대 체력 +'+boost(20)+'% · 10초마다 체력 '+boost(10)+' 회복 · 파워후킹 MAX 확률 +'+boost(20)+'% · 캐릭터당 1개 착용';
   }
   const stats='후킹·릴링·체력';
-  const treasureChance=percent=>'보물 발견 확률 +'+percent+'%';
-  const treasure=treasureChance(50*count);
+  const treasureChance=percent=>'보물 발견 확률 +'+amount(percent)+'%';
+  const treasure=treasureChance(50);
   const boss='보스 출현 확률 +';
-  const sale='물고기 판매가 +'+15*count+'%';
-  const stunEffect=' · 파워후킹 MAX 적중 시 3초 기절 확률 +'+stunBonusPoints*count+'%p (최종 '+Math.min(100,10+stunBonusPoints*count)+'%)';
+  const sale='물고기 판매가 +'+amount(15)+'%';
+  const stunEffect=' · 파워후킹 MAX 적중 시 '+boost(3)+'초 기절 확률 +'+amount(stunBonusPoints)+'%p (최종 '+Math.min(100,10+amount(stunBonusPoints))+'%)';
   const labels={
-   keeperFang:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 파워후킹 MAX 적중 시 '+10*count+'% 확률로 즉사·랜딩 · 파워후킹 MAX 확률 +'+20*count+'% · 보스 등장 +'+50*count+'%',
-   keeperScale:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 기본 능력치 +'+10*count+'% (우솝 +'+20*count+'%) · 보물 발견 +'+50*count+'%',
-   whaleEye:'보스 등장·보물 발견·미확인 어종 확률 각각 +50% · 캐릭터당 1개 착용',
-   blackKnightSpearTip:'목걸이 · 파워후킹 MAX 적중 시 10% 확률로 물고기 5초 기절 · 즉사·랜딩 10% (루피 착용 시 두 확률 각각 15%) · 캐릭터당 1개 착용',
-   a0:'대어 확률 +'+15*count+'%',
-   a1:boss+30*count+'%',
-   a2:treasureChance(20*count),
-   a3:'미등록 일반 어종 선택 가중치 +'+50*count+'%',
+   keeperFang:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 파워후킹 MAX 적중 시 '+amount(10)+'% 확률로 즉사·랜딩 · 파워후킹 MAX 확률 +'+amount(20)+'% · 보스 등장 +'+amount(50)+'%',
+   keeperScale:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 기본 능력치 +'+amount(10)+'% (우솝 +'+amount(20)+'%) · 보물 발견 +'+amount(50)+'%',
+   whaleEye:'보스 등장·보물 발견·미확인 어종 확률 각각 +'+boost(50)+'% · 캐릭터당 1개 착용',
+   blackKnightSpearTip:'목걸이 · 파워후킹 MAX 적중 시 '+boost(10)+'% 확률로 물고기 '+boost(5)+'초 기절 · 즉사·랜딩 '+boost(10)+'% (루피 착용 시 두 확률 각각 '+boost(15)+'%) · 캐릭터당 1개 착용',
+   a0:'대어 확률 +'+amount(15)+'%',
+   a1:boss+amount(30)+'%',
+   a2:treasureChance(20),
+   a3:'미등록 일반 어종 선택 가중치 +'+amount(50)+'%',
    a4:sale,
-   a5:'후킹 +'+10*count+'%',
-   a6:'물고기 5마리마다 추가 경험치 +'+count,
-   bladeNecklace:'파워후킹 MAX 확률 +'+50*count+'% · MAX 적중 시 스턴 확률 +'+10*count+'%p (3초) · 보물 발견 +'+15*count+'%',
-   ruby:boss+50*count+'% · 파워후킹 MAX 확률 +'+goods.ruby.maxBoost*count+'% · MAX 적중 시 기본 10% 확률로 물고기 3초 기절',
-   metalNecklace:treasure+' · 랜딩 시 정산 기준액의 '+5*count+'% 추가 코인',
-   worldMap:'대어 확률 +'+20*count+'% · 미등록 일반 어종 출현 확률 +'+20*count+'%',
-   threeBelt:'로드 버티기 한도 +'+10*count+'% · 돌진 중 버티기 시 5초 기절 확률 '+stunBonusPoints*count+'% (돌진당 1회)',
-   medicineCase:'릴링 미스 확률 −'+20*count+'% · 출조 5회마다 일반 스태미나 +'+count,
+   a5:'후킹 +'+amount(10)+'%',
+   a6:'물고기 5마리마다 추가 경험치 +'+amount(1)+accrued,
+   bladeNecklace:'파워후킹 MAX 확률 +'+amount(50)+'% · MAX 적중 시 스턴 확률 +'+amount(10)+'%p ('+boost(3)+'초) · 보물 발견 +'+amount(15)+'%',
+   ruby:boss+amount(50)+'% · 파워후킹 MAX 확률 +'+amount(goods.ruby.maxBoost)+'% · MAX 적중 시 기본 '+boost(10)+'% 확률로 물고기 '+boost(3)+'초 기절',
+   metalNecklace:treasure+' · 랜딩 시 정산 기준액의 '+amount(5)+'% 추가 코인',
+   worldMap:'대어 확률 +'+amount(20)+'% · 미등록 일반 어종 출현 확률 +'+amount(20)+'%',
+   threeBelt:'로드 버티기 한도 +'+amount(10)+'% · 돌진 중 버티기 시 '+boost(5)+'초 기절 확률 '+amount(stunBonusPoints)+'% (돌진당 1회)',
+   medicineCase:'릴링 미스 확률 −'+amount(20)+'% · 출조 5회마다 일반 스태미나 +'+amount(1)+accrued,
    ancientBook:treasure,
-   crewDiary:stats+' +'+5*count+'%',
+   crewDiary:stats+' +'+amount(5)+'%',
    chefKnife:sale,
-   strawHat:stats+' +'+3*count+'% · 보스전 파워후킹 MAX 확률 +'+100*count+'%'+stunEffect
+   strawHat:stats+' +'+amount(3)+'% · 보스전 파워후킹 MAX 확률 +'+amount(100)+'%'+stunEffect
   };
-  return owner?heroes[owner][0]+' 착용 시 · '+labels[id]+' · '+boss+50*count+'%':labels[id];
+  return owner?heroes[owner][0]+' 착용 시 · '+labels[id]+' · '+boss+amount(50)+'%':labels[id];
  }
  for(const [id,item] of Object.entries(goods)){
   if(item.type==='acc')item.effect=accessoryEffect(id);
@@ -315,14 +411,27 @@ const RPG = (() => {
  for(const [id,[name,type,effect]] of Object.entries(apparel))goods[id]={name,type,effect,price:6000,level:1};
  const treasureJigs=['devilJig','lureJig','poseidonShard'];
  const dreamTreasureJigs=[...treasureJigs,'rainbowJig'];
+ goods.scholarJig={name:'학자의 텅스텐 지그',type:'jig',price:50000,level:90,treasure:true,art:'scholarJig',
+  maxBoost:50,wind:10,instantKill:20,effect:'파워후킹 MAX 확률 +50% · 릴링 +10% · 파워후킹 MAX 적중 시 즉사 20%'};
  goods.rainbowJig={name:'무지개 지그',type:'jig',price:50000,level:65,treasure:true,art:'rainbowJig',effect:'몽환의 섬 무지개 나무로 깎은 지그 · 보물 발견 +50% · 대어 확률 +50% · 파워후킹 MAX 적중 시 10% 확률로 물고기가 5초간 기절합니다.'};
  goods.devilJig={name:'악마의 지그',type:'jig',price:50000,level:30,treasure:true,art:'devilJig',effect:'돌진할 때마다 10% 확률로 물고기가 5초 동안 기절합니다. 기절 중 장력은 0%입니다.'};
  goods.lureJig={name:'유혹의 지그',type:'jig',price:50000,level:30,treasure:true,art:'lureJig',effect:'한 마리 히트 시 힘 100% · 10% 확률로 두 마리 히트 시 각각 75%씩, 합산 힘 150%'};
  goods.poseidonShard={name:'포세이돈의 창날조각',type:'jig',price:50000,level:45,treasure:true,art:'poseidonShard',effect:'대어 상대 파워후킹 MAX 확률 +50% · 보물 발견 확률 +50%'};
- const copies=(c,id)=>c.slots.filter(item=>item===id).length;
+ // A regular copy contributes five fifths and a researched copy contributes six.
+ // Only numeric effects use this weight. Inventory and equip checks use the exact stock key.
+ const copies=(c,id)=>c.slots.reduce((n,key)=>n+(key===id?5:key==='lab_'+id?6:0),0)/5;
+ const uniqueRate=(c,id)=>c.slots.includes('lab_'+id)?1.2:c.slots.includes(id)?1:0;
+ const relicRate=(c,kind)=>{const item=relic(c,kind);return item?.labAccessory?1.2:item?1:0};
+ const enhancedCount=(c,id)=>c.slots.filter(key=>key==='lab_'+id).length;
+ function wholeBonus(c,carry,amount){
+  // Stamina and XP stay integral. Save the fifths for future qualifying triggers.
+  const fifths=(c[carry]||0)+Math.round(amount*5);
+  if(fifths%5)c[carry]=fifths%5;else delete c[carry];
+  return Math.floor(fifths/5);
+ }
  const activeItem=(c,id)=>c.hero===goods[id].owner?copies(c,id):0;
  const keeperRelics=['keeperFang','keeperScale'];
- const keeperConflict=(c,id,slot)=>keeperRelics.includes(id)&&c.slots.some((other,i)=>i!==slot&&other===id);
+ const keeperConflict=(c,id,slot)=>keeperRelics.includes(baseId(id))&&c.slots.some((other,i)=>i!==slot&&baseId(other)===baseId(id));
  function healthTreasureConflict(c,id,slot){
   const kind=goods[id]?.singleEquipKind;
   return !!kind&&c.slots.some((other,i)=>i!==slot&&goods[other]?.singleEquipKind===kind);
@@ -330,9 +439,10 @@ const RPG = (() => {
  // Stock already includes equipped copies. Only clear surplus slot references on old saves.
  function clearDuplicateHealthTreasures(slots){
   const kept=new Map();
-  const option=item=>item.stunSeconds??item.maxBoost??item.find??0;
+  const option=item=>item.stunSeconds??item.maxBoost??item.find??(item.labAccessory?1:0);
   slots.forEach((id,i)=>{
-   const item=goods[id],kind=item?.singleEquipKind;
+   const item=goods[id],base=baseId(id);
+   const kind=item?.singleEquipKind??(keeperRelics.includes(base)||base==='whaleEye'||base==='blackKnightSpearTip'?base:null);
    if(!kind)return;
    const prior=kept.get(kind);
    if(prior===undefined){kept.set(kind,i);return;}
@@ -353,12 +463,12 @@ const RPG = (() => {
   const boss=!!fish.boss,mega=!!fish.mega;
   const large=!!(fish.large||fish.champion||fish.trophy||mega);
   const set=blackSeaSet(c);
-  const rod=set||c.rod==='afterglowRod'?100:(goods[c.rod]?.maxBoost||0);
+  const rod=set?100:c.rod==='afterglowRod'?100:(goods[c.rod]?.maxBoost||0);
   const reel=goods[c.reel]?.maxBoost||0;
   const charms=goods.ruby.maxBoost*copies(c,'ruby')+50*copies(c,'bladeNecklace')+20*copies(c,'keeperFang')+20*copies(c,'heraclesRing')
    +(relic(c,'guardianRing')?.maxBoost||0)+(relic(c,'knightBelt')?.maxBoost||0);
   const hat=boss?100*activeItem(c,'strawHat'):0;
-  const jig=large&&c.jig==='poseidonShard'?50:0;
+  const jig=large&&c.jig==='poseidonShard'?50:goods[c.jig]?.maxBoost||0;
   const bonus=rod+reel+charms+hat+jig;
   // A mega boss benefits from both conditional boosts but always uses the mega ceiling.
   const cap=mega ? .30 : boss ? .45 : large ? .40 : .35;
@@ -374,10 +484,11 @@ const RPG = (() => {
  }
  function newsItem(id){const g=goods[id];return !!g&&(g.type==='acc'||g.treasure||g.rare)}
  function bossChance(c,loc){
+  if(loc==='descendantsSea')return 0;
   if(loc==='blackRoad')return 1;
   const base=loc==='scylla'?.01:Math.min(.01,.001+level(c)*.00034);
-  const matching=c.slots.filter(id=>goods[id]?.owner===c.hero).length;
-  return base*(1+.5*copies(c,'keeperFang'))*(c.slots.includes('whaleEye')?1.5:1)*(1+(goods[c.reel]?.boss||0)/100)*(1+.5*matching)*(1+.5*copies(c,'ruby')+.3*copies(c,'a1'))*(c.jig==='jBoss'?1.3:1);
+  const matching=c.slots.reduce((n,id)=>n+(goods[id]?.owner===c.hero?labRate(id):0),0);
+  return base*(1+.5*copies(c,'keeperFang'))*(1+.5*uniqueRate(c,'whaleEye'))*(1+(goods[c.reel]?.boss||0)/100)*(1+.5*matching)*(1+.5*copies(c,'ruby')+.3*copies(c,'a1'))*(c.jig==='jBoss'?1.3:1);
  }
  const breadEffectTrips=5;
  const buffTrips=(c,id)=>c.buffs?.[id]===true?1:Number(c.buffs?.[id])||0;
@@ -417,7 +528,7 @@ const RPG = (() => {
   const medicineCount=activeItem(c,'medicineCase');
   if(medicineCount){
    c.medicineTrips=((c.medicineTrips||0)+1)%5;
-   if(c.medicineTrips===0)s.stamina=Math.min(20,s.stamina+medicineCount);
+   if(c.medicineTrips===0)s.stamina=Math.min(20,s.stamina+wholeBonus(c,'medicineFifths',medicineCount));
   }
  }
  const traits={luffy:[0,0,1.32,1.22,1,1],zoro:[0,.09,1,.65,1,1],sanji:[.055,0,1,1,1.3,1],nami:[0,-.14,.79,1,1,1],robin:[0,0,1,1,1,1],usopp:[-.14,0,1,1,.83,1],chopper:[0,0,1,1.32,1,1.35]};
@@ -427,8 +538,8 @@ const RPG = (() => {
   return doubleHit === true ? 2 * pairedFishShare : 1;
  }
  function reelingPower(c,reel,multiplier){
-  const reelBonus=isElectric(c)?50:(reel?.wind??(reel?reel.rank*2+reel.value/12:0));
-  return multiplier*(heroes[c.hero][2]+c.stats[1]+reelBonus)/100*(relic(c,'knightBelt')?1.2:1);
+  const reelBonus=isElectric(c)?50*labRate(c.reel):(reel?.wind??(reel?reel.rank*2+reel.value/12:0));
+  return multiplier*(heroes[c.hero][2]+c.stats[1]+reelBonus)/100*(1+.2*relicRate(c,'knightBelt'))*(1+(goods[c.jig]?.wind||0)/100);
  }
  function fightStats(c,fish,afterRush=false){
   const r=goods[c.rod],e=goods[c.reel],lv=level(c),[wind,hook,range,payout,speed,drag]=traits[c.hero];
@@ -439,23 +550,27 @@ const RPG = (() => {
   const mealBoost=statMultiplier(c,fish);
   const cap=n=>Math.min(.88,Math.max(.035,n));
   const electric=isElectric(c);
-  const spearChance=c.slots.includes('blackKnightSpearTip')?(c.hero==='luffy'?15:10):0;
-  const guardianRing=!!relic(c,'guardianRing');
+  const spear=uniqueRate(c,'blackKnightSpearTip'),spearChance=spear*(c.hero==='luffy'?15:10);
+  const guardianRate=relicRate(c,'guardianRing'),guardianRing=!!guardianRate;
+  const rubyStun=c.slots.includes('lab_ruby')?12:10;
+  const enhancedPower=(rubyStun===12?12:0)+12*enhancedCount(c,'bladeNecklace')+(c.hero==='luffy'?24*enhancedCount(c,'strawHat'):0);
   const belt=relic(c,'knightBelt');
-  return {load,trait,guardianRing,beltStunSeconds:belt?.stunSeconds||0,beltStunChance:belt?beltStunChance:0,
-   spearStunChance:spearChance/100,
-   instantLandChance:((c.rod==='deepSeaRod'?20:0)+(c.reel==='rainbowReel'?10:0)+10*copies(c,'keeperFang')+spearChance+(guardianRing?10:0))/100,
-   powerHookStunChance:Math.min(100,10+10*copies(c,'bladeNecklace')+stunBonusPoints*activeItem(c,'strawHat'))/100,
+  return {load,trait,guardianRing,beltStunSeconds:belt?.stunSeconds||0,beltStunChance:beltStunChance*relicRate(c,'knightBelt'),
+   spearStunChance:spearChance/100,spearStunSeconds:5*spear,
+   instantLandChance:Math.min(1,((r?.instantKill||(c.rod==='deepSeaRod'?20:0))+(e?.instantKill||(c.reel==='rainbowReel'?10:0))+(goods[c.jig]?.instantKill||0)+10*copies(c,'keeperFang')+spearChance+(guardianRing?10*guardianRate:0))/100),
+   powerHookStunChance:Math.min(100,rubyStun+10*copies(c,'bladeNecklace')+stunBonusPoints*activeItem(c,'strawHat'))/100,
+   enhancedPowerStunChance:enhancedPower/100,
    holdStunChance:stunBonusPoints*activeItem(c,'threeBelt')/100,
+   enhancedHoldStunChance:c.hero==='zoro'?.24*enhancedCount(c,'threeBelt'):0,
    biteWindow:2.4*(1+.02*benefit(c,'swordFougasse'))*(c.jig==='j0'?1.05:1),
    holdTension:(c.jig==='j1'?.90:c.jig==='j3'?.95:1)*(1-.01*benefit(c,'eelTwist')),
-   reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20:e?.miss?e.miss/100:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-.2*activeItem(c,'medicineCase'))*(c.jig==='j4'?.8:1),
+   reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20*labRate(c.reel):e?.miss?e.miss/100:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-.2*activeItem(c,'medicineCase'))*(c.jig==='j4'?.8:1),
    hookMiss:(electric?.05:0)+cap(.40+.18*load-lv*.005-c.stats[0]*.008-quality*.007-trait+hook-benefit(c,'bean')*.01-(fish?.powerBread?.15:0)),
    hookMin:hookLength*mealBoost*.035*range*(1+trait+(benefit(c,'cheese')+benefit(c,'coralLoaf'))*.01),hookMax:hookLength*mealBoost*.115*range*(1+trait+benefit(c,'chocolate')*.02+benefit(c,'mistBagel')*.01),
    line:payout/reelingPower(c,e,mealBoost)*Math.max(.30,1+trait-.012*lv-quality*.012-benefit(c,'walnut')*.02),
-   reel:speed*(e?.wind?e.value/180:1)*(1+(benefit(c,'salt')+benefit(c,'gearBun'))*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1),drag:drag*(1+(benefit(c,'roll')+benefit(c,'rayPita'))*.01),rush:1-(benefit(c,'baguette')+benefit(c,'beaconBrioche'))*.01,tension:1-(benefit(c,'cream')+benefit(c,'lanternChoux'))*.01};
+   reel:speed*(goods[baseId(c.reel)]?.wind?e.value/180:labRate(c.reel))*(1+(benefit(c,'salt')+benefit(c,'gearBun'))*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1),drag:drag*(1+(benefit(c,'roll')+benefit(c,'rayPita'))*.01),rush:1-(benefit(c,'baguette')+benefit(c,'beaconBrioche'))*.01,tension:1-(benefit(c,'cream')+benefit(c,'lanternChoux'))*.01};
  }
- const soldInShop=g=>!g.papa&&g.type!=='part'&&(!g.treasure||g.shopStock===true);
+ const soldInShop=g=>!g.lab&&!g.papa&&g.type!=='part'&&(!g.treasure||g.shopStock===true);
  const salePrice=g=>g.sellPrice??Math.floor(g.price*.4);
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
  const fresh=()=>({active:null,crew:{},trips:{},day:'',used:0});
@@ -491,8 +606,8 @@ const RPG = (() => {
    while(source.slots.length<4)source.slots.push(null);
    clearDuplicateHealthTreasures(source.slots);
    if(level(source)<80)source.slots=source.slots.map(id=>Object.hasOwn(blackSeaRelics,goods[id]?.singleEquipKind)?null:id);
-   if(source.slots?.includes('ruby')&&level(source)<goods.ruby.level){
-    source.slots=source.slots.map(id=>id==='ruby'?null:id);
+   if(uniqueRate(source,'ruby')&&level(source)<goods.ruby.level){
+    source.slots=source.slots.map(id=>baseId(id)==='ruby'?null:id);
    }
    if(source===target)continue;
    for(const key of ['coins','papaPasses']){
@@ -543,9 +658,9 @@ const RPG = (() => {
  const equipped=(c,id)=>[c.rod,c.reel,c.jig,c.shirt,c.pants,...c.slots].includes(id);
  function stats(c,fish){
   const bonus=statMultiplier(c,fish),h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];
-  return {hook:bonus*(h[1]+2*c.stats[0]+(isElectric(c)?30:(r?.hookBonus??(r?.rank||0)*3)))/100*(1+.1*copies(c,'a5')),
+  return {hook:bonus*(h[1]+2*c.stats[0]+(isElectric(c)?30*labRate(c.rod):(r?.hookBonus??(r?.rank||0)*3)))/100*(1+.1*copies(c,'a5')),
    wind:reelingPower(c,e,bonus),
-   maxHealth:Math.round(bonus*(1+.2*copies(c,'heraclesRing'))*(relic(c,'guardianRing')?1.1:1)*(h[3]+healthPerPoint*(c.stats[3]??0)))};
+   maxHealth:Math.round(bonus*(1+.2*copies(c,'heraclesRing'))*(1+.1*relicRate(c,'guardianRing'))*(h[3]+healthPerPoint*(c.stats[3]??0)))};
  }
  const gearTypes=['rod','reel'];
  const starterKey=type=>type==='rod'?'starterRod':'starterReel';
@@ -553,7 +668,7 @@ const RPG = (() => {
  // On fulfillment, transfer the seller's exact stock key, preserving all five options.
  function marketCategory(id){
   if(typeof id!=='string')return null;
-  if(/^want_(rod|reel)_[SABC]$/.test(id))return 'gear';
+  if(/^want_(rod|reel|fusionRod|fusionReel)_[SABC]$/.test(id))return 'gear';
   const key=canonicalAncient(id);
   if(key==='j0'||!Object.hasOwn(goods,key))return null;
   const type=goods[key].type;
@@ -562,13 +677,16 @@ const RPG = (() => {
  function requestKey(id){
   if(typeof id!=='string'||id.length>90||id==='j0'||!Object.hasOwn(goods,id))return null;
   const g=goods[id];
-  return g.grade?'want_'+g.type+'_'+g.grade:id;
+  // A direct lab sale must not silently fill an ordinary, non-upgraded request.
+  if(g.baseId)return id;
+  const family=g.art==='fusionRod'||g.art==='fusionReel'?g.art:g.type;
+  return g.grade?'want_'+family+'_'+g.grade:id;
  }
  function requestCatalog(){
   const entries=Object.entries(goods).filter(([id])=>id!=='j0').map(([id,g])=>({
    id,name:g.name,type:g.type,level:g.level,description:g.effect||'',artId:id
   }));
-  for(const kind of ['royalrod','knight']){
+  for(const kind of Object.keys(epicEquipment)){
    for(const roll of [.95,.70,.50,.1]){
     const artId=rollEpic(kind,()=>roll),g=goods[artId];
     entries.push({id:requestKey(artId),name:g.name,type:g.type,level:g.level,artId,
@@ -638,7 +756,7 @@ const RPG = (() => {
  }
  function metalPrice(f){return f?.metal?Math.round(f.price*1.1):0}
  function applyFightWear(s,f){
-  if(!f||f.wearApplied||!f.rodDamage||f.castRod==='staffUpper')return;
+  if(!f||f.wearApplied||!f.rodDamage||baseId(f.castRod)==='staffUpper')return;
   const c=s.crew[f.hero];
   if(c.rod===f.castRod)(c.condition??={}).rod=(c.condition.rod??100)-f.rodDamage;
   else if(!f.castRod)(c.starterCondition??={}).rod=(c.starterCondition.rod??100)-f.rodDamage;
@@ -651,6 +769,49 @@ const RPG = (() => {
    }
   }
   f.wearApplied=true;
+ }
+ function labTargets(s){
+  const c=current(s),targets=[];
+  if(!c)return targets;
+  for(const [id,total] of Object.entries(c.bag||{})){
+   if(!(total>0)||baseId(id)!==id||!Object.hasOwn(goods,id))continue;
+   const item=goods[id];
+   if(!['rod','reel','acc'].includes(item.type))continue;
+   const add=(slot,where,condition)=>targets.push({id,slot,where,condition});
+   if(item.type==='acc'){
+    c.slots.forEach((it,i)=>{if(it===id)add('acc'+i,'장신구 '+(i+1))});
+   }else if(c[item.type]===id)add(item.type,'착용 중',c.condition?.[item.type]??100);
+   const free=total-wearers(s,id).length;
+   if(free<=0)continue;
+   const wear=c.wornStock?.[id]||[];
+   if(free>wear.length)add('bag','보관함',item.type==='acc'?undefined:100);
+   wear.slice(0,free).forEach((hp,i)=>add('wear:'+i+':'+hp,'보관함',hp));
+  }
+  return targets.sort((a,b)=>Number(a.where==='보관함')-Number(b.where==='보관함'));
+ }
+ function enhanceLab(s,id,slot){
+  const c=current(s);
+  if(!c||level(c)<95)throw Error('후손들의 섬 연구소는 Lv.95부터 이용할 수 있습니다.');
+  if(c.labUpgrade)throw Error('이 캐릭터는 이미 평생 한 번의 강화를 사용했습니다.');
+  const target=labTargets(s).find(t=>t.id===id&&t.slot===slot);
+  if(!target||!labItem('lab_'+id))throw Error('강화할 수 있는 장비 한 개를 다시 선택해 주세요.');
+  if(!Number.isSafeInteger(c.coins)||c.coins<labCost)throw Error('강화 비용 50,000코인이 필요합니다.');
+  const key='lab_'+id;
+  // Preserve the selected slot and wear rather than unequipping a different copy.
+  if(slot==='rod'||slot==='reel')c[slot]=key;
+  else if(slot.startsWith('acc'))c.slots[Number(slot[3])]=key;
+  else if(slot.startsWith('wear:')){
+   const [hp]=c.wornStock[id].splice(Number(slot.split(':')[1]),1);
+   (c.wornStock[key]??=[]).push(hp);
+  }
+  if(tradeLocked(s,id))s.tradeLocks[key]=true;
+  c.bag[id]--;c.bag[key]=(c.bag[key]||0)+1;c.coins-=labCost;
+  c.labUpgrade=key;
+  return key;
+ }
+ function availablePart(s,id){
+  const stock=current(s);
+  return ['lab_'+id,id].find(key=>(stock.bag[key]||0)>wearers(s,key).length);
  }
  function command(s,op,id,slot){
   id=canonicalAncient(id);
@@ -669,6 +830,8 @@ const RPG = (() => {
   }
   if(op==='select'&&Object.hasOwn(s.crew,id)){s.active=id;poolInventory(s);return}
   if(!c)fail('먼저 캐릭터를 만들어 주세요.');
+  if(op==='enhanceLab')return enhanceLab(s,id,slot);
+  if(g?.lab&&['buy','papaBuy'].includes(op))fail('연구소 강화 장비는 상점에서 구매할 수 없습니다.');
   if(op==='setTradeLock'){
    const count=id==='papaPass'?(c.papaPasses||0):(c.bag[id]||0);
    if(typeof slot!=='boolean'||(id!=='papaPass'&&!marketCategory(id))||(slot&&count<1))
@@ -677,6 +840,7 @@ const RPG = (() => {
    else if(s.tradeLocks)delete s.tradeLocks[id];
    return;
   }
+  if(g===goods.tranium&&['buy','sell','papaBuy','papaSell','buyScroll','buyGem','sellGem'].includes(op))fail('트라니륨은 상점에서 구매하거나 판매할 수 없습니다.');
   if((op==='papaSell'||op==='sell'||op==='sellGem')&&tradeLocked(s,id))fail(tradeLockMessage);
   if(op==='repair'){
    const row=repairRows(s).find(r=>r.id===id&&r.slot===slot);
@@ -689,6 +853,18 @@ const RPG = (() => {
     else (h.condition??={})[type]=100;
    }
    c.coins-=row.cost;return;
+  }
+  if(op==='forgeFusionRod'||op==='forgeFusionReel'||op==='forgeScholarJig'){
+   const scholar=op==='forgeScholarJig';
+   if(scholar&&level(c)<95)fail('학자의 텅스텐 지그는 Lv.95부터 후손들의 섬 연구소에서 제작할 수 있습니다.');
+   const parts=Object.entries(fusionRecipe);
+   if(parts.some(([part,qty])=>(c.bag[part]||0)<qty))fail('보석 5종과 트라니륨을 각각 20개씩 준비해 주세요.');
+   if((c.coins||0)<fusionForgeCost)fail('조립 비용 50,000코인이 필요합니다.');
+   const key=scholar?'scholarJig':rollEpic(op==='forgeFusionRod'?'fusionRod':'fusionReel');
+   c.coins-=fusionForgeCost;
+   for(const [part,qty] of parts)c.bag[part]-=qty;
+   c.bag[key]=(c.bag[key]||0)+1;
+   return key;
   }
   if(op==='forgeRoyalRod'){
    for(const [part,qty] of Object.entries(rodRecipe))if((c.bag[part]||0)<qty)fail('조립 재료가 부족합니다.');
@@ -790,21 +966,23 @@ const RPG = (() => {
   if(op==='grams'&&[-1,0,1].includes(slot)){c.grams=slot;return}
   if(op==='clear'&&[0,1,2,3].includes(slot)){c.slots[slot]=null;return}
   if(op==='staffOn'){
-   if(c.rod==='staffUpper')return;
-   if(level(c)<40||['staffUpper','staffLower'].some(key=>(c.bag[key]||0)<=wearers(s,key).length))fail('Lv.40 이상이며 사용 가능한 두 조각이 필요해요.');
+   if(baseId(c.rod)==='staffUpper')return;
+   const pair=['staffUpper','staffLower'].map(id=>availablePart(s,id));
+   if(level(c)<40||!pair.every(Boolean))fail('Lv.40 이상이며 사용 가능한 두 조각이 필요해요.');
    if(isElectric(c))fail('먼저 전동 세트를 해제해 주세요.');
-   c.previousStaffGear=[c.rod,c.reel];c.rod='staffUpper';c.reel='staffLower';return;
+   c.previousStaffGear=[c.rod,c.reel];[c.rod,c.reel]=pair;return;
   }
   if(op==='staffOff'){
-   if(c.rod!=='staffUpper')return;
+   if(baseId(c.rod)!=='staffUpper')return;
    [c.rod,c.reel]=(c.previousStaffGear||[null,null]).map(key=>key&&(c.bag[key]||0)>wearers(s,key).length&&(!goods[key]?.ordinary||level(c)>=goods[key].level)?key:null);
    delete c.previousStaffGear;return;
   }
   if(op==='electricOn'){
    if(isElectric(c))return;
-   if(c.rod==='staffUpper')fail('먼저 지팡이 세트를 해제해 주세요.');
-   if(level(c)<55||Object.keys(recipes).some(key=>(c.bag[key]||0)<=wearers(s,key).length))fail('Lv.55 이상이며 두 완성 장비가 모두 필요합니다.');
-   c.rod='electricRod';c.reel='electricReel';return;
+   if(baseId(c.rod)==='staffUpper')fail('먼저 지팡이 세트를 해제해 주세요.');
+   const pair=['electricRod','electricReel'].map(id=>availablePart(s,id));
+   if(level(c)<55||!pair.every(Boolean))fail('Lv.55 이상이며 두 완성 장비가 모두 필요합니다.');
+   [c.rod,c.reel]=pair;return;
   }
   if(op==='electricOff'){if(isElectric(c)){c.rod=null;c.reel=null}return;}
   if(isElectric(c)&&(op==='starter'||['equip','transfer','unequip'].includes(op)&&gearTypes.includes(g?.type))){
@@ -813,7 +991,7 @@ const RPG = (() => {
    c.rod=null;c.reel=null;
    if(op==='unequip'||op==='starter')return;
   }
-  if(c.rod==='staffUpper'&&(op==='starter'||['equip','transfer','unequip'].includes(op)&&['rod','reel'].includes(g?.type)))fail('먼저 지팡이 세트를 해제해 주세요.');
+  if(baseId(c.rod)==='staffUpper'&&(op==='starter'||['equip','transfer','unequip'].includes(op)&&['rod','reel'].includes(g?.type)))fail('먼저 지팡이 세트를 해제해 주세요.');
   if(g?.set&&['equip','transfer','unequip'].includes(op))fail('두 조각은 세트로 착용해 주세요.');
   if(op==='starter'&&['rod','reel'].includes(id)){c[id]=null;const other=id==='rod'?'reel':'rod';if(tackleStyle(c,other)==='B')c[other]=null;return}
   if(!g)fail('선택한 항목을 확인해 주세요.');
@@ -838,8 +1016,8 @@ const RPG = (() => {
    if(g.type==='acc'&&![0,1,2,3].includes(slot))fail('장착 위치를 선택해 주세요.');
    if(healthTreasureConflict(c,id,slot))fail((blackSeaRelics[g.singleEquipKind]?.name||healthTreasures[g.singleEquipKind][0])+' 장착 한도는 캐릭터당 1개입니다.');
    if(keeperConflict(c,id,slot))fail('같은 섬지기 장신구는 캐릭터당 1개만 착용할 수 있습니다.');
-   if(id==='whaleEye'&&c.slots.some((item,i)=>item===id&&i!==slot))fail('백각고래의 눈은 캐릭터당 1개만 착용할 수 있습니다.');
-   if(id==='blackKnightSpearTip'&&c.slots.some((item,i)=>item===id&&i!==slot))fail('흑기사의 부러진 창끝은 캐릭터당 1개만 착용할 수 있습니다.');
+   if(baseId(id)==='whaleEye'&&c.slots.some((item,i)=>baseId(item)===baseId(id)&&i!==slot))fail('백각고래의 눈은 캐릭터당 1개만 착용할 수 있습니다.');
+   if(baseId(id)==='blackKnightSpearTip'&&c.slots.some((item,i)=>baseId(item)===baseId(id)&&i!==slot))fail('흑기사의 부러진 창끝은 캐릭터당 1개만 착용할 수 있습니다.');
    const already=g.type==='acc'?c.slots[slot]===id:equipped(c,id);
    if(!already&&wearers(s,id).length>=c.bag[id]){
     const from=s.crew[owner];
@@ -948,7 +1126,7 @@ const RPG = (() => {
  function rodLimit(c){
   const rank=goods[c.rod]?.rank||0;
   const limits=[9,16,24,38,60,90,135,200,300,480,760,1000,1800,1900];
-  return (isElectric(c)?1500:(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'))*(goods[c.shirt]?.type==='shirt'?1.1:1)*(1+.01*benefit(c,'knightScone'))*(relic(c,'knightBelt')?1.2:1);
+  return (isElectric(c)?1500*labRate(c.rod):(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'))*(goods[c.shirt]?.type==='shirt'?1.1:1)*(1+.01*benefit(c,'knightScone'))*(1+.2*relicRate(c,'knightBelt'));
  }
  function rushOutcome(c,name,kg,boss,rand,doubleHit=false){
   const limit=rodLimit(c);
@@ -1014,7 +1192,7 @@ const RPG = (() => {
  function pickSpecies(c,loc,ordinary,rand){
   const mapMultiplier=1+.2*activeItem(c,'worldMap');
   const weights=ordinary.map(n=>(loc==='kingdom'?kingdomFish[n].weight:1)*(c.seen[loc+'/'+n]?1:1+.5*copies(c,'a3')));
-  const unseenMultiplier=mapMultiplier*(c.slots.includes('whaleEye')?1.5:1);
+  const unseenMultiplier=mapMultiplier*(1+.5*uniqueRate(c,'whaleEye'));
   if(unseenMultiplier>1){
    const seen=ordinary.map(n=>!!c.seen[loc+'/'+n]);
    const known=weights.reduce((sum,w,i)=>sum+(seen[i]?w:0),0),total=weights.reduce((sum,w)=>sum+w,0);
@@ -1030,6 +1208,7 @@ const RPG = (() => {
   const c=current(s),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
   const lv=level(c);
+  if(loc==='descendantsSea'&&lv<95)throw Error('후손들의 섬은 Lv.95부터 입장할 수 있습니다.');
   if(loc==='blackSea'&&lv<90)throw Error('심연의 흑해는 Lv.90부터 입장할 수 있습니다.');
   if(loc==='blackRoad'&&lv<85)throw Error('흑해로 가는 길은 Lv.85부터 입장할 수 있습니다.');
   if(loc==='dreamIsland'&&lv<85)throw Error('몽환의 섬은 Lv.85부터 입장할 수 있습니다.');
@@ -1037,7 +1216,7 @@ const RPG = (() => {
   if(loc==='lighthouse'&&lv<73)throw Error('절망의 등대섬은 Lv.73부터 입장할 수 있습니다.');
   if(loc==='kingdom'&&lv<65)throw Error('가라앉은 왕국은 Lv.65부터 입장할 수 있습니다.');
   if(loc==='egghead'&&lv<55)throw Error('에그헤드 해역은 Lv.55부터 입장할 수 있습니다.');
-  const wearTypes=gearTypes.filter(type=>c[type]!==(type==='rod'?'staffUpper':'staffLower'));
+  const wearTypes=gearTypes.filter(type=>baseId(c[type])!==(type==='rod'?'staffUpper':'staffLower'));
   if(wearTypes.some(type=>(c.condition?.[type]??100)<=0))throw Error('내구도가 부족합니다. 동아Inc.에서 수리하거나 장비를 교체해 주세요.');
   if(loc==='scylla'&&lv<40)throw Error('스킬라의 해협은 Lv.40부터 입장할 수 있어요.');
   // A crossing is one trip. Both independent catches use the same starting
@@ -1065,17 +1244,17 @@ const RPG = (() => {
  }
  function rollEncounter(c,loc,pools,profiles,rand,master,megaRand,road=null){
   const lv=level(c),pool=pools[loc],arena=road?'blackRoad':loc;
-  const strait=loc==='scylla',egghead=loc==='egghead',dreamIsland=loc==='dreamIsland',blackSea=loc==='blackSea';
+  const strait=loc==='scylla',egghead=loc==='egghead',dreamIsland=loc==='dreamIsland',blackSea=loc==='blackSea',island=loc==='descendantsSea';
   const itemDropMultiplier=dreamIsland?2:1;
   const mapMultiplier=1+.2*activeItem(c,'worldMap');
   const special=specialtyBread(c),powerBread=special==='power'&&buffTrips(c,'power')>0,luckyBread=special==='luck'&&buffTrips(c,'luck')>0;
   const meal=c.meal?.left>0?c.meal.id:null;
   const largeBonus=(master?50:0)+(luckyBread?50:0)+(meal==='flatfish'?20:0)+15*copies(c,'a0');
   const bungman=bungmanLocation()===arena;
-  const scale=arena==='mystery'?2.09:['lighthouse','sunkenGate','dreamIsland','blackSea'].includes(arena)?2:1;
+  const scale=arena==='mystery'?2.09:['lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'].includes(arena)?2:1;
   function rollFish(){
    const boss=road?road.boss:rand()<bossChance(c,loc);
-   const ordinary=road?null:pickSpecies(c,loc,pool.slice(strait?2:1),rand);
+   const ordinary=road?null:pickSpecies(c,loc,pool.slice(island?0:strait?2:1),rand);
    const name=road?road.name:boss?pool[strait&&rand()<.5?1:0]:ordinary,[lo,hi,light,heavy]=profiles[name];
    const large=!!road||blackSea||dreamIsland||rand()<12*(100+largeBonus)/10000*mapMultiplier*((c.jig==='jLarge'||c.jig==='rainbowJig')?1.5:1),trophy=!boss&&lv>=30&&rand()<.005;
    const pointLimit=pointLengthLimits[arena];
@@ -1083,7 +1262,7 @@ const RPG = (() => {
    const rawLength=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
    // Scale the whole species range so capped catches retain individual sizes.
    const sizeFactor=pointLimit&&!boss?Math.min(1,pointLimit/(hi*1.06)):1;
-   const championEligible=boss || ((strait || egghead || blackSea || loc==='kingdom' || loc==='lighthouse' || loc==='sunkenGate') && (large || trophy));
+   const championEligible=boss || ((strait || egghead || blackSea || island || loc==='kingdom' || loc==='lighthouse' || loc==='sunkenGate') && (large || trophy));
    const champion=!!road || dreamIsland || (championEligible && rand()<.20);
    const giantBoss=boss && (large || champion);
    let length=rawLength*sizeFactor;
@@ -1107,7 +1286,7 @@ const RPG = (() => {
   const jigFind=(c.jig==='poseidonShard'||c.jig==='rainbowJig')?1.5:1;
   const ambrosiaFind=c.slots.reduce((sum,id)=>sum+(goods[id]?.healthKind==='ambrosia'?goods[id].find:0),0);
   const guardianFind=1+(relic(c,'guardianRing')?.find||0)/100;
-  const kingdomFind=guardianFind*(1+ambrosiaFind/100)*(1+.5*copies(c,'keeperScale'))*(c.slots.includes('whaleEye')?1.5:1)*(1+(goods[c.rod]?.find||0)/100)*(1+.15*copies(c,'bladeNecklace'))*(1+(goods[c.reel]?.find||0)/100);
+  const kingdomFind=guardianFind*(1+ambrosiaFind/100)*(1+.5*copies(c,'keeperScale'))*(1+.5*uniqueRate(c,'whaleEye'))*(1+(goods[c.rod]?.find||0)/100)*(1+.15*copies(c,'bladeNecklace'))*(1+(goods[c.reel]?.find||0)/100);
   const treasureBonus=kingdomFind*jigFind*(boss?1.25:1)*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'));
   const ringBonus=1+.2*copies(c,'a2');
   const findBonus=(meal==='herring'?1.2:1)*ringBonus;
@@ -1132,14 +1311,14 @@ const RPG = (() => {
   const parts=Object.values(recipes).flat();
   const jigPool=loc==='dreamIsland'?dreamTreasureJigs:treasureJigs;
   // Keep each eligible jig's original 0.1% candidate weight before the common treasure checks.
-  if(!dreamIsland&&['mystery','scylla','egghead','kingdom','lighthouse','sunkenGate','blackSea'].includes(loc)&&!reward&&rand()<.001*jigPool.length*treasureBonus*findBonus){
+  if(!dreamIsland&&['mystery','scylla','egghead','kingdom','lighthouse','sunkenGate','blackSea','descendantsSea'].includes(loc)&&!reward&&rand()<.001*jigPool.length*treasureBonus*findBonus){
    reward=jigPool[Math.floor(rand()*jigPool.length)];
   }
   const part=egghead&&rand()<.012?parts[Math.floor(rand()*parts.length)]:null;
   let extraDrop=reward?part:null;
   reward??=part;
   const papaPass=rand()<Math.min(1,.12*itemDropMultiplier*pointDropBonus(loc));
-  const rodDamage=!road?.boss&&c.rod!=='staffUpper'&&rand()<.05?10+Math.floor(rand()*21):0;
+  const rodDamage=!road?.boss&&baseId(c.rod)!=='staffUpper'&&rand()<.05?10+Math.floor(rand()*21):0;
   let burstDuration=loc==='kingdom'?kingdomFish[name].burst+rand()*.7:(boss?4.1:2.6)+(boss?1.9:1.4)*rand();
   const doubleHit=!road&&c.jig==='lureJig'&&rand()<.10;
   const rush=rushOutcome(c,name,kg,boss,rand,doubleHit);
@@ -1149,7 +1328,7 @@ const RPG = (() => {
   const secondFish=doubleHit?rollFish():null;
   if(loc==='lighthouse'&&secondFish?.boss&&rand()<.10)extraDrop='afterglowRod';
   const bonus=kingdomFind*jigFind*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'))*findBonus;
-  if(['egghead','kingdom','lighthouse','sunkenGate','dreamIsland','blackSea'].includes(loc))for(const item of [first,secondFish].filter(Boolean)){
+  if(['egghead','kingdom','lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'].includes(loc))for(const item of [first,secondFish].filter(Boolean)){
    const drops=item.kingdomDrops=[];
    // Dream Island already keeps all treasures, so its bonus applies to candidates.
    const candidateBonus=bonus*(dreamIsland?pointDropBonus(loc):1);
@@ -1245,7 +1424,7 @@ const RPG = (() => {
    stock.coins+=item.coinBonus||0;
    c.seen[f.loc+'/'+item.name]=true;
    c.count++;c.xp+=item.mega?5:item.boss?3:item.champion?2:1;
-   if(f.book&&++c.book%5===0)c.xp+=Number(f.book);
+   if(f.book&&++c.book%5===0)c.xp+=wholeBonus(c,'bookFifths',Number(f.book));
    if(item.coinBag)stock.coins+=1000;
    else stock.fish.push({name:item.name,kg:item.kg,cm:item.cm,price:item.price,...(item.champion?{champion:true,boss:item.boss}:{}),...(item.mega?{mega:true}:{}),...((f.sourceLoc||f.loc)==='egghead'?{metal:true}:{})});
   }
@@ -1257,7 +1436,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {baseId,labCost,labTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -1526,6 +1705,113 @@ const blackSeaSpecies=[
 for(const [name,,...range] of blackSeaSpecies)profiles[name]=range;
 waters.blackSea=[blackSeaSpecies.at(-1)[0],...blackSeaSpecies.slice(0,-1).map(([name])=>name)];
 
+// Descendants’ Island has no reserved boss entry. Keep all 100 in the order
+// of their sprites. Profiles are cm and kg before the island's size multiplier.
+const descendantsSpecies=[
+ ['해바라기나비고기',24,58,.32,3.8],
+ ['초승달나비고기',23,54,.27,3.1],
+ ['구름나비고기',30,64,.48,4.2],
+ ['금실깃대돔',35,79,.64,6.8],
+ ['비단천사고기',41,96,1.12,11.5],
+ ['남옥양쥐돔',45,104,1.25,13],
+ ['산호왕관쥐치',49,112,1.56,15.8],
+ ['파란뿔쥐치',45,108,1.28,14.4],
+ ['연꽃제비활치',54,121,2.9,24],
+ ['금빛반달돔',46,110,2.14,20],
+ ['바다유리흰동가리',18,43,.11,1.25],
+ ['살구흰동가리',21,46,.14,1.33],
+ ['보랏빛자리돔',28,65,.42,4.2],
+ ['햇살줄돔',33,74,.81,7.24],
+ ['진주담셀',25,56,.28,2.94],
+ ['별모래놀래기',45,116,1.2,13],
+ ['비취혹돔',90,186,13,84],
+ ['파랑앵무고기',63,142,5.4,39],
+ ['무지개세줄놀래기',61,133,3.12,26],
+ ['동백꽃용치놀래기',48,102,1.39,10.2],
+ ['아침놀전갱이',54,125,2.15,21],
+ ['물방울전갱이',63,139,3.52,28],
+ ['노랑리본방어',112,236,14,98],
+ ['금꼬리부시리',126,256,16,115],
+ ['라임빛잿방어',101,215,12,85],
+ ['은실고등어',57,132,1.92,20],
+ ['물결무늬삼치',104,228,8.6,63],
+ ['진주눈정어리',28,69,.27,3.6],
+ ['바람깃날치',43,105,.74,9.3],
+ ['비취날개날치',48,121,1.13,13.6],
+ ['노을빛참돔',78,168,9,61],
+ ['흰돛감성돔',70,153,7.8,52],
+ ['산호벤자리',62,144,5,38],
+ ['황토성돌돔',88,177,13,81],
+ ['파도꽃벵에돔',63,140,5.9,41],
+ ['달무리옥돔',50,124,2.05,22],
+ ['청금석옥두어',55,129,2.6,24],
+ ['유리점돗돔',128,280,29,161],
+ ['장미꽃금눈돔',59,136,4,33],
+ ['별사탕청돔',53,111,2.2,18],
+ ['청록점그루퍼',121,267,25,159],
+ ['복숭아바리',86,188,10,68],
+ ['바위꽃다금바리',124,271,26,162],
+ ['청동종능성어',98,218,15,103],
+ ['망루붉바리',77,169,9,68],
+ ['빛무늬자바리',107,227,17,117],
+ ['왕관농어',106,231,12,92],
+ ['잔물결민어',96,216,10.3,86],
+ ['금수염촉수',44,106,1.05,12],
+ ['바닷바람숭어',67,159,4.34,39],
+ ['연분홍쏨뱅이',43,102,1.8,19],
+ ['유리날개성대',54,118,2.1,20],
+ ['꽃불쏠배감펭',46,109,2.45,21],
+ ['바다공작양태',83,193,4.2,44],
+ ['금구슬가시복',56,126,4.9,41],
+ ['청자거북복',45,108,2.18,24],
+ ['해바라기복어',58,139,4.7,53],
+ ['별빛넙치',131,279,22,141],
+ ['모래꽃가자미',65,147,4.2,37],
+ ['물방울개복치',134,238,37,169],
+ ['수국곰치',116,267,5,51],
+ ['꿀무늬곰치',139,318,8.2,77],
+ ['초록리본장어',113,290,2.3,28],
+ ['은사다리붕장어',151,349,7.2,71],
+ ['옥빛산갈치',228,486,16,115],
+ ['금바늘학공치',70,171,1.3,15],
+ ['긴나팔주둥이',94,220,2.4,25],
+ ['산들바람꼬치고기',110,258,8,76],
+ ['은빛쐐기갈치',166,361,6.2,47],
+ ['황금솔방울실고기',65,156,.61,7.1],
+ ['푸른종만새기',98,220,10,82],
+ ['금갈기만새기',109,234,13.2,95],
+ ['산호등가다랑어',83,183,8,61],
+ ['황금지느러미다랑어',117,245,18,120],
+ ['별눈참다랑어',143,286,30,168],
+ ['옥색날개다랑어',105,213,15,94],
+ ['천문대돛새치',144,346,12,121],
+ ['아침별청새치',158,372,15,138],
+ ['왕국문장황새치',157,380,16,151],
+ ['구름꼬리흑새치',168,399,17,157],
+ ['금모래노랑가오리',95,219,6.7,55],
+ ['진주등매가오리',127,286,12,99],
+ ['돛구름쥐가오리',162,368,19,154],
+ ['옥빛톱가오리',154,337,13,116],
+ ['하늘점전기가오리',105,241,9.3,82],
+ ['별무늬수염상어',127,269,14,102],
+ ['백사장레몬상어',145,318,14.1,126],
+ ['은월귀상어',153,348,15.8,145],
+ ['리본환도상어',185,430,12,134],
+ ['구름섬고래상어',194,432,28,178],
+ ['분홍산호해마',22,59,.19,2.1],
+ ['바다풀잎해룡',39,106,.32,4.8],
+ ['별빛수정새우',19,49,.09,1.17],
+ ['해바라기닭새우',49,113,1.86,17],
+ ['황금조개꽃게',43,107,1.63,15],
+ ['청금석소라게',28,74,.84,10],
+ ['보석무늬갑오징어',47,114,3,31],
+ ['유리등한치',52,137,1.48,23],
+ ['쪽빛고리문어',102,278,8.4,109],
+ ['왕국나선앵무조개',56,145,6.8,67]
+];
+for(const [name,...range] of descendantsSpecies)profiles[name]=range;
+waters.descendantsSea=descendantsSpecies.map(([name])=>name);
+
 function randomFraction() {return crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;}
 const cors = {
   'Access-Control-Allow-Origin': 'https://lee36848759-hub.github.io',
@@ -1689,7 +1975,7 @@ Deno.serve(async req => {
       if(typeof input.requestId!=='string'||!uuid.test(input.requestId)||typeof input.target!=='string'||
         typeof input.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(input.day)||
         ![input.trips,input.coins].every(x=>Number.isSafeInteger(x)&&x>=0&&x<=2147483647)||
-        (input.item!=null && (typeof input.item!=='string'||!Object.hasOwn(RPG.goods,input.item)||(!RPG.newsItem(input.item)&&!Object.hasOwn(RPG.gemNames,input.item))))||
+        (input.item!=null && (typeof input.item!=='string'||RPG.baseId(input.item)!==input.item||!Object.hasOwn(RPG.goods,input.item)||(!RPG.newsItem(input.item)&&!Object.hasOwn(RPG.gemNames,input.item))))||
         (input.epic!=null && (typeof input.epic!=='string'||!Object.hasOwn(RPG.epicEquipment,input.epic)||input.item!=null))||
         !(input.trips||input.coins||input.item||input.epic))return response({error:'INVALID_REQUEST'},400);
       const quantity=input.quantity===undefined?1:input.quantity;
@@ -1813,7 +2099,7 @@ Deno.serve(async req => {
             throw result.error;
           }
         }
-        const keys=group=>catalog.filter(x=>RPG.marketCategory(x.id)===group).map(x=>x.id);
+        const keys=group=>catalog.filter(x=>RPG.marketCategory(x.id)===group).flatMap(x=>group==='acc'?[x.id,'lab_'+x.id]:[x.id]);
         const [page,profile]=await Promise.all([db.rpc('baba_market_board',{m:member.id,board:side,category,
           accessory_keys:keys('acc'),misc_keys:keys('etc'),skip_rows:offset}),read()]);
         if(page.error)throw page.error;

@@ -20,9 +20,9 @@ function section(start, end) {
   return page.slice(from, to);
 }
 
-test('the game journal requires exactly the species found in each of the thirteen point pools', () => {
+test('the game journal requires exactly the species found in each of the fourteen point pools', () => {
   const catalog = vm.runInNewContext(species + '\n' + section('const catalog=', 'const villageFishIndex=') + '\n;catalog');
-  assert.equal(Object.keys(catalog).length, 13);
+  assert.equal(Object.keys(catalog).length, 14);
   for (const [location, names] of Object.entries(waters)) {
     assert.deepEqual([...catalog[location]].sort(), [...new Set(names)].sort(), location);
   }
@@ -37,13 +37,53 @@ test('both Black Sea catalogs match their server lists, with every returning bos
     assert.equal(new Set(names).size, size);
     assert.deepEqual(names.sort(), [...waters[loc]].sort());
   }
-  const returning = Object.entries(waters).filter(([key]) => !['blackRoad','blackSea'].includes(key));
+  const returning = Object.entries(waters).filter(([key]) => !['blackRoad','blackSea','descendantsSea'].includes(key));
   const bosses = returning.flatMap(([key, names]) => names.slice(0, key === 'scylla' ? 2 : 1));
   assert.deepEqual([...waters.blackRoad.slice(0, -40)].sort(), bosses.sort());
   assert.equal(waters.blackSea[0], '검은 해마');
   const previous = new Set(returning.flatMap(([, names]) => names));
   assert.ok(waters.blackRoad.every(name => previous.has(name)));
   assert.ok(waters.blackSea.every(name => !previous.has(name)));
+});
+
+test('all 100 island species have distinct profiles and exactly match their server and sprite order', () => {
+  const {profiles,descendantsSpecies} = vm.runInNewContext(species + '\n;({profiles,descendantsSpecies})');
+  const migration = read('supabase/migrations/20261213012000_descendants_island.sql');
+  const list = migration.split("SELECT 'descendantsSea'::text, unnest(ARRAY[")[1]?.split(']::text[]')[0];
+  assert.ok(list);
+  const names = Array.from(list.matchAll(/'([^']+)'/g), match => match[1]);
+  const old = new Set(Object.entries(waters).filter(([loc]) => loc !== 'descendantsSea').flatMap(([,pool]) => pool));
+  assert.equal(new Set(names).size, 100);
+  assert.equal(names.length, 100);
+  assert.deepEqual(names, [...waters.descendantsSea]);
+  assert.deepEqual(names, Array.from(descendantsSpecies, ([name]) => name));
+  for (const name of names) {
+    assert.ok(!old.has(name), name);
+    const [lo,hi,light,heavy] = profiles[name];
+    assert.ok(0 < lo && lo < hi && 0 < light && light < heavy, name);
+    assert.ok(Number.isFinite(Math.log(heavy/light)/Math.log(hi/lo)), name);
+  }
+});
+
+test('island landing art and journal use all 100 numbered sprites without a boss offset', () => {
+  const display = vm.runInNewContext(species + '\nconst speciesData={},catchArtSources={};\n' +
+    section('const islandCatchAnchors=', 'const catchImageCache=') + '\n;({speciesData,catchArtSources,islandCatchAnchors})');
+  assert.deepEqual(Object.keys(display.islandCatchAnchors), [...waters.descendantsSea].slice(90));
+  for(const [i,name] of waters.descendantsSea.entries()){
+    const record=display.speciesData[name];
+    assert.equal(display.catchArtSources[name], 'rpg/island/fish/'+String(i+1).padStart(3,'0')+'.webp');
+    const sprite=readFileSync(path.join(root, display.catchArtSources[name]));
+    assert.equal(sprite.toString('ascii',8,12), 'WEBP', name);
+    assert.ok(record.max>0 && record.power>0 && Number.isFinite(record.max*record.power), name);
+  }
+  assert.ok(page.includes('<option value="descendantsSea">후손들의 섬'));
+  assert.ok(page.includes("BabaArt.image('rpg/island/deck.webp')"));
+});
+
+test('island results combine tranium with conventional gems and leave other drops alone', () => {
+  const format = vm.runInNewContext(model + '\n' + section('function gemResult(item){','function openResult()') + '\n;gemResult');
+  assert.equal(format({kingdomDrops:['tranium','tranium']}),'<br>조합 재료 획득 · 트라니륨 2개');
+  assert.equal(format({kingdomDrops:['rubyGem','tranium','secretScroll']}),'<br>조합 재료 획득 · 루비 1개 · 트라니륨 1개');
 });
 
 test('the landed fish view credits a lure pair and the second road fight only after landing, once per member and point', () => {
@@ -92,6 +132,12 @@ test('the landed fish view credits a lure pair and the second road fight only af
     assert.deepEqual(winners.all().map(r => [r.member_id, r.location]),
       [['crossing','blackRoad'], ['incomplete','fishing'], ['pair','kingdom'], ['solo','kingdom']]);
     assert.equal(db.prepare("SELECT caught_at FROM public.baba_landed_fish WHERE location='blackRoad' AND species=?").get(lastBoss).caught_at, landedAt);
+    const [firstIslandFish,...rest] = waters.descendantsSea;
+    for (const name of rest) record('island','descendantsSea',name);
+    record('island','descendantsSea',rest[0]);
+    assert.ok(!winners.all().some(row => row.member_id === 'island'));
+    record('island','descendantsSea',firstIslandFish);
+    assert.equal(winners.all().filter(row => row.member_id === 'island' && row.location === 'descendantsSea').length, 1);
   } finally {
     db.close();
   }
