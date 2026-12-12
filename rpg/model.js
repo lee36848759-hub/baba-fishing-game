@@ -2,15 +2,15 @@
 const RPG = (() => {
  // Display name, base hooking, base reeling, base maximum HP.
  const heroes={
-  luffy:['루피',100,100,115],
-  zoro:['조로',90,115,110],
-  sanji:['상디',110,105,105],
-  nami:['나미',115,90,85],
-  robin:['로빈',90,95,100],
-  usopp:['우솝',125,95,90],
-  chopper:['쵸파',85,105,95]
+  luffy:['루피',100,100,105],
+  zoro:['조로',90,115,105],
+  sanji:['상디',110,105,110],
+  nami:['나미',115,90,95],
+  robin:['로빈',90,95,90],
+  usopp:['우솝',125,95,100],
+  chopper:['쵸파',85,105,100]
  };
- const healthPerPoint=5;
+ const healthPerPoint=2;
  // Slot 2 was the old hold stat. Keep its saved value out of the point budget.
  const growthSlots=[0,1,3];
  function spentGrowth(c){

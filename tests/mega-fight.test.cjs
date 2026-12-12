@@ -225,19 +225,19 @@ test('health starts untrained, can be bought separately and respects the total l
   hero.xp=RPG.xpForLevel(4);
   hero.stats=[1,1,1];
   assert.equal(RPG.spentGrowth(hero),2);
-  assert.equal(RPG.stats(hero).maxHealth,100);
+  assert.equal(RPG.stats(hero).maxHealth,90);
   RPG.command(state,'stat',null,3);
   assert.deepEqual([...hero.stats],[1,1,1,1]);
-  assert.equal(RPG.stats(hero).maxHealth,105);
-  assert.equal(RPG.stats(hero,{meal:'sashimi'}).maxHealth,126);
+  assert.equal(RPG.stats(hero).maxHealth,92);
+  assert.equal(RPG.stats(hero,{meal:'sashimi'}).maxHealth,110);
   assert.throws(()=>RPG.command(state,'stat',null,3));
   RPG.command(state,'reset');
   assert.deepEqual([...hero.stats],[0,0,0,0]);
-  assert.equal(RPG.stats(hero).maxHealth,100);
+  assert.equal(RPG.stats(hero).maxHealth,90);
 });
 
-test('each hero uses its own base HP at the start of a fight and gains five HP per point', () => {
-  const expected={luffy:115,zoro:110,sanji:105,nami:85,robin:100,usopp:90,chopper:95};
+test('each hero uses its own base HP at the start of a fight and gains two HP per point', () => {
+  const expected={luffy:105,zoro:105,sanji:110,robin:90,chopper:100,usopp:100,nami:95};
   for(const [id,hp] of Object.entries(expected)){
     const state=RPG.fresh();
     RPG.command(state,'create',id);
@@ -247,8 +247,11 @@ test('each hero uses its own base HP at the start of a fight and gains five HP p
     assert.equal(RPG.heroes[id][3],hp);
     assert.equal(RPG.stats(c,{}).maxHealth,hp);
     RPG.command(state,'stat',null,3);
-    assert.equal(RPG.stats(c,{}).maxHealth,hp+5);
-    assert.equal(RPG.stats(c,{meal:'sashimi'}).maxHealth,Math.round((hp+5)*1.2));
+    assert.equal(RPG.stats(c,{}).maxHealth,hp+2);
+    assert.equal(RPG.stats(c,{meal:'sashimi'}).maxHealth,Math.round((hp+2)*1.2));
+    const loaded=JSON.parse(JSON.stringify(c));
+    loaded.stats[3]=8;
+    assert.equal(RPG.stats(loaded,{}).maxHealth,hp+16);
     RPG.command(state,'reset');
     assert.equal(RPG.stats(c,{}).maxHealth,hp);
   }
