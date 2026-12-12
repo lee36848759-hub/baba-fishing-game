@@ -147,6 +147,44 @@ const FightRig = (() => {
  function stroke(ctx, x1,y1,x2,y2,color,width) {
   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
  }
+ // The rigid foregrip joins the animated tip at 54% of the source width.
+ const royalJoint=.54;
+ let royalSprite;
+ function royalRodImage(art){
+  if(art!=='royalRod')return null;
+  return royalSprite??=BabaArt.image('rpg/rig/royal-rod.webp');
+ }
+ // The atlas runs from the tip on the left to the butt on the right.
+ function royalSpan(ctx,art,tip,base,from,to,height,overlap=0){
+  const dx=base.x-tip.x,dy=base.y-tip.y;
+  ctx.save();ctx.translate(tip.x,tip.y);ctx.rotate(Math.atan2(dy,dx));
+  ctx.drawImage(art,art.width*from,0,art.width*(to-from),art.height,
+   0,-height*.5,Math.hypot(dx,dy)+overlap,height);
+  ctx.restore();
+ }
+ // Use the same joints as the line guides so the pattern bends with the blank.
+ function royalFlex(ctx,art,nodes,baseFraction,height){
+  const count=nodes.length-1,step=baseFraction/count;
+  for(let i=1;i<=count;i++){
+   royalSpan(ctx,art,nodes[i],nodes[i-1],(count-i)*step,(count-i+1)*step,height,.5);
+  }
+ }
+ function royalFieldArt(gear){
+  return gear.rodImage?.naturalWidth?equipmentImage(gear.rodImage,gear.scene,.8):null;
+ }
+ function royalStage(ctx,art,hx,hy,tx,ty,tail,height,bend=0,rise=0){
+  const dx=tx-hx,dy=ty-hy,span=Math.hypot(dx,dy);
+  if(span<1)return;
+  const nodes=[];
+  for(let i=0;i<=10;i++){
+   const t=i/10,u=1-t;
+   // Cubic offsets from the straight shaft follow the casting motion.
+   const bow=3*u*t;
+   nodes.push({x:hx+dx*t+bow*(u*.25+t)*bend,y:hy+dy*t-bow*(u*.012+t*.025)*rise});
+  }
+  royalFlex(ctx,art,nodes,.83,height);
+  royalSpan(ctx,art,nodes[0],{x:hx-dx*tail/span,y:hy-dy*tail/span},.83,1,height);
+ }
  function gripTexture(ctx,gear,width,view){
   if(gear.bait&&gear.reel!=='electricReel'){
    const seatArt=BabaArt.image('rpg/rig/grips/trigger-seat.webp');
@@ -168,6 +206,11 @@ const FightRig = (() => {
   gripTexture(ctx,gear,size*.255,view);ctx.restore();
  }
  function rodGrip(ctx,gear){
+  const royal=royalFieldArt(gear);
+  if(royal){
+   royalSpan(ctx,royal,{x:-219,y:0},{x:165,y:0},royalJoint,1,36);
+   return;
+  }
   stroke(ctx,-219,0,177,0,gear.color,gear.rod?11:9);
   stroke(ctx,-219,-2,145,-2,gear.trim,1.7);
   for(const x of [-199,-192,-157])stroke(ctx,x,-5,x,5,gear.trim,2);
@@ -517,5 +560,5 @@ const FightRig = (() => {
   GripArt.rod(ctx,hero,front,axis+Math.PI,19,true,scene);
   GripArt.rod(ctx,hero,back,axis+Math.PI,21,false,scene);
  }
- return {reelGlow,strokeEpicRod,reducedMotion:steadyGlow,rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
+ return {royalJoint,royalRodImage,royalFieldArt,royalFlex,royalStage,reelGlow,strokeEpicRod,reducedMotion:steadyGlow,rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
 })();
