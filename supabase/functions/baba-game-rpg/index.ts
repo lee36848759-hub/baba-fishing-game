@@ -1927,6 +1927,58 @@ Deno.serve(async req => {
       if(error)throw error;
       return response({ok:true,news:data});
     }
+    if(action==='adminEquipment'||action==='adminJournal'||action==='adminMarkJournal'){
+      if(version!==5||!member.canResetQuota)return response({error:'ADMIN_REQUIRED'},403);
+      const {target,hero,location,mode,species,requestId}=input;
+      if(typeof target!=='string'||!target.trim()||typeof hero!=='string'||!Object.hasOwn(RPG.heroes,hero))
+        return response({error:'회원과 캐릭터를 선택해 주세요.'},400);
+      if(action!=='adminEquipment'&&(typeof location!=='string'||!Object.hasOwn(waters,location)))
+        return response({error:'낚시터를 다시 선택해 주세요.'},400);
+      if(action==='adminMarkJournal'){
+        // Never turn an omitted or invalid species into a whole-point completion.
+        if(typeof requestId!=='string'||!uuid.test(requestId)||
+          !(mode==='point'&&species===null||mode==='species'&&typeof species==='string'&&waters[location].includes(species)))
+          return response({error:'도감 등록 범위를 다시 확인해 주세요.'},400);
+        const {data,error}=await db.rpc('baba_admin_journal_mark',{
+          p_admin:member.id,p_target:target,p_hero:hero,p_location:location,p_species:species,p_request:requestId
+        });
+        if(error){
+          if(['CHARACTER_NOT_FOUND','MEMBER_NOT_FOUND'].includes(error.message))return response({error:'회원 또는 캐릭터를 찾을 수 없습니다.'},404);
+          if(error.message==='REQUEST_CONFLICT')return response({error:'이미 처리한 요청입니다. 기록을 다시 확인해 주세요.'},409);
+          if(['INVALID_REQUEST','INVALID_LOCATION','INVALID_SPECIES'].includes(error.message))return response({error:'잘못된 도감 등록 요청입니다.'},400);
+          throw error;
+        }
+        return response({ok:true,added:data.added,seenAdded:data.seenAdded});
+      }
+      const {data:profile,error}=await db.from('baba_rpg_profiles').select('state').eq('member_id',target).maybeSingle();
+      if(error)throw error;
+      const state=profile?.state,c=state?.crew?.[hero];
+      if(!c)return response({error:'캐릭터를 찾을 수 없습니다.'},404);
+      if(action==='adminJournal'){
+        const result=await db.rpc('baba_admin_journal_status',{p_target:target,p_location:location});
+        if(result.error)throw result.error;
+        const {caught,real,registered,master}=result.data;
+        const seen=waters[location].filter(name=>c.seen?.[location+'/'+name]===true);
+        return response({ok:true,hero,location,seen,count:c.count||0,caught,real,registered,master});
+      }
+      // Share only the selected loadout and the account's gear, never the raw save.
+      RPG.poolInventory(state);
+      const stock=RPG.current(state)||c;
+      const val=id=>typeof id==='string'?id:null;
+      const equipped={rod:val(c.rod),reel:val(c.reel),jig:val(c.jig),shirt:val(c.shirt),pants:val(c.pants),
+        slots:Array.from({length:4},(_,n)=>val(c.slots?.[n])),labUpgrade:val(c.labUpgrade),
+        condition:{rod:c.condition?.rod??100,reel:c.condition?.reel??100}};
+      const inventory=[];
+      for(const [id,qty] of Object.entries(stock.bag||{})){
+        if(!Number.isSafeInteger(qty)||qty<=0||!Object.hasOwn(RPG.goods,id))continue;
+        const g=RPG.goods[id];
+        if(!['rod','reel','jig','acc','shirt','pants'].includes(g.type))continue;
+        const wearers=RPG.wearers(state,id).map(h=>h.hero);
+        const wear=stock.wornStock?.[id];
+        inventory.push({id,qty,wearers,wear:Array.isArray(wear)?wear.filter(Number.isFinite):[]});
+      }
+      return response({ok:true,hero,equipped,inventory});
+    }
     if(action==='setCharacterLevel'){
       if(version!==5||!member.canResetQuota)return response({error:'ADMIN_REQUIRED'},403);
       const {target,hero,level,previous,requestId}=input;

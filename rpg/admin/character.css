@@ -1,0 +1,66 @@
+#gameAdmin .ac-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#gameAdmin .ac-shortcuts button{min-height:42px;color:#ffe6ac;border:1px solid #d3a872}
+#gameAdmin #rosterList ul{padding:0;list-style:none}
+#gameAdmin #rosterList li{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:6px 0;font-size:13px}
+#gameAdmin #rosterList li span{flex:1 0 106px}
+#gameAdmin #rosterList li button{min-height:37px;padding:6px 9px;font-size:13px}
+#gameAdmin #rosterList summary{overflow-wrap:anywhere}
+#adminCharacterDialog,#adminMarkDialog{
+ box-sizing:border-box;color:#fff4df;background:#2c1d16;
+ border:2px solid #ba8d55;border-radius:16px;box-shadow:0 15px 55px #05090c9e;
+ text-align:left;word-break:keep-all;overflow-wrap:anywhere;font:14px/1.5 system-ui,sans-serif;
+ width:min(94vw,610px);max-width:none;max-height:92vh;max-height:92dvh;padding:0;
+}
+#adminCharacterDialog[open]{display:flex;flex-direction:column;overflow:hidden}
+#adminCharacterDialog ::backdrop,#adminCharacterDialog::backdrop{background:#100e0db8}
+#adminCharacterDialog [hidden]{display:none!important}
+#adminCharacterDialog .ac-top{
+ display:flex;flex:none;align-items:center;justify-content:space-between;gap:10px;
+ background:linear-gradient(90deg,#74462988,#362416aa),var(--grain) center/350px auto,#573722;
+ padding:10px 16px 12px;border-bottom:1px solid #95673c;
+}
+#adminCharacterDialog h2,#adminMarkDialog h3{margin:0;font-size:20px;line-height:1.3;color:#ffe0a5}
+#adminCharacterDialog .ac-top small{color:#f1d0a4;font-size:12px}
+#adminCharacterDialog .ac-scroll{padding:15px;overflow:auto;overscroll-behavior:contain;min-width:0;min-height:0;touch-action:pan-y pinch-zoom}
+#adminCharacterDialog :is(button,select,input){font:inherit;margin:0;min-width:0;border-radius:8px;touch-action:pan-y pinch-zoom}
+#adminCharacterDialog button{
+ color:#ffebcd;background:#513421;min-height:42px;border:1px solid #9a7248;box-shadow:none;
+ cursor:pointer;padding:8px 11px;font-weight:700;letter-spacing:-.02em;line-height:1.35;
+}
+#adminCharacterDialog button:hover{border-color:#eac18b}
+#adminCharacterDialog button:active{transform:translateY(1px)}
+#adminCharacterDialog button:disabled{opacity:.58;cursor:default}
+#adminCharacterDialog #adminCharacterClose{flex:none;font-size:13px;min-width:60px}
+#adminCharacterDialog .ac-picker{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;color:#e5c596}
+#adminCharacterDialog .ac-picker select,#adminCharacterDialog #adminSpeciesSearch{background:#fff4dd;border:1px solid #bc9156;padding:8px;color:#3d2414;width:100%;font-size:16px;min-height:43px}
+#adminCharacterDialog .ac-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#adminCharacterDialog .ac-tabs{margin:12px 0}
+#adminCharacterDialog .ac-tabs button[aria-pressed=true]{background:#1b514f;border-color:#95cabe;color:#e6fffb}
+#adminCharacterDialog .ac-primary{background:#e8bc76;color:#301b09;border-color:#f8d394}
+#adminCharacterStatus:empty,#adminMarkStatus:empty{display:none}
+#adminCharacterStatus,#adminMarkStatus{background:#513622;color:#ffdfa9;border-radius:8px;margin:9px 0;padding:10px}
+#adminCharacterDialog .ac-meter{display:grid;gap:7px;padding:13px 14px;margin:12px 0;background:#17120f99;border:1px solid #684c34;border-radius:10px}
+#adminMeterLabel{font-weight:750;color:#ffe5b5;font-size:16px}
+#adminJournalMeter{width:100%;accent-color:#7dc9ad;height:10px}
+#adminMeterNote,#adminSpeciesList small,#adminMarkDialog small{display:block;color:#dfc7a7;font-size:13px}
+#adminSpeciesPanel .ac-filter{display:flex;gap:10px;align-items:center;margin:14px 0 6px}
+#adminSpeciesPanel .ac-filter label{display:flex;align-items:center;flex:none;gap:4px;cursor:pointer;font-size:13px}
+#adminOnlyMissing{width:18px;height:18px;accent-color:#b98141}
+#adminSpeciesList{padding:0;margin:0;list-style:none}
+#adminSpeciesList li{border-bottom:1px solid #8f735450;display:flex;justify-content:space-between;align-items:center;gap:7px;padding:10px 0}
+#adminSpeciesList li b{font-size:15px}
+#adminSpeciesList li span{color:#a2d5c3;flex:none;font-size:13px}
+#adminCharacterDialog #adminSpeciesList button{font-size:13px;flex:none;padding:8px}
+#adminCharacterDialog #adminMarkDialog{width:min(92vw,420px);padding:18px;background:#382419;overflow:auto;overscroll-behavior:contain}
+#adminMarkDialog p{margin:10px 0}
+#adminMarkWho{font-size:16px;font-weight:bold}
+#adminMarkDialog .ac-warning{background:#5e361a;border-left:3px solid #e6b760;color:#ffe2af;padding:9px 11px}
+#adminMarkDialog .ac-row{margin-top:15px}
+#journalContent .adminCatch{display:block;font-size:11px;color:#ffda91;margin-top:3px}
+@media(max-width:390px),(max-height:480px){
+ #adminCharacterDialog .ac-scroll{padding:10px}
+ #adminCharacterDialog .ac-top{padding:8px 10px}
+ #adminCharacterDialog .ac-top h2{font-size:17px}
+ #adminCharacterDialog .ac-tabs{margin:8px 0}
+}
+@media(max-height:480px){#adminCharacterDialog .ac-top small{display:none}}
