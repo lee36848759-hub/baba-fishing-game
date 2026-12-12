@@ -203,7 +203,7 @@ test('at half health the angler can keep fighting with reduced reel and power-ho
     b.step();
   }
   assert.ok(Math.abs(tired.live.lastReelRecovery / fresh.live.lastReelRecovery-.75)<1e-8);
-  assert.match(tired.live.$('anglerHealth').textContent,/50% · 지침/);
+  assert.match(tired.live.$('anglerHealth').textContent,/49% · 지침/);
   const amount=b=>{
     b.live.charge=7;
     b.setRandom(()=>.7);
@@ -255,4 +255,47 @@ test('each hero uses its own base HP at the start of a fight and gains two HP pe
     RPG.command(state,'reset');
     assert.equal(RPG.stats(c,{}).maxHealth,hp);
   }
+});
+
+test('rushing costs both sides more HP and a power hook costs slightly more than one reel attempt', () => {
+  function sample(age,winding=false){
+    const b=battle({mega:false});
+    b.live.fightAge=age;b.live.holdingReel=winding;b.setRandom(()=>.8);b.step(.05);
+    return [100-b.live.playerHealth,100-b.live.energy];
+  }
+  const calm=sample(3.2),rush=sample(4.2),reeling=sample(3.2,true);
+  assert.ok(rush.every((loss,i)=>loss>calm[i]*5));
+  const b=battle({mega:false});b.live.charge=7;b.setRandom(()=>.8);b.hook();
+  const costs=[100-b.live.playerHealth,100-b.live.energy];
+  for(let i=0;i<2;i++)assert.ok(Math.abs(costs[i]/(reeling[i]-calm[i])-1.25)<1e-9);
+});
+
+test('recovery gear ticks at ten and fifteen active seconds, stacks the outfit once and caps at max HP', () => {
+  const b=battle({mega:false}),f=b.live,h=f.BABA.hero();
+  Object.assign(h,{shirt:'blackHoodie',pants:'blackCargoPants',slots:['biscuitPouch','ambrosia44','hebeBlessing','heraclesRing']});
+  const kit=f.assignedCatch.healthKit=RPG.healthEquipment(h);
+  assert.equal(kit.heal10,30);assert.equal(kit.heal15,35);
+  f.playerHealth=10;
+  f.tickHealthGear(9.99);assert.equal(f.playerHealth,10);
+  f.fishingPaused=true;b.step(20);assert.equal(kit.elapsed,9.99);
+  f.fishingPaused=false;f.tickHealthGear(.01);assert.equal(f.playerHealth,40);
+  f.tickHealthGear(5);assert.equal(f.playerHealth,75);
+  f.tickHealthGear(15);assert.equal(f.playerHealth,100);
+  assert.equal(RPG.stats(h).maxHealth,126);
+  assert.equal(RPG.powerHookMax({...h,rod:null,reel:null}).bonus,20);
+  const single={...h,slots:[],pants:null};assert.equal(RPG.healthEquipment(single).heal10,5);
+});
+
+test('nectar rolls once, Hebe rolls on a downward crossing and only its rescue readies the next guaranteed MAX', () => {
+  const b=battle({mega:false}),f=b.live,h=f.BABA.hero();
+  h.slots=['nectar','hebeBlessing'];const kit=f.assignedCatch.healthKit=RPG.healthEquipment(h);
+  let calls=0;b.setRandom(()=>{calls++;return .49});
+  f.playerHealth=51;f.spendFightHealth(1);assert.equal(f.playerHealth,80);
+  f.playerHealth=51;f.spendFightHealth(2);assert.equal(f.playerHealth,49);assert.equal(calls,1);
+  f.playerHealth=31;b.setRandom(()=>{calls++;return .5});
+  f.spendFightHealth(1);f.spendFightHealth(1);assert.equal(calls,2);assert.equal(kit.maxReady,false);
+  f.tickHealthGear(15);assert.equal(kit.maxReady,false);
+  b.setRandom(()=>0);f.spendFightHealth(21);assert.equal(f.playerHealth,78);assert.equal(kit.maxReady,true);
+  f.charge=7;b.hook();assert.ok(f.maxHookUntil>0);assert.equal(kit.maxReady,false);
+  f.charge=7;const hp=f.energy;b.hook();assert.equal(f.energy,hp,'the next ordinary hook can miss');
 });

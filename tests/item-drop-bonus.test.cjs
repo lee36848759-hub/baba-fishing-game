@@ -167,7 +167,8 @@ test('Dream Island gives every common item exactly 1.1 times its old uncondition
     ['ancientrod0', 0.000655116], ['ancientreel0', 0.000655116],
     ['rustRod', 0.032100684], ['rustReel', 0.032100684],
     ...['devilJig', 'lureJig', 'poseidonShard', 'rainbowJig'].map(id => [id, 0.0010263484]),
-    [null, 0.9222430064],
+    ...['biscuitPouch','nectar','ambrosia','hebeBlessing','heraclesRing'].map(id=>[id,0.00044]),
+    [null, 0.9200430064],
   ]);
   const actual = rewardIntervals(draw => RPG.rollDreamReward(1, 1, 1, () => draw));
   assert.equal(actual.size, expected.size);
@@ -176,7 +177,7 @@ test('Dream Island gives every common item exactly 1.1 times its old uncondition
     const interval = actual.get(id);
     assert.ok(Math.abs(interval.chance - chance) < 1e-10, `${id}: ${interval.chance} expected ${chance}`);
     // The production catch must consume the same rule, not merely expose a helper.
-    assert.equal(roll('dreamIsland', { rewardDraws: [interval.middle] }).fish.drop, id);
+    assert.equal(roll('dreamIsland', { rewardDraws: [interval.middle] }).fish.drop, id==='ambrosia'?'ambrosia30':id);
   }
 });
 
@@ -185,4 +186,21 @@ test('large discovery bonuses keep Dream Island probabilities bounded and award 
     const id = RPG.rollDreamReward(1000, 1000, 1.5, () => draw);
     assert.ok(typeof id === 'string' && RPG.newsItem(id));
   }
+});
+
+test('health treasures follow point gates and retain the rolled ambrosia option at landing and trade', () => {
+  const ids=['biscuitPouch','nectar','ambrosia30','hebeBlessing','heraclesRing'];
+  for(const [point,eligible] of Object.entries({fishing:1,scylla:1,egghead:2,kingdom:4,lighthouse:4,sunkenGate:5})){
+    ids.forEach((id,i)=>{
+      const {fish}=roll(point,{rewardDraws:[.0076+.0004*i,.99]});
+      if(i<eligible)assert.equal(fish.drop,id,point);
+      else assert.ok(!ids.includes(fish.drop),point);
+    });
+  }
+  const {state,fish}=roll('kingdom',{rewardDraws:[.0084,.99]});
+  RPG.land(state,fish);const hero=RPG.current(state);
+  assert.equal(hero.bag.ambrosia30,1);RPG.command(state,'equip','ambrosia30',0);
+  assert.equal(RPG.goods[hero.slots[0]].find,30);
+  assert.equal(RPG.requestKey('ambrosia50'),'ambrosia50');
+  assert.equal(RPG.goods.ambrosia50.find,50);
 });

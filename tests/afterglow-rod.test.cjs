@@ -35,6 +35,7 @@ function stage() {
     maxHookUntil: 0, doubleMaxUntil: 0, stunEnd: 0, hookedDistance: 100, dist: 100,
     assignedCatch: { boss: false }, document: { hidden: false, body: { dataset: {} } }, $: node, Math: math,
     BABA: { hero: () => hero }, RPG: {
+      healthEquipment: () => ({heal10:0,heal15:0,next10:10,next15:15,elapsed:0}),
       stats: () => ({ hook: 0, maxHealth: 100 }), hitStrengthMultiplier: () => 1,
       fightStats: () => ({ hookMiss: .15, hookMin: .1, hookMax: .2 }),
       goods: {}, hookTier: () => 0,
