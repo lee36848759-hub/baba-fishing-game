@@ -185,8 +185,6 @@ const RPG = (() => {
  for(const [id,name,owner] of keepsakes){
   goods[id]={name,owner,type:'acc',level:1,price:50000,treasure:true};
  }
- const findTargets='일반 보물 장신구·캐릭터 전용 보물·고대 장비·보물 지그';
- const findEffect=percent=>'보물 발견 확률 +'+percent+'% ('+findTargets+')';
  const stunBonusPoints=20;
  function accessoryEffect(id,count=1){
   const owner=goods[id]?.owner;
@@ -737,7 +735,7 @@ const RPG = (() => {
    return total+waiting+(c.meal?.left>0?1:0);
   },0);
  }
- const meals={flatfish:['도다리세꼬시','대어 확률 +20%'],herring:['청어구이',findEffect(20)],sashimi:['모듬회','후킹·릴링·버티기 +20%']};
+ const meals={flatfish:['도다리세꼬시','대어 확률 +20%'],herring:['청어구이','보물 발견 확률 +20%'],sashimi:['모듬회','후킹·릴링·버티기 +20%']};
  const lotteryTiers=[
   {prize:200000,weight:4},{prize:100000,weight:160},{prize:500,weight:200},
   {prize:300,weight:400},{prize:100,weight:1200},{prize:50,weight:3200}
