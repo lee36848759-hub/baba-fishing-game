@@ -204,3 +204,82 @@ test('health treasures follow point gates and retain the rolled ambrosia option 
   assert.equal(RPG.requestKey('ambrosia50'),'ambrosia50');
   assert.equal(RPG.goods.ambrosia50.find,50);
 });
+
+test('a ring sells for 60,000 coins per spare copy and an equipped copy stays in stock', () => {
+  const {state} = roll('kingdom');
+  const hero = RPG.current(state);
+  hero.coins = 123;
+  hero.bag.heraclesRing = 3;
+  RPG.command(state, 'equip', 'heraclesRing', 0);
+  assert.equal(RPG.salePrice(RPG.goods.heraclesRing), 60000);
+  RPG.command(state, 'papaSell', 'heraclesRing', 2);
+  assert.equal(hero.coins, 120123);
+  assert.equal(hero.bag.heraclesRing, 1);
+  assert.throws(() => RPG.command(state, 'papaSell', 'heraclesRing', 1));
+});
+
+test('each health relic can share a character with the other two but not with its own kind', () => {
+  const {state} = roll('kingdom');
+  const hero = RPG.current(state);
+  const equipped = ['heraclesRing', 'hebeBlessing', 'ambrosia30'];
+  Object.assign(hero.bag, {heraclesRing: 2, hebeBlessing: 2, ambrosia30: 2, ambrosia50: 1});
+  equipped.forEach((id, slot) => RPG.command(state, 'equip', id, slot));
+  for (const id of [...equipped, 'ambrosia50']) {
+    assert.throws(() => RPG.command(state, 'equip', id, 3), /캐릭터당 1개/);
+  }
+  RPG.command(state, 'equip', 'ambrosia50', 2);
+  assert.deepEqual(Array.from(hero.slots), ['heraclesRing', 'hebeBlessing', 'ambrosia50', null]);
+
+  RPG.command(state, 'create', 'robin');
+  const robin = RPG.current(state);
+  robin.xp = RPG.xpForLevel(100);
+  equipped.forEach((id, slot) => RPG.command(state, 'equip', id, slot));
+  assert.throws(() => RPG.command(state, 'transfer', 'ambrosia50', {from: 'nami', slot: 3}), /캐릭터당 1개/);
+  assert.equal(hero.slots[2], 'ambrosia50');
+  RPG.command(state, 'transfer', 'ambrosia50', {from: 'nami', slot: 2});
+  assert.equal(robin.slots[2], 'ambrosia50');
+  assert.equal(hero.slots[2], null);
+});
+
+test('an old loadout keeps the strongest equipped ambrosia, preserves all stock and other stackable relics', () => {
+  const {state} = roll('kingdom');
+  const hero = RPG.current(state);
+  Object.assign(hero.bag, {ambrosia30: 1, ambrosia49: 2, heraclesRing: 2, hebeBlessing: 2, biscuitPouch: 2});
+  RPG.command(state, 'create', 'robin');
+  const robin = RPG.current(state);
+  const before = JSON.stringify(robin.bag);
+  hero.slots = ['ambrosia30', 'ambrosia49', 'heraclesRing', 'heraclesRing'];
+  robin.slots = ['hebeBlessing', 'hebeBlessing', 'biscuitPouch', 'biscuitPouch'];
+  for (let i = 0; i < 2; i++) RPG.poolInventory(state);
+  assert.deepEqual(Array.from(hero.slots), [null, 'ambrosia49', 'heraclesRing', null]);
+  assert.deepEqual(Array.from(robin.slots), ['hebeBlessing', null, 'biscuitPouch', 'biscuitPouch']);
+  assert.equal(JSON.stringify(robin.bag), before);
+  assert.equal(RPG.requestStock(state, 'ambrosia30')[0].qty, 1);
+  assert.equal(RPG.healthEquipment(robin).heal15, 20);
+});
+
+test('all 21 ambrosia options are individually rolled and retained on landing, equip and market selection', () => {
+  let seed = 32917;
+  const seen = new Set();
+  function next() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  for (let i = 0; i < 1000 && seen.size < 21; i++) {
+    const {state, fish} = roll('kingdom', {
+      rewardDraws: [.0084, .99], randomAt: (i, opening) => opening[i] ?? next(),
+    });
+    if (!fish.drop) continue;
+    const id = fish.drop;
+    const option = RPG.goods[id].find;
+    assert.ok(Number.isInteger(option) && option >= 30 && option <= 50);
+    if (seen.has(option)) continue;
+    seen.add(option);
+    RPG.land(state, fish);
+    RPG.command(state, 'equip', id, 0);
+    assert.equal(RPG.current(state).slots[0], id);
+    RPG.command(state, 'clear', null, 0);
+    assert.equal(RPG.requestStock(state, RPG.requestKey(id))[0].id, 'ambrosia' + option);
+  }
+  assert.equal(seen.size, 21);
+});
