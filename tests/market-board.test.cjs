@@ -430,31 +430,42 @@ async function epicForgeReceipts(){
  checkItem(receipts.get(t.calls.at(-1).requestId).crafted,'royal.webp');
  assert.equal(t.hero.coins,5000);
  confirm();assert.equal(dialog.open,false);assert.ok(workshop.open);
- for(const [part,n] of Object.entries(t.RPG.fusionRecipe))t.hero.bag[part]=n*2;
- t.hero.coins=2*t.RPG.fusionForgeCost;
+ // Even a Lv.95 character with every material and enough coins must visit the lab.
+ t.hero.xp=t.RPG.xpForLevel(95);
+ Object.assign(t.hero.bag,t.RPG.fusionRecipe);
+ t.hero.coins=t.RPG.fusionForgeCost;
+ for(const part of Object.values(t.RPG.recipes).flat())t.hero.bag[part]=1;
  await t.click('부품 조립');
- for(const [label,op,art] of [[/^왕국의 집성 로드 조립/,'forgeFusionRod','fusionRod.webp'],[/^왕국의 집성 릴 조립/,'forgeFusionReel','fusionReel.webp']]){
-  const init=t.calls.length;
-  const pending=t.click(label);
-  assert.match(t.$('tradeNote').textContent,/트라니륨 20개/);
-  assert.match(t.$('tradeTotal').textContent,/50,000코인/);
-  await t.accept(pending,true);
-  assert.equal(t.calls.length,init);assert.equal(dialog.open,false);
-  await t.accept(t.click(label));
-  const request=t.calls.at(-1);
-  assert.equal(request.op,op);
-  checkItem(receipts.get(request.requestId).crafted,art);
-  confirm();assert.equal(dialog.open,false);assert.ok(workshop.open);
+ assert.doesNotMatch(t.controls.textContent,/왕국의 집성|학자의 텅스텐 지그|트라니륨/);
+ for(const id of ['electricRod','electricReel']){
+  const row=t.rows().find(r=>r.textContent.includes(t.RPG.goods[id].name));
+  assert.ok(row,id);
+  await t.click(row.querySelector('button'));
+  assert.equal(t.calls.at(-1).op,'assemble');
+  assert.equal(t.calls.at(-1).id,id);
+  assert.equal(t.hero.bag[id],1);
  }
- assert.equal(t.hero.coins,0);
- for(const part of Object.keys(t.RPG.fusionRecipe))assert.equal(t.hero.bag[part],0);
- assert.ok(t.btn(/^왕국의 집성 릴 조립/).disabled);
- assert.ok(!t.controls.textContent.includes('학자의 텅스텐 지그'));
+ // Repairs still accept lab equipment. Its private crafting receipt remains usable.
+ for(const kind of ['fusionRod','fusionReel']){
+  const id=t.RPG.rollEpic(kind,()=>.95);
+  t.hero.bag[id]=1;t.hero.wornStock={[id]:[70]};
+  await t.click('장비 수리');
+  const row=t.rows().find(r=>r.textContent.includes(t.RPG.goods[id].name));
+  assert.ok(row,kind);
+  await t.click(row.querySelector('button'));
+  assert.equal(t.calls.at(-1).op,'repair');
+  assert.equal(t.calls.at(-1).id,id);
+  assert.equal(t.hero.wornStock[id].length,0);
+  t.notifyCrafted(id);
+  checkItem(id,kind+'.webp');
+  confirm();
+ }
+ for(const [part,n] of Object.entries(t.RPG.fusionRecipe))assert.equal(t.hero.bag[part],n);
  t.notifyCrafted('scholarJig');
  assert.equal(t.$('catchTreasureTitle').textContent,'지그 조립 완료!');
  assert.equal(t.$('catchTreasureName').textContent,'학자의 텅스텐 지그');
  assert.equal(dialog.querySelector('img').src,'scholarJig.webp');
  assert.deepEqual(t.$('catchTreasureEffect').children.map(r=>r.textContent),t.RPG.goods.scholarJig.effect.split(' · '));
  confirm();assert.equal(dialog.open,false);
- log('All epic recipes reveal their actual received equipment, resume a lost receipt without paying twice, and preserve the normal treasure queue');
+ log('Donga keeps knight and electric recipes, repairs lab gear without crafting it, and shows private receipts without double charges');
 }

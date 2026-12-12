@@ -52,10 +52,10 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(['electricRod','electricReel'],[],{craft:'동아Inc. 조립',extra:'에그헤드 해역에서 해당 장비의 부품 3종 수집'});
  add(['knightReel'],[],{craft:'동아Inc. 조립',extra:'가라앉은 왕국에서 왕좌의 백철갑상어를 잡아 릴 문서 획득'});
  add(['royalRod'],[],{craft:'동아Inc. 조립',extra:'백각기사의 침수 성문에서 성문지기 백각일각고래를 잡아 로드 문서와 백각 수집'});
- add(['fusionRod','fusionReel'],[],{craft:'동아Inc. 또는 후손들의 섬 연구소 제작',extra:'보석 6종 각 20개 필요 · 트라니륨은 후손들의 섬에서 획득'});
  add(['devilJig','lureJig','poseidonShard'],['mystery','scylla',...common],{short:'미스터리 섬부터'});
  add(['rainbowJig'],['dreamIsland']);
- add(['scholarJig'],[],{craft:'후손들의 섬 연구소 제작',extra:'보석 6종 각 20개 필요 · 트라니륨은 후손들의 섬에서 획득'});
+ add(['fusionRod','fusionReel','scholarJig'],[],{craft:locationNames.descendantsSea+' 연구소 제작',
+  extra:'Lv.95부터 연구소에서만 제작 · 보석 6종 각 20개와 50,000코인 필요 · 트라니륨은 후손들의 섬에서 획득'});
 
  add(['rustRod','rustReel'],every);
  add(Object.values(RPG.recipes).flat(),['egghead']);

@@ -21,18 +21,32 @@ function setup(level=90){
  return {state,hero};
 }
 
+test('only the level 95 lab command crafts island gear, with no charge for obsolete shop requests',()=>{
+ for(const [kind,legacy] of [...families,['scholarJig','forgeScholarJig']]){
+  for(const level of [94,95]){
+   const {state}=setup(level),before=JSON.stringify(state);
+   assert.throws(()=>RPG.command(state,legacy),/후손들의 섬 연구소/);
+   if(level===94)assert.throws(()=>RPG.command(state,'forgeLab',kind),/95/);
+   else for(const bad of ['royalrod','knight','fusionRod_2400_70_150_60_60',null,undefined])
+    assert.throws(()=>RPG.command(state,'forgeLab',bad),/장비/);
+   assert.equal(JSON.stringify(state),before);
+  }
+ }
+});
+
 test('each fusion recipe consumes 6 × 20 materials and 50,000 coins once; no scroll, base item, or horn is required',()=>{
  assert.deepEqual({...RPG.fusionRecipe},materials);
  assert.equal(RPG.fusionForgeCost,50000);
- for(const [kind,op,type] of families){
-  const {state,hero}=setup(89);
-  const key=RPG.command(state,op);
+ for(const [kind,,type] of families){
+  const {state,hero}=setup(95);
+  const key=RPG.command(state,'forgeLab',kind);
   assert.ok(key.startsWith(kind+'_'));
   assert.equal(hero.coins,0);assert.equal(hero.bag[key],1);
   for(const id of Object.keys(materials))assert.equal(hero.bag[id],0);
   assert.equal(RPG.goods[key].type,type);assert.equal(RPG.goods[key].style,'S');
   assert.equal(RPG.goods[key].level,90);assert.equal(RPG.goods[key].art,kind);
   assert.equal(RPG.soldInShop(RPG.goods[key]),false);
+  hero.xp=RPG.xpForLevel(89);
   assert.throws(()=>RPG.command(state,'equip',key),/레벨/);
   hero.xp=RPG.xpForLevel(90);RPG.command(state,'equip',key);
   assert.equal(hero[type],key);
@@ -43,11 +57,11 @@ test('each fusion recipe consumes 6 × 20 materials and 50,000 coins once; no sc
 });
 
 test('a shortage in each material or the wallet leaves all stock unchanged',()=>{
- for(const [,op] of families)for(const missing of [...Object.keys(materials),'coins']){
-  const {state,hero}=setup();
+ for(const [kind] of families)for(const missing of [...Object.keys(materials),'coins']){
+  const {state,hero}=setup(95);
   if(missing==='coins')hero.coins--;else hero.bag[missing]--;
   const before=JSON.stringify(state);
-  assert.throws(()=>RPG.command(state,op),missing==='coins'?/50,000/:/트라니륨/);
+  assert.throws(()=>RPG.command(state,'forgeLab',kind),missing==='coins'?/50,000/:/트라니륨/);
   assert.equal(JSON.stringify(state),before);
  }
 });
@@ -109,14 +123,14 @@ test('scholar jig uses the same six materials and fee, restricted to Lv95 crafti
  hero.papaPasses=1;
  const before=JSON.stringify(state);
  for(const store of ['buy','papaBuy'])assert.throws(()=>RPG.command(state,store,'scholarJig'));
- assert.throws(()=>RPG.command(state,'forgeScholarJig'),/95/);
+ assert.throws(()=>RPG.command(state,'forgeLab','scholarJig'),/95/);
  assert.equal(JSON.stringify(state),before);
  hero.xp=RPG.xpForLevel(95);
  hero.bag.tranium=19;
- assert.throws(()=>RPG.command(state,'forgeScholarJig'),/트라니륨/);
+ assert.throws(()=>RPG.command(state,'forgeLab','scholarJig'),/트라니륨/);
  assert.equal(hero.coins,50000);
  hero.bag.tranium=20;
- assert.equal(RPG.command(state,'forgeScholarJig'),'scholarJig');
+ assert.equal(RPG.command(state,'forgeLab','scholarJig'),'scholarJig');
  assert.equal(hero.coins,0);assert.equal(hero.bag.scholarJig,1);
  for(const part of Object.keys(materials))assert.equal(hero.bag[part],0);
  hero.xp=RPG.xpForLevel(89);

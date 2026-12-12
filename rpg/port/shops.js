@@ -433,16 +433,6 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    const forgeRod=button('왕국기사의 로드 조립 · '+formatCoins(RPG.rodForgeCost),()=>submitShop('rpg',{op:'forgeRoyalRod'},'왕국기사의 로드 조립 완료',['조립','왕국기사의 로드',1,RPG.rodForgeCost,'개','재료를 소모합니다.','rpg/gate/royalRod.webp',1,'royalrod']));
    forgeRod.disabled=c.coins<RPG.rodForgeCost||rodParts.some(([id,qty])=>(c.bag[id]||0)<qty);
    itemRow('royalrod','왕국기사의 로드 · 에픽 스피닝 · 착용 Lv.65',rodParts.map(([id,qty])=>gearName(id)+' '+(c.bag[id]||0)+'/'+qty).join(' · ')+' · '+RPG.epicEquipment.royalrod.options+' · S 80점 이상',forgeRod,null,'rpg/gate/royalRod.webp');
-   const fusionParts=Object.entries(RPG.fusionRecipe);
-   const counts=fusionParts.map(([id,qty])=>gearName(id)+' '+(c.bag[id]||0)+'/'+qty).join(' · ');
-   const materials=fusionParts.map(([id,qty])=>gearName(id)+' '+qty+'개').join(', ');
-   for(const [kind,op] of [['fusionRod','forgeFusionRod'],['fusionReel','forgeFusionReel']]){
-    const {name,options}=RPG.epicEquipment[kind],cost=RPG.fusionForgeCost,art='rpg/island/'+kind+'.webp';
-    const assemble=button(name+' 조립 · '+formatCoins(cost),()=>submitShop('rpg',{op},name+' 조립 완료',
-     ['조립',name,1,cost,'개',materials+'를 소모합니다. 다섯 옵션은 조립 시 무작위로 정해집니다.',art,1,kind]));
-    assemble.disabled=c.coins<cost||fusionParts.some(([id,qty])=>(c.bag[id]||0)<qty);
-    itemRow(kind,name+' · 에픽 스피닝 · 착용 Lv.90',counts+' · 문서 불필요 · '+options+' · S 80점 이상',assemble,null,art);
-   }
    controls.append(make('p','부품 3종을 하나씩 모아 조립합니다. 완성 장비는 Lv.55부터 로드와 릴을 함께 착용할 수 있습니다.'));
    for(const [id,parts] of Object.entries(RPG.recipes)){
     const b=button('2,000코인 조립',()=>submitShop('rpg',{op:'assemble',id},gearName(id)+' 조립을 완료했습니다.'));

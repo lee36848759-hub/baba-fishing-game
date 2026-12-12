@@ -110,3 +110,20 @@ test('blocked stamina can return to the game lobby while a later quota refresh i
   await pending;
   assert.equal(ctx.phase, 'menu'); assert.equal($('modalTitle').textContent, '바바 대물낚시');
 });
+
+test('point numbers and star ratings follow the selector order without changing saved keys',()=>{
+ const options=[...section('<select id="location"', '</select>').matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)]
+  .map(([,value,textContent])=>({value,textContent}));
+ const keys=options.map(o=>o.value);
+ const names=vm.runInNewContext(section('const locationNames=', 'const officialRecordsKey=')+';locationNames',{$:()=>({options})});
+ assert.deepEqual(options.map(o=>o.value),keys);
+ for(const [i,o] of options.entries()){
+  assert.ok(o.textContent.startsWith(String(i+1).padStart(2,'0')+'. '));
+  assert.equal(o.textContent.split('★')[0].trim(),names[o.value]);
+ }
+ for(const [i,key,stars,level] of [[11,'blackRoad',7,85],[12,'blackSea',7,90],[13,'descendantsSea',5,95]]){
+  assert.equal(options[i].value,key);
+  assert.equal(options[i].textContent.split('★').length-1,stars);
+  assert.ok(options[i].textContent.includes('Lv.'+level));
+ }
+});

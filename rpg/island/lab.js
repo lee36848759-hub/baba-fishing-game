@@ -2,8 +2,7 @@
 function setupIslandLab({BABA,RPG,canVisit,afterChange}){
  const $=id=>document.getElementById(id);
  const host=document.createElement('div');
- host.innerHTML=`<div id="islandStage"><button id="islandScholar" type="button" aria-label="왕국의 과학자와 대화하고 연구소 입장"><img src="rpg/island/scientist.webp?v=3.19.1" alt="왕국의 과학자" width="508" height="970" draggable="false"><span>연구소 ›</span><small hidden id="scholarTip" role="status"></small></button></div>
- <button type="button" id="islandEnter">후손들의 섬 연구소 · Lv.95</button>
+ host.innerHTML=`<div id="islandStage"><button id="islandScholar" type="button" aria-haspopup="dialog" aria-controls="islandLab" aria-label="왕국의 과학자와 대화하고 연구소 입장"><img src="rpg/island/scientist.webp?v=3.19.1" alt="왕국의 과학자" width="508" height="970" draggable="false"><small hidden id="scholarTip" role="status"></small></button></div>
  <dialog id="islandLab" aria-labelledby="labTitle">
  <div class="labTop"><h2 id="labTitle">후손들의 섬 연구소</h2><p id="labWallet"></p><button id="labExit" type="button">닫기</button></div>
  <div class="labTabs"><button type="button" id="labCraft">장비 제작</button><button type="button" id="labUpgrade">평생 1회 강화</button></div>
@@ -18,11 +17,9 @@ function setupIslandLab({BABA,RPG,canVisit,afterChange}){
  <div id="labAsk" hidden><h3></h3><p></p>
  <div class="labBar"><button id="labDismiss" type="button">취소</button><button id="labConfirm" type="button">확인</button></div></div></dialog>`;
  document.body.append(...host.children);
- $('spotBoss').after($('islandEnter'));
  const dialog=$('islandLab'),main=dialog.querySelector('.labMain'),ask=$('labAsk'),tabs=dialog.querySelector('.labTabs');
  const choices=dialog.querySelector('.labChoices'),gems=dialog.querySelector('.labGems'),target=$('labTarget'),preview=$('labPreview'),action=$('labAction');
  const recipes={fusionRod:'집성 로드',fusionReel:'집성 릴',scholarJig:'텅스텐 지그'};
- const op={fusionRod:'forgeFusionRod',fusionReel:'forgeFusionReel',scholarJig:'forgeScholarJig'};
  let tab='craft',kind='fusionRod',targets=[],pending=null,busy=false;
  const money=v=>v.toLocaleString('ko-KR')+'코인';
  const status=(message='',ok=false)=>{$('labStatus').textContent=message;$('labStatus').toggleAttribute('data-ok',ok)};
@@ -94,7 +91,7 @@ function setupIslandLab({BABA,RPG,canVisit,afterChange}){
  }
  // Show the scholar whenever the island deck is visible, including the return
  // from a catch. Level gates entry to the lab, never the artwork itself.
- const scholar=$('islandScholar'),portrait=scholar.querySelector('img'),label=scholar.querySelector('span'),tip=$('scholarTip');
+ const scholar=$('islandScholar'),portrait=scholar.querySelector('img'),tip=$('scholarTip');
  let tipTimer;
  portrait.addEventListener('error',()=>{portrait.src='rpg/island/scientist.webp'},{once:true});
  function hint(text){
@@ -105,8 +102,6 @@ function setupIslandLab({BABA,RPG,canVisit,afterChange}){
   const island=$('location').value==='descendantsSea',c=BABA.hero();
   document.body.toggleAttribute('data-island',island);
   const locked=!c||RPG.level(c)<95;
-  $('islandEnter').disabled=!island||locked;
-  label.textContent=locked?'연구소 Lv.95':'연구소 ›';
   scholar.setAttribute('aria-label',locked?'왕국의 과학자 · 연구소 입장 조건 확인':'왕국의 과학자와 대화하고 연구소 입장');
   if(!island||!locked)tip.hidden=true;
  }
@@ -120,7 +115,7 @@ function setupIslandLab({BABA,RPG,canVisit,afterChange}){
   if(!pending){tab='craft';targets=[];status()}
   render();dialog.showModal();dialog.scrollTop=0;
  }
- scholar.onclick=show;$('islandEnter').onclick=show;
+ scholar.onclick=show;
  eligibility();$('location').addEventListener('change',eligibility);
  window.addEventListener('pageshow',eligibility);
  $('labExit').onclick=()=>{if(!busy)dialog.close()};
@@ -134,7 +129,7 @@ function setupIslandLab({BABA,RPG,canVisit,afterChange}){
   if(!available()||pending||busy||action.disabled||action.hidden)return;
   const c=BABA.hero(),craft=tab==='craft',t=targets[Number(target.value)];
   const name=craft?(RPG.epicEquipment[kind]||RPG.goods[kind]).name:RPG.goods[t.id].name;
-  const job=craft?{op:op[kind]}:{op:'enhanceLab',id:t.id,slot:t.slot};
+  const job=craft?{op:'forgeLab',id:kind}:{op:'enhanceLab',id:t.id,slot:t.slot};
   pending={job:{...job,requestId:crypto.randomUUID()},hero:c.hero,craft,sent:false};
   ask.querySelector('h3').textContent=name+(craft?' 제작':' 강화');
   ask.querySelector('p').textContent=craft?'보석 6종을 각각 20개씩, 총 120개와 50,000코인을 사용합니다.\n'+(kind==='scholarJig'?'착용 레벨은 90입니다.':'다섯 옵션과 등급은 제작 시 결정됩니다. 강화해도 처음 받은 등급은 유지됩니다.'):

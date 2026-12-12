@@ -854,13 +854,16 @@ const RPG = (() => {
    }
    c.coins-=row.cost;return;
   }
-  if(op==='forgeFusionRod'||op==='forgeFusionReel'||op==='forgeScholarJig'){
-   const scholar=op==='forgeScholarJig';
-   if(scholar&&level(c)<95)fail('학자의 텅스텐 지그는 Lv.95부터 후손들의 섬 연구소에서 제작할 수 있습니다.');
+  // Stale clients could previously submit a shop order without visiting the lab.
+  if(op==='forgeFusionRod'||op==='forgeFusionReel'||op==='forgeScholarJig')
+   fail('게임을 다시 열고 후손들의 섬 연구소에서 제작해 주세요. 연구소 입장은 Lv.95부터 가능합니다.');
+  if(op==='forgeLab'){
+   if(level(c)<95)fail('후손들의 섬 연구소에서는 Lv.95부터 제작할 수 있습니다.');
+   if(!['fusionRod','fusionReel','scholarJig'].includes(id))fail('연구소에서 제작할 장비를 확인해 주세요.');
    const parts=Object.entries(fusionRecipe);
    if(parts.some(([part,qty])=>(c.bag[part]||0)<qty))fail('보석 5종과 트라니륨을 각각 20개씩 준비해 주세요.');
    if((c.coins||0)<fusionForgeCost)fail('조립 비용 50,000코인이 필요합니다.');
-   const key=scholar?'scholarJig':rollEpic(op==='forgeFusionRod'?'fusionRod':'fusionReel');
+   const key=id==='scholarJig'?id:rollEpic(id);
    c.coins-=fusionForgeCost;
    for(const [part,qty] of parts)c.bag[part]-=qty;
    c.bag[key]=(c.bag[key]||0)+1;
