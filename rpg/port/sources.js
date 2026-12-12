@@ -1,0 +1,155 @@
+'use strict';
+// Presentation only. Keep shop hints out of gear effects, trade listings and saves.
+function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
+ const entries=new Map(),road=new Set(Object.values(blackRoadSources));
+ const common=['egghead','kingdom','lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'];
+ const kingdom=common.slice(1),gate=common.slice(3);
+ const every=Object.keys(waters).filter(k=>k!=='blackRoad');
+ const aliases={knight:'knightReel',royalrod:'royalRod'};
+ const prototypes={
+  knightReel:[RPG.epicEquipment.knight.name,'reel'],royalRod:[RPG.epicEquipment.royalrod.name,'rod'],
+  fusionRod:[RPG.epicEquipment.fusionRod.name,'rod'],fusionReel:[RPG.epicEquipment.fusionReel.name,'reel'],
+  ambrosia:['암브로시아','acc'],guardianRing:[RPG.blackSeaRelics.guardianRing.name,'acc'],
+  knightBelt:[RPG.blackSeaRelics.knightBelt.name,'acc']
+ };
+ function add(ids,points,{boss,short,extra='',craft=''}={}){
+  // The crossing rolls the native point of each encounter, never its own level.
+  const crossing=boss?!!blackRoadSources[boss]:points.some(k=>road.has(k));
+  const keys=crossing?[...points,'blackRoad']:points;
+  const locations=keys.map(k=>locationNames[k]);
+  const water=points===every?'모든 낚시터':locations.join(', ');
+  const condition=boss?'보스 '+boss:'';
+  const detail=[condition,extra].filter(Boolean).join(' · ');
+  const brief=[craft||short||water,condition].filter(Boolean).join(' · ');
+  for(const id of ids){
+   const g=RPG.goods[id];
+   const [name,type]=prototypes[id]||[g.name,g.type];
+   const group=type==='rod'||type==='reel'?'tackle':type==='scrap'?'part':type;
+   entries.set(id,{id,name,group,locations,brief,source:craft||water,detail});
+  }
+ }
+ const port={extra:'항구 낚시 상점에서도 구매 가능'};
+ const alley='으슥한 골목길에서도 구매 가능';
+ const fromEgg='에그헤드 해역부터',fromKingdom='가라앉은 왕국부터',fromGate='백각기사의 침수 성문부터';
+ add(['a0','a1','a2','a3','a4','a5','a6','biscuitPouch'],every,port);
+ add(Object.keys(RPG.goods).filter(id=>RPG.goods[id].owner),every);
+ add(['nectar'],common,{short:fromEgg});
+ add(['ambrosia','hebeBlessing'],kingdom,{short:fromKingdom});
+ add(['heraclesRing'],gate,{short:fromGate});
+ add(['blackKnightSpearTip'],kingdom,{short:fromKingdom});
+ add(['ruby'],['scylla'],{boss:waters.scylla[0]});
+ add(['metalNecklace'],['egghead'],{boss:waters.egghead[0]});
+ add(['bladeNecklace'],['kingdom'],{boss:waters.kingdom[0]});
+ add(['whaleEye'],['sunkenGate'],{boss:waters.sunkenGate[0]});
+ add(['keeperFang','keeperScale'],['dreamIsland'],{boss:waters.dreamIsland[0]});
+ add(['guardianRing','knightBelt'],['blackSea'],{boss:waters.blackSea[0]});
+
+ add(['ancientrod0','ancientreel0'],every);
+ add(['staffUpper','staffLower'],['scylla'],{boss:waters.scylla[1]});
+ add(['afterglowRod'],['lighthouse'],{boss:waters.lighthouse[0]});
+ add(['blackKnightRod','blackKnightReel'],common.filter(k=>k!=='dreamIsland'),{short:fromEgg+' · 몽환의 섬 제외'});
+ add(['deepSeaRod','rainbowReel'],['dreamIsland']);
+ add(['electricRod','electricReel'],[],{craft:'동아Inc. 조립',extra:'에그헤드 해역에서 해당 장비의 부품 3종 수집'});
+ add(['knightReel'],[],{craft:'동아Inc. 조립',extra:'가라앉은 왕국에서 왕좌의 백철갑상어를 잡아 릴 문서 획득'});
+ add(['royalRod'],[],{craft:'동아Inc. 조립',extra:'백각기사의 침수 성문에서 성문지기 백각일각고래를 잡아 로드 문서와 백각 수집'});
+ add(['fusionRod','fusionReel'],[],{craft:'동아Inc. 또는 후손들의 섬 연구소 제작',extra:'보석 6종 각 20개 필요 · 트라니륨은 후손들의 섬에서 획득'});
+ add(['devilJig','lureJig','poseidonShard'],['mystery','scylla',...common],{short:'미스터리 섬부터'});
+ add(['rainbowJig'],['dreamIsland']);
+ add(['scholarJig'],[],{craft:'후손들의 섬 연구소 제작',extra:'보석 6종 각 20개 필요 · 트라니륨은 후손들의 섬에서 획득'});
+
+ add(['rustRod','rustReel'],every);
+ add(Object.values(RPG.recipes).flat(),['egghead']);
+ add(['secretScroll'],['kingdom'],{boss:waters.kingdom[0],extra:alley});
+ add(['rodScroll'],['sunkenGate'],{boss:waters.sunkenGate[0],extra:alley});
+ add(['whiteHorn'],['sunkenGate'],{boss:waters.sunkenGate[0],extra:'한 마리당 1개 확정'});
+ add(Object.keys(RPG.gemNames).filter(id=>id!=='sapphireGem'),kingdom,{short:fromKingdom,extra:alley});
+ add(['sapphireGem'],gate,{short:fromGate,extra:alley});
+ add(['tranium'],['descendantsSea'],{extra:'일반 낚시로 획득 · 상점 구매·판매 불가'});
+
+ function lookup(itemId){
+  const id=RPG.canonicalAncient(RPG.baseId(itemId));
+  if(!id)return;
+  const g=RPG.goods[id];
+  return entries.get(Object.hasOwn(aliases,id)?aliases[id]:g?.healthKind||g?.art||id);
+ }
+ return {entries,lookup};
+}
+
+function setupShopSources(options){
+ const {entries,lookup}=shopSourceCatalog(options);
+ const make=(tag,text,cls)=>{
+  const node=document.createElement(tag);
+  if(text)node.textContent=text;
+  if(cls)node.className=cls;
+  return node;
+ };
+ function addLine(box,id,materials=false){
+  const entry=lookup(id);
+  if(entry)box.append(make('small',materials?'재료 획득처 · '+entry.detail:'획득처 · '+entry.brief,'shopSourceLine'));
+ }
+ let dialog;
+ function build(){
+  dialog=document.createElement('dialog');dialog.id='shopSources';
+  dialog.setAttribute('aria-labelledby','shopSourceTitle');
+  dialog.innerHTML=`
+   <div class="sourceHeader"><h2 id="shopSourceTitle">장신구·보물 획득처</h2><button type="button" id="shopSourceClose" autofocus>닫기</button></div>
+   <div class="sourceFilters">
+    <input id="shopSourceQuery" type="search" aria-label="아이템, 낚시터, 보스 검색" placeholder="아이템, 낚시터, 보스 검색" autocomplete="off">
+    <select id="shopSourceGroup" aria-label="아이템 종류">
+     <option value="all">전체</option><option value="acc">장신구</option><option value="tackle">로드·릴</option>
+     <option value="jig">지그</option><option value="part">제작 재료</option>
+    </select>
+   </div>
+   <p>흑해로 가는 길에서는 만난 어종의 원래 낚시터에 따라 보물이 나와요.</p>
+   <div id="shopSourceCount" role="status"></div>
+   <ul id="shopSourceList" tabindex="0" aria-label="획득처 목록"></ul>`;
+  document.body.append(dialog);
+  const find=id=>dialog.querySelector('#'+id);
+  const query=find('shopSourceQuery'),group=find('shopSourceGroup'),list=find('shopSourceList');
+  const normalize=s=>s.toLowerCase().replace(/\s/g,'');
+  const rows=[...entries.values()].map(entry=>{
+   const {id,name,source,detail,locations}=entry;
+   const item=make('li'),copy=make('div');
+   copy.append(make('b',name),make('span',source));
+   if(detail)copy.append(make('small',detail));
+   const src=options.image(id);
+   if(src){
+    const icon=make('img');icon.alt='';icon.loading='lazy';icon.src=src;
+    icon.onerror=()=>{icon.hidden=true};item.append(icon);
+   }
+   item.append(copy);
+   return {item,group:entry.group,name:normalize(name),source:normalize(source),detail:normalize(detail),locations:locations.map(normalize)};
+  });
+  function filter(){
+   const text=normalize(query.value);
+   // Put matching names, exclusive points and bosses before common loot.
+   const matches=[];
+   for(const row of rows){
+    if(group.value!=='all'&&row.group!==group.value)continue;
+    let priority=0;
+    if(text&&!row.name.includes(text)){
+     if(row.source.includes(text))priority=1+row.locations.length;
+     else if(row.detail.includes(text))priority=12;
+     else if(row.locations.some(place=>place.includes(text)))priority=20;
+     else continue;
+    }
+    matches.push({item:row.item,priority});
+   }
+   const count=matches.length;
+   list.replaceChildren(...matches.sort((a,b)=>a.priority-b.priority).map(row=>row.item));
+   find('shopSourceCount').textContent=count?'총 '+count+'종':'일치하는 아이템이 없어요.';
+   list.scrollTop=0;
+  }
+  query.oninput=group.onchange=filter;
+  find('shopSourceClose').onclick=()=>dialog.close();
+  dialog.onclose=()=>{group.value='all';query.value='';filter()};
+  filter();
+ }
+ function addButton(title){
+  const open=make('button','획득처');open.id='shopSourcesOpen';open.type='button';
+  open.setAttribute('aria-haspopup','dialog');
+  open.onclick=()=>{if(!dialog)build();dialog.showModal();dialog.querySelector('ul').scrollTop=0};
+  title.append(open);
+ }
+ return {addLine,addButton};
+}

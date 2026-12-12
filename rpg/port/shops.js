@@ -41,7 +41,7 @@ function confirmTrade(action,name,quantity,total,unit='개',note='',art='',maxQu
   dialog.showModal();
  });
 }
-function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gearEffect,notifyCrafted,local}){
+function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,image,gearEffect,notifyCrafted,local}){
  const dialog=document.getElementById('portShop'),controls=document.getElementById('portControls');
  const token=dialog.querySelector('.portToken');
  const picture=dialog.querySelector('img'),status=dialog.querySelector('.portStatus'),board=dialog.querySelector('.portNews');
@@ -291,6 +291,8 @@ function setupPort({fishImage,api,hero,member,refresh,mealCount,state,image,gear
   const src=previewImage||(id&&RPG.goods[id]&&image(id));
   if(src){const icon=make('img');icon.alt='';icon.src=src;summary.append(icon);summary.classList.add('withImage')}
   copy.append(itemText('strong',name,id),make('small',description));
+  if(view==='alley')shopGuide?.addLine(copy,id);
+  if(view==='donga'&&workTab==='assemble')shopGuide?.addLine(copy,id,true);
   summary.append(copy);
   if(details){
    summary.append(make('span','설명','listingHint'));

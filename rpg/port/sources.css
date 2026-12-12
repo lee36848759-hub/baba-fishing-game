@@ -1,0 +1,55 @@
+#rpgPanel:is([data-section="papa"],[data-section="shop"]) #rpgTitle{
+ display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap
+}
+#rpgPanel #shopSourcesOpen,#shopSources #shopSourceClose{
+ min-height:34px;width:auto;min-width:62px;font:700 14px system-ui,sans-serif;
+ background:#f4d494;color:#392908;border:1px solid #ffe4aa;border-radius:9px;padding:6px 12px;
+ box-shadow:none;cursor:pointer;touch-action:manipulation
+}
+#rpgRows .shopSourceLine,#portShop .tradeRow .shopSourceLine{
+ display:block;color:#ffdb92;font-size:12px;font-weight:700;line-height:1.5;
+ margin-top:4px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere
+}
+#shopSources{
+ width:min(94vw,570px);max-width:none;height:min(88dvh,730px);max-height:94dvh;
+ margin:auto;padding:0;color:#f7f1de;background:linear-gradient(152deg,#173b47,#0b202d 70%);
+ border:1px solid #ae9163;border-top:3px solid #e9c67c;border-radius:15px;
+ box-shadow:0 16px 72px #051119a8;box-sizing:border-box;
+ text-align:left;font:14px/1.45 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere
+}
+#shopSources[open]{display:flex;flex-direction:column;overflow:hidden}
+#shopSources::backdrop{background:#03141ddd}
+#shopSources .sourceHeader,#shopSources .sourceFilters{display:flex;align-items:center;gap:8px;padding:0 16px;flex:none}
+#shopSources .sourceHeader{justify-content:space-between;padding-block:14px 10px}
+#shopSources h2{font-size:clamp(17px,4.8vw,22px);color:#fff0c8;margin:0}
+#shopSources :is(input,select){
+ width:auto;min-width:0;height:40px;padding:6px 9px;box-sizing:border-box;
+ color:#173741;background:#f5f3e8;border:1px solid #acc4c2;border-radius:8px;font:16px system-ui,sans-serif
+}
+#shopSources input{flex:1}
+#shopSources input::placeholder{font-size:13px;color:#465e65}
+#shopSources select{font-size:14px;font-weight:700}
+#shopSources p{margin:9px 16px 3px;font-size:13px;color:#d4e5e8}
+#shopSourceCount{margin:2px 16px 6px;color:#f5d393;font-weight:bold;font-size:13px}
+#shopSourceList{margin:0;padding:0 16px 14px;overflow-y:auto;overscroll-behavior:contain;min-height:0;list-style:none;scrollbar-width:thin;border-top:1px solid #7796a17d}
+#shopSourceList li:not([hidden]){display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #b0d7da33}
+#shopSourceList li[hidden]{display:none}
+#shopSourceList img{width:52px;height:54px;flex:none;object-fit:contain;filter:drop-shadow(0 2px 2px #07111999)}
+#shopSourceList b,#shopSourceList span,#shopSourceList small{display:block}
+#shopSourceList b{font-size:16px;color:#fff5d9;margin-bottom:2px}
+#shopSourceList span{color:#cee8ec;font-size:14px}
+#shopSourceList small{color:#ffd690;margin-top:3px;font-size:13px}
+#shopSources :focus-visible,#rpgPanel #shopSourcesOpen:focus-visible{outline:2px solid #ffcc5e;outline-offset:2px}
+@media(max-height:480px){
+ #shopSources{height:96dvh;max-height:96dvh}
+ #shopSources .sourceHeader{padding-block:5px}
+ #shopSources p{font-size:12px;margin-top:5px}
+ #shopSources :is(input,select){height:34px}
+ #shopSourceCount{margin-block:0 3px}
+}
+@media(max-width:380px){
+ #shopSources .sourceHeader,#shopSources .sourceFilters,#shopSourceList{padding-inline:10px}
+ #shopSources p,#shopSourceCount{margin-inline:10px}
+ #shopSources :is(input,select){padding-inline:5px}
+ #shopSourceList img{width:40px;height:46px}
+}
