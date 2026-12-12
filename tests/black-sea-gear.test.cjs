@@ -27,7 +27,7 @@ test('each seahorse relic roll is a distinct treasure, exact trade request, and 
    assert.equal(RPG.marketCategory(id),'acc');
    assert.equal(RPG.requestKey(id),id);
    assert.equal(catalog.find(row=>row.id===id).description,item.effect);
-   assert.ok(item.effect.includes(kind==='guardianRing'?'MAX 확률 +'+n+'%':n+'초 스턴'));
+   assert.ok(item.effect.includes(kind==='guardianRing'?'MAX 확률 +'+n+'%':'MAX 적중 시 50% 확률로 '+n+'초 스턴'));
    hero.bag[id]=2;
    RPG.command(state,'equip',id,0);
    assert.equal(RPG.requestStock(state,id)[0].qty,1);
@@ -93,7 +93,8 @@ test('the ring and belt combine with the MAX pool and the belt changes the actua
  assert.equal(RPG.rushOutcome(hero,'검은 해마',2500,false,()=>.5).overload,false);
  assert.equal(RPG.powerHookMax(hero).chance,250/1600);
  assert.equal(fight.guardianRing,true);assert.equal(fight.instantLandChance,.10);
- assert.equal(fight.beltStunSeconds,9);
+ assert.equal(fight.beltStunSeconds,9);assert.equal(fight.beltStunChance,.5);
+ assert.equal(RPG.fightStats(account().hero).beltStunChance,0);
  hero.slots[2]='keeperFang';hero.slots[3]='blackKnightSpearTip';
  assert.equal(RPG.fightStats(hero).instantLandChance,.30);
 });
@@ -118,12 +119,16 @@ test('only MAX hits trigger instant landing first, otherwise the longer stun win
  assert.equal(success.won,true);assert.equal(success.stunEnd,0);
  assert.match(success.assignedCatch.instantLandSource,/검은기사의 수호반지/);
  for(let seconds=5;seconds<=10;seconds++){
-  const hit=power({seconds,draws:[.99,.10]});
+  const hit=power({seconds,draws:[.99,.10,.499999]});
   assert.equal(hit.won,undefined);assert.equal(hit.stunEnd,10+seconds);
+  assert.equal(power({seconds,draws:[.99,.10,.5,.99]}).stunEnd,0);
  }
  assert.equal(power({seconds:5,rod:'royalrodv2_2200_55_100_50_10',draws:[.99,.99,0]}).stunEnd,20);
- assert.equal(power({seconds:10,rod:'royalrodv2_1800_35_30_30_5',draws:[.99,.99,0]}).stunEnd,20);
- for(const settings of [{tier:14},{distance:2},{draws:[0]}]){
+ const shortRod='royalrodv2_1800_35_30_30_5';
+ assert.equal(power({seconds:10,rod:shortRod,draws:[.99,.99,0,0]}).stunEnd,20);
+ assert.equal(power({seconds:10,rod:shortRod,draws:[.99,.99,0,.5]}).stunEnd,15);
+ assert.equal(power({seconds:8,draws:[.99,.10,.5,0]}).stunEnd,13);
+ for(const settings of [{tier:14,draws:[.99,.99,0]},{distance:2,draws:[.99,.99,0]},{draws:[0]}]){
   const miss=power(settings);assert.equal(miss.won,undefined);assert.equal(miss.stunEnd,0);
  }
 });
