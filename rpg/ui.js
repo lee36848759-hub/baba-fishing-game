@@ -227,9 +227,9 @@ const BABA = (() => {
  if(section==='crew'){
   $('rpgTitle').textContent='캐릭터 선택';
   if(crewOrigin==='bag')tabs.append(button('보관함으로',()=>open('bag')));
-  for(const h of Object.keys(state.crew)){const x=state.crew[h];row(RPG.heroes[h][0]+' · Lv.'+RPG.level(x),x.count+'마리',[button(h===state.active?'선택됨':'선택',()=>act('select',h),h===state.active)],h)}
+  for(const h of Object.keys(state.crew)){const x=state.crew[h];row(RPG.heroes[h][0]+' · Lv.'+RPG.level(x),x.count+'마리 · 기본 체력 '+RPG.heroes[h][3]+' HP',[button(h===state.active?'선택됨':'선택',()=>act('select',h),h===state.active)],h)}
   if(c&&Object.keys(state.crew).length<Object.keys(RPG.heroes).length)tabs.append(button(picker?'생성 목록 닫기':'＋ 새 캐릭터 만들기',()=>{picker=!picker;render()}));
-  if(picker||!c){$('rpgSub').textContent='캐릭터 '+Object.keys(state.crew).length+' / '+Object.keys(RPG.heroes).length+' · 코인과 보관함은 계정 공유';for(const [h,[n,k,w]] of Object.entries(RPG.heroes))if(!state.crew[h])row(n,'후킹 '+k+' · 릴링 '+w+' · 체력 '+RPG.baseHealth+' HP',[button('육성 시작',()=>act('create',h))],h)}
+  if(picker||!c){$('rpgSub').textContent='캐릭터 '+Object.keys(state.crew).length+' / '+Object.keys(RPG.heroes).length+' · 코인과 보관함은 계정 공유';for(const [h,[n,k,w,hp]] of Object.entries(RPG.heroes))if(!state.crew[h])row(n,'후킹 '+k+' · 릴링 '+w+' · 기본 체력 '+hp+' HP',[button('육성 시작',()=>act('create',h))],h)}
 
   return
  }

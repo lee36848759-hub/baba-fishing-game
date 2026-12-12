@@ -235,3 +235,21 @@ test('health starts untrained, can be bought separately and respects the total l
   assert.deepEqual([...hero.stats],[0,0,0,0]);
   assert.equal(RPG.stats(hero).maxHealth,100);
 });
+
+test('each hero uses its own base HP at the start of a fight and gains five HP per point', () => {
+  const expected={luffy:115,zoro:110,sanji:105,nami:85,robin:100,usopp:90,chopper:95};
+  for(const [id,hp] of Object.entries(expected)){
+    const state=RPG.fresh();
+    RPG.command(state,'create',id);
+    const c=RPG.current(state);
+    c.xp=RPG.xpForLevel(5);
+    c.stats=[1,1,2]; // Existing character with no health slot yet.
+    assert.equal(RPG.heroes[id][3],hp);
+    assert.equal(RPG.stats(c,{}).maxHealth,hp);
+    RPG.command(state,'stat',null,3);
+    assert.equal(RPG.stats(c,{}).maxHealth,hp+5);
+    assert.equal(RPG.stats(c,{meal:'sashimi'}).maxHealth,Math.round((hp+5)*1.2));
+    RPG.command(state,'reset');
+    assert.equal(RPG.stats(c,{}).maxHealth,hp);
+  }
+});
