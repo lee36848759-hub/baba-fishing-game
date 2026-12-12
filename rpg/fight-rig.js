@@ -147,8 +147,8 @@ const FightRig = (() => {
  function stroke(ctx, x1,y1,x2,y2,color,width) {
   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
  }
- // The rigid foregrip joins the animated tip at 54% of the source width.
- const royalJoint=.54;
+ // Source landmarks on the rod sprite; all cameras place the reel foot at the seat.
+ const royalRodFit={blank:.35,foregrip:.60,seat:.83,fightHeight:24};
  let royalSprite;
  function royalRodImage(art){
   if(art!=='royalRod')return null;
@@ -172,18 +172,45 @@ const FightRig = (() => {
  function royalFieldArt(gear){
   return gear.rodImage?.naturalWidth?equipmentImage(gear.rodImage,gear.scene,.8):null;
  }
- function royalStage(ctx,art,hx,hy,tx,ty,tail,height,bend=0,rise=0){
+ // One guide with a metal foot, two support legs and a dark ceramic insert.
+ function royalGuide(ctx,x,y,axis,side,r,edge){
+  const center=side*(edge+r*1.30);
+  ctx.save();ctx.translate(x,y);ctx.rotate(axis);
+  ctx.lineWidth=Math.max(.6,r*.23);ctx.strokeStyle='#4c5261';
+  ctx.beginPath();ctx.moveTo(-r*1.45,side*edge);ctx.lineTo(-r*.36,center);ctx.moveTo(r*.36,center);ctx.lineTo(r*.95,side*edge);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(0,center,r*.57,r,0,0,Math.PI*2);
+  ctx.strokeStyle='#3f4550';ctx.lineWidth=Math.max(1,r*.40);ctx.stroke();
+  ctx.strokeStyle='#d6d8da';ctx.lineWidth=Math.max(.45,r*.15);ctx.stroke();
+  ctx.restore();return [x-Math.sin(axis)*center,y+Math.cos(axis)*center];
+ }
+ function royalStrippingGuide(ctx){
+  const center=project(-143,0);
+  return royalGuide(ctx,...center,angle,1,6,3.1);
+ }
+ function royalStage(ctx,art,hx,hy,tx,ty,tail,height,bend=0,rise=0,side=1){
   const dx=tx-hx,dy=ty-hy,span=Math.hypot(dx,dy);
   if(span<1)return;
+  const ux=dx/span,uy=dy/span;
+  const grip={x:hx,y:hy},butt={x:hx-ux*tail,y:hy-uy*tail};
+  // Keep the jewel inside a short, rigid foregrip even when the blank foreshortens.
+  const fore=Math.min(span*.19,tail*.83),joint={x:hx+ux*fore,y:hy+uy*fore};
   const nodes=[];
   for(let i=0;i<=10;i++){
-   const t=i/10,u=1-t;
-   // Cubic offsets from the straight shaft follow the casting motion.
-   const bow=3*u*t;
-   nodes.push({x:hx+dx*t+bow*(u*.25+t)*bend,y:hy+dy*t-bow*(u*.012+t*.025)*rise});
+   const t=i/10,u=1-t,bow=3*u*t;
+   nodes.push({x:joint.x+(tx-joint.x)*t+bow*(u*.25+t)*bend,y:joint.y+(ty-joint.y)*t-bow*(u*.012+t*.025)*rise});
   }
-  royalFlex(ctx,art,nodes,.83,height);
-  royalSpan(ctx,art,nodes[0],{x:hx-dx*tail/span,y:hy-dy*tail/span},.83,1,height);
+  royalFlex(ctx,art,nodes,royalRodFit.foregrip,height);
+  royalSpan(ctx,art,joint,grip,royalRodFit.foregrip,royalRodFit.seat,height);
+  royalSpan(ctx,art,grip,butt,royalRodFit.seat,1,height);
+  const guides=[];
+  for(const i of [1,3,5,7,9,10]){
+   const node=nodes[i],prev=nodes[i-1],t=i/10;
+   const tangent=Math.atan2(node.y-prev.y,node.x-prev.x);
+   guides.push(royalGuide(ctx,node.x,node.y,tangent,side,Math.max(.65,height*(.27-.18*t)),height*.22*(1-t)));
+  }
+  ctx.save();ctx.strokeStyle='rgba(225,236,229,.68)';ctx.lineWidth=Math.max(.5,height*.045);
+  ctx.beginPath();for(const [i,point] of guides.entries())i?ctx.lineTo(...point):ctx.moveTo(...point);
+  ctx.stroke();ctx.restore();
  }
  function gripTexture(ctx,gear,width,view){
   if(gear.bait&&gear.reel!=='electricReel'){
@@ -208,7 +235,10 @@ const FightRig = (() => {
  function rodGrip(ctx,gear){
   const royal=royalFieldArt(gear);
   if(royal){
-   royalSpan(ctx,royal,{x:-219,y:0},{x:165,y:0},royalJoint,1,36);
+   const h=royalRodFit.fightHeight;
+   royalSpan(ctx,royal,{x:-219,y:0},{x:-93,y:0},royalRodFit.blank,royalRodFit.foregrip,h,.5);
+   royalSpan(ctx,royal,{x:-93,y:0},{x:0,y:0},royalRodFit.foregrip,royalRodFit.seat,h,.5);
+   royalSpan(ctx,royal,{x:0,y:0},{x:123,y:0},royalRodFit.seat,1,h);
    return;
   }
   stroke(ctx,-219,0,177,0,gear.color,gear.rod?11:9);
@@ -395,7 +425,7 @@ const FightRig = (() => {
   // without flipping the foot vertically or rotating the levelwind away from the tip.
   const p=profile(gear),poseAngle=0;
   const geometry=reelGeometry(gear,p,p.width,reelMount(gear),poseAngle,rightBait);
-  const footY=gear.bait?-10:8;
+  const footY=gear.bait ? -10 : gear.rodImage ? 6 : 8;
   let thumb,palmSize;
   const modelWidth=(gear.bait?127:149)+(gear.bait?1.5:2.35)*Math.min(12,gear.rank||0);
   const mount=(point,ref)=>{
@@ -466,12 +496,12 @@ const FightRig = (() => {
   if(blue?.naturalWidth){drawBlue(ctx,blue,gear,blueFrame(x,y,axis+Math.PI,width));return;}
   const geometry=reelGeometry(gear,p,p.width,reelMount(gear),manualBait(gear)&&baitKey(gear)==='toyB'?1.20:0);
   // Grip is on the rod, not the centre of the reel. Mount just aft of the hand.
-  const offset=gear.bait?.008:.045;
+  const offset=(gear.rodImage||gear.bait) ? .008 : .045;
   ctx.save();ctx.translate(x-Math.cos(axis)*size*offset,y-Math.sin(axis)*size*offset);ctx.rotate(axis);
   const manual=manualBait(gear);
   if(angleSets[viewKey(gear)]){
    ctx.save();if(!manual)ctx.scale(-1,1);
-   const drawn=modelView(ctx,gear,view,width*1.16,false,size*(gear.bait?-.007:.007));ctx.restore();
+   const drawn=modelView(ctx,gear,view,width*1.16,false,size*(gear.bait ? -.007 : gear.rodImage ? .010 : .007));ctx.restore();
    if(drawn){ctx.restore();return;}
   }
   ctx.scale((manual?1:-1)*width/p.width,width/p.width);
@@ -560,5 +590,5 @@ const FightRig = (() => {
   GripArt.rod(ctx,hero,front,axis+Math.PI,19,true,scene);
   GripArt.rod(ctx,hero,back,axis+Math.PI,21,false,scene);
  }
- return {royalJoint,royalRodImage,royalFieldArt,royalFlex,royalStage,reelGlow,strokeEpicRod,reducedMotion:steadyGlow,rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
+ return {royalRodFit,royalGuide,royalStrippingGuide,royalRodImage,royalFieldArt,royalFlex,royalStage,reelGlow,strokeEpicRod,reducedMotion:steadyGlow,rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
 })();
