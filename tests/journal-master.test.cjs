@@ -12,6 +12,7 @@ const page = read('index.html');
 const model = read('rpg/model.js');
 const species = read('rpg/fish.js');
 const waters = vm.runInNewContext(species + '\n;waters');
+const episodes = '20261212153308_black_sea_episodes.sql';
 
 function section(start, end) {
   const from = page.indexOf(start), to = page.indexOf(end, from);
@@ -19,29 +20,46 @@ function section(start, end) {
   return page.slice(from, to);
 }
 
-test('the game journal requires exactly the species found in each of the eleven point pools', () => {
+test('the game journal requires exactly the species found in each of the thirteen point pools', () => {
   const catalog = vm.runInNewContext(species + '\n' + section('const catalog=', 'const villageFishIndex=') + '\n;catalog');
-  assert.equal(Object.keys(catalog).length, 11);
+  assert.equal(Object.keys(catalog).length, 13);
   for (const [location, names] of Object.entries(waters)) {
     assert.deepEqual([...catalog[location]].sort(), [...new Set(names)].sort(), location);
   }
 });
 
-test('the existing second catch completes the kingdom master on migration, once per member and point', () => {
+test('both Black Sea catalogs match their server lists, with every returning boss and no repeated species', () => {
+  const migration = read('supabase/migrations/' + episodes);
+  for (const [loc, size] of [['blackRoad', 52], ['blackSea', 46]]) {
+    const list = migration.split("SELECT '" + loc + "'::text, unnest(ARRAY[")[1]?.split(']::text[]')[0];
+    assert.ok(list, loc);
+    const names = Array.from(list.matchAll(/'([^']+)'/g), match => match[1]);
+    assert.equal(new Set(names).size, size);
+    assert.deepEqual(names.sort(), [...waters[loc]].sort());
+  }
+  const returning = Object.entries(waters).filter(([key]) => !['blackRoad','blackSea'].includes(key));
+  const bosses = returning.flatMap(([key, names]) => names.slice(0, key === 'scylla' ? 2 : 1));
+  assert.deepEqual([...waters.blackRoad.slice(0, -40)].sort(), bosses.sort());
+  assert.equal(waters.blackSea[0], '검은 해마');
+  const previous = new Set(returning.flatMap(([, names]) => names));
+  assert.ok(waters.blackRoad.every(name => previous.has(name)));
+  assert.ok(waters.blackSea.every(name => !previous.has(name)));
+});
+
+test('the landed fish view credits a lure pair and the second road fight only after landing, once per member and point', () => {
   const db = new DatabaseSync(':memory:');
   try {
     db.exec("ATTACH ':memory:' AS public");
     db.exec('CREATE TABLE public.baba_catalog(location TEXT, species TEXT, PRIMARY KEY(location,species))');
     db.exec('CREATE TABLE public.baba_game_plays_v3(id INTEGER PRIMARY KEY, member_id TEXT, nickname TEXT, location TEXT, species TEXT, weight_kg REAL, length_cm INTEGER, caught_at TEXT, second_fish TEXT)');
-    // Run the shipped SELECTs. JSON already yields numbers here, so the two
-    // PostgreSQL-only numeric casts in the earlier landed-fish view can be omitted.
+    // SQLite JSON already yields numbers and ISO timestamp strings.
     function view(name, file) {
       const ddl = read('supabase/migrations/' + file);
       const match = ddl.match(new RegExp('create(?: or replace)? view public\\.' + name + '(?: with \\([^)]+\\))? as\\s*([\\s\\S]+?);', 'i'));
       assert.ok(match, name);
-      db.exec('CREATE VIEW public.' + name + ' AS ' + match[1].replace(/::(?:numeric|integer)\b/gi, ''));
+      db.exec('CREATE VIEW public.' + name + ' AS ' + match[1].replace(/::(?:numeric|integer|timestamptz)\b/gi, ''));
     }
-    view('baba_landed_fish', '20261206232500_double_hit_fish.sql');
+    view('baba_landed_fish', episodes);
     const addSpecies = db.prepare('INSERT INTO public.baba_catalog VALUES (?,?)');
     for (const [spot, names] of Object.entries(waters)) for (const name of names) addSpecies.run(spot, name);
     const add = db.prepare('INSERT INTO public.baba_game_plays_v3(member_id,nickname,location,species,weight_kg,length_cm,caught_at,second_fish) VALUES (?, ?, ?, ?, 3, 25, ?, ?)');
@@ -64,6 +82,16 @@ test('the existing second catch completes the kingdom master on migration, once 
     const winners = db.prepare('SELECT member_id,location FROM public.baba_masters ORDER BY member_id,location');
     assert.deepEqual(winners.all().map(r => [r.member_id, r.location]),
       [['incomplete','fishing'], ['pair','kingdom'], ['solo','kingdom']]);
+    const [lastBoss, ...others] = waters.blackRoad;
+    for (const name of others) record('crossing', 'blackRoad', name);
+    record('crossing', 'fishing', lastBoss);
+    assert.equal(winners.all().length, 3);
+    const landedAt = '2026-12-11T00:00:05Z';
+    const boss = JSON.stringify({ name: lastBoss, kg: 55, cm: 240, landedAt });
+    db.prepare("UPDATE public.baba_game_plays_v3 SET second_fish=? WHERE member_id='crossing' AND location='blackRoad' AND species=?").run(boss, others.at(-1));
+    assert.deepEqual(winners.all().map(r => [r.member_id, r.location]),
+      [['crossing','blackRoad'], ['incomplete','fishing'], ['pair','kingdom'], ['solo','kingdom']]);
+    assert.equal(db.prepare("SELECT caught_at FROM public.baba_landed_fish WHERE location='blackRoad' AND species=?").get(lastBoss).caught_at, landedAt);
   } finally {
     db.close();
   }

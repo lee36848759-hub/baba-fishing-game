@@ -184,3 +184,80 @@ waters.dreamIsland=[dreamSpecies.at(-1)[0],...dreamSpecies.slice(0,-1).map(([nam
 for(const [name,reference] of dreamSpecies)profiles[name]=profiles[reference];
 // Its long, slender body can be landed with late-game gear. Champion rushes can still overload it.
 profiles['몽환섬지기']=[250,520,35,175];
+
+// Keep the original water with each name. Several species inhabit more than
+// one point, whose art and treasure tables differ even for the same fish.
+const blackRoadSchools = {
+ fishing:['우럭','광어','문어'],
+ rocks:['감성돔','농어','능성어'],
+ deep:['방어','다금바리','대구'],
+ mystery:['참치','부시리'],
+ windmill:['만새기','꼬치삼치','황다랑어'],
+ scylla:['흑새치','참다랑어','청상아리','대왕곰치','귀상어'],
+ egghead:['기계 실러캔스','기계 철갑상어','기계 고래상어','기계 초롱아귀'],
+ kingdom:['청동철갑상어','왕실다금바리','왕홀황새치','근위대청상아리'],
+ lighthouse:['밤눈다금바리','등불황새치','장막매가오리','무월흑새치'],
+ sunkenGate:['흑요실러캔스','은채찍환도상어','왕실쥐가오리','고대검황새치'],
+ dreamIsland:['붉은닻귀상어','폭풍부채새치','장막해마','빙하송곳니늑대고기','별무리철갑상어']
+};
+const blackRoadSources={};
+const blackRoadBosses=[];
+for(const [point,school] of Object.entries(blackRoadSchools)){
+ const bosses=waters[point].slice(0,point==='scylla'?2:1);
+ blackRoadBosses.push(...bosses);
+ for(const name of [...bosses,...school])blackRoadSources[name]=point;
+}
+waters.blackRoad=[...blackRoadBosses,...Object.values(blackRoadSchools).flat()];
+
+// Keep sprite order stable. Length and weight ranges are before the deep-water
+// size multiplier. The encounter pool, unlike the sprite list, is boss-first.
+const blackSeaSpecies=[
+ ['은못전갱이','무명갈전갱이',88,152,8,42],
+ ['칼등고등어','고등어',97,175,10,55],
+ ['그믐청어','청어',85,144,7,34],
+ ['흑깃날치','날치',96,178,6,38],
+ ['쐐기학공치','학공치',132,230,5,27],
+ ['쇠비늘감성돔','감성돔',102,184,15,79],
+ ['철투구우럭','우럭',108,191,16,90],
+ ['핏빛관쏨뱅이','쏨뱅이',84,165,11,63],
+ ['까마귀성대','성대',97,174,9,47],
+ ['뿔방패쥐치','쥐치',86,157,9,52],
+ ['사슬갑놀래기','노래미',108,202,9,60],
+ ['가시철구복어','무명갈전갱이',92,164,13,77],
+ ['붉은띠연어','농어',118,216,14,88],
+ ['흑요송어','농어',104,194,12,74],
+ ['금테비단잉어','참돔',116,212,18,104],
+ ['무쇠턱대구','대구',126,225,16,95],
+ ['밤장막넙치','대서양넙치',143,267,19,133],
+ ['월식개복치','대왕바리',141,245,32,186],
+ ['긴수염메기','대구',136,290,13,125],
+ ['철가면아귀','대왕바리',115,201,21,112],
+ ['비늘갑농어','농어',120,218,14,86],
+ ['녹슨닻그루퍼','대서양골리앗바리',130,232,23,149],
+ ['검붉은대왕바리','대왕바리',153,275,28,186],
+ ['갈고리이빨꼬치고기','대왕꼬치고기',132,242,11,61],
+ ['칠흑가물치','꼬치고기',122,218,15,83],
+ ['먹구름곰치','대왕곰치',153,312,10,84],
+ ['사슬꼬리붕장어','유럽붕장어',160,350,8,76],
+ ['은날갑갈치','갈치',182,390,6,51],
+ ['심야산갈치','유럽붕장어',222,452,13,99],
+ ['적안용고기','대왕곰치',170,332,19,147],
+ ['초승달방어','방어',123,225,16,92],
+ ['철갑이빨다랑어','이빨다랑어',138,247,19,106],
+ ['흑창참다랑어','참다랑어',147,274,28,172],
+ ['파도검황새치','황새치',160,374,14,151],
+ ['군기돛새치','청새치',162,385,12,135],
+ ['먹빛매가오리','매가오리',138,288,12,107],
+ ['장막쥐가오리','매가오리',164,346,17,158],
+ ['번개갑전기가오리','매가오리',125,228,15,99],
+ ['흑검톱가오리','매가오리',154,314,12,113],
+ ['철벽철갑상어','청상아리',146,288,18,130],
+ ['가시지느러미청새리상어','청새리상어',151,328,12,131],
+ ['쇠망치귀상어','귀상어',142,318,14,149],
+ ['흑월환도상어','환도상어',171,421,9,143],
+ ['심연청상아리','청상아리',154,345,17,172],
+ ['붉은눈고래상어','흑새치',182,392,23,207],
+ ['검은 해마','장막해마',258,522,36,174]
+];
+for(const [name,,...range] of blackSeaSpecies)profiles[name]=range;
+waters.blackSea=[blackSeaSpecies.at(-1)[0],...blackSeaSpecies.slice(0,-1).map(([name])=>name)];

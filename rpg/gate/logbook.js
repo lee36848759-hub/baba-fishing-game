@@ -94,13 +94,25 @@
    hint: "몽환섬지기를 포함한 모든 해왕류가 챔피언으로 등장합니다. 이곳에서는 아이템 드롭 확률이 2배입니다. 이곳의 모든 어종에서 보석 5종과 몽환의 섬 전용 장비인 심해의낚시대와 무지개 릴을 발견할 수 있습니다. 섬의 무지개 나무로 만든 무지개 지그도 이곳에서 발견됩니다. 몽환섬지기에게서 송곳니 또는 비늘을 발견할 수 있습니다.",
    items: ["keeperFang","keeperScale","deepSeaRod","rainbowReel","rainbowJig"]
   },
-  abyssalBlackSea: {
+  blackRoad: {
+   title: "흑해로 가는 길",
+   story: [
+    "흑해로 가는 길이 이렇게 고될 줄은 몰랐다. 몽환섬지기가 끄는 배를 뒤쫓던 무언가가 갑자기 뱃전을 들이받았다. 간신히 낚아 올리고 보니 우리 마을에서도 보던 물고기였다. 다만 친구 셋이 달라붙어야 겨우 들 수 있을 만큼 컸다.",
+    "뜰채를 내려놓기도 전에 더 큰 놈이 배 밑을 파고들었다. 그날 밤엔 정체를 알 수 없는 괴생명체들이 안개 속에서 번갈아 배를 덮쳤다. 우리는 교대로 물을 퍼내고 찢어진 돛을 기웠다. 날이 밝을 무렵, 몽환섬지기에게 묶어 둔 줄이 툭 느슨해졌다. 잔잔해진 검은 물 위로 말발굽 소리가 들렸다."
+   ],
+   hint: "한 번의 출조에서 두 번 싸웁니다. 먼저 챔피언 어종 40종 중 한 마리를 낚으면, 지금까지 만난 보스 12종 중 하나가 챔피언으로 등장합니다. 보물의 종류와 획득 확률은 각 어종이 살던 포인트와 같습니다.",
+   art: "rpg/black/blackRoad.webp"
+  },
+  blackSea: {
    title: "흑기사 플래툰의 증언",
    story: [
-    "몽환섬지기가 배를 이끈 곳은 심연의 흑해였다. 안개에 뱃머리마저 가려진 그곳에서 마침내 흑기사 플래툰을 만나 싸웠다. 그를 쓰러뜨린 뒤 목걸이에 새겨진 이름을 보여 주자 플래툰이 고대 왕국의 마지막 날에 대해 입을 열었다.",
+    "몽환섬지기가 우리를 이끈 곳은 심연의 흑해였다. 물고기들이 뱃전 가까이 지나갈 때마다 검은 갑옷이 철컥거렸다. 뱃머리마저 가린 안개 속에 기사의 윤곽과 붉은 두 눈만 떠올랐다.",
+    "낚싯줄을 휘감고 솟구친 건 검은 해마였다. 군마처럼 등에 안장을 얹고 양옆에 은빛 등자를 매달고 있었다. 우리가 해마를 배 옆까지 끌어오자 친구가 외쳤다. “플래툰!” 안개 속에서 목소리가 울렸다. “내 이름을 어찌 알았느냐?” 친구가 목걸이를 들어 보이자 흑기사 플래툰은 고대 왕국의 마지막 날에 대해 입을 열었다.",
     "왕국의 기술이 신들마저 위협할 만큼 발전하자 신들은 왕국을 멸망시키기로 했다. 바다의 신 포세이돈이 바다 생물들을 이끌고 왕국을 친 것은 그 때문이었다. 반인반신인 플래툰은 그날 왕국 사람 몇 명을 구해 한 섬으로 피신시켰다고 했다. “그 섬으로 가 봐라. 내가 길을 알려 주마.”"
    ],
-   name: "심연의 흑해"
+   hint: "검은 갑옷을 두른 45종과 보스 검은 해마는 모두 대어 이상이며 체력이 20% 높습니다. 사라진 흑기사의 로드와 릴을 함께 장착하면 이곳에서 후킹·릴링·최대 체력이 30% 오릅니다. 검은 해마가 떨어뜨리는 수호반지와 허리벨트는 각각 기본 확률 5%로 따로 판정합니다. 반지의 파워후킹 MAX 확률 증가량과 벨트의 스턴 시간은 획득할 때 정해집니다.",
+   art: "rpg/black/blackSea.webp",
+   relics: ["guardianRing","knightBelt"]
   },
   descendantsSea: {
    title: "책에 없는 뒷이야기",
@@ -173,7 +185,7 @@
   const key=select.value,page=pages[key];
   book.querySelector('h2').textContent=page.title;
   art.alt=page.title+' 삽화';
-  art.src='rpg/voyage/'+key+'.webp';
+  art.src=page.art||'rpg/voyage/'+key+'.webp';
   entry.replaceChildren(...page.story.map(text=>{
    const p=document.createElement('p');p.textContent=text;return p;
   }));
@@ -181,9 +193,15 @@
   hint.hidden=!page.hint;
   controls.hidden=!playable.has(key);
   keepsakes.replaceChildren();
-  for(const id of page.items||[])if(BABA.hero()?.bag?.[id]>0){
+  const bag=BABA.hero()?.bag||{};
+  function keepsake(id,name){
    const img=new Image();img.src=BABA.shopImage(id);img.alt='';
-   keepsakes.append(img,document.createTextNode(RPG.goods[id].name+' '));
+   keepsakes.append(img,document.createTextNode(name+' '));
+  }
+  for(const id of page.items||[])if(bag[id]>0)keepsake(id,RPG.goods[id].name);
+  for(const kind of page.relics||[]){
+   const id=Object.keys(bag).find(id=>bag[id]>0&&RPG.goods[id]?.art===kind);
+   if(id)keepsake(id,RPG.blackSeaRelics[kind].name);
   }
   prev.disabled=select.selectedIndex===0;
   next.disabled=select.selectedIndex===select.length-1;

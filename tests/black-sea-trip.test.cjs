@@ -1,0 +1,85 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
+const {runInNewContext} = require('node:vm');
+const source = path => readFileSync(join(__dirname,'..',path),'utf8');
+const model = source('rpg/model.js'), fish = source('rpg/fish.js');
+const edge = source('supabase/functions/baba-game-rpg/index.ts');
+const actions = edge.slice(edge.indexOf("if(['status','port','market','rpg','start','saveCatch'].includes(action))"), edge.indexOf("if(action==='journal')"));
+const {RPG, execute} = runInNewContext(model+'\n'+fish+`
+  const day = '2026-12-13', member = {id:'local-test', nickname:'바다'};
+  const response = value => value, randomFraction = () => .3;
+  const uuid = /^[0-9a-f-]{36}$/;
+  async function execute(db, input) { const {action}=input; ${actions} }
+  ;({RPG,execute})`, {crypto:globalThis.crypto});
+
+function setup(level){
+  let state=RPG.fresh(), revision=0;
+  RPG.command(state,'create','nami');
+  const hero=RPG.current(state);
+  hero.xp=RPG.xpForLevel(level);
+  hero.rod='blackKnightRod';hero.reel='blackKnightReel';
+  state.staminaDay='2026-12-13';state.stamina=1;
+  const receipts=new Map(), writes=[];
+  const db={
+    from(table){
+      const where={};
+      return {select(){return this},eq(key,value){where[key]=value;return this},
+        maybeSingle(){
+          const result=table==='baba_rpg_receipts'&&receipts.get(where.action+where.request_id);
+          return {data:result?{result}:null};
+        }};
+    },
+    rpc(name,args){
+      if(name==='baba_rpg_read')return {data:{state:structuredClone(state),revision}};
+      assert.equal(name,'baba_rpg_commit');
+      assert.equal(args.rev,revision++);
+      const data=structuredClone(args.payload);
+      receipts.set(args.op+args.id,data);writes.push(args.op);
+      state=structuredClone(args.body);
+      return {data};
+    }
+  };
+  return {writes, state:()=>state, call:(action,playId,location='blackRoad')=>execute(db,{action,playId,location,expectedHero:'nami'})};
+}
+
+test('live handlers keep the boss private until landing and replay both receipts without paying twice',async()=>{
+  assert.ok(edge.includes(model.trim())&&edge.includes(fish.trim()));
+  const {call,state,writes}=setup(85);
+  const first=crypto.randomUUID(), xp=RPG.current(state()).xp;
+  const start=await call('start',first);
+  assert.equal(start.catch.boss,false);
+  assert.equal(start.catch.champion,true);
+  assert.equal('nextFight' in start.catch,false);
+  assert.equal('secondFish' in start.catch,false);
+  assert.equal('trips' in start.rpg,false);
+  assert.equal(state().stamina,0);
+  const hidden=state().trips[first].nextFight;
+  assert.equal(hidden.boss,true);
+  assert.equal(hidden.champion,true);
+  assert.equal((await call('start',first)).catch.name,start.catch.name);
+  const saved=await call('saveCatch',first);
+  assert.equal(saved.nextFight.name,hidden.name);
+  assert.equal(saved.nextFight.roadPlayId,first);
+  assert.equal((await call('saveCatch',first)).nextPlayId,saved.nextPlayId);
+  assert.equal(state().trips[first],undefined);
+  assert.equal(RPG.current(state()).xp,xp+2);
+  const boss=await call('saveCatch',saved.nextPlayId);
+  assert.equal(boss.roadPlayId,first);
+  assert.equal((await call('saveCatch',saved.nextPlayId)).roadPlayId,first);
+  assert.equal(RPG.current(state()).xp,xp+5);
+  assert.equal(state().stamina,0);
+  assert.equal(Object.keys(state().trips).length,0);
+  assert.deepEqual(writes,['start','saveCatch','saveCatch']);
+});
+
+test('underlevel requests leave the last stamina and gear untouched',async()=>{
+  for(const [location,level] of [['blackRoad',84],['blackSea',89]]){
+    const {call,state,writes}=setup(level);
+    const before=JSON.stringify(state());
+    assert.match((await call('start',crypto.randomUUID(),location)).error,/입장/);
+    assert.equal(JSON.stringify(state()),before);
+    assert.equal(writes.length,0);
+  }
+});

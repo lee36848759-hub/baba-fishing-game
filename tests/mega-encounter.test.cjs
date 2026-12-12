@@ -14,7 +14,8 @@ const context = vm.createContext({ Date: FixedDate });
 vm.runInContext(model + '\n' + fs.readFileSync(path.join(root, 'rpg/fish.js'), 'utf8') +
   '\n;globalThis.subject = { RPG, waters, profiles };', context);
 const { RPG, waters, profiles } = context.subject;
-const locations = Object.keys(waters);
+// The two scripted champions on the crossing are tested in black-sea-roll.
+const locations = Object.keys(waters).filter(location => location !== 'blackRoad');
 const plain = value => JSON.parse(JSON.stringify(value));
 const NEVER_MEGA = () => 0.999999;
 
@@ -57,8 +58,8 @@ function encounter(location, { boss = false, tail = 0.5, jig = 'j0', megaDraw = 
   return { state, hero, fish, ordinaryCalls, megaCalls };
 }
 
-test('every point uses one unboosted 0.5 percent mega decision after its ordinary catch', () => {
-  assert.equal(locations.length, 11);
+test('every non-scripted point uses one unboosted 0.5 percent mega decision after its ordinary catch', () => {
+  assert.equal(locations.length, 12);
   assert.equal(RPG.megaChance, 0.005);
   for (const location of locations) {
     for (const [draw, expected] of [[0, true], [0.005 - 1e-12, true], [0.005, false], [0.005 + 1e-12, false], [0.999999, false]]) {
@@ -75,7 +76,7 @@ test('mega catches exceed ordinary local caps, keep their species and class, and
     for (const factorDraw of [0, 0.999999]) {
       const mega = encounter(location, { boss, factorDraw, bonuses: true });
       const f = mega.fish, before = normal.fish;
-      const scale = location === 'mystery' ? 2.09 : ['lighthouse', 'sunkenGate', 'dreamIsland'].includes(location) ? 2 : 1;
+      const scale = location === 'mystery' ? 2.09 : ['lighthouse', 'sunkenGate', 'dreamIsland', 'blackSea'].includes(location) ? 2 : 1;
       assert.equal(f.name, before.name);
       assert.equal(f.boss, before.boss);
       assert.equal(f.champion, before.champion);
@@ -268,7 +269,7 @@ const originalResults = {
 };
 
 test('ordinary catches exactly match the expected outcomes across 704 seeded scenarios', () => {
-  for (const location of locations) {
+  for (const location of Object.keys(originalResults)) {
     const rows = [];
     for (let seed = 1; seed <= 64; seed++) {
       const state = account(seed), random = seeded(seed);

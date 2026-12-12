@@ -1,0 +1,161 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { runInNewContext } = require('node:vm');
+const source = path => readFileSync(join(__dirname, '..', path), 'utf8');
+const { RPG, waters, profiles, blackRoadSources } = runInNewContext(
+  source('rpg/model.js') + '\n' + source('rpg/fish.js') +
+  '\n;({ RPG, waters, profiles, blackRoadSources })'
+);
+
+function trip(level, setup = () => {}) {
+  const state = RPG.fresh();
+  RPG.command(state, 'create', 'nami');
+  const hero = RPG.current(state);
+  hero.xp = RPG.xpForLevel(level);
+  hero.rod = 'blackKnightRod';
+  hero.reel = 'blackKnightReel';
+  setup(hero);
+  function roll(location, sequence = [], fallback = 0.9) {
+    let calls = 0;
+    const fish = RPG.roll(state, location, waters, profiles, () => sequence[calls++] ?? fallback,
+      false, () => {
+        assert.notEqual(location, 'blackRoad', 'scripted encounters do not roll mega');
+        return 0.999999;
+      });
+    return { fish, calls };
+  }
+  return { state, hero, roll };
+}
+
+const bosses = waters.blackRoad.slice(0, -40);
+const champions = waters.blackRoad.slice(-40);
+const select = (i, n) => (i + 0.5) / n;
+
+test('entry thresholds precede any trip wear or consumption', () => {
+  for (const [point, level] of [['blackRoad', 85], ['blackSea', 90]]) {
+    const low = trip(level - 1);
+    const before = JSON.stringify(low.state);
+    assert.throws(() => low.roll(point), new RegExp('Lv\\.' + level));
+    assert.equal(JSON.stringify(low.state), before);
+    assert.equal(trip(level).roll(point).fish.loc, point);
+  }
+});
+
+test('40 returning champions and all 12 original bosses can be landed in order', () => {
+  const previous = Object.entries(waters).filter(([name]) => !['blackSea','blackRoad'].includes(name));
+  const originalBosses = previous.flatMap(([key, names]) => names.slice(0, key === 'scylla' ? 2 : 1));
+  assert.equal(bosses.length, 12);
+  assert.deepEqual(new Set(bosses), new Set(originalBosses));
+  assert.equal(new Set(waters.blackRoad).size, 52);
+  for (let i = 0; i < champions.length; i++) {
+    const j = i % bosses.length;
+    const { roll } = trip(85);
+    const { fish } = roll('blackRoad', [select(i, 40), select(j, 12)], 0.15);
+    assert.equal(fish.name, champions[i]);
+    assert.equal(fish.boss, false);
+    assert.equal(fish.nextFight.name, bosses[j]);
+    assert.equal(fish.nextFight.boss, true);
+    assert.equal(fish.nextFight.nextFight, undefined);
+    for (const f of [fish, fish.nextFight]) {
+      assert.equal(f.loc, 'blackRoad');
+      assert.equal(f.sourceLoc, blackRoadSources[f.name]);
+      assert.ok(waters[f.sourceLoc].includes(f.name));
+      assert.ok(f.champion && f.large && !f.doubleHit && !f.mega);
+      assert.equal(f.overload, false, f.name);
+    }
+  }
+});
+
+test('both fights share one paid cast and buffs but only landed fish are awarded', () => {
+  const { state, hero, roll } = trip(85, c => {
+    c.meal = { id: 'herring', left: 1 };
+    c.mealQueue = [{ id: 'sashimi', qty: 1 }];
+    c.jig = 'lureJig';
+    c.condition = { rod: 1, reel: 1 };
+    c.buffs = { power: 1 };
+    c.selectedBread = 'power';
+  });
+  const xp = hero.xp;
+  const { fish } = roll('blackRoad', [0, select(8, 12)], 0);
+  const second = fish.nextFight;
+  for (const f of [fish, second]) {
+    assert.equal(f.doubleHit, false);
+    assert.equal(f.secondFish, undefined);
+    assert.equal(f.powerBread, true);
+    assert.equal(f.meal, 'herring');
+  }
+  assert.equal(hero.buffs.power, undefined);
+  assert.equal(hero.meal.id, 'sashimi');
+  assert.equal(hero.meal.left, 20);
+  assert.equal(hero.condition.rod, 0);
+  assert.equal(hero.condition.reel, 0);
+  assert.equal(second.rodDamage, 0);
+  RPG.land(state, fish);
+  assert.equal(hero.xp, xp + 2);
+  assert.equal(hero.seen['blackRoad/' + fish.name], true);
+  assert.equal(hero.seen['blackRoad/' + second.name], undefined);
+  assert.equal(hero.bag.bladeNecklace, undefined);
+  RPG.land(state, second);
+  assert.equal(hero.xp, xp + 5);
+  assert.equal(hero.seen['blackRoad/' + second.name], true);
+  assert.equal(hero.seen[second.sourceLoc + '/' + second.name], undefined);
+  assert.equal(hero.bag.bladeNecklace, 1);
+});
+
+test('road bosses use the same reward rolls as each original location, including both strait bosses', () => {
+  const loot = f => [f.drop, f.extraDrop, f.kingdomDrops, f.papaPass, f.coinBag, f.announce];
+  for (const [index, name] of bosses.entries()) {
+    const source = blackRoadSources[name];
+    for (const draw of [0, .0003, .003, .016, .03, .049, .07, .099, .101, .2, .31, .49, .51, .55, .8]) {
+      const { fish } = trip(85).roll('blackRoad', [0, select(index, bosses.length)], draw);
+      const native = [0, 0.5];
+      if (source === 'scylla') native.push(name === waters.scylla[1] ? 0 : 0.9);
+      const expected = trip(85).roll(source, native, draw).fish;
+      assert.equal(expected.name, name);
+      assert.deepEqual(loot(fish.nextFight), loot(expected), name + ' at ' + draw);
+    }
+  }
+});
+
+test('45 armored fish start at large size and can upgrade to champion, plus a separate boss', () => {
+  assert.equal(waters.blackSea[0], '검은 해마');
+  assert.equal(new Set(waters.blackSea).size, 46);
+  for (let i = 0; i < 45; i++) {
+    for (const draw of [0.199, 0.2]) {
+      const { fish } = trip(90).roll('blackSea', [0.99, select(i, 45)], draw);
+      assert.equal(fish.name, waters.blackSea[i + 1]);
+      assert.equal(fish.large, true);
+      assert.equal(fish.boss, false);
+      assert.equal(fish.champion, draw < 0.2);
+      assert.equal(fish.nextFight, undefined);
+      assert.ok(!fish.kingdomDrops.some(id => /^(guardianRing|knightBelt)/.test(id)));
+    }
+  }
+});
+
+test('black seahorse awards each accessory independently at 5% with fixed inclusive rolls', () => {
+  function drops(choices, ring = false) {
+    const setup = hero => { if (ring) hero.slots[0] = 'guardianRing30'; };
+    const { calls } = trip(90, setup).roll('blackSea', [0]);
+    // A high fallback misses both final accessory rolls. Re-run with only those draws changed.
+    const rolls = [0, ...Array(calls - 3).fill(.9), ...choices];
+    const { state, hero, roll } = trip(90, setup);
+    const { fish } = roll('blackSea', rolls);
+    assert.equal(fish.name, '검은 해마');
+    assert.equal(fish.boss, true);
+    RPG.land(state, JSON.parse(JSON.stringify(fish)));
+    for (const id of fish.kingdomDrops) {
+      assert.equal(hero.bag[id], 1);
+      assert.ok(RPG.goods[id]);
+    }
+    return [...fish.kingdomDrops];
+  }
+  assert.deepEqual(drops([.05, .05]), []);
+  assert.deepEqual(drops([.049999, 0, .05]), ['guardianRing30']);
+  assert.deepEqual(drops([.05, .049999, 0]), ['knightBelt5']);
+  assert.deepEqual(drops([.01, .999999, .01, .999999]), ['guardianRing60', 'knightBelt10']);
+  assert.deepEqual(drops([.064999, 0, .064999, 0], true), ['guardianRing30', 'knightBelt5']);
+  assert.deepEqual(drops([.065001, .065001], true), []);
+});
