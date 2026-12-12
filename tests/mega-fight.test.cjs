@@ -294,8 +294,8 @@ test('nectar rolls once, Hebe rolls on a downward crossing and only its rescue r
   f.playerHealth=51;f.spendFightHealth(2);assert.equal(f.playerHealth,49);assert.equal(calls,1);
   f.playerHealth=31;b.setRandom(()=>{calls++;return .5});
   f.spendFightHealth(1);f.spendFightHealth(1);assert.equal(calls,2);assert.equal(kit.maxReady,false);
-  f.tickHealthGear(15);assert.equal(kit.maxReady,false);
-  b.setRandom(()=>0);f.spendFightHealth(21);assert.equal(f.playerHealth,78);assert.equal(kit.maxReady,true);
+  f.tickHealthGear(15);assert.equal(f.playerHealth,59);assert.equal(kit.maxReady,false);
+  b.setRandom(()=>0);f.spendFightHealth(31);assert.equal(f.playerHealth,78);assert.equal(kit.maxReady,true);
   f.charge=7;b.hook();assert.ok(f.maxHookUntil>0);assert.equal(kit.maxReady,false);
   f.charge=7;const hp=f.energy;b.hook();assert.equal(f.energy,hp,'the next ordinary hook can miss');
 });

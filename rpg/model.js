@@ -243,6 +243,7 @@ const RPG = (() => {
  goods.tranium={name:'트라니륨',type:'part',level:1,price:0,effect:'후손들의 섬 일반 낚시에서만 획득 · 다른 보석 한 종류의 3배 확률 · 왕국의 집성 로드·릴과 학자의 텅스텐 지그 제작 시 장비당 20개 · 상점 구매·판매 불가'};
  goods.secretScroll={name:'고대의 비밀조합 문서(릴)',type:'part',level:1,price:0,treasure:true,effect:'왕국기사의릴 조립에 1장 필요합니다.'};
  goods.rodScroll={name:'고대의 비밀조합 문서(로드)',type:'part',level:1,price:0,treasure:true,effect:'왕국기사의 로드 조립에 1장 필요합니다.'};
+ goods.ancientRoyalCrown={name:'고대왕실의 왕관',type:'acc',level:65,price:50000,treasure:true,singleEquipKind:'ancientRoyalCrown'};
  goods.bladeNecklace={name:'치명의 칼날 목걸이',type:'acc',level:55,price:50000,treasure:true};
  goods.blackKnightSpearTip={name:'흑기사의 부러진 창끝',type:'acc',level:60,price:50000,sellPrice:50000,treasure:true};
  const blackKnightDropChance=.0003;
@@ -349,12 +350,14 @@ const RPG = (() => {
    const item=goods[id],rate=item?.labAccessory?1.2:1;
    switch(item?.healthKind){
     case 'biscuitPouch': heal10+=5*rate;break;
+    case 'nectar': heal15+=10*rate;break;
     case 'heraclesRing': heal10+=10*rate;break;
     case 'ambrosia': heal15+=15*rate;break;
     case 'hebeBlessing': heal15+=20*rate;break;
    }
   }
   const nectar=uniqueRate(c,'nectar'),hebe=uniqueRate(c,'hebeBlessing');
+  heal10+=5*uniqueRate(c,'ancientRoyalCrown');
   return {heal10,heal15,nectar:!!nectar,hebeAttemptsLeft:hebe?hebeAttemptLimit:0,
    nectarChance:.5*nectar,nectarHeal:30*nectar,hebeChance:.5*hebe,hebeHeal:50*hebe,
    next10:10,next15:15,elapsed:0,maxReady:false};
@@ -372,7 +375,7 @@ const RPG = (() => {
   if((item?.art??id)==='knightBelt')return '로드 버티기 한도 +'+boost(20)+'% · 릴링 +'+boost(20)+'% · 파워후킹 MAX 확률 +'+(item?.maxBoost??100)+'% · MAX 적중 시 '+boost(beltStunChance*100)+'% 확률로 '+(item?.stunSeconds??'5~10')+'초 스턴 (획득 시 고정) · 캐릭터당 1개 착용';
   switch(item?.healthKind){
    case 'biscuitPouch':return '파이팅 중 10초마다 체력 '+amount(5)+' 회복';
-   case 'nectar':return '파이팅당 1회 · 체력이 처음 50% 이하가 될 때 '+boost(50)+'% 확률로 최대 체력의 '+boost(30)+'% 회복';
+   case 'nectar':return '15초마다 체력 '+amount(10)+' 회복 · 파이팅당 1회 · 체력이 처음 50% 이하가 될 때 '+boost(50)+'% 확률로 최대 체력의 '+boost(30)+'% 회복';
    case 'ambrosia':return '15초마다 체력 '+boost(15)+' 회복 · 보물 발견 확률 +'+item.find+'% (획득 시 +30~50% 중 하나로 고정'+(lab?', 이후 연구소 강화 반영':'')+') · 수치와 관계없이 캐릭터당 1개 착용';
    case 'hebeBlessing':return '15초마다 체력 '+boost(20)+' 회복 · 체력이 30% 이하로 내려갈 때 '+boost(50)+'% 확률로 최대 체력의 '+boost(50)+'% 회복 (파이팅당 최대 '+hebeAttemptLimit+'회 시도, 실패해도 1회 차감) · 이 회복 후 첫 파워후킹 확정 MAX · 캐릭터당 1개 착용';
    case 'heraclesRing':return '최대 체력 +'+boost(20)+'% · 10초마다 체력 '+boost(10)+' 회복 · 파워후킹 MAX 확률 +'+boost(20)+'% · 캐릭터당 1개 착용';
@@ -395,6 +398,7 @@ const RPG = (() => {
    a4:sale,
    a5:'후킹 +'+amount(10)+'%',
    a6:'물고기 5마리마다 추가 경험치 +'+amount(1)+accrued,
+   ancientRoyalCrown:'로드 버티기 한도 +'+boost(10)+'% · 릴링 +'+boost(20)+'% · 10초마다 체력 '+boost(5)+' 회복 · 파워후킹 재사용 시간 2초 감소 · 캐릭터당 1개 착용',
    bladeNecklace:'파워후킹 MAX 확률 +'+amount(50)+'% · MAX 적중 시 스턴 확률 +'+amount(10)+'%p ('+boost(3)+'초) · 보물 발견 +'+amount(15)+'%',
    ruby:boss+amount(50)+'% · 파워후킹 MAX 확률 +'+amount(goods.ruby.maxBoost)+'% · MAX 적중 시 기본 '+boost(10)+'% 확률로 물고기 '+boost(3)+'초 기절',
    metalNecklace:treasure+' · 랜딩 시 정산 기준액의 '+amount(5)+'% 추가 코인',
@@ -550,7 +554,7 @@ const RPG = (() => {
  }
  function reelingPower(c,reel,multiplier){
   const reelBonus=isElectric(c)?50*labRate(c.reel):(reel?.wind??(reel?reel.rank*2+reel.value/12:0));
-  return multiplier*(heroes[c.hero][2]+c.stats[1]+reelBonus)/100*(1+.2*relicRate(c,'knightBelt'))*(1+(goods[c.jig]?.wind||0)/100)*(activeWing(c)==='harmony'?1.5:1);
+  return multiplier*(heroes[c.hero][2]+c.stats[1]+reelBonus)/100*(1+.2*relicRate(c,'knightBelt'))*(1+.2*uniqueRate(c,'ancientRoyalCrown'))*(1+(goods[c.jig]?.wind||0)/100)*(activeWing(c)==='harmony'?1.5:1);
  }
  function fightStats(c,fish,afterRush=false){
   const r=goods[c.rod],e=goods[c.reel],lv=level(c),[wind,hook,range,payout,speed,drag]=traits[c.hero];
@@ -1041,7 +1045,7 @@ const RPG = (() => {
    const owner=op==='transfer'?slot?.from:null;
    if(op==='transfer')slot=slot.slot;
    if(g.type==='acc'&&![0,1,2,3].includes(slot))fail('장착 위치를 선택해 주세요.');
-   if(healthTreasureConflict(c,id,slot))fail((blackSeaRelics[g.singleEquipKind]?.name||healthTreasures[g.singleEquipKind][0])+' 장착 한도는 캐릭터당 1개입니다.');
+   if(healthTreasureConflict(c,id,slot))fail((blackSeaRelics[g.singleEquipKind]?.name||healthTreasures[g.singleEquipKind]?.[0]||g.name)+' 장착 한도는 캐릭터당 1개입니다.');
    if(keeperConflict(c,id,slot))fail('같은 섬지기 장신구는 캐릭터당 1개만 착용할 수 있습니다.');
    if(baseId(id)==='whaleEye'&&c.slots.some((item,i)=>baseId(item)===baseId(id)&&i!==slot))fail('백각고래의 눈은 캐릭터당 1개만 착용할 수 있습니다.');
    if(baseId(id)==='blackKnightSpearTip'&&c.slots.some((item,i)=>baseId(item)===baseId(id)&&i!==slot))fail('흑기사의 부러진 창끝은 캐릭터당 1개만 착용할 수 있습니다.');
@@ -1150,10 +1154,13 @@ const RPG = (() => {
   }
   return result;
  }
+ function powerHookCooldown(c){
+  return 8-(c?.shirt==='whiteTee'?1:0)-(c&&uniqueRate(c,'ancientRoyalCrown')?2:0);
+ }
  function rodLimit(c){
   const rank=goods[c.rod]?.rank||0;
   const limits=[9,16,24,38,60,90,135,200,300,480,760,1000,1800,1900];
-  return (isElectric(c)?1500*labRate(c.rod):(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'))*(goods[c.shirt]?.type==='shirt'?1.1:1)*(1+.01*benefit(c,'knightScone'))*(1+.2*relicRate(c,'knightBelt'));
+  return (isElectric(c)?1500*labRate(c.rod):(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'))*(goods[c.shirt]?.type==='shirt'?1.1:1)*(1+.01*benefit(c,'knightScone'))*(1+.2*relicRate(c,'knightBelt'))*(1+.1*uniqueRate(c,'ancientRoyalCrown'));
  }
  function rushOutcome(c,name,kg,boss,rand,doubleHit=false){
   const limit=rodLimit(c);
@@ -1382,7 +1389,9 @@ const RPG = (() => {
    drops.push(...rollGemDrops(loc,rand));
    if(loc==='kingdom'&&item.boss){
     if(rand()<.10*bonus)drops.push('secretScroll');
-    if(rand()<.05*bonus)drops.push('bladeNecklace');
+    for(const id of ['bladeNecklace','ancientRoyalCrown']){
+     if(rand()<.05*bonus)drops.push(id);
+    }
    }
   }
   // Each awarded treasure gets one final roll after equipment bonuses and item substitutions.
@@ -1466,5 +1475,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {maxLevel,wingLevel,wings,activeWing,baseId,labCost,labTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {maxLevel,wingLevel,wings,activeWing,baseId,labCost,labTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

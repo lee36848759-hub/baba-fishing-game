@@ -262,7 +262,8 @@ const originalResults = {
   windmill: '61ae17afdba293eab1ed07cfa92017a0cb3e23e84fe72fcee0e09b2d9beffeb8',
   scylla: '4631535ba832dbb872cc53eff95a1fbfa7b82548099b5d37d32e81eb3636c108',
   egghead: '16c977dcfc928fad160914889ccfbb501d4ad2822fad5a31b1c3d5279ba0bfac',
-  kingdom: 'f78b0d51b37816bf15dee72a105ceab4393e918a9a7d04105bf3c891506a68fc',
+  // Each kingdom boss now rolls its crown separately from the necklace.
+  kingdom: '992a7147c62c2978ec2544416f7ec81376924954e6d50b32ce6d0b41f8d06a67',
   lighthouse: 'a3ebc7646415f5c7af81c75b85a2d031144be13a0dfd2a1cc3e461c7dc4f312e',
   sunkenGate: 'aa04bb200fd59e6a5e3f49d0784aa136df2fb8c409a0c13c0eb743bbd6ca0382',
   dreamIsland: '4c3513c97604bc73d7f2c04176a18d543ff40eb38f12e9cff082cc453eb56986',

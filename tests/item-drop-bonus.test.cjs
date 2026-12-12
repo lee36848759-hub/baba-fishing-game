@@ -74,7 +74,7 @@ test('points below level 60 retain their original treasure acceptance rate', () 
 
 test('rare gear, boss necklaces and documents use the same increased final acceptance', () => {
   const expected = {
-    kingdom: ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip', 'secretScroll', 'bladeNecklace'],
+    kingdom: ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip', 'secretScroll', 'bladeNecklace', 'ancientRoyalCrown'],
     lighthouse: ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip', 'afterglowRod'],
     sunkenGate: ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip', 'whaleEye', 'rodScroll'],
   };
@@ -87,6 +87,24 @@ test('rare gear, boss necklaces and documents use the same increased final accep
       assert.ok(!rejected.includes(id), `${location}: ${id} respects the upper boundary`);
     }
   }
+});
+
+test('kingdom boss crown and necklace can drop separately or together and land in the inventory', () => {
+  const options={boss:true},initial=roll('kingdom',options),ids=['bladeNecklace','ancientRoyalCrown'];
+  const both=initial.fish.kingdomDrops;
+  assert.ok(ids.every(id=>both.includes(id)));
+  RPG.land(initial.state,initial.fish);
+  for(const id of ids)assert.equal(RPG.current(initial.state).bag[id],1);
+  // Locate the two independent candidate rolls before the shared final retention step.
+  const lastCandidate=initial.calls-treasures(initial.fish).length;
+  const outcomes=new Set();
+  for(let index=5;index<lastCandidate;index++){
+    const candidate=roll('kingdom',{boss:true,randomAt:(i,opening)=>i===index?.05:opening[i]??0}).fish;
+    outcomes.add(ids.filter(id=>candidate.kingdomDrops.includes(id)).join(','));
+  }
+  for(const id of ids)assert.ok(outcomes.has(id),id);
+  assert.ok(!roll('kingdom').fish.kingdomDrops.includes('ancientRoyalCrown'));
+  assert.ok(!roll('sunkenGate',options).fish.kingdomDrops.includes('ancientRoyalCrown'));
 });
 
 test('a landed gate boss always grants exactly one horn regardless of other treasure rolls', () => {

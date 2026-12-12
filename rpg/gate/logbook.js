@@ -56,7 +56,7 @@
     "고개를 들었을 때 저 멀리서 불빛 하나가 보였다. 사람을 만나면 이곳이 어디인지 물어볼 수 있을 것이다. 선장님은 빛을 놓치지 않도록 뱃머리를 천천히 돌리셨다."
    ],
    hint: "보스의 종소리를 들으면 드랙을 준비하세요.",
-   items: ["secretScroll","bladeNecklace"]
+   items: ["secretScroll","bladeNecklace","ancientRoyalCrown"]
   },
   egghead: {
    title: "대답할 수 없는 로봇",

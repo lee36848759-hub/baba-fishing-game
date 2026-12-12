@@ -50,7 +50,7 @@ test('only the island laboratory makes the fusion equipment and scholar jig',()=
 });
 test('boss, ordinary catch and crossing sources follow the native fishing point',()=>{
  const at=(id,name)=>lookup(id).locations.some(loc=>loc.includes(name));
- for(const [id,boss] of [['ruby','스킬라'],['staffUpper','글라우코스'],['whaleEye','성문지기 백각일각고래'],['afterglowRod','등대지기 대왕곰치'],['bladeNecklace','왕좌의 백철갑상어'],['keeperFang','몽환섬지기']]){
+ for(const [id,boss] of [['ruby','스킬라'],['staffUpper','글라우코스'],['whaleEye','성문지기 백각일각고래'],['afterglowRod','등대지기 대왕곰치'],['bladeNecklace','왕좌의 백철갑상어'],['ancientRoyalCrown','왕좌의 백철갑상어'],['keeperFang','몽환섬지기']]){
   assert.ok(lookup(id).detail.includes(boss));
   assert.ok(at(id,'흑해로 가는 길'));
  }

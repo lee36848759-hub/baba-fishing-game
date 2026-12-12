@@ -37,7 +37,7 @@ test('each researched accessory has its own description and value without editin
 });
 
 test('a strengthened and a plain singleton cannot be worn at the same time in either order',()=>{
- for(const id of ['guardianRing47','knightBelt7','whaleEye','blackKnightSpearTip','keeperFang','keeperScale','ambrosia39','hebeBlessing','heraclesRing']){
+ for(const id of ['ancientRoyalCrown','guardianRing47','knightBelt7','whaleEye','blackKnightSpearTip','keeperFang','keeperScale','ambrosia39','hebeBlessing','heraclesRing']){
   const {state,hero}=account();
   const lab='lab_'+id;
   hero.bag[id]=1; hero.bag[lab]=1;
@@ -103,6 +103,30 @@ test('healing improves without changing trigger thresholds, cooldowns or the one
  runInNewContext('spendFightHealth(20)',live);
  assert.equal(live.playerHealth,90);
  assert.equal(kit.maxReady,true);
+});
+
+test('royal crown gates equip at 65 and changes rod limit, reeling, health ticks and the live hook timer',()=>{
+ const {state,hero}=account();
+ const timer=runInNewContext(html.slice(html.indexOf('function powerCooldown('),html.indexOf('const afterglowRecharge'))+';powerCooldown',{BABA:{hero:()=>hero},RPG});
+ const id='ancientRoyalCrown'; hero.bag[id]=1;hero.xp=RPG.xpForLevel(64);
+ assert.throws(()=>RPG.command(state,'equip',id,0),/레벨/);
+ hero.xp=RPG.xpForLevel(65);hero.slots=[];
+ const wind=RPG.stats(hero).wind,limit=RPG.rodLimit(hero);
+ assert.equal(timer(),8);
+ RPG.command(state,'equip',id,0);
+ for(const [crown,nectar,rate] of [[id,'nectar',1],['lab_'+id,'lab_nectar',1.2]]){
+   hero.slots=[crown,nectar];hero.shirt=null;
+   near(RPG.rodLimit(hero),limit*(1+.1*rate));
+   near(RPG.stats(hero).wind,wind*(1+.2*rate));
+   assert.equal(timer(),6);hero.shirt='whiteTee';assert.equal(timer(),5);
+   const kit=RPG.healthEquipment(hero);
+   const fight={playerHealth:20,playerMaxHealth:100,assignedCatch:{healthKit:kit}};
+   const tick=runInNewContext(html.slice(html.indexOf('function tickHealthGear('),html.indexOf('function anglerStrength('))+';tickHealthGear',fight);
+   tick(9);assert.equal(fight.playerHealth,20);
+   tick(1);assert.equal(fight.playerHealth,20+5*rate);
+   tick(5);assert.equal(fight.playerHealth,20+15*rate);
+   assert.equal(kit.nectar,true);
+ }
 });
 
 test('book and medicine retain one fifth per trigger and credit whole points on the fifth cycle',()=>{
