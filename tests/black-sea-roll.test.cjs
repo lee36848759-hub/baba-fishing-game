@@ -17,13 +17,10 @@ function trip(level, setup = () => {}) {
   hero.rod = 'blackKnightRod';
   hero.reel = 'blackKnightReel';
   setup(hero);
-  function roll(location, sequence = [], fallback = 0.9) {
+  function roll(location, sequence = [], fallback = 0.9, megaRandom = () => .999999) {
     let calls = 0;
     const fish = RPG.roll(state, location, waters, profiles, () => sequence[calls++] ?? fallback,
-      false, () => {
-        assert.notEqual(location, 'blackRoad', 'scripted encounters do not roll mega');
-        return 0.999999;
-      });
+      false, megaRandom);
     return { fish, calls };
   }
   return { state, hero, roll };
@@ -65,6 +62,28 @@ test('40 returning champions and all 12 original bosses can be landed in order',
       assert.ok(f.champion && f.large && !f.doubleHit && !f.mega);
       assert.equal(f.overload, false, f.name);
     }
+  }
+});
+
+test('each road fight independently rolls mega at the common threshold and awards XP only on landing', () => {
+  assert.equal(RPG.megaChance,.005);
+  for(const firstMega of [false,true])for(const bossMega of [false,true]){
+    const {state,hero,roll}=trip(85);
+    const xp=hero.xp;
+    let draws=0;
+    const megaRandom=()=>(draws++===0?firstMega:bossMega)?RPG.megaChance-1e-9:RPG.megaChance;
+    const {fish}=roll('blackRoad',[0,select(8,12)],.3,megaRandom);
+    const second=fish.nextFight;
+    for(const [catchFish,isMega,isBoss] of [[fish,firstMega,false],[second,bossMega,true]]){
+      assert.equal(catchFish.boss,isBoss);assert.equal(catchFish.champion,true);
+      assert.equal(Boolean(catchFish.mega),isMega);
+      assert.equal(Boolean(RPG.megaRush(catchFish,4)),isMega);
+      assert.equal(catchFish.sourceLoc,blackRoadSources[catchFish.name]);
+    }
+    RPG.land(state,fish);
+    assert.equal(hero.xp,xp+(firstMega?5:2));
+    RPG.land(state,second);
+    assert.equal(hero.xp,xp+(firstMega?5:2)+(bossMega?5:3));
   }
 });
 

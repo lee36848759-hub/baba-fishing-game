@@ -9,12 +9,12 @@ const edge = source('supabase/functions/baba-game-rpg/index.ts');
 const actions = edge.slice(edge.indexOf("if(['status','port','market','rpg','start','saveCatch'].includes(action))"), edge.indexOf("if(action==='journal')"));
 const {RPG, execute} = runInNewContext(model+'\n'+fish+`
   const day = '2026-12-13', member = {id:'local-test', nickname:'바다'};
-  const response = value => value, randomFraction = () => .3;
+  const response = value => value;
   const uuid = /^[0-9a-f-]{36}$/;
-  async function execute(db, input) { const {action}=input; ${actions} }
+  async function execute(db, input, randomFraction) { const {action}=input; ${actions} }
   ;({RPG,execute})`, {crypto:globalThis.crypto});
 
-function setup(level){
+function setup(level, randomFraction = () => .3){
   let state=RPG.fresh(), revision=0;
   RPG.command(state,'create','nami');
   const hero=RPG.current(state);
@@ -41,7 +41,7 @@ function setup(level){
       return {data};
     }
   };
-  return {writes, state:()=>state, call:(action,playId,location='blackRoad')=>execute(db,{action,playId,location,expectedHero:'nami'})};
+  return {writes, state:()=>state, call:(action,playId,location='blackRoad')=>execute(db,{action,playId,location,expectedHero:'nami'},randomFraction)};
 }
 
 test('live handlers keep the boss private until landing and replay both receipts without paying twice',async()=>{
@@ -71,6 +71,24 @@ test('live handlers keep the boss private until landing and replay both receipts
   assert.equal(RPG.current(state()).xp,xp+5);
   assert.equal(state().stamina,0);
   assert.equal(Object.keys(state().trips).length,0);
+  assert.deepEqual(writes,['start','saveCatch','saveCatch']);
+});
+
+test('a two-mega crossing persists both tiers and pays each five-XP catch once',async()=>{
+  const {call,state,writes}=setup(85,()=>.001);
+  const id=crypto.randomUUID(),xp=RPG.current(state()).xp;
+  const start=await call('start',id);
+  assert.equal(start.catch.mega,true);
+  assert.equal(start.catch.champion,true);
+  assert.equal(start.catch.boss,false);
+  const stage=await call('saveCatch',id);
+  assert.equal(stage.nextFight.mega,true);
+  assert.equal(stage.nextFight.boss,true);
+  assert.equal((await call('saveCatch',id)).nextPlayId,stage.nextPlayId);
+  assert.equal(RPG.current(state()).xp,xp+5);
+  await call('saveCatch',stage.nextPlayId);
+  await call('saveCatch',stage.nextPlayId);
+  assert.equal(RPG.current(state()).xp,xp+10);
   assert.deepEqual(writes,['start','saveCatch','saveCatch']);
 });
 
