@@ -136,6 +136,8 @@ function renderAdminEquipment(container, data, {RPG, BABA} = {}) {
   const history = used ? '사용 완료 · ' + (item(used)?.name || used) : '미사용';
   root.append(heading, worn, el('div', 'ae-history', '연구소 강화 이력 · ' + history));
 
+  const wing = RPG.wings?.[equipped.wing];
+  if (wing) root.append(el('div','ae-history','날개 · '+wing.name+' · '+wing.effect));
   const owned = el('div', 'ae-stock');
   const stockHead = el('div', 'ae-head');
   stockHead.append(el('h3', '', '계정 공용 보관함'));
