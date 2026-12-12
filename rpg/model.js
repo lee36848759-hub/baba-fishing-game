@@ -373,6 +373,10 @@ const RPG = (() => {
   // A double hit fights as one encounter; each of the two fish contributes 75%.
   return doubleHit === true ? 2 * pairedFishShare : 1;
  }
+ function reelingPower(c,reel,statMultiplier){
+  const reelBonus=isElectric(c)?50:(reel?.wind??(reel?reel.rank*2+reel.value/12:0));
+  return statMultiplier*(heroes[c.hero][2]+c.stats[1]+reelBonus)/100;
+ }
  function fightStats(c,fish,afterRush=false){
   const r=goods[c.rod],e=goods[c.reel],lv=level(c),[wind,hook,range,payout,speed,drag]=traits[c.hero];
   const quality=(r?.rank||0)+(e?.rank||0),reel=e?.rank||0;
@@ -393,7 +397,7 @@ const RPG = (() => {
    reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20:e?.miss?e.miss/100:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-.2*activeItem(c,'medicineCase'))*(c.jig==='j4'?.8:1),
    hookMiss:(electric?.05:0)+cap(.40+.18*load-lv*.005-c.stats[0]*.008-quality*.007-trait+hook-benefit(c,'bean')*.01-(fish?.powerBread?.15:0)),
    hookMin:hookLength*mealBoost*.035*range*(1+trait+(benefit(c,'cheese')+benefit(c,'coralLoaf'))*.01),hookMax:hookLength*mealBoost*.115*range*(1+trait+benefit(c,'chocolate')*.02+benefit(c,'mistBagel')*.01),
-   line:payout/mealBoost*Math.max(.30,1+trait-.012*lv-quality*.012-benefit(c,'walnut')*.02),
+   line:payout/reelingPower(c,e,mealBoost)*Math.max(.30,1+trait-.012*lv-quality*.012-benefit(c,'walnut')*.02),
    reel:speed*(e?.wind?e.value/180:1)*(1+(benefit(c,'salt')+benefit(c,'gearBun'))*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1),drag:drag*(1+(benefit(c,'roll')+benefit(c,'rayPita'))*.01),rush:1-(benefit(c,'baguette')+benefit(c,'beaconBrioche'))*.01,tension:1-(benefit(c,'cream')+benefit(c,'lanternChoux'))*.01};
  }
  const salePrice=g=>g.sellPrice??Math.floor(g.price*.4);
@@ -479,7 +483,7 @@ const RPG = (() => {
   return lv;
  }
  const equipped=(c,id)=>[c.rod,c.reel,c.jig,c.shirt,c.pants,...c.slots].includes(id);
- function stats(c,fish){const bonus=statBonus(c)*((fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1);const h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];return {hook:bonus*(h[1]+2*c.stats[0]+(isElectric(c)?30:(r?.hookBonus??(r?.rank||0)*3)))/100*(1+.1*copies(c,'a5')),wind:bonus*(h[2]+c.stats[1]+(isElectric(c)?50:e?.wind??(e?e.rank*2+e.value/12:0)))/100,maxHealth:Math.round(bonus*(1+.2*copies(c,'heraclesRing'))*(h[3]+healthPerPoint*(c.stats[3]??0)))}}
+ function stats(c,fish){const bonus=statBonus(c)*((fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0)?1.2:1);const h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];return {hook:bonus*(h[1]+2*c.stats[0]+(isElectric(c)?30:(r?.hookBonus??(r?.rank||0)*3)))/100*(1+.1*copies(c,'a5')),wind:reelingPower(c,e,bonus),maxHealth:Math.round(bonus*(1+.2*copies(c,'heraclesRing'))*(h[3]+healthPerPoint*(c.stats[3]??0)))}}
  const gearTypes=['rod','reel'];
  const starterKey=type=>type==='rod'?'starterRod':'starterReel';
  // A request identifies a catalog item (or an epic family and grade).
