@@ -283,3 +283,30 @@ test('all 21 ambrosia options are individually rolled and retained on landing, e
   }
   assert.equal(seen.size, 21);
 });
+
+test('the harbor shop sells a biscuit pouch for 25,000 coins from level one', () => {
+  const state = RPG.fresh();
+  RPG.command(state, 'create', 'nami');
+  const hero = RPG.current(state);
+  const item = RPG.goods.biscuitPouch;
+  assert.equal(RPG.soldInShop(item), true);
+  assert.equal(item.price, 25000);
+  assert.equal(item.treasure, true);
+  hero.coins = 50000;
+  assert.throws(() => RPG.command(state, 'buy', 'nectar'), /구매할 수 없/);
+  RPG.command(state, 'buy', 'biscuitPouch');
+  assert.equal(hero.coins, 25000);
+  assert.equal(hero.bag.biscuitPouch, 1);
+  RPG.command(state, 'equip', 'biscuitPouch', 0);
+  assert.equal(RPG.healthEquipment(hero).heal10, 5);
+  RPG.command(state, 'buy', 'biscuitPouch');
+  assert.equal(hero.coins, 0);
+  assert.equal(hero.bag.biscuitPouch, 2);
+  hero.coins = 24999;
+  assert.throws(() => RPG.command(state, 'buy', 'biscuitPouch'), /잔액/);
+  assert.equal(hero.coins, 24999);
+  assert.equal(hero.bag.biscuitPouch, 2);
+  RPG.command(state, 'papaSell', 'biscuitPouch', 1);
+  assert.equal(hero.coins, 44999);
+  assert.equal(hero.bag.biscuitPouch, 1);
+});
