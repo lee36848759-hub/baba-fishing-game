@@ -26,7 +26,7 @@ function setupAdminCharacter({RPG,BABA,catalog,locations,names,api,allowed,onCha
  </div>
  <dialog id="adminMarkDialog" aria-labelledby="adminMarkTitle">
   <h3 id="adminMarkTitle"></h3><p id="adminMarkWho"></p><p id="adminMarkEffect"></p>
-  <p class="ac-warning">계정 도감이 완성되면 마스터 훈장과 공개 순위에 반영됩니다. 관리자 등록 이력이 남습니다.</p>
+  <p class="ac-warning">계정 도감이 완성되면 마스터 훈장과 공개 순위에 반영됩니다.</p>
   <small>길이·무게·대물왕 점수·보상·출조 횟수는 바뀌지 않습니다.</small>
   <p role="status" id="adminMarkStatus"></p>
   <div class="ac-row"><button id="adminMarkCancel" type="button" autofocus>취소</button>
@@ -55,7 +55,7 @@ function setupAdminCharacter({RPG,BABA,catalog,locations,names,api,allowed,onCha
    if(missing.checked&&complete||query&&!name.replace(/\s/g,'').includes(query))continue;
    const item=document.createElement('li'),text=document.createElement('div'),title=document.createElement('b'),description=document.createElement('small');
    title.textContent=name;
-   const accountText=record.real.has(name)?'계정 낚시 기록':record.registered.has(name)?'계정 관리자 등록':account?'계정 발견':'계정 미발견';
+   const accountText=account?'계정 발견':'계정 미발견';
    description.textContent=(selected?'캐릭터 발견':'캐릭터 미발견')+' · '+accountText;
    text.append(title,description);item.append(text);
    if(complete){
@@ -74,7 +74,7 @@ function setupAdminCharacter({RPG,BABA,catalog,locations,names,api,allowed,onCha
  }
  function drawJournal(data){
   const all=catalog[spot.value];
-  const keys=['seen','caught','registered','real'];
+  const keys=['seen','caught'];
   if(keys.some(k=>!Array.isArray(data[k])))throw Error('도감 정보를 확인하지 못했습니다.');
   record=Object.fromEntries(keys.map(k=>[k,new Set(data[k].filter(n=>all.includes(n)))]));
   const a=record.caught.size,b=record.seen.size;

@@ -56,7 +56,6 @@
 #adminMarkWho{font-size:16px;font-weight:bold}
 #adminMarkDialog .ac-warning{background:#5e361a;border-left:3px solid #e6b760;color:#ffe2af;padding:9px 11px}
 #adminMarkDialog .ac-row{margin-top:15px}
-#journalContent .adminCatch{display:block;font-size:11px;color:#ffda91;margin-top:3px}
 @media(max-width:390px),(max-height:480px){
  #adminCharacterDialog .ac-scroll{padding:10px}
  #adminCharacterDialog .ac-top{padding:8px 10px}

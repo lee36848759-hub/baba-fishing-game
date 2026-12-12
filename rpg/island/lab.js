@@ -2,7 +2,7 @@
 function setupIslandLab({BABA,RPG,canVisit,afterChange}){
  const $=id=>document.getElementById(id);
  const host=document.createElement('div');
- host.innerHTML=`<div id="islandStage"><button id="islandScholar" type="button" aria-label="왕국의 과학자와 대화하고 연구소 입장"><img src="rpg/island/scientist.webp" alt="왕국의 과학자" draggable="false"><span>연구소 ›</span></button></div>
+ host.innerHTML=`<div id="islandStage"><button id="islandScholar" type="button" aria-label="왕국의 과학자와 대화하고 연구소 입장"><img src="rpg/island/scientist.webp?v=3.19.1" alt="왕국의 과학자" width="508" height="970" draggable="false"><span>연구소 ›</span><small hidden id="scholarTip" role="status"></small></button></div>
  <button type="button" id="islandEnter">후손들의 섬 연구소 · Lv.95</button>
  <dialog id="islandLab" aria-labelledby="labTitle">
  <div class="labTop"><h2 id="labTitle">후손들의 섬 연구소</h2><p id="labWallet"></p><button id="labExit" type="button">닫기</button></div>
@@ -92,20 +92,37 @@ function setupIslandLab({BABA,RPG,canVisit,afterChange}){
   if(balance<cost)action.textContent=money(cost-balance)+' 부족';
   else if(action.disabled)action.textContent='제작에 필요한 보석이 부족해요';
  }
+ // Show the scholar whenever the island deck is visible, including the return
+ // from a catch. Level gates entry to the lab, never the artwork itself.
+ const scholar=$('islandScholar'),portrait=scholar.querySelector('img'),label=scholar.querySelector('span'),tip=$('scholarTip');
+ let tipTimer;
+ portrait.addEventListener('error',()=>{portrait.src='rpg/island/scientist.webp'},{once:true});
+ function hint(text){
+  clearTimeout(tipTimer);tip.textContent=text;tip.hidden=false;
+  tipTimer=setTimeout(()=>{tip.hidden=true},3500);
+ }
+ function eligibility(){
+  const island=$('location').value==='descendantsSea',c=BABA.hero();
+  document.body.toggleAttribute('data-island',island);
+  const locked=!c||RPG.level(c)<95;
+  $('islandEnter').disabled=!island||locked;
+  label.textContent=locked?'연구소 Lv.95':'연구소 ›';
+  scholar.setAttribute('aria-label',locked?'왕국의 과학자 · 연구소 입장 조건 확인':'왕국의 과학자와 대화하고 연구소 입장');
+  if(!island||!locked)tip.hidden=true;
+ }
  function show(){
-  if(!available()||dialog.open)return;
+  if(dialog.open||$('location').value!=='descendantsSea')return;
+  const c=BABA.hero();
+  if(!c)return hint('캐릭터를 선택해 주세요. 연구소 입장은 Lv.95부터 가능합니다.');
+  if(RPG.level(c)<95)return hint('현재 Lv.'+RPG.level(c)+' · 연구소는 Lv.95부터 입장할 수 있어요.');
+  if(!canVisit())return hint('지금은 입장할 수 없어요. 출조 상태를 확인해 주세요.');
+  tip.hidden=true;
   if(!pending){tab='craft';targets=[];status()}
   render();dialog.showModal();dialog.scrollTop=0;
  }
- $('islandScholar').onclick=show;$('islandEnter').onclick=show;
- $('islandEnter').disabled=true;
- function eligibility(){
-  const island=$('location').value==='descendantsSea';
-  document.body.toggleAttribute('data-island',island);
-  $('islandScholar').disabled=$('islandEnter').disabled=!island||!BABA.hero()||RPG.level(BABA.hero())<95;
- }
+ scholar.onclick=show;$('islandEnter').onclick=show;
  eligibility();$('location').addEventListener('change',eligibility);
- new MutationObserver(eligibility).observe($('babaQuota'),{subtree:true,childList:true,characterData:true});
+ window.addEventListener('pageshow',eligibility);
  $('labExit').onclick=()=>{if(!busy)dialog.close()};
  dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
  dialog.addEventListener('close',()=>{if(!pending?.sent)pending=null});

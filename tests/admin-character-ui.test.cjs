@@ -73,3 +73,15 @@ test('a filtered single-species action never expands to a point and reuses its r
  assert.ok(writes[0].requestId);assert.equal(writes[0].mode,'species');assert.equal(writes[0].species,'돌돔');
  assert.ok(!get('adminComplete').disabled);
 });
+
+test('the species list shows discovery status without displaying the source',async()=>{
+ const {get}=harness();
+ await tick();
+ get('adminSpeciesToggle').onclick();
+ const descriptions=()=>get('adminSpeciesList').children.map(li=>li.children[0].children[1].textContent);
+ assert.deepEqual(descriptions(),['캐릭터 발견 · 계정 발견','캐릭터 미발견 · 계정 발견','캐릭터 미발견 · 계정 미발견']);
+ get('adminSpeciesList').children[2].children[1].onclick();
+ await get('adminMarkConfirm').onclick();
+ assert.equal(descriptions()[2],descriptions()[0]);
+ assert.doesNotMatch(source,/관리자 등록/);
+});
