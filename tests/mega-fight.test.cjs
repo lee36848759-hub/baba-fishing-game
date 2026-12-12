@@ -299,3 +299,35 @@ test('nectar rolls once, Hebe rolls on a downward crossing and only its rescue r
   f.charge=7;b.hook();assert.ok(f.maxHookUntil>0);assert.equal(kit.maxReady,false);
   f.charge=7;const hp=f.energy;b.hook();assert.equal(f.energy,hp,'the next ordinary hook can miss');
 });
+
+test('the same reeling stat increases retrieval and reduces payout only while dragging a rush', () => {
+  function move(points, age, drag, reel, mega, catchMeal) {
+    const b=battle({mega}),f=b.live,hero=f.BABA.hero();
+    Object.assign(hero,{stats:[0,points,0,0],reel:null,rod:null});
+    f.assignedCatch.meal=catchMeal;f.fightAge=age;f.holdingDrag=drag;f.holdingReel=reel;
+    b.setRandom(()=>.99);
+    const start=f.dist;b.step();
+    return {distance:f.dist-start,tension:f.tension,hp:f.playerHealth};
+  }
+  for(const mega of [false,true]){
+    for(const [age,drag,reel,ratio] of [[3.2,false,true,1.25],[5,true,false,.8],[5,false,false,1]]){
+      const base=move(0,age,drag,reel,mega),trained=move(25,age,drag,reel,mega);
+      assert.ok(Math.abs(trained.distance/base.distance-ratio)<1e-9);
+      assert.equal(trained.tension,base.tension);
+      assert.equal(trained.hp,base.hp);
+    }
+  }
+  const plain=move(25,5,true,false,false),buffed=move(25,5,true,false,false,'sashimi');
+  assert.ok(Math.abs(buffed.distance/plain.distance-1/1.2)<1e-9,'meal bonus applies once');
+});
+
+test('different heroes, reel options and the electric set use the displayed reeling total for rush payout',()=>{
+  const state=RPG.fresh();RPG.command(state,'create','luffy');
+  const base=RPG.current(state);
+  for(const [heroId,gear] of [['luffy',{reel:'knightv2_30_10_160_10_10'}],['zoro',{}],['nami',{rod:'electricRod',reel:'electricReel'}]]){
+    const hero={...base,hero:heroId,...gear},trained={...hero,stats:[0,25,0,0]};
+    const wind=RPG.stats(hero).wind,trainedWind=RPG.stats(trained).wind;
+    assert.ok(Math.abs(RPG.fightStats(trained).line/RPG.fightStats(hero).line-wind/trainedWind)<1e-12);
+    assert.equal(RPG.rodLimit(hero),RPG.rodLimit(trained));
+  }
+});
