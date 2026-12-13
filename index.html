@@ -285,6 +285,9 @@ body:not([data-phase="fight"]) #info .fightVital{display:none}
 #fishingSignal{display:none}
 #fishingSignal[data-signal]{display:block;position:absolute;top:51%;left:50%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;white-space:nowrap;padding:.4em .9em;border:2px solid currentColor;border-radius:12px;font-size:clamp(18px,4vw,30px);font-weight:900;background:#082b31;color:#a0fff0}
 #fishingSignal[data-signal="rush"]{background:#471d0d;color:#ffdc9d}
+body[data-seahorse-whiteout]::after{content:'';position:fixed;inset:0;background:white;z-index:100}
+body[data-seahorse-whiteout] #hud{z-index:101;visibility:hidden}
+body[data-seahorse-whiteout] #controls .actions{visibility:visible}
 #fishingSignal[data-signal^="mega"]{background:#4b1018;color:#ffe0a0;border-color:#ff985e;box-shadow:0 0 25px #de5f2444;font-size:clamp(17px,4vw,28px)}
 @media(max-height:480px){#fishingSignal[data-signal]{top:62%;font-size:16px}}
 #portControls table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#portControls caption{text-align:left;font-weight:700;padding:.4em 0}#portControls :is(th,td){text-align:right;padding:.22em .45em;border-bottom:1px solid #887350}#portControls :is(th,td):first-child{text-align:left}:is(#catchTreasure,#tradeConfirm){position:fixed;inset:0;margin:auto;width:min(22rem,calc(100vw - 2rem));height:fit-content;max-height:90dvh;overflow:auto;text-align:center;color:#fff3d6;background:linear-gradient(155deg,#203d44,#122730);border:2px solid #c69b5a;border-radius:18px;padding:1.3rem;box-shadow:0 18px 60px #0009}
@@ -2417,6 +2420,25 @@ function drawStunStamp(){
 }
 let runningFish=false;
 let bellSignalUntil=0,lighthouseSurgeEnd=null;
+const seahorseBoltSeconds=.12,seahorseWhiteoutSeconds=1.5;
+let seahorseLightning=null;
+function scheduleSeahorseLightning(rush){
+ if(seahorseLightning?.rush!==rush){
+  const strikeAt=Math.random()<.6?time+.2+Math.random()*.65:Infinity;
+  seahorseLightning={rush,strikeAt,startedAt:null};
+ }
+ if(time>=seahorseLightning.strikeAt&&seahorseLightning.startedAt===null)seahorseLightning.startedAt=time;
+}
+function drawSeahorseBolt(){
+ const x=w*.58;
+ ctx.save();
+ ctx.strokeStyle='#fff';ctx.shadowColor='#9addff';ctx.shadowBlur=24;
+ ctx.lineWidth=Math.max(3,w*.012);ctx.lineJoin='bevel';
+ ctx.beginPath();ctx.moveTo(x+w*.13,0);ctx.lineTo(x-w*.05,h*.26);
+ ctx.lineTo(x+w*.028,h*.28);ctx.lineTo(x-w*.14,h*.55);
+ ctx.moveTo(x-w*.02,h*.27);ctx.lineTo(x-w*.16,h*.34);ctx.lineTo(x-w*.22,h*.46);
+ ctx.stroke();ctx.restore();
+}
 let lastReelRecovery=0;
 let fightAge=0,peakCleared=false;
 let megaWarning='';
@@ -2991,6 +3013,7 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
   }
   finally{quotaBusy=false;$('cast').disabled=needsLogin;$('readyMain').disabled=false;$('pauseGame').disabled=false;}
 }else if(phase==='bite'){phase='fight';
+ seahorseLightning=null;
  if(assignedCatch.rodDamage>0){
   const wearPlay=activePlayId,requestId=crypto.randomUUID();
   const applyWear=()=>gameApi('rpg',{op:'fightWear',id:wearPlay,requestId});
@@ -3050,6 +3073,10 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
  }
  const stunned=fightAge<stunEnd;
  runningFish=!stunned&&inRush;
+ if(runningFish&&assignedCatch?.boss&&assignedCatch.name==='검은 해마'){
+  const secondMegaRush=!!megaCycle&&cycle>=1+burst;
+  scheduleSeahorseLightning(rushNumber*2+Number(secondMegaRush));
+ }
  if(megaCycle&&!stunned){
    const warning=megaCycle.warning;
    if(warning&&warning!==megaWarning){if(!kingdomBoss||warning==='second')tone('warning');vibrate([100,55,100]);}
@@ -3470,6 +3497,11 @@ function draw(){
     if(previousPhase==='fight'||phase==='fight')syncResolution();
     canvas.setAttribute('aria-label',firstPerson?RPG.heroes[BABA.hero()?.hero||'luffy'][0]+'의 1인칭 파이팅.':locationNames[currentLocation]+'에서 선택한 캐릭터가 혼자 낚시합니다.');
   }
+  const strikeTime=firstPerson&&!fishingPaused?seahorseLightning?.startedAt:null;
+  const strikeAge=strikeTime==null?Infinity:time-strikeTime;
+  const whiteout=strikeAge>=seahorseBoltSeconds&&strikeAge<seahorseBoltSeconds+seahorseWhiteoutSeconds;
+  document.body.toggleAttribute('data-seahorse-whiteout',whiteout);
+  if(whiteout)return;
   ctx.save();
   const cinematic=phase==='waiting'||phase==='bite'||phase==='fight'||phase==='outcome';
   if(cinematic&&!calmMotion.matches){const zoom=1+Math.max(.015,motion.camZoom);ctx.translate(w*.5+motion.camX,h*.5+motion.camY);ctx.scale(zoom,zoom);ctx.rotate(motion.camRoll);ctx.translate(-w*.5,-h*.5);}
@@ -3508,6 +3540,7 @@ function draw(){
     drawBungman();
   }
   ctx.restore();drawCameraCut();
+  if(strikeAge<seahorseBoltSeconds)drawSeahorseBolt();
   if(phase==='outcome'&&landedCatch?.instantLandSource&&resultAge<1.15)drawCriticalStamp();
 }
 // Fishing pause freezes simulation time; returning to the page never resumes it.
