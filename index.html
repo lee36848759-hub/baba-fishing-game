@@ -2342,7 +2342,8 @@ function captureCameraCut(){
  const previous=cameraDissolve.phase;
  if(previous!==phase){
   // A direct cut to the first-person view avoids ghosting the hands with the previous camera.
-  if(!calmMotion.matches&&previous==='fight'&&phase==='outcome'&&canvas.width&&canvas.height){
+  const keeperCut=currentLocation==='lighthouse'&&lighthouseSurgeEnd!==null;
+  if(!calmMotion.matches&&!keeperCut&&previous==='fight'&&phase==='outcome'&&canvas.width&&canvas.height){
    const frame=cameraDissolve.canvas,scale=Math.min(1,960/Math.max(canvas.width,canvas.height));
    frame.width=Math.max(1,Math.round(canvas.width*scale));frame.height=Math.max(1,Math.round(canvas.height*scale));
    frame.getContext('2d').drawImage(canvas,0,0,frame.width,frame.height);
@@ -2860,8 +2861,8 @@ function buildMaxHook(context){
  return buffer;
 }
 // Both loops come from the same reel. Keep the accelerating first clicks out of the drag loop.
-const dragSound={file:'rpg/audio/exist-drag.wav?v=2',loopStart:.26};
-const windSound={file:'rpg/audio/exist-wind.wav?v=2',loopStart:0};
+const dragSound={file:'rpg/audio/exist-drag.wav?v=3',loopStart:.26};
+const windSound={file:'rpg/audio/exist-wind.wav?v=3',loopStart:0};
 async function loadReelSound(sound){
  if(sound.buffer||sound.loading||performance.now()<sound.retryAt)return;
  sound.loading=true;
@@ -3501,21 +3502,138 @@ function drawEggheadDeck(firstPerson){
   ctx.drawImage(eggheadDeck,(w-deckWidth)/2,h-deckHeight,deckWidth,deckHeight);
 }
 
+// The lantern has the same registration in both lighthouse backdrops.
+const keeperLamp={x:.8405,y:.115};
+function isKeeperFight(){
+  return phase==='fight'&&currentLocation==='lighthouse'&&assignedCatch?.boss;
+}
+let keeperOptics;
+function buildKeeperOptics(){
+  const sprite=()=>{
+    const surface=document.createElement('canvas');
+    surface.width=surface.height=512;
+    return surface.getContext('2d');
+  };
+  // A feathered fan, projected from the lantern towards the camera.
+  const fan=sprite();
+  fan.translate(0,256);
+  const light=fan.createLinearGradient(0,0,512,0);
+  light.addColorStop(0,'#fffdfa');light.addColorStop(.44,'#fff6d9');
+  light.addColorStop(.75,'#ffdf9c');light.addColorStop(1,'rgba(255,208,135,0)');
+  fan.fillStyle=light;
+  function shaft(angle,width,opacity){
+    fan.globalAlpha=opacity;
+    fan.beginPath();fan.moveTo(0,-3);fan.lineTo(512,angle-width);
+    fan.lineTo(512,angle+width);fan.lineTo(0,3);fan.fill();
+  }
+  for(let i=1;i<=48;i++)shaft(0,5+i*5,.030*(1-i/54));
+  for(let i=0;i<32;i++)shaft(Math.sin(i*2.39)*158,1+i%7,.013+.011*(i%3));
+  const falloff=fan.createLinearGradient(0,0,512,0);
+  falloff.addColorStop(.58,'#fff');falloff.addColorStop(.97,'transparent');
+  fan.globalAlpha=1;fan.globalCompositeOperation='destination-in';
+  fan.fillStyle=falloff;fan.fillRect(0,-256,512,512);
+  const glow=sprite(),g=glow.createRadialGradient(256,256,0,256,256,256);
+  g.addColorStop(0,'#ffffff');g.addColorStop(.095,'#fffef5');
+  g.addColorStop(.24,'rgba(255,248,214,.82)');
+  g.addColorStop(.51,'rgba(255,218,150,.38)');
+  g.addColorStop(1,'rgba(255,189,100,0)');
+  glow.fillStyle=g;glow.fillRect(0,0,512,512);
+  return {fan:fan.canvas,glow:glow.canvas};
+}
+// Cool only the painted seaward light. Use the same frame for the animated water strips.
+const keeperNights=new WeakMap();
+function keeperNightScene(bg){
+  if(keeperNights.has(bg))return keeperNights.get(bg);
+  const frame=document.createElement('canvas');
+  frame.width=bg.width;frame.height=bg.height;
+  const p=frame.getContext('2d');
+  p.drawImage(bg,0,0);
+  let sky;
+  try{sky=p.getImageData(0,0,frame.width,Math.ceil(frame.height*.79));}
+  catch{keeperNights.set(bg,bg);return bg;}
+  const data=sky.data;
+  for(let row=0;row<sky.height;row++){
+    const y=row/frame.height;
+    const limit=.912-.106*smooth01((y-.118)/.15)-.20*smooth01((y-.21)/.36);
+    const haze=smooth01((y-.21)/.36),fade=1-smooth01((y-.66)/.13);
+    for(let col=0;col<sky.width*limit;col++){
+      const i=(row*sky.width+col)*4,r=data[i],g=data[i+1],b=data[i+2];
+      const x=col/sky.width;
+      const spill=smooth01((limit-x)/.042)*fade;
+      const amount=spill*.895*smooth01((r-b+47)/80);
+      if(!amount)continue;
+      const value=(r+2*g+b)/4;
+      data[i]  +=(value*(.034+.18*haze)+4-r)*amount;
+      data[i+1]+=(value*(.104+.208*haze)+10-g)*amount;
+      data[i+2]+=(value*(.194+.232*haze)+18-b)*amount;
+    }
+  }
+  p.putImageData(sky,0,0);
+  keeperNights.set(bg,frame);
+  return frame;
+}
+function drawKeeperLight(){
+  if(!isKeeperFight()||lighthouseSurgeEnd===null)return;
+  const age=fightAge-lighthouseSurgeEnd;
+  const rise=smooth01(age/.45);
+  if(rise<1){
+    ctx.fillStyle='rgba(3,7,17,'+(.68*(1-rise))+')';
+    ctx.fillRect(-w*.05,-h*.05,w*1.1,h*1.1);
+  }
+  if(!rise||!shoreView)return;
+  const {sx,sy,fit,iw,ih}=shoreView;
+  const x=(iw*keeperLamp.x-sx)*fit,y=(ih*keeperLamp.y-sy)*fit;
+  const dx=w*.50-x,dy=h*.50-y,reach=Math.hypot(dx,dy),unit=Math.min(w,h);
+  const turn=calmMotion.matches?1:smooth01(age/.64);
+  const strength=rise*(calmMotion.matches?.74:1);
+  const {fan,glow}=(keeperOptics??=buildKeeperOptics());
+  ctx.save();ctx.translate(x,y);
+  ctx.globalCompositeOperation='screen';
+  ctx.save();
+  const aim=Math.atan2(dy,dx);
+  ctx.rotate(aim+(Math.PI-.39-aim)*(1-turn));
+  ctx.globalAlpha=strength;
+  const spread=unit*(.42+.66*turn);
+  ctx.drawImage(fan,0,-spread,reach*2.05,spread*2);
+  ctx.restore();
+  function bloom(cx,cy,rx,ry,alpha){
+    ctx.globalAlpha=strength*alpha;
+    ctx.drawImage(glow,cx-rx,cy-ry,rx*2,ry*2);
+  }
+  // Hot lantern, soft lens streak and veiling glare centred on the player's view.
+  bloom(0,0,unit*.34,unit*.34,1);
+  bloom(0,0,unit*.62,unit*.019,.82);
+  bloom(0,0,unit*.012,unit*.24,.64);
+  bloom(dx,dy,w*.76,h*.73,.67*turn);
+  bloom(dx,dy,unit*.32,unit*.32,.62*turn);
+  bloom(dx,dy,w*.63,unit*.011,.42*turn);
+  bloom(dx*1.39,dy*1.39,unit*.055,unit*.055,.33*turn);
+  bloom(dx*1.63,dy*1.63,unit*.12,unit*.12,.21*turn);
+  ctx.restore();
+}
 function scenery(){
   const deep=currentLocation==='deep';
   const portraitDeck=deep&&w/h<1.29,village=currentLocation==='windmill';
   const key=portraitDeck?'deepPortrait':currentLocation==='mystery'&&phase!=='fight'?'mysteryDeck':currentLocation;
-  const bg=sceneImage(key);
+  let bg=sceneImage(key);
   if(!bg.complete||!bg.naturalWidth){horizonY=h*.40;crewWaterY=h*.57;crewWaterDepth=h*.13;shoreView=null;ctx.fillStyle='#85c9db';ctx.fillRect(0,0,w,h);return;}
   if(currentLocation==='mystery'){islandScenery(bg);return;}
   const fight=phase==='fight';
   const cameraFit=Math.max(w/bg.width,h/(bg.height*(village&&fight?.56:1)))*(fight?1.17:1.025);
   // Keep the knight's eyes or island skyline and the deck in view on landscape phones.
-  const wideScene=currentLocation==='blackSea'||currentLocation==='descendantsSea';
-  const fit=wideScene?Math.min(cameraFit,h/bg.height*(fight?1.25:1.15)):cameraFit;
+  const keeper=isKeeperFight();
+  if(keeper){
+    const night=keeperNightScene(bg);
+    if(lighthouseSurgeEnd!==null)bg=night;
+  }
+  const wideScene=currentLocation==='blackSea'||currentLocation==='descendantsSea'||keeper;
+  const fit=wideScene?Math.min(cameraFit,h/bg.height*(keeper?1.21:fight?1.25:1.15)):cameraFit;
   const sw=w/fit,sh=h/fit,mx=bg.width-sw,my=bg.height-sh;
   const focus=currentLocation==='lighthouse'?.8:village?.60:portraitDeck?.63:w<h&&currentLocation==='rocks'?.78:.5;
-  const sx=mx*focus+Math.sin(time*.22)*Math.max(0,Math.min(2.5,mx*.3));
+  // Keep the beacon on-screen in portrait and above the water on ultrawide phones.
+  const cropX=keeper?(mx<0?mx*.5:Math.min(mx,bg.width*keeperLamp.x-sw*.69)):mx*focus;
+  const sway=Math.max(0,Math.min(2.5,mx*.3));
+  const sx=cropX+Math.sin(time*.22)*(keeper?Math.max(0,Math.min(sway,mx-cropX)):sway);
   const groundMark=deep?(portraitDeck?.65:.706):currentLocation==='rocks'?.722:.742;
   const skyLine=currentLocation==='descendantsSea'?.43:currentLocation==='blackSea'?.49:currentLocation==='blackRoad'?.36:currentLocation==='dreamIsland'?.32:currentLocation==='sunkenGate'?.37:currentLocation==='lighthouse'?.55:currentLocation==='kingdom'?.245:currentLocation==='egghead'?.246:village?.245:deep?(portraitDeck?.412:.391):currentLocation==='rocks'?.448:.474;
   const defaultY=my*(fight?.36:.56);
@@ -3529,7 +3647,7 @@ function scenery(){
   if(wideScene&&mx<0){
     // Extend only the outer clouds and sea. The central silhouette, moving
     // water and casting target share the same undistorted projection.
-    const edge=bg.width*.22,side=(edge-sx)*fit;
+    const edge=bg.width*(keeper?.11:.22),side=(edge-sx)*fit;
     ctx.drawImage(bg,0,sy,edge,sh,0,0,side+1,h);
     ctx.drawImage(bg,bg.width-edge,sy,edge,sh,w-side-1,0,side+1,h);
     ctx.drawImage(bg,edge,sy,bg.width-2*edge,sh,side,0,w-2*side,h);
@@ -3622,7 +3740,7 @@ function draw(){
      ctx.fill();ctx.restore();
     }
     drawStunStamp();
-    if(phase==='fight'&&lighthouseSurgeEnd!==null&&fightAge<lighthouseSurgeEnd){ctx.fillStyle='rgba(3,7,17,.68)';ctx.fillRect(0,0,w,h);}
+    drawKeeperLight();
     if(currentLocation==='kingdom'&&assignedCatch?.boss&&time<bellSignalUntil){
      ctx.save();ctx.translate(w*.5,h*.25);ctx.rotate(.23*Math.sin(time*18));ctx.textAlign='center';ctx.font='36px sans-serif';ctx.fillText('🔔',0,0);ctx.restore();
     }
