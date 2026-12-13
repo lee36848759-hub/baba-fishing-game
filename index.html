@@ -3488,7 +3488,7 @@ function drawBungman(){
  }
  // Bungman is the timed event host, separate from the background fishing crew.
  if(currentLocation!==bungmanSpot||phase==='fight')return;
- const bungmanArt=BabaArt.image('game-art/bungman.webp?v=slim-1');
+ const bungmanArt=BabaArt.image('game-art/bungman-couple.webp');
  if(!BabaArt.ready(bungmanArt))return;
  const height=Math.min(h*.43,w*.53,300),width=height*bungmanArt.naturalWidth/bungmanArt.naturalHeight;
  ctx.drawImage(bungmanArt,w*.95-width,h*.81-height,width,height);
