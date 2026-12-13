@@ -2113,6 +2113,7 @@ async function flushSaves(){
 function finish(win,lossCue='lost'){
   if(phase==='outcome'||phase==='menu')return;
   stopKingdomBell(.35);
+  stopReelSounds();
   vibrate(0);vibrate(win?[90,70,90,70,240]:380);phase='outcome';resultAge=0;resultWon=win;charge=0;holdingDrag=false;holdingReel=false;
   document.body.dataset.result='yes';
   if(!win&&assignedCatch?.roadPlayId)resultReason+=' 첫 번째 챔피언의 조과와 보상은 그대로 남습니다.';
@@ -2754,6 +2755,7 @@ function unlockBgm(){
  if(fishingPaused)return;
  try{
   audio??=new (window.AudioContext||window.webkitAudioContext)();
+  preloadReelSounds();
   if(!musicGain){
    const gain=audio.createGain();
    gain.connect(audio.destination);
@@ -2788,7 +2790,7 @@ window.addEventListener('pageshow',syncHarborMusic);
 const lineCues={
  cast:[98,.27,.23,.58],bite:[174.61,.14,.25,.94],biteEcho:[220,.16,.22,.88],
  hook:[110,.36,.32,.88],power:[164.81,.46,.37,1],
- miss:[73.42,.12,.17,.32],reelMiss:[65.41,.075,.11,.28],reel:[73.42,.095,.10,.54],
+ miss:[73.42,.12,.17,.32],reelMiss:[65.41,.075,.11,.28],
  warning:[82.41,.34,.32,.90],
  snap:[123.47,.27,.35,1],lost:[65.41,.34,.24,.44],
  land:[146.83,.35,.30,.73],landHigh:[220,.53,.30,.77],preview:[110,.24,.23,.70]
@@ -2857,9 +2859,91 @@ function buildMaxHook(context){
  for(let i=0;i<samples.length;i++)samples[i]*=scale;
  return buffer;
 }
+// Both loops come from the same reel. Keep the accelerating first clicks out of the drag loop.
+const dragSound={file:'rpg/audio/exist-drag.wav',loopStart:.26};
+const windSound={file:'rpg/audio/exist-wind.wav',loopStart:0};
+async function loadReelSound(sound){
+ if(sound.buffer||sound.loading||performance.now()<sound.retryAt)return;
+ sound.loading=true;
+ try{
+  const response=await fetch(sound.file);
+  if(!response.ok)throw new Error('Reel sample unavailable');
+  sound.buffer=await audio.decodeAudioData(await response.arrayBuffer());
+ }catch{
+  sound.retryAt=performance.now()+5000;
+ }finally{sound.loading=false;}
+}
+function preloadReelSounds(){
+ if(!soundOn||!audio||document.hidden)return;
+ loadReelSound(dragSound);
+ loadReelSound(windSound);
+}
+function stopReelSound(sound,immediate=false){
+ if(!sound.voice)return;
+ const {source,gain}=sound.voice;
+ sound.voice=null;
+ if(immediate||audio.state!=='running'){
+  gain.disconnect();
+  source.stop();
+ }else{
+  const now=audio.currentTime;
+  gain.gain.setTargetAtTime(0,now,.006);
+  source.stop(now+.035);
+ }
+}
+function stopReelSounds(immediate=false){
+ stopReelSound(dragSound,immediate);
+ stopReelSound(windSound,immediate);
+}
+function playReelSound(sound,rate,level){
+ if(!sound.buffer){loadReelSound(sound);return;}
+ const now=audio.currentTime;
+ if(!sound.voice){
+  const source=audio.createBufferSource(),gain=audio.createGain();
+  source.buffer=sound.buffer;
+  source.loop=true;
+  source.loopStart=sound.loopStart;
+  source.loopEnd=sound.buffer.duration;
+  source.playbackRate.value=rate;
+  gain.gain.value=0;
+  gain.gain.setTargetAtTime(level,now,.005);
+  source.connect(gain);gain.connect(audio.destination);
+  source.onended=()=>{
+   if(sound.voice?.source===source)sound.voice=null;
+   source.disconnect();gain.disconnect();
+  };
+  source.start(now);
+  sound.voice={source,gain,rate,level};
+  return;
+ }
+ const voice=sound.voice;
+ if(Math.abs(rate-voice.rate)>.008){
+  voice.source.playbackRate.setTargetAtTime(rate,now,.045);
+  voice.rate=rate;
+ }
+ if(Math.abs(level-voice.level)>.004){
+  voice.gain.gain.setTargetAtTime(level,now,.025);
+  voice.level=level;
+ }
+}
+function syncReelSounds(){
+ if(phase!=='fight'||fightAge<3||fishingPaused||!soundOn||document.hidden||audio?.state!=='running'){
+  stopReelSounds(true);
+  return;
+ }
+ if(runningFish){
+  const speed=.83+.21*motion.run+.09*motion.load+.012*motion.slip+.035*Math.sin(time*5);
+  playReelSound(dragSound,speed,.25+.07*motion.run+.04*motion.load);
+ }else stopReelSound(dragSound);
+ if(holdingReel&&!holdingDrag){
+  const speed=.52+.03*motion.rpm-.04*motion.load;
+  playReelSound(windSound,speed,runningFish?.065:.145);
+ }else stopReelSound(windSound);
+}
 function stopLineSounds(){
  for(const voice of activeLineSounds)voice.stop();
  activeLineSounds.clear();
+ stopReelSounds(true);
  stopKingdomBell();
 }
 let kingdomBellBuffer=null,kingdomBellVoice=null;
@@ -2931,23 +3015,22 @@ function syncKingdomBell(cycle,sequence,duration){
   kingdomBellVoice={source,gain,sequence,endAt};
  }catch{}
 }
-function tone(cue,delay=0,lineTension=0){
+function tone(cue,delay=0){
  if(fishingPaused||!soundOn||document.hidden)return;
  try{
   audio??=new (window.AudioContext||window.webkitAudioContext)();
   if(audio.state==='suspended')audio.resume().catch(()=>{});
   const isMax=cue==='max';
-  const steps=cue==='reel'?Math.round(Math.max(0,Math.min(100,lineTension))/10):0;
-  const key=cue+steps;
-  if(!lineBuffers.has(key)){
-   if(isMax)lineBuffers.set(key,buildMaxHook(audio));
+  if(cue==='cast')preloadReelSounds();
+  if(!lineBuffers.has(cue)){
+   if(isMax)lineBuffers.set(cue,buildMaxHook(audio));
    else{
     const [pitch,seconds,,brightness]=lineCues[cue];
-    lineBuffers.set(key,buildLinePluck(audio,pitch*2**(steps/12),seconds,brightness));
+    lineBuffers.set(cue,buildLinePluck(audio,pitch,seconds,brightness));
    }
   }
   const voice=audio.createBufferSource(),gain=audio.createGain(),when=audio.currentTime+delay;
-  voice.buffer=lineBuffers.get(key);
+  voice.buffer=lineBuffers.get(cue);
   if(!isMax){
    voice.playbackRate.setValueAtTime(cue==='snap'?1.22:1.035,when);
    voice.playbackRate.exponentialRampToValueAtTime(cue==='snap'?.62:1,when+(cue==='snap'?.11:.035));
@@ -3142,7 +3225,6 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
      dist-=lastReelRecovery;
      if(!stunned)tension+=Math.max(1,2+p*1.65)*fight.tension;
      spendFishHealth(2);
-     tone('reel',0,tension);
    }
  }
  tickHealthGear(Math.min(dt,fightAge-3));
@@ -3510,6 +3592,7 @@ function drawBungman(){
 function draw(){
   syncFightButtons();
   updateFishingSignal();
+  syncReelSounds();
   const firstPerson=phase==='fight';
   // Capture the previous camera before a phase-specific canvas resize clears its pixels.
   captureCameraCut();
