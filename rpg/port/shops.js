@@ -372,16 +372,21 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
     savePage(result,0);marketTab='browse';
    }
    sessionStorage.removeItem(pendingKey(view));
-   if(job.action==='rpg'&&typeof result.crafted==='string'&&RPG.goods[result.crafted]?.grade){
-    crafted=result.crafted;
-    setEpicItemText(status,job.success+' · '+gearEffect(crafted),crafted);
+   if(job.action==='rpg'){
+    // Fixed recipes identify the finished item in the request. Random rolls use the saved result.
+    crafted=job.data.op==='assemble'?job.data.id:result.crafted;
+   }
+   const item=RPG.goods[crafted];
+   if(item?.grade){
+    const options=gearEffect(crafted).split(' · ').filter(part=>part!==item.grade+'등급');
+    setEpicItemText(status,item.name+' 조립 완료 · '+options.join(' · '),crafted);
    }else status.textContent=job.success;
   }catch(e){
    if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))sessionStorage.removeItem(pendingKey(view));
    else if(local)sessionStorage.removeItem(pendingKey(view));
    status.textContent=e.message;
   }finally{busy=false;home.disabled=false;controls.inert=false;render()}
-  if(crafted)notifyCrafted(crafted);
+  if(crafted)notifyCrafted(crafted,status);
  }
  function renderExpansion(){
   if(!hero()){controls.append(make('p','먼저 캐릭터를 선택해 주세요.'));return}

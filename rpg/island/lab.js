@@ -151,7 +151,7 @@ function setupIslandLab({BABA,RPG,canVisit,afterChange}){
    const g=RPG.goods[result.crafted];
    if(!g)throw Error('결과 확인을 위해 보관함을 확인해 주세요.');
    render();status(g.name+(task.craft?' 제작 완료':' 강화 완료'),true);
-   if(task.craft)BABA.notifyCrafted(result.crafted);
+   if(task.craft)BABA.notifyCrafted(result.crafted,$('labStatus'));
    afterChange();dialog.scrollTop=0;
   }catch(e){
    if(pending&&['NETWORK','TRANSACTION_FAILED','SERVER_ERROR'].includes(e.code)){

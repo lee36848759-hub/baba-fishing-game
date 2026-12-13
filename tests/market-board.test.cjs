@@ -102,6 +102,7 @@ function harness({local=false,notices=false,networkFail=false,delayed=false,sale
   const thumbnail=html.slice(html.indexOf('function thumbnail('),html.indexOf('// Grip positions are measured'));
   const rewards=html.slice(html.indexOf('function gearEffect('),html.indexOf('let breadEffectsOpen='));
   ctx.assets={fusionRod:{src:'fusionRod.webp'},fusionReel:{src:'fusionReel.webp'},scholarJig:{src:'scholarJig.webp'},knightReel:{src:'knight.webp'},royalRod:{src:'royal.webp'},ruby:{src:'ruby.webp'}};
+  for(const id of Object.keys(RPG.recipes))ctx.assets[id]={src:id+'.webp'};
   ctx.$=id=>document.getElementById(id);
   ({notifyCrafted,notifyTreasure}=vm.runInContext(thumbnail+'\n'+rewards+'\n;({notifyCrafted,notifyTreasure})',ctx));
  }
@@ -427,7 +428,15 @@ async function epicForgeReceipts(){
  await t.accept(t.click(/^왕국기사의 로드 조립/),true);
  assert.equal(t.calls.length,before);assert.equal(dialog.open,false);
  await t.accept(t.click(/^왕국기사의 로드 조립/));
- checkItem(receipts.get(t.calls.at(-1).requestId).crafted,'royal.webp');
+ const rodId=receipts.get(t.calls.at(-1).requestId).crafted;
+ checkItem(rodId,'royal.webp');
+ const receipt=workshop.querySelector('.portStatus');
+ assert.ok(receipt.textContent.includes(t.RPG.goods[rodId].name));
+ const requestCount=t.calls.length;
+ confirm();
+ await t.click(receipt.querySelector('.craftReplay'));
+ checkItem(rodId,'royal.webp');
+ assert.equal(t.calls.length,requestCount);
  assert.equal(t.hero.coins,5000);
  confirm();assert.equal(dialog.open,false);assert.ok(workshop.open);
  // Even a Lv.95 character with every material and enough coins must visit the lab.
@@ -444,6 +453,12 @@ async function epicForgeReceipts(){
   assert.equal(t.calls.at(-1).op,'assemble');
   assert.equal(t.calls.at(-1).id,id);
   assert.equal(t.hero.bag[id],1);
+  assert.ok(dialog.open&&workshop.open);
+  assert.equal(t.$('catchTreasureTitle').textContent,'장비 조립 완료!');
+  assert.equal(t.$('catchTreasureName').textContent,t.RPG.goods[id].name);
+  assert.equal(dialog.querySelector('img').src,id+'.webp');
+  assert.deepEqual(t.$('catchTreasureEffect').children.map(row=>row.textContent),t.RPG.goods[id].effect.split(' · '));
+  confirm();
  }
  // Repairs still accept lab equipment. Its private crafting receipt remains usable.
  for(const kind of ['fusionRod','fusionReel']){
@@ -455,6 +470,8 @@ async function epicForgeReceipts(){
   await t.click(row.querySelector('button'));
   assert.equal(t.calls.at(-1).op,'repair');
   assert.equal(t.calls.at(-1).id,id);
+  assert.equal(dialog.open,false);
+  assert.equal(receipt.querySelector('.craftReplay'),null);
   assert.equal(t.hero.wornStock[id].length,0);
   t.notifyCrafted(id);
   checkItem(id,kind+'.webp');
