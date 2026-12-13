@@ -37,28 +37,37 @@ function v3Thresholds(){
  }
  return prior;
 }
-test('90→91 and every later step cost 10% more than the rounded v3 cost, including the Lv95 increase',()=>{
+function v4Thresholds(){
+ const old=v3Thresholds(),prior=old.slice();
+ for(let lv=91;lv<=200;lv++)prior[lv]=prior[lv-1]+Math.round((old[lv]-old[lv-1])*1.1);
+ return prior;
+}
+const previousThresholds=[legacyThresholds,v2Thresholds,v3Thresholds,v4Thresholds];
+test('90→91 starts at 217, steps rise by 50 through 100→101 and by 1% thereafter',()=>{
  assert.equal(RPG.wingLevel,100);
  assert.equal(RPG.maxLevel,200);
- const old=v3Thresholds();
- assert.equal(RPG.xpCurveVersion,4);
- assert.equal(RPG.fresh().xpCurveVersion,4);
+ assert.equal(RPG.xpCurveVersion,5);
+ assert.equal(RPG.fresh().xpCurveVersion,5);
+ const old=v4Thresholds();
  const step=lv=>RPG.xpForLevel(lv+1)-RPG.xpForLevel(lv);
- assert.deepEqual([89,90,94,95,99,100,199].map(step),[160,217,237,290,316,319,853]);
- let expected=0;
+ assert.deepEqual([89,90,91,95,99,100,101,102,110,150,199].map(step),
+  [160,217,267,467,667,717,724,731,792,1179,1920]);
+ let expected=0,price=717;
  for(let lv=1;lv<=200;lv++){
-  let cost=old[lv]-old[lv-1];
-  if(lv>90)cost=Math.round(cost*1.1);
-  expected+=cost;
+  if(lv<=90)expected=old[lv];
+  else if(lv<=100)expected+=217+50*(lv-91);
+  else{expected+=Math.round(price);price*=1.01}
   assert.equal(RPG.xpForLevel(lv),expected);
   assert.equal(RPG.level({xp:expected}),lv);
   if(lv>1)assert.equal(RPG.level({xp:expected-1}),lv-1);
  }
+ assert.equal(RPG.xpForLevel(100)-RPG.xpForLevel(90),4420);
+ assert.equal(RPG.xpForLevel(200)-RPG.xpForLevel(90),126655);
  assert.equal(RPG.level({xp:1e7}),200);
 });
 
-for(const version of [1,2,3])test('v'+version+' saves retain every level, relative progress, inactive crew and cap overflow exactly once',()=>{
- const old=[legacyThresholds,v2Thresholds,v3Thresholds][version-1]();
+for(const version of [1,2,3,4])test('v'+version+' saves retain every level, relative progress, inactive crew and cap overflow exactly once',()=>{
+ const old=previousThresholds[version-1]();
  let lv=1;
  for(let xp=0;xp<=old[200]+10;xp++){
   const state={crew:{luffy:{xp},nami:{xp:old[100],wing:'wisdom'}}};
@@ -66,10 +75,12 @@ for(const version of [1,2,3])test('v'+version+' saves retain every level, relati
   if(lv<200 && xp>=old[lv+1])lv++;
   assert.equal(RPG.savedLevel(xp,version),lv);
   RPG.upgradeExperience(state);
-  assert.equal(state.xpCurveVersion,4);
+  assert.equal(state.xpCurveVersion,5);
   const converted=state.crew.luffy.xp;
   assert.equal(RPG.savedLevel(converted,state.xpCurveVersion),lv);
-  assert.equal(RPG.legacyDisplayXp(converted,version),xp);
+  const displayed=RPG.legacyDisplayXp(converted,version);
+  assert.equal(RPG.savedLevel(displayed,version),lv);
+  assert.equal(displayed,xp);
   if(version===1)assert.equal(RPG.legacyDisplayXp(converted),xp);
   if(lv<(version===1?85:90))assert.equal(converted,xp);
   else if(lv===200)assert.equal(converted-RPG.xpForLevel(200),xp-old[200]);
@@ -84,12 +95,12 @@ for(const version of [1,2,3])test('v'+version+' saves retain every level, relati
  }
 });
 
-for(const version of [2,3])test('the server uses the same thresholds and serves v'+version+' tabs XP in their own units',()=>{
+for(const version of [2,3,4])test('the server uses the same thresholds and serves v'+version+' tabs XP in their own units',()=>{
  const source=read('supabase/functions/baba-game-rpg/index.ts');
  const server=runInNewContext(source.slice(0,source.indexOf('import { createClient }'))+'\nRPG');
  const view=runInNewContext(source.slice(source.indexOf('const view=({state,revision,giftOpen})'),source.indexOf('const usedBeforeStamina='))+'\nview',
    {RPG:server,input:{xpCurveVersion:version},day:'test'});
- const prior=version===2?v2Thresholds():v3Thresholds();
+ const prior=previousThresholds[version-1]();
  for(let lv=1;lv<=200;lv++){
   assert.equal(server.xpForLevel(lv),RPG.xpForLevel(lv));
   const state={xpCurveVersion:version,crew:{nami:{xp:prior[lv]}}};

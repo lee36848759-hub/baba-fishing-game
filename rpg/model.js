@@ -589,7 +589,7 @@ const RPG = (() => {
  const soldInShop=g=>!g.lab&&!g.papa&&g.type!=='part'&&(!g.treasure||g.shopStock===true);
  const salePrice=g=>g.sellPrice??Math.floor(g.price*.4);
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
- const xpCurveVersion=4;
+ const xpCurveVersion=5;
  const fresh=()=>({xpCurveVersion,active:null,crew:{},trips:{},day:'',used:0});
  function normalizeAncientStock(stock,wear=false){
   if(!stock)return;
@@ -681,9 +681,19 @@ const RPG = (() => {
  }
  const levelXpV2=scaleLevelCosts(legacyLevelXp,85,130);
  const levelXpV3=scaleLevelCosts(scaleLevelCosts(levelXpV2,90,120),95,120);
- const levelXp=scaleLevelCosts(levelXpV3,90,110);
+ const levelXpV4=scaleLevelCosts(levelXpV3,90,110);
+ // Keep 90→91 at 217, add 50 per level through 100→101, then compound
+ // from that cost without carrying rounded values into the next step.
+ const levelXp=levelXpV4.slice(0,91);
+ const costAt90=levelXpV4[91]-levelXpV4[90];
+ const costAt100=costAt90+10*50;
+ for(let lv=90;lv<maxLevel;lv++){
+  const cost=lv<100?costAt90+(lv-90)*50:Math.round(costAt100*1.01**(lv-100));
+  levelXp[lv+1]=levelXp[lv]+cost;
+ }
  function thresholdsForVersion(version){
   if(version>=xpCurveVersion)return levelXp;
+  if(version>=4)return levelXpV4;
   if(version>=3)return levelXpV3;
   return version>=2?levelXpV2:legacyLevelXp;
  }
