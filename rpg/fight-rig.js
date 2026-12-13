@@ -190,7 +190,7 @@ const FightRig = (() => {
   const center=project(-143,0);
   return royalGuide(ctx,...center,angle,1,6,3.1);
  }
- function royalStage(ctx,art,hx,hy,tx,ty,tail,height,bend=0,rise=0,side=1){
+ function royalStage(ctx,art,hx,hy,tx,ty,tail,height,bend=0,rise=0,side=1,sGrade=false){
   const dx=tx-hx,dy=ty-hy,span=Math.hypot(dx,dy);
   if(span<1)return;
   const ux=dx/span,uy=dy/span;
@@ -201,6 +201,13 @@ const FightRig = (() => {
   for(let i=0;i<=10;i++){
    const t=i/10,u=1-t,bow=3*u*t;
    nodes.push({x:joint.x+(tx-joint.x)*t+bow*(u*.25+t)*bend,y:joint.y+(ty-joint.y)*t-bow*(u*.012+t*.025)*rise});
+  }
+  if(sGrade){
+   const pulse=epicPulse();
+   rodAura(ctx,butt,nodes,height,pulse);
+   ctx.beginPath();ctx.moveTo(butt.x,butt.y);
+   for(const p of nodes)ctx.lineTo(p.x,p.y);
+   strokeEpicRod(ctx,Math.max(1,height*.14),'#ecfaff',pulse);
   }
   royalFlex(ctx,art,nodes,royalRodFit.foregrip,height);
   royalSpan(ctx,art,joint,grip,royalRodFit.foregrip,royalRodFit.seat,height);
@@ -303,17 +310,38 @@ const FightRig = (() => {
   ctx.globalAlpha*=.6+.4*pulse;ctx.lineWidth=width;ctx.strokeStyle=core;ctx.stroke();
   ctx.restore();
  }
- function glowFightGrip(ctx,end,pulse){
-  // Soft light underneath the hardware, in the same coordinates as the grip.
-  const radius=18+12*pulse;
-  ctx.save();ctx.globalAlpha*=.36+.48*pulse;
+ // Overlap soft radial lights at even distances along the actual rod, including
+ // the rigid grip. Keep their positions fixed as the glow pulses.
+ function rodAura(ctx,butt,nodes,height,pulse=epicPulse()){
+  const unit=Math.max(4,height),radius=unit*(1.5+.95*pulse),step=unit*.60;
+  ctx.save();
   const light=ctx.createRadialGradient(0,0,0,0,0,1);
-  light.addColorStop(0,'#a1eaff');light.addColorStop(.48,'rgba(91,199,255,.55)');
-  light.addColorStop(1,'rgba(74,182,255,0)');ctx.fillStyle=light;
-  ctx.save();ctx.translate((end+gripStart)*.5,0);ctx.scale((end-gripStart)*.55,radius);
-  ctx.fillRect(-1,-1,2,2);ctx.restore();
-  ctx.translate(end-7,0);ctx.scale(radius,radius);ctx.fillRect(-1,-1,2,2);
+  light.addColorStop(0,'#e2fcff');light.addColorStop(.22,'rgba(133,231,255,.88)');
+  light.addColorStop(.46,'rgba(51,185,255,.55)');light.addColorStop(.72,'rgba(23,145,255,.18)');
+  light.addColorStop(1,'rgba(23,145,255,0)');
+  ctx.fillStyle=light;ctx.globalAlpha*=.25+.10*pulse;
+  function stamp(x,y){
+   ctx.save();ctx.translate(x,y);ctx.scale(radius,radius);
+   ctx.fillRect(-1,-1,2,2);ctx.restore();
+  }
+  let from=butt,next=0;
+  for(const to of nodes){
+   const dx=to.x-from.x,dy=to.y-from.y,length=Math.hypot(dx,dy);
+   for(;next<length;next+=step)stamp(from.x+dx*next/length,from.y+dy*next/length);
+   next-=length;from=to;
+  }
+  // Weight the final step by its length so the tip stays steady during a cast.
+  ctx.globalAlpha*=1-next/step;
+  stamp(from.x,from.y);
   ctx.restore();
+ }
+ function fightRodEnd(gear){
+  // The two atlases have different transparent margins after the end cap.
+  return gear.rodImage?.naturalWidth?gripEnd-(gear.rodImage===fusionSprite?9:2):fallbackEnd;
+ }
+ function fightRodAura(ctx,gear,nodes){
+  const [x,y]=project(fightRodEnd(gear),0);
+  rodAura(ctx,{x,y},nodes,royalRodFit.fightHeight);
  }
  function lightFightRod(ctx,nodes,end,core,pulse){
   // A continuous highlight along the actual bent blank and the upper lip of the grip.
@@ -474,9 +502,6 @@ const FightRig = (() => {
  }
  function paint(ctx,gear,hero,guide,phase,nodes,core){
   if(gear.reel==='electricReel'){poweredRig(ctx,gear,hero,guide);return;}
-  const pulse=gear.sGradeRod?epicPulse():null;
-  // The two atlases have different transparent margins after the end cap.
-  const end=gear.rodImage?.naturalWidth?gripEnd-(gear.rodImage===fusionSprite?9:2):fallbackEnd;
   const rightBait=manualBait(gear);
   // Image sources were left-sideplate views: reflect their lateral axis in rod space,
   // without flipping the foot vertically or rotating the levelwind away from the tip.
@@ -496,7 +521,6 @@ const FightRig = (() => {
    rodGrip(ctx,gear);
   };
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);
-  if(gear.sGradeRod)glowFightGrip(ctx,end,pulse);
   const illustrated=modelView(ctx,gear,2,modelWidth,true,footY,mount,poseAngle,rightBait);
   if(!illustrated)mount(geometry.point);
   const facing=illustrated||(gear.bait?aimBaitReel(ctx,gear,p,geometry,guide):null);
@@ -520,7 +544,7 @@ const FightRig = (() => {
    vx=rx*c-ry*s/.86;vy=.86*rx*s+ry*c;
   }
   ctx.restore();
-  if(gear.sGradeRod)lightFightRod(ctx,nodes,end,core,pulse);
+  if(gear.sGradeRod)lightFightRod(ctx,nodes,fightRodEnd(gear),core,epicPulse());
   stroke(ctx,...feed,...guide,'rgba(233,245,235,.82)',1.25);
   if(gear.bait){
    if(hero==='chopper'){
@@ -650,5 +674,5 @@ const FightRig = (() => {
   GripArt.rod(ctx,hero,front,axis+Math.PI,19,true,scene);
   GripArt.rod(ctx,hero,back,axis+Math.PI,21,false,scene);
  }
- return {royalRodFit,royalGuide,royalStrippingGuide,royalRodImage,royalFieldArt,royalFlex,royalStage,reelGlow,strokeEpicRod,reducedMotion:steadyGlow,rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
+ return {royalRodFit,royalGuide,royalStrippingGuide,royalRodImage,royalFieldArt,royalFlex,royalStage,reelGlow,strokeEpicRod,rodAura,fightRodAura,reducedMotion:steadyGlow,rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
 })();

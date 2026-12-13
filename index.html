@@ -464,7 +464,7 @@ body:not([data-phase="menu"]) #gameTools > button{
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=3.20.11"></script><script src="rpg/landing-fish.js?v=3.20.2"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/angler-art.js?v=3.20.0"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=epic-glow-1"></script><script>
+</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=3.20.11"></script><script src="rpg/landing-fish.js?v=3.20.2"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/angler-art.js?v=3.20.0"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rod-aura-2"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -657,12 +657,13 @@ const BABA = (() => {
    line(len*.50,0,len*.84,-1,blank,thickness*.70);line(len*.83,-1,len,-1,blank,thickness*.43);
    ctx.shadowBlur=0;
   }
-  if(rod?.grade==='S'){
+  if(!royal&&rod?.grade==='S'){
+   FightRig.rodAura(ctx,{x:-h*.13,y:0},[{x:len*.51,y:0},{x:len*.84,y:-1},{x:len,y:-1}],h*.031);
    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(len*.51,0);ctx.lineTo(len*.84,-1);ctx.lineTo(len,-1);
    FightRig.strokeEpicRod(ctx,Math.max(1,thickness*.45));
   }
   const gripWidth=Math.max(2.8,h*.013),seat=h*(bait?.020:.004);
-  if(royal)FightRig.royalStage(ctx,royal,0,0,len,0,h*.11,Math.max(3,h*.031),0,0,inward?-1:1);
+  if(royal)FightRig.royalStage(ctx,royal,0,0,len,0,h*.11,Math.max(3,h*.031),0,0,inward?-1:1,rod?.grade==='S');
   else{
    line(-h*.13,0,seat+h*.034,0,rod?'#282b2a':'#805531',gripWidth);
    line(-h*.127,-gripWidth*.19,h*.082,-gripWidth*.19,rod?'#555652':'#bc8c52',gripWidth*.30);
@@ -2536,6 +2537,7 @@ function drawFight(){
     const p=nodes[i-1],seg=blankLength/sections;
     nodes.push({x:p.x+Math.cos(ang)*seg,y:p.y+Math.sin(ang)*seg,ang});
   }
+  if(gear.sGradeRod)FightRig.fightRodAura(ctx,gear,nodes);
   const rainbow=gear.rod==='deepSeaRod';
   const tip=nodes[nodes.length-1];
   const coat=rainbow?FightRig.rainbowBlank(ctx,nodes[0].x,nodes[0].y,tip.x,tip.y,time):gear.color;
@@ -3375,15 +3377,15 @@ function drawRod(a,hx,hy,showLine){
   const royal=FightRig.royalFieldArt(gear);
   if(gear.rod==='staffUpper')FightRig.staff(ctx,BABA.assets.staff,hx,hy,angle,length,view,currentLocation);
   else if(royal){
-   if(gear.sGradeRod){
-    ctx.beginPath();ctx.moveTo(hx,hy);ctx.quadraticCurveTo((hx+tx)*.5+bend,(hy+ty)*.5-size*.02,tx,ty);
-    FightRig.strokeEpicRod(ctx,Math.max(1,size*.004));
-   }
-   FightRig.royalStage(ctx,royal,hx,hy,tx,ty,size*.12*foreshorten,Math.max(3,size*.030),bend,size);
+   FightRig.royalStage(ctx,royal,hx,hy,tx,ty,size*.12*foreshorten,Math.max(3,size*.030),bend,size,1,gear.sGradeRod);
    FightRig.stageReel(ctx,gear,hx,hy,angle,size*foreshorten,view);
   }else{
    // Single continuous blank and rear grip use the same angle and actual hand anchor.
    const bx=hx-Math.cos(angle)*size*.15*foreshorten,by=hy-Math.sin(angle)*size*.15*foreshorten;
+   if(gear.sGradeRod){
+    const mid={x:(hx+tx)*.5+bend*.47,y:(hy+ty)*.5-size*.014};
+    FightRig.rodAura(ctx,{x:bx,y:by},[{x:hx,y:hy},mid,{x:tx,y:ty}],size*.030);
+   }
    ctx.strokeStyle='#222832';ctx.lineWidth=Math.max(2,size*.017);
    ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(hx+Math.cos(angle)*size*.08,hy+Math.sin(angle)*size*.08);ctx.stroke();
    ctx.strokeStyle=gear.trim;ctx.lineWidth=Math.max(.6,size*.003);ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(hx-Math.cos(angle)*size*.118,hy-Math.sin(angle)*size*.118);ctx.stroke();

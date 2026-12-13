@@ -12,13 +12,17 @@ const drawFight = html.slice(html.indexOf('function drawFight('), html.indexOf('
 
 function render(rod, ms=0, reduced=false, loaded=true) {
   const strokes=[], halos=[], order=[], stack=[];
-  let points=[];
+  let points=[],center,radius,artStarted=false;
   const ctx = new Proxy({
     globalAlpha:1,
     save() { stack.push([this.strokeStyle,this.globalAlpha]); },
     restore() { [this.strokeStyle,this.globalAlpha]=stack.pop(); },
     createRadialGradient() { return {addColorStop(){}}; },
-    fillRect() { halos.push(this.globalAlpha); },
+    // The last local translation and scale locate each light in rod space.
+    translate(x,y) { center=[x,y]; },
+    scale(x,y) { radius=Math.min(x,y); },
+    drawImage() { artStarted=true; },
+    fillRect() { halos.push({center,radius,alpha:this.globalAlpha,artStarted}); },
     beginPath() { points=[]; },
     moveTo(x,y) { points.push([x,y]); },
     lineTo(x,y) { points.push([x,y]); },
@@ -53,7 +57,21 @@ test('S-grade rods light the entire bent blank through the rear cap underneath t
       assert.deepEqual(points[28],[206,172],rod);
       assert.ok(points[0][0]<206 && points.at(-1)[0]>410 && points.at(-1)[1]>420,rod);
       assert.ok(dim.strokes[0].alpha>0 && alpha>dim.strokes[0].alpha);
-      assert.ok(bright.halos.length>0 && bright.halos.every((a,i)=>a>dim.halos[i]));
+      assert.ok(bright.halos.length>0 && bright.halos.every((a,i)=>a.alpha>dim.halos[i].alpha));
+      assert.ok(bright.halos[0].radius>dim.halos[0].radius);
+      for(const frame of [dim,bright]){
+        const {halos}=frame;
+        assert.ok(halos.every(h=>!h.artStarted && h.radius>=30),rod);
+        assert.deepEqual(halos[0].center,points.at(-1));
+        assert.deepEqual(halos.at(-1).center,points[0]);
+        for(const [x,y] of points){
+          assert.ok(halos.some(h=>Math.hypot(x-h.center[0],y-h.center[1])<h.radius*.25),rod);
+        }
+        for(let i=1;i<halos.length;i++){
+          const [x,y]=halos[i-1].center,[u,v]=halos[i].center;
+          assert.ok(Math.hypot(x-u,y-v)<halos[i].radius*.5,rod);
+        }
+      }
     }
   }
 });
@@ -67,6 +85,8 @@ test('grade gating, reduced motion and the loading fallback use the same fight r
     }
     const rod=RPG.rollEpic(kind,()=>.99);
     assert.deepEqual(render(rod,0,true),render(rod,1300,true));
-    assert.ok(render(rod,0,false,false).strokes[0].points.at(-1)[0]>450);
+    const fallback=render(rod,0,false,false);
+    assert.ok(fallback.strokes[0].points.at(-1)[0]>450);
+    assert.deepEqual(fallback.halos[0].center,fallback.strokes[0].points.at(-1));
   }
 });
