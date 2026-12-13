@@ -464,7 +464,7 @@ body:not([data-phase="menu"]) #gameTools > button{
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=3.20.11"></script><script src="rpg/landing-fish.js?v=3.20.2"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/angler-art.js?v=3.20.0"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=electric-3.20.6"></script><script>
+</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=3.20.11"></script><script src="rpg/landing-fish.js?v=3.20.2"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/angler-art.js?v=3.20.0"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=epic-glow-1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -2566,10 +2566,6 @@ function drawFight(){
     guides.push([gx,gy]);
   }
   const last=guides[guides.length-1];
-  if(gear.sGradeRod){
-   ctx.beginPath();nodes.forEach((node,i)=>i?ctx.lineTo(node.x,node.y):ctx.moveTo(node.x,node.y));
-   FightRig.strokeEpicRod(ctx,2,gear.reelGlow&&maxHookUntil>time?'#fff2bd':'#ecfaff');
-  }
   if(gear.rod==='afterglowRod'){
    // The tip can swing offscreen on a phone. Its warm reflection stays on the curved blank.
    const start=12,from=nodes[start],light=ctx.createLinearGradient(from.x,from.y,tip.x,tip.y);
@@ -2590,7 +2586,7 @@ function drawFight(){
    const angle=Math.atan2(tip.y-y,tip.x-x),reach=Math.hypot(tip.x-x,tip.y-y);
    FightRig.staff(ctx,BABA.assets.staff,x,y,angle,reach,2,gear.scene);
    FightRig.staffHands(ctx,hero,x,y,angle,reach,gear.scene);
-  }else FightRig.paint(ctx,gear,hero,guides[0],phaseAngle);
+  }else FightRig.paint(ctx,gear,hero,guides[0],phaseAngle,nodes,gear.reelGlow&&maxHookUntil>time?'#fff2bd':'#ecfaff');
   ctx.restore();
   }
   ctx.save();ctx.strokeStyle='rgba(228,251,240,.68)';ctx.lineWidth=1.5;

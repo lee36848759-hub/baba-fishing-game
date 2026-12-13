@@ -1,7 +1,8 @@
 // Coordinates in this rig are relative to the reel seat. Positive X runs down the rod toward the player.
 const FightRig = (() => {
  const angle = Math.atan2(.76, .65), cs = Math.cos(angle), sn = Math.sin(angle);
- const seat = [206 + cs * 219, 172 + sn * 219];
+ const gripStart=-219,gripEnd=123,fallbackEnd=177;
+ const seat = [206 - cs * gripStart, 172 - sn * gripStart];
  // Original-resolution illustrated perspectives. Never reuse a different model's
  // views as a generic substitute. All coordinates are relative to each atlas cell.
  const angleSets={
@@ -238,13 +239,13 @@ const FightRig = (() => {
   const royal=royalFieldArt(gear);
   if(royal){
    const h=royalRodFit.fightHeight;
-   royalSpan(ctx,royal,{x:-219,y:0},{x:-93,y:0},royalRodFit.blank,royalRodFit.foregrip,h,.5);
+   royalSpan(ctx,royal,{x:gripStart,y:0},{x:-93,y:0},royalRodFit.blank,royalRodFit.foregrip,h,.5);
    royalSpan(ctx,royal,{x:-93,y:0},{x:0,y:0},royalRodFit.foregrip,royalRodFit.seat,h,.5);
-   royalSpan(ctx,royal,{x:0,y:0},{x:123,y:0},royalRodFit.seat,1,h);
+   royalSpan(ctx,royal,{x:0,y:0},{x:gripEnd,y:0},royalRodFit.seat,1,h);
    return;
   }
-  stroke(ctx,-219,0,177,0,gear.color,gear.rod?11:9);
-  stroke(ctx,-219,-2,145,-2,gear.trim,1.7);
+  stroke(ctx,gripStart,0,fallbackEnd,0,gear.color,gear.rod?11:9);
+  stroke(ctx,gripStart,-2,145,-2,gear.trim,1.7);
   for(const x of [-199,-192,-157])stroke(ctx,x,-5,x,5,gear.trim,2);
   const width=gear.rod==='electricRod'?352:gear.bait?316:285;
   const stretch=gear.bait&&gear.reel!=='electricReel'?1.04:1.35;
@@ -294,14 +295,35 @@ const FightRig = (() => {
  function epicPulse(){
   return steadyGlow.matches ? .65 : (1-Math.cos(performance.now()*2*Math.PI/2600))*.5;
  }
- function strokeEpicRod(ctx,width,core='#ecfaff'){
-  const pulse=epicPulse();
+ function strokeEpicRod(ctx,width,core='#ecfaff',pulse=epicPulse()){
   ctx.save();
   ctx.shadowColor='#8ad8ff';ctx.shadowBlur=7+15*pulse;
   ctx.lineWidth=width+1.5+2.5*pulse;ctx.strokeStyle='rgba(139,217,255,'+(.24+.44*pulse)+')';ctx.stroke();
   ctx.shadowColor='#c7f3ff';ctx.shadowBlur=3+4*pulse;
   ctx.globalAlpha*=.6+.4*pulse;ctx.lineWidth=width;ctx.strokeStyle=core;ctx.stroke();
   ctx.restore();
+ }
+ function glowFightGrip(ctx,end,pulse){
+  // Soft light underneath the hardware, in the same coordinates as the grip.
+  const radius=18+12*pulse;
+  ctx.save();ctx.globalAlpha*=.36+.48*pulse;
+  const light=ctx.createRadialGradient(0,0,0,0,0,1);
+  light.addColorStop(0,'#a1eaff');light.addColorStop(.48,'rgba(91,199,255,.55)');
+  light.addColorStop(1,'rgba(74,182,255,0)');ctx.fillStyle=light;
+  ctx.save();ctx.translate((end+gripStart)*.5,0);ctx.scale((end-gripStart)*.55,radius);
+  ctx.fillRect(-1,-1,2,2);ctx.restore();
+  ctx.translate(end-7,0);ctx.scale(radius,radius);ctx.fillRect(-1,-1,2,2);
+  ctx.restore();
+ }
+ function lightFightRod(ctx,nodes,end,core,pulse){
+  // A continuous highlight along the actual bent blank and the upper lip of the grip.
+  const tip=nodes[nodes.length-1];
+  ctx.beginPath();ctx.moveTo(tip.x,tip.y);
+  for(let i=nodes.length-2;i>=0;i--)ctx.lineTo(nodes[i].x,nodes[i].y);
+  ctx.bezierCurveTo(...project(-160,0),...project(-115,-3),...project(-93,-4));
+  ctx.bezierCurveTo(...project(-50,-10),...project(10,-6),...project(end-33,-4));
+  ctx.quadraticCurveTo(...project(end-11,-4),...project(end,0));
+  strokeEpicRod(ctx,2,core,pulse);
  }
  function drawReelImage(ctx,mode,img,...bounds){
   if(mode==='epic'){
@@ -450,8 +472,11 @@ const FightRig = (() => {
   ctx.strokeStyle=gear.artKey==='knightReel'?'#ce9d4b':'#b4bcbd';ctx.lineWidth=3.8;ctx.stroke();
   ctx.strokeStyle='#e1e2dd';ctx.lineWidth=1;ctx.stroke();
  }
- function paint(ctx,gear,hero,guide,phase){
+ function paint(ctx,gear,hero,guide,phase,nodes,core){
   if(gear.reel==='electricReel'){poweredRig(ctx,gear,hero,guide);return;}
+  const pulse=gear.sGradeRod?epicPulse():null;
+  // The two atlases have different transparent margins after the end cap.
+  const end=gear.rodImage?.naturalWidth?gripEnd-(gear.rodImage===fusionSprite?9:2):fallbackEnd;
   const rightBait=manualBait(gear);
   // Image sources were left-sideplate views: reflect their lateral axis in rod space,
   // without flipping the foot vertically or rotating the levelwind away from the tip.
@@ -471,6 +496,7 @@ const FightRig = (() => {
    rodGrip(ctx,gear);
   };
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);
+  if(gear.sGradeRod)glowFightGrip(ctx,end,pulse);
   const illustrated=modelView(ctx,gear,2,modelWidth,true,footY,mount,poseAngle,rightBait);
   if(!illustrated)mount(geometry.point);
   const facing=illustrated||(gear.bait?aimBaitReel(ctx,gear,p,geometry,guide):null);
@@ -494,6 +520,7 @@ const FightRig = (() => {
    vx=rx*c-ry*s/.86;vy=.86*rx*s+ry*c;
   }
   ctx.restore();
+  if(gear.sGradeRod)lightFightRod(ctx,nodes,end,core,pulse);
   stroke(ctx,...feed,...guide,'rgba(233,245,235,.82)',1.25);
   if(gear.bait){
    if(hero==='chopper'){
