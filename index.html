@@ -522,7 +522,8 @@ const BABA = (() => {
  for(const id of ['whiteHorn','whaleEye','blackKnightRod','blackKnightReel','royalRod']){
   registerAsset(id,id==='blackKnightReel'?'rpg/gate/blackKnightReel-shop.svg?v=2':'rpg/gate/'+id+'.webp');
  }
- for(const id of ['biscuitPouch','nectar','ambrosia','hebeBlessing','heraclesRing'])registerAsset(id,'rpg/treasures/'+id+'.webp');
+ for(const id of ['biscuitPouch','nectar','ambrosia','hebeBlessing'])registerAsset(id,'rpg/treasures/'+id+'.webp');
+ registerAsset('heraclesRing','rpg/treasures/heraclesRing.webp?v=clean-edge-1');
  registerAsset('blackKnightSpearTip','rpg/gate/blackKnightSpearTip.png');
  for(const id of Object.keys(RPG.blackSeaRelics))registerAsset(id,'rpg/black/'+id+'.webp');
  for(const id of ['tranium','fusionRod','fusionReel','scholarJig'])registerAsset(id,'rpg/island/'+id+'.webp');
