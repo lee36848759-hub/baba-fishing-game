@@ -32,7 +32,7 @@ function rig() {
     },
     fetch:async file=>{
       requests.push(file);
-      return {ok:!g.offline,arrayBuffer:async()=>fs.readFileSync(path.join(root,file))};
+      return {ok:!g.offline,arrayBuffer:async()=>fs.readFileSync(path.join(root,file.split('?')[0]))};
     }
   };
   vm.runInNewContext(soundCode,g);
