@@ -1,0 +1,71 @@
+#menu .modal #raidOpen{display:flex;align-items:center;justify-content:space-between;width:100%;margin:8px 0 2px;min-height:46px;padding:9px 12px;border:1px solid #d9bc78;border-radius:9px;background:linear-gradient(100deg,#0a283e 0%,#12546cd6 57%,#0a2135a8),url(../black/blackRoad.webp) center 53%/cover;color:#ffefcd;font-size:15px}
+#menu .modal #raidOpen small{color:#abf3ed;font:700 12px system-ui}
+#blackRaid{width:min(100vw - 18px,510px);max-width:none;max-height:95dvh;padding:0;border:1px solid #ba9860;border-radius:17px;background:#0a1a28;color:#f7f3df;box-shadow:0 18px 58px #000a;font:500 14px/1.48 system-ui,sans-serif;overflow:hidden;word-break:keep-all}
+#blackRaid[open]{display:flex;flex-direction:column}
+#blackRaid::backdrop{background:#010911db;backdrop-filter:blur(3px)}
+#blackRaid [hidden]{display:none!important}
+#blackRaid .rr-bar,#blackRaid .rr-row,#blackRaid .rr-head>div,#blackRaid .rr-line,#blackRaid h3{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#blackRaid .rr-bar{padding:6px 10px 6px 16px;background:#0f2937;border-bottom:1px solid #6f9daa55;font-size:16px;flex-shrink:0}
+#blackRaid .rr-bar small{margin-left:auto}
+#blackRaid .rr-scroll{overflow:auto;overscroll-behavior:contain;min-height:0}
+#blackRaid .rr-pad{padding:14px 16px}
+#blackRaid [data-el=alert]{margin:0;padding:8px 16px;color:#fff2bc;background:#612d19;font-size:13px}
+#blackRaid .rr-poster{background:linear-gradient(#07172844,#071728f2),url(../black/blackRoad.webp) 50% 59%/cover;padding:36px 18px 17px;border-bottom:1px solid #7c9c9b55;text-shadow:0 1px 4px #001}
+#blackRaid .rr-poster small{letter-spacing:.15em;color:#acd9db}
+#blackRaid h2{font-size:26px;letter-spacing:-.05em;margin:4px 0 10px;color:#ffe4a6}
+#blackRaid h3{font-size:16px;color:#ffdd99;margin:14px 0 4px}
+#blackRaid p{margin:6px 0 12px;color:#cee2e7}
+#blackRaid .rr-poster b,#blackRaid [data-el=ticket]{color:#ffdb90;letter-spacing:.05em}
+#blackRaid [data-el=ticket]{font-variant-numeric:tabular-nums;font-size:19px;user-select:text}
+#blackRaid .rr-split{display:flex;gap:8px}
+#blackRaid .rr-split button{flex:1}
+#blackRaid button,#blackRaid input{margin:0;font:700 14px/1.3 system-ui,sans-serif;letter-spacing:-.02em;box-shadow:none;min-height:42px;width:auto;min-width:0;border-radius:9px;padding:10px 13px;white-space:normal;touch-action:manipulation;background:linear-gradient(#214b5b,#123448);color:#f8f8ef;border:1px solid #527584;text-shadow:none}
+#blackRaid input{flex:1;background:#06141f;font-size:16px;user-select:text}
+#blackRaid input::placeholder{color:#8caab5}
+#blackRaid [data-do=close],#blackRaid [data-do=poll]{min-height:35px;background:transparent;font-size:13px;padding:7px 10px}
+#blackRaid .rr-main,#blackRaid button.pressed,#blackRaid button.max{background:linear-gradient(#ffdf96,#e8ab50);border-color:#ffe4a7;color:#1b2331}
+#blackRaid .rr-back{width:100%;margin:10px 0}
+#blackRaid button:disabled{opacity:.55;cursor:default}
+#blackRaid .rr-row{min-height:47px;padding:9px 0;border-bottom:1px solid #9ccfdd23;overflow-wrap:anywhere}
+#blackRaid .rr-row b{flex:none;font-size:13px}
+#blackRaid .rr-row img{width:56px;height:46px;object-fit:contain}
+#blackRaid .rr-row span{min-width:0;overflow-wrap:anywhere}
+#blackRaid small{display:block;color:#a1c6d0;font-size:12px}
+#blackRaid .rr-good{color:#7cecd2}
+#blackRaid .rr-gold{color:#ffdf8c;font-weight:800;font-size:17px}
+#blackRaid details{border-top:1px solid #52758477;color:#e3c591}
+#blackRaid summary{cursor:pointer;font-weight:700}
+#blackRaid details ol{padding-inline-start:26px}
+#blackRaid[data-view=fight]{width:min(100vw,620px);max-height:100dvh}
+#blackRaid [data-el=fight]{display:grid;grid-template-rows:minmax(160px,1fr) auto;height:min(86dvh,810px);min-height:463px}
+#blackRaid .rr-arena{position:relative;isolation:isolate;background:linear-gradient(#071a2a48,#0a20341a 62%,#0a1a28),url(../black/blackRoad.webp) center 54%/cover;overflow:hidden}
+#blackRaid canvas{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+#blackRaid .rr-head{position:absolute;top:9px;left:12px;right:12px;background:#051827df;border:1px solid #9acaca88;padding:7px 12px;border-radius:10px;font-size:12px;font-variant-numeric:tabular-nums}
+#blackRaid .rr-head b,#blackRaid time{font-size:15px;color:#ffe3a6}
+#blackRaid [data-el=cue]{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:max-content;max-width:97%;font-size:clamp(14px,3.8vw,19px);text-align:center;padding:6px 12px;border-radius:10px;background:#081d30d9;color:#ffedae;border:1px solid #ceaa6c}
+#blackRaid [data-el=cue].danger{background:#67280fef;border-color:#ff9a5c}
+#blackRaid .rr-deck{padding:7px 12px max(7px,env(safe-area-inset-bottom));background:#0a1a28}
+#blackRaid [data-el=team]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:8px}
+#blackRaid .rr-angler{padding:6px;background:#102937;border-radius:8px;border:1px solid #426372;color:#e6f3f2;font-size:12px}
+#blackRaid .rr-angler b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#ffdf85}
+#blackRaid .rr-angler:nth-child(2) b{color:#8de9ff}
+#blackRaid .rr-angler:nth-child(3) b{color:#eda7ff}
+#blackRaid .rr-angler[data-type=me]{border-color:#ffe4a7}
+#blackRaid .rr-angler[data-type=target]{background:#6c2817;border-color:#ffa170}
+#blackRaid .rr-angler[data-type=out]{opacity:.54}
+#blackRaid .rr-meter{height:8px;background:#06121b;overflow:hidden;border-radius:9px;margin:5px 0}
+#blackRaid .rr-meter i{display:block;height:100%;background:#4dd3bb;transition:width .22s linear}
+#blackRaid .rr-meter [data-el=life]{background:linear-gradient(90deg,#ff784e,#ffcd73)}
+#blackRaid .rr-line{font-size:13px;font-weight:700}
+#blackRaid .rr-hook{position:relative;overflow:hidden;width:100%;margin:4px 0 8px;isolation:isolate;touch-action:none}
+#blackRaid .rr-hook i{position:absolute;inset:0 auto 0 0;background:#93d8bd40;z-index:-1}
+#blackRaid .rr-action button{font-size:18px;min-height:58px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#blackRaid [data-el=hint]{margin:6px 0 0;text-align:center;font-size:12px;color:#acc9d1}
+@media(orientation:landscape) and (max-height:580px){
+ #blackRaid[data-view=fight]{width:100vw}
+ #blackRaid [data-el=fight]{grid-template-columns:1fr 1fr;grid-template-rows:1fr;height:calc(100dvh - 54px);min-height:271px}
+ #blackRaid .rr-action button{min-height:46px}
+ #blackRaid .rr-angler{padding:4px;font-size:11px}
+ #blackRaid .rr-deck{align-self:center}
+}
+@media(max-width:360px){#blackRaid .rr-pad{padding:10px}#blackRaid button{padding:9px 7px}#blackRaid .rr-line{font-size:12px}}

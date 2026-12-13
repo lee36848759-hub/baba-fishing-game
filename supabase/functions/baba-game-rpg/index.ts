@@ -1286,6 +1286,12 @@ const RPG = (() => {
   let ticket=rand()*weights.reduce((a,b)=>a+b,0),index=0;while(index<weights.length-1&&ticket>=weights[index])ticket-=weights[index++];
   return ordinary[index];
  }
+ // Raid settlement grants only individual loot, never a second solo catch or leaderboard entry.
+ function raidLoot(c,name,boss,pools,profiles,rand){
+  const loc=blackRoadSources[name];
+  const f=rollEncounter(c,loc,pools,profiles,rand,false,rand,{name,boss});
+  return [f.drop,f.extraDrop,...(f.kingdomDrops||[])].filter(Boolean);
+ }
  function roll(s,loc,pools,profiles,rand=Math.random,master=false,megaRand=rand,forcedBoss=null){
   const c=current(s),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
@@ -1524,7 +1530,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labCost,labTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labCost,labTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -1975,7 +1981,100 @@ async function openSession(member: Member, key: CryptoKey) {
   return response({ok: true, sessionToken: unsigned + '.' + encodePart(new Uint8Array(signature)), expiresAt});
 }
 
+// Server-owned Black Road raid. Clients only submit controls and lobby choices.
+function raidBuild(profile) {
+  const state=profile?.state;
+  if(!state?.crew?.[state.active])throw Error('먼저 캐릭터를 선택해 주세요.');
+  RPG.upgradeExperience(state);
+  const c=RPG.current(state),lv=RPG.level(c);
+  if(lv<70)throw Error('흑해로 가는 길 협동 레이드는 Lv.70부터 입장할 수 있습니다.');
+  if(!RPG.tackleReady(c))throw Error(RPG.tackleMessage);
+  if(['rod','reel'].some(k=>(c.condition?.[k]??100)<=0))throw Error('장비를 수리하고 다시 입장해 주세요.');
+  const stats=RPG.stats(c,{loc:'blackRoad'});
+  return {hero:c.hero,lv,rev:profile.revision,rod:c.rod??null,reel:c.reel??null,
+    vital:Math.max(80,Math.round(stats.maxHealth)),
+    power:Math.min(7,Math.max(4,Math.round(2+stats.wind+stats.hook*.55)))};
+}
+async function raidRequest(db,member,input){
+  const op=input.op, id=String(input.id||'').slice(0,36);
+  const invoke=async (operation,args)=>{
+    const {data,error}=await db.rpc('baba_black_raid',{m:member.id,nick:member.nickname,op:operation,args});
+    if(error)throw error;
+    return data;
+  };
+  if(!['create','join','ready','start','leave','invite','poll','sync','search'].includes(op))return {error:'지원하지 않는 요청입니다.'};
+  if(op==='search'){
+    const term=String(input.term||'').trim().slice(0,50);
+    if(!term)return {names:[]};
+    const {data,error}=await db.rpc('baba_market_search_buyers',{viewer:member.id,term});
+    if(error)throw error;
+    return {names:data.map(r=>r.nickname)};
+  }
+  if(op==='start'){
+    const plan=await invoke('prepare',{id});
+    if(!plan.members)return plan;
+    const {data,error}=await db.from('baba_rpg_profiles').select('member_id,revision,state').in('member_id',plan.members);
+    if(error)throw error;
+    if(data.length!==3)return {error:'세 명의 캐릭터를 확인할 수 없습니다.'};
+    const pick=pool=>pool[Math.floor(randomFraction()*pool.length)];
+    const fish=pick(waters.blackRoad.slice(-40)),boss=pick(blackRoadBosses),entries=Object.create(null);
+    for(const profile of data){
+      const old=!(profile.state.xpCurveVersion>=RPG.xpCurveVersion);
+      raidBuild(profile);
+      const c=RPG.current(profile.state);
+      // Roll independently using the exact source tables. Nothing is exposed until landing.
+      const loot=[fish,boss].map((name,i)=>RPG.raidLoot(c,name,i===1,waters,profiles,randomFraction));
+      entries[profile.member_id]={rev:profile.revision,loot,...(old?{upgraded:profile.state}:{})};
+    }
+    return invoke('start',{id,fish,boss,entries});
+  }
+  const args={id};
+  if(op==='create'||op==='join'||(op==='ready'&&input.ready===true)){
+    const {data,error}=await db.from('baba_rpg_profiles').select('state,revision').eq('member_id',member.id).maybeSingle();
+    if(error)throw error;
+    args.build=raidBuild(data);
+  }
+  if(op==='create')args.locked=input.locked===true;
+  if(op==='join')args.code=String(input.code||'').trim().slice(0,10);
+  if(op==='ready')args.ready=input.ready===true;
+  if(op==='invite')args.name=String(input.name||'').trim().slice(0,50);
+  if(op==='sync'){
+    args.act=['drag','reel'].includes(input.act)?input.act:'hold';
+    args.hook=input.hook===true;
+  }
+  return invoke(op,args);
+}
+function raidSocket(req){
+  if(req.headers.get('origin')!==cors['Access-Control-Allow-Origin'])return response({error:'INVALID_ORIGIN'},403);
+  const {socket,response:upgrade}=Deno.upgradeWebSocket(req,{idleTimeout:30});
+  let identity=null,db=null,busy=false,last=0;
+  const authTimeout=setTimeout(()=>{if(!identity)socket.close(1008,'auth')},8000);
+  socket.onclose=()=>clearTimeout(authTimeout);
+  socket.onmessage=async event=>{
+    if(busy||typeof event.data!=='string'||event.data.length>5000){socket.close(1008,'invalid');return;}
+    busy=true;
+    try{
+      const msg=JSON.parse(event.data);
+      if(!identity){
+        identity=await verifiedMember(msg.sessionToken,'session',await signingKey());
+        clearTimeout(authTimeout);
+        identity.expires=JSON.parse(new TextDecoder().decode(decodePart(msg.sessionToken.split('.')[1]))).exp;
+        db=createClient(Deno.env.get('SUPABASE_URL'),Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),{auth:{persistSession:false,autoRefreshToken:false}});
+      }
+      if(Date.now()>=identity.expires*1000)throw Error('GAME_SESSION_EXPIRED');
+      if(Date.now()-last<90){socket.send('{"retry":true}');return;}
+      last=Date.now();
+      const game=await raidRequest(db,identity,{op:'sync',id:msg.id,act:msg.act,hook:msg.hook===true});
+      if(socket.readyState===1)socket.send(JSON.stringify(game));
+    }catch(e){
+      if(socket.readyState===1)socket.close(e.message==='GAME_SESSION_EXPIRED'?4001:1011,'retry');
+    }finally{busy=false}
+  };
+  return upgrade;
+}
+
 Deno.serve(async req => {
+  if(req.headers.get('upgrade')?.toLowerCase()==='websocket')return raidSocket(req);
   if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
   if (req.method !== 'POST') return response({error: 'METHOD_NOT_ALLOWED'}, 405);
   try {
@@ -2006,6 +2105,17 @@ Deno.serve(async req => {
     const db = createClient(url, secret, {auth: {persistSession: false, autoRefreshToken: false}});
     const day = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
     const month = day.slice(0, 7);
+    if(action==='raid'){
+      if(version!==5)return response({error:'GAME_UPDATE_REQUIRED'},409);
+      try{
+        const result=await raidRequest(db,member,input);
+        if(result.error)return response({error:result.error},409);
+        return response({ok:true,raid:result});
+      }catch(e){
+        if(/^[가-힣]/.test(e.message))return response({error:e.message},400);
+        throw e;
+      }
+    }
     if(['adminTripSettings','adminTripTimes','adminTripAppointment'].includes(action)){
       if(action==='adminTripTimes'){
         const times=input.times;
