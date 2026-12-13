@@ -2751,7 +2751,7 @@ window.addEventListener('pageshow',syncHarborMusic);
 // Pitch (Hz), decay (seconds), level and pick brightness for each line pluck.
 const lineCues={
  cast:[98,.27,.23,.58],bite:[174.61,.14,.25,.94],biteEcho:[220,.16,.22,.88],
- hook:[110,.36,.32,.88],power:[130.81,.33,.33,.86],max:[164.81,.46,.37,1],
+ hook:[110,.36,.32,.88],power:[164.81,.46,.37,1],
  miss:[73.42,.12,.17,.32],reelMiss:[65.41,.075,.11,.28],reel:[73.42,.095,.10,.54],
  warning:[82.41,.34,.32,.90],
  snap:[123.47,.27,.35,1],lost:[65.41,.34,.24,.44],
@@ -2781,6 +2781,36 @@ function buildLinePluck(ctx,hz,seconds,brightness){
   ring[position]=current+blend*(ring[next]-current);
   level*=decay;position=next;
  }
+ return buffer;
+}
+function buildMaxHook(context){
+ const rate=24000,seconds=1.9;
+ const buffer=context.createBuffer(1,rate*seconds,rate),samples=buffer.getChannelData(0);
+ let seed=1973,previousNoise=0,cutPhase=0,bodyPhase=0,peak=0;
+ for(let i=0;i<samples.length;i++){
+  const t=i/rate;
+  let impact=0;
+  if(t<.14){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   const noise=seed/2147483648-1;
+   cutPhase+=2*Math.PI*(920+2520*Math.exp(-t/.027))/rate;
+   bodyPhase+=2*Math.PI*(106+205*Math.exp(-t/.017))/rate;
+   impact=.32*(noise-previousNoise)*Math.exp(-t/.013)
+     +.52*Math.sin(cutPhase)*Math.exp(-t/.038)
+     +.61*Math.sin(bodyPhase)*Math.exp(-t/.029);
+   impact*=Math.min(1,t/.002,(.14-t)/.015);
+   previousNoise=noise;
+  }
+  // Detuned metal resonances beat against each other as the strike dies away.
+  const ringAge=Math.max(0,t-.016),angle=2*Math.PI*ringAge;
+  const ring=(.17*Math.sin(476*angle)+.13*Math.sin(486*angle))*Math.exp(-ringAge/.59)
+    +(.11*Math.sin(769*angle)+.09*Math.sin(786*angle))*Math.exp(-ringAge/.44)
+    +.14*Math.sin(1319*angle)*Math.exp(-ringAge/.22);
+  samples[i]=impact+ring*Math.min(1,ringAge/.033,(seconds-t)/.18);
+  peak=Math.max(peak,Math.abs(samples[i]));
+ }
+ const scale=.68/peak;
+ for(let i=0;i<samples.length;i++)samples[i]*=scale;
  return buffer;
 }
 function stopLineSounds(){
@@ -2862,15 +2892,23 @@ function tone(cue,delay=0,lineTension=0){
  try{
   audio??=new (window.AudioContext||window.webkitAudioContext)();
   if(audio.state==='suspended')audio.resume().catch(()=>{});
-  const [basePitch,seconds,level,brightness]=lineCues[cue];
+  const isMax=cue==='max';
   const steps=cue==='reel'?Math.round(Math.max(0,Math.min(100,lineTension))/10):0;
   const key=cue+steps;
-  if(!lineBuffers.has(key))lineBuffers.set(key,buildLinePluck(audio,basePitch*2**(steps/12),seconds,brightness));
+  if(!lineBuffers.has(key)){
+   if(isMax)lineBuffers.set(key,buildMaxHook(audio));
+   else{
+    const [pitch,seconds,,brightness]=lineCues[cue];
+    lineBuffers.set(key,buildLinePluck(audio,pitch*2**(steps/12),seconds,brightness));
+   }
+  }
   const voice=audio.createBufferSource(),gain=audio.createGain(),when=audio.currentTime+delay;
   voice.buffer=lineBuffers.get(key);
-  voice.playbackRate.setValueAtTime(cue==='snap'?1.22:1.035,when);
-  voice.playbackRate.exponentialRampToValueAtTime(cue==='snap'?.62:1,when+(cue==='snap'?.11:.035));
-  gain.gain.value=level;voice.connect(gain);gain.connect(audio.destination);
+  if(!isMax){
+   voice.playbackRate.setValueAtTime(cue==='snap'?1.22:1.035,when);
+   voice.playbackRate.exponentialRampToValueAtTime(cue==='snap'?.62:1,when+(cue==='snap'?.11:.035));
+  }
+  gain.gain.value=isMax?1:lineCues[cue][2];voice.connect(gain);gain.connect(audio.destination);
   voice.onended=()=>{activeLineSounds.delete(voice);voice.disconnect();gain.disconnect();};
   voice.start(when);activeLineSounds.add(voice);
  }catch{}
