@@ -14,7 +14,7 @@ const {RPG, execute} = runInNewContext(model+'\n'+fish+`
   async function execute(db, input, randomFraction) { const {action}=input; ${actions} }
   ;({RPG,execute})`, {crypto:globalThis.crypto});
 
-function setup(level, randomFraction = () => .3){
+function setup(level, randomFraction = () => .3, overrides = {}){
   let state=RPG.fresh(), revision=0;
   RPG.command(state,'create','nami');
   const hero=RPG.current(state);
@@ -28,15 +28,17 @@ function setup(level, randomFraction = () => .3){
       return {select(){return this},eq(key,value){where[key]=value;return this},
         maybeSingle(){
           const result=table==='baba_rpg_receipts'&&receipts.get(where.action+where.request_id);
-          return {data:result?{result}:null};
+          return {data:result?{result}:table==='baba_admin_boss_encounters'?overrides[where.location]??null:null};
         }};
     },
     rpc(name,args){
       if(name==='baba_rpg_read')return {data:{state:structuredClone(state),revision}};
-      assert.equal(name,'baba_rpg_commit');
+      const action=name==='baba_rpg_start_with_boss'?'start':args.op;
+      assert.equal(name,action==='start'?'baba_rpg_start_with_boss':'baba_rpg_commit');
+      if(action==='start')assert.equal(args.p_setting,overrides[args.payload.catch.loc]?.setting_id??null);
       assert.equal(args.rev,revision++);
       const data=structuredClone(args.payload);
-      receipts.set(args.op+args.id,data);writes.push(args.op);
+      receipts.set(action+args.id,data);writes.push(action);
       state=structuredClone(args.body);
       return {data};
     }
@@ -100,4 +102,24 @@ test('underlevel requests leave the last stamina and gear untouched',async()=>{
     assert.equal(JSON.stringify(state()),before);
     assert.equal(writes.length,0);
   }
+});
+
+test('a scheduled boss uses the same fight and receipt flow at its point',async()=>{
+  const setupOptions={scylla:{species:'글라우코스',setting_id:crypto.randomUUID()}};
+  const {call}=setup(85,()=>.3,setupOptions);
+  const start=await call('start',crypto.randomUUID(),'scylla');
+  assert.equal(start.catch.name,'글라우코스');
+  assert.equal(start.catch.boss,true);
+});
+
+test('a scheduled Black Road boss keeps its second-stage identity and stays hidden until landing',async()=>{
+  const setupOptions={blackRoad:{species:'글라우코스',setting_id:crypto.randomUUID()}};
+  const {call}=setup(85,()=>.3,setupOptions);
+  const id=crypto.randomUUID();
+  const start=await call('start',id);
+  assert.equal(start.catch.boss,false);
+  assert.equal('nextFight' in start.catch,false);
+  const landed=await call('saveCatch',id);
+  assert.equal(landed.nextFight.name,'글라우코스');
+  assert.equal(landed.nextFight.boss,true);
 });

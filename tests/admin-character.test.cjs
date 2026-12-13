@@ -17,7 +17,7 @@ const {RPG,waters,dispatch}=runInNewContext([
  section('const profiles =','function randomFraction('),
  section('const uuid =','const encoder ='),
  'async function dispatch(input,db,verifiedMember,response){ const {action,version}=input,key={};',
- section('const member = version === 4','if (action === \'resetAllQuota\''),
+ section('const member = version === 4','const url = Deno.env.get'),
  section("if(action==='adminEquipment'||action==='adminJournal'||action==='adminMarkJournal'){","if(action==='setCharacterLevel'){"),
  '}\n;({RPG,waters,dispatch})'
 ].join('\n'));
@@ -88,8 +88,8 @@ async function call(action,fields={},canResetQuota=true,dbError=null){
  return {...result,reads,rpcs,sessionReads};
 }
 
-test('all three operations require a verified v5 administrator before any database call',async()=>{
- for(const action of actions){
+test('all administrator operations require a verified v5 administrator before any database call',async()=>{
+ for(const action of [...actions,'resetAllQuota','adminTripSettings','adminTripTimes','adminTripAppointment','adminBossSettings','adminSetBoss']){
   for(const [version,allowed] of [[4,true],[5,false]]){
    const result=await call(action,{version,member:{id:admin,canResetQuota:true},canResetQuota:true},allowed);
    assert.deepEqual(result.sessionReads,version===4?[['launch-token','launch']]:[['session-token','session']]);
