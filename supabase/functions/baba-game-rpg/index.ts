@@ -1262,7 +1262,7 @@ const RPG = (() => {
   let ticket=rand()*weights.reduce((a,b)=>a+b,0),index=0;while(index<weights.length-1&&ticket>=weights[index])ticket-=weights[index++];
   return ordinary[index];
  }
- function roll(s,loc,pools,profiles,rand=Math.random,master=false,megaRand=rand){
+ function roll(s,loc,pools,profiles,rand=Math.random,master=false,megaRand=rand,forcedBoss=null){
   const c=current(s),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
   const lv=level(c);
@@ -1282,10 +1282,10 @@ const RPG = (() => {
   let result;
   if(loc==='blackRoad'){
    const champion=pickSpecies(c,loc,pool.slice(-40),rand);
-   const guardian=pickSpecies(c,loc,pool.slice(0,-40),rand);
+   const guardian=forcedBoss??pickSpecies(c,loc,pool.slice(0,-40),rand);
    result=rollEncounter(c,blackRoadSources[champion],pools,profiles,rand,master,megaRand,{name:champion,boss:false});
    result.nextFight=rollEncounter(c,blackRoadSources[guardian],pools,profiles,rand,master,megaRand,{name:guardian,boss:true});
-  }else result=rollEncounter(c,loc,pools,profiles,rand,master,megaRand);
+  }else result=rollEncounter(c,loc,pools,profiles,rand,master,megaRand,null,forcedBoss);
   c.condition??={};
   for(const type of wearTypes)c.condition[type]=(c.condition[type]??100)-1;
   if(result.powerBread||result.luckyBread){
@@ -1300,7 +1300,7 @@ const RPG = (() => {
   }
   return result;
  }
- function rollEncounter(c,loc,pools,profiles,rand,master,megaRand,road=null){
+ function rollEncounter(c,loc,pools,profiles,rand,master,megaRand,road=null,forcedBoss=null){
   const lv=level(c),pool=pools[loc],arena=road?'blackRoad':loc;
   const strait=loc==='scylla',egghead=loc==='egghead',dreamIsland=loc==='dreamIsland',blackSea=loc==='blackSea',island=loc==='descendantsSea';
   const itemDropMultiplier=dreamIsland?2:1;
@@ -1310,10 +1310,10 @@ const RPG = (() => {
   const largeBonus=(master?50:0)+(luckyBread?50:0)+(meal==='flatfish'?20:0)+15*copies(c,'a0');
   const bungman=bungmanLocation()===arena;
   const scale=arena==='mystery'?2.09:['lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'].includes(arena)?2:1;
-  function rollFish(){
-   const boss=road?road.boss:rand()<bossChance(c,loc);
+  function rollFish(selectedBoss=null){
+   const boss=road?road.boss:!!selectedBoss||rand()<bossChance(c,loc);
    const ordinary=road?null:pickSpecies(c,loc,pool.slice(island?0:strait?2:1),rand);
-   const name=road?road.name:boss?pool[strait&&rand()<.5?1:0]:ordinary,[lo,hi,light,heavy]=profiles[name];
+   const name=road?road.name:selectedBoss??(boss?pool[strait&&rand()<.5?1:0]:ordinary),[lo,hi,light,heavy]=profiles[name];
    const large=!!road||blackSea||dreamIsland||rand()<12*(100+largeBonus)/10000*mapMultiplier*((c.jig==='jLarge'||c.jig==='rainbowJig')?1.5:1),trophy=!boss&&lv>=30&&rand()<.005;
    const pointLimit=pointLengthLimits[arena];
    const cap=pointLimit?1:Math.min(1,.40+lv*.021),low=strait?Math.max(101,lo):Math.min(lo,hi*cap*.85);
@@ -1339,7 +1339,7 @@ const RPG = (() => {
    const coinBonus=Math.floor(coinBasis*.05*copies(c,'metalNecklace'))+(c.pants==='blackShorts'?Math.floor(coinBasis/10):0);
    return {name,kg,cm,boss,large:large||trophy||champion,champion,trophy,giantBoss,coinBag,coinBonus,score:Math.round(kg*100)+cm*10,price:coinBag?0:price*(bungman?2:1)};
   }
-  const first=rollFish();
+  const first=rollFish(forcedBoss);
   const {name,kg,boss,coinBag}=first;
   const jigFind=(c.jig==='poseidonShard'||c.jig==='rainbowJig')?1.5:1;
   const ambrosiaFind=c.slots.reduce((sum,id)=>sum+(goods[id]?.healthKind==='ambrosia'?goods[id].find:0),0);
@@ -1877,6 +1877,18 @@ for(const [name,...range] of descendantsSpecies)profiles[name]=range;
 waters.descendantsSea=descendantsSpecies.map(([name])=>name);
 
 function randomFraction() {return crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;}
+const selectableBosses=Object.fromEntries(Object.entries(waters)
+  .filter(([location])=>location!=='descendantsSea')
+  .map(([location,pool])=>[location,location==='blackRoad'?blackRoadBosses:pool.slice(0,location==='scylla'?2:1)]));
+const resetTime=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const resetDateTime=/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/;
+function resetTimestamp(value){
+  if(typeof value!=='string'||!resetDateTime.test(value))return null;
+  const stamp=Date.parse(value+':00+09:00');
+  if(!Number.isFinite(stamp)||new Date(stamp+9*3600000).toISOString().slice(0,16)!==value)return null;
+  return new Date(stamp).toISOString();
+}
+
 const cors = {
   'Access-Control-Allow-Origin': 'https://lee36848759-hub.github.io',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -1963,12 +1975,56 @@ Deno.serve(async req => {
     }
     const member = version === 4 ? await verifiedMember(input.launchToken, 'launch', key)
       : await verifiedMember(input.sessionToken, 'session', key);
-    if (action === 'resetAllQuota' && (version !== 5 || !member.canResetQuota)) return response({error: 'ADMIN_REQUIRED'}, 403);
+    if (['resetAllQuota','adminTripSettings','adminTripTimes','adminTripAppointment','adminBossSettings','adminSetBoss']
+      .includes(action) && (version!==5||!member.canResetQuota)) return response({error:'ADMIN_REQUIRED'},403);
     const url = Deno.env.get('SUPABASE_URL'), secret = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     if (!url || !secret) return response({error: 'SERVER_DATABASE_NOT_CONFIGURED'}, 503);
     const db = createClient(url, secret, {auth: {persistSession: false, autoRefreshToken: false}});
     const day = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
     const month = day.slice(0, 7);
+    if(['adminTripSettings','adminTripTimes','adminTripAppointment'].includes(action)){
+      if(action==='adminTripTimes'){
+        const times=input.times;
+        if(!Array.isArray(times)||times.length<1||times.length>24||times.some(t=>typeof t!=='string'||!resetTime.test(t)))
+          return response({error:'자동 리셋 시각을 HH:MM 형식으로 1~24개 입력해 주세요.'},400);
+        const {error}=await db.rpc('baba_admin_set_trip_times',{p_admin:member.id,p_times:times});
+        if(error)throw error;
+      }
+      if(action==='adminTripAppointment'){
+        const resetAt=resetTimestamp(input.at);
+        if(!resetAt||typeof input.cancel!=='boolean')return response({error:'예약 날짜와 시간을 확인해 주세요.'},400);
+        const {error}=await db.rpc('baba_admin_set_trip_appointment',{p_admin:member.id,p_at:resetAt,p_cancel:input.cancel});
+        if(error?.message==='RESET_TIME_PASSED')return response({error:'이미 지난 시각입니다.'},409);
+        if(error)throw error;
+      }
+      const now=new Date().toISOString();
+      const [schedule,appointments]=await Promise.all([
+        db.rpc('baba_trip_reset_times',{p_at:now}),
+        db.from('baba_trip_reset_appointments').select('reset_at').gt('reset_at',now).order('reset_at')
+      ]);
+      if(schedule.error||appointments.error)throw schedule.error||appointments.error;
+      return response({ok:true,times:schedule.data,appointments:appointments.data.map(row=>row.reset_at)});
+    }
+    if(action==='adminBossSettings'||action==='adminSetBoss'){
+      const {target,location,species,count,requestId,previous}=input;
+      if(typeof target!=='string'||!target.trim())return response({error:'대상 회원을 선택해 주세요.'},400);
+      if(action==='adminSetBoss'){
+        if(!Object.hasOwn(selectableBosses,location)||!Number.isInteger(count)||count<0||count>2147483647||
+          (count>0&&!selectableBosses[location].includes(species))||typeof requestId!=='string'||!uuid.test(requestId)||
+          !(previous===null||typeof previous==='string'&&uuid.test(previous)))
+          return response({error:'낚시터, 보스와 출현 횟수를 확인해 주세요.'},400);
+        const {error}=await db.rpc('baba_admin_set_boss_encounter',{
+          p_admin:member.id,p_member:target,p_location:location,p_species:count===0?null:species,
+          p_count:count,p_setting:requestId,p_previous:previous
+        });
+        if(error?.message==='MEMBER_NOT_FOUND')return response({error:'회원을 찾을 수 없습니다.'},404);
+        if(error?.message==='BOSS_SETTING_CHANGED')return response({error:'BOSS_SETTING_CHANGED'},409);
+        if(error)throw error;
+      }
+      const {data,error}=await db.from('baba_admin_boss_encounters').select('location,species,remaining,setting_id').eq('member_id',target);
+      if(error)throw error;
+      return response({ok:true,bosses:selectableBosses,settings:data});
+    }
     if(action==='diceStatus'){
       const {data,error}=await db.from('baba_dice_daily').select('rounds').eq('member_id',member.id).eq('play_day',day).maybeSingle();
       if(error)throw error;
@@ -2257,7 +2313,7 @@ Deno.serve(async req => {
         if(receipt)return response({ok:true,...receipt.result,...view(await read())});
         if((action==='rpg'||action==='port'||action==='start')&&input.expectedHero!==state.active)
           return response({error:'RPG_HERO_CHANGED'},409);
-        let payload={};
+        let payload={},bossSetting=null;
         if(action==='port'){
           if(input.day!==day)return response({error:'RESET_DAY_CHANGED'},409);
           try{payload=RPG.portTrade(state,input.op,input.choice,input.qty,day,randomFraction)}
@@ -2277,10 +2333,15 @@ Deno.serve(async req => {
           if(input.location==='scylla'&&RPG.level(RPG.current(state))<40)return response({error:'스킬라의 해협은 Lv.40부터 입장할 수 있어요.'},400);
           const used=await usedBeforeStamina(state);
           try{RPG.spendStamina(state,used,day)}catch(e){return response({error:String(e.message)},409)}
-          const {data:master,error:masterError}=await db.from('baba_masters').select('location')
-            .eq('member_id',member.id).eq('location',input.location).maybeSingle();
-          if(masterError)throw masterError;
-          let f;try{f=RPG.roll(state,input.location,waters,profiles,randomFraction,Boolean(master))}catch(e){return response({error:String(e.message)},409)}
+          const [master,override]=await Promise.all([
+            db.from('baba_masters').select('location').eq('member_id',member.id).eq('location',input.location).maybeSingle(),
+            db.from('baba_admin_boss_encounters').select('species,setting_id').eq('member_id',member.id).eq('location',input.location).maybeSingle()
+          ]);
+          if(master.error||override.error)throw master.error||override.error;
+          bossSetting=override.data?.setting_id??null;
+          let f;try{
+            f=RPG.roll(state,input.location,waters,profiles,randomFraction,Boolean(master.data),randomFraction,override.data?.species);
+          }catch(e){return response({error:String(e.message)},409)}
           // Only the first fish is playable at launch. Keep the next roll on the server.
           const {nextFight,...encounter}=f;
           payload={playId:id,catch:encounter,stamina:state.stamina};state.trips[id]=f;
@@ -2298,7 +2359,10 @@ Deno.serve(async req => {
             state.trips[payload.nextPlayId]=payload.nextFight;
           }else if(f.roadPlayId)payload.roadPlayId=f.roadPlayId;
         }
-        const {data,error}=await db.rpc('baba_rpg_commit',{m:member.id,n:member.nickname,rev:revision,body:state,op:action,id,payload});
+        const commit={m:member.id,n:member.nickname,rev:revision,body:state,id,payload};
+        const {data,error}=action==='start'
+          ?await db.rpc('baba_rpg_start_with_boss',{...commit,p_setting:bossSetting})
+          :await db.rpc('baba_rpg_commit',{...commit,op:action});
         if(error?.message?.includes('RPG_CONFLICT'))continue;
         if(error)return response({error:['DAILY_LIMIT_REACHED','INVALID_OR_EXPIRED_PLAY','INVALID_PLAY'].find(code=>error.message.includes(code))||'TRANSACTION_FAILED'},409);
         return response({ok:true,...data,...view(await read())});

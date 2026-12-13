@@ -1261,7 +1261,7 @@ const RPG = (() => {
   let ticket=rand()*weights.reduce((a,b)=>a+b,0),index=0;while(index<weights.length-1&&ticket>=weights[index])ticket-=weights[index++];
   return ordinary[index];
  }
- function roll(s,loc,pools,profiles,rand=Math.random,master=false,megaRand=rand){
+ function roll(s,loc,pools,profiles,rand=Math.random,master=false,megaRand=rand,forcedBoss=null){
   const c=current(s),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
   const lv=level(c);
@@ -1281,10 +1281,10 @@ const RPG = (() => {
   let result;
   if(loc==='blackRoad'){
    const champion=pickSpecies(c,loc,pool.slice(-40),rand);
-   const guardian=pickSpecies(c,loc,pool.slice(0,-40),rand);
+   const guardian=forcedBoss??pickSpecies(c,loc,pool.slice(0,-40),rand);
    result=rollEncounter(c,blackRoadSources[champion],pools,profiles,rand,master,megaRand,{name:champion,boss:false});
    result.nextFight=rollEncounter(c,blackRoadSources[guardian],pools,profiles,rand,master,megaRand,{name:guardian,boss:true});
-  }else result=rollEncounter(c,loc,pools,profiles,rand,master,megaRand);
+  }else result=rollEncounter(c,loc,pools,profiles,rand,master,megaRand,null,forcedBoss);
   c.condition??={};
   for(const type of wearTypes)c.condition[type]=(c.condition[type]??100)-1;
   if(result.powerBread||result.luckyBread){
@@ -1299,7 +1299,7 @@ const RPG = (() => {
   }
   return result;
  }
- function rollEncounter(c,loc,pools,profiles,rand,master,megaRand,road=null){
+ function rollEncounter(c,loc,pools,profiles,rand,master,megaRand,road=null,forcedBoss=null){
   const lv=level(c),pool=pools[loc],arena=road?'blackRoad':loc;
   const strait=loc==='scylla',egghead=loc==='egghead',dreamIsland=loc==='dreamIsland',blackSea=loc==='blackSea',island=loc==='descendantsSea';
   const itemDropMultiplier=dreamIsland?2:1;
@@ -1309,10 +1309,10 @@ const RPG = (() => {
   const largeBonus=(master?50:0)+(luckyBread?50:0)+(meal==='flatfish'?20:0)+15*copies(c,'a0');
   const bungman=bungmanLocation()===arena;
   const scale=arena==='mystery'?2.09:['lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'].includes(arena)?2:1;
-  function rollFish(){
-   const boss=road?road.boss:rand()<bossChance(c,loc);
+  function rollFish(selectedBoss=null){
+   const boss=road?road.boss:!!selectedBoss||rand()<bossChance(c,loc);
    const ordinary=road?null:pickSpecies(c,loc,pool.slice(island?0:strait?2:1),rand);
-   const name=road?road.name:boss?pool[strait&&rand()<.5?1:0]:ordinary,[lo,hi,light,heavy]=profiles[name];
+   const name=road?road.name:selectedBoss??(boss?pool[strait&&rand()<.5?1:0]:ordinary),[lo,hi,light,heavy]=profiles[name];
    const large=!!road||blackSea||dreamIsland||rand()<12*(100+largeBonus)/10000*mapMultiplier*((c.jig==='jLarge'||c.jig==='rainbowJig')?1.5:1),trophy=!boss&&lv>=30&&rand()<.005;
    const pointLimit=pointLengthLimits[arena];
    const cap=pointLimit?1:Math.min(1,.40+lv*.021),low=strait?Math.max(101,lo):Math.min(lo,hi*cap*.85);
@@ -1338,7 +1338,7 @@ const RPG = (() => {
    const coinBonus=Math.floor(coinBasis*.05*copies(c,'metalNecklace'))+(c.pants==='blackShorts'?Math.floor(coinBasis/10):0);
    return {name,kg,cm,boss,large:large||trophy||champion,champion,trophy,giantBoss,coinBag,coinBonus,score:Math.round(kg*100)+cm*10,price:coinBag?0:price*(bungman?2:1)};
   }
-  const first=rollFish();
+  const first=rollFish(forcedBoss);
   const {name,kg,boss,coinBag}=first;
   const jigFind=(c.jig==='poseidonShard'||c.jig==='rainbowJig')?1.5:1;
   const ambrosiaFind=c.slots.reduce((sum,id)=>sum+(goods[id]?.healthKind==='ambrosia'?goods[id].find:0),0);
