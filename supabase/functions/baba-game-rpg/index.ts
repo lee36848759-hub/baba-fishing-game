@@ -344,6 +344,7 @@ const RPG = (() => {
   return g;
  }
  const hebeAttemptLimit=2;
+ const medicineCaseHeal=3;
  function healthEquipment(c){
   const hoodie=c.shirt==='blackHoodie',pants=c.pants==='blackCargoPants';
   let heal10=5*(Number(hoodie)+Number(pants)+Number(hoodie&&pants)),heal15=0;
@@ -358,7 +359,7 @@ const RPG = (() => {
    }
   }
   const nectar=uniqueRate(c,'nectar'),hebe=uniqueRate(c,'hebeBlessing');
-  heal10+=5*uniqueRate(c,'ancientRoyalCrown');
+  heal10+=5*uniqueRate(c,'ancientRoyalCrown')+medicineCaseHeal*activeItem(c,'medicineCase');
   return {heal10,heal15,nectar:!!nectar,hebeAttemptsLeft:hebe?hebeAttemptLimit:0,
    nectarChance:.5*nectar,nectarHeal:30*nectar,hebeChance:.5*hebe,hebeHeal:50*hebe,
    next10:10,next15:15,elapsed:0,maxReady:false};
@@ -405,7 +406,7 @@ const RPG = (() => {
    metalNecklace:treasure+' · 랜딩 시 정산 기준액의 '+amount(5)+'% 추가 코인',
    worldMap:'대어 확률 +'+amount(20)+'% · 미등록 일반 어종 출현 확률 +'+amount(20)+'%',
    threeBelt:'로드 버티기 한도 +'+amount(10)+'% · 돌진 중 버티기 시 '+boost(5)+'초 기절 확률 '+amount(stunBonusPoints)+'% (돌진당 1회)',
-   medicineCase:'릴링 미스 확률 −'+amount(20)+'% · 출조 5회마다 일반 스태미나 +'+amount(1)+accrued,
+   medicineCase:'릴링 미스 확률 −'+amount(20)+'% · 출조 5회마다 일반 스태미나 +'+amount(1)+accrued+' · 파이팅 중 10초마다 체력 '+amount(medicineCaseHeal)+' 회복',
    ancientBook:treasure,
    crewDiary:stats+' +'+amount(5)+'%',
    chefKnife:sale,
