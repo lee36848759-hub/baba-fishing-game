@@ -589,7 +589,7 @@ const RPG = (() => {
  const soldInShop=g=>!g.lab&&!g.papa&&g.type!=='part'&&(!g.treasure||g.shopStock===true);
  const salePrice=g=>g.sellPrice??Math.floor(g.price*.4);
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
- const xpCurveVersion=3;
+ const xpCurveVersion=4;
  const fresh=()=>({xpCurveVersion,active:null,crew:{},trips:{},day:'',used:0});
  function normalizeAncientStock(stock,wear=false){
   if(!stock)return;
@@ -680,9 +680,12 @@ const RPG = (() => {
   return next;
  }
  const levelXpV2=scaleLevelCosts(legacyLevelXp,85,130);
- const levelXp=scaleLevelCosts(scaleLevelCosts(levelXpV2,90,120),95,120);
+ const levelXpV3=scaleLevelCosts(scaleLevelCosts(levelXpV2,90,120),95,120);
+ const levelXp=scaleLevelCosts(levelXpV3,90,110);
  function thresholdsForVersion(version){
-  return version>=xpCurveVersion?levelXp:version>=2?levelXpV2:legacyLevelXp;
+  if(version>=xpCurveVersion)return levelXp;
+  if(version>=3)return levelXpV3;
+  return version>=2?levelXpV2:legacyLevelXp;
  }
  function xpForLevel(lv){return levelXp[Math.min(maxLevel,lv)]}
  function levelAtXp(xp,thresholds){
