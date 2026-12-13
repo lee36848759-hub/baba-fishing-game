@@ -5,8 +5,9 @@ const FightRig = (() => {
  // Original-resolution illustrated perspectives. Never reuse a different model's
  // views as a generic substitute. All coordinates are relative to each atlas cell.
  const angleSets={
-  electricReel:{path:'rpg/angles/electric-reel-hd.webp?v=2',cols:3,views:[
-   {foot:[.32,.90],outlet:[.30,.52]},
+  electricReel:{path:'rpg/angles/electric-reel-hd.webp?v=2',fallback:'rpg/angles/electric-reel.webp',cols:3,views:[
+   // In the first-person grip the right hand supplies the knob, leaving the original crank.
+   {foot:[.32,.90],outlet:[.30,.52],clip:[[0,0],[.755,0],[.755,1],[0,1]]},
    {foot:[.27,.89],outlet:[.25,.49]},
    {foot:[.27,.90],outlet:[.23,.46]}]},
   ...BabaArt.reels
@@ -18,7 +19,7 @@ const FightRig = (() => {
  }
  function prepareAngles(key){
   if(angleKey(key)==='reelB1')return BabaArt.image(blueMountPath);
-  const meta=angleSets[angleKey(key)];return meta?BabaArt.image(meta.path):null;
+  const meta=angleSets[angleKey(key)];return meta?BabaArt.image(meta.path,meta.fallback):null;
  }
  // The mounting foot stays on the original rod. Turn the left-side artwork
  // about that foot so its levelwind faces the first guide.
@@ -402,15 +403,44 @@ const FightRig = (() => {
   ctx.translate(pivotX,pivotY);ctx.rotate(rotation);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(art,localX,localY,width,height);ctx.restore();return true;
  }
  function poweredRig(ctx,gear,hero,guide){
-  ctx.save();ctx.translate(...seat);ctx.rotate(angle);rodGrip(ctx,gear);
-  const p=profile(gear),geometry=reelGeometry(gear,p,p.width,reelMount(gear));
-  const view=modelView(ctx,gear,2,180);
-  if(!view)reelBody(ctx,gear.img,p,geometry,false,gear.scene,gear.reelGlow);
+  // The first cell looks down onto the control panel. Its top points toward
+  // the rod tip, and the crank projects to the angler's right.
+  const hoof=hero==='chopper',narrow=hero==='luffy'||hero==='robin'||hero==='zoro';
+  const palmAxis=narrow ? .36 : .30,palmHeight=narrow?43:46;
+  const mount=(point,pad,feed)=>{
+   const thumb=point(pad);
+   if(!hoof){
+    // The rear half of the palm must stop at the blank.
+    ctx.save();ctx.beginPath();ctx.rect(-140,0,280,135);ctx.clip();
+    GripArt.palm(ctx,hero,thumb,palmAxis-angle,palmHeight,gear.scene,true,true);
+    ctx.restore();
+   }
+   rodGrip(ctx,gear);
+   // Run the line from behind the housing, so it never crosses the display.
+   const dx=guide[0]-seat[0],dy=guide[1]-seat[1];
+   stroke(ctx,...point(feed),dx*cs+dy*sn,dy*cs-dx*sn,'rgba(230,242,230,.8)',1.25);
+  };
+  ctx.save();ctx.translate(...seat);ctx.rotate(angle);
+  const pad=narrow?[.29,.61]:[.395,.65];
+  const view=modelView(ctx,gear,0,184,!hoof,-7,point=>mount(point,pad,[.39,.22]),-Math.PI/2);
+  let point=view?.point,thumb=pad,knob=[.742,.72];
+  if(!view){
+   // The inventory illustration has different proportions and its own shoe.
+   const p=profile(gear),base=reelGeometry(gear,p,p.width,reelMount(gear),-1.35);
+   point=base.point;thumb=narrow?[.26,.52]:[.36,.56];knob=[.72,.72];
+   mount(point,thumb,[.36,.21]);
+   reelBody(ctx,gear.img,{...p,clip:[[0,0],[.726,0],[.726,1],[0,1]]},base,!hoof,gear.scene,gear.reelGlow);
+  }
   ctx.restore();
-  const feed=project(...(view?view.point(view.outlet):geometry.point(p.line)));
-  stroke(ctx,...feed,...guide,'rgba(230,242,230,.8)',1.25);
-  GripArt.rod(ctx,hero,project(-116,0),angle,20,true,gear.scene);
-  GripArt.rod(ctx,hero,project(68,0),angle,24,false,gear.scene);
+  const at=uv=>project(...point(uv));
+  if(hoof)GripArt.hoof(ctx,'hoofRod',at([.23,.80]),63,.62,gear.scene);
+  else GripArt.palm(ctx,hero,at(thumb),palmAxis,palmHeight,gear.scene,false,true);
+  // The motor retrieves line with a stationary handle. Both hands stay
+  // registered to the same frame through drag, strikes and rod recoil.
+  // The hoof sits on the knob itself. Usopp's grip is registered at the wrist-side edge.
+  if(hoof)knob=view?[.88,.74]:[.87,.78];
+  if(hero==='usopp')knob=view?[.95,.93]:[.94,.84];
+  GripArt.knob(ctx,hero,at(knob),38,true,gear.scene,.14,true);
  }
  function singleHandle(ctx,stub,vx,vy,gear){
   const [x,y]=stub,ex=x+vx,ey=y+vy;
