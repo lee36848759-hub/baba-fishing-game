@@ -589,7 +589,7 @@ const RPG = (() => {
  const soldInShop=g=>!g.lab&&!g.papa&&g.type!=='part'&&(!g.treasure||g.shopStock===true);
  const salePrice=g=>g.sellPrice??Math.floor(g.price*.4);
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
- const xpCurveVersion=2;
+ const xpCurveVersion=3;
  const fresh=()=>({xpCurveVersion,active:null,crew:{},trips:{},day:'',used:0});
  function normalizeAncientStock(stock,wear=false){
   if(!stock)return;
@@ -662,7 +662,7 @@ const RPG = (() => {
  const tackleStyle=(c,type)=>goods[c[type]]?.style||'S';
  const tackleReady=c=>!!c&&tackleStyle(c,'rod')===tackleStyle(c,'reel');
  const tackleMessage='베이트 낚싯대와 베이트 릴을 모두 장착하거나 스피닝 장비로 변경해 주세요.';
- // Keep the previous curve to interpret saves and in-flight clients from before this update.
+ // Preserve the thresholds used by each save version and by older open tabs.
  const legacyLevelXp=[0];
  for(let lv=1;lv<=100;lv++){
   const steps=lv-60;
@@ -670,10 +670,19 @@ const RPG = (() => {
  }
  const baseStep=legacyLevelXp[100]-legacyLevelXp[99];
  for(let lv=101;lv<=maxLevel;lv++)legacyLevelXp[lv]=legacyLevelXp[lv-1]+Math.round(baseStep*1.01**(lv-100));
- const levelXp=legacyLevelXp.slice();
- for(let lv=86;lv<=maxLevel;lv++){
-  const cost=legacyLevelXp[lv]-legacyLevelXp[lv-1];
-  levelXp[lv]=levelXp[lv-1]+Math.round(cost*13/10);
+ // Scale each already-rounded step, starting with start -> start + 1.
+ function scaleLevelCosts(previous,start,percent){
+  const next=previous.slice();
+  for(let lv=start;lv<maxLevel;lv++){
+   const cost=previous[lv+1]-previous[lv];
+   next[lv+1]=next[lv]+Math.round(cost*percent/100);
+  }
+  return next;
+ }
+ const levelXpV2=scaleLevelCosts(legacyLevelXp,85,130);
+ const levelXp=scaleLevelCosts(scaleLevelCosts(levelXpV2,90,120),95,120);
+ function thresholdsForVersion(version){
+  return version>=xpCurveVersion?levelXp:version>=2?levelXpV2:legacyLevelXp;
  }
  function xpForLevel(lv){return levelXp[Math.min(maxLevel,lv)]}
  function levelAtXp(xp,thresholds){
@@ -685,7 +694,7 @@ const RPG = (() => {
   return low;
  }
  function level(c){return levelAtXp(c.xp,levelXp)}
- function savedLevel(xp,version){return levelAtXp(xp,version>=xpCurveVersion?levelXp:legacyLevelXp)}
+ function savedLevel(xp,version){return levelAtXp(xp,thresholdsForVersion(version))}
  function convertXp(xp,from,to){
   if(xp<=from[85])return xp;
   const lv=levelAtXp(xp,from),earned=xp-from[lv];
@@ -695,12 +704,13 @@ const RPG = (() => {
  }
  function upgradeExperience(state){
   if(state.xpCurveVersion>=xpCurveVersion)return;
+  const from=thresholdsForVersion(state.xpCurveVersion);
   for(const hero of Object.values(state.crew||{})){
-   if(Number.isFinite(hero.xp))hero.xp=convertXp(hero.xp,legacyLevelXp,levelXp);
+   if(Number.isFinite(hero.xp))hero.xp=convertXp(hero.xp,from,levelXp);
   }
   state.xpCurveVersion=xpCurveVersion;
  }
- function legacyDisplayXp(xp){return convertXp(xp,levelXp,legacyLevelXp)}
+ function legacyDisplayXp(xp,version){return convertXp(xp,levelXp,thresholdsForVersion(version))}
  const equipped=(c,id)=>[c.rod,c.reel,c.jig,c.shirt,c.pants,...c.slots].includes(id);
  function stats(c,fish){
   const bonus=statMultiplier(c,fish),h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];
