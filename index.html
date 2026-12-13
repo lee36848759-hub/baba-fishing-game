@@ -2095,6 +2095,7 @@ async function flushSaves(){
 
 function finish(win,lossCue='lost'){
   if(phase==='outcome'||phase==='menu')return;
+  stopKingdomBell(.35);
   vibrate(0);vibrate(win?[90,70,90,70,240]:380);phase='outcome';resultAge=0;resultWon=win;charge=0;holdingDrag=false;holdingReel=false;
   document.body.dataset.result='yes';
   if(!win&&assignedCatch?.roadPlayId)resultReason+=' 첫 번째 챔피언의 조과와 보상은 그대로 남습니다.';
@@ -2752,7 +2753,7 @@ const lineCues={
  cast:[98,.27,.23,.58],bite:[174.61,.14,.25,.94],biteEcho:[220,.16,.22,.88],
  hook:[110,.36,.32,.88],power:[130.81,.33,.33,.86],max:[164.81,.46,.37,1],
  miss:[73.42,.12,.17,.32],reelMiss:[65.41,.075,.11,.28],reel:[73.42,.095,.10,.54],
- warning:[82.41,.34,.32,.90],bell:[146.83,.63,.29,.86],bellOvertone:[220,.46,.15,.80],
+ warning:[82.41,.34,.32,.90],
  snap:[123.47,.27,.35,1],lost:[65.41,.34,.24,.44],
  land:[146.83,.35,.30,.73],landHigh:[220,.53,.30,.77],preview:[110,.24,.23,.70]
 };
@@ -2785,6 +2786,71 @@ function buildLinePluck(ctx,hz,seconds,brightness){
 function stopLineSounds(){
  for(const voice of activeLineSounds)voice.stop();
  activeLineSounds.clear();
+ stopKingdomBell();
+}
+let kingdomBellBuffer=null,kingdomBellVoice=null;
+function buildKingdomBell(context){
+ // A bronze bell's closely spaced modes beat as they decay. Higher modes fade first.
+ const rate=24000,buffer=context.createBuffer(1,rate*24,rate),samples=buffer.getChannelData(0);
+ const modes=[
+  [69.4,.26,6.2],[70.1,.19,6.0],[142.3,.31,8.6],[143.15,.24,8.1],
+  [214.7,.23,7.0],[216.1,.16,6.8],[309.4,.19,4.6],[438.1,.15,2.5],
+  [581.8,.13,1.4],[817.6,.10,.62],[1163.2,.075,.30],[1737.5,.055,.13]
+ ];
+ for(const [frequency,level,decaySeconds] of modes){
+  const step=2*Math.PI*frequency/rate,decay=Math.exp(-1/(rate*decaySeconds));
+  const end=Math.min(samples.length,Math.ceil(rate*decaySeconds*8));
+  let amplitude=level;
+  for(let i=0;i<end;i++){
+   samples[i]+=amplitude*Math.sin(i*step)*Math.min(1,i/(rate*.012));
+   amplitude*=decay;
+  }
+ }
+ // Distant reflections soften the attack after the initial strike.
+ for(const [seconds,level] of [[.092,.22],[.217,.15],[.379,.09],[.61,.05]]){
+  const delay=Math.round(rate*seconds);
+  for(let i=samples.length-1;i>=delay;i--)samples[i]+=level*samples[i-delay];
+ }
+ let peak=0;
+ for(const sample of samples)peak=Math.max(peak,Math.abs(sample));
+ for(let i=0;i<samples.length;i++)samples[i]=samples[i]*.74/peak;
+ return buffer;
+}
+function stopKingdomBell(fade=0){
+ if(!kingdomBellVoice)return;
+ const {source,gain,endAt}=kingdomBellVoice;
+ if(fade&&audio.state==='running'){
+  const now=audio.currentTime;
+  const stopAt=Math.min(now+fade,endAt);
+  if(stopAt>now){
+   gain.gain.cancelScheduledValues(now);
+   gain.gain.setValueAtTime(Math.min(1,(endAt-now)/1.6),now);
+   gain.gain.linearRampToValueAtTime(0,stopAt);
+   source.stop(stopAt);
+  }
+ }else source.stop();
+ kingdomBellVoice=null;
+}
+function syncKingdomBell(cycle,sequence,duration){
+ if(cycle>=duration||fishingPaused||!soundOn||document.hidden||kingdomBellVoice?.sequence===sequence)return;
+ try{
+  audio??=new (window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==='suspended')audio.resume().catch(()=>{});
+  kingdomBellBuffer??=buildKingdomBell(audio);
+  const now=audio.currentTime,remaining=duration-cycle,endAt=now+remaining;
+  const source=audio.createBufferSource(),gain=audio.createGain();
+  source.buffer=kingdomBellBuffer;
+  source.connect(gain);gain.connect(audio.destination);
+  gain.gain.setValueAtTime(0,now);
+  const releaseAt=now+Math.max(0,remaining-1.6);
+  const attackEnd=now+Math.min(.025,remaining);
+  gain.gain.linearRampToValueAtTime(Math.min(1,remaining/1.6),attackEnd);
+  gain.gain.setValueAtTime(Math.min(1,remaining/1.6),Math.max(attackEnd,releaseAt));
+  gain.gain.linearRampToValueAtTime(0,endAt);
+  source.onended=()=>{if(kingdomBellVoice?.source===source)kingdomBellVoice=null;source.disconnect();gain.disconnect();};
+  source.start(now,cycle,remaining);
+  kingdomBellVoice={source,gain,sequence,endAt};
+ }catch{}
 }
 function tone(cue,delay=0,lineTension=0){
  if(fishingPaused||!soundOn||document.hidden)return;
@@ -2902,10 +2968,15 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
  if(fightAge-dt<3)notice('파이팅 시작! 릴과 드랙을 조작하세요',1.2);
  const island=currentLocation==='mystery',c=BABA.hero(),pattern=fish.pattern;
  const boost=RPG.stats(c,assignedCatch),burst=assignedCatch?.burstDuration??(assignedCatch?.boss?4.1:2.6),rest=kingdomFish[fish.name]?.rest??5,megaCycle=RPG.megaRush(assignedCatch,fightAge),cycle=megaCycle?.cycle??(fightAge-3)%(burst+rest);
- if(!megaCycle&&currentLocation==='kingdom'&&assignedCatch.boss&&cycle<1){
-  bellSignalUntil=time+.05;
-  if(cycle<dt||fightAge-dt<3){tone('bell');tone('bellOvertone');}
-  notice('왕궁의 종이 울립니다! 드랙을 준비하세요.',.2);
+ const kingdomBoss=currentLocation==='kingdom'&&assignedCatch.boss;
+ if(kingdomBoss){
+  const sequence=megaCycle?.rushNumber??Math.floor((fightAge-3)/(burst+rest));
+  const rushEnd=1+burst+(megaCycle?3.2:0);
+  syncKingdomBell(cycle,sequence,rushEnd+1.6);
+  if(cycle<1){
+   bellSignalUntil=time+.05;
+   if(!megaCycle)notice('왕궁의 종이 울립니다! 드랙을 준비하세요.',.2);
+  }
  }
  const afterRush=megaCycle?megaCycle.afterRush:cycle>=1+burst&&cycle<2.4+burst;
  const fight=RPG.fightStats(c,assignedCatch,afterRush),p=megaCycle?(assignedCatch.megaPower??5)*(assignedCatch.megaPressure??1)*RPG.hitStrengthMultiplier(assignedCatch.doubleHit):fish.power+fight.load*.95;
@@ -2938,7 +3009,7 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
  runningFish=!stunned&&inRush;
  if(megaCycle&&!stunned){
    const warning=megaCycle.warning;
-   if(warning&&warning!==megaWarning){tone('warning');vibrate([100,55,100]);}
+   if(warning&&warning!==megaWarning){if(!kingdomBoss||warning==='second')tone('warning');vibrate([100,55,100]);}
    megaWarning=warning;
    if(warning)notice(warning==='second'?'잠깐 멈췄지만 끝이 아닙니다! 재돌진에 대비하세요.':'메가급 돌진 전조! 드랙을 준비하세요.',.15);
    else if(runningFish)notice(holdingDrag&&tension<35?'장력이 낮아졌어요! 잠깐 감아 거리를 지키세요.':holdingReel&&tension>65?'장력이 치솟습니다! 드랙으로 돌진을 흘리세요.':'메가급 장기 돌진! 장력과 거리를 함께 살피세요.',.15);
