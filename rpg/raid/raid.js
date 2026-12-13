@@ -8,7 +8,8 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
  <section data-el="lobby" hidden>
   <div class="rr-poster"><small>TEAM BABA　 /　 CO-OP</small><h2>흑해로 가는 길</h2><p>챔피언 대어와 보스를 차례로 낚아 올리세요.</p><b>Lv.70 이상　·　3인　·　5분</b></div>
   <div class="rr-pad">
-   <p data-el="pass"></p>
+   <b class="rr-gold">매일 12:00~22:00 · 하루 2회</b>
+   <p data-el="pass" role="status"></p>
    <div class="rr-split"><button class="rr-main" data-do="public">공개 방 만들기</button><button data-do="private">비공개 방 만들기</button></div>
    <div class="rr-row"><input data-el="code" placeholder="초대 코드 입력" aria-label="초대 코드" maxlength="10" autocomplete="off"><button data-do="joinCode">입장</button></div>
    <h3>모집 중인 파티 <button data-do="poll">새로고침</button></h3><div data-el="rooms"></div><div data-el="history"></div>
@@ -20,7 +21,7 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
   <div data-el="roster"></div>
   <div class="rr-row"><input data-el="query" placeholder="회원 닉네임" aria-label="초대할 닉네임" maxlength="50"><button data-do="search">회원 검색</button></div>
   <div data-el="found"></div>
-  <p>세 명이 모두 준비하면 방장이 시작합니다. 출발할 때 오늘의 레이드 1회가 차감됩니다.</p>
+  <p>세 명이 모두 준비하면 방장이 출발합니다. 밤 10시 전까지 출발해야 하며, 출발할 때 1회가 차감됩니다.</p>
   <div class="rr-split"><button data-do="ready" class="rr-main">준비</button><button data-do="start" class="rr-main">출발</button></div>
   <button class="rr-back" data-do="leave">방 나가기</button>
  </section>
@@ -42,7 +43,8 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
  </section>
  <section data-el="result" hidden class="rr-pad"><div data-el="report"></div><button data-do="leave" class="rr-main rr-back">모집 화면으로</button></section>
  <details data-el="guide" class="rr-pad"><summary>전투 방법과 보상</summary>
-  <p>한국 시간 매일 자정에 1회 충전됩니다. 일반 출조권과 스태미나는 쓰지 않습니다. 5분 안에 대어와 보스를 모두 잡아야 합니다.</p>
+  <p>테스트 기간에는 한국 시간으로 매일 낮 12시부터 밤 10시 전까지 최대 두 번 참여할 수 있습니다. 연속 참여도 가능합니다. 밤 10시 전에 출발하면 마감 후에도 전투가 계속됩니다.</p>
+  <p>일반 출조권과 스태미나는 쓰지 않습니다. 5분 안에 대어와 보스를 모두 잡아야 합니다.</p>
   <p>릴 감기를 누르고 있다가 장력이 높아지거나 내게 돌진할 때 드랙을 푸세요. 동료가 집중 공격을 받을 때 나머지 둘이 함께 릴을 감으면 돌진이 짧아집니다.</p>
   <p>15초마다 한 번 후킹할 수 있어요. 마지막 4초가 MAX입니다. 세 명이 3초 안에 MAX를 맞히면 추가 피해와 10초 기절이 적용됩니다.</p>
   <p>장력 100% 또는 체력 0이면 개인 실패로 부활하지 않습니다. 생존자만 전투를 계속할 수 있고, 전원 탈락 또는 시간 초과 시 실패합니다.</p>
@@ -145,14 +147,20 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
    if(view==='fight'){lastCue='';tone('cast');cancelAnimationFrame(frame);frame=requestAnimationFrame(animate)}
   }
   if(view==='lobby'){
-   const c=hero(),lv=c?RPG.level(c):0,disabled=lv<70||game.used;
-   write(ui.net,'3인 협동');
-   write(ui.pass,game.used?'오늘의 레이드에 참여했습니다. 자정에 다시 도전하세요.':lv<70?'현재 Lv.'+lv+' · 70레벨 이상부터 참여할 수 있습니다.':'현재 Lv.'+lv+'  ·  오늘 도전 가능 1 / 1');
+   const c=hero(),lv=c?RPG.level(c):0,left=game.leftToday??0;
+   const disabled=lv<70||!game.admissionOpen||left===0;
+   write(ui.net,game.admissionOpen?'입장 시간':game.hour<12?'입장 전':'입장 마감');
+   const status=lv<70?'70레벨 이상부터 참여할 수 있습니다.':
+    left===0?'오늘 2회를 모두 사용했습니다. 내일 낮 12시에 다시 열립니다.':
+    !game.admissionOpen?(game.hour<12?'오늘 낮 12시에 열립니다.':'오늘 입장이 마감됐습니다. 내일 낮 12시에 열립니다.'):
+    '오늘 남은 도전 '+left+' / 2회 · 연속 참여 가능';
+   write(ui.pass,'Lv.'+lv+' · '+status);
+   ui.code.disabled=disabled;
    for(const k of ['public','private','joinCode'])btn(k).disabled=disabled;
-   const digest=JSON.stringify([game.rooms,game.history,disabled]);
+   const digest=JSON.stringify([game.rooms,game.history,disabled,game.admissionOpen]);
    if(digest!==lastRooms){
     lastRooms=digest;ui.rooms.replaceChildren();ui.history.replaceChildren();
-    if(!game.rooms.length)ui.rooms.append(line('p','아직 모집 중인 방이 없습니다.'));
+    if(!game.rooms.length)ui.rooms.append(line('p',game.admissionOpen?'아직 모집 중인 방이 없습니다.':'입장 시간에 파티를 모집할 수 있습니다.'));
     for(const room of game.rooms){
      const e=row(ui.rooms,(room.invited?'초대 · ':'')+room.name+'  '+room.size+'/3','join',room.size===3?'정원 마감':'참여',room.id);
      e.lastChild.disabled=disabled||room.size===3;
@@ -160,7 +168,7 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
     if(game.history.length)ui.history.append(line('h3','내 레이드 기록'));
     for(const h of game.history){
      const won=h.result==='win';
-     row(ui.history,h.day+' · '+h.boss+' · '+(won?h.place+'위  +'+n(h.coins)+'코인 / 경험치 +'+h.xp:'실패')+(h.prize?.length?' · '+h.prize.map(item).join(', '):''));
+     row(ui.history,h.day+' · '+h.attempt+'회차 · '+h.boss+' · '+(won?h.place+'위  +'+n(h.coins)+'코인 / 경험치 +'+h.xp:'실패')+(h.prize?.length?' · '+h.prize.map(item).join(', '):''));
     }
    }
   }else if(view==='wait'){
