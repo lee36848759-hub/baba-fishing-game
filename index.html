@@ -2792,6 +2792,7 @@ let kingdomBellBuffer=null,kingdomBellVoice=null;
 function buildKingdomBell(context){
  // A bronze bell's closely spaced modes beat as they decay. Higher modes fade first.
  const rate=24000,buffer=context.createBuffer(1,rate*24,rate),samples=buffer.getChannelData(0);
+ const attackSamples=rate*.012;
  const modes=[
   [69.4,.26,6.2],[70.1,.19,6.0],[142.3,.31,8.6],[143.15,.24,8.1],
   [214.7,.23,7.0],[216.1,.16,6.8],[309.4,.19,4.6],[438.1,.15,2.5],
@@ -2800,10 +2801,13 @@ function buildKingdomBell(context){
  for(const [frequency,level,decaySeconds] of modes){
   const step=2*Math.PI*frequency/rate,decay=Math.exp(-1/(rate*decaySeconds));
   const end=Math.min(samples.length,Math.ceil(rate*decaySeconds*8));
-  let amplitude=level;
+  const feedback=2*decay*Math.cos(step),damping=decay**2;
+  // Advance the damped sine without recalculating it for every sample.
+  let previous=-level*Math.sin(step)/decay,current=0;
   for(let i=0;i<end;i++){
-   samples[i]+=amplitude*Math.sin(i*step)*Math.min(1,i/(rate*.012));
-   amplitude*=decay;
+   samples[i]+=current*Math.min(1,i/attackSamples);
+   const next=feedback*current-damping*previous;
+   previous=current;current=next;
   }
  }
  // Distant reflections soften the attack after the initial strike.
@@ -2813,7 +2817,8 @@ function buildKingdomBell(context){
  }
  let peak=0;
  for(const sample of samples)peak=Math.max(peak,Math.abs(sample));
- for(let i=0;i<samples.length;i++)samples[i]=samples[i]*.74/peak;
+ const scale=.74/peak;
+ for(let i=0;i<samples.length;i++)samples[i]*=scale;
  return buffer;
 }
 function stopKingdomBell(fade=0){
