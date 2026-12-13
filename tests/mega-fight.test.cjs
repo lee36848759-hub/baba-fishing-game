@@ -258,9 +258,9 @@ test('each hero uses its own base HP at the start of a fight and gains two HP pe
 });
 
 test('rushing costs both sides more HP and a power hook costs slightly more than one reel attempt', () => {
-  function sample(age,winding=false){
+  function sample(age,winding=false,dragging=false){
     const b=battle({mega:false});
-    b.live.fightAge=age;b.live.holdingReel=winding;b.setRandom(()=>.8);b.step(.05);
+    b.live.fightAge=age;b.live.holdingReel=winding;b.live.holdingDrag=dragging;b.setRandom(()=>.8);b.step(.05);
     return [100-b.live.playerHealth,100-b.live.energy];
   }
   const calm=sample(3.2),rush=sample(4.2),reeling=sample(3.2,true);
@@ -273,8 +273,11 @@ test('rushing costs both sides more HP and a power hook costs slightly more than
   close(rush[1],1.68*.05);
   close(reeling[1]-calm[1],1.4);
   close(costs[1],1.75);
-  close(reeling[0]-calm[0],1);
-  close(costs[0],1.25);
+  close(calm[0],.33*.05);
+  close(rush[0],2.2*.05);
+  close(sample(4.2,false,true)[0]-rush[0],.22*.05);
+  close(reeling[0]-calm[0],1.1);
+  close(costs[0],1.375);
   for(const endurance of [1,1.2,1.5,1.8]){
     const max=battle({mega:false});
     max.live.fishEndurance=endurance;
@@ -305,12 +308,12 @@ test('nectar rolls once, Hebe rolls on a downward crossing and only its rescue r
   const b=battle({mega:false}),f=b.live,h=f.BABA.hero();
   h.slots=['nectar','hebeBlessing'];const kit=f.assignedCatch.healthKit=RPG.healthEquipment(h);
   let calls=0;b.setRandom(()=>{calls++;return .49});
-  f.playerHealth=51;f.spendFightHealth(1);assert.equal(f.playerHealth,80);
-  f.playerHealth=51;f.spendFightHealth(2);assert.equal(f.playerHealth,49);assert.equal(calls,1);
-  f.playerHealth=31;b.setRandom(()=>{calls++;return .5});
-  f.spendFightHealth(1);f.spendFightHealth(1);assert.equal(calls,2);assert.equal(kit.maxReady,false);
-  f.tickHealthGear(15);assert.equal(f.playerHealth,59);assert.equal(kit.maxReady,false);
-  b.setRandom(()=>0);f.spendFightHealth(31);assert.equal(f.playerHealth,78);assert.equal(kit.maxReady,true);
+  f.playerHealth=61;f.spendFightHealth(10);assert.equal(f.playerHealth,80);
+  f.playerHealth=60;f.spendFightHealth(10);assert.equal(f.playerHealth,49);assert.equal(calls,1);
+  f.playerHealth=41;b.setRandom(()=>{calls++;return .5});
+  f.spendFightHealth(10);f.spendFightHealth(10);assert.equal(calls,2);assert.equal(kit.maxReady,false);
+  f.tickHealthGear(15);assert.equal(f.playerHealth,49);assert.equal(kit.maxReady,false);
+  b.setRandom(()=>0);f.spendFightHealth(20);assert.equal(f.playerHealth,77);assert.equal(kit.maxReady,true);
   f.charge=7;b.hook();assert.ok(f.maxHookUntil>0);assert.equal(kit.maxReady,false);
   f.charge=7;const hp=f.energy;b.hook();assert.equal(f.energy,hp,'the next ordinary hook can miss');
 });
@@ -325,8 +328,8 @@ test('Hebe spends two attempts per fight including failed rolls, independently o
       assert.match(RPG.accessoryEffect(id),/파이팅당 최대 2회 시도, 실패해도 1회 차감/);
       let draws=0;b.setRandom(()=>rolls[draws++]??0);
       for(let i=0;i<3;i++){
-        f.playerHealth=31;kit.maxReady=false;
-        f.spendFightHealth(1);
+        f.playerHealth=41;kit.maxReady=false;
+        f.spendFightHealth(10);
         const healed=i<2&&rolls[i]===0;
         assert.equal(f.playerHealth,healed?30+heal:30);
         assert.equal(kit.maxReady,healed);
@@ -335,7 +338,7 @@ test('Hebe spends two attempts per fight including failed rolls, independently o
       assert.equal(draws,2);
       f.tickHealthGear(15);assert.equal(f.playerHealth,30+kit.heal15);
       const next=f.assignedCatch.healthKit=RPG.healthEquipment(h);
-      f.playerHealth=31;f.spendFightHealth(1);
+      f.playerHealth=41;f.spendFightHealth(10);
       assert.equal(f.playerHealth,30+heal);assert.equal(next.hebeAttemptsLeft,1);
     }
   }

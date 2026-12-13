@@ -92,16 +92,16 @@ test('healing improves without changing trigger thresholds, cooldowns or the one
  assert.equal(RPG.stats(hero).maxHealth,124);
  hero.slots=['lab_hebeBlessing','lab_nectar'];
  const kit=RPG.healthEquipment(hero);
- const live={playerMaxHealth:100,playerHealth:51,assignedCatch:{healthKit:kit},
+ const live={playerMaxHealth:100,playerHealth:61,assignedCatch:{healthKit:kit},
    Math:Object.assign(Object.create(Math),{random:()=>.599}),notice(){}};
- const src=html.slice(html.indexOf('function spendFightHealth('),html.indexOf('function tickHealthGear('));
- runInNewContext(src+';spendFightHealth(1)',live);
+ const src=html.slice(html.indexOf('const anglerHealthLossMultiplier='),html.indexOf('function tickHealthGear('));
+ runInNewContext(src+';spendFightHealth(10)',live);
  assert.equal(live.playerHealth,86);
  assert.equal(kit.nectar,false);
- runInNewContext('spendFightHealth(36)',live);
- assert.equal(live.playerHealth,50);
- runInNewContext('spendFightHealth(20)',live);
- assert.equal(live.playerHealth,90);
+ runInNewContext('spendFightHealth(30)',live);
+ assert.equal(live.playerHealth,53);
+ runInNewContext('spendFightHealth(30)',live);
+ assert.equal(live.playerHealth,80);
  assert.equal(kit.maxReady,true);
 });
 
