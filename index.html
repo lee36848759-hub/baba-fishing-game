@@ -2247,7 +2247,7 @@ descendantsSpecies.forEach(([name,,,,max],i)=>{
  catchArtSources[name]='rpg/island/fish/'+String(i+1).padStart(3,'0')+'.webp';
 });
 const catchImageCache=new Map();
-Object.assign(catchArtSources,{"대왕뱀장어": "game-art/d893ba66270b20c3.webp", "대왕돌돔": "game-art/6317feaa04720d04.webp", "대왕돗돔": "game-art/856ea8641fcef218.webp"});
+Object.assign(catchArtSources,{"대왕뱀장어": "game-art/d893ba66270b20c3.webp", "대왕돌돔": "game-art/6317feaa04720d04.webp", "대왕돗돔": "game-art/856ea8641fcef218.webp?v=full-jaw-1"});
 const islandCatchArt={"우럭": "game-art/b35d306f5e35c0e1.webp", "광어": "game-art/4d1d159ea224e15b.webp", "참돔": "game-art/5e165226c66bedf4.webp", "쥐치": "game-art/7f6f0daadcb78af6.webp", "갑오징어": "game-art/3ff4213a5d571e05.webp", "한치": "game-art/ad727c9cf64eaaf1.webp", "문어": "game-art/69760bdf57e3e842.webp", "감성돔": "game-art/907171daf0d4e8a6.webp", "농어": "game-art/b9958088f1901136.webp", "부시리": "game-art/77a2b5673a827d59.webp", "붉바리": "game-art/85a5a6a84fb43142.webp", "능성어": "game-art/3a8b5de69c2221b3.webp", "방어": "game-art/f97e0061d5563d90.webp", "삼치": "game-art/8ffccc53e46febc5.webp", "대구": "game-art/70e2c9ec8f2854a8.webp", "민어": "game-art/adbf8b20394a6b8f.webp", "참치": "game-art/e71c61a8eaf8771d.webp", "다금바리": "game-art/ce4a061c3a805e34.webp", "자바리": "game-art/03fac7f7d2e48bcf.webp", "갈치": "game-art/fe07406ec012c934.webp"};
 function getCatchImage(name,location=currentLocation){
   const source=location==='blackRoad'?blackRoadSources[name]:location;
