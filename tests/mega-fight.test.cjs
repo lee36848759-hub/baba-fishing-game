@@ -268,6 +268,21 @@ test('rushing costs both sides more HP and a power hook costs slightly more than
   const b=battle({mega:false});b.live.charge=7;b.setRandom(()=>.8);b.hook();
   const costs=[100-b.live.playerHealth,100-b.live.energy];
   for(let i=0;i<2;i++)assert.ok(Math.abs(costs[i]/(reeling[i]-calm[i])-1.25)<1e-9);
+  const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,actual+' != '+expected);
+  close(calm[1],.21*.05);
+  close(rush[1],1.68*.05);
+  close(reeling[1]-calm[1],1.4);
+  close(costs[1],1.75);
+  close(reeling[0]-calm[0],1);
+  close(costs[0],1.25);
+  for(const endurance of [1,1.2,1.5,1.8]){
+    const max=battle({mega:false});
+    max.live.fishEndurance=endurance;
+    max.live.charge=7;
+    max.setRandom(()=>.99999);
+    max.hook();
+    close(100-max.live.energy,1.925/endurance);
+  }
 });
 
 test('recovery gear ticks at ten and fifteen active seconds, stacks the outfit once and caps at max HP', () => {
