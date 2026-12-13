@@ -464,7 +464,7 @@ body:not([data-phase="menu"]) #gameTools > button{
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=3.20.11"></script><script src="rpg/landing-fish.js?v=3.20.2"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/angler-art.js?v=3.20.0"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rod-aura-2"></script><script>
+</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=3.20.11"></script><script src="rpg/landing-fish.js?v=3.20.2"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/angler-art.js?v=3.20.0"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rod-aura-3"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -652,15 +652,11 @@ const BABA = (() => {
   const thickness=Math.max(2,h*.007)*(rod?.diameter||.95),blank=rodId==='deepSeaRod'?FightRig.rainbowBlank(ctx,0,0,len,0):rod?.blank||'#9d6f3b',trim=rod?.trim||'#e0b574';
   const royal=FightRig.royalFieldArt({rodImage,scene:'windmill'});
   if(!royal){
+   if(rod?.grade==='S')FightRig.rodAura(ctx,{x:-h*.13,y:0},[{x:len*.51,y:0},{x:len*.84,y:-1},{x:len,y:-1}],h*.031);
    if(rodId==='deepSeaRod'){ctx.shadowColor='#bbbcff';ctx.shadowBlur=7;}
    line(-h*.13,0,len*.51,0,blank,thickness);
    line(len*.50,0,len*.84,-1,blank,thickness*.70);line(len*.83,-1,len,-1,blank,thickness*.43);
    ctx.shadowBlur=0;
-  }
-  if(!royal&&rod?.grade==='S'){
-   FightRig.rodAura(ctx,{x:-h*.13,y:0},[{x:len*.51,y:0},{x:len*.84,y:-1},{x:len,y:-1}],h*.031);
-   ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(len*.51,0);ctx.lineTo(len*.84,-1);ctx.lineTo(len,-1);
-   FightRig.strokeEpicRod(ctx,Math.max(1,thickness*.45));
   }
   const gripWidth=Math.max(2.8,h*.013),seat=h*(bait?.020:.004);
   if(royal)FightRig.royalStage(ctx,royal,0,0,len,0,h*.11,Math.max(3,h*.031),0,0,inward?-1:1,rod?.grade==='S');
@@ -2588,7 +2584,7 @@ function drawFight(){
    const angle=Math.atan2(tip.y-y,tip.x-x),reach=Math.hypot(tip.x-x,tip.y-y);
    FightRig.staff(ctx,BABA.assets.staff,x,y,angle,reach,2,gear.scene);
    FightRig.staffHands(ctx,hero,x,y,angle,reach,gear.scene);
-  }else FightRig.paint(ctx,gear,hero,guides[0],phaseAngle,nodes,gear.reelGlow&&maxHookUntil>time?'#fff2bd':'#ecfaff');
+  }else FightRig.paint(ctx,gear,hero,guides[0],phaseAngle);
   ctx.restore();
   }
   ctx.save();ctx.strokeStyle='rgba(228,251,240,.68)';ctx.lineWidth=1.5;
@@ -3403,7 +3399,6 @@ function drawRod(a,hx,hy,showLine){
     ctx.shadowColor='#ffb444';ctx.shadowBlur=3+6*glint;
     ctx.lineWidth=Math.max(1.2,size*.006);ctx.stroke();ctx.restore();
    }
-   if(gear.sGradeRod)FightRig.strokeEpicRod(ctx,Math.max(1,size*.004));
    ctx.restore();
    if(rainbow){
     ctx.save();ctx.translate(hx,hy);ctx.rotate(angle);ctx.strokeStyle=gear.trim;ctx.lineWidth=1;

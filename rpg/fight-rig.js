@@ -202,13 +202,7 @@ const FightRig = (() => {
    const t=i/10,u=1-t,bow=3*u*t;
    nodes.push({x:joint.x+(tx-joint.x)*t+bow*(u*.25+t)*bend,y:joint.y+(ty-joint.y)*t-bow*(u*.012+t*.025)*rise});
   }
-  if(sGrade){
-   const pulse=epicPulse();
-   rodAura(ctx,butt,nodes,height,pulse);
-   ctx.beginPath();ctx.moveTo(butt.x,butt.y);
-   for(const p of nodes)ctx.lineTo(p.x,p.y);
-   strokeEpicRod(ctx,Math.max(1,height*.14),'#ecfaff',pulse);
-  }
+  if(sGrade)rodAura(ctx,butt,nodes,height);
   royalFlex(ctx,art,nodes,royalRodFit.foregrip,height);
   royalSpan(ctx,art,joint,grip,royalRodFit.foregrip,royalRodFit.seat,height);
   royalSpan(ctx,art,grip,butt,royalRodFit.seat,1,height);
@@ -302,18 +296,10 @@ const FightRig = (() => {
  function epicPulse(){
   return steadyGlow.matches ? .65 : (1-Math.cos(performance.now()*2*Math.PI/2600))*.5;
  }
- function strokeEpicRod(ctx,width,core='#ecfaff',pulse=epicPulse()){
-  ctx.save();
-  ctx.shadowColor='#8ad8ff';ctx.shadowBlur=7+15*pulse;
-  ctx.lineWidth=width+1.5+2.5*pulse;ctx.strokeStyle='rgba(139,217,255,'+(.24+.44*pulse)+')';ctx.stroke();
-  ctx.shadowColor='#c7f3ff';ctx.shadowBlur=3+4*pulse;
-  ctx.globalAlpha*=.6+.4*pulse;ctx.lineWidth=width;ctx.strokeStyle=core;ctx.stroke();
-  ctx.restore();
- }
  // Overlap soft radial lights at even distances along the actual rod, including
  // the rigid grip. Keep their positions fixed as the glow pulses.
- function rodAura(ctx,butt,nodes,height,pulse=epicPulse()){
-  const unit=Math.max(4,height),radius=unit*(1.5+.95*pulse),step=unit*.60;
+ function rodAura(ctx,butt,nodes,height){
+  const pulse=epicPulse(),unit=Math.max(4,height),radius=unit*(1.5+.95*pulse),step=unit*.60;
   ctx.save();
   const light=ctx.createRadialGradient(0,0,0,0,0,1);
   light.addColorStop(0,'#e2fcff');light.addColorStop(.22,'rgba(133,231,255,.88)');
@@ -342,16 +328,6 @@ const FightRig = (() => {
  function fightRodAura(ctx,gear,nodes){
   const [x,y]=project(fightRodEnd(gear),0);
   rodAura(ctx,{x,y},nodes,royalRodFit.fightHeight);
- }
- function lightFightRod(ctx,nodes,end,core,pulse){
-  // A continuous highlight along the actual bent blank and the upper lip of the grip.
-  const tip=nodes[nodes.length-1];
-  ctx.beginPath();ctx.moveTo(tip.x,tip.y);
-  for(let i=nodes.length-2;i>=0;i--)ctx.lineTo(nodes[i].x,nodes[i].y);
-  ctx.bezierCurveTo(...project(-160,0),...project(-115,-3),...project(-93,-4));
-  ctx.bezierCurveTo(...project(-50,-10),...project(10,-6),...project(end-33,-4));
-  ctx.quadraticCurveTo(...project(end-11,-4),...project(end,0));
-  strokeEpicRod(ctx,2,core,pulse);
  }
  function drawReelImage(ctx,mode,img,...bounds){
   if(mode==='epic'){
@@ -500,7 +476,7 @@ const FightRig = (() => {
   ctx.strokeStyle=gear.artKey==='knightReel'?'#ce9d4b':'#b4bcbd';ctx.lineWidth=3.8;ctx.stroke();
   ctx.strokeStyle='#e1e2dd';ctx.lineWidth=1;ctx.stroke();
  }
- function paint(ctx,gear,hero,guide,phase,nodes,core){
+ function paint(ctx,gear,hero,guide,phase){
   if(gear.reel==='electricReel'){poweredRig(ctx,gear,hero,guide);return;}
   const rightBait=manualBait(gear);
   // Image sources were left-sideplate views: reflect their lateral axis in rod space,
@@ -544,7 +520,6 @@ const FightRig = (() => {
    vx=rx*c-ry*s/.86;vy=.86*rx*s+ry*c;
   }
   ctx.restore();
-  if(gear.sGradeRod)lightFightRod(ctx,nodes,fightRodEnd(gear),core,epicPulse());
   stroke(ctx,...feed,...guide,'rgba(233,245,235,.82)',1.25);
   if(gear.bait){
    if(hero==='chopper'){
@@ -674,5 +649,5 @@ const FightRig = (() => {
   GripArt.rod(ctx,hero,front,axis+Math.PI,19,true,scene);
   GripArt.rod(ctx,hero,back,axis+Math.PI,21,false,scene);
  }
- return {royalRodFit,royalGuide,royalStrippingGuide,royalRodImage,royalFieldArt,royalFlex,royalStage,reelGlow,strokeEpicRod,rodAura,fightRodAura,reducedMotion:steadyGlow,rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
+ return {royalRodFit,royalGuide,royalStrippingGuide,royalRodImage,royalFieldArt,royalFlex,royalStage,reelGlow,rodAura,fightRodAura,reducedMotion:steadyGlow,rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
 })();
