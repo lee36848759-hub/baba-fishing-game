@@ -127,3 +127,46 @@ test('inactive time never builds charge and swapping character or rod clears it'
   assert.equal(s.charge(), 0);
   assert.equal(s.attempt(), 10);
 });
+
+function rodFrame({ phase = 'ready', rod = 'afterglowRod', time = 0, charge = 0, reduced = false } = {}) {
+  const stack = [], frame = {};
+  const ctx = {
+    globalAlpha: 1,
+    save() { stack.push(this.globalAlpha); }, restore() { this.globalAlpha = stack.pop(); },
+    createLinearGradient() { return { addColorStop() {} }; },
+    beginPath() {}, moveTo() {}, lineTo() {}, bezierCurveTo() {}, translate() {}, scale() {},
+    stroke() { if (this.shadowColor === '#ffb444') frame.reflection = this.globalAlpha; },
+    drawImage(img, x, y, width) { frame.alpha = this.globalAlpha; frame.width = width; },
+  };
+  const scene = vm.createContext({
+    ctx, phase, time, w:390, h:844, currentLocation:'fishing', doubleMaxUntil:0,
+    afterglowBeacon:{}, afterglowCharge:charge, afterglowRecharge:12, calmMotion:{matches:reduced},
+    gearArt:()=>({rod}), castRodProjection:()=>({tx:40,ty:-120,angle:-1,length:125,foreshorten:1,follow:0}),
+    FightRig:{royalFieldArt(){},stageGrip(){},stageReel(){}}
+  });
+  vm.runInContext(section('function drawAfterglowTip(', 'function drawFight(') +
+    section('function drawRod(', 'let equippedView;'), scene);
+  if(phase==='fight')scene.drawAfterglowTip(40,-120);
+  else scene.drawRod({bodyHeight:200,finished:phase==='outcome'},0,0,false);
+  assert.equal(ctx.globalAlpha,1);
+  assert.equal(stack.length,0);
+  return frame;
+}
+
+test('the standby rod tip and its gold reflection pulse together even before charging', () => {
+  for (const phase of ['menu','ready','waiting','bite']) for (const charge of [0,6,12]) {
+    const peak=rodFrame({phase,charge,time:Math.PI/6});
+    const low=rodFrame({phase,charge,time:Math.PI/2});
+    assert.ok(peak.alpha>low.alpha*2 && low.alpha>0);
+    assert.ok(peak.width>low.width && peak.reflection>low.reflection);
+  }
+});
+
+test('standby glow respects reduced motion, other gear, results and the fight charge cue', () => {
+  assert.deepEqual(rodFrame({reduced:true,time:1}),rodFrame({reduced:true,time:2}));
+  assert.deepEqual(rodFrame({rod:'starterRod'}),{});
+  assert.deepEqual(rodFrame({phase:'outcome'}),{});
+  const fight=rodFrame({phase:'fight',charge:12,time:Math.PI/6});
+  assert.equal(fight.alpha,1);
+  assert.ok(Math.abs(fight.width - 2*390*.060*1.32*1.05)<1e-6);
+});

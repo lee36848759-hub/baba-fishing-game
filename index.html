@@ -2499,13 +2499,13 @@ afterglowBeacon.width=128;afterglowBeacon.height=128;
  }
  p.closePath();p.fill();
 }
-function drawAfterglowTip(x,y,viewScale=1){
+function drawAfterglowTip(x,y,viewScale=1,intensity=1){
  const charge=Math.min(1,afterglowCharge/afterglowRecharge);
  const full=charge===1,burst=phase==='fight'&&time<doubleMaxUntil;
- const pulse=full&&!calmMotion.matches?1+.05*Math.sin(time*3):1;
+ const pulse=phase==='fight'&&full&&!calmMotion.matches?1+.05*Math.sin(time*3):.7+.3*intensity;
  const radius=Math.max(21,Math.min(37,Math.min(w,h)*.060))*(.70+.62*charge)*(burst?1.32:1)*pulse;
  ctx.save();ctx.translate(x,y);ctx.scale(1/viewScale,1/viewScale);
- ctx.globalAlpha*=.65+.35*charge;
+ ctx.globalAlpha*=(.65+.35*charge)*intensity;
  ctx.drawImage(afterglowBeacon,-radius,-radius,radius*2,radius*2);
  ctx.restore();
 }
@@ -3370,6 +3370,9 @@ function castRodProjection(a,hx,hy,gear){
 function drawRod(a,hx,hy,showLine){
   const size=a.bodyHeight,cast=a.casting,gear=gearArt();
   const {targetX,targetY,tx,ty,angle,length,foreshorten,follow}=castRodProjection(a,hx,hy,gear);
+  // Follow the fight's cadence from the first idle frame, independently of charge.
+  const beacon=gear.rod==='afterglowRod'&&!a.finished;
+  const glint=beacon&&!calmMotion.matches?.62+.38*Math.sin(time*3):1;
   const bend=size*(cast?(.033*Math.sin(Math.min(castAge/.72,1)*Math.PI*2)+follow*.022):phase==='bite'?.008*Math.sin(time*12):.002*Math.sin(time*2));
   ctx.lineCap='round';
   const view=cast?(castAge<.43?0:castAge<.66?1:2):phase==='waiting'||phase==='bite'?2:0;
@@ -3395,6 +3398,13 @@ function drawRod(a,hx,hy,showLine){
    ctx.beginPath();ctx.moveTo(hx,hy);
    ctx.bezierCurveTo(hx+(tx-hx)*.34+bend*.25,hy+(ty-hy)*.34-size*.012,hx+(tx-hx)*.72+bend,hy+(ty-hy)*.72-size*.025,tx,ty);ctx.stroke();
    ctx.strokeStyle=rainbow?'rgba(255,250,229,.5)':gear.trim;ctx.lineWidth=.75;ctx.stroke();
+   if(beacon){
+    const gold=ctx.createLinearGradient(hx,hy,tx,ty);
+    gold.addColorStop(.38,'rgba(255,180,68,0)');gold.addColorStop(.80,'#ffbd58');gold.addColorStop(1,'#fff0b1');
+    ctx.save();ctx.globalAlpha*=glint;ctx.strokeStyle=gold;
+    ctx.shadowColor='#ffb444';ctx.shadowBlur=3+6*glint;
+    ctx.lineWidth=Math.max(1.2,size*.006);ctx.stroke();ctx.restore();
+   }
    if(gear.sGradeRod)FightRig.strokeEpicRod(ctx,Math.max(1,size*.004));
    ctx.restore();
    if(rainbow){
@@ -3409,7 +3419,7 @@ function drawRod(a,hx,hy,showLine){
    FightRig.stageGrip(ctx,gear,hx,hy,angle,size*foreshorten,view);
    FightRig.stageReel(ctx,gear,hx,hy,angle,size*foreshorten,view);
   }
-  if(gear.rod==='afterglowRod'&&!a.finished)drawAfterglowTip(tx,ty);
+  if(beacon)drawAfterglowTip(tx,ty,1,glint);
   if(!showLine)return;
   const flight=cast?1-Math.pow(1-Math.max(0,Math.min(1,(castAge-.44)/.60)),1.6):1,drop=phase==='menu'||phase==='ready'||(cast&&castAge<.44);
   const fx=drop?tx+2:tx+(targetX-tx)*flight;
