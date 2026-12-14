@@ -449,6 +449,7 @@ async function epicForgeReceipts(){
  for(const id of ['electricRod','electricReel']){
   const row=t.rows().find(r=>r.textContent.includes(t.RPG.goods[id].name));
   assert.ok(row,id);
+  assert.equal(row.textContent.includes('장력 100% 초과'),id==='electricReel');
   await t.click(row.querySelector('button'));
   assert.equal(t.calls.at(-1).op,'assemble');
   assert.equal(t.calls.at(-1).id,id);

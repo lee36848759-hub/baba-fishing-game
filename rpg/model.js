@@ -174,6 +174,7 @@ const RPG = (() => {
   if(id.startsWith('blackKnight'))lines.push('흑기사 세트 효과 유지');
   if(id.startsWith('staff'))lines.push('세트 장착 · 파손 면역');
   if(id.startsWith('electric'))lines.push('전동 세트 장착 · 후킹 미스 +5%p');
+  if(id==='electricReel')lines.push(electricResetEffect);
   g.effect=lines.join(' · ');
   return g;
  }
@@ -274,7 +275,8 @@ const RPG = (() => {
  });
  goods.metalNecklace={name:'금속탐지목걸이',type:'acc',level:55,price:50000,treasure:true};
  goods.electricRod={...goods.ancientrod0,name:'에그헤드 붉은 릴링 낚싯대',style:'B',level:55,set:true,price:45000,blank:'#a31b25',trim:'#ecbd62',effect:'Lv.55 전동 세트 · 후킹 +30%p · 기본 로드 버티기 한도 1,500'};
- goods.electricReel={...goods.ancientreel0,name:'에그헤드 붉은 전동릴',style:'B',level:55,set:true,price:45000,brand:'다이와',effect:'Lv.55 전동 세트 · 릴 회수량 '+goods.ancientreel0.value+'cm/회전 · 릴링 +50%p · 릴링 미스 확률 −20%p · 고대 세트 대비 파워후킹 미스 확률 +5%p'};
+ const electricResetEffect='장력 100% 초과 시 0%로 자동 초기화 (파이팅당 1회)';
+ goods.electricReel={...goods.ancientreel0,name:'에그헤드 붉은 전동릴',style:'B',level:55,set:true,price:45000,brand:'다이와',effect:'Lv.55 전동 세트 · 릴 회수량 '+goods.ancientreel0.value+'cm/회전 · 릴링 +50%p · 릴링 미스 확률 −20%p · 고대 세트 대비 파워후킹 미스 확률 +5%p · '+electricResetEffect};
  const isElectric=c=>baseId(c?.rod)==='electricRod'&&baseId(c?.reel)==='electricReel';
  const keepsakes=[
   ['worldMap','미완성 세계지도','nami'],

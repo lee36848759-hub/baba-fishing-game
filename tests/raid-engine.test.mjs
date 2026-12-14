@@ -168,3 +168,26 @@ test('battle frames omit private fields and cannot change earned items', () => {
   assert.throws(()=>publicState({...g,phase:'wait'},1,'room'),/RAID_PHASE/);
   assert.throws(()=>publicState(g,3,'room'),/RAID_SEAT/);
 });
+
+test('electric protection is per angler and stage, persists across recovery and never revives depleted HP',()=>{
+  let g=fixture({rush:T+12});
+  Object.assign(g.party[0],{reel:'electricReel',ten:90,act:'reel'});
+  Object.assign(g.party[1],{reel:'lab_electricReel',ten:96,act:'reel'});
+  Object.assign(g.party[2],{reel:'reelS0',ten:90,act:'reel'});
+  g=advance(g,T+1);
+  assert.deepEqual(g.party.map(p=>[p.ten,p.down]),[[100,0],[0,0],[100,1]]);
+  const next=advance(g,T+2);
+  assert.equal(next.party[0].ten,0);
+  assert.equal(publicState(next,0,'x').party[0].electricResetAt,T+2);
+  const saved=JSON.parse(JSON.stringify(next));
+  saved.party[0].ten=96;
+  assert.equal(advance(saved,T+3).party[0].cause,'line');
+  const boss=advance({...next,hp:1,rush:0},T+3);
+  assert.equal(boss.stage,2);
+  for (const p of boss.party.slice(0,2)) Object.assign(p,{ten:99,act:'reel',seen:boss.go});
+  boss.party[1].hp=1;
+  const turn=advance(boss,boss.go);
+  assert.equal(turn.party[0].ten,0);
+  assert.equal(turn.party[0].down,0);
+  assert.equal(turn.party[1].cause,'hp');
+});

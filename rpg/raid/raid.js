@@ -159,7 +159,8 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
   <p>일반 출조권과 스태미나는 쓰지 않습니다. 5분 안에 대어와 보스를 모두 잡아야 합니다.</p>
   <p>릴 감기를 누르고 있다가 장력이 높아지거나 내게 돌진할 때 드랙을 푸세요. 동료가 집중 공격을 받을 때 나머지 둘이 함께 릴을 감으면 돌진이 짧아집니다.</p>
   <p>15초마다 한 번 후킹할 수 있어요. 마지막 4초가 MAX입니다. 세 명이 3초 안에 MAX를 맞히면 추가 피해와 10초 기절이 적용됩니다.</p>
-  <p>장력 100% 또는 체력 0이면 개인 실패로 부활하지 않습니다. 생존자만 전투를 계속할 수 있고, 전원 탈락 또는 시간 초과 시 실패합니다.</p>
+  <p>전동릴은 대어전과 보스전에서 각각 한 번씩 장력이 100%를 넘으면 0%로 초기화합니다.</p>
+  <p>장력 보호가 없을 때는 장력 100%에서 줄이 끊어집니다. 줄이 끊어지거나 체력이 0이 되면 부활할 수 없습니다. 생존자만 전투를 계속할 수 있고, 전원 탈락 또는 시간 초과 시 실패합니다.</p>
   <p>피해 + 돌진 방어 + 집중 돌진 지원으로 기여도를 집계합니다. 동점은 피해량, 입장 순으로 결정합니다. 보스 토벌 시 기여한 생존자에게 지급합니다.</p>
   <ol><li>5,000코인 · 경험치 20</li><li>4,000코인 · 경험치 10</li><li>3,000코인 · 경험치 5</li></ol>
   <p>각 전투에 성공하면 생존한 기여자별로 보물과 조합 재료를 추첨합니다. 첫 전투의 획득품은 이후 실패해도 유지됩니다.</p>
@@ -353,7 +354,8 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
   for(const k of ['drag','reel','hook'])btn(k).disabled=!stream.live()||!!me.down||preparing||(k==='hook'&&!ready);
   btn('hook').classList.toggle('max',ready&&max);width(ui.charge,ready?Math.min(1,(elapsed%60)/44):0);
   write(ui.hookText,me.down?'부활 없이 개인 실패':preparing?'준비 중':!ready?'재충전 '+Math.ceil((60-elapsed%60)/4)+'초':max?'⚡ 파워후킹 MAX':'파워후킹 · MAX까지 '+Math.ceil((44-elapsed%60)/4)+'초');
-  write(ui.hint,me.down?'동료가 남은 전투를 계속합니다.':preparing&&g.stage===2?'첫 전투 획득품 · '+(me.items.map(item).join(', ')||'획득 없음'):'릴·드랙은 길게 누르세요. '+(count===3?'3초 안에 셋이 MAX를 맞히면 10초 기절':'남은 인원으로 마무리하세요.'));
+  const reset=me.electricResetAt!=null&&g.t-me.electricResetAt<6;
+  write(ui.hint,me.down?'동료가 남은 전투를 계속합니다.':reset?'⚡ 전동릴 발동! 장력 0%로 초기화':preparing&&g.stage===2?'첫 전투 획득품 · '+(me.items.map(item).join(', ')||'획득 없음'):'릴·드랙은 길게 누르세요. '+(count===3?'3초 안에 셋이 MAX를 맞히면 10초 기절':'남은 인원으로 마무리하세요.'));
  }
 
  const ctx=ui.canvas.getContext('2d'),colors=['#ffdf85','#8de9ff','#eda7ff'];

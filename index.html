@@ -468,7 +468,7 @@ body:not([data-phase="menu"]) #gameTools > button{
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=3.20.16"></script><script src="rpg/landing-fish.js?v=3.20.2"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/angler-art.js?v=3.20.0"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rod-aura-3"></script><script>
+</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=3.20.17"></script><script src="rpg/landing-fish.js?v=3.20.2"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/angler-art.js?v=3.20.0"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rod-aura-3"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -1385,7 +1385,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=5"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=craft-results-1"></script><script src="rpg/port/sources.js?v=3.20.4"></script><script src="rpg/port/shops.js?v=craft-results-1"></script><script src="windmill/fish-art.js"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=craft-results-1"></script><script src="rpg/port/sources.js?v=3.20.4"></script><script src="rpg/port/shops.js?v=electric-reset-1"></script><script src="windmill/fish-art.js"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -3234,7 +3234,7 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
    if(warning&&warning!==megaWarning){if(!kingdomBoss||warning==='second')tone('warning');vibrate([100,55,100]);}
    megaWarning=warning;
    if(warning)notice(warning==='second'?'잠깐 멈췄지만 끝이 아닙니다! 재돌진에 대비하세요.':'메가급 돌진 전조! 드랙을 준비하세요.',.15);
-   else if(runningFish)notice(holdingDrag&&tension<35?'장력이 낮아졌어요! 잠깐 감아 거리를 지키세요.':holdingReel&&tension>65?'장력이 치솟습니다! 드랙으로 돌진을 흘리세요.':'메가급 장기 돌진! 장력과 거리를 함께 살피세요.',.15);
+   else if(runningFish&&(assignedCatch.electricResetAt==null||fightAge-assignedCatch.electricResetAt>=1.5))notice(holdingDrag&&tension<35?'장력이 낮아졌어요! 잠깐 감아 거리를 지키세요.':holdingReel&&tension>65?'장력이 치솟습니다! 드랙으로 돌진을 흘리세요.':'메가급 장기 돌진! 장력과 거리를 함께 살피세요.',.15);
  }
  if(!megaCycle&&runningFish&&(assignedCatch?.overload||assignedCatch?.deferredOverload&&rushNumber>0)){resultReason='물고기의 돌진을 낚시대가 버티지 못했어요.';finish(false,'snap');return;}
  surgeStrength=runningFish?(megaCycle?1.2:.77):0;
@@ -3275,9 +3275,24 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
    }
  }
  tickHealthGear(Math.min(dt,fightAge-3));
+ // Check after both the rush and the winding increment. A fresh catch owns
+ // one charge, shared by a double hit and preserved across pauses and stuns.
+ let snapped=tension>=100;
+ if(snapped&&assignedCatch.electricResetAt==null){
+   const reel=assignedCatch.castReel===undefined?c.reel:assignedCatch.castReel;
+   if(RPG.baseId(reel)==='electricReel'){
+     snapped=false;
+     if(tension>100){
+       assignedCatch.electricResetAt=fightAge;
+       tension=0;
+       zeroTension=null;
+       notice('⚡ 전동릴 발동! 장력 0%로 초기화',1.5);
+     }
+   }
+ }
  if(!stunned){fishMotion+=dt*(.7+pull);fightVibration();}
  const escape=escapeReason(fightAge*1000,Math.round(Math.max(0,1-dist/hookedDistance)*100),Math.round(tension),dist,stunned);
- if(tension>=100||escape){resultReason=tension>=100?(assignedCatch?.mega?'메가급의 폭발적인 돌진으로 줄이 끊어졌습니다.':'장력이 너무 높아 줄이 끊어졌습니다.'):escape;finish(false,tension>=100?'snap':'lost');}else if(dist<=0&&!(currentLocation==='lighthouse'&&assignedCatch.boss&&lighthouseSurgeEnd===null)){if(assignedCatch?.overload||(assignedCatch?.needsDrag&&!peakCleared))dist=1;else finish(true);}
+ if(snapped||escape){resultReason=snapped?(assignedCatch?.mega?'메가급의 폭발적인 돌진으로 줄이 끊어졌습니다.':'장력이 너무 높아 줄이 끊어졌습니다.'):escape;finish(false,snapped?'snap':'lost');}else if(dist<=0&&!(currentLocation==='lighthouse'&&assignedCatch.boss&&lighthouseSurgeEnd===null)){if(assignedCatch?.overload||(assignedCatch?.needsDrag&&!peakCleared))dist=1;else finish(true);}
  }
  }
  if(msgTime>0)msgTime-=dt;else if(phase==='fight')$('message').textContent=fightAge<stunEnd?'물고기 기절 중 · 릴을 감으세요':runningFish?(holdingDrag?'드랙 조절 중 · 돌진이 끝나면 릴을 감으세요':(holdingReel?'돌진! 릴을 멈추거나 드랙을 푸세요':'돌진! 드랙을 풀어주세요')):tension>77?'장력이 높아요 · 드랙으로 낮추세요':holdingDrag?'돌진이 잦아들었어요 · 다시 릴을 감으세요':energy===0?'물고기 지침 · 지금 릴을 감으세요':'릴을 감아 거리를 줄이세요';$('fish').textContent=fish?(assignedCatch?.mega?'메가급 · 정체불명 대물':'정체불명 대물'):'???';$('distance').textContent=phase==='fight'?Math.max(0,dist).toFixed(1)+'m · 회수 '+lastReelRecovery.toFixed(1)+'m':'-';$('stamina').textContent=Math.ceil(energy)+'%';

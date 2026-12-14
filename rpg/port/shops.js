@@ -442,7 +442,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    for(const [id,parts] of Object.entries(RPG.recipes)){
     const b=button('2,000코인 조립',()=>submitShop('rpg',{op:'assemble',id},gearName(id)+' 조립을 완료했습니다.'));
     b.disabled=parts.some(part=>!(c.bag[part]>0))||c.coins<2000;
-    itemRow(id,gearName(id),(id==='electricReel'?'릴 회수량 '+RPG.goods[id].value+'cm/회전 · ':'기본 로드 버티기 한도 '+RPG.rodLimit({rod:id,reel:'electricReel',slots:[]}).toLocaleString()+' · ')+parts.map(part=>gearName(part)+' '+(c.bag[part]||0)+'/1').join(' · '),b);
+    itemRow(id,gearName(id),(id==='electricReel'?RPG.goods[id].effect+' · ':'기본 로드 버티기 한도 '+RPG.rodLimit({rod:id,reel:'electricReel',slots:[]}).toLocaleString()+' · ')+parts.map(part=>gearName(part)+' '+(c.bag[part]||0)+'/1').join(' · '),b);
    }
   }else{
    controls.append(make('p','에그헤드 금속 물고기를 일반 판매가보다 10% 높게 매입합니다.'));

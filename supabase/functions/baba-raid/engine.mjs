@@ -49,11 +49,19 @@ function simulateTick(g) {
       p.ten -= act === 'drag' ? 7 : 2;
       if (online && g.t % 3 === 0) p.hp = Math.min(p.vital, p.hp + 1);
     }
+    // Evaluate the raw tick before clamping. The server's equipped reel and
+    // the last activation tick travel with this angler in every checkpoint.
+    const protectedLine = p.electricResetAt == null && (p.reel === 'electricReel' || p.reel === 'lab_electricReel');
+    if (protectedLine && p.ten > 100) {
+      p.ten = 0;
+      p.electricResetAt = g.t;
+    }
     p.ten = Math.max(0, Math.min(p.ten, 100));
-    if (p.ten >= 100 || p.hp <= 0) {
+    const snapped = !protectedLine && p.ten >= 100;
+    if (snapped || p.hp <= 0) {
       p.down = 1;
       p.hp = 0;
-      p.cause = p.ten >= 100 ? 'line' : 'hp';
+      p.cause = snapped ? 'line' : 'hp';
       p.act = 'hold';
       p.mark = -1;
     } else alive++;
@@ -118,7 +126,9 @@ export function advance(game, uptoTick, seat = -1, mode = 'hold', hook = false) 
   if (g.t >= g.end) return { ...g, phase: 'loss', reason: 'time' };
   if (g.hp <= 0) {
     for (const p of g.party) {
-      if (!p.down) Object.assign(p, { hp: p.vital, ten: 15, mark: -1, cycle: -1, act: 'hold' });
+      if (p.down) continue;
+      delete p.electricResetAt;
+      Object.assign(p, { hp: p.vital, ten: 15, mark: -1, cycle: -1, act: 'hold' });
     }
     return { ...g, stage: 2, hp: 6400, max: 6400, go: g.t + 16, next: g.t + 52,
       stun: 0, rush: 0, wave: 0, target: -1 };
@@ -130,7 +140,7 @@ export function advance(game, uptoTick, seat = -1, mode = 'hold', hook = false) 
 // internal state into a frame, including data restored from a checkpoint.
 const gameKeys = ['phase','stage','fish','boss','hp','max','t','go','end','rush','next','target','wave','stun','reason'];
 const memberKeys = ['n','hero','lv','rod','reel','vital','seen','act','hp','ten','guard','damage','help',
-  'score','down','cause','mark','cycle','rank','coins','xp'];
+  'score','down','cause','mark','cycle','rank','coins','xp','electricResetAt'];
 function pick(data, keys) {
   const view = {};
   for (const key of keys) {

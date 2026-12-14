@@ -375,3 +375,65 @@ test('different heroes, reel options and the electric set use the displayed reel
     assert.equal(RPG.rodLimit(hero),RPG.rodLimit(trained));
   }
 });
+
+test('electric reel saves one over-100 event per fight, including incoming tension from a reel turn',()=>{
+  for(const [reel,mega] of [['electricReel',false],['lab_electricReel',true]]){
+    const b=battle({mega}), f=b.live;
+    Object.assign(f.BABA.hero(),{rod:'electricRod',reel});
+    Object.assign(f.assignedCatch,{castReel:reel,doubleHit:true,boss:true});
+    f.tension=100;
+    b.step(0);
+    assert.equal(f.phase,'fight');
+    assert.equal(f.tension,100,'exact boundary does not consume the charge');
+    f.tension=99.9;
+    f.holdingReel=true;
+    b.setRandom(()=>.9);
+    b.step(.001);
+    assert.equal(f.phase,'fight');
+    assert.equal(f.tension,0);
+    assert.match(b.messages.at(-1),/전동릴.*0%/);
+    assert.match(RPG.goods[reel].effect,/장력 100% 초과.*0%.*1회/);
+    f.fishingPaused=true;
+    b.step();
+    f.fishingPaused=false;
+    f.holdingReel=false;
+    f.fightAge=4.3;
+    f.tension=99.99;
+    b.step();
+    assert.equal(b.results.length,1);
+    assert.match(b.results[0].reason,/줄이 끊어/);
+  }
+});
+
+test('electric protection follows the cast and is independent of stuns, distance and rod overload',()=>{
+  const b=battle({mega:false}), f=b.live;
+  f.assignedCatch.castReel='electricReel';
+  f.fightAge=4.1;
+  f.stunEnd=4.5;
+  f.tension=97;
+  b.step();
+  assert.equal(f.tension,0);
+  f.fightAge=4.6;
+  f.tension=99.9;
+  b.step();
+  assert.equal(f.tension,0);
+  assert.equal(f.phase,'fight');
+  f.assignedCatch={...battle({mega:false}).live.assignedCatch,castReel:'electricReel'};
+  f.tension=99.9;
+  b.step();
+  assert.equal(f.tension,0,'fresh fight re-arms the reel');
+  f.dist=301;
+  b.step();
+  assert.match(b.results[0].reason,/300m/);
+  const plain=battle({mega:false});
+  plain.live.BABA.hero().reel='electricReel';
+  plain.live.assignedCatch.castReel=null;
+  plain.live.tension=100;
+  plain.step(0);
+  assert.match(plain.results[0].reason,/줄이 끊어/);
+  const snapped=battle({mega:false,overload:true});
+  snapped.live.assignedCatch.castReel='electricReel';
+  snapped.live.fightAge=4.1;
+  snapped.step();
+  assert.match(snapped.results[0].reason,/버티지/);
+});
