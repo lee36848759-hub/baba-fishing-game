@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const src=fs.readFileSync(process.env.RAID_SOURCE||'supabase/functions/baba-game-rpg/index.ts','utf8');
 const {RPG,raidBuild,raidRequest,waters,profiles,blackRoadBosses}=vm.runInNewContext([
  src.slice(0,src.indexOf('import { createClient }')),src.slice(src.indexOf('const profiles ='),src.indexOf('const selectableBosses=')),
- src.slice(src.indexOf('function raidBuild'),src.indexOf('function raidSocket')),
+ fs.readFileSync('supabase/functions/baba-raid/lobby.ts','utf8').replace(/^import .*$/gm,'').replaceAll('export ',''),
  '({RPG,raidBuild,raidRequest,waters,profiles,blackRoadBosses})'].join('\n'),{crypto:globalThis.crypto});
 function profile(member_id,lv=70){
  const state=RPG.fresh();RPG.command(state,'create','nami');RPG.current(state).xp=RPG.xpForLevel(lv);
@@ -32,10 +32,10 @@ test('session identity and server-side builds override untrusted room, damage, r
  const db={from(){return {select(){return {in:async()=>({data}),eq:()=>({maybeSingle:async()=>({data:data[0]})})}}}},
   async rpc(name,a){assert.equal(name,'baba_black_raid');calls.push(a);return {data:a.op==='prepare'?{members:['a','b','c']}:{phase:'test'}}}};
  const send=op=>raidRequest(db,{id:'a',nickname:'real'},{id:'room',op,m:'b',score:999999,ready:true,act:'reel',hook:true,build:{lv:200},entries:{admin:{}},loot:['a1'],boss:'fake'});
- await send('sync');assert.equal(calls[0].m,'a');assert.deepEqual({...calls[0].args},{id:'room',act:'reel',hook:true});
- await send('ready');assert.equal(calls[1].args.build.lv,70);
- await send('start');assert.equal(calls[2].op,'prepare');
- const result=calls[3].args;
+ assert.ok((await send('sync')).error);assert.equal(calls.length,0);
+ await send('ready');assert.equal(calls[0].m,'a');assert.equal(calls[0].args.build.lv,70);
+ await send('start');assert.equal(calls[1].op,'prepare');
+ const result=calls[2].args;
  assert.deepEqual(Object.keys(result.entries),['a','b','c']);
  assert.ok(blackRoadBosses.includes(result.boss));
  assert.ok(waters.blackRoad.slice(-40).includes(result.fish));

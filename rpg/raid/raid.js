@@ -1,3 +1,115 @@
+// Fight snapshots are pushed. Lobby HTTP is deliberately unavailable to this transport.
+function createRaidLink({session,endpoint,onState,onLost,onEnded,onStop}){
+ const now=()=>performance.now();
+ const cycle=g=>Math.floor((g.t-g.go)/60);
+ let room='',serial=0,socket=null,game=null,pending=null,act='hold';
+ let watchdog=0,retryTimer=0,heartbeat=0,failures=0,started=0;
+ function reset(){
+  serial++;
+  clearTimeout(watchdog);clearTimeout(retryTimer);clearTimeout(heartbeat);
+  heartbeat=0;
+  const old=socket;socket=null;game=null;pending=null;act='hold';
+  if(old){
+   old.onopen=old.onmessage=old.onclose=old.onerror=null;
+   old.close();
+  }
+ }
+ function stop(){room='';reset()}
+ function halt(message){stop();onStop(message)}
+ function lost(){
+  reset();
+  if(!room)return;
+  onLost();
+  // Jitter retries so a simultaneous disconnect doesn't cause another spike.
+  const backoff=Math.min(4800,350*2**Math.min(4,failures++));
+  retryTimer=setTimeout(connect,Math.round(backoff*(.75+.5*Math.random())));
+ }
+ function watch(ms){clearTimeout(watchdog);watchdog=setTimeout(lost,ms)}
+ function live(){return game?.phase==='fight'&&socket?.readyState===1}
+ function sendInput(){
+  clearTimeout(heartbeat);heartbeat=0;
+  if(!live()||game.party[game.me].down)return;
+  if(pending&&now()-pending.at>1700)pending=null;
+  const data={op:'input',act,hook:pending?.id||null};
+  if(pending){data.cycle=pending.cycle;data.stage=pending.stage}
+  try{
+   if(socket.bufferedAmount>8192){lost();return}
+   socket.send(JSON.stringify(data));
+  }catch{lost();return}
+  heartbeat=setTimeout(sendInput,800);
+ }
+ function action(next){
+  if(next===act||!live()||game.party[game.me].down)return;
+  act=next;sendInput();
+ }
+ function hook(){
+  if(!live()||pending||game.t<game.go)return false;
+  const me=game.party[game.me];
+  if(me.down||me.cycle>=cycle(game))return false;
+  pending={id:crypto.randomUUID(),cycle:cycle(game),stage:game.stage,at:now()};
+  sendInput();return true;
+ }
+ function snapshot(next){
+  if(next?.type==='wait')return;
+  if(next?.type==='ended'){stop();onEnded();return}
+  if(next?.type==='closed'){halt('레이드는 현재 점검 중입니다.');return}
+  if(next?.id!==room||!['fight','win','loss'].includes(next.phase)||!next.party?.[next.me])return;
+  const first=!game,changed=game&&(game.epoch!==next.epoch||game.stage!==next.stage);
+  if(game&&game.epoch===next.epoch&&(next.stage<game.stage||next.t<game.t))return;
+  if(next.phase!=='fight'){stop();onState(next);return}
+  game=next;
+  if(first)started=now();
+  else if(now()-started>2500)failures=0;
+  watch(3000);
+  const me=game.party[game.me];
+  if(pending&&(changed||me.down||game.ack===pending.id||me.cycle>=pending.cycle||cycle(game)!==pending.cycle))pending=null;
+  if(me.down||changed){clearTimeout(heartbeat);heartbeat=0;act='hold'}
+  onState(game);
+  if(live()&&!me.down&&!heartbeat)sendInput();
+ }
+ async function connect(){
+  if(!room)return;
+  const gen=++serial;
+  watch(6500);
+  try{
+   const token=await session();
+   if(gen!==serial)return;
+   const ws=socket=new WebSocket(endpoint.replace(/^https:/,'wss:').replace(/^http:/,'ws:'));
+   ws.onopen=()=>{
+    if(gen!==serial)return;
+    try{ws.send(JSON.stringify({op:'join',id:room,sessionToken:token}))}
+    catch{lost();return}
+    // Allow a bounded ownership handover before the first authoritative state.
+    watch(12000);
+   };
+   ws.onmessage=e=>{
+    if(gen!==serial)return;
+    let data;try{data=JSON.parse(e.data)}catch{lost();return}
+    snapshot(data);
+   };
+   ws.onclose=e=>{
+    if(gen!==serial)return;
+    if(e.code===4001)halt('게임 인증이 만료됐습니다. 출조 프로그램에서 게임을 다시 열어 주세요.');
+    else if(e.code===4003)halt('현재 레이드에 참여 중이 아닙니다. 모집 화면을 다시 열어 주세요.');
+    else if(e.code===4004)halt('레이드는 현재 점검 중입니다.');
+    else lost();
+   };
+   // The following close event carries the server's reason, including maintenance.
+   ws.onerror=()=>{if(gen===serial)watch(700)};
+  }catch(e){
+   if(gen!==serial)return;
+   if(['GAME_SESSION_EXPIRED','LAUNCH_TOKEN_REQUIRED','INVALID_OR_EXPIRED_LAUNCH_TOKEN'].includes(e.code))halt(e.message);
+   else lost();
+  }
+ }
+ function start(id){
+  stop();room=id;failures=0;
+  if(typeof WebSocket==='undefined'){halt('이 브라우저는 실시간 레이드 연결을 지원하지 않습니다.');return}
+  connect();
+ }
+ return {start,stop,live,action,hook};
+}
+
 function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,tone,vibrate,bindings}){
  const dlg=document.createElement('dialog'),open=document.getElementById('raidOpen');
  dlg.id='blackRaid';dlg.setAttribute('aria-label','흑해로 가는 길 3인 레이드');
@@ -64,55 +176,40 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
   el.append(div);return div;
  }
  const n=x=>Number(x||0).toLocaleString('ko-KR'),item=id=>RPG.goods[id]?.name||id||'기본 장비';
- let state=null,view='',timer=0,busy=false,frame=0,epoch=0,socket=null,waiter=null,wsAfter=0,opening=false;
- let input='hold',pressHook=false,stamp=0,delayed=false,errors=0,drawFish=null,lastCue='',roomKey='',lastAward='',lastRooms='';
- let pointer=null,keyHeld=null,token='';
+ let state=null,view='',timer=0,busy=false,frame=0,epoch=0;
+ let input='hold',stamp=0,errors=0,drawFish=null,lastCue='',roomKey='',lastAward='',lastRooms='';
+ let pointer=null,keyHeld=null;
  const now=()=>performance.now();
- function dropSocket(){
-  const old=socket;socket=null;token='';
-  if(old){old.onclose=old.onmessage=old.onerror=old.onopen=null;old.close()}
-  if(waiter){const reject=waiter.reject;waiter=null;reject(Error('연결 복구 중'))}
+ function suspendControls(){
+  release(false);
+  for(const k of ['drag','reel','hook'])btn(k).disabled=true;
  }
- function wsSync(packet){
-  return new Promise((resolve,reject)=>{
-   const timeout=setTimeout(()=>{if(waiter)dropSocket()},1800);
-   waiter={resolve:game=>{clearTimeout(timeout);resolve(game)},reject:e=>{clearTimeout(timeout);reject(e)}};
-   socket.send(JSON.stringify({...packet,sessionToken:token}));token='';
-  });
+ const stream=createRaidLink({session,endpoint,onState:receive,
+  onLost(){suspendControls();write(ui.net,'재연결 중')},
+  onEnded(){
+   suspendControls();cancelAnimationFrame(frame);ui.fight.hidden=true;
+   view='';state=null;write(ui.net,'결과 확인 중');send('poll');
+  },
+  onStop(message){
+   suspendControls();cancelAnimationFrame(frame);ui.fight.hidden=true;
+   view='stopped';state=null;write(ui.net,'연결 종료');say(message);
+  }
+ });
+ function schedule(ms){
+  clearTimeout(timer);
+  if(!local&&dlg.open&&!document.hidden&&['','lobby','wait'].includes(view))
+   timer=setTimeout(()=>send('poll'),ms);
  }
- async function connect(gen){
-  if(!window.WebSocket||socket||now()<wsAfter||opening||local)return;
-  opening=true;
-  try{
-   const credential=await session();
-   if(gen!==epoch||!dlg.open||view!=='fight'||socket)return;
-   token=credential;const ws=socket=new WebSocket(endpoint.replace(/^https:/,'wss:'));
-   ws.onmessage=e=>{
-    if(socket!==ws||!waiter)return;
-    let game;try{game=JSON.parse(e.data)}catch{dropSocket();return}
-    const cb=waiter;waiter=null;cb.resolve(game)
-   };
-   ws.onclose=ws.onerror=()=>{if(socket===ws){wsAfter=now()+6000;dropSocket()}};
-   setTimeout(()=>{if(socket===ws&&ws.readyState===0){wsAfter=now()+12000;dropSocket()}},4000);
-  }catch{wsAfter=now()+15000}finally{opening=false}
- }
- function schedule(ms){clearTimeout(timer);if(dlg.open&&!document.hidden&&view!=='result')timer=setTimeout(()=>send(view==='fight'?'sync':'poll'),ms)}
  async function send(op,extra={}){
-  if(!dlg.open||local)return;
-  if(busy){if(op==='sync')delayed=true;else if(op!=='poll')say('서버 확인 중입니다. 잠시 후 다시 눌러 주세요.');return}
-  const gen=epoch;busy=true;clearTimeout(timer);delayed=false;
+  if(!dlg.open||local||view==='fight'||view==='stopped')return;
+  if(busy){if(op!=='poll')say('서버 확인 중입니다. 잠시 후 다시 눌러 주세요.');return}
+  const gen=epoch;busy=true;clearTimeout(timer);
   const body={op,id:state?.id,...extra};
-  if(op==='sync'){body.act=input;body.hook=pressHook;pressHook=false}
   try{
-   let game;
-   if(op==='sync'&&socket?.readyState===1){
-    try{game=await wsSync(body)}catch{if(epoch!==gen)return;wsAfter=now()+5000;dropSocket()}
-   }
-   if(!game)game=(await api('raid',body)).raid;
+   const game=(await api('raid',body)).raid;
    if(gen!==epoch||!dlg.open)return;
-   if(game.retry){if(body.hook)pressHook=true;delayed=true;return}
    if(game.error)throw Error(game.error);
-   if(errors||op!=='poll'&&op!=='sync')say('');
+   if(errors||op!=='poll'||game.phase==='fight')say('');
    errors=0;
    if(game.names){
     ui.found.replaceChildren();
@@ -121,16 +218,15 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
     return;
    }
    if(op==='invite'){ui.found.replaceChildren();say('상대방의 레이드 모집 화면에 초대를 보냈습니다.')}
-   if(game.phase==='left'){state=null;view='';roomKey='';lastRooms='';write(ui.net,'3인 협동');delayed=true;return}
+   if(game.phase==='left'){state=null;view='';roomKey='';lastRooms='';write(ui.net,'3인 협동');return}
    receive(game);
   }catch(e){
    if(gen!==epoch)return;
    errors++;say(e.message||'연결 복구 중');
-   if(op==='sync'&&errors>=2){dropSocket();wsAfter=now()+4000;view=''}
   }finally{
    if(gen===epoch){
     busy=false;
-    schedule(delayed?105:errors?Math.min(5000,900*errors):view==='fight'?(socket?.readyState===1?400:620):view==='wait'?1600:4500);
+    schedule(errors?Math.min(10000,1000*2**Math.min(4,errors)):view==='wait'?1600:view==='lobby'?4500:150);
    }
   }
  }
@@ -141,10 +237,13 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
    view=next;dlg.dataset.view=view;
    for(const k of ['lobby','wait','fight','result'])ui[k].hidden=k!==view;
    ui.guide.hidden=view==='fight';ui.guide.open=false;dlg.querySelector('.rr-scroll').scrollTop=0;
-   if(view!=='fight'){dropSocket();cancelAnimationFrame(frame);release(false)}
+   if(view!=='fight'){stream.stop();cancelAnimationFrame(frame);release(false)}
    if(view==='wait'){ui.found.replaceChildren();ui.query.value='';roomKey=''}
    if(view==='lobby')lastRooms='';
-   if(view==='fight'){lastCue='';tone('cast');cancelAnimationFrame(frame);frame=requestAnimationFrame(animate)}
+   if(view==='fight'){
+    lastCue='';tone('cast');cancelAnimationFrame(frame);frame=requestAnimationFrame(animate);
+    if(!document.hidden)stream.start(game.id);
+   }
   }
   if(view==='lobby'){
    const c=hero(),lv=c?RPG.level(c):0,left=game.leftToday??0;
@@ -188,10 +287,10 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
    write(btn('ready'),ready?'준비 취소':'준비');btn('start').hidden=game.me!==0;
    btn('start').disabled=game.party.length!==3||!game.party.every(p=>p.ready&&game.now-p.seen<48);
   }else if(view==='fight'){
-   connect(epoch);
+   if(game.party[game.me].down||game.stage!==old?.stage||game.epoch!==old?.epoch)release(false);
    whale?.raid(game,stamp/1000);
    if(game.stage!==old?.stage||!drawFish)drawFish=fishImage(game.stage===1?game.fish:game.boss);
-   write(ui.net,socket?.readyState===1?'실시간 연결':'동기화 중');
+   write(ui.net,stream.live()?'실시간 연결':'동기화 중');
    if(old?.phase==='fight'&&old.stun<game.stun){tone('max');vibrate([80,70,90])}
    if(old?.phase==='fight'&&old.stage!==game.stage){tone('land');vibrate(80)}
    if(game.party[game.me].down&&!old?.party?.[old.me]?.down)tone('snap');
@@ -251,7 +350,7 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
   const cue=me.down?(me.cause==='line'?'낚싯줄 파손':'체력 소진')+' · 관전 중':preparing?(g.stage===2?'대어 성공! 보스전 ':'출발까지 ')+Math.ceil((g.go-g.t)/4)+'초':hit?'합동 MAX! 기절 '+Math.ceil((g.stun-g.t)/4)+'초':attack?'돌진! 드랙을 푸세요':rush?'동료를 도와 릴을 감으세요':me.ten>=75?'장력 위험 · 드랙 풀기':max&&ready?'지금 MAX 후킹!':'릴을 감으세요';
   write(ui.cue,cue);ui.cue.classList.toggle('danger',!me.down&&(attack||me.ten>=75));
   if(cue!==lastCue&&attack&&!me.down){tone('warning');vibrate(150)}lastCue=cue;
-  for(const k of ['drag','reel','hook'])btn(k).disabled=!!me.down||preparing||(k==='hook'&&!ready);
+  for(const k of ['drag','reel','hook'])btn(k).disabled=!stream.live()||!!me.down||preparing||(k==='hook'&&!ready);
   btn('hook').classList.toggle('max',ready&&max);width(ui.charge,ready?Math.min(1,(elapsed%60)/44):0);
   write(ui.hookText,me.down?'부활 없이 개인 실패':preparing?'준비 중':!ready?'재충전 '+Math.ceil((60-elapsed%60)/4)+'초':max?'⚡ 파워후킹 MAX':'파워후킹 · MAX까지 '+Math.ceil((44-elapsed%60)/4)+'초');
   write(ui.hint,me.down?'동료가 남은 전투를 계속합니다.':preparing&&g.stage===2?'첫 전투 획득품 · '+(me.items.map(item).join(', ')||'획득 없음'):'릴·드랙은 길게 누르세요. '+(count===3?'3초 안에 셋이 MAX를 맞히면 10초 기절':'남은 인원으로 마무리하세요.'));
@@ -310,7 +409,7 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
  function mode(k){
   input=k;
   for(const action of ['reel','drag'])btn(action).classList.toggle('pressed',k===action);
-  if(view==='fight')send('sync')
+  if(view==='fight')stream.action(k)
  }
  function release(notify=true){
   pointer=null;keyHeld=null;
@@ -318,8 +417,8 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
   else{input='hold';btn('reel').classList.remove('pressed');btn('drag').classList.remove('pressed')}
  }
  function power(){
-  if(view!=='fight'||btn('hook').disabled||pressHook)return;
-  pressHook=true;tone(btn('hook').classList.contains('max')?'max':'power');send('sync')
+  if(view!=='fight'||btn('hook').disabled||!stream.hook())return;
+  tone(btn('hook').classList.contains('max')?'max':'power')
  }
  for(const action of ['reel','drag']){
   const b=btn(action);
@@ -343,12 +442,15 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
  addEventListener('blur',()=>{if(dlg.open)release()});
  document.addEventListener('visibilitychange',()=>{
   if(!dlg.open)return;
-  if(document.hidden){release(false);pressHook=false;clearTimeout(timer);dropSocket()}
+  if(document.hidden){
+   if(view==='fight'){release();suspendControls()}
+   clearTimeout(timer);stream.stop();
+  }else if(view==='fight')stream.start(state.id);
   else schedule(20);
  });
  function close(){
   if(view==='fight'&&!state.party[state.me].down&&!confirm('창을 닫아도 전투와 제한 시간은 계속됩니다. 레이드 버튼으로 복귀할 수 있습니다. 닫을까요?'))return;
-  epoch++;busy=false;pressHook=false;clearTimeout(timer);cancelAnimationFrame(frame);release(false);dropSocket();dlg.close();
+  epoch++;busy=false;clearTimeout(timer);cancelAnimationFrame(frame);release();stream.stop();dlg.close();
   if(!local&&['fight','result'].includes(view))refresh();
  }
  dlg.oncancel=e=>{e.preventDefault();close()};

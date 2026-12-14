@@ -1371,7 +1371,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=4"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=craft-results-1"></script><script src="rpg/port/sources.js?v=3.20.4"></script><script src="rpg/port/shops.js?v=craft-results-1"></script><script src="windmill/fish-art.js"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=5"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=craft-results-1"></script><script src="rpg/port/sources.js?v=3.20.4"></script><script src="rpg/port/shops.js?v=craft-results-1"></script><script src="windmill/fish-art.js"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -1382,6 +1382,7 @@ for(const [index,option] of Array.from($('location').options).entries()){
 }
 const officialRecordsKey=(BABA.local?'baba_rpg_device_records':'baba_fishing_records_launch_v2');
 const GAME_API='https://qzqbfbtlbpjueuibqpog.supabase.co/functions/v1/baba-game-rpg';
+const RAID_API=GAME_API.replace(/baba-game-rpg$/,'baba-raid');
 const SESSION_KEY = 'baba_fishing_session_v335';
 const LAUNCH_KEY = 'baba_fishing_launch_v335';
 const PLAY_ID = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
@@ -1430,7 +1431,7 @@ async function postGame(payload){
   const timeout=setTimeout(()=>controller.abort(),15000);
   let res,body;
   try{
-    res=await fetch(GAME_API,{method:'POST',headers:{'Content-Type':'application/json'},
+    res=await fetch(payload.action==='raid'?RAID_API:GAME_API,{method:'POST',headers:{'Content-Type':'application/json'},
       signal:controller.signal,body:JSON.stringify({...payload,version:5})});
     body=await res.json();
   }catch{throw apiError('NETWORK');}
@@ -1910,7 +1911,7 @@ function treasureLine(event){
   return [line,time];
 }
 async function refreshTreasureNews(){
-  if(treasurePending||BABA.local||!memberId||needsLogin||document.hidden||phase!=='menu'||!$('rpgPanel').hidden)return;
+  if($('blackRaid')?.open||treasurePending||BABA.local||!memberId||needsLogin||document.hidden||phase!=='menu'||!$('rpgPanel').hidden)return;
   treasurePending=true;
   try{
     const {news}=await gameApi('treasureNews');
@@ -1931,7 +1932,7 @@ async function initQuota(){
   if(await refreshQuota()){flushSaves();refreshRank();refreshTreasureNews();}
 }
 function refreshOpenMenu(){
-  if(document.hidden||needsLogin||phase!=='menu')return;
+  if($('blackRaid')?.open||document.hidden||needsLogin||phase!=='menu')return;
   refreshQuota().then(ok=>{if(ok)flushSaves();});
 }
 let resetIntent=null;
@@ -3963,7 +3964,7 @@ if(raidPaused){
  entry.querySelector('small').textContent='흑해로 가는 길 · 일시 중단';
  entry.hidden=false;
 }else if(typeof setupBlackRoadRaid==='function')setupBlackRoadRaid({
- api:gameApi,session:getSession,endpoint:GAME_API,local:BABA.local,hero:BABA.hero,refresh:refreshQuota,
+ api:gameApi,session:getSession,endpoint:RAID_API,local:BABA.local,hero:BABA.hero,refresh:refreshQuota,
  fishImage:name=>getCatchImage(name,'blackRoad'),tone,vibrate,bindings
 });
 setupPort({fishImage:BABA.tradeFishImage,shopGuide:BABA.shopGuide,api:gameApi,state:BABA.shopState,image:BABA.shopImage,gearEffect:BABA.gearEffect,notifyCrafted:BABA.notifyCrafted,local:BABA.local,mealCount:BABA.mealCount,hero:BABA.hero,member:()=>memberId,refresh:refreshQuota});initQuota();requestAnimationFrame(frame)})();
