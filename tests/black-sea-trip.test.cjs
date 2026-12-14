@@ -6,7 +6,7 @@ const {runInNewContext} = require('node:vm');
 const source = path => readFileSync(join(__dirname,'..',path),'utf8');
 const model = source('rpg/model.js'), fish = source('rpg/fish.js');
 const edge = source('supabase/functions/baba-game-rpg/index.ts');
-const actions = edge.slice(edge.indexOf("if(['status','port','market','rpg','start','saveCatch'].includes(action))"), edge.indexOf("if(action==='journal')"));
+const actions = edge.slice(edge.indexOf("if(['status','port','market','rpg','start','saveCatch','darkFinish'].includes(action))"), edge.indexOf("if(action==='journal')"));
 const {RPG, execute} = runInNewContext(model+'\n'+fish+`
   const day = '2026-12-13', member = {id:'local-test', nickname:'바다'};
   const response = value => value;

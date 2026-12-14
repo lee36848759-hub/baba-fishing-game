@@ -504,7 +504,7 @@ const RPG = (() => {
  const rodMaterials=Object.freeze(['whiteHorn','rodScroll']);
  function newsItem(id){const g=goods[id];return !!(g&&(g.type==='acc'||g.treasure||g.rare))}
  function bossChance(c,loc){
-  if(loc==='descendantsSea')return 0;
+  if(loc==='descendantsSea'||loc==='darkSea')return 0;
   if(loc==='blackRoad')return 1;
   const base=loc==='scylla'?.01:Math.min(.01,.001+level(c)*.00034);
   const matching=c.slots.reduce((n,id)=>n+(goods[id]?.owner===c.hero?labRate(id):0),0);
@@ -1299,6 +1299,7 @@ const RPG = (() => {
   const c=current(s),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
   const lv=level(c);
+  if(loc==='darkSea'&&lv<97)throw Error('암흑의 공포는 Lv.97부터 입장할 수 있습니다.');
   if(loc==='descendantsSea'&&lv<95)throw Error('후손들의 섬은 Lv.95부터 입장할 수 있습니다.');
   if(loc==='blackSea'&&lv<90)throw Error('심연의 흑해는 Lv.90부터 입장할 수 있습니다.');
   if(loc==='blackRoad'&&lv<85)throw Error('흑해로 가는 길은 Lv.85부터 입장할 수 있습니다.');
@@ -1313,7 +1314,14 @@ const RPG = (() => {
   // A crossing is one trip. Both independent catches use the same starting
   // equipment, meal and bread, and each keeps its native point's loot table.
   let result;
-  if(loc==='blackRoad'){
+  if(loc==='darkSea'){
+   const special=specialtyBread(c);
+   result=DarkTrial.entry(c,rand,{
+    powerBread:special==='power'&&buffTrips(c,'power')>0,luckyBread:special==='luck'&&buffTrips(c,'luck')>0,
+    price:(1+.15*copies(c,'a4'))*(1+.15*activeItem(c,'chefKnife'))*(1+.01*benefit(c,'moonPie')),
+    metal:copies(c,'metalNecklace'),book:copies(c,'a6')
+   });
+  }else if(loc==='blackRoad'){
    const champion=pickSpecies(c,loc,pool.slice(-40),rand);
    const guardian=forcedBoss??pickSpecies(c,loc,pool.slice(0,-40),rand);
    result=rollEncounter(c,blackRoadSources[champion],pools,profiles,rand,master,megaRand,{name:champion,boss:false});
@@ -1910,9 +1918,214 @@ const descendantsSpecies=[
 for(const [name,...range] of descendantsSpecies)profiles[name]=range;
 waters.descendantsSea=descendantsSpecies.map(([name])=>name);
 
+// BEGIN DARK SEA RULES
+// Stable journal order. Centimetres and rush power are independent: the
+// smallest moonlit shoals can still charge as fast as the larger predators.
+const darkSpecies = [
+  // Deep-bodied, saw-toothed piranhas
+  ['핏줄피라냐',       16,34,3.38,'#ff505b',0],
+  ['별가루피라냐',     14,28,3.12,'#6fc9ff',1],
+  ['초승달피라냐',     19,39,3.56,'#c6b3ff',2],
+  ['은갈기피라냐',     18,42,3.04,'#96ebed',3],
+  ['천둥피라냐',       24,47,3.91,'#ffb02e',4],
+  ['청동눈피라냐',     21,40,2.96,'#dd9356',5],
+  ['청띠피라냐',       16,31,3.24,'#359fff',6],
+  ['보랏빛소용돌이피라냐',22,44,3.68,'#b576ff',7],
+  ['밤호랑이피라냐',   23,49,3.86,'#ff8831',8],
+  ['흑진주피라냐',     18,36,3.32,'#93a9ce',9],
+
+  // Long, narrow jaws and a scythe-shaped tail
+  ['서리줄송곳니',     20,42,3.66,'#79e1ff',0],
+  ['불씨송곳니',       17,35,3.41,'#ff7240',1],
+  ['달낫송곳니',       28,55,3.78,'#f3df8a',2],
+  ['섬광송곳니',       24,46,3.95,'#88ffdc',3],
+  ['벼락송곳니',       22,51,3.99,'#d6f855',4],
+  ['비취눈송곳니',     18,38,3.27,'#4fe5a7',5],
+  ['자줏빛띠송곳니',   23,48,3.58,'#fd6bb7',6],
+  ['회오리송곳니',     20,45,3.45,'#998aff',7],
+  ['흑표송곳니',       27,53,3.74,'#c5a264',8],
+  ['유리송곳니',       17,32,3.53,'#d4eeff',9],
+
+  // Tall, armoured hatchetfish
+  ['붉은금도끼어',     16,31,2.97,'#fa634d',0],
+  ['황금점도끼어',     15,29,2.83,'#ffca52',1],
+  ['월식도끼어',       20,39,3.47,'#9693ff',2],
+  ['백금날도끼어',     22,41,3.33,'#f0f3cc',3],
+  ['균열도끼어',       23,43,3.67,'#ff9857',4],
+  ['핏눈도끼어',       18,35,3.51,'#ef3e78',5],
+  ['검은띠도끼어',     21,40,3.16,'#50cedf',6],
+  ['심연도끼어',       25,48,3.72,'#836aff',7],
+  ['줄범도끼어',       19,37,3.28,'#ffaf4f',8],
+  ['금강비늘도끼어',   26,50,3.61,'#6ee3c3',9],
+
+  // Bioluminescent hunters
+  ['푸른불등롱어',     15,32,3.26,'#54a9ff',0],
+  ['반딧불등롱어',     14,27,2.91,'#c7ff6b',1],
+  ['그믐등롱어',       18,39,3.39,'#be8aff',2],
+  ['도깨비불등롱어',   19,41,3.62,'#44f2d8',3],
+  ['뇌광등롱어',       23,48,3.88,'#ffe153',4],
+  ['홍옥눈등롱어',     17,36,3.34,'#ff506e',5],
+  ['녹띠등롱어',       18,40,3.19,'#43e8a8',6],
+  ['안개등롱어',       21,42,3.41,'#c3cfff',7],
+  ['잿불등롱어',       24,47,3.69,'#ff7e52',8],
+  ['은하등롱어',       22,45,3.55,'#83dfff',9],
+
+  // Long pectoral fins for breaking the surface
+  ['칼금날개치',       24,49,3.64,'#9cb6ff',0],
+  ['유성날개치',       17,38,3.72,'#ffc767',1],
+  ['반달날개치',       21,43,3.53,'#cedeef',2],
+  ['은화살날개치',     27,54,3.87,'#86f1f6',3],
+  ['번갯불날개치',     23,46,3.97,'#f4ff6d',4],
+  ['공작눈날개치',     19,41,3.45,'#4ec8ff',5],
+  ['산호띠날개치',     20,44,3.51,'#ff6c93',6],
+  ['폭풍날개치',       29,57,3.93,'#b2a1ff',7],
+  ['검은범날개치',     25,52,3.81,'#f6a43e',8],
+  ['보름달날개치',     32,60,4.00,'#fdf1aa',9]
+].map(([name,minCm,maxCm,power,color,pattern])=>({name,minCm,maxCm,power,color,pattern}));
+// Both the browser and the authenticated game server use this fixed-step
+// simulation. One run is one cast. Only controls are submitted for replay.
+waters.darkSea=darkSpecies.map(row=>row.name);
+for(const {name,minCm,maxCm} of darkSpecies){
+ profiles[name]=[minCm,maxCm,Math.max(.04,minCm**3*.000016),maxCm**3*.000022];
+}
+const DarkTrial=(()=>{
+ const rate=20, duration=120, ticks=rate*duration, target=5, cooldown=110;
+ const clamp=(lo,n,hi)=>Math.min(hi,Math.max(lo,n));
+ function random(g){
+  g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;
+  return g.seed/4294967296;
+ }
+ function spawn(g){
+  const r=()=>random(g);
+  let index=Math.floor(r()*darkSpecies.length);
+  if(index===g.index)index=(index+1+Math.floor(r()*(darkSpecies.length-1)))%darkSpecies.length;
+  const fish=darkSpecies[index],cfg=g.config;
+  const cm=fish.minCm+Math.floor((fish.maxCm-fish.minCm+1)*Math.pow(r(),cfg.lucky?.76:1.25));
+  const kg=Math.max(.04,Math.round(cm**3*(.000014+r()*.000009)*100)/100);
+  const price=Math.round((91+23*Math.log1p(kg)+58*cm/fish.maxCm)*cfg.price);
+  g.fish={name:fish.name,kg,cm,score:Math.round(kg*100)+cm*10,price,
+    coinBonus:Math.floor(price*.05*cfg.metal)+(cfg.shorts?Math.floor(price/10):0)};
+  g.index=index;
+  g.power=fish.power;
+  g.initial=g.distance=45+Math.round(8*r()+cm*.15);
+  g.tension=18;
+  g.arrived=g.t;
+  g.rush=g.t+45+Math.floor(21*r());
+  g.until=g.rush+21+Math.floor(6*r());
+  g.reset=false;
+  g.hitUntil=0;
+  g.wait=0;
+  g.wave++;
+ }
+ function create(config){
+  const g={config,t:0,seed:config.seed,wave:0,caught:[],missed:0,charge:0,mode:0,flash:null};
+  spawn(g);
+  return g;
+ }
+ function entry(c,rand,bonuses){
+  const stats=RPG.stats(c),fight=RPG.fightStats(c);
+  const config={v:1,seed:Math.floor(rand()*4294967296)>>>0,
+   speed:clamp(5.4,4.35+1.55*stats.wind*clamp(.65,fight.reel,1.45),8.8),
+   hook:clamp(7,5+3.3*stats.hook,15),drag:clamp(.8,fight.drag,1.35),
+   tension:clamp(.7,fight.tension,1.1),rush:clamp(.75,fight.rush,1.1),
+   electric:RPG.baseId(c.reel)==='electricReel',lucky:bonuses.luckyBread,
+   price:bonuses.price,metal:bonuses.metal,shorts:c.pants==='blackShorts'};
+  if(bonuses.powerBread)config.hook*=1.15;
+  return {...create(config).fish,loc:'darkSea',hero:c.hero,castRod:c.rod,castReel:c.reel,
+   dark:config,book:bonuses.book,meal:c.meal?.id||null,powerBread:bonuses.powerBread,
+   luckyBread:bonuses.luckyBread,boss:false,large:false,bungman:false};
+ }
+ function stage(g){
+  if(g.t>=ticks)return 'end';
+  if(g.wait)return 'next';
+  if(g.t<g.hitUntil)return 'stun';
+  if(g.t>=g.rush&&g.t<g.until)return 'rush';
+  if(g.t>=g.rush-14&&g.t<g.rush)return 'warning';
+  return 'reel';
+ }
+ function signal(g,key){g.flash={key,at:g.t,name:g.fish.name,index:g.index}}
+ function resolve(g,success){
+  if(success)g.caught.push(g.fish);else g.missed++;
+  signal(g,success?'caught':'lost');
+  g.wait=16;
+ }
+ // Bits 0/1 select one of hold, wind and drag. Bit 2 is a one-tick power hook.
+ function step(g,buttons=g.mode){
+  if(g.t>=ticks)return;
+  g.mode=buttons&3;
+  if(g.wait){
+   g.t++;
+   if(--g.wait===0&&g.t<ticks)spawn(g);
+   return;
+  }
+  const cfg=g.config;
+  if(g.t===g.until){
+   g.rush=g.t+49+Math.floor(random(g)*27);
+   g.until=g.rush+20+Math.floor(random(g)*7);
+  }
+  if((buttons&4)&&g.charge>=cooldown){
+   g.charge=0;
+   g.distance-=cfg.hook;
+   g.hitUntil=g.t+14;
+   g.tension=Math.max(0,g.tension-18);
+   signal(g,'power');
+  }
+  const mode=stage(g),pull=g.mode===1,drag=g.mode===2;
+  if(mode==='rush'){
+   g.tension+=drag?-68*cfg.drag/rate:(66+g.power*13)*(pull?1.38:1)*cfg.rush/rate;
+   g.distance+=(drag?3.1:6.4)*g.power/3.5/rate;
+  }else if(drag){
+   g.tension-=45*cfg.drag/rate;
+   g.distance+=.7/rate;
+  }else if(pull){
+   g.distance-=cfg.speed*(mode==='stun'?1.32:1)/rate;
+   g.tension+=5.3*cfg.tension/rate;
+  }else g.tension-=12/rate;
+  g.charge=Math.min(cooldown,g.charge+1);
+  g.tension=Math.max(0,g.tension);
+  if(g.tension>=100&&cfg.electric&&!g.reset){
+   if(g.tension>100){g.reset=true;g.tension=0;signal(g,'electric')}
+  }else if(g.tension>=100){resolve(g,false)}
+  if(!g.wait){
+   if(g.distance<=0)resolve(g,true);
+   else if(g.t-g.arrived>=rate*24||g.distance>g.initial+21)resolve(g,false);
+  }
+  g.t++;
+ }
+ function replay(config,trace){
+  if(config?.v!==1||!Array.isArray(trace)||trace.length>ticks)throw Error('INVALID_DARK_INPUT');
+  const g=create(config);
+  for(const input of trace){
+   if(!Array.isArray(input)||input.length!==2)throw Error('INVALID_DARK_INPUT');
+   const [t,buttons]=input;
+   if(!Number.isInteger(t)||t<g.t||t>=ticks||!Number.isInteger(buttons)||buttons<0||buttons>6||(buttons&3)===3)
+     throw Error('INVALID_DARK_INPUT');
+   while(g.t<t)step(g);
+   step(g,buttons);
+  }
+  while(g.t<ticks)step(g);
+  return g;
+ }
+ function settle(state,id,trace,abandoned){
+  const ticket=state.trips?.[id];
+  if(!ticket||ticket.loc!=='darkSea'||!state.crew[ticket.hero])throw Error('INVALID_OR_EXPIRED_PLAY');
+  const caught=abandoned?[]:replay(ticket.dark,trace).caught;
+  const count=caught.length,completed=!abandoned&&count>=target;
+  let xp=0;
+  if(completed){
+   const hero=state.crew[ticket.hero],before=hero.xp;
+   for(const item of caught)RPG.land(state,{...item,hero:ticket.hero,loc:'darkSea',book:ticket.book});
+   xp=hero.xp-before;
+  }
+  delete state.trips[id];
+  return {completed,count,catches:completed?caught.sort((a,b)=>b.score-a.score):[],xp,abandoned};
+ }
+ return {rate,duration,ticks,target,cooldown,entry,create,stage,step,replay,settle};
+})();
+// END DARK SEA RULES
 function randomFraction() {return crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;}
 const selectableBosses=Object.fromEntries(Object.entries(waters)
-  .filter(([location])=>location!=='descendantsSea')
+  .filter(([location])=>location!=='descendantsSea'&&location!=='darkSea')
   .map(([location,pool])=>[location,location==='blackRoad'?blackRoadBosses:pool.slice(0,location==='scylla'?2:1)]));
 const resetTime=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const resetDateTime=/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/;
@@ -2229,7 +2442,7 @@ Deno.serve(async req => {
       if(error)throw error;
       return response({ok:true,paid:data});
     }
-    if(['status','port','market','rpg','start','saveCatch'].includes(action)){
+    if(['status','port','market','rpg','start','saveCatch','darkFinish'].includes(action)){
       const read=async()=>{
         const {data,error}=await db.rpc('baba_rpg_read',{m:member.id});
         if(error)throw error;
@@ -2386,7 +2599,20 @@ Deno.serve(async req => {
           // Old unfinished casts cannot remain creditable indefinitely.
           for(const key of Object.keys(state.trips).slice(0,-50))delete state.trips[key]
         }
-        if(action==='saveCatch'){if(!state.trips[id])return response({error:'INVALID_OR_EXPIRED_PLAY'},400);
+        if(action==='darkFinish'){
+          if(typeof input.abandoned!=='boolean')return response({error:'INVALID_DARK_INPUT'},400);
+          try{
+            payload=DarkTrial.settle(state,id,input.trace,input.abandoned);
+          }catch(e){
+            if(['INVALID_DARK_INPUT','INVALID_OR_EXPIRED_PLAY'].includes(e.message))return response({error:e.message},400);
+            throw e;
+          }
+          const {data,error}=await db.rpc('baba_dark_finish',{m:member.id,rev:revision,body:state,id,payload});
+          if(error?.message?.includes('RPG_CONFLICT'))continue;
+          if(error)return response({error:['DARK_TOO_EARLY','INVALID_OR_EXPIRED_PLAY'].find(code=>error.message.includes(code))||'TRANSACTION_FAILED'},409);
+          return response({ok:true,...data,...view(await read())});
+        }
+        if(action==='saveCatch'){if(!state.trips[id]||state.trips[id].loc==='darkSea')return response({error:'INVALID_OR_EXPIRED_PLAY'},400);
           if(state.trips[id].overload)return response({error:'물고기의 돌진을 낚시대가 버티지 못했어요.'},409);
           const f=state.trips[id];RPG.land(state,f);payload={landedDrop:f.drop,kingdomDrops:RPG.landedFish(f).flatMap(item=>item.kingdomDrops||[]),landedExtraDrop:f.extraDrop,announce:RPG.newsItem(f.drop)};
           delete state.trips[id];

@@ -124,6 +124,14 @@
    ],
    hint: "보스 없이 100종이 살아갑니다. 트라니륨은 이 섬에서 낚시로만 획득하며, 보석을 뽑을 때 다른 보석 한 종류보다 나올 확률이 3배입니다. 상점에서 사고팔 수 없습니다. Lv.95부터 낚시 대기 화면의 과학자를 누르면 연구소에 들어갑니다."
   },
+  darkSea: {
+   title: "암흑의 공포, 달빛을 가르는 이빨",
+   story: [
+    "후손들의 섬이 보이지 않을 즈음 보름달이 떴다. 새까만 바다 위로 길게 드리운 달빛이 갑자기 토막토막 끊겼다. 날치 떼인가 싶어 뱃전에 몸을 기울인 순간, 손바닥만 한 물고기 한 마리가 내 소맷자락을 물고 늘어졌다.",
+    "녀석이 물로 떨어지자마자 이번엔 수십 마리가 한꺼번에 뛰어올랐다. 친구가 뜰채를 들고 나는 줄을 감았다. 한 마리를 끌어 올릴 때마다 그 뒤로 번뜩이는 이빨이 보였다. 두어 분이 지나서야 뱃전을 두드리던 소리가 잦아들었다. 저 멀리 달빛 끝에서 지도에 그려진 소용돌이가 천천히 돌고 있었다."
+   ],
+   hint: "Lv.97부터 도전할 수 있습니다. 소형 포식어 50종이 2분 동안 잇달아 덤벼듭니다. 돌진할 때는 드랙을 풀고, 멈추면 릴을 감으세요. 파워후킹을 쓰면 잠깐 기절합니다. 5마리 이상 잡으면 완료되고, 4마리 이하로 끝나거나 도중에 포기하면 아무것도 얻지 못합니다."
+  },
   poseidonSea: {
    title: "마지막 출조",
    story: [
@@ -213,13 +221,19 @@
   const key=select.value,page=pages[key];
   book.querySelector('h2').textContent=page.title;
   art.alt=page.title+' 삽화';
+  if(key==='darkSea'&&!page.art){
+   const scene=document.createElement('canvas');
+   scene.width=960;scene.height=540;
+   DarkSea.draw(scene.getContext('2d'),scene.width,scene.height,.2,{intensity:1});
+   page.art=scene.toDataURL('image/webp',.92);
+  }
   art.src=page.art||'rpg/voyage/'+key+'.webp';
   entry.replaceChildren(...page.story.map(text=>{
    const p=document.createElement('p');p.textContent=text;return p;
   }));
   hint.textContent=page.hint||'';
   hint.hidden=!page.hint;
-  controls.hidden=!playable.has(key);
+  controls.hidden=key==='darkSea'||!playable.has(key);
   recipes.hidden=key!=='descendantsSea';
   recipes.open=false;
   keepsakes.replaceChildren();

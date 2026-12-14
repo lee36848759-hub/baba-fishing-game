@@ -1,0 +1,197 @@
+'use strict';
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
+const {runInNewContext} = require('node:vm');
+const read = path => readFileSync(join(__dirname,'..',path),'utf8');
+const files = ['rpg/model.js','rpg/fish.js','rpg/dark/species.js','rpg/dark/engine.js'];
+const {RPG,DarkTrial:T,waters,profiles} = runInNewContext(files.map(read).join('\n')+
+  '\n;({RPG,DarkTrial,waters,profiles})');
+
+// Exercise the deployed handler code with a transactional in-memory RPC boundary.
+const edge = read('supabase/functions/baba-game-rpg/index.ts');
+const rules = edge.slice(0,edge.indexOf('import { createClient }')) +
+  edge.slice(edge.indexOf('const profiles ='),edge.indexOf('function randomFraction()'));
+const handler = edge.slice(edge.indexOf("if(['status','port','market'"),edge.indexOf("if(action==='journal')"));
+const day = '2026-12-14';
+const {execute,replay} = runInNewContext(rules+`
+  const member={id:'test',nickname:'test'}, response=data=>data, uuid=/^[0-9a-f-]{36}$/;
+  async function execute(db,input,randomFraction){
+    const {action}=input;
+    ${handler}
+  }
+  ;({execute,replay:DarkTrial.replay})`, {day,crypto:globalThis.crypto});
+
+function fixture(level=97,gear={}){
+  let state=RPG.fresh(),revision=0;
+  RPG.command(state,'create','nami');
+  Object.assign(RPG.current(state),{xp:RPG.xpForLevel(level),meal:{id:'flatfish',left:3}},gear);
+  state.staminaDay=day;
+  state.stamina=1;
+  const id=crypto.randomUUID(), receipts=new Map(), writes=[];
+  const db={
+    from(table){
+      const where={};
+      return {select(){return this},eq(k,v){where[k]=v;return this},maybeSingle(){
+        const result=table==='baba_rpg_receipts'&&receipts.get(where.action+where.request_id);
+        return {data:result?{result}:null};
+      }};
+    },
+    rpc(name,args){
+      if(name==='baba_rpg_read')return {data:{state:structuredClone(state),revision}};
+      const action={baba_rpg_start_with_boss:'start',baba_dark_finish:'darkFinish'}[name];
+      assert.ok(action,name);
+      assert.equal(args.rev,revision++);
+      state=structuredClone(args.body);
+      const data=structuredClone(args.payload);
+      receipts.set(action+args.id,data);
+      writes.push(action);
+      return {data};
+    }
+  };
+  const call=(action,extra={})=>execute(db,{action,playId:id,location:'darkSea',expectedHero:'nami',
+    xpCurveVersion:RPG.xpCurveVersion,...extra},()=>.375);
+  return {state:()=>state,hero:()=>RPG.current(state),call,writes};
+}
+
+// The browser sends changes of input only. Let the remaining time elapse after N fish.
+function play(config,limit=Infinity){
+  const g=T.create(config),trace=[];
+  while(g.t<T.ticks){
+    let bits=0;
+    if(g.caught.length<limit){
+      bits=['warning','rush'].includes(T.stage(g))?2:1;
+      if(!g.wait&&g.charge>=T.cooldown)bits|=4;
+    }
+    if(bits!==g.mode)trace.push([g.t,bits]);
+    T.step(g,bits);
+  }
+  return {trace,g};
+}
+
+test('level 96 cannot spend a trip, stamina or equipment durability at darkSea',async()=>{
+  const {state,writes,call}=fixture(96);
+  const before=JSON.stringify(state());
+  assert.match((await call('start')).error,/Lv\.97/);
+  assert.equal(JSON.stringify(state()),before);
+  assert.deepEqual(writes,[]);
+});
+
+test('level 97 spends once, keeps fishing beyond five and replays 120 seconds identically on the server',async()=>{
+  const {call,writes,state,hero}=fixture();
+  assert.equal(new Set(waters.darkSea).size,50);
+  for(const name of waters.darkSea)assert.ok(profiles[name]);
+  assert.equal(T.ticks,120*T.rate);
+  assert.equal(T.target,5);
+  const first=await call('start');
+  assert.equal((await call('start')).catch.dark.seed,first.catch.dark.seed);
+  assert.equal(state().stamina,0);
+  assert.equal(first.catch.loc,'darkSea');
+  assert.equal(first.catch.boss,false);
+  assert.equal((await call('saveCatch')).error,'INVALID_OR_EXPIRED_PLAY');
+  const {trace,g}=play(first.catch.dark);
+  assert.ok(g.caught.length>5);
+  assert.equal(T.stage(g),'end');
+  const final=structuredClone(g);
+  T.step(g,1);
+  assert.deepEqual(structuredClone(g),final);
+  assert.deepEqual(structuredClone(replay(first.catch.dark,trace)),final);
+  assert.equal(hero().fish.length,0);
+  assert.deepEqual(writes,['start']);
+  const result=await call('darkFinish',{trace,abandoned:false});
+  assert.equal(result.count,g.caught.length);
+  assert.equal(hero().fish.length,g.caught.length);
+  assert.deepEqual(hero().condition,{rod:99,reel:99});
+  assert.equal(hero().meal.left,2);
+  assert.deepEqual(writes,['start','darkFinish']);
+});
+
+for(const [limit,abandoned] of [[4,false],[5,true],[5,false]]){
+  test(`darkSea ${limit} fish, ${abandoned?'abandon':'timeout'} — all-or-nothing settlement and safe retry`,async()=>{
+    const {call,state,hero,writes}=fixture(97,{pants:'blackShorts'});
+    const first=await call('start');
+    const before=structuredClone(hero());
+    const {g,trace}=play(first.catch.dark,limit);
+    assert.equal(g.caught.length,limit);
+    const result=await call('darkFinish',{abandoned,trace,count:99,xp:999,catches:[{name:'fake'}]});
+    const success=limit===5&&!abandoned;
+    assert.equal(result.completed,success);
+    assert.equal(result.xp,success?5:0);
+    assert.deepEqual(state().trips,{});
+    if(success){
+      assert.equal(hero().xp,before.xp+5);
+      assert.equal(hero().count,before.count+5);
+      assert.equal(hero().coins,before.coins+g.caught.reduce((sum,f)=>sum+f.coinBonus,0));
+      assert.deepEqual(hero().fish.map(f=>f.name),Array.from(g.caught,f=>f.name));
+      assert.deepEqual(hero().seen,Object.fromEntries(g.caught.map(f=>['darkSea/'+f.name,true])));
+      assert.deepEqual(result.catches,structuredClone(g.caught).sort((a,b)=>b.score-a.score));
+    }else{
+      assert.deepEqual(result.catches,[]);
+      assert.deepEqual(hero(),before);
+    }
+    const saved=structuredClone(state());
+    assert.equal((await call('darkFinish',{trace,abandoned:false})).completed,success);
+    assert.deepEqual(state(),saved);
+    assert.deepEqual(writes,['start','darkFinish']);
+  });
+}
+
+test('malformed inputs leave the same trip open for a valid retry',async()=>{
+  const {state,call,writes}=fixture();
+  await call('start');
+  const before=structuredClone(state());
+  for(const trace of [null,{},[[1]],[[0,1,4]],[[0,1],[0,2]],[[2,0],[1,1]],[[.5,2]],
+    [[-1,1]],[[T.ticks,2]],[[0,3]],[[0,7]],[[0,'1']],Array(T.ticks+1).fill([0,1])]){
+    assert.equal((await call('darkFinish',{abandoned:false,trace})).error,'INVALID_DARK_INPUT');
+  }
+  assert.deepEqual(state(),before);
+  assert.deepEqual(writes,['start']);
+  const result=await call('darkFinish',{abandoned:false,trace:[[0,1]]});
+  assert.equal(result.count,0);
+  assert.equal(result.completed,false);
+});
+
+test('a warning leads to a powerful rush, then a new attacker within one second of a lost fish',async()=>{
+  const {call}=fixture();
+  const g=T.create((await call('start')).catch.dark);
+  const first=g.fish.name;
+  while(T.stage(g)==='reel'&&g.t<T.ticks)T.step(g,1);
+  assert.equal(T.stage(g),'warning');
+  while(T.stage(g)==='warning'&&g.t<T.ticks)T.step(g,1);
+  assert.equal(T.stage(g),'rush');
+  const start=g.t,dragged=structuredClone(g);
+  while(!g.missed&&g.t<start+T.rate){
+    T.step(g,1);
+    T.step(dragged,2);
+  }
+  assert.equal(g.missed,1);
+  assert.equal(dragged.missed,0);
+  assert.ok(dragged.tension<g.tension);
+  const lost=g.t;
+  while(g.wave===1&&g.t<lost+T.rate)T.step(g,0);
+  assert.equal(g.wave,2);
+  assert.notEqual(g.fish.name,first);
+});
+
+test('electric reel saves strictly over 100% once per fish and rearms for the next attacker',async()=>{
+  const {call}=fixture(97,{rod:'electricRod',reel:'electricReel'});
+  const g=T.create((await call('start')).catch.dark);
+  g.tension=100-5.3*g.config.tension/T.rate;
+  T.step(g,1);
+  assert.equal(g.tension,100);
+  assert.equal(g.reset,false);
+  T.step(g,1);
+  assert.equal(g.tension,0);
+  assert.equal(g.flash.key,'electric');
+  g.tension=100;
+  T.step(g,1);
+  assert.equal(g.missed,1);
+  assert.equal(T.stage(g),'next');
+  while(g.wait&&g.t<T.ticks)T.step(g);
+  assert.equal(g.wave,2);
+  g.tension=100;
+  T.step(g,1);
+  assert.equal(g.tension,0);
+  assert.equal(g.missed,1);
+});

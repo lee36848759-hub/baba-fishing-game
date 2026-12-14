@@ -503,7 +503,7 @@ const RPG = (() => {
  const rodMaterials=Object.freeze(['whiteHorn','rodScroll']);
  function newsItem(id){const g=goods[id];return !!(g&&(g.type==='acc'||g.treasure||g.rare))}
  function bossChance(c,loc){
-  if(loc==='descendantsSea')return 0;
+  if(loc==='descendantsSea'||loc==='darkSea')return 0;
   if(loc==='blackRoad')return 1;
   const base=loc==='scylla'?.01:Math.min(.01,.001+level(c)*.00034);
   const matching=c.slots.reduce((n,id)=>n+(goods[id]?.owner===c.hero?labRate(id):0),0);
@@ -1298,6 +1298,7 @@ const RPG = (() => {
   const c=current(s),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
   const lv=level(c);
+  if(loc==='darkSea'&&lv<97)throw Error('암흑의 공포는 Lv.97부터 입장할 수 있습니다.');
   if(loc==='descendantsSea'&&lv<95)throw Error('후손들의 섬은 Lv.95부터 입장할 수 있습니다.');
   if(loc==='blackSea'&&lv<90)throw Error('심연의 흑해는 Lv.90부터 입장할 수 있습니다.');
   if(loc==='blackRoad'&&lv<85)throw Error('흑해로 가는 길은 Lv.85부터 입장할 수 있습니다.');
@@ -1312,7 +1313,14 @@ const RPG = (() => {
   // A crossing is one trip. Both independent catches use the same starting
   // equipment, meal and bread, and each keeps its native point's loot table.
   let result;
-  if(loc==='blackRoad'){
+  if(loc==='darkSea'){
+   const special=specialtyBread(c);
+   result=DarkTrial.entry(c,rand,{
+    powerBread:special==='power'&&buffTrips(c,'power')>0,luckyBread:special==='luck'&&buffTrips(c,'luck')>0,
+    price:(1+.15*copies(c,'a4'))*(1+.15*activeItem(c,'chefKnife'))*(1+.01*benefit(c,'moonPie')),
+    metal:copies(c,'metalNecklace'),book:copies(c,'a6')
+   });
+  }else if(loc==='blackRoad'){
    const champion=pickSpecies(c,loc,pool.slice(-40),rand);
    const guardian=forcedBoss??pickSpecies(c,loc,pool.slice(0,-40),rand);
    result=rollEncounter(c,blackRoadSources[champion],pools,profiles,rand,master,megaRand,{name:champion,boss:false});

@@ -1,0 +1,301 @@
+// The clock and controls run entirely on this device. The server replays the
+// changes in input at settlement, including all missed or broken lines.
+function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
+ const T=DarkTrial,dlg=document.createElement('dialog');
+ dlg.id='darkTrip';dlg.setAttribute('aria-label','암흑의 공포');
+ dlg.innerHTML=`
+  <canvas aria-hidden="true"></canvas>
+  <div class="ds-hud" hidden>
+   <div class="ds-top">
+    <div><small>남은 시간</small><b data-part="clock">02:00</b></div>
+    <div class="ds-goal"><small data-part="goal">목표 5마리</small><b data-part="score"></b></div>
+    <button data-part="pause" aria-label="일시정지">Ⅱ</button>
+   </div>
+   <div class="ds-feedback" role="status"></div>
+   <div class="ds-tackle">
+    <div class="ds-signal" data-part="signal"></div>
+    <div class="ds-meters">
+     <span data-part="fish"></span><b data-part="distance"></b>
+     <div><i data-part="line"></i></div>
+     <span>장력</span><b data-part="pressure"></b>
+     <div><i data-part="tension"></i></div>
+    </div>
+    <div class="ds-controls">
+     <button data-input="drag">드랙<small></small></button>
+     <button data-input="power">파워후킹<small></small></button>
+     <button data-input="reel">릴링<small></small></button>
+    </div>
+   </div>
+  </div>
+  <section aria-live="polite">
+   <small data-part="label"></small><h2></h2><p></p>
+   <div class="ds-haul" hidden></div>
+   <div class="ds-actions"><button data-part="back"></button><button data-part="go"></button></div>
+  </section>`;
+ document.body.append(dlg);
+ const find=selector=>dlg.querySelector(selector),part=id=>find('[data-part="'+id+'"]');
+ const canvas=find('canvas'),ctx=canvas.getContext('2d'),hud=find('.ds-hud'),panel=find('section');
+ const go=part('go'),back=part('back'),haul=find('.ds-haul'),feedback=find('.ds-feedback');
+ const ui=Object.fromEntries(Array.from(dlg.querySelectorAll('[data-part]'),el=>[el.dataset.part,el]));
+ const buttons=Array.from(dlg.querySelectorAll('[data-input]'));
+ const calm=matchMedia('(prefers-reduced-motion: reduce)'),pressed=new Map();
+ const tell=(el,value)=>{if(el.textContent!==value)el.textContent=value};
+ let game,trace,clock,last,hook,mode,pending,storageKey,frame,prevStage,prevFlash,confirmed;
+ let drawAt=-Infinity,sceneTime=0,cw=0,ch=0;
+ function save(value){
+  pending=value;
+  try{if(value)sessionStorage.setItem(storageKey,JSON.stringify(value));else sessionStorage.removeItem(storageKey)}catch{}
+ }
+ function clear(){
+  hook=false;pressed.clear();
+  for(const b of buttons)b.classList.remove('down');
+ }
+ function screen(state,label,title,copy,primary,action,secondary='돌아가기',cancel=close){
+  mode=state;dlg.dataset.state=state;hud.hidden=true;panel.hidden=false;clear();
+  tell(ui.label,label);tell(find('h2'),title);tell(find('p'),copy);
+  haul.hidden=true;haul.replaceChildren();
+  go.hidden=!primary;go.onclick=action;tell(go,primary||'');
+  back.hidden=!secondary;back.onclick=cancel;tell(back,secondary||'');
+  panel.scrollTop=0;
+  if(!go.hidden)go.focus({preventScroll:true});
+ }
+ function close(){
+  if(mode==='busy'||mode==='running')return;
+  cancelAnimationFrame(frame);clear();mode='closed';dlg.close();onClose(confirmed);
+ }
+ function intro(){
+  screen('intro','LV. 97   /   소형 포식어 50종','암흑의 공포',
+   '2분 동안 5마리 이상 잡으세요.\n4마리 이하이거나 포기하면 보상이 없습니다.\n\n계속 릴링하다 돌진 예고가 뜨면 드랙을 누르세요.\n한 마리씩 자동으로 물고, 놓쳐도 계속됩니다.',
+   '출조 시작 · 1회',begin);
+ }
+ function open(){
+  if(dlg.open)return;
+  storageKey='baba.darkSea.'+member()+'.'+hero().hero;
+  pending=null;confirmed=null;game=null;drawAt=-Infinity;
+  try{pending=JSON.parse(sessionStorage.getItem(storageKey)||'null')}catch{}
+  dlg.showModal();
+  if(pending?.finish)screen('resume','암흑의 공포','결과 확인 대기 중','이전 출조를 정산합니다. 추가 출조 횟수는 사용하지 않습니다.','결과 확인',finish);
+  else if(pending?.playId)screen('resume','암흑의 공포','출조 요청 확인','이전 요청으로 이어서 시작합니다.','이어서 시작',begin);
+  else intro();
+  frame=requestAnimationFrame(render);
+ }
+ async function begin(){
+  if(!pending&&!RPG.tackleReady(hero())){
+   screen('error','암흑의 공포','장비 확인',RPG.tackleMessage,null,null);return;
+  }
+  if(!pending)save({playId:crypto.randomUUID()});
+  screen('busy','암흑의 공포','출조 준비 중','물고기 떼가 다가옵니다.',null,null,null);
+  tone('cast');
+  try{
+   const data=await api('start',{location:'darkSea',playId:pending.playId});
+   quota(data);game=T.create(data.catch.dark);trace=[];clock=0;
+   // Reopening the same tab resumes its elapsed time, including missed fish.
+   if(pending.checkpoint){
+    const point=pending.checkpoint;
+    if(Number.isInteger(point.t)&&point.t>=0&&point.t<T.ticks&&Array.isArray(point.trace)){
+     let pos=0;
+     while(game.t<point.t){
+      const input=point.trace[pos];
+      if(input?.[0]===game.t){T.step(game,input[1]);pos++}
+      else T.step(game);
+     }
+     trace=point.trace;clock=game.t*1000/T.rate;
+    }
+   }
+   prevFlash=prevStage=null;feedback.textContent='';
+   for(const b of buttons)b.querySelector('small').textContent=bindings[b.dataset.input].replace(/^Key/,'');
+   resume();if(document.hidden)pause();
+  }catch(e){
+   const retry=['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code);
+   if(!retry)save(null);
+   screen('error','암흑의 공포','출조를 시작할 수 없습니다',e.message,retry?'다시 연결':null,begin);
+  }
+ }
+ function resume(){
+  clear();last=performance.now();panel.hidden=true;hud.hidden=false;
+  mode=dlg.dataset.state='running';dlg.focus({preventScroll:true});paintHUD();
+ }
+ function pause(){
+  if(mode!=='running')return;
+  advance(performance.now());
+  if(mode!=='running')return;
+  save({playId:pending.playId,checkpoint:{t:game.t,trace}});
+  screen('paused','암흑의 공포 · '+game.caught.length+'마리','일시정지',
+   '남은 시간 '+timeText()+'\n지금 포기하면 잡은 물고기와 보상을 잃습니다.',
+   '계속하기',resume,'포기하기',()=>settle(true));
+ }
+ function settle(abandoned){
+  save({playId:pending.playId,finish:true,trace:abandoned?[]:trace,abandoned});
+  finish();
+ }
+ async function finish(){
+  screen('busy','암흑의 공포','결과 확인 중','잠시만 기다려 주세요.',null,null,null);
+  const {playId,trace,abandoned}=pending;
+  try{
+   let result;
+   for(let n=0;;n++){
+    try{result=await api('darkFinish',{playId,trace,abandoned});break}
+    catch(e){
+     if(n>=2||!['DARK_TOO_EARLY','NETWORK'].includes(e.code))throw e;
+     await new Promise(resolve=>setTimeout(resolve,800));
+    }
+   }
+   save(null);confirmed=result;
+   const {count,catches,xp,completed}=result;
+   tone(completed?'landHigh':'lost');
+   screen('result','암흑의 공포 · '+(abandoned?'출조 포기':count+'마리 / 목표 5마리'),
+    completed?'도전 완료':'도전 실패',
+    completed?'경험치 +'+xp+' · 미정산 물고기 '+count+'마리\n상점에서 물고기를 정산할 수 있습니다.':
+     (abandoned?'출조를 포기했습니다.':'5마리 이상 잡아야 완료됩니다.')+'\n물고기와 보상, 도감 기록을 얻지 못했습니다.',
+    '메인으로',close,null);
+   if(completed){
+    for(const f of catches){
+     const row=document.createElement('div'),img=document.createElement('img'),size=document.createElement('b');
+     img.src=darkFishPortrait(waters.darkSea.indexOf(f.name));img.alt='';
+     size.textContent=f.cm+' cm';row.append(img,f.name,size);haul.append(row);
+    }
+    haul.hidden=false;
+   }
+  }catch(e){
+   const expired=['INVALID_OR_EXPIRED_PLAY','INVALID_DARK_INPUT'].includes(e.code);
+   if(expired)save(null);
+   screen('error','암흑의 공포','결과 확인 실패',expired?'출조 기록이 만료되었거나 올바르지 않습니다.':
+    e.message+'\n같은 기록으로 다시 확인할 수 있습니다.',expired?null:'다시 확인',finish);
+  }
+ }
+ function advance(now){
+  if(mode!=='running')return;
+  clock+=Math.max(0,now-last);last=Math.max(last,now);
+  const target=Math.min(T.ticks,Math.floor(clock*T.rate/1000));
+  if(game.t>=target)return;
+  const down=new Set(pressed.values());
+  const control=down.has('drag')?2:down.has('reel')?1:0;
+  while(game.t<target){
+   const bits=control|(hook?4:0);hook=false;
+   if(bits!==game.mode)trace.push([game.t,bits]);
+   T.step(game,bits);
+  }
+  if(game.t===T.ticks)settle(false);
+ }
+ function input(id,control){
+  if(mode!=='running')return;
+  advance(performance.now());if(mode!=='running')return;
+  if(control){
+   pressed.set(id,control);
+   if(control==='power'&&game.charge>=T.cooldown&&!game.wait)hook=true;
+  }else pressed.delete(id);
+  const down=new Set(pressed.values());
+  for(const b of buttons)b.classList.toggle('down',down.has(b.dataset.input));
+ }
+ for(const b of buttons){
+  b.onpointerdown=e=>{
+   if(e.button!==0)return;
+   e.preventDefault();b.setPointerCapture(e.pointerId);input(e.pointerId,b.dataset.input);
+  };
+  b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{if(pressed.has(e.pointerId))input(e.pointerId)};
+  b.oncontextmenu=e=>e.preventDefault();
+ }
+ dlg.addEventListener('keydown',e=>{
+  if(mode!=='running'||e.ctrlKey||e.altKey||e.metaKey)return;
+  const control=['drag','reel','power'].find(k=>bindings[k]===e.code);
+  if(control){e.preventDefault();if(!e.repeat)input(e.code,control)}
+ });
+ dlg.addEventListener('keyup',e=>{if(pressed.has(e.code))input(e.code)});
+ ui.pause.onclick=pause;
+ dlg.addEventListener('cancel',e=>{
+  e.preventDefault();
+  if(mode==='running')pause();
+  else if(mode==='paused')resume();
+  else close();
+ });
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+ window.addEventListener('blur',pause);
+ window.addEventListener('pagehide',pause);
+ function timeText(){
+  const n=Math.ceil((T.ticks-game.t)/T.rate);
+  return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+ }
+ const signals={reel:'릴링으로 끌어당기세요',warning:'돌진 예고 · 드랙 준비!',rush:'돌진! 드랙을 누르세요',next:'다음 공격 준비',stun:'기절 · 지금 릴링!'};
+ function paintHUD(){
+  const g=game,stage=T.stage(g),count=g.caught.length,complete=count>=T.target;
+  if(stage!==prevStage){
+   if(stage==='warning'){tone('warning');vibrate(70)}
+   dlg.dataset.stage=stage;prevStage=stage;tell(ui.signal,signals[stage]);
+  }
+  tell(ui.clock,timeText());tell(ui.goal,complete?'목표 달성':'목표 5마리');tell(ui.score,count+'마리');
+  tell(ui.fish,g.fish.name);tell(ui.distance,Math.max(0,Math.ceil(g.distance))+' m');
+  tell(ui.pressure,Math.floor(g.tension)+'%');
+  ui.line.style.transform='scaleX('+Math.min(1,Math.max(0,1-g.distance/g.initial))+')';
+  ui.tension.style.transform='scaleX('+Math.min(1,g.tension/100)+')';
+  ui.tension.style.background=g.tension>70?'#ff6562':'#ffd384';
+  const power=buttons[1],ready=g.charge>=T.cooldown;
+  power.classList.toggle('ready',ready);ui.goal.classList.toggle('ready',complete);
+  tell(power.querySelector('small'),(ready?'사용 가능':Math.ceil((T.cooldown-g.charge)/T.rate)+'초')+' · '+bindings.power.replace(/^Key/,''));
+  if(g.flash&&g.flash!==prevFlash){
+   const {key,name}=prevFlash=g.flash;
+   tell(feedback,({lost:name+' 놓침',caught:name+' +1',power:'파워후킹!',electric:'전동릴 · 장력 0%'})[key]);
+   tone(({lost:'snap',caught:'land',power:'power',electric:'hook'})[key]);
+   if(key==='caught')vibrate(42);
+  }
+  feedback.hidden=!g.flash||g.t-g.flash.at>23;
+ }
+ function drawFight(w,h,t,reduced){
+  const g=game;if(g.wait)return;
+  const stage=T.stage(g),rush=stage==='rush',alert=stage==='warning';
+  const near=Math.max(0,1-g.distance/g.initial),side=g.index%2?-1:1;
+  const p=rush?(g.t-g.rush)/(g.until-g.rush):0,leap=reduced?0:Math.sin(Math.PI*p);
+  const strike=reduced?0:Math.min(1,(g.t-g.arrived)/12);
+  const x=w*(.5+side*(.035+.12*Math.sin(t*1.3)+.17*(1-strike)-leap*.13));
+  const y=h*(.49+.092*near+.04*leap),len=Math.min(w*.48,h*.31,260)*(.5+.43*near+.37*leap);
+  const fy=y-h*.10*leap+(reduced?0:Math.sin(t*6)*len*.032);
+  const facing=side===1?Math.PI:0;
+  ctx.save();
+  for(let i=0;i<3;i++){
+   ctx.beginPath();ctx.ellipse(x,y+len*.12,len*(.48+i*.17),len*(.054+i*.04),0,0,Math.PI*2);
+   ctx.strokeStyle='rgba(165,229,255,'+(.74-i*.21)+')';ctx.lineWidth=1.5;ctx.stroke();
+  }
+  for(let i=0;i<4;i++){
+   const a=(i%2?1:-1),u=reduced?.5:(t*.65+i*.31)%1;
+   DarkSea.fish(ctx,x+a*w*(.17+.19*u),y+len*(.18*Math.sin(i*2)-.04),len*(.38-.18*u),
+    (a>0?Math.PI:0)+a*.12,(g.index+i+1)%50,t,{alpha:.5*(1-u),reduced,bite:rush});
+  }
+  const angle=facing+(reduced?0:side*(Math.sin(t*4)*.12+Math.cos(p*Math.PI)*leap*.62));
+  DarkSea.fish(ctx,x,fy,len,angle,g.index,t,{reduced,bite:rush||alert});
+  const tx=w*.82,ty=h*(.54+.055*leap),mx=x+Math.cos(angle)*len*.43,my=fy+Math.sin(angle)*len*.43;
+  ctx.beginPath();ctx.moveTo(mx,my);ctx.quadraticCurveTo((tx+mx)/2,my+(rush?0:h*.05),tx,ty);
+  ctx.lineWidth=1.3;ctx.strokeStyle=alert||rush?'#ffaf82':'#cbeaffcc';ctx.stroke();
+  const rod=ctx.createLinearGradient(tx,ty,w,h);
+  rod.addColorStop(0,'#b4e6ff');rod.addColorStop(.27,'#0a203d');rod.addColorStop(.32,'#ffa758');rod.addColorStop(.38,'#203a52');rod.addColorStop(1,'#070d1a');
+  ctx.beginPath();ctx.moveTo(tx,ty);ctx.quadraticCurveTo(w*.99,h*.52,w*1.03,h*.95);
+  ctx.lineWidth=Math.min(7,w*.011);ctx.strokeStyle=rod;ctx.stroke();
+  ctx.beginPath();ctx.arc(tx,ty,3,0,Math.PI*2);ctx.strokeStyle='#91cdea';ctx.lineWidth=2;ctx.stroke();
+  if(!reduced){
+   ctx.fillStyle='#dcf8ff';
+   for(let i=0;i<(rush?32:10);i++){
+    const u=(i*.177+t*1.8)%1,dx=(i%2?1:-1)*len*(.26+u*.55);
+    const dy=Math.sin(u*Math.PI)*len*(rush?.44:.15)*(.4+.6*(i%7)/7);
+    ctx.beginPath();ctx.arc(x+dx,y+len*.1-dy,1+i%3*.54,0,Math.PI*2);ctx.fill();
+   }
+  }
+  ctx.restore();
+ }
+ function render(now){
+  if(!dlg.open)return;
+  frame=requestAnimationFrame(render);
+  if(document.hidden)return;
+  advance(now);
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!w||!h)return;
+  const active=mode==='running',reduced=calm.matches;
+  if(w===cw&&h===ch&&now-drawAt<(active?32:reduced?500:62))return;
+  if(w!==cw||h!==ch){
+   const scale=Math.min(devicePixelRatio||1,1.6,Math.sqrt(2000000/(w*h)));
+   canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
+   ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);cw=w;ch=h;
+  }
+  sceneTime+=Math.min(100,now-drawAt)/1000;drawAt=now;
+  DarkSea.draw(ctx,w,h,sceneTime,{reduced,intensity:active?1:.7});
+  if(active){drawFight(w,h,game.t/T.rate,reduced);paintHUD()}
+ }
+ return {open};
+}
