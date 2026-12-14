@@ -145,7 +145,7 @@ for(const control of ['drag','reel','power']){
       }
     }
     assert.deepEqual(parts,['rise','fight','rush','snap','speech','depart']);
-    assert.deepEqual(words,['어리석은 인간이여.','신을 이길 수 있을 거라 생각했냐?','너희는 신을 이길 수 없다.']);
+    assert.deepEqual(words,['어리석은 인간들이여.','감히 바다의 신을 낚으려 했느냐?','줄만 끊어진 걸 다행으로 여겨라.']);
     assert.equal(sounds.filter(s=>s==='snap').length,1);
     assert.deepEqual(saves,['1','2','3']);
     assert.equal(v.phase,'menu');
@@ -154,6 +154,7 @@ for(const control of ['drag','reel','power']){
     assert.equal(nodes.templeVoice.hidden,true);
     assert.equal(menus.length,1);
     assert.match(menus[0].copy,/3마리.*경험치 \+9/);
+    assert.doesNotMatch(menus[0].copy,/항해일지|마지막 기록/);
     for(const name of names)assert.ok(menus[0].copy.includes(name));
   });
 }

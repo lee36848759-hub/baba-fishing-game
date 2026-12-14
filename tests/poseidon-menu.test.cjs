@@ -74,7 +74,7 @@ test('only the 60 ivory fish count toward the last journal badge and appear in t
  }
 });
 
-test('the sea god and the three lines appear only when the player deliberately opens the unlocked ending',()=>{
+test('the last voyage entry stops at the encounter, even after clearing the point and reopening the log',()=>{
  const spot=location(),open={},hero={},calls=[];
  class Element{
   children=[];nodes=new Map();
@@ -96,15 +96,24 @@ test('the sea god and the three lines appear only when the player deliberately o
  const document={head:new Element(),body:new Element(),getElementById:id=>id==='location'?spot:open,
    createElement:tag=>tag==='dialog'?book:new Element()};
  const RPG=vm.runInNewContext(read('rpg/model.js')+'\nRPG');
+ const PoseidonStory=vm.runInNewContext(read('rpg/poseidon/play.js')+'\nPoseidonStory');
  vm.runInNewContext(read('rpg/gate/logbook.js'),{
   document,Image:class{},Option:class{},RPG,BABA:{hero:()=>hero,shopImage:id=>'art/'+id},
   PoseidonSea:{draw:(_ctx,_w,_h,_t,o)=>calls.push('eyes'+o.eyes)},
   SeaGod:{draw:()=>calls.push('god')},DarkSea:{draw:()=>calls.push('dark')}
  });
- const ending=book.querySelector('.poseidonEnding'),body=ending.querySelector('.entry');
- const expand=()=>{ending.open=true;ending.ontoggle()};
+ const verifyEncounterOnly=()=>{
+  const paragraphs=book.querySelector('.entry').children.map(p=>p.textContent);
+  assert.match(paragraphs.at(-1),/마침내 우리는 바다의 신 포세이돈과 마주했다\.$/);
+  const journal=[...paragraphs,book.querySelector('.pencil').textContent,book.innerHTML].join('\n');
+  assert.doesNotMatch(journal,/마지막 기록|결말|poseidonEnding|줄이 터졌다|포세이돈은 바닷속|첫 돌진/);
+  for(const line of PoseidonStory.speech)assert.equal(journal.includes(line),false);
+  assert.equal(book.querySelector('.logScene').src,'eyes1');
+  assert.ok(!calls.includes('god'));
+ };
  open.onclick();
- assert.equal(ending.hidden,true);assert.equal(book.querySelector('.commonControls').hidden,true);
+ verifyEncounterOnly();
+ assert.equal(book.querySelector('.commonControls').hidden,true);
  assert.equal(book.querySelector('.logNav').querySelector('.next').disabled,true);
  assert.match(book.querySelector('.entry').children.map(p=>p.textContent).join(''),/붉은 불빛.*백옥/);
  assert.equal(book.querySelector('.logScene').src,'eyes1');
@@ -122,19 +131,11 @@ test('the sea god and the three lines appear only when the player deliberately o
   assert.equal(row.children[2].textContent,item.effect);
  });
  assert.deepEqual(calls,['eyes1']);
- expand();
- assert.equal(body.childElementCount,0);
  hero.poseidonEncountered=true;open.onclick();
- assert.equal(ending.hidden,false);assert.equal(ending.open,false);
+ verifyEncounterOnly();
  assert.deepEqual(calls,['eyes1']);
- expand();
- assert.deepEqual(calls,['eyes1','eyes0','god']);
- assert.equal(body.children.find(e=>e.textContent?.includes('어리석은')).textContent,
-  '어리석은 인간이여.\n신을 이길 수 있을 거라 생각했냐?\n너희는 신을 이길 수 없다.');
- assert.match(body.children.map(p=>p.textContent).join(''),/처음으로 돌진.*줄이 터졌다.*사라졌다/s);
  spot.value='darkSea';open.onclick();
  assert.equal(treasures.hidden,true);assert.equal(treasures.open,false);
- assert.equal(ending.hidden,true);assert.equal(body.childElementCount,0);
  spot.value='descendantsSea';open.onclick();
  const recipes=book.querySelector('.islandRecipes');
  assert.equal(recipes.hidden,false);assert.equal(treasures.hidden,true);
@@ -142,7 +143,7 @@ test('the sea god and the three lines appear only when the player deliberately o
  assert.deepEqual(recipes.querySelector('.gearList').children.map(row=>row.children[0].src),
    ['rpg/island/fusionRod.webp','rpg/island/fusionReel.webp','rpg/island/scholarJig.webp']);
  spot.value=point;open.onclick();
- assert.equal(ending.open,false);assert.equal(body.childElementCount,0);
+ verifyEncounterOnly();
  assert.equal(recipes.hidden,true);assert.equal(treasures.open,false);
  treasures.open=true;treasures.ontoggle();
  assert.equal(gear.childElementCount,3);

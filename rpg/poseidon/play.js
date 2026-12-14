@@ -2,7 +2,7 @@
 // seconds, so a pause freezes the swell, first charge and speech together.
 const PoseidonStory=(()=>{
  const chargeAt=6.2,snapAt=7.55,endAt=20.4;
- const speech=['어리석은 인간이여.','신을 이길 수 있을 거라 생각했냐?','너희는 신을 이길 수 없다.'];
+ const speech=['어리석은 인간들이여.','감히 바다의 신을 낚으려 했느냐?','줄만 끊어진 걸 다행으로 여겨라.'];
  const clamp=n=>Math.max(0,Math.min(1,n));
  const smooth=n=>clamp(n)**2*(3-2*clamp(n));
  function frame(t){
