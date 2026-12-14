@@ -3955,7 +3955,14 @@ if(typeof setupShopSources==='function')BABA.shopGuide=setupShopSources({RPG,wat
 $('rpgBack').onclick=()=>{$('rpgPanel').hidden=true;updateSpot();refreshTreasureNews()};
 BABA.tradeFishImage=f=>f.loc==='windmill'||(!catchArtSources[f.name]&&!straitArt[f.name]&&villageFishIndex.has(f.name))?getVillageFishArt(villageFishIndex.get(f.name)).ready.then(art=>art?.url):straitArt[f.name]||catchArtSources[f.name]||islandCatchArt[f.name];
 BABA.syncIslandLab=setupIslandLab({BABA,RPG,canVisit:()=>!needsLogin&&!quotaBusy&&!fishingPaused&&!pendingCast&&(phase==='menu'||phase==='ready')&&$('location').value==='descendantsSea'&&$('rpgPanel').hidden,afterChange:()=>{equippedView=null;updateSpot()}});
-if(typeof setupBlackRoadRaid==='function')setupBlackRoadRaid({
+const raidPaused=true;
+if(raidPaused){
+ const entry=$('raidOpen');
+ entry.disabled=true;
+ entry.removeAttribute('aria-haspopup');
+ entry.querySelector('small').textContent='흑해로 가는 길 · 일시 중단';
+ entry.hidden=false;
+}else if(typeof setupBlackRoadRaid==='function')setupBlackRoadRaid({
  api:gameApi,session:getSession,endpoint:GAME_API,local:BABA.local,hero:BABA.hero,refresh:refreshQuota,
  fishImage:name=>getCatchImage(name,'blackRoad'),tone,vibrate,bindings
 });
