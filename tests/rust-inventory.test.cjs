@@ -40,6 +40,7 @@ function locker() {
     assets:{},labels:{rod:'로드',reel:'릴',jig:'지그',acc:'장신구'},category:'status',slot:0
   });
   const show=vm.runInContext([
+    read('rpg/standby-wear.js'),
     code('function setEpicItemText(', 'const BABA ='),
     code(' function lazyAsset(', ' const breadArt='),
     code(' const name=id=>RPG.goods', ' // Grip positions'),

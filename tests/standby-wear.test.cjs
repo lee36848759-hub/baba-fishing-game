@@ -1,0 +1,151 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { runInNewContext } = require('node:vm');
+const scripts = ['model.js','fish.js','standby-wear.js'].map(file =>
+  readFileSync(join(__dirname,'..','rpg',file),'utf8'));
+const { RPG, waters, profiles, StandbyWear } = runInNewContext(
+  scripts.join('\n') + '\n;({RPG,waters,profiles,StandbyWear})');
+
+function profile() {
+  const state = RPG.fresh();
+  RPG.command(state,'create','nami');
+  const hero = RPG.current(state);
+  hero.xp = RPG.xpForLevel(100);
+  hero.coins = 100000;
+  return state;
+}
+
+function expectWear(state,type,text,tone='normal') {
+  const actual = StandbyWear.read(RPG.current(state),type);
+  assert.equal(actual.text,text,type);
+  assert.equal(actual.tone,tone,type);
+}
+
+test('starter condition defaults to full and warns independently for each piece without changing the save',()=>{
+  const state = profile(), hero = RPG.current(state);
+  expectWear(state,'rod','100/100');
+  expectWear(state,'reel','100/100');
+  hero.condition = {rod:21,reel:20};
+  expectWear(state,'rod','21/100');
+  expectWear(state,'reel','20/100','low');
+  hero.condition = {rod:1,reel:0};
+  expectWear(state,'rod','1/100','low');
+  expectWear(state,'reel','0/100','broken');
+  hero.condition = {rod:-9};
+  const saved = JSON.stringify(state);
+  expectWear(state,'rod','0/100','broken');
+  expectWear(state,'reel','100/100');
+  assert.equal(JSON.stringify(state),saved);
+});
+
+test('cast wear, extra rod damage, recovery and repairs use the equipped condition',()=>{
+  const state = profile(), hero = RPG.current(state);
+  for (const id of ['rodS1','reelS1','brownShorts']) {
+    hero.bag[id]=1;
+    RPG.command(state,'equip',id);
+  }
+  hero.condition = {rod:27,reel:74};
+  const fish = RPG.roll(state,'fishing',waters,profiles,()=>0.0001,false,()=>0.9);
+  expectWear(state,'rod','26/100');
+  expectWear(state,'reel','73/100');
+  assert.equal(fish.rodDamage,10);
+  state.trips.cast = fish;
+  RPG.command(state,'fightWear','cast');
+  expectWear(state,'rod','16/100','low');
+  expectWear(state,'reel','73/100');
+  RPG.land(state,fish);
+  expectWear(state,'rod','17/100','low');
+  expectWear(state,'reel','74/100');
+  RPG.command(state,'repair',hero.rod,hero.hero);
+  expectWear(state,'rod','100/100');
+  expectWear(state,'reel','74/100');
+});
+
+test('bait setups distinguish missing equipment from a starter, even after swapping heroes and reloading',()=>{
+  let state = profile();
+  const hero = RPG.current(state);
+  hero.condition = {rod:12,reel:53};
+  hero.bag.rodB1 = hero.bag.reelB1 = 1;
+  RPG.command(state,'equip','rodB1');
+  expectWear(state,'rod','100/100');
+  expectWear(state,'reel','미장착','missing');
+  RPG.command(state,'equip','reelB1');
+  RPG.command(state,'unequip','rodB1');
+  expectWear(state,'rod','미장착','missing');
+  expectWear(state,'reel','100/100');
+  RPG.command(state,'starter','reel');
+  RPG.command(state,'create','sanji');
+  expectWear(state,'rod','100/100');
+  expectWear(state,'reel','100/100');
+  state = JSON.parse(JSON.stringify(state));
+  RPG.command(state,'select','nami');
+  expectWear(state,'rod','12/100','low');
+  expectWear(state,'reel','53/100');
+});
+
+test('both versions of the staff are exempt from wear while electric gear still wears out',()=>{
+  const state = profile(), hero = RPG.current(state);
+  const cast = () => RPG.roll(state,'fishing',waters,profiles,()=>0.55,false,()=>0.9);
+  for(const prefix of ['','lab_']){
+    hero.bag[prefix+'staffUpper'] = hero.bag[prefix+'staffLower'] = 1;
+    RPG.command(state,'staffOn');
+    assert.equal(hero.rod,prefix+'staffUpper');
+    cast();
+    expectWear(state,'rod','무제한','unlimited');
+    expectWear(state,'reel','무제한','unlimited');
+    RPG.command(state,'staffOff');
+  }
+  hero.bag.electricRod = hero.bag.electricReel = 1;
+  RPG.command(state,'electricOn');
+  cast();
+  expectWear(state,'rod','99/100');
+  expectWear(state,'reel','99/100');
+});
+
+test('the main lobby and casting display follow the same active hero and hide when signed out',()=>{
+  const html=readFileSync(join(__dirname,'..','index.html'),'utf8');
+  assert.match(html,/<script src="rpg\/standby-wear\.js\?v=[^"]+"><\/script>/);
+  function panel(id){
+    const markup=html.match(new RegExp('<div id="'+id+'"[^>]*hidden>(.*?)</div>'))[1];
+    const parts={};
+    for(const key of ['rod','reel']){
+      assert.ok(markup.includes('data-part="'+key+'"'));
+      const b={};
+      parts[key]={dataset:{},style:{setProperty(k,v){this[k]=v}},querySelector:s=>s==='b'?b:null,b};
+    }
+    return {parts,querySelector:s=>parts[s.match(/"(.*?)"/)[1]]};
+  }
+  assert.ok(html.indexOf('id="babaQuota"')<html.indexOf('id="menuWear"'));
+  assert.ok(html.indexOf('id="menuWear"')<html.indexOf('id="start"'));
+  assert.match(html,/body:not\(\[data-phase="ready"\]\):not\(\[data-phase="waiting"\]\) #readyWear\{display:none\}/);
+  const nodes={menuWear:panel('menuWear'),readyWear:panel('readyWear'),repairHint:{},rpgPanel:{hidden:true},rpgShop:{}};
+  const $=id=>nodes[id];
+  const state=profile();
+  const refresh=html.slice(html.indexOf(' function refresh(){'),html.indexOf(' function sellItems('));
+  const update=runInNewContext(scripts[2]+'\n'+refresh+'\nrefresh',{
+    RPG,$,document:{getElementById:$},hero:()=>RPG.current(state),renderBreadQuota(){}
+  });
+  const c=RPG.current(state);
+  c.condition={rod:18,reel:-2};
+  update();
+  assert.equal(nodes.repairHint.hidden,false);
+  for(const display of [nodes.menuWear,nodes.readyWear]){
+    assert.equal(display.hidden,false);
+    assert.equal(display.parts.rod.b.textContent,'18/100');
+    assert.equal(display.parts.rod.dataset.tone,'low');
+    assert.equal(display.parts.rod.style['--remaining'],'18%');
+    assert.equal(display.parts.reel.dataset.tone,'broken');
+    assert.equal(display.parts.reel.b.textContent,'0/100');
+  }
+  RPG.command(state,'create','sanji');
+  update();
+  assert.equal(nodes.repairHint.hidden,true);
+  assert.equal(nodes.menuWear.parts.rod.b.textContent,'100/100');
+  assert.equal(nodes.readyWear.parts.reel.dataset.tone,'normal');
+  state.active=null;
+  update();
+  assert.ok(nodes.menuWear.hidden&&nodes.readyWear.hidden&&nodes.repairHint.hidden);
+});
