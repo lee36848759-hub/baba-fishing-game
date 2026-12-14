@@ -27,19 +27,7 @@ test('darkSea has 50 unique small, high-rush fish and a DOM-free server catalogu
   }
 });
 
-test('every darkSea fish has a deterministic standalone portrait with local gradients and valid paths', () => {
-  const seen = new Set();
-  darkSpecies.forEach(({color},index)=>{
-    const uri = darkFishPortrait(index);
-    assert.equal(uri,darkFishPortrait(index));
-    assert.match(uri,/^data:image\/svg\+xml[^,]*,/);
-    assert.ok(!seen.has(uri));
-    seen.add(uri);
-    const svg = decodeURIComponent(uri.slice(uri.indexOf(',')+1));
-    assert.match(svg,/^<svg\b[\s\S]*<\/svg>$/);
-    assert.ok(svg.includes(color));
-    assert.doesNotMatch(svg,/NaN|undefined|Infinity|<script|<text|<image|href=/);
-    for(const [,ref] of svg.matchAll(/url\(#([\w-]+)\)/g))assert.ok(svg.includes('id="'+ref+'"'),ref);
-  });
-  for(const i of [-1,50,'0',1.5])assert.equal(darkFishPortrait(i),'');
+test('the dark catalogue resolves to distinct transparent WebP portraits', async () => {
+  const checkPortraits = require('./portrait-webp.cjs');
+  await checkPortraits(darkSpecies, darkFishPortrait, 'dark', 408, 252);
 });

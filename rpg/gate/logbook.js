@@ -145,7 +145,7 @@
     "“저 안에 등불이 두 개나 켜져 있네.” 친구가 손가락으로 문 안쪽을 가리켰다. 그때 붉은 불빛 두 개가 동시에 깜빡였다. 우리를 지켜보는 눈이었다.",
     "친구가 내 낚싯줄의 매듭을 한 번 당겨 봤다. 마을 낚시터에서 젖은 책을 건지던 날에도 녀석은 꼭 그렇게 해 줬다. 이윽고 뱃전 아래로 백옥을 깎아 놓은 듯한 물고기들이 몰려들었다. 첫 입질에 낚싯대가 활처럼 휘었다."
    ],
-   hint: "Lv.99부터 도전할 수 있습니다. 백옥빛 어종 60종은 모두 챔피언 이상입니다. 서로 다른 세 마리와 연달아 싸우는 동안 내 체력과 상태가 이어집니다. 세 마리를 모두 낚으면 이 일지의 마지막 기록이 열립니다.",
+   hint: "Lv.99부터 도전할 수 있습니다. 백옥빛 어종 60종은 모두 챔피언 이상입니다. 서로 다른 세 마리와 연달아 싸우는 동안 내 체력과 상태가 이어집니다. 첫 번째부터 세 번째까지 한 마리씩 낚을 때마다 포세이돈의 장비를 얻을 기회가 있습니다. 세 마리를 모두 낚으면 이 일지의 마지막 기록이 열립니다.",
    ending: {
     rise: "두 번째 녀석을 끌어올릴 때부터 팔이 덜덜 떨렸다. 세 번째 물고기가 뜰채에 담기자, 신전 안에 있던 붉은 두 눈이 서서히 위로 움직였다. 돌계단을 타고 물이 거꾸로 솟구쳤다. 포세이돈이 수면 위로 모습을 드러냈다.",
     charge: "릴이 굉음을 내며 거꾸로 돌았다. 포세이돈이 처음으로 돌진한 순간, 팽팽하게 당겨진 줄이 터졌다. 손에는 힘없이 펴진 낚싯대만 남았다. 수면 위에서 포세이돈이 우리를 내려다보며 입을 열었다.",
@@ -168,6 +168,12 @@
   <div class="entry"></div>
   <p class="pencil"></p>
   <div class="keepsakes"></div>
+  <details class="templeTreasures" hidden>
+   <summary>백옥빛 물고기에게서 얻는 장비 3종</summary>
+   <p>백옥빛 물고기를 낚으면 세 장비 중 최대 한 개를 얻을 수 있습니다. 장비별 기본 획득 확률은 ${RPG.poseidonGearChance*100}%이며 보물 발견 효과가 적용됩니다.</p>
+   <p><b>세 장비를 함께 착용하면 녹색 아우라가 나타납니다.</b><br>${RPG.poseidonBlessing}</p>
+   <div class="gearList"></div>
+  </details>
   <details class="poseidonEnding" hidden>
    <summary>마지막 기록 펼치기 · 결말 포함</summary>
    <div class="entry"></div>
@@ -178,7 +184,7 @@
    <p><b>장비 강화</b>는 캐릭터마다 평생 한 번만 가능합니다. 50,000코인을 내고 로드·릴·장신구 중 하나를 선택하면 그 장비의 기존 능력치가 20% 오릅니다. 에픽 장비는 강화 후에도 처음 받은 등급을 유지합니다.</p>
    <p><b>제작 재료</b>는 장비 한 개당 다이아·에메랄드·루비·텅스텐·사파이어·트라니륨 각 20개와 50,000코인입니다. 조합 문서는 필요 없습니다.</p>
    <p>왕국의 집성 로드·릴과 학자의 텅스텐 지그는 Lv.95부터 후손들의 섬 연구소에서만 제작할 수 있습니다. 세 장비 모두 Lv.90부터 착용할 수 있습니다.</p>
-   <div class="islandGear"></div>
+   <div class="gearList"></div>
   </details>
   <nav class="logNav" aria-label="항해일지 페이지"><button type="button" class="prev">이전 기록</button><span></span><button type="button" class="next">다음 기록</button></nav>`;
  const style=document.createElement('style');
@@ -198,11 +204,11 @@
   #voyageLog .poseidonEnding summary{cursor:pointer;font-weight:bold;color:#743e21}
   #voyageLog .poseidonEnding img{margin-top:.7em}
   #voyageLog .poseidonEnding blockquote{margin:1.25em 0;color:#743e21;font-weight:bold;white-space:pre-line;word-break:keep-all}
-  #voyageLog .islandRecipes{margin-top:.5em;word-break:keep-all;overflow-wrap:anywhere}
-  #voyageLog .islandRecipes summary{cursor:pointer;font-weight:bold}
-  #voyageLog .islandGear p{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:0 12px;font-size:14px;line-height:1.55;padding:.7em 0;border-top:1px solid #bd9e72}
-  #voyageLog .islandGear img{grid-row:span 2;width:64px;height:64px;object-fit:contain}
-  #voyageLog .islandGear strong{font-size:16px;color:#674421}
+  #voyageLog .islandRecipes,#voyageLog .templeTreasures{margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
+  #voyageLog .islandRecipes summary,#voyageLog .templeTreasures summary{cursor:pointer;font-weight:bold}
+  #voyageLog .gearList p{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:0 12px;font-size:14px;line-height:1.55;padding:.7em 0;border-top:1px solid #bd9e72}
+  #voyageLog .gearList img{grid-row:span 2;width:64px;height:64px;object-fit:contain}
+  #voyageLog .gearList strong{font-size:16px;color:#674421}
   #voyageLog .logNav{margin-top:1em;padding-top:.65em;border-top:1px solid #bd9e72}
   #voyageLog .logNav button:disabled{opacity:.45}
  `;
@@ -213,20 +219,23 @@
  const entry=book.querySelector('.entry'),hint=book.querySelector('.pencil');
  const keepsakes=book.querySelector('.keepsakes'),controls=book.querySelector('.commonControls');
  const ending=book.querySelector('.poseidonEnding'),lastEntry=ending.querySelector('.entry');
- const recipes=book.querySelector('.islandRecipes');
- recipes.ontoggle=()=>{
-  const list=recipes.querySelector('.islandGear');
-  if(!recipes.open||list.childElementCount)return;
-  for(const key of ['fusionRod','fusionReel','scholarJig']){
-   const item=RPG.epicEquipment[key]||RPG.goods[key];
+ const recipes=book.querySelector('.islandRecipes'),treasures=book.querySelector('.templeTreasures');
+ function showGear(section,keys){
+  const list=section.querySelector('.gearList');
+  if(!section.open||section.hidden||list.childElementCount)return;
+  for(const key of keys){
+   const temple=section===treasures;
+   const item=temple?RPG.goods[key]:RPG.epicEquipment[key]||RPG.goods[key];
    const row=document.createElement('p'),name=document.createElement('strong'),effect=document.createElement('span');
-   const img=new Image();img.src='rpg/island/'+key+'.webp';img.alt='';
-   name.textContent=item.name;
+   const img=new Image();img.src=temple?BABA.shopImage(key):'rpg/island/'+key+'.webp';img.alt='';
+   name.textContent=item.name+(temple?' · 착용 Lv.'+item.level:'');
    effect.textContent=item.options||item.effect;
    row.append(img,name,effect);
    list.append(row);
   }
- };
+ }
+ recipes.ontoggle=()=>showGear(recipes,['fusionRod','fusionReel','scholarJig']);
+ treasures.ontoggle=()=>showGear(treasures,RPG.poseidonGear);
  const nav=book.querySelector('.logNav'),prev=nav.querySelector('.prev'),next=nav.querySelector('.next');
  const playable=new Map([...spot.options].map(opt=>[opt.value,opt.textContent]));
  const currentGroup=document.createElement('optgroup'),upcomingGroup=document.createElement('optgroup');
@@ -255,7 +264,12 @@
   if(!ending.open||ending.hidden||lastEntry.childElementCount||BABA.hero()?.poseidonEncountered!==true)return;
   const page=pages.poseidonSea;
   const image=new Image();image.className='logScene';image.alt='수면 위로 모습을 드러낸 포세이돈';
-  image.src=page.finalArt??=templeArt(true);
+  if(page.finalArt)image.src=page.finalArt;
+  else if(SeaGod.prepare&&PoseidonSea.prepare){
+   Promise.all([PoseidonSea.prepare(),SeaGod.prepare()]).then(loaded=>{
+    if(loaded.every(Boolean))image.src=page.finalArt??=templeArt(true);
+   }).catch(()=>{});
+  }else image.src=page.finalArt=templeArt(true);
   const voice=document.createElement('blockquote');
   const {rise,charge,speech,departure}=page.ending;
   voice.textContent=speech.join('\n');
@@ -279,7 +293,14 @@
   }
   if(key==='poseidonSea'){
    art.alt='바다 위 신전의 입구에서 빛나는 붉은 두 눈';
-   page.art??=templeArt(false);
+   if(!page.art){
+    page.art=templeArt(false);
+    PoseidonSea.prepare?.().then(ready=>{
+     if(!ready){delete page.art;return}
+     page.art=templeArt(false);
+     if(select.value===key)art.src=page.art;
+    }).catch(()=>{delete page.art});
+   }
   }
   art.src=page.art||'rpg/voyage/'+key+'.webp';
   entry.replaceChildren(...page.story.map(paragraph));
@@ -291,6 +312,8 @@
   controls.hidden=key==='darkSea'||key==='poseidonSea'||!playable.has(key);
   recipes.hidden=key!=='descendantsSea';
   recipes.open=false;
+  treasures.hidden=key!=='poseidonSea';
+  treasures.open=false;
   keepsakes.replaceChildren();
   const bag=BABA.hero()?.bag||{};
   function keepsake(id,name){

@@ -6,7 +6,7 @@ const {join}=require('node:path');
 const {runInNewContext}=require('node:vm');
 const source=readFileSync(join(__dirname,'../rpg/poseidon/sea.js'),'utf8');
 
-function load(){
+function load(Image){
  const layers=[];
  function context(record=false){
   const stack=[];
@@ -36,9 +36,92 @@ function load(){
   const layer=context();layers.push(layer);
   return {getContext:()=>layer};
  }};
- const sea=runInNewContext(source+'\nPoseidonSea',{document});
- return {draw:sea.draw,layers,context:()=>context(true)};
+ const sea=runInNewContext(source+'\nPoseidonSea',{document,Image});
+ return {draw:sea.draw,prepare:sea.prepare,layers,context:()=>context(true)};
 }
+
+class Storm {
+ naturalWidth=1672;
+ naturalHeight=941;
+ set src(path){this.onload()}
+}
+
+test('the storm loads once on demand, keeps the entrance centered and hides the gaze after the third catch',async()=>{
+ const paths=[];
+ const {prepare,draw,context}=load(class extends Storm {
+  set src(path){paths.push(path);this.onload()}
+ });
+ assert.deepEqual(paths,[]);
+ const promise=prepare();
+ assert.equal(prepare(),promise);
+ assert.equal(await promise,true);
+ for(const [w,h] of [[390,844],[1136,640],[844,390]]){
+  const c=context(),horizon=h*.48;
+  draw(c,w,h,.5,{reduced:true});
+  const images=c.calls.filter(([k])=>k==='drawImage');
+  assert.equal(images.length,2);
+  const [,left,top,sw,sh,x,y,width,height]=images[0];
+  const scale=w/sw;
+  assert.ok(left>=0&&left+sw<=1672&&top>=0&&top+sh<=941);
+  assert.deepEqual([x,y,width],[0,0,w]);
+  assert.ok(height>=horizon);
+  assert.equal(left+sw/2,850);
+  assert.ok(Math.abs(top+horizon/scale-500)<1e-6);
+  assert.equal(images[1][2],500);
+  assert.equal(images[1][6],horizon);
+  const eyeY=(418-top)*scale;
+  assert.ok(eyeY>h*.25&&eyeY<horizon);
+  assert.ok(c.calls.some(([name,x,y])=>name==='translate'&&x===w/2&&Math.abs(y-145*scale*.86-eyeY)<1e-6));
+  assert.equal(c.calls.filter(([name,fill])=>name==='fill'&&fill==='#ff331a').length,2);
+  const empty=context();draw(empty,w,h,.5,{eyes:0,reduced:true});
+  assert.equal(empty.calls.filter(([name])=>name==='fill').length,0);
+  assert.equal(c.depth(),0);
+ }
+ assert.deepEqual(paths,['rpg/poseidon/storm.webp']);
+});
+
+test('storm reflections use a bounded cache and stop with the weather in reduced motion',async()=>{
+ const {prepare,draw,context,layers}=load(Storm);
+ assert.equal(await prepare(),true);
+ function frame(t,opts){
+  const c=context();draw(c,900,516,t,opts);
+  assert.equal(c.depth(),0);
+  return c.calls;
+ }
+ const start=frame(.501),count=layers.length,pool=layers[0],initial=pool.last;
+ assert.ok(initial.length<64000*4);
+ assert.ok(start.some(([name])=>name==='stroke'));
+ frame(.502);
+ assert.equal(pool.uploads,1);
+ frame(.502,{eyes:0});
+ assert.notDeepEqual(pool.last,initial,'the red reflection disappears immediately');
+ const before=pool.last;
+ frame(.71,{eyes:0});
+ assert.notDeepEqual(pool.last,before);
+ const uploads=pool.uploads,still=frame(1,{reduced:true});
+ assert.deepEqual(frame(3.8,{reduced:true}),still);
+ assert.ok(!still.some(([name])=>name==='stroke'));
+ assert.equal(pool.uploads,uploads);
+ assert.equal(layers.length,count);
+});
+
+test('an unavailable storm keeps the original gate until an explicit retry succeeds',async()=>{
+ let attempts=0;
+ const {prepare,draw,context}=load(class extends Storm {
+  set src(path){if(++attempts===1)this.onerror();else this.onload()}
+ });
+ assert.equal(await prepare(),false);
+ const fallback=context();
+ draw(fallback,145,216,.1);
+ draw(fallback,145,216,.2);
+ assert.equal(attempts,1);
+ assert.ok(fallback.calls.some(([name,x,y])=>name==='drawImage'&&x===0&&y===216*.48));
+ assert.equal(await prepare(),true);
+ assert.equal(attempts,2);
+ const ready=context();draw(ready,145,216,.3);
+ assert.ok(ready.calls.some(([name,x,y])=>name==='drawImage'&&y===500));
+ assert.equal(await load().prepare(),false);
+});
 
 test('gate, waterline and glowing eyes align in both orientations and no eye is baked into the island',()=>{
  const {draw,layers,context}=load();

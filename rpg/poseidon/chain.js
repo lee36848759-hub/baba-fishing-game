@@ -12,6 +12,7 @@ const PoseidonChain=(()=>{
      !state.crew[f.hero]||!!f.nextFight!==(stage<3)||!!f.poseidonPlayId!==(stage>1))
    throw Error('INVALID_OR_EXPIRED_PLAY');
   const payload={poseidonStage:stage,landedDrop:f.drop,announce:RPG.newsItem(f.drop)};
+  if(f.extraDrop)payload.landedExtraDrop=f.extraDrop;
   if(stage<3){
    const nextPlayId=newId();
    if(state.trips[nextPlayId]||f.nextFight.stage!==stage+1||f.nextFight.hero!==f.hero)

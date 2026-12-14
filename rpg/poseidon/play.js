@@ -36,13 +36,13 @@ const PoseidonStory=(()=>{
    const size=Math.min(w*.44,h*.37)*( .58+.38*progress+(rush?.16:0));
    const x=point.x,y=point.y;
    const rise=still?.6:Math.max(0,Math.sin(time*(rush?4.7:2.8)));
-   const top=y-size*(.19+.18*rise),cx=x+size*.23;
+   const [jawX,jawY]=swim.pose||[.966,.5],cx=x+size*(jawX-.5);
    c.save();
    c.beginPath();c.rect(x-size,0,size*2,y+size*.10);c.clip();
-   c.translate(cx,top+size*.26);c.scale(-1,1);
-   c.rotate(still?0:.12-.25*rise);
+   c.translate(x,y);c.scale(-1,1);
+   c.rotate(still?.10:-.16+.42*rise);
    c.globalAlpha=.79+.21*rise;
-   c.drawImage(image,-size*.5,-size*.3,size,size*.6);
+   c.drawImage(image,-size*jawX,-size*.6*jawY,size,size*.6);
    c.restore();
    c.save();
    c.strokeStyle='#d9f9ffaf';c.lineWidth=1.5;

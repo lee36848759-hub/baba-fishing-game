@@ -6,9 +6,11 @@ const {join}=require('node:path');
 const vm=require('node:vm');
 const read=p=>readFileSync(join(__dirname,'..',p),'utf8');
 const names=read('index.html').match(/const locationNames=\{[^;]+;/)[0];
-const {RPG,entries,lookup}=vm.runInNewContext([
- read('rpg/model.js'),read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),read('rpg/port/sources.js'),names,
- '({RPG,...shopSourceCatalog({RPG,waters,locationNames,blackRoadSources})})'
+const {RPG,entries,lookup,sourceOptions}=vm.runInNewContext([
+ read('rpg/model.js'),read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),
+ read('rpg/poseidon/species.js'),read('rpg/poseidon/chain.js'),read('rpg/port/sources.js'),names,
+ 'const sourceOptions={RPG,waters,locationNames,blackRoadSources};',
+ '({RPG,sourceOptions,...shopSourceCatalog(sourceOptions)})'
 ].join('\n'));
 
 test('the shop lists each accessory, treasure and material even before obtaining it',()=>{
@@ -17,7 +19,7 @@ test('the shop lists each accessory, treasure and material even before obtaining
  }
  for(const entry of entries.values()){
   assert.ok(entry.name&&entry.source&&entry.locations.every(Boolean),entry.id);
-  assert.ok(['acc','part','tackle','jig'].includes(entry.group));
+  assert.ok(['acc','part','tackle','jig','apparel'].includes(entry.group));
  }
  assert.equal(lookup('rodS2'),undefined);
  assert.equal(lookup('j0'),undefined);
@@ -70,4 +72,56 @@ test('the dark point lists only its own three treasures and scales with the exch
  for(const id of ['eclipseRing','predatorNecklace'])assert.match(lookup(id).detail,/1%/);
  assert.match(lookup('fullMoonJig').detail,/0.5%.*보관함.*지그.*30개/);
  assert.match(lookup('moonScale').detail,/5~7마리 1개.*8~11마리 2개.*12마리 이상 3개/);
+});
+
+test('the three Poseidon treasures describe every eligible landing without revealing the ending',()=>{
+ const ids=['poseidonShirt','poseidonPants','poseidonManica'];
+ assert.deepEqual([...RPG.poseidonGear],ids);
+ for(const id of ids){
+  const info=lookup(id),item=RPG.goods[id];
+  assert.deepEqual([...info.locations],['포세이돈과의 조우']);
+  assert.equal(info.name,item.name);
+  assert.equal(info.group,id==='poseidonManica'?'acc':'apparel');
+  assert.match(info.detail,/첫 번째부터 세 번째까지.*백옥빛 물고기를 낚을 때마다/);
+  assert.ok(info.detail.includes((RPG.poseidonGearChance*100)+'%'));
+  assert.ok(item.effect&&info.detail.includes(item.effect));
+  assert.doesNotMatch(info.detail,/줄이 터|어리석은|첫 돌진|undefined|NaN/);
+  assert.equal(RPG.soldInShop(item),false);
+ }
+});
+
+test('the source guide filters Poseidon clothing separately from the manica',()=>{
+ class Element{
+  children=[]; nodes=new Map(); value='';
+  append(...items){this.children.push(...items)}
+  replaceChildren(...items){this.children=items}
+  querySelector(selector){
+   if(!this.nodes.has(selector))this.nodes.set(selector,new Element());
+   return this.nodes.get(selector);
+  }
+  setAttribute(){}
+  showModal(){}
+ }
+ const document={body:new Element(),createElement:()=>new Element()},title=new Element();
+ const guide=vm.runInNewContext(read('rpg/port/sources.js')+'\nsetupShopSources({...sourceOptions,image:id=>id})',
+  {document,sourceOptions});
+ guide.addButton(title);title.children[0].onclick();
+ const dialog=document.body.children[0],group=dialog.querySelector('#shopSourceGroup');
+ const query=dialog.querySelector('#shopSourceQuery'),list=dialog.querySelector('#shopSourceList');
+ assert.match(dialog.innerHTML,/<option value="apparel">의류<\/option>/);
+ query.value='포세이돈과의 조우';group.value='apparel';query.oninput();
+ assert.deepEqual(list.children.map(row=>row.children[0].src),['poseidonShirt','poseidonPants']);
+ group.value='acc';group.onchange();
+ assert.equal(list.children[0].children[0].src,'poseidonManica');
+ assert.ok(list.children.every(row=>lookup(row.children[0].src).group==='acc'));
+});
+
+test('the clothing shop shows only purchasable clothes even when a Poseidon piece is owned',()=>{
+ const script=read('rpg/port/shops.js'),rows=[];
+ const start=script.indexOf('function renderWorkshop('),end=script.indexOf('function renderBoard(',start);
+ vm.runInNewContext(script.slice(start,end)+'\nrenderWorkshop()',{
+  RPG,workTab:'clothes',hero:()=>({bag:{poseidonShirt:1},coins:100000}),
+  button:()=>({}),itemRow:id=>rows.push(id)
+ });
+ assert.deepEqual(rows.sort(),['blackCargoPants','blackHoodie','blackShorts','blackTee','brownShorts','whiteTee']);
 });

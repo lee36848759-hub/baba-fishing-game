@@ -24,7 +24,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
   for(const id of ids){
    const g=RPG.goods[id];
    const [name,type]=prototypes[id]||[g.name,g.type];
-   const group=type==='rod'||type==='reel'?'tackle':type==='scrap'?'part':type;
+   const group=({rod:'tackle',reel:'tackle',scrap:'part',shirt:'apparel',pants:'apparel'})[type]||type;
    entries.set(id,{id,name,group,locations,brief,source:craft||water,detail});
   }
  }
@@ -57,6 +57,11 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(['eclipseRing','predatorNecklace'],['darkSea'],{extra:'2분간 5마리 이상 낚으면 한 판당 각각 기본 1% 확률로 획득'});
  add(['fullMoonJig'],['darkSea'],{extra:'한 판 완료 시 기본 0.5% 확률로 획득 · 보관함의 지그 탭에서 달빛 비늘 '+RPG.moonScaleCost+'개로도 교환 가능'});
  add(['moonScale'],['darkSea'],{extra:'5~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개 확정 · 보름달의 지그 교환 재료'});
+ for(const id of RPG.poseidonGear){
+  const item=RPG.goods[id];
+  add([id],['poseidonSea'],{extra:'첫 번째부터 세 번째까지 백옥빛 물고기를 낚을 때마다 기본 '+
+   (RPG.poseidonGearChance*100)+'% · 착용 Lv.'+item.level+' · '+item.effect});
+ }
  add(['fusionRod','fusionReel','scholarJig'],[],{craft:locationNames.descendantsSea+' 연구소 제작',
   extra:'Lv.95부터 연구소에서만 제작 · 보석 6종 각 20개와 50,000코인 필요 · 트라니륨은 후손들의 섬에서 획득'});
 
@@ -95,12 +100,12 @@ function setupShopSources(options){
   dialog=document.createElement('dialog');dialog.id='shopSources';
   dialog.setAttribute('aria-labelledby','shopSourceTitle');
   dialog.innerHTML=`
-   <div class="sourceHeader"><h2 id="shopSourceTitle">장신구·보물·재료 획득처</h2><button type="button" id="shopSourceClose" autofocus>닫기</button></div>
+   <div class="sourceHeader"><h2 id="shopSourceTitle">장비·보물·재료 획득처</h2><button type="button" id="shopSourceClose" autofocus>닫기</button></div>
    <div class="sourceFilters">
     <input id="shopSourceQuery" type="search" aria-label="아이템, 낚시터, 보스 검색" placeholder="아이템, 낚시터, 보스 검색" autocomplete="off">
     <select id="shopSourceGroup" aria-label="아이템 종류">
      <option value="all">전체</option><option value="acc">장신구</option><option value="tackle">로드·릴</option>
-     <option value="jig">지그</option><option value="part">제작 재료</option>
+     <option value="apparel">의류</option><option value="jig">지그</option><option value="part">제작 재료</option>
     </select>
    </div>
    <p>흑해로 가는 길에서는 만난 어종의 원래 낚시터에 따라 보물과 재료가 나와요.</p>

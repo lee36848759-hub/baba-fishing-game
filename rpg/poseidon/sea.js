@@ -1,5 +1,5 @@
-// The submerged gate. Architecture is painted in stone-block units, with the
-// waterline as its origin. Only the water, surf and eyes change each frame.
+// The portal, sunset and sea share a single painted plate. Procedural
+// geometry remains available offline or if the plate cannot be decoded.
 const PoseidonSea=(()=>{
  const {PI,ceil,floor,min,max,sin,cos,sqrt,abs}=Math,turn=2*PI;
  const clamp=n=>min(1,max(0,n));
@@ -7,7 +7,32 @@ const PoseidonSea=(()=>{
  function generator(seed){
   return ()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
  }
- let table,normal,scene;
+ let table,normal,scene,plate,loading,painted,requested=false;
+ function prepare(){
+  if(loading)return loading;
+  if(typeof Image!=='function')return Promise.resolve(false);
+  requested=true;
+  loading=new Promise(resolve=>{
+   try{
+    const image=new Image();
+    image.decoding='async';
+    image.onload=()=>{
+     if((image.naturalWidth||image.width)>0&&(image.naturalHeight||image.height)>0){
+      plate=image;scene=null;
+     }
+     resolve(!!plate);
+    };
+    image.onerror=()=>resolve(false);
+    image.src='rpg/poseidon/storm.webp';
+   }catch{resolve(false)}
+  }).then(ok=>{
+   // Retry from the next explicit prepare(), never once per animation frame.
+   if(!ok)loading=null;
+   return ok;
+  });
+  return loading;
+ }
+
  function field(x,y){
   const ix=floor(x),iy=floor(y),a=ix&255,b=(ix+1)&255,c=(iy&255)<<8,d=(c+256)&65535;
   const u=smooth(x-ix),v=smooth(y-iy);
@@ -295,7 +320,7 @@ const PoseidonSea=(()=>{
   }
  }
  function gaze(c,s,t,opacity){
-  c.save();c.translate(.5*s.w,s.horizon);c.scale(s.unit,s.unit);
+  c.save();c.translate(.5*s.w,s.eyeOrigin??s.horizon);c.scale(s.unit,s.unit);
   c.globalAlpha*=opacity*(.92+.08*sin(t*2.47));
   for(const side of [-1,1]){
    c.save();c.scale(side,1);c.translate(35,-145);
@@ -424,10 +449,185 @@ const PoseidonSea=(()=>{
   }
   c.restore();
  }
+ // Perspective wave normals break the reflected light at the real wave
+ // crests. The painting itself stays intact, even during the first charge.
+ function reflect(s,t,eyes,intensity){
+  const {image,light,unit}=s,{width:w,height:h,data}=image;
+  const aspect=s.w/(s.h-s.horizon),tex=normal;
+  const speed=1+.32*intensity;
+  for(let y=0,k=0;y<h;y++){
+   const v=(y+.5)/h,z=v+.245,depth=1/z;
+   const p=98*depth,swell=.093*sin(p*.27+t*1.27);
+   const step=aspect*67*depth/w;
+   let u=p*.317-.5*w*step+sin(t*.5+p*.18)*4,u2=u*1.634;
+   const a=p+t*10,b=p*1.43-t*15.3;
+   const r0=(floor(a)&255)<<8,r1=(r0+256)&65535,f0=a-floor(a);
+   const r2=(floor(b)&255)<<8,r3=(r2+256)&65535,f1=b-floor(b);
+   const blend=speed*clamp(v*23)*(.94-v*.42),red=eyes/(1+120*v*v);
+   for(let x=0;x<w;x++,k++,u+=step,u2+=step*1.634){
+    const ix=floor(u),j=ix&255,n=(j+1)&255,m=floor(u2)&255,dx=u-ix;
+    const a0=(tex[r0+j]*(1-f0)+tex[r1+j]*f0)*(1-dx)+(tex[r0+n]*(1-f0)+tex[r1+n]*f0)*dx;
+    const a1=tex[r2+m]*(1-f1)+tex[r3+m]*f1;
+    const wave=a0*.81+a1*.49+swell;
+    const sparkle=clamp((wave-.2)*3.8),trough=clamp(.07-wave*1.95);
+    const glint=light[k*2],warm=light[k*2+1];
+    const x0=(x-w*.5)*s.w/(w*unit);
+    const crimson=red*clamp(1-abs(x0+a1*48)/(37+v*91));
+    const offset=k*4;
+    if(sparkle>0){
+     data[offset]=139+113*warm+132*crimson+56*glint;
+     data[offset+1]=206-129*crimson+30*glint;
+     data[offset+2]=212-98*warm-154*crimson+30*glint;
+     data[offset+3]=blend*sparkle*sparkle*(24+92*glint+48*crimson);
+    }else{
+     data[offset]=2;data[offset+1]=17;data[offset+2]=29;
+     data[offset+3]=blend*trough*(18+39*glint);
+    }
+   }
+  }
+  s.canvas.putImageData(image,0,0);
+ }
+ function stormMist(){
+  const mist=layer(128,94);
+  if(!mist)return null;
+  const g=mist.getContext('2d'),rand=generator(93);
+  for(let j=0;j<52;j++){
+   const h=rand(),u=64+(rand()-.5)*(99-h*45)+h*19;
+   aura(g,u,74-h*36,10+rand()*19,9+rand()*19,'#d6fbff0e');
+  }
+  for(let j=0;j<198;j++){
+   const q=rand(),dx=(rand()-.5)*95+q*10;
+   const height=64*q*rand()*(1-abs(dx)/87);
+   const size=.55+rand()**3*1.3;
+   oval(g,64+dx,74-height,size*.68,size,'#f2ffff99',.35);
+  }
+  return mist;
+ }
+ function spray(c,s,t,power){
+  if(!s.mist)return;
+  const opacity=c.globalAlpha;
+  for(const wave of s.crests){
+   const phase=t*wave.pace+wave.phase,u=phase-floor(phase);
+   const life=sin(u*PI),rise=life*life;
+   if(rise<.019)continue;
+   const size=wave.size*(.7+u*.57+power*.36);
+   c.globalAlpha=opacity*rise*(.36+.34*power);
+   c.drawImage(s.mist,wave.x-size*(.59-u*.22),wave.y-size*(.42+.24*rise),size,size*.78);
+  }
+  c.globalAlpha=opacity;
+ }
+ function weather(c,s,t,power){
+  const {w,h}=s,scale=min(w,h)/660,opacity=c.globalAlpha;
+  const gust=.35+.095*sin(t*1.1);
+  for(let i=0;i<3;i++){
+   c.beginPath();
+   for(const drop of s.rain[i]){
+    const motion=drop.drift+t*drop.speed;
+    const y=((motion-floor(motion))*1.12-.06)*h;
+    const dx=y*gust+drop.x;
+    const x=dx-floor(dx/w)*w;
+    c.moveTo(x,y);c.lineTo(x+drop.len*gust,y+drop.len);
+   }
+   c.strokeStyle='#d3e5eb';c.globalAlpha=opacity*(.075+i*.017+power*.045);
+   c.lineWidth=max(.51,scale*(.64+i*.21));c.stroke();
+  }
+  c.globalAlpha=opacity;
+  // An occasional single pulse behind the clouds, on alternating coasts.
+  const cycle=floor(t/10.9),rand=generator(8743+cycle*137);
+  const age=t-cycle*10.9-1.8-rand()*3.1;
+  if(age<0||age>.87)return;
+  const f=clamp(age/.08)*clamp(1-(age-.08)/.79)**2;
+  const x0=w*(cycle%2===0?.08+.11*rand():.82+.10*rand()),y0=h*(.02+rand()*.11);
+  c.globalAlpha=opacity*f;
+  aura(c,x0,y0,w*.48,h*.42,'#c6e8ff6b');
+  rect(c,0,0,w,h,'#c7deee1c');
+  const bolt=[x0,y0];
+  let x=x0,y=y0;
+  const step=min(w*.55,h*.32)/24;
+  for(let i=0;i<24;i++){
+   x+=(rand()-.52)*step*2.5;y+=step*(.62+rand()*.73);
+   bolt.push(x,y);
+   if(i<18&&rand()<.25){
+    const fork=[x,y];let u=x,v=y;
+    for(let j=0;j<8;j++){u+=(rand()-.56)*step*1.48;v+=rand()*step;fork.push(u,v)}
+    path(c,fork,null,'#bddeff81',max(.46,scale*.51));
+   }
+  }
+  path(c,bolt,null,'#c3eaff16',scale*6.4);
+  path(c,bolt,null,'#bdecff4f',scale*2.2);
+  path(c,bolt,null,'#faf9ffa8',max(.65,scale*.91));
+  c.globalAlpha=opacity;
+ }
+ function stormScene(w,h){
+  // Coordinates in the 1672 × 941 painting. Anchor the gate to the
+  // angler, without losing the two main pillars on upright phones.
+  const horizon=.48*h,scale=max(w/1644,horizon/500),unit=scale*.86;
+  const sw=min(1644,w/scale),sh=min(500,horizon/scale),waterHeight=min(441,(h-horizon)/scale);
+  const left=850-sw*.5,top=500-sh,eyeOrigin=horizon-82*scale+145*unit;
+  const ratio=min(1,sqrt(61500/(w*(h-horizon))));
+  const pool=layer(ceil(w*ratio),ceil((h-horizon)*ratio));
+  const canvas=pool?.getContext('2d');
+  const image=canvas?.createImageData?.(pool.width,pool.height);
+  let light;
+  if(image){
+   table??=Float32Array.from({length:65536},generator(21091));
+   normal??=normals();
+   light=new Float32Array(image.width*image.height*2);
+   // Sample the foam and sun path once. The rapidly moving silver edges
+   // should break more strongly than the dark troughs between them.
+   canvas.drawImage(plate,left,500,sw,waterHeight,0,0,image.width,image.height);
+   let sample;
+   try{sample=canvas.getImageData?.(0,0,image.width,image.height)?.data}
+   catch{/* A sandboxed canvas can still draw the unmodulated reflections. */}
+   if(sample){
+    for(let i=0,j=0;i<sample.length;i+=4){
+     const r=sample[i],g=sample[i+1],b=sample[i+2];
+     light[j++]=clamp((r+g*2+b-182)/452);
+     light[j++]=clamp((r-b+6)/52);
+    }
+   }
+  }
+  const rand=generator(785),mist=stormMist(),crests=[];
+  // Breaking surf in plate coordinates, from distant ledges toward camera.
+  for(const [px,py,pxSize] of [[430,497,85],[555,504,70],[677,503,72],[722,503,72],
+    [951,506,76],[991,495,77],[1169,504,109],[1375,498,101],[1592,496,103],
+    [418,688,91],[783,628,49],[1155,619,67],[930,779,88],[1454,653,210],[1572,600,186],[46,775,145]]){
+   const x=(px-left)*scale,y=py<500?(py-top)*scale:horizon+(py-500)*(h-horizon)/waterHeight;
+   const size=pxSize*scale;
+   if(x+size<0||x-size>w||y-size>h)continue;
+   crests.push({x,y,size,pace:.31+rand()*.27,phase:rand()});
+  }
+  const rain=Array.from({length:3},(_,j)=>Array.from({length:30-j*6},()=>({
+   x:rand()*w,drift:rand(),speed:(.46+rand()*.28)*(1+j*.21),len:(.006+rand()*.011)*h*(1+j*.53)
+  })));
+  return {w,h,horizon,unit,sw,sh,waterHeight,left,top,eyeOrigin,pool,canvas,image,light,mist,crests,rain,frame:-1};
+ }
+ function drawStorm(c,w,h,time,eyes,intensity,reduced){
+  if(!painted||painted.w!==w||painted.h!==h)painted=stormScene(w,h);
+  const s=painted;
+  c.save();
+  c.drawImage(plate,s.left,s.top,s.sw,s.sh+.9,0,0,w,s.horizon+.9*w/s.sw);
+  c.drawImage(plate,s.left,500,s.sw,s.waterHeight,0,s.horizon,w,h-s.horizon);
+  if(eyes>0)gaze(c,s,time,eyes);
+  if(!reduced){
+   if(s.image){
+    const frame=floor(time*20);
+    if(frame!==s.frame||(s.eyes>0)!==(eyes>0)){
+     reflect(s,frame/20,eyes,intensity);s.frame=frame;s.eyes=eyes;
+    }
+    c.drawImage(s.pool,0,s.horizon,w,h-s.horizon);
+   }
+   spray(c,s,time,intensity);weather(c,s,time,intensity);
+  }
+  c.restore();
+ }
  function draw(c,w,h,timeSeconds,opts={}){
   if(!(w>0&&h>0))return;
+  const t=opts.reduced?.36:max(0,timeSeconds||0),eyes=clamp(opts.eyes??1),intensity=clamp(opts.intensity??0);
+  if(!requested&&typeof Image==='function')prepare();
+  if(plate)return drawStorm(c,w,h,t,eyes,intensity,opts.reduced);
   if(!scene||scene.w!==w||scene.h!==h)scene=build(w,h);
-  const s=scene,t=opts.reduced?.36:max(0,timeSeconds||0),eyes=clamp(opts.eyes??1),intensity=clamp(opts.intensity??0);
+  const s=scene;
   c.save();
   if(s.island)c.drawImage(s.island,0,0,w,s.horizon+1);
   else{
@@ -445,5 +645,5 @@ const PoseidonSea=(()=>{
   breakers(c,s,t,intensity);
   c.restore();
  }
- return {draw};
+ return {draw,prepare};
 })();

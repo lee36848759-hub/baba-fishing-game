@@ -202,7 +202,7 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
   advance(performance.now());if(mode!=='running')return;
   if(control){
    pressed.set(id,control);
-   if(control==='power'&&game.charge>=T.cooldown&&!game.wait)hook=true;
+   if(control==='power'&&game.charge>=(game.config.cooldown??T.cooldown)&&!game.wait)hook=true;
   }else pressed.delete(id);
   const down=new Set(pressed.values());
   for(const b of buttons)b.classList.toggle('down',down.has(b.dataset.input));
@@ -248,9 +248,9 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
   ui.line.style.transform='scaleX('+Math.min(1,Math.max(0,1-g.distance/g.initial))+')';
   ui.tension.style.transform='scaleX('+Math.min(1,g.tension/100)+')';
   ui.tension.style.background=g.tension>70?'#ff6562':'#ffd384';
-  const power=buttons[1],ready=g.charge>=T.cooldown;
+  const power=buttons[1],cooldown=g.config.cooldown??T.cooldown,ready=g.charge>=cooldown;
   power.classList.toggle('ready',ready);ui.goal.classList.toggle('ready',complete);
-  tell(power.querySelector('small'),(ready?'사용 가능':Math.ceil((T.cooldown-g.charge)/T.rate)+'초')+' · '+bindings.power.replace(/^Key/,''));
+  tell(power.querySelector('small'),(ready?'사용 가능':Math.ceil((cooldown-g.charge)/T.rate)+'초')+' · '+bindings.power.replace(/^Key/,''));
   if(g.flash&&g.flash!==prevFlash){
    const {key,name}=prevFlash=g.flash;
    tell(feedback,({lost:name+' 놓침',caught:name+' +1',power:'파워후킹!',moonMax:'MAX · 돌진 5초 봉쇄!',electric:'전동릴 · 장력 0%'})[key]);
@@ -281,7 +281,8 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
   }
   const angle=facing+(reduced?0:side*(Math.sin(t*4)*.12+Math.cos(p*Math.PI)*leap*.62));
   DarkSea.fish(ctx,x,fy,len,angle,g.index,t,{reduced,bite:rush||alert});
-  const tx=w*.82,ty=h*(.54+.055*leap),mx=x+Math.cos(angle)*len*.43,my=fy+Math.sin(angle)*len*.43;
+  const mouth=len*(darkFishPortrait.poses[g.index][0]-.5);
+  const tx=w*.82,ty=h*(.54+.055*leap),mx=x+Math.cos(angle)*mouth,my=fy+Math.sin(angle)*mouth;
   ctx.beginPath();ctx.moveTo(mx,my);ctx.quadraticCurveTo((tx+mx)/2,my+(rush?0:h*.05),tx,ty);
   ctx.lineWidth=1.3;ctx.strokeStyle=alert||rush?'#ffaf82':'#cbeaffcc';ctx.stroke();
   const rod=ctx.createLinearGradient(tx,ty,w,h);

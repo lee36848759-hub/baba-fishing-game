@@ -157,3 +157,31 @@ for(const control of ['drag','reel','power']){
     for(const name of names)assert.ok(menus[0].copy.includes(name));
   });
 }
+
+test('the temple waits for both illustrated layers before casting and ignores stale navigation',async()=>{
+  const snippet=code('async function start(){','async function cast(){');
+  const checks=[],failures=[],nodes={location:{value:'poseidonSea'},start:{textContent:'낚시 시작'}};
+  const hero={hero:'angler'};
+  let ready=false;
+  const api=vm.runInNewContext(snippet+'\n;({start,phase:()=>phase})',{
+    $:id=>nodes[id]??={classList:{add(){}},textContent:''},BABA:{hero:()=>hero},
+    RPG:{level:()=>99},phase:'menu',startNavigation:0,boardScroller:{scrollTop:31},
+    needsLogin:false,FightRig:{prepareGear(){}},gearArt(){},anglerSprites(){},victorySprite(){},
+    saving:false,pendingCast:null,pendingSaves:new Set(),quotaRemaining:1,notice(){},syncHarborMusic(){},
+    renderSave(){},updateSpot(){},document:{body:{dataset:{}}},
+    showStartProblem:(...args)=>failures.push(args),setTimeout,clearTimeout,
+    PoseidonSea:{async prepare(){checks.push('sea');return true}},
+    SeaGod:{async prepare(){checks.push('lord');return ready}}
+  });
+  await api.start();
+  assert.deepEqual(checks,['sea','lord']);
+  assert.equal(api.phase(),'menu');
+  assert.match(failures[0][0],/불러오지/);
+  ready=true;
+  const pending=api.start();nodes.location.value='rocks';await pending;
+  assert.equal(api.phase(),'menu');
+  assert.equal(nodes.start.textContent,'낚시 시작');
+  nodes.location.value='poseidonSea';await api.start();
+  assert.equal(api.phase(),'ready');
+  assert.equal(failures.length,1);
+});

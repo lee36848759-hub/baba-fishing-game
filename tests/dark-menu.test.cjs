@@ -67,7 +67,7 @@ test('all darkSea fish appear in rankings and only verified catches reveal portr
   show({...data,caught:names.map(caught),badges:['darkSea']});
   assert.match(content(),/암흑의 공포 마스터 달성/);
   assert.doesNotMatch(content(),/미발견|대어 확률/);
-  assert.equal(content().match(/src="data:image\/svg/g).length,50);
+  assert.equal((content().match(/src="rpg\/dark\/fish\/\d{3}\.webp"/g)||[]).length,50);
   for (const name of names) {
     const image = getCatchImage(name,'darkSea');
     assert.ok(landingFishArt[image.dataset.landingArt]);

@@ -118,7 +118,7 @@ test('one-shot logbook frames preload only the visible jumps and use the actual 
   const rendered=c.drawn.slice(2).map(raster=>raster.getContext('2d').drawn[0]);
   assert.equal(rendered.length,urls.length);
   assert.ok(rendered.every(image=>images.includes(image)));
-  assert.ok(urls.every(uri=>uri.startsWith('data:image/svg+xml')));
+  assert.ok(urls.every(uri=>/^rpg\/dark\/fish\/\d{3}\.webp$/.test(uri)));
   assert.equal(c.depth,0);
 });
 

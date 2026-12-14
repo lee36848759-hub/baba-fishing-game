@@ -440,7 +440,7 @@ body:not([data-phase="menu"]) #gameTools > button{
  #rpgPanel[data-section="bag"] .roomActor.hasWings[data-hero="chopper"]{left:50%;width:68%}
 }
 #rpgTabs #wingBagOpen{background:#f8d388;color:#3b2609}
-</style><link rel="stylesheet" href="rpg/raid/raid.css?v=1"><link rel="stylesheet" href="rpg/dark/play.css?v=moon-3.20.19"><link rel="stylesheet" href="rpg/poseidon/play.css?v=1"></head><body data-phase="menu"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
+</style><link rel="stylesheet" href="rpg/raid/raid.css?v=1"><link rel="stylesheet" href="rpg/dark/play.css?v=moon-3.20.19"><link rel="stylesheet" href="rpg/poseidon/play.css?v=poseidon-set-1"></head><body data-phase="menu"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
 <small>흑해로 가는 길　·　1 / 2</small>
 <h2 id="roadTitle">챔피언 대어 랜딩 성공!</h2>
 <img id="roadFish" alt="">
@@ -468,7 +468,7 @@ body:not([data-phase="menu"]) #gameTools > button{
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=temple-1"></script><script src="rpg/landing-fish.js?v=3.20.2"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=temple-1"></script><script src="rpg/dark/engine.js?v=moon-3.20.19"></script><script src="rpg/dark/sea.js?v=temple-1"></script><script src="rpg/dark/play.js?v=moon-3.20.19"></script><script src="rpg/poseidon/species.js?v=1"></script><script src="rpg/poseidon/chain.js?v=1"></script><script src="rpg/poseidon/sea.js?v=1"></script><script src="rpg/poseidon/god.js?v=1"></script><script src="rpg/poseidon/play.js?v=1"></script><script src="rpg/angler-art.js?v=3.20.0"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rod-aura-3"></script><script>
+</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=poseidon-set-1"></script><script src="rpg/landing-fish.js?v=3.20.2"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=poseidon-set-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=poseidon-set-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=poseidon-set-1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=1"></script><script src="rpg/poseidon/play.js?v=storm-2"></script><script src="rpg/angler-art.js?v=3.20.0"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rod-aura-3"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -550,6 +550,7 @@ const BABA = (() => {
  }
  for(const id of ['biscuitPouch','nectar','ambrosia','hebeBlessing'])registerAsset(id,'rpg/treasures/'+id+'.webp');
  for(const id of ['eclipseRing','predatorNecklace','fullMoonJig','moonScale'])registerAsset(id,'rpg/dark/'+id+'.svg');
+ registerAsset('poseidonManica','rpg/poseidon/poseidonManica.webp');
  registerAsset('heraclesRing','rpg/treasures/heraclesRing.webp?v=clean-edge-1');
  registerAsset('blackKnightSpearTip','rpg/gate/blackKnightSpearTip.png');
  for(const id of Object.keys(RPG.blackSeaRelics))registerAsset(id,'rpg/black/'+id+'.webp');
@@ -961,6 +962,7 @@ const BABA = (() => {
  }
  const actor=$('cabinHero');actor.parentElement.hidden=section!=='bag'||!c;
  actor.parentElement.classList.toggle('hasWings',section==='bag'&&!!c&&!!RPG.activeWing(c));
+ actor.parentElement.classList.toggle('poseidonAura',section==='bag'&&!!c&&RPG.poseidonSet(c));
  $('rpgPanel').dataset.hero=c?.hero||'';
  if(section==='bag'&&c){if(actor.parentElement.dataset.hero!==c.hero){actor.src='rpg/front/'+c.hero+'.webp?v=grip2';actor.parentElement.dataset.hero=c.hero}}
  scheduleTackle();box.replaceChildren();tabs.replaceChildren();box.classList.toggle('displayCase',section==='bag'&&!!c);box.classList.toggle('heroPicker',section==='crew'&&(!c||picker));
@@ -1052,6 +1054,7 @@ const BABA = (() => {
     ['보물 낚싯대',treasureRods],
     ['보물 릴',goods.filter(([,g])=>g.treasure&&g.type==='reel').concat(knightReels)],
     ['보물 지그',goods.filter(([,g])=>g.treasure&&g.type==='jig')],
+    ['보물 의류',goods.filter(([,g])=>g.treasure&&['shirt','pants'].includes(g.type))],
     ['보물 장신구',goods.filter(([,g])=>g.type==='acc'&&g.art!=='ambrosia'&&!RPG.blackSeaRelics[g.art]).concat(
      variantListings('ambrosia','acc','암브로시아',60,'15초마다 체력 15 회복 · 보물 발견 확률 +30~50% 중 하나로 획득 시 고정 · 캐릭터당 1개 착용'),
      Object.entries(RPG.blackSeaRelics).flatMap(([art,info])=>variantListings(art,'acc',info.name,80,RPG.accessoryEffect(art))))],
@@ -1355,6 +1358,14 @@ const BABA = (() => {
      ' · ',setEpicItemText(element('span',''),effect,id,false));
     effects.append(row);
    }
+   const worn=RPG.poseidonSetCount(c);
+   if(worn){
+    const row=element('div','abilityNote');
+    const name=element('strong','', '포세이돈 세트 '+worn+'/3 · '+(worn===3?'활성화':'미완성'));
+    if(worn===3)name.style.color='#81ffb8';
+    row.append(name,' · '+RPG.poseidonBlessing+' · 완성 시 녹색 아우라');
+    effects.append(row);
+   }
    effects.append(element('div','abilityNote','현재 로드 버티기 한도 '+Number(RPG.rodLimit(c).toFixed(1)).toLocaleString()+' · 보스 출현 확률 배율 ×'+Number((RPG.bossChance(c,'scylla')/.01).toFixed(3))));
    box.append(effects);
    const ready=RPG.tackleReady(c),rodMissing=!c.rod&&RPG.tackleStyle(c,'reel')==='B',reelMissing=!c.reel&&RPG.tackleStyle(c,'rod')==='B';
@@ -1431,7 +1442,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=craft-results-1"></script><script src="rpg/port/sources.js?v=moon-3.20.19"></script><script src="rpg/port/shops.js?v=moon-3.20.19"></script><script src="windmill/fish-art.js"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=craft-results-1"></script><script src="rpg/port/sources.js?v=poseidon-set-1"></script><script src="rpg/port/shops.js?v=poseidon-set-1"></script><script src="windmill/fish-art.js"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -2488,17 +2499,17 @@ descendantsSpecies.forEach(([name,,,,max],i)=>{
  catchArtSources[name]='rpg/island/fish/'+String(i+1).padStart(3,'0')+'.webp';
 });
 const catchImageCache=new Map();
-// Both catalogues use right-facing portraits. Only discovered fish need an SVG.
-function registerFishPortraits(location,rows,drawPortrait,anchor){
- landingFishArt[location]=anchor;
+// Both catalogues share their right-facing WebP files with the catch animation.
+function registerFishPortraits(rows,drawPortrait){
  rows.forEach(({name,power,color='#e0f8f5'},i)=>{
   speciesData[name]={power,color,max:profiles[name][3]};
-  let portrait;
-  Object.defineProperty(catchArtSources,name,{enumerable:true,get:()=>portrait??=drawPortrait(i)});
+  const path=drawPortrait(i);
+  catchArtSources[name]=path;
+  landingFishArt[path]=drawPortrait.poses[i];
  });
 }
-if(typeof darkSpecies!=='undefined')registerFishPortraits('darkSea',darkSpecies,darkFishPortrait,[.949,.512,270,.95]);
-if(typeof ivorySpecies!=='undefined')registerFishPortraits('poseidonSea',ivorySpecies,ivoryFishPortrait,[.968,.50,270,.96]);
+if(typeof darkSpecies!=='undefined')registerFishPortraits(darkSpecies,darkFishPortrait);
+if(typeof ivorySpecies!=='undefined')registerFishPortraits(ivorySpecies,ivoryFishPortrait);
 Object.assign(catchArtSources,{"대왕뱀장어": "game-art/d893ba66270b20c3.webp", "대왕돌돔": "game-art/6317feaa04720d04.webp", "대왕돗돔": "game-art/856ea8641fcef218.webp?v=full-jaw-1"});
 const islandCatchArt={"우럭": "game-art/b35d306f5e35c0e1.webp", "광어": "game-art/4d1d159ea224e15b.webp", "참돔": "game-art/5e165226c66bedf4.webp", "쥐치": "game-art/7f6f0daadcb78af6.webp", "갑오징어": "game-art/3ff4213a5d571e05.webp", "한치": "game-art/ad727c9cf64eaaf1.webp", "문어": "game-art/69760bdf57e3e842.webp", "감성돔": "game-art/907171daf0d4e8a6.webp", "농어": "game-art/b9958088f1901136.webp", "부시리": "game-art/77a2b5673a827d59.webp", "붉바리": "game-art/85a5a6a84fb43142.webp", "능성어": "game-art/3a8b5de69c2221b3.webp", "방어": "game-art/f97e0061d5563d90.webp", "삼치": "game-art/8ffccc53e46febc5.webp", "대구": "game-art/70e2c9ec8f2854a8.webp", "민어": "game-art/adbf8b20394a6b8f.webp", "참치": "game-art/e71c61a8eaf8771d.webp", "다금바리": "game-art/ce4a061c3a805e34.webp", "자바리": "game-art/03fac7f7d2e48bcf.webp", "갈치": "game-art/fe07406ec012c934.webp"};
 function getCatchImage(name,location=currentLocation){
@@ -2514,7 +2525,7 @@ function getCatchImage(name,location=currentLocation){
   if(!catchImageCache.has(path)){
     const image=new Image();
     image.decoding='async';
-    image.dataset.landingArt=source==='darkSea'||source==='poseidonSea'?source:path.split('?')[0];
+    image.dataset.landingArt=path.split('?')[0];
     catchImageCache.set(path,image);
     image.onerror=()=>{
       image.onerror=null;
@@ -2748,7 +2759,8 @@ function drawAfterglowTip(x,y,viewScale=1,intensity=1){
 }
 function drawFight(){
   const f=fishContact(),phaseAngle=motion.crank,load=motion.bend;
-  const gear=gearArt(),hero=BABA.hero()?.hero||'luffy';
+  const gear=gearArt(),angler=BABA.hero(),hero=angler?.hero||'luffy';
+  const aura=RPG.poseidonSet(angler);
   const portrait=w<h;
   const sc=Math.min(h*.00143,w*(portrait?.00188:.00205));
   const manualBait=gear.bait&&gear.reel!=='electricReel';
@@ -2760,9 +2772,16 @@ function drawFight(){
   // All solid parts use one wrist transform. Compute water contact in that same local frame.
   const xw=(f.x-hubX)/sc,yw=(f.y-hubY)/sc;
   const target={x:305+xw*cs+yw*sn,y:486-xw*sn+yw*cs};
+  // The staff is a separate first-person painting, anchored at the bottom edge.
+  if(aura&&gear.rod==='staffUpper'){
+    const span=Math.min(w*.93,h*.69);
+    PoseidonAura.draw(ctx,w*(portrait?.5:.57),h-span*.57,span*.64,span*.60,time,calmMotion.matches,.54);
+  }
   const integratedStaff=gear.rod==='staffUpper'&&FightRig.illustratedStaff(ctx,hero,w,h,f,motion,gear.scene);
   if(!integratedStaff){
   ctx.save();ctx.translate(hubX,hubY);ctx.rotate(wrist);ctx.scale(sc,sc);ctx.translate(-305,-486);
+  // The light follows the wrist so the reel and the fishing line stay legible.
+  if(aura&&gear.rod!=='staffUpper')PoseidonAura.draw(ctx,gear.bait?397:330,gear.bait?273:306,225,232,time,calmMotion.matches,.56);
   ctx.lineCap='round';ctx.lineJoin='round';
   const nodes=[{x:206,y:172}],guides=[];
   const sections=28,blankLength=Math.min(h*.46,w*.43)/sc*gear.length;
@@ -2937,6 +2956,12 @@ function spendFightHealth(effort){
   const before=playerHealth,kit=assignedCatch.healthKit;
   playerHealth=Math.max(0,before-effort*anglerHealthLossMultiplier);
   if(!kit)return;
+  if(kit.poseidonGuard&&before>playerMaxHealth*.3&&playerHealth<=playerMaxHealth*.3){
+    kit.poseidonGuard=false;
+    playerHealth=Math.min(playerMaxHealth,playerHealth+playerMaxHealth*.5);
+    notice('해신의 가호 · 최대 체력의 50% 회복',1.8);
+    return;
+  }
   if(kit.nectar&&before>playerMaxHealth*.5&&playerHealth<=playerMaxHealth*.5){
     kit.nectar=false;
     if(Math.random()<kit.nectarChance){
@@ -3344,6 +3369,22 @@ addEventListener('resize',resize);new ResizeObserver(()=>{resize();draw();}).obs
   if(!retrying&&quotaRemaining<=0&&RPG.bungmanLocation()!==spot){
     showStartProblem('이번 회차 종료','이번 회차의 출조 횟수를 모두 사용했습니다.');return;
   }
+  if(spot==='poseidonSea'){
+    const btn=$('start'),label=btn.textContent;
+    btn.textContent='신전으로 항해 중…';
+    let timer,ready=false;
+    try{
+     ready=await Promise.race([
+      Promise.all([PoseidonSea.prepare(),SeaGod.prepare()]).then(images=>images.every(Boolean)),
+      new Promise(resolve=>{timer=setTimeout(()=>resolve(false),12000)})
+     ]);
+    }catch{}finally{
+     clearTimeout(timer);
+     if(btn.textContent==='신전으로 항해 중…')btn.textContent=label;
+    }
+    if(phase!=='menu'||navigation!==startNavigation||$('location').value!==spot||BABA.hero()?.hero!==hero.hero)return;
+    if(!ready){showStartProblem('신전을 불러오지 못했어요','잠시 후 다시 시도해 주세요.');return;}
+  }
   templeDeparted=false;
   templeRun=spot==='poseidonSea'?{catches:[],carry:null,receipt:null,scene:null}:null;
   activePlayId=null;assignedCatch=null;if(!pendingSaves.size)saveState='';
@@ -3735,6 +3776,10 @@ function gearArt(){
 function drawFigure(p){
  ctx.save();ctx.translate(p.x,p.ground-p.lift);
  WingArt.draw(ctx,p.wing,currentLocation,'back');
+ const angler=BABA.hero();
+ if(angler?.hero===p.hero&&RPG.poseidonSet(angler)){
+  PoseidonAura.draw(ctx,0,-p.height*p.baseline,p.width,p.height,time,calmMotion.matches,1,p.img,p.frame,p.sourceWidth);
+ }
  if(!p.finished||!resultWon)drawRod(p,p.hx,p.hy,!p.finished);
  paintAngler(BabaArt.material(p.img,currentLocation,1),p);
  WingArt.draw(ctx,p.wing,currentLocation,'mantle');
@@ -3912,7 +3957,7 @@ function scenery(){
    shoreView={sx:0,sy:0,fit:1,iw:w,ih:h};
    const scene=templeRun?.scene;
    const swim=!scene&&phase==='fight'&&fish?
-    {image:getCatchImage(fish.name,'poseidonSea'),point:fishContact(),progress:Math.max(0,1-dist/hookedDistance),rush:runningFish}:null;
+    {image:getCatchImage(fish.name,'poseidonSea'),pose:landingFishArt[catchArtSources[fish.name]],point:fishContact(),progress:Math.max(0,1-dist/hookedDistance),rush:runningFish}:null;
    if(templeDeparted&&phase==='menu')PoseidonSea.draw(ctx,w,h,time,{eyes:0,reduced:calmMotion.matches});
    else PoseidonStory.draw(ctx,w,h,time,calmMotion.matches,scene,swim);
    if(phase!=='fight')PoseidonStory.bow(ctx,w,h);
@@ -4265,4 +4310,4 @@ document.getElementById('cancelExit').addEventListener('click',()=>{overlay.clas
 document.getElementById('confirmExit').addEventListener('click',()=>{window.location.assign(home);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=temple-1"></script></body></html>
+</script><script src="rpg/gate/logbook.js?v=poseidon-set-1"></script></body></html>

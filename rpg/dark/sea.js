@@ -306,11 +306,12 @@ const DarkSea = (() => {
     if(slot?.sprite&&typeof c.drawImage==='function'){
       blend=opts.reduced||slot.readyAt==null?1:sat((performance.now()-slot.readyAt)/110);
       const height=length*252/408;
+      const [jawX,jawY]=darkFishPortrait.poses[id];
       c.save();c.translate(x,y);c.rotate(angle||0);
       if(cos(angle||0)<0)c.scale(1,-1);
       if(!opts.reduced){
         // Pivot at the mouth to keep the hook fixed as the body sweeps.
-        const pivot=length*.449;
+        const pivot=length*(jawX-.5);
         c.translate(pivot,0);
         c.rotate(sin(time*17+id*2.3)*(opts.bite?.055:.033));
         c.translate(-pivot,0);
@@ -319,7 +320,7 @@ const DarkSea = (() => {
       // Mip-filter distant shoals so scale highlights do not shimmer between jumps.
       c.imageSmoothingEnabled=true;
       if(length<100)c.imageSmoothingQuality='medium';
-      c.drawImage(slot.sprite,-length*.5,-height*.512,length,height);
+      c.drawImage(slot.sprite,-length*.5,-height*jawY,length,height);
       c.restore();
       if(blend===1)return;
     }

@@ -427,7 +427,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    }
   }else if(workTab==='clothes'){
    for(const [id,g] of Object.entries(RPG.goods)){
-    if(g.type!=='shirt'&&g.type!=='pants')continue;
+    if(!['shirt','pants'].includes(g.type)||!RPG.soldInShop(g))continue;
     const owned=c.bag[id]>0;
     const buy=button(owned?'보유 중':'6,000코인 구매',()=>submitShop('rpg',{op:'buy',id},g.name+' 구매를 완료했습니다.',['구매',g.name,1,g.price,'개',g.effect,image(id)]));
     buy.disabled=owned||c.coins<g.price;
@@ -488,7 +488,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
     info.push('내구도 '+[...(full?['100 × '+full]:[]),...damaged].join(', '));
    }
    const item=RPG.goods[row.item];
-   const requirement=item?.level&&['rod','reel','acc','jig'].includes(item.type)?'착용 Lv.'+item.level:'';
+   const requirement=item?.level&&['rod','reel','acc','jig','shirt','pants'].includes(item.type)?'착용 Lv.'+item.level:'';
    const description=[requirement,gearEffect(row.item)].filter(Boolean).join(' · ')||'등록된 설명이 없습니다.';
    itemRow(row.item,gearName(row.item)+' × '+row.qty,info.join(' · '),b,description);
   }

@@ -68,6 +68,12 @@ const DarkTrial=(()=>{
    config.find=1+jig.find/100;
    config.unseen=darkSpecies.flatMap(({name},i)=>c.seen?.['darkSea/'+name]?[]:[i]);
   }
+  if(fight.manica){
+   config.hook*=1+.2*fight.manica;
+   config.cooldown=cooldown-rate;
+   config.tension=fight.tension;
+   config.reelPressure=1-.2*fight.manica;
+  }
   if(bonuses.powerBread)config.hook*=1.15;
   return {...create(config).fish,loc:'darkSea',hero:c.hero,castRod:c.rod,castReel:c.reel,
    dark:config,book:bonuses.book,meal:c.meal?.id||null,powerBread:bonuses.powerBread,
@@ -101,7 +107,7 @@ const DarkTrial=(()=>{
    g.rush=g.t+49+Math.floor(random(g)*27);
    g.until=g.rush+20+Math.floor(random(g)*7);
   }
-  if((buttons&4)&&g.charge>=cooldown){
+  if((buttons&4)&&g.charge>=(cfg.cooldown??cooldown)){
    g.charge=0;
    g.distance-=cfg.hook;
    g.hitUntil=g.t+14;
@@ -115,7 +121,7 @@ const DarkTrial=(()=>{
   }
   const mode=stage(g),pull=g.mode===1,drag=g.mode===2;
   if(mode==='rush'){
-   g.tension+=drag?-68*cfg.drag/rate:(66+g.power*13)*(pull?1.38:1)*cfg.rush*(cfg.rushTension??1)/rate;
+   g.tension+=drag?-68*cfg.drag/rate:(66+g.power*13)*(pull?1+.38*(cfg.reelPressure??1):1)*cfg.rush*(cfg.rushTension??1)/rate;
    g.distance+=(drag?3.1*(cfg.dragDistance??1):6.4)*g.power/3.5/rate;
   }else if(drag){
    g.tension-=45*cfg.drag/rate;
@@ -126,7 +132,7 @@ const DarkTrial=(()=>{
    g.distance-=cfg.speed*finish*(mode==='stun'?1.32:1)/rate;
    g.tension+=5.3*cfg.tension/rate;
   }else g.tension-=12/rate;
-  g.charge=Math.min(cooldown,g.charge+1);
+  g.charge=Math.min(cfg.cooldown??cooldown,g.charge+1);
   g.tension=Math.max(0,g.tension);
   if(g.tension>=100&&cfg.electric&&!g.reset){
    if(g.tension>100){g.reset=true;g.tension=0;signal(g,'electric')}
