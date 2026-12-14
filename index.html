@@ -1228,7 +1228,11 @@ const BABA = (() => {
   function display(grid,title,imgKey,detail,fn,effect,itemId){
    const tile=fn?button('',fn):document.createElement('div');tile.className='gearTile';
    const stage=element('span','gearDisplay');
-   if(imgKey){const img=new Image();img.src=assets[imgKey].src;img.alt='';stage.append(img)}
+   if(imgKey){
+    const img=new Image();img.src=assets[imgKey].src;img.alt='';
+    if(imgKey==='rustReel')img.style.filter='sepia(.85) saturate(.72) brightness(.77) drop-shadow(2px 3px 2px #21130dd4)';
+    stage.append(img);
+   }
    else stage.append(element('span','emptyHook'));
    tile.append(stage,setEpicItemText(element('b','gearName'),title,itemId,!effect?.includes('에픽')));
    if(effect)tile.append(setEpicItemText(element('small','gearInfo'),effect,itemId,false));
@@ -1238,6 +1242,15 @@ const BABA = (() => {
   }
   const starterRod=thumbnail('starterRod',{type:'rod',rank:0});
   const itemArt=id=>thumbnail(id,RPG.goods[id]);
+  // Rusty tackle is a crafting ingredient, never an equip action.
+  function showParts(parts){
+   if(!parts.length)return;
+   const rack=shelf('조립 부품');
+   for(const [id,count] of parts){
+    const detail='보유 '+count+'개'+(RPG.goods[id].type==='scrap'?' · 장착 불가':'');
+    display(rack,name(id),itemArt(id),detail,null,gearEffect(id),id);
+   }
+  }
   const changeTab=(key,i)=>{category=key;if(i!==undefined)slot=i;render()};
   const hasSetPart=key=>c.bag[key]||c.bag['lab_'+key];
   const availableSetPart=key=>[key,'lab_'+key].some(id=>(c.bag[id]||0)>RPG.wearers(state,id).length);
@@ -1333,8 +1346,7 @@ const BABA = (() => {
     if(available>0)display(spare,g.name,itemArt(id),'미장착 · '+available+'개',()=>changeTab(g.type),gearEffect(id),id);
    }
    if(!spare.childElementCount)spare.append(element('small','gearInfo','미장착 보유 장비 없음'));
-   const parts=Object.entries(c.bag).filter(([id,count])=>count>0&&RPG.goods[id]?.type==='part');
-   if(parts.length){const rack=shelf('조립 부품');for(const [id,count] of parts)display(rack,name(id),id,'보유 '+count+'개',null,gearEffect(id),id);}
+   showParts(Object.entries(c.bag).filter(([id,count])=>count>0&&['part','scrap'].includes(RPG.goods[id]?.type)));
    return
   }
   if(category==='acc'){
@@ -1366,6 +1378,8 @@ const BABA = (() => {
    display(stock,g.name,itemArt(id),(duplicateRelic||duplicateEye?'캐릭터당 1개만 착용 가능':spareNeeded?'같은 장신구가 1개 더 필요해요':(!on&&!from?'미장착 · ':'')+detail+move)+(count>1?' · '+count+'개':''),!on&&!duplicateRelic&&!duplicateEye&&!spareNeeded&&level>=g.level?use:null,gearEffect(id),id)
   }
   if(!stock.childElementCount)display(stock,'보유 '+labels[category]+' 없음',null,'빈 진열대')
+  const material=category==='rod'?'rustRod':category==='reel'?'rustReel':null;
+  if(material&&c.bag[material]>0)showParts([[material,c.bag[material]]]);
  }
  function open(v,origin='main'){crewOrigin=origin;section=v;category=v==='shop'?'fish':v==='bag'?'status':'rod';picker=false;$('rpgMsg').textContent='';$('rpgPanel').hidden=false;render();if(v==='bag')syncBagLevel()}
  return {gearEffect,shopState:()=>state,shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};

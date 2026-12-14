@@ -1,0 +1,101 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const read = file => fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+const html = read('index.html');
+const RPG = vm.runInNewContext(read('rpg/model.js')+'\nRPG');
+
+function code(start,end) {
+  const i=html.indexOf(start),j=html.indexOf(end,i);
+  assert.ok(i>=0 && j>i, start);
+  return html.slice(i,j);
+}
+
+// Run the shipped shelf and thumbnail renderers with an in-memory DOM. No
+// shop screen is visited, so the rod artwork must be generated in the bag.
+class Node {
+  constructor(tag='img') { this.tag=tag; this.children=[]; this.style={}; }
+  append(...items) { this.children.push(...items); }
+  replaceChildren(...items) { this.children=items; }
+  setAttribute(key,value) { this[key]=value; }
+  addEventListener() {}
+  get childElementCount() { return this.children.length; }
+  getContext() { return new Proxy({}, {get:()=>()=>{}}); }
+  toDataURL() { return 'data:image/png;base64,generated'; }
+  get text() { return [this.textContent,...this.children.map(n=>n.text||n)].join(' '); }
+  all() { return [this,...this.children.flatMap(n=>n instanceof Node?n.all():[])]; }
+}
+
+function locker() {
+  const state=RPG.fresh();
+  RPG.command(state,'create','nami');
+  const context=vm.createContext({
+    RPG,state,document:{createElement:tag=>new Node(tag),documentElement:{dataset:{}}},
+    Image:Node,scheduleTackle(){},button:()=>new Node('button'),
+    BABA:{wingLocker:{mount(){}}},breadEffectsOpen:false,busy:false,
+    assets:{},labels:{rod:'로드',reel:'릴'},category:'status',slot:0
+  });
+  const show=vm.runInContext([
+    code('function setEpicItemText(', 'const BABA ='),
+    code(' function lazyAsset(', ' const breadArt='),
+    code(' const name=id=>RPG.goods', ' // Grip positions'),
+    code(' function gearEffect(', ' const treasureDialog='),
+    code(' function reelingPanel(', ' function open(v,origin='),
+    'renderShelves'
+  ].join('\n'),context);
+  function tiles(category,id) {
+    context.category=category;
+    const box=new Node('div');
+    show(RPG.current(state),box,new Node('nav'));
+    return box.all().filter(n=>n.className==='gearTile' && n.children.some(
+      k=>k.className==='gearName' && k.textContent===RPG.goods[id].name));
+  }
+  function land(drop) {
+    RPG.land(state,{name:'테스트',loc:'fishing',hero:state.active,kg:1,cm:10,price:1,drop});
+  }
+  return {state,tiles,land};
+}
+
+test('both rusty drops are visible on first opening, only in the matching tab, never equippable',()=>{
+  const {state,tiles,land}=locker();
+  land('rustRod');land('rustReel');land('rustRod');
+  RPG.command(state,'setTradeLock','rustRod',true);
+  RPG.command(state,'create','robin');
+  RPG.current(state).bag.diamondGem=3;
+  const before=JSON.stringify(state);
+  for(const [id,type,count,art] of [['rustRod','rod',2,/^data:image/],['rustReel','reel',1,/reelS0\.webp/]]){
+    for(const category of ['status',type]){
+      const matches=tiles(category,id);
+      assert.equal(matches.length,1,category+' '+id);
+      const [tile]=matches;
+      assert.equal(tile.tag,'div');
+      assert.ok(tile.text.includes('보유 '+count+'개'));
+      assert.match(tile.text,/왕국기사.*조립/);
+      assert.equal(tile.text.includes('거래 잠금'),id==='rustRod');
+      assert.match(tile.all().find(n=>n.tag==='img').src,art);
+    }
+    assert.equal(tiles(type==='rod'?'reel':'rod',id).length,0);
+  }
+  assert.match(tiles('status','diamondGem')[0].text,/보유 3개/);
+  assert.equal(JSON.stringify(state),before);
+});
+
+test('forging updates exact quantities, and consumed materials leave both shelves',()=>{
+  const {state,tiles,land}=locker();
+  for(const id of ['rustRod','rustReel'])assert.equal(tiles('status',id).length,0);
+  const hero=RPG.current(state);
+  hero.coins=100000;
+  for(const recipe of [RPG.rodRecipe,RPG.kingdomRecipe]){
+    for(const [id,n] of Object.entries(recipe))hero.bag[id]=(hero.bag[id]||0)+n;
+  }
+  land('rustRod');
+  RPG.command(state,'forgeRoyalRod');
+  assert.match(tiles('status','rustRod')[0].text,/보유 1개/);
+  assert.match(tiles('rod','rustRod')[0].text,/보유 1개/);
+  RPG.command(state,'forgeKnight');
+  assert.equal(tiles('status','rustReel').length,0);
+  assert.equal(tiles('reel','rustReel').length,0);
+  assert.equal(tiles('status','rustRod').length,1);
+});
