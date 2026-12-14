@@ -13,7 +13,8 @@ test('raid starts at 70 and the normal crossing still requires level 85',()=>{
  assert.throws(()=>raidBuild(profile('a',69)),/70/);
  const p=profile('a');assert.equal(raidBuild(p).lv,70);
  assert.throws(()=>RPG.roll(p.state,'blackRoad',waters,profiles),/85/);
- assert.ok(RPG.roll(profile('b',85).state,'blackRoad',waters,profiles).nextFight);
+ const eligible=profile('b',85).state;eligible.blackRoadUnlocked=true;
+ assert.ok(RPG.roll(eligible,'blackRoad',waters,profiles).nextFight);
 });
 test('all 52 shared species roll inventory items without changing solo catches, XP or gear',()=>{
  const a=profile('a'),before=JSON.stringify(a);

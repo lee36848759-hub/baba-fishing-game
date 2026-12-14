@@ -200,6 +200,7 @@ test('mega champions remain eligible and extreme find bonuses cap each piece at 
 test('Poseidon treasures never replace a reward at another point',()=>{
   for(const point of ['fishing','blackRoad','blackSea','descendantsSea','darkSea']){
     const {state}=player();
+    if(point==='blackRoad')state.blackRoadUnlocked=true;
     const ticket=RPG.roll(state,point,waters,profiles,()=>.001,false,()=>.8);
     for(const id of gear)assert.ok(!JSON.stringify(ticket).includes(id),point+' awarded '+id);
   }

@@ -212,6 +212,7 @@ test('a pending next battle cannot be spent as a fresh cast or replaced with a d
 test('ordinary catches and the old Black Road two-stage trip retain their own handlers',async()=>{
   for(const location of ['fishing','blackRoad']){
     const t=fixture();
+    if(location==='blackRoad')t.state().blackRoadUnlocked=true;
     const start=await t.call('start',t.first,{location});
     assert.equal(start.catch.loc,location);
     const first=await t.call('saveCatch',t.first,{location});

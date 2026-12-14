@@ -9,8 +9,9 @@ const { RPG, waters, profiles, blackRoadSources } = runInNewContext(
   '\n;({ RPG, waters, profiles, blackRoadSources })'
 );
 
-function trip(level, setup = () => {}) {
+function trip(level, setup = () => {}, unlocked = true) {
   const state = RPG.fresh();
+  if (unlocked) state.blackRoadUnlocked = true;
   RPG.command(state, 'create', 'nami');
   const hero = RPG.current(state);
   hero.xp = RPG.xpForLevel(level);
@@ -38,6 +39,51 @@ test('entry thresholds precede any trip wear or consumption', () => {
     assert.equal(JSON.stringify(low.state), before);
     assert.equal(trip(level).roll(point).fish.loc, point);
   }
+});
+
+test('only a landing of the Dream Island keeper in its native waters opens the crossing', () => {
+  const { state, hero, roll } = trip(200, undefined, false);
+  const checkLocked = () => {
+    const before = JSON.stringify(state);
+    assert.throws(() => roll('blackRoad'), /몽환섬지기/);
+    assert.equal(JSON.stringify(state), before);
+  };
+  checkLocked();
+  const boss = roll('dreamIsland', [0]).fish;
+  assert.equal(boss.name, '몽환섬지기');
+  assert.equal(boss.boss, true);
+  checkLocked(); // Encountering and losing the fight must not count.
+  const ordinary = roll('dreamIsland', [.99]).fish;
+  assert.equal(ordinary.boss, false);
+  RPG.land(state, ordinary);
+  checkLocked();
+  const index = bosses.indexOf(boss.name);
+  const returning = trip(85).roll('blackRoad', [0, select(index, bosses.length)]).fish.nextFight;
+  assert.equal(returning.sourceLoc, 'dreamIsland');
+  assert.equal(returning.name, boss.name);
+  RPG.land(state, returning);
+  checkLocked();
+  hero.seen['dreamIsland/몽환섬지기'] = true;
+  checkLocked(); // Journal edits alone are not proof of a catch.
+  RPG.land(state, boss);
+  assert.equal(state.blackRoadUnlocked, true);
+  RPG.command(state, 'settle');
+  RPG.command(state, 'create', 'sanji');
+  RPG.current(state).xp = RPG.xpForLevel(84);
+  assert.throws(() => roll('blackRoad'), /85/);
+  RPG.current(state).xp = RPG.xpForLevel(85);
+  assert.equal(roll('blackRoad').fish.loc, 'blackRoad');
+});
+
+test('a keeper caught second on a double hit also unlocks the road', () => {
+  const { state, roll } = trip(85, c => { c.jig = 'lureJig'; }, false);
+  const pair = roll('dreamIsland', [.99], 0).fish;
+  assert.ok(!pair.boss && pair.doubleHit && pair.secondFish.boss);
+  assert.equal(pair.secondFish.name, '몽환섬지기');
+  assert.throws(() => roll('blackRoad'), /몽환섬지기/);
+  RPG.land(state, pair);
+  assert.equal(state.blackRoadUnlocked, true);
+  assert.equal(roll('blackRoad').fish.loc, 'blackRoad');
 });
 
 test('40 returning champions and all 12 original bosses can be landed in order', () => {

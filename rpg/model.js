@@ -1378,6 +1378,16 @@ const RPG = (() => {
   const f=rollEncounter(c,loc,pools,profiles,rand,false,rand,{name,boss});
   return [f.drop,f.extraDrop,...(f.kingdomDrops||[])].filter(Boolean);
  }
+ // Story progress belongs to the account. Only the active hero's level is personal.
+ const dreamKeeper='몽환섬지기';
+ function hasDreamKeeperEntry(s){
+  return Object.values(s.crew).some(c=>c.seen?.['dreamIsland/'+dreamKeeper]===true);
+ }
+ function blackRoadLock(s){
+  const c=current(s);
+  if(!c||level(c)<85)return '흑해로 가는 길은 Lv.85부터 입장할 수 있습니다. 몽환의 섬에서 몽환섬지기도 한 번 잡아야 합니다.';
+  return s.blackRoadUnlocked===true?'':'몽환의 섬에서 보스 몽환섬지기를 한 번 잡으세요. 몽환섬지기가 배를 이끌고 흑해로 가는 길을 열어 줍니다.';
+ }
  function roll(s,loc,pools,profiles,rand=Math.random,master=false,megaRand=rand,forcedBoss=null){
   const c=current(s),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
@@ -1386,7 +1396,10 @@ const RPG = (() => {
   if(loc==='darkSea'&&lv<97)throw Error('암흑의 공포는 Lv.97부터 입장할 수 있습니다.');
   if(loc==='descendantsSea'&&lv<95)throw Error('후손들의 섬은 Lv.95부터 입장할 수 있습니다.');
   if(loc==='blackSea'&&lv<90)throw Error('심연의 흑해는 Lv.90부터 입장할 수 있습니다.');
-  if(loc==='blackRoad'&&lv<85)throw Error('흑해로 가는 길은 Lv.85부터 입장할 수 있습니다.');
+  if(loc==='blackRoad'){
+   const lock=blackRoadLock(s);
+   if(lock)throw Error(lock);
+  }
   if(loc==='dreamIsland'&&lv<85)throw Error('몽환의 섬은 Lv.85부터 입장할 수 있습니다.');
   if(loc==='sunkenGate'&&lv<80)throw Error('백각기사의 침수 성문은 Lv.80부터 입장할 수 있습니다.');
   if(loc==='lighthouse'&&lv<73)throw Error('절망의 등대섬은 Lv.73부터 입장할 수 있습니다.');
@@ -1632,6 +1645,8 @@ const RPG = (() => {
    for(const id of item.kingdomDrops||[])stock.bag[id]=(stock.bag[id]||0)+1;
    stock.coins+=item.coinBonus||0;
    c.seen[f.loc+'/'+item.name]=true;
+   // A second fish counts too. A returning keeper in another location does not.
+   if(f.loc==='dreamIsland'&&item.boss===true&&item.name===dreamKeeper)s.blackRoadUnlocked=true;
    c.count++;c.xp+=catchXp(item);
    if(f.book&&++c.book%5===0)c.xp+=wholeBonus(c,'bookFifths',Number(f.book));
    if(item.coinBag)stock.coins+=1000;
@@ -1645,5 +1660,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labCost,labTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {dreamKeeper,hasDreamKeeperEntry,blackRoadLock,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labCost,labTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

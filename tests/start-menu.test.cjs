@@ -127,3 +127,27 @@ test('point numbers and star ratings follow the selector order without changing 
   assert.ok(options[i].textContent.includes('Lv.'+level));
  }
 });
+
+test('the Black Road menu only admits a level 85 hero after the account lands the Dream Island boss',async()=>{
+  const { $, ctx, calls, hero } = lobby();
+  const RPG = vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../rpg/model.js'),'utf8')+'\nRPG');
+  const state = {active:hero.hero,crew:{[hero.hero]:hero}};
+  ctx.BABA.blackRoadLock=()=>RPG.blackRoadLock(state);
+  $('location').value='blackRoad';
+  ctx.locationNames.blackRoad='흑해로 가는 길';
+  hero.xp=RPG.xpForLevel(100);
+  await ctx.start();
+  assert.equal(ctx.phase,'menu');
+  assert.match($('modalDesc').textContent,/몽환의 섬.*몽환섬지기/);
+  $('blockedMain').click();
+  state.blackRoadUnlocked=true;
+  hero.xp=RPG.xpForLevel(84);
+  await ctx.start();
+  assert.equal(ctx.phase,'menu');
+  assert.match($('modalDesc').textContent,/Lv\.85/);
+  $('blockedMain').click();
+  hero.xp=RPG.xpForLevel(85);
+  await ctx.start();
+  assert.equal(ctx.phase,'ready');
+  assert.equal(calls.length,0);
+});

@@ -14,19 +14,25 @@ const {RPG, execute} = runInNewContext(model+'\n'+fish+`
   async function execute(db, input, randomFraction) { const {action}=input; ${actions} }
   ;({RPG,execute})`, {crypto:globalThis.crypto});
 
-function setup(level, randomFraction = () => .3, overrides = {}){
+function setup(level, randomFraction = () => .3, overrides = {}, {unlocked=true,priorLanding=false}={}){
   let state=RPG.fresh(), revision=0;
+  if(unlocked)state.blackRoadUnlocked=true;
   RPG.command(state,'create','nami');
   const hero=RPG.current(state);
   hero.xp=RPG.xpForLevel(level);
   hero.rod='blackKnightRod';hero.reel='blackKnightReel';
   state.staminaDay='2026-12-13';state.stamina=1;
-  const receipts=new Map(), writes=[];
+  const receipts=new Map(), writes=[], queries=[];
   const db={
     from(table){
+      queries.push(table);
       const where={};
-      return {select(){return this},eq(key,value){where[key]=value;return this},
+      return {select(){return this},eq(key,value){where[key]=value;return this},limit(n){assert.equal(n,1);return this},
         maybeSingle(){
+          if(table==='baba_landed_fish'){
+            assert.deepEqual(where,{member_id:'local-test',location:'dreamIsland',species:'몽환섬지기'});
+            return {data:priorLanding?{id:1}:null};
+          }
           const result=table==='baba_rpg_receipts'&&receipts.get(where.action+where.request_id);
           return {data:result?{result}:table==='baba_admin_boss_encounters'?overrides[where.location]??null:null};
         }};
@@ -43,8 +49,58 @@ function setup(level, randomFraction = () => .3, overrides = {}){
       return {data};
     }
   };
-  return {writes, state:()=>state, call:(action,playId,location='blackRoad')=>execute(db,{action,playId,location,expectedHero:'nami'},randomFraction)};
+  return {writes, queries, state:()=>state, call:(action,playId,location='blackRoad')=>execute(db,{action,playId,location,expectedHero:'nami'},randomFraction)};
 }
+
+test('a locked crossing stops before stamina checks, daily quota, or a scheduled boss',async()=>{
+  const scheduled={blackRoad:{species:'글라우코스',setting_id:crypto.randomUUID()}};
+  for(const adminMark of [false,true]){
+    const {call,state,writes,queries}=setup(200,undefined,scheduled,{unlocked:false});
+    if(adminMark)RPG.current(state()).seen['dreamIsland/몽환섬지기']=true;
+    state().stamina=0;
+    const before=JSON.stringify(state());
+    const result=await call('start',crypto.randomUUID());
+    assert.match(result.error,/몽환섬지기/);
+    assert.equal(JSON.stringify(state()),before);
+    assert.equal(queries.includes('baba_admin_boss_encounters'),false);
+    assert.equal(queries.includes('baba_landed_fish'),adminMark);
+    assert.deepEqual(writes,[]);
+  }
+});
+
+test('a verified prior catch opens the road once across the crew, including on a retried launch',async()=>{
+  const {call,state,writes,queries}=setup(85,undefined,{}, {unlocked:false,priorLanding:true});
+  RPG.command(state(),'create','sanji');
+  RPG.current(state()).seen['dreamIsland/몽환섬지기']=true;
+  RPG.command(state(),'select','nami');
+  const id=crypto.randomUUID();
+  const start=await call('start',id);
+  assert.equal(start.catch.loc,'blackRoad');
+  assert.equal(start.rpg.blackRoadUnlocked,true);
+  assert.equal(state().blackRoadUnlocked,true);
+  const retry=await call('start',id);
+  assert.equal(retry.catch.name,start.catch.name);
+  assert.equal(retry.rpg.blackRoadUnlocked,true);
+  assert.equal(state().stamina,0);
+  assert.deepEqual(writes,['start']);
+  assert.equal(queries.filter(q=>q==='baba_landed_fish').length,1);
+});
+
+test('a successful new keeper catch grants entry in the saved result, without historical queries',async()=>{
+  const boss={dreamIsland:{species:'몽환섬지기',setting_id:crypto.randomUUID()}};
+  const {call,state,writes,queries}=setup(85,undefined,boss,{unlocked:false});
+  state().stamina=2;
+  const id=crypto.randomUUID();
+  const start=await call('start',id,'dreamIsland');
+  assert.equal(start.catch.name,boss.dreamIsland.species);
+  assert.equal(start.rpg.blackRoadUnlocked,false);
+  assert.match((await call('start',crypto.randomUUID())).error,/몽환섬지기/);
+  assert.equal((await call('saveCatch',id,'dreamIsland')).rpg.blackRoadUnlocked,true);
+  assert.equal((await call('saveCatch',id,'dreamIsland')).rpg.blackRoadUnlocked,true);
+  assert.equal((await call('start',crypto.randomUUID())).catch.loc,'blackRoad');
+  assert.deepEqual(writes,['start','saveCatch','start']);
+  assert.equal(queries.includes('baba_landed_fish'),false);
+});
 
 test('live handlers keep the boss private until landing and replay both receipts without paying twice',async()=>{
   assert.ok(edge.includes(model.trim())&&edge.includes(fish.trim()));
