@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
@@ -65,15 +66,33 @@ test('all 100 island species have distinct profiles and exactly match their serv
   }
 });
 
-test('island landing art and journal use all 100 numbered sprites without a boss offset', () => {
+test('island landing art and journal use all 100 numbered sprites without a boss offset', async () => {
+  const seen = new Set();
+  let canvas;
+  try { canvas = require('@napi-rs/canvas'); }
+  catch (error) { if (error.code !== 'MODULE_NOT_FOUND') throw error; }
   const display = vm.runInNewContext(species + '\nconst speciesData={},catchArtSources={};\n' +
     section('// All island entries', 'const catchImageCache=') + '\n;({speciesData,catchArtSources})');
   const poses = vm.runInNewContext(read('rpg/landing-fish.js') + '\n;landingFishArt');
   for(const [i,name] of waters.descendantsSea.entries()){
     const record=display.speciesData[name];
-    assert.equal(display.catchArtSources[name], 'rpg/island/fish/'+String(i+1).padStart(3,'0')+'.webp');
-    assert.ok(poses[display.catchArtSources[name]], name);
-    const sprite=readFileSync(path.join(root, display.catchArtSources[name]));
+    const [file,version] = display.catchArtSources[name].split('?');
+    assert.equal(file, 'rpg/island/fish/'+String(i+1).padStart(3,'0')+'.webp');
+    assert.match(version, /^v=[a-z0-9.-]+$/i, name);
+    assert.ok(poses[file], name);
+    const sprite=readFileSync(path.join(root, file));
+    const sha=createHash('sha256').update(sprite).digest('hex');
+    assert.ok(!seen.has(sha), 'Duplicate island sprite for '+name);
+    seen.add(sha);
+    if(canvas){
+      const image=await canvas.loadImage(sprite);
+      const ctx=canvas.createCanvas(image.width,image.height).getContext('2d');
+      ctx.drawImage(image,0,0);
+      const [u,v]=poses[file];
+      const x=Math.floor(u*image.width),y=Math.floor(v*image.height);
+      assert.ok(ctx.getImageData(x,y,1,1).data[3]>=160, name+' landing line misses sprite');
+      assert.equal(ctx.getImageData(0,0,1,1).data[3],0,name+' needs transparency');
+    }
     assert.equal(sprite.toString('ascii',8,12), 'WEBP', name);
     assert.ok(record.max>0 && record.power>0 && Number.isFinite(record.max*record.power), name);
   }

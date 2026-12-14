@@ -3,6 +3,7 @@ const BabaArt = (() => {
  const lights = {
   blackRoad: {ambient:'#94aecb',sun:'#ffca8f',shadow:'#162335',strength:.51,dx:.50,dy:.11,opacity:.45},
   blackSea: {ambient:'#859db6',sun:'#bfd9e7',shadow:'#141c2f',strength:.62,dx:-.41,dy:.11,opacity:.46},
+  poseidonSea: {ambient:'#849eb5',sun:'#ffc474',shadow:'#142433',strength:.51,dx:.43,dy:.12,opacity:.45},
   descendantsSea: {ambient:'#e4f3ee',sun:'#ffe2ac',shadow:'#474459',strength:.15,dx:.36,dy:.10,opacity:.32},
   cabin: {ambient:'#f6dac0',sun:'#ffd596',shadow:'#362531',strength:.37,dx:.36,dy:.10,opacity:.32},
   fishing:    {ambient:'#e3f1ef', sun:'#ffdc9e', shadow:'#464957', strength:.14, dx:.38, dy:.10, opacity:.32},

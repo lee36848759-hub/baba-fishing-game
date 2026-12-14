@@ -54,20 +54,32 @@ const PoseidonStory=(()=>{
    c.restore();
   }
  }
- // A wet timber gunwale below the angler. The gate and the fish remain in view.
+ let deck;
  function bow(c,w,h){
-  const x=w*.34,y=h*.755;
-  c.save();c.beginPath();c.moveTo(x,y);c.lineTo(w*1.2,h*1.15);c.lineTo(-.2*w,h*1.15);c.closePath();c.clip();
-  const grad=c.createLinearGradient(0,y,0,h);
-  grad.addColorStop(0,'#497682');grad.addColorStop(.22,'#253f4a');grad.addColorStop(1,'#0c1c29');
-  c.fillStyle=grad;c.fillRect(0,y,w,h);
-  for(let i=-8;i<10;i++){
-   c.strokeStyle='#060e1f88';c.lineWidth=2;c.beginPath();c.moveTo(x+i*w*.021,y);c.lineTo(x+i*w*.11,h);c.stroke();
+  const railY=h*.73;
+  deck??=BabaArt.image('assets/newsea/boat-deck.webp');
+  if(BabaArt.ready(deck)){
+   // Pin the middle of the gunwale (row 185 of 724), excluding transparent sky.
+   // Tall screens crop the sides. Cap its height in landscape to keep the floor under both feet.
+   const width=Math.max(w*1.02,h*.60);
+   const height=Math.min(width*724/1120,h*.66);
+   c.drawImage(BabaArt.material(deck,'poseidonSea',1.45),(w-width)/2,railY-height*185/724,width,height);
+   return;
   }
-  for(const end of [-.2*w,w*1.2]){
-   c.beginPath();c.moveTo(x,y);c.lineTo(end,h*1.15);c.strokeStyle='#0a2030';c.lineWidth=22;c.stroke();
-   c.strokeStyle='#90c6c7';c.lineWidth=5;c.stroke();
+  // Keep a continuous floor under the cast during image decoding or on a slow connection.
+  c.save();
+  function layer(y,fill){
+   c.beginPath();c.moveTo(0,y+h*.075);
+   c.bezierCurveTo(w*.18,y-h*.025,w*.82,y-h*.025,w,y+h*.075);
+   c.lineTo(w,h);c.lineTo(0,h);c.closePath();c.fillStyle=fill;c.fill();
   }
+  layer(railY,'#a5937a');
+  layer(railY+h*.01,'#1d4147');
+  const timber=c.createLinearGradient(0,railY,0,h);
+  timber.addColorStop(0,'#372923');timber.addColorStop(1,'#976643');
+  layer(railY+h*.052,timber);
+  c.clip();c.fillStyle='#28191688';
+  for(let i=1;i<8;i++)c.fillRect(0,railY+(.052+i*.028)*h,w,1);
   c.restore();
  }
  return {frame,chargeAt,snapAt,endAt,speech,draw,bow};

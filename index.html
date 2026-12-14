@@ -468,7 +468,7 @@ body:not([data-phase="menu"]) #gameTools > button{
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=poseidon-set-1"></script><script src="rpg/landing-fish.js?v=3.20.2"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=poseidon-set-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=poseidon-set-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=poseidon-set-1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=1"></script><script src="rpg/poseidon/play.js?v=poseidon-dialogue-1"></script><script src="rpg/angler-art.js?v=3.20.0"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rod-aura-3"></script><script>
+</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=poseidon-set-1"></script><script src="rpg/landing-fish.js?v=island-art-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=poseidon-set-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=moon-art-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=poseidon-set-1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=poseidon-deck-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rod-aura-3"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -549,7 +549,7 @@ const BABA = (() => {
   registerAsset(id,id==='blackKnightReel'?'rpg/gate/blackKnightReel-shop.svg?v=2':'rpg/gate/'+id+'.webp');
  }
  for(const id of ['biscuitPouch','nectar','ambrosia','hebeBlessing'])registerAsset(id,'rpg/treasures/'+id+'.webp');
- for(const id of ['eclipseRing','predatorNecklace','fullMoonJig','moonScale'])registerAsset(id,'rpg/dark/'+id+'.svg');
+ for(const id of ['eclipseRing','predatorNecklace','fullMoonJig','moonScale'])registerAsset(id,'rpg/dark/'+id+'.webp');
  registerAsset('poseidonManica','rpg/poseidon/poseidonManica.webp');
  registerAsset('heraclesRing','rpg/treasures/heraclesRing.webp?v=clean-edge-1');
  registerAsset('blackKnightSpearTip','rpg/gate/blackKnightSpearTip.png');
@@ -2496,7 +2496,7 @@ descendantsSpecies.forEach(([name,,,,max],i)=>{
   /넙치$|가자미$|가오리$/.test(name)?'flat':/바리$|그루퍼$|능성어$/.test(name)?'grouper':
   /다랑어$|방어$|부시리$|삼치$|새치$|만새기$|상어$/.test(name)?'speed':'standard';
  speciesData[name]={power:2.82,max,color:'#298b96',islandStyle};
- catchArtSources[name]='rpg/island/fish/'+String(i+1).padStart(3,'0')+'.webp';
+ catchArtSources[name]='rpg/island/fish/'+String(i+1).padStart(3,'0')+'.webp?v=island-art-1';
 });
 const catchImageCache=new Map();
 // Both catalogues share their right-facing WebP files with the catch animation.
@@ -3618,7 +3618,7 @@ function anglerPose(){
  const original=img===originalArt,inStrip=img===sprites.strip;
  const cel=inStrip?frame:0;
  const metrics=BabaArt.poses[hero][cel],base=BabaArt.poses[hero][0];
- const plane=({scylla:scyllaFootY,lighthouse:lighthouseFootY,sunkenGate:sunkenGateFootY,dreamIsland:.93,blackRoad:.92,blackSea:.92,descendantsSea:.92})[currentLocation];
+ const plane=({scylla:scyllaFootY,lighthouse:lighthouseFootY,sunkenGate:sunkenGateFootY,dreamIsland:.93,blackRoad:.92,blackSea:.92,descendantsSea:.92,poseidonSea:.91})[currentLocation];
  const projected=plane?(shoreView.ih*plane-shoreView.sy)*shoreView.fit:null;
  const deckY=Math.min(h*.952,Math.max(h*.72,projected??h*(currentLocation==='mystery'?.93:w<h?.873:.918)));
  const tall=w/h<.75;

@@ -123,7 +123,11 @@ test('moon equipment has artwork and the jig tab previews and enables a 30-scale
   hero.bag.eclipseRing=hero.bag.predatorNecklace=hero.bag.moonScale=1;
   for(const id of ['eclipseRing','predatorNecklace','moonScale','fullMoonJig']){
     const tile=tiles(id==='moonScale'?'status':RPG.goods[id].type,id)[0];
-    assert.equal(tile.all().find(n=>n.tag==='img').src,'rpg/dark/'+id+'.svg');
-    assert.ok(read('rpg/dark/'+id+'.svg').includes('<svg'));
+    const src='rpg/dark/'+id+'.webp';
+    assert.equal(tile.all().find(n=>n.tag==='img').src,src);
+    const data=fs.readFileSync(path.join(__dirname,'..',src));
+    assert.equal(data.toString('ascii',8,16),'WEBPVP8X');
+    assert.ok(data[20]&0x10, 'Transparent reward sprite: '+id);
+    assert.deepEqual([data.readUIntLE(24,3)+1,data.readUIntLE(27,3)+1],[480,480]);
   }
 });
