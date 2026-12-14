@@ -50,7 +50,7 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
   <p>장력 100% 또는 체력 0이면 개인 실패로 부활하지 않습니다. 생존자만 전투를 계속할 수 있고, 전원 탈락 또는 시간 초과 시 실패합니다.</p>
   <p>피해 + 돌진 방어 + 집중 돌진 지원으로 기여도를 집계합니다. 동점은 피해량, 입장 순으로 결정합니다. 보스 토벌 시 기여한 생존자에게 지급합니다.</p>
   <ol><li>5,000코인 · 경험치 20</li><li>4,000코인 · 경험치 10</li><li>3,000코인 · 경험치 5</li></ol>
-  <p>각 전투 성공 시 생존한 기여자별로 해당 어종의 보물을 추첨합니다. 첫 전투에서 얻은 보물은 이후 실패해도 유지됩니다.</p>
+  <p>각 전투에 성공하면 생존한 기여자별로 보물과 조합 재료를 추첨합니다. 첫 전투의 획득품은 이후 실패해도 유지됩니다.</p>
  </details></div>`;
  document.body.append(dlg);
  const ui=Object.fromEntries([...dlg.querySelectorAll('[data-el]')].map(e=>[e.dataset.el,e]));
@@ -208,11 +208,16 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
     card.firstChild.append(line('small','피해 '+p.damage+'  ·  방어 '+p.guard+'  ·  지원 '+p.help));
     if(p.rank)card.append(line('b',n(p.coins)+'코인 / +'+p.xp));
    }
-   ui.report.append(line('h3','내 보물'));
-   if(!mine.items.length)ui.report.append(line('p','이번에 획득한 보물이 없습니다.'));
-   for(const id of mine.items){
-    const card=row(ui.report,item(id)),url=BABA.shopImage(id);
-    if(url){const img=document.createElement('img');img.alt='';img.src=url;card.prepend(img)}
+   const loot=[[],[]];
+   for(const id of mine.items)loot[RPG.goods[id]?.type==='part'&&!RPG.newsItem(id)?1:0].push(id);
+   if(!mine.items.length)ui.report.append(line('p','이번 전투에서 얻은 아이템이 없습니다.'));
+   for(const [i,items] of loot.entries()){
+    if(!items.length)continue;
+    ui.report.append(line('h3',i?'조합 재료':'내 보물'));
+    for(const id of items){
+     const card=row(ui.report,item(id)),url=BABA.shopImage(id);
+     if(url){const img=document.createElement('img');img.alt='';img.src=url;card.prepend(img)}
+    }
    }
    if(lastAward!==game.id){lastAward=game.id;tone(won?'landHigh':'lost');refresh()}
   }
@@ -249,7 +254,7 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
   for(const k of ['drag','reel','hook'])btn(k).disabled=!!me.down||preparing||(k==='hook'&&!ready);
   btn('hook').classList.toggle('max',ready&&max);width(ui.charge,ready?Math.min(1,(elapsed%60)/44):0);
   write(ui.hookText,me.down?'부활 없이 개인 실패':preparing?'준비 중':!ready?'재충전 '+Math.ceil((60-elapsed%60)/4)+'초':max?'⚡ 파워후킹 MAX':'파워후킹 · MAX까지 '+Math.ceil((44-elapsed%60)/4)+'초');
-  write(ui.hint,me.down?'동료가 남은 전투를 계속합니다.':preparing&&g.stage===2?'첫 보물 · '+(me.items.map(item).join(', ')||'획득 없음'):'릴·드랙은 길게 누르세요. '+(count===3?'3초 안에 셋이 MAX를 맞히면 10초 기절':'남은 인원으로 마무리하세요.'));
+  write(ui.hint,me.down?'동료가 남은 전투를 계속합니다.':preparing&&g.stage===2?'첫 전투 획득품 · '+(me.items.map(item).join(', ')||'획득 없음'):'릴·드랙은 길게 누르세요. '+(count===3?'3초 안에 셋이 MAX를 맞히면 10초 기절':'남은 인원으로 마무리하세요.'));
  }
 
  const ctx=ui.canvas.getContext('2d'),colors=['#ffdf85','#8de9ff','#eda7ff'];

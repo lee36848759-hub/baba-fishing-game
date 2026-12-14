@@ -242,13 +242,13 @@ const RPG = (() => {
  // Drop material only. Keep it out of gemNames, which is the alley's stock list.
  goods.tranium={name:'트라니륨',type:'part',level:1,price:0,effect:'후손들의 섬 일반 낚시에서만 획득 · 다른 보석 한 종류의 3배 확률 · 왕국의 집성 로드·릴과 학자의 텅스텐 지그 제작 시 장비당 20개 · 상점 구매·판매 불가'};
  goods.secretScroll={name:'고대의 비밀조합 문서(릴)',type:'part',level:1,price:0,treasure:true,effect:'왕국기사의릴 조립에 1장 필요합니다.'};
- goods.rodScroll={name:'고대의 비밀조합 문서(로드)',type:'part',level:1,price:0,treasure:true,effect:'왕국기사의 로드 조립에 1장 필요합니다.'};
+ goods.rodScroll={name:'고대의 비밀조합 문서(로드)',type:'part',level:1,price:0,effect:'왕국기사의 로드 조립에 1장 필요합니다.'};
  goods.ancientRoyalCrown={name:'고대왕실의 왕관',type:'acc',level:65,price:50000,treasure:true,singleEquipKind:'ancientRoyalCrown'};
  goods.bladeNecklace={name:'치명의 칼날 목걸이',type:'acc',level:55,price:50000,treasure:true};
  goods.blackKnightSpearTip={name:'흑기사의 부러진 창끝',type:'acc',level:60,price:50000,sellPrice:50000,treasure:true};
  const blackKnightDropChance=.0003;
 
- goods.whiteHorn={name:'성문지기의 백각',type:'part',level:1,price:0,treasure:true,effect:'성문지기 백각일각고래 랜딩 시 마리당 1개 확정 · 왕국기사의 로드 조립 재료'};
+ goods.whiteHorn={name:'성문지기의 백각',type:'part',level:1,price:0,effect:'성문지기 백각일각고래 랜딩 시 마리당 1개 확정 · 왕국기사의 로드 조립 재료'};
  goods.keeperFang={name:'섬지기의송곳니',type:'acc',level:70,treasure:true,price:50000};
  goods.keeperScale={name:'섬지기의비늘',type:'acc',level:70,treasure:true,price:50000};
  goods.whaleEye={name:'백각고래의 눈',type:'acc',level:70,treasure:true,price:50000};
@@ -498,7 +498,8 @@ const RPG = (() => {
   // Preserve the original 16-tier draw; distribute the extra chance over non-MAX hits.
   return chance>1/16&&rand()<(16*chance-1)/15?15:tier;
  }
- function newsItem(id){const g=goods[id];return !!g&&(g.type==='acc'||g.treasure||g.rare)}
+ const rodMaterials=Object.freeze(['whiteHorn','rodScroll']);
+ function newsItem(id){const g=goods[id];return !!(g&&(g.type==='acc'||g.treasure||g.rare))}
  function bossChance(c,loc){
   if(loc==='descendantsSea')return 0;
   if(loc==='blackRoad')return 1;
@@ -1450,7 +1451,8 @@ const RPG = (() => {
   // Each awarded treasure gets one final roll after equipment bonuses and item substitutions.
   // Persist the result with the catch so landing or retrying never rerolls an item.
   // A single final bonus preserves all conditional reward weights outside Dream Island.
-  const keepDrop=id=>!newsItem(id)||rand()<Math.min(1,.5*itemDropMultiplier*pointDropBonus(loc));
+  // Retain the same roll sequence and scroll odds. ensureBossHorn still guarantees one horn.
+  const keepDrop=id=>!(newsItem(id)||rodMaterials.includes(id))||rand()<Math.min(1,.5*itemDropMultiplier*pointDropBonus(loc));
   if(reward==='ambrosia')reward='ambrosia'+(30+Math.floor(rand()*21));
   if(reward&&!keepDrop(reward))reward=null;
   if(extraDrop&&!keepDrop(extraDrop))extraDrop=null;
@@ -1529,5 +1531,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labCost,labTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {rodMaterials,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labCost,labTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

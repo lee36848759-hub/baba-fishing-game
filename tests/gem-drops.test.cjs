@@ -170,5 +170,9 @@ test('the actual result formatter groups a repeated gem without losing a mixed p
   const mixed = formatContext.format({ kingdomDrops: ['diamondGem', 'sapphireGem', 'rodScroll'] });
   assert.match(mixed, /다이아 1개/);
   assert.match(mixed, /사파이어 1개/);
-  assert.equal(formatContext.format({ kingdomDrops: ['rodScroll'] }), '');
+  assert.match(mixed,/비밀조합 문서\(로드\) 1장/);
+  const horn = formatContext.format({ kingdomDrops: ['whiteHorn','whiteHorn','rodScroll','whaleEye','secretScroll'] });
+  assert.match(horn,/조합 재료 획득 · 성문지기의 백각 2개/);
+  assert.match(horn,/비밀조합 문서\(로드\) 1장/);
+  assert.doesNotMatch(horn,/보물|백각고래의 눈|문서\(릴\)/);
 });

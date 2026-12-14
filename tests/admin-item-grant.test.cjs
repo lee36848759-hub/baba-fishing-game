@@ -76,6 +76,18 @@ test('one silent epic grant uses the selected options for every copy and ignores
   assert.equal(f.requests[0].newsMessage, null);
 });
 
+test('rod materials remain grantable and never publish a treasure message',async()=>{
+  for(const id of ['whiteHorn','rodScroll']){
+    const f=form();
+    f.select(id,2);
+    f.element('grantNewsMessage').value='previous treasure';
+    await f.send();
+    assert.equal(f.requests[0].item,id);
+    assert.equal(f.requests[0].quantity,2);
+    assert.equal(f.requests[0].publishNews,false);
+    assert.equal(f.requests[0].newsMessage,null);
+  }
+});
 test('an empty, zero or fractional quantity cannot submit an item grant', async () => {
   const f = form();
   for(const qty of ['',0,1.5]) { f.select('rubyGem',qty); await f.send(); }

@@ -39,7 +39,9 @@ function retained(location, options, probabilityDraw) {
   // First select a known catch with every final acceptance draw passing. Reuse
   // that same candidate selection, varying only the final acceptance draws.
   const candidate = roll(location, options);
-  const count = treasures(candidate.fish).length;
+  // The horn and rod document kept their original random draws, even though neither is news.
+  const count = treasures(candidate.fish).length + RPG.landedFish(candidate.fish)
+    .flatMap(f => f.kingdomDrops || []).filter(id => ['whiteHorn','rodScroll'].includes(id)).length;
   assert.ok(count > 0, 'the fixture must contain a treasure candidate');
   const firstAcceptance = candidate.calls - count;
   return roll(location, {
@@ -76,7 +78,7 @@ test('rare gear, boss necklaces and documents use the same increased final accep
   const expected = {
     kingdom: ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip', 'secretScroll', 'bladeNecklace', 'ancientRoyalCrown'],
     lighthouse: ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip', 'afterglowRod'],
-    sunkenGate: ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip', 'whaleEye', 'rodScroll'],
+    sunkenGate: ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip', 'whaleEye'],
   };
   for (const [location, ids] of Object.entries(expected)) {
     const options = { boss: true };
@@ -87,6 +89,32 @@ test('rare gear, boss necklaces and documents use the same increased final accep
       assert.ok(!rejected.includes(id), `${location}: ${id} respects the upper boundary`);
     }
   }
+});
+
+test('the rod scroll keeps its drop threshold and both materials can be used to forge a rod without treasure news', () => {
+  for(const id of ['whiteHorn','rodScroll']){
+    assert.equal(RPG.goods[id].type,'part');
+    assert.ok(!RPG.goods[id].treasure);
+    assert.equal(RPG.newsItem(id),false);
+  }
+  assert.ok(RPG.newsItem('secretScroll') && RPG.newsItem('whaleEye'));
+  const pass=retained('sunkenGate',{boss:true},.55-EPSILON);
+  const fail=retained('sunkenGate',{boss:true},.55+EPSILON);
+  assert.ok(pass.kingdomDrops.includes('rodScroll'));
+  assert.ok(!fail.kingdomDrops.includes('rodScroll'));
+  assert.ok(pass.kingdomDrops.includes('whiteHorn') && fail.kingdomDrops.includes('whiteHorn'));
+  const {state,fish}=roll('sunkenGate',{boss:true});
+  RPG.land(state,fish);
+  const c=RPG.current(state);
+  assert.equal(c.bag.whiteHorn,1);
+  assert.equal(c.bag.rodScroll,1);
+  Object.assign(c.bag,{rustRod:1});
+  for(const id of Object.keys(RPG.gemNames))c.bag[id]=10;
+  c.coins=20000;
+  const rod=RPG.command(state,'forgeRoyalRod');
+  assert.equal(c.bag[rod],1);
+  assert.equal(c.bag.whiteHorn,0);
+  assert.equal(c.bag.rodScroll,0);
 });
 
 test('kingdom boss crown and necklace can drop separately or together and land in the inventory', () => {

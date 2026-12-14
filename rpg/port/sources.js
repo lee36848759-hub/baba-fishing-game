@@ -60,8 +60,8 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(['rustRod','rustReel'],every);
  add(Object.values(RPG.recipes).flat(),['egghead']);
  add(['secretScroll'],['kingdom'],{boss:waters.kingdom[0],extra:alley});
- add(['rodScroll'],['sunkenGate'],{boss:waters.sunkenGate[0],extra:alley});
- add(['whiteHorn'],['sunkenGate'],{boss:waters.sunkenGate[0],extra:'한 마리당 1개 확정'});
+ add(['rodScroll'],['sunkenGate'],{boss:waters.sunkenGate[0],extra:'왕국기사의 로드 조합 재료 · '+alley});
+ add(['whiteHorn'],['sunkenGate'],{boss:waters.sunkenGate[0],extra:'왕국기사의 로드 조합 재료 · 한 마리당 1개 확정'});
  add(Object.keys(RPG.gemNames).filter(id=>id!=='sapphireGem'),kingdom,{short:fromKingdom,extra:alley});
  add(['sapphireGem'],gate,{short:fromGate,extra:alley});
  add(['tranium'],['descendantsSea'],{extra:'일반 낚시로 획득 · 상점 구매·판매 불가'});
@@ -92,7 +92,7 @@ function setupShopSources(options){
   dialog=document.createElement('dialog');dialog.id='shopSources';
   dialog.setAttribute('aria-labelledby','shopSourceTitle');
   dialog.innerHTML=`
-   <div class="sourceHeader"><h2 id="shopSourceTitle">장신구·보물 획득처</h2><button type="button" id="shopSourceClose" autofocus>닫기</button></div>
+   <div class="sourceHeader"><h2 id="shopSourceTitle">장신구·보물·재료 획득처</h2><button type="button" id="shopSourceClose" autofocus>닫기</button></div>
    <div class="sourceFilters">
     <input id="shopSourceQuery" type="search" aria-label="아이템, 낚시터, 보스 검색" placeholder="아이템, 낚시터, 보스 검색" autocomplete="off">
     <select id="shopSourceGroup" aria-label="아이템 종류">
@@ -100,7 +100,7 @@ function setupShopSources(options){
      <option value="jig">지그</option><option value="part">제작 재료</option>
     </select>
    </div>
-   <p>흑해로 가는 길에서는 만난 어종의 원래 낚시터에 따라 보물이 나와요.</p>
+   <p>흑해로 가는 길에서는 만난 어종의 원래 낚시터에 따라 보물과 재료가 나와요.</p>
    <div id="shopSourceCount" role="status"></div>
    <ul id="shopSourceList" tabindex="0" aria-label="획득처 목록"></ul>`;
   document.body.append(dialog);
