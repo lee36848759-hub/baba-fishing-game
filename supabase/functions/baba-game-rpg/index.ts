@@ -219,6 +219,10 @@ const RPG = (() => {
  charms.forEach((name,i)=>goods['a'+i]={name,type:'acc',price:[8000,25000,12000,20000,16000,15000,18000][i],level:1});
  const breadEffects={power:'파워후킹 미스 확률 −15%p',luck:'대어 확률 +50%'};
  const breads={plain:['일반 빵',30,'스태미나 +5'],power:['파워빵',120,breadEffects.power+' · 자동 사용 · 파워 스태미나 우선'],luck:['행운의 빵',150,breadEffects.luck+' · 자동 사용']};
+ // One signed percentage supplies both the bakery label and the combat multiplier.
+ const loaf=(title,species,need,area,stat,percent,kind='normal')=>
+  [title,species,need,stat+' '+(percent<0?'−':'+')+Math.abs(percent)+'%',area,kind,percent/100];
+ const bossLoaf=(title,species,area,stat,percent)=>loaf(title,species,5,area,stat,percent,'boss');
  const events={
   braid:['릴링 꽈배기','우럭',3,'릴링 미스 확률 −1%p'],bean:['후킹 단팥빵','참돔',4,'파워후킹 미스 확률 −1%p'],
   walnut:['버티기 호두빵','방어',3,'돌진 중 줄 방출량 −2%'],salt:['광어 소금빵','광어',4,'릴링 회수 거리 +1%'],
@@ -234,8 +238,36 @@ const RPG = (() => {
   knightScone:['기사의 스콘', '기사방어', 3, '로드 버티기 한도 +1%', '가라앉은 왕국 Lv.65'],
   beaconBrioche:['등불 브리오슈', '등불우럭', 3, '돌진 장력 증가 속도 −1%', '절망의 등대섬 Lv.73'],
   mistBagel:['해무 베이글', '해무붕장어', 3, '후킹 최대 회수 거리 +1%', '절망의 등대섬 Lv.73'],
-  moonPie:['초승달 파이', '낫날환도상어', 3, '물고기 정산가 +1%', '절망의 등대섬 Lv.73']
+  moonPie:['초승달 파이', '낫날환도상어', 3, '물고기 정산가 +1%', '절망의 등대섬 Lv.73'],
+  // Smaller pools supply more fish per outing. The island has 100 possible catches.
+  inkBun:loaf('문어 먹물빵','문어',4,'낚시터 Lv.1','드랙 장력 감소 속도',1),
+  coralTart:loaf('붉바리 딸기타르트','붉바리',4,'갯바위 Lv.10','후킹 최소 회수 거리',1),
+  grouperRoll:loaf('자바리 버터롤','자바리',3,'심해 Lv.15','버티기 중 장력 증가 속도',-1),
+  flyingBun:loaf('날치 바람빵','날치',3,'풍차 마을 앞바다 Lv.25','릴링 회수 거리',1.5),
+  pistonPretzel:loaf('태엽 프레첼','기계 타폰',3,'에그헤드 해역 Lv.55','드랙 사용 시 거리 증가량',-1.5),
+  silverLoaf:loaf('은갑 식빵','은갑청어',3,'백각기사의 침수 성문 Lv.80','로드 버티기 한도',2),
+  moonRibbon:loaf('달갈기 리본빵','달갈기갈치',3,'몽환의 섬 Lv.85','돌진 장력 증가 속도',-2),
+  scarletMuffin:loaf('붉은눈 머핀','붉은눈고래상어',3,'심연의 흑해 Lv.90','최대 체력',2),
+  peachDanish:loaf('복숭아 데니시','복숭아바리',2,'후손들의 섬 Lv.95','릴링 파워',2.5),
+  spiralPie:loaf('왕국 나선파이','왕국나선앵무조개',2,'후손들의 섬 Lv.95','후킹 최대 회수 거리',2.5),
+  // Strait bosses are paid out immediately as coins and cannot be deposited.
+  kingEelTwist:bossLoaf('뱀장어 왕꽈배기','대왕뱀장어','낚시터 Lv.1','입질 챔질 가능 시간',3),
+  titanBun:bossLoaf('대왕돗돔 밤빵','대왕돗돔','심해 Lv.15','최대 체력',3),
+  galeCroissant:bossLoaf('폭풍 크루아상','폭풍돛새치','풍차 마을 앞바다 Lv.25','파워후킹 회수 거리',3),
+  krakenBraid:bossLoaf('크라켄 매듭빵','크라켄','미스터리 섬 Lv.30','드랙 장력 감소 속도',3),
+  armorRye:bossLoaf('장갑상어 호밀빵','심연의 장갑상어','에그헤드 해역 Lv.55','버티기 중 장력 증가 속도',-3.5),
+  crownBrioche:bossLoaf('백철 왕관빵','왕좌의 백철갑상어','가라앉은 왕국 Lv.65','로드 버티기 한도',3.5),
+  morayRoll:bossLoaf('등대지기 롤케이크','등대지기 대왕곰치','절망의 등대섬 Lv.73','릴링 장력 증가 속도',-4),
+  ivoryHorn:bossLoaf('백각 소라빵','성문지기 백각일각고래','백각기사의 침수 성문 Lv.80','드랙 사용 시 거리 증가량',-4),
+  dreamChiffon:bossLoaf('몽환 무지개시폰','몽환섬지기','몽환의 섬 Lv.85','릴링 파워',4),
+  abyssChoux:bossLoaf('검은 해마 슈','검은 해마','심연의 흑해 Lv.90','돌진 장력 증가 속도',-5)
  };
+ function breadIngredientMatches(id,fish){
+  const row=events[id];
+  if(!fish||!Object.hasOwn(events,id)||row[1]!==fish.name)return false;
+  // Older saves only marked champions. These boss names never occur in ordinary pools.
+  return row[5]==='boss' ? fish.boss===true||fish.boss===undefined : !fish.boss;
+ }
  for(const type of ['rod','reel'])goods['ancient'+type+'0']={name:type==='rod'?'고대의 낚싯대':'고대의 릴',type,style:'S',rank:12,value:180,level:20,price:50000,treasure:true,trait:0,blank:'#45465e',trim:'#e3bb70',length:1.03,diameter:1.12};
  for(const [id,name] of [['rustRod','녹슨 낚싯대'],['rustReel','녹슨 릴']])goods[id]={name,type:'scrap',price:500,treasure:true};
  goods.jLarge={name:'대물 유혹 지그',type:'jig',price:6500,level:1,papa:true,effect:'대어 확률 +50%',art:'j3'};
@@ -543,6 +575,8 @@ const RPG = (() => {
  const breadCount=c=>Object.values(c.bread||{}).reduce((a,n)=>a+n,0);
  const breadStock=(c,id)=>c.bread?.[id]||0;
  const benefit=(c,id)=>c.breadEffects?.[id]||0;
+ const loafBonus=(c,id)=>benefit(c,id)*events[id][6];
+ const loafRate=(c,id,second)=>1+loafBonus(c,id)+(second?loafBonus(c,second):0);
  const fishBreadLimit=5;
  function fishBreadMade(s,id){
   return Object.values(s.crew).reduce((total,c)=>total+breadStock(c,id)+benefit(c,id),0);
@@ -584,7 +618,7 @@ const RPG = (() => {
   const predator=uniqueRate(c,'predatorNecklace');
   const reelBonus=isElectric(c)?50*labRate(c.reel):(reel?.wind??(reel?reel.rank*2+reel.value/12:0));
   return multiplier*(heroes[c.hero][2]+c.stats[1]+reelBonus)/100*(1+.2*relicRate(c,'knightBelt'))*(1+.2*uniqueRate(c,'ancientRoyalCrown'))*(1+(goods[c.jig]?.wind||0)/100)*(activeWing(c)==='harmony'?1.5:1)
-   *predatorWind(predator)*(energy<=30?predatorFinish(predator):1);
+   *predatorWind(predator)*(energy<=30?predatorFinish(predator):1)*loafRate(c,'peachDanish','dreamChiffon');
  }
  function fightStats(c,fish,afterRush=false,energy=100){
   const r=goods[c.rod],e=goods[c.reel],lv=level(c),[wind,hook,range,payout,speed,drag]=traits[c.hero];
@@ -592,7 +626,7 @@ const RPG = (() => {
   const trait=[r,e].reduce((sum,g)=>sum+(g?(g.trait??(g.rank%2?1:-1))*(.025+.004*g.rank):0),0);
   const load=hitStrengthMultiplier(fish?.doubleHit)*Math.min(2,Math.log1p((fish?.kg||0)/12)*.55+(fish?.cm||0)/260+(fish?.boss?.22:0));
   const manica=uniqueRate(c,'poseidonManica');
-  const hookLength=(c.shirt==='blackTee'?1.1:1)*(1+.2*manica);
+  const hookLength=(c.shirt==='blackTee'?1.1:1)*(1+.2*manica)*loafRate(c,'galeCroissant');
   const mealBoost=statMultiplier(c,fish);
   const cap=n=>Math.min(.88,Math.max(.035,n));
   const electric=isElectric(c);
@@ -602,7 +636,7 @@ const RPG = (() => {
   const enhancedPower=(rubyStun===12?12:0)+12*enhancedCount(c,'bladeNecklace')+(c.hero==='luffy'?24*enhancedCount(c,'strawHat'):0);
   const belt=relic(c,'knightBelt');
   const eclipse=uniqueRate(c,'eclipseRing'),predator=uniqueRate(c,'predatorNecklace');
-  return {rushTension:1-.30*eclipse,dragDistance:(1-.30*eclipse)*(c.pants==='poseidonPants'?.8:1),rushBlockSeconds:goods[c.jig]?.rushBlockSeconds||0,
+  return {rushTension:1-.30*eclipse,dragDistance:(1-.30*eclipse)*(c.pants==='poseidonPants'?.8:1)*loafRate(c,'pistonPretzel','ivoryHorn'),rushBlockSeconds:goods[c.jig]?.rushBlockSeconds||0,
    predatorWind:predatorWind(predator),predatorFinish:predatorFinish(predator),load,trait,guardianRing,beltStunSeconds:belt?.stunSeconds||0,beltStunChance:beltStunChance*relicRate(c,'knightBelt'),
    spearStunChance:spearChance/100,spearStunSeconds:5*spear,
    instantLandChance:Math.min(1,((r?.instantKill||(c.rod==='deepSeaRod'?20:0))+(e?.instantKill||(c.reel==='rainbowReel'?10:0))+(goods[c.jig]?.instantKill||0)+10*copies(c,'keeperFang')+spearChance+(guardianRing?10*guardianRate:0))*(activeWing(c)==='strike'?3:1)/100),
@@ -610,13 +644,17 @@ const RPG = (() => {
    enhancedPowerStunChance:enhancedPower/100,
    holdStunChance:stunBonusPoints*activeItem(c,'threeBelt')/100,
    enhancedHoldStunChance:c.hero==='zoro'?.24*enhancedCount(c,'threeBelt'):0,
-   biteWindow:2.4*(1+.02*benefit(c,'swordFougasse'))*(c.jig==='j0'?1.05:1),
-   holdTension:(c.jig==='j1'?.90:c.jig==='j3'?.95:1)*(1-.01*benefit(c,'eelTwist')),
+   biteWindow:2.4*(1+.02*benefit(c,'swordFougasse'))*(c.jig==='j0'?1.05:1)*loafRate(c,'kingEelTwist'),
+   holdTension:(c.jig==='j1'?.90:c.jig==='j3'?.95:1)*(1-.01*benefit(c,'eelTwist'))*loafRate(c,'grouperRoll','armorRye'),
    reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20*labRate(c.reel):e?.miss?e.miss/100:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-.2*activeItem(c,'medicineCase'))*(c.jig==='j4'?.8:1)*(1-.20*predator),
    hookMiss:(electric?.05:0)+cap(.40+.18*load-lv*.005-c.stats[0]*.008-quality*.007-trait+hook-benefit(c,'bean')*.01-(fish?.powerBread?.15:0)),
-   hookMin:hookLength*mealBoost*.035*range*(1+trait+(benefit(c,'cheese')+benefit(c,'coralLoaf'))*.01),hookMax:hookLength*mealBoost*.115*range*(1+trait+benefit(c,'chocolate')*.02+benefit(c,'mistBagel')*.01),
+   hookMin:hookLength*mealBoost*.035*range*(1+trait+(benefit(c,'cheese')+benefit(c,'coralLoaf'))*.01)*loafRate(c,'coralTart'),
+   hookMax:hookLength*mealBoost*.115*range*(1+trait+benefit(c,'chocolate')*.02+benefit(c,'mistBagel')*.01)*loafRate(c,'spiralPie'),
    line:payout/reelingPower(c,e,mealBoost,energy)*Math.max(.30,1+trait-.012*lv-quality*.012-benefit(c,'walnut')*.02),
-   reel:speed*(goods[baseId(c.reel)]?.wind?e.value/180:labRate(c.reel))*(1+(benefit(c,'salt')+benefit(c,'gearBun'))*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1),drag:drag*(1+(benefit(c,'roll')+benefit(c,'rayPita'))*.01),rush:1-(benefit(c,'baguette')+benefit(c,'beaconBrioche'))*.01,tension:(1-(benefit(c,'cream')+benefit(c,'lanternChoux'))*.01)*(1-.2*manica),manica};
+   reel:speed*(goods[baseId(c.reel)]?.wind?e.value/180:labRate(c.reel))*(1+(benefit(c,'salt')+benefit(c,'gearBun'))*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1)*loafRate(c,'flyingBun'),
+   drag:drag*(1+(benefit(c,'roll')+benefit(c,'rayPita'))*.01)*loafRate(c,'inkBun','krakenBraid'),
+   rush:(1-(benefit(c,'baguette')+benefit(c,'beaconBrioche'))*.01)*loafRate(c,'moonRibbon','abyssChoux'),
+   tension:(1-(benefit(c,'cream')+benefit(c,'lanternChoux'))*.01)*(1-.2*manica)*loafRate(c,'morayRoll'),manica};
  }
  const soldInShop=g=>!g.lab&&!g.papa&&g.type!=='part'&&(!g.treasure||g.shopStock===true);
  const salePrice=g=>g.sellPrice??Math.floor(g.price*.4);
@@ -770,7 +808,7 @@ const RPG = (() => {
   const bonus=statMultiplier(c,fish),h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];
   return {hook:bonus*(h[1]+2*c.stats[0]+(isElectric(c)?30*labRate(c.rod):(r?.hookBonus??(r?.rank||0)*3)))/100*(1+.1*copies(c,'a5')),
    wind:reelingPower(c,e,bonus,energy),
-   maxHealth:Math.round(bonus*(c.shirt==='poseidonShirt'?1.2:1)*(1+.2*copies(c,'heraclesRing'))*(1+.1*relicRate(c,'guardianRing'))*(h[3]+healthPerPoint*(c.stats[3]??0))*(activeWing(c)==='strength'?1.5:1))};
+   maxHealth:Math.round(bonus*(c.shirt==='poseidonShirt'?1.2:1)*(1+.2*copies(c,'heraclesRing'))*(1+.1*relicRate(c,'guardianRing'))*(h[3]+healthPerPoint*(c.stats[3]??0))*(activeWing(c)==='strength'?1.5:1)*loafRate(c,'scarletMuffin','titanBun'))};
  }
  const gearTypes=['rod','reel'];
  const starterKey=type=>type==='rod'?'starterRod':'starterReel';
@@ -1049,7 +1087,7 @@ const RPG = (() => {
    if(!Number.isInteger(index)||!c.fish[index]||c.fish[index].name!==id)fail('물고기 목록을 다시 확인해 주세요.');
    const f=c.fish[index];
    if(op==='deposit'){
-    const recipe=Object.entries(events).find(([,v])=>v[1]===f.name);
+    const recipe=Object.entries(events).find(([key])=>breadIngredientMatches(key,f));
     if(!recipe)fail('이벤트 빵에 적립할 수 없는 어종이에요.');
     const [key,entry]=recipe;
     if(fishBreadMade(s,key)>=fishBreadLimit)fail('이 빵은 5개를 모두 만들어서 더 적립할 수 없어요.');
@@ -1257,7 +1295,7 @@ const RPG = (() => {
  function rodLimit(c){
   const rank=goods[c.rod]?.rank||0;
   const limits=[9,16,24,38,60,90,135,200,300,480,760,1000,1800,1900];
-  return (isElectric(c)?1500*labRate(c.rod):(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'))*(c.shirt==='poseidonShirt'?1.2:goods[c.shirt]?.type==='shirt'?1.1:1)*(1+.01*benefit(c,'knightScone'))*(1+.2*relicRate(c,'knightBelt'))*(1+.1*uniqueRate(c,'ancientRoyalCrown'))*(1+.15*uniqueRate(c,'eclipseRing'));
+  return (isElectric(c)?1500*labRate(c.rod):(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'))*(c.shirt==='poseidonShirt'?1.2:goods[c.shirt]?.type==='shirt'?1.1:1)*(1+.01*benefit(c,'knightScone'))*loafRate(c,'silverLoaf','crownBrioche')*(1+.2*relicRate(c,'knightBelt'))*(1+.1*uniqueRate(c,'ancientRoyalCrown'))*(1+.15*uniqueRate(c,'eclipseRing'));
  }
  function rushOutcome(c,name,kg,boss,rand,doubleHit=false){
   const limit=rodLimit(c);
@@ -1598,7 +1636,7 @@ const RPG = (() => {
    c.count++;c.xp+=catchXp(item);
    if(f.book&&++c.book%5===0)c.xp+=wholeBonus(c,'bookFifths',Number(f.book));
    if(item.coinBag)stock.coins+=1000;
-   else stock.fish.push({name:item.name,kg:item.kg,cm:item.cm,price:item.price,...(item.champion?{champion:true,boss:item.boss}:{}),...(item.mega?{mega:true}:{}),...((f.sourceLoc||f.loc)==='egghead'?{metal:true}:{})});
+   else stock.fish.push({name:item.name,kg:item.kg,cm:item.cm,price:item.price,...(item.champion?{champion:true,boss:item.boss}:item.boss?{boss:true}:{}),...(item.mega?{mega:true}:{}),...((f.sourceLoc||f.loc)==='egghead'?{metal:true}:{})});
   }
   if(['staffUpper','staffLower'].includes(f.drop)){
    const found=s.staffDiscoveries??={};
@@ -1608,7 +1646,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labCost,labTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labCost,labTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
