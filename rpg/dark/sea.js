@@ -220,15 +220,79 @@ const DarkSea = (() => {
     g.putImageData(pixels,0,0);
   }
 
-  // Ten pigments and five body profiles give each species a distinct shape
-  // or colour. All geometry is in a local 100-unit spine coordinate system.
-  const colors=[
-    ['#92e6fd','#225577','#d34e3e'],['#aee4e6','#177570','#ff9758'],
-    ['#ccd6fa','#443a78','#db66ac'],['#d9ecf6','#42596a','#eb6944'],
-    ['#a9e4fc','#21448d','#d7a452'],['#dbfff6','#305963','#cb393b'],
-    ['#a7cbe6','#533858','#f18472'],['#8de7e0','#1b597b','#cb7ba6'],
-    ['#a7b7ee','#303d65','#bd4559'],['#dbf3fc','#23636a','#b2b442']
-  ];
+  // Use the journal's exact profile for jumping schools and the hooked fish.
+  // Rasterize each SVG only once, not again at every changing jump angle
+  // and size. At most 50 × 306 × 189 pixels (~11 MiB), all lazy.
+  const portraits=new Array(50),pending=[];
+  let scheduled=false,decoding=0;
+  function pump(){
+    if(scheduled||!pending.length||decoding>=2)return;
+    scheduled=true;
+    if(typeof requestAnimationFrame==='function')requestAnimationFrame(decodeNext);
+    else decodeNext();
+  }
+  function decodeNext(){
+    scheduled=false;
+    const slot=pending.shift();
+    slot.queued=false;
+    decoding++;
+    let image;
+    function complete(sprite){
+      if(!slot.done)return;
+      if(image)image.onload=image.onerror=null;
+      slot.sprite=sprite;
+      slot.readyAt=typeof performance!=='undefined'&&performance.now?performance.now():null;
+      slot.done(!!sprite);slot.done=null;
+      decoding--;pump();
+    }
+    try{
+      const url=darkFishPortrait(slot.id);
+      if(!url){complete(null);return}
+      image=new Image();
+      image.decoding='async';
+      image.onload=()=>{
+        let sprite=image;
+        try{
+          const buffer=surface(306,189);
+          if(buffer){
+            buffer.getContext('2d').drawImage(image,0,0,306,189);
+            sprite=buffer;
+          }
+        }catch{/* The decoded original also works on browsers without offscreen canvases. */}
+        complete(sprite);
+      };
+      image.onerror=()=>complete(null);
+      image.src=url;
+    }catch{complete(null)}
+    pump();
+  }
+  function requestPortrait(id,priority=false){
+    if(typeof darkFishPortrait!=='function'||typeof Image!=='function')return null;
+    let slot=portraits[id];
+    if(!slot){
+      slot=portraits[id]={id,queued:true};
+      slot.ready=new Promise(done=>{slot.done=done});
+      if(priority)pending.unshift(slot);else pending.push(slot);
+      pump();
+    }else if(priority&&slot.queued&&pending[0]!==slot){
+      pending.splice(pending.indexOf(slot),1);pending.unshift(slot);
+    }
+    return slot;
+  }
+  // One-shot illustrations wait only for the species visible in this frame.
+  async function prepare(ids=Array.from({length:50},(_,i)=>i)){
+    const slots=Array.from(new Set(ids),id=>requestPortrait(id)).filter(Boolean);
+    await Promise.all(slots.map(s=>s.ready));
+    for(const slot of slots)slot.readyAt=null;
+  }
+  function prepareScene(time){
+    const visible=[];
+    for(let i=0;i<3;i++)school(null,1,1,time,i,0,false,visible);
+    return prepare(visible);
+  }
+  // Muted silver and slate while a profile loads or if SVG is unavailable.
+  const pigments=['#496072','#41606a','#565f71','#4d606d','#425a6a',
+    '#495e62','#54565e','#435e65','#4c5567','#495d63'];
   function fin(c,paint,x0,y0,x1,y1,x2,y2) {
     c.fillStyle=paint;c.beginPath();c.moveTo(x0,y0);
     c.lineTo(x1,y1);c.lineTo(x2,y2);c.closePath();c.fill();
@@ -236,15 +300,38 @@ const DarkSea = (() => {
   function fish(c,x,y,length,angle,speciesIndex=0,time=0,opts={}) {
     if(!(length>0))return;
     const id=abs(floor(speciesIndex)||0)%50;
-    const [silver,blue,red]=colors[id%10],kind=floor(id/10);
+    const slot=requestPortrait(id,!opts.school&&opts.alpha==null);
+    const alpha=typeof opts.alpha==='number'?sat(opts.alpha):1;
+    let blend=0;
+    if(slot?.sprite&&typeof c.drawImage==='function'){
+      blend=opts.reduced||slot.readyAt==null?1:sat((performance.now()-slot.readyAt)/110);
+      const height=length*252/408;
+      c.save();c.translate(x,y);c.rotate(angle||0);
+      if(cos(angle||0)<0)c.scale(1,-1);
+      if(!opts.reduced){
+        // Pivot at the mouth to keep the hook fixed as the body sweeps.
+        const pivot=length*.449;
+        c.translate(pivot,0);
+        c.rotate(sin(time*17+id*2.3)*(opts.bite?.055:.033));
+        c.translate(-pivot,0);
+      }
+      c.globalAlpha*=alpha*blend;
+      // Mip-filter distant shoals so scale highlights do not shimmer between jumps.
+      c.imageSmoothingEnabled=true;
+      if(length<100)c.imageSmoothingQuality='medium';
+      c.drawImage(slot.sprite,-length*.5,-height*.512,length,height);
+      c.restore();
+      if(blend===1)return;
+    }
+    const silver='#c8b89f',blue=pigments[id%10],red='#a57e69',kind=floor(id/10);
     const stroke=opts.reduced?0:sin(time*17+id*2.3),scale=length/100;
     const depth=[1,.80,1.09,.9,.74][kind], crest=[0,6,2,8,4][kind];
     const jaw=opts.bite===true?9:4+2.6*stroke;
     const tail=stroke*4;
     c.save();c.translate(x,y);c.rotate(angle||0);
     c.scale(scale,scale*depth*(cos(angle||0)<0?-1:1));
-    if(typeof opts.alpha==='number')c.globalAlpha*=sat(opts.alpha);
-    const back='#08172f', light='#d9f5ff';
+    c.globalAlpha*=alpha*(1-blend);
+    const back='#222631', light='#fff4d1';
     fin(c,blue,-24,-4,-50,-21+tail,-44,tail);
     fin(c,red,-23,4,-50,20+tail,-44,tail);
     fin(c,back,-24,-7,-46,tail,-25,7);
@@ -254,7 +341,7 @@ const DarkSea = (() => {
     fin(c,back,-26,5,-26,24,-1,18);
     fin(c,red,-13,13,-6,31,12,17);
     const flank=stops(c.createLinearGradient(1,-25,-3,24),[
-      [0,'#2a4563'],[.17,back],[.42,blue],[.56,silver],[.61,'#e4f8fa'],[.9,red],[1,back]
+      [0,'#2a4563'],[.17,back],[.42,blue],[.56,silver],[.61,'#fff4d1'],[.9,red],[1,back]
     ]);
     c.beginPath();c.moveTo(-33,-4);
     c.bezierCurveTo(-12,-10,-7,-33,19,-24);
@@ -277,7 +364,7 @@ const DarkSea = (() => {
     fin(c,silver,15,3,-8,16+tail,6,6);
     // Recessed eye socket, red iris and pointed, underslung lower jaw.
     oval(c,31,-7.4,6.9,6.5,back);
-    oval(c,31.7,-7.4,4.8,4.7,'#ff3621');
+    oval(c,31.7,-7.4,4.8,4.7,'#bd7a41');
     oval(c,32.4,-7.2,2.4,3,'#270d20');
     oval(c,30.5,-9,1.8,1.8,'#ffefa8');
     fin(c,light,21,-18,39,-11,35,-9);
@@ -321,7 +408,7 @@ const DarkSea = (() => {
     c.restore();
   }
 
-  function school(c,w,h,seconds,index,intensity,reduced) {
+  function school(c,w,h,seconds,index,intensity,reduced,visible) {
     const unit=min(w,h);
     const phase=seconds/4.8+[.16,.82,.49][index];
     const cycle=floor(phase),age=(phase-cycle)*4.8;
@@ -342,14 +429,24 @@ const DarkSea = (() => {
       const flight=(.89+.36*random())*sqrt(k);
       const deltaY=length*(.8*random()-.1);
       const launch=age-i*.165-random()*.14;
-      if(launch<-.07||launch>flight+1.06)continue;
+      const species=(i+cycle*11+index*17)%50;
+      if(launch<-.07){
+        // Start decoding before this fish breaks the surface.
+        if(!visible&&launch>-.46)requestPortrait(species);
+        continue;
+      }
+      if(launch>flight+1.06)continue;
+      if(visible){
+        if(launch<flight*1.08)visible.push(species);
+        continue;
+      }
       const t=launch/flight,x=startX+velocity*t,water=startY+deltaY*t;
       const y=water-4*t*(1-t)*rise;
       const angle=atan2(deltaY-4*rise*(1-2*t),velocity);
       if(t<1.08){
         // The fish disappears below its own point of impact, tail last.
         c.save();c.beginPath();c.rect(x-length,0,2*length,water+1);c.clip();
-        fish(c,x,y,length,angle,(i+cycle*11+index*17)%50,seconds,{reduced});
+        fish(c,x,y,length,angle,species,seconds,{reduced,school:true});
         c.restore();
         if(t>0&&t<1){
           oval(c,x,water+1,length*.5,length*.088,'rgba(2,8,19,.59)');
@@ -388,5 +485,5 @@ const DarkSea = (() => {
     for(let i=0;i<3;i++)school(c,w,h,t,i,intensity,reduced);
     c.restore();
   }
-  return {draw,fish};
+  return {draw,fish,prepare,prepareScene};
 })();

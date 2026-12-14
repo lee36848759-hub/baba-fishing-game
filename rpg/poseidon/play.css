@@ -1,0 +1,18 @@
+#templeVoice{position:fixed;z-index:10;inset:auto 0 0;pointer-events:none;padding:6vh 4vw max(7vh,env(safe-area-inset-bottom));text-align:center;background:linear-gradient(transparent,#000e1fc2 44%,#010c19ed);color:#f6f1dd;text-shadow:0 2px 8px #000b17;word-break:keep-all}
+#templeVoice[hidden],#templeStage[hidden]{display:none!important}
+#templeVoice small{display:block;letter-spacing:.25em;font-weight:800;font-size:clamp(12px,2.1vh,18px);color:#f4c473;margin:0 0 1.2vh}
+#templeVoice strong{font-family:Georgia,"AppleMyungjo","Batang",serif;font-size:clamp(19px,min(5.6vw,4.8vh),40px);font-weight:700;line-height:1.6}
+#templeStage{position:fixed;z-index:6;left:50%;top:80%;transform:translate(-50%,-50%);width:max-content;max-width:90vw;box-sizing:border-box;color:#f5ebc8;background:#061b2bef;border:1px solid #e6c78880;text-align:center;padding:12px 22px;border-radius:16px;box-shadow:0 5px 26px #001a29b3;word-break:keep-all}
+#templeStage strong,#templeStage small{display:block;line-height:1.6}
+#templeStage small{color:#b4e0f6;font-size:13px;font-weight:600}
+#templeStage button{margin:10px 4px 2px;padding:11px 15px;font-size:14px}
+body[data-divine] #fishingSignal,body[data-divine] #missSignal,body[data-divine] #info,body[data-divine] #hint{display:none!important}
+body[data-divine="rise"] #hud,body[data-divine="rise"] #controls,body[data-divine="snap"] #hud,body[data-divine="snap"] #controls,body[data-divine="speech"] #hud,body[data-divine="speech"] #controls,body[data-divine="depart"] #hud,body[data-divine="depart"] #controls{display:none!important}
+body[data-divine="fight"] #message,body[data-divine="rush"] #message{top:62%;bottom:auto;pointer-events:none}
+body[data-divine] #gameTools{opacity:.75}
+body[data-paused="true"] #templeVoice{visibility:hidden}
+@media(orientation:landscape) and (max-height:550px){
+ #templeVoice{padding:4vh 5vw 5vh}
+ #templeStage{top:76%;padding:7px 15px;font-size:14px}
+ body[data-divine="fight"] #message,body[data-divine="rush"] #message{top:69%}
+}

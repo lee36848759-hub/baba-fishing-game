@@ -515,7 +515,7 @@ const RPG = (() => {
  const rodMaterials=Object.freeze(['whiteHorn','rodScroll']);
  function newsItem(id){const g=goods[id];return !!(g&&(g.type==='acc'||g.treasure||g.rare))}
  function bossChance(c,loc){
-  if(loc==='descendantsSea'||loc==='darkSea')return 0;
+  if(loc==='descendantsSea'||loc==='darkSea'||loc==='poseidonSea')return 0;
   if(loc==='blackRoad')return 1;
   const base=loc==='scylla'?.01:Math.min(.01,.001+level(c)*.00034);
   const matching=c.slots.reduce((n,id)=>n+(goods[id]?.owner===c.hero?labRate(id):0),0);
@@ -1327,6 +1327,7 @@ const RPG = (() => {
   const c=current(s),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
   const lv=level(c);
+  if(loc==='poseidonSea'&&lv<99)throw Error('포세이돈과의 조우는 Lv.99부터 입장할 수 있습니다.');
   if(loc==='darkSea'&&lv<97)throw Error('암흑의 공포는 Lv.97부터 입장할 수 있습니다.');
   if(loc==='descendantsSea'&&lv<95)throw Error('후손들의 섬은 Lv.95부터 입장할 수 있습니다.');
   if(loc==='blackSea'&&lv<90)throw Error('심연의 흑해는 Lv.90부터 입장할 수 있습니다.');
@@ -1342,7 +1343,18 @@ const RPG = (() => {
   // A crossing is one trip. Both independent catches use the same starting
   // equipment, meal and bread, and each keeps its native point's loot table.
   let result;
-  if(loc==='darkSea'){
+  if(loc==='poseidonSea'){
+   const remaining=pool.slice();
+   let tail;
+   for(let stage=1;stage<=3;stage++){
+    const name=pickSpecies(c,loc,remaining,rand);
+    remaining.splice(remaining.indexOf(name),1);
+    const next=rollEncounter(c,loc,pools,profiles,rand,master,megaRand,{name,boss:false,poseidon:true});
+    next.stage=stage;
+    if(tail)tail.nextFight=next;else result=next;
+    tail=next;
+   }
+  }else if(loc==='darkSea'){
    const special=specialtyBread(c);
    result=DarkTrial.entry(c,rand,{
     powerBread:special==='power'&&buffTrips(c,'power')>0,luckyBread:special==='luck'&&buffTrips(c,'luck')>0,
@@ -1370,7 +1382,7 @@ const RPG = (() => {
   return result;
  }
  function rollEncounter(c,loc,pools,profiles,rand,master,megaRand,road=null,forcedBoss=null){
-  const lv=level(c),pool=pools[loc],arena=road?'blackRoad':loc;
+  const lv=level(c),pool=pools[loc],arena=road&&!road.poseidon?'blackRoad':loc;
   const strait=loc==='scylla',egghead=loc==='egghead',dreamIsland=loc==='dreamIsland',blackSea=loc==='blackSea',island=loc==='descendantsSea';
   const itemDropMultiplier=dreamIsland?2:1;
   const mapMultiplier=1+.2*activeItem(c,'worldMap');
@@ -1527,7 +1539,7 @@ const RPG = (() => {
    first.megaPressure=rush.overload?1.35:rush.needsDrag?1.15:1;
    rush.overload=false;rush.needsDrag=false;deferredOverload=false;
   }
-  return {...first,doubleHit,...(doubleHit?{secondFish}:{}),devil,firstStun,deferredOverload,rodDamage,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',extraDrop,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,bungman,loc:arena,...(road?{sourceLoc:loc}:{}),hero:c.hero,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
+  return {...first,doubleHit,...(doubleHit?{secondFish}:{}),devil,firstStun,deferredOverload,rodDamage,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',extraDrop,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,bungman,loc:arena,...(road&&!road.poseidon?{sourceLoc:loc}:{}),hero:c.hero,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
  }
  function ensureBossHorn(loc,item){
   if(loc!=='sunkenGate'||!item.boss)return;
@@ -2193,9 +2205,116 @@ const DarkTrial=(()=>{
  return {rate,duration,ticks,target,cooldown,entry,create,stage,step,replay,settle,scaleCount,loot};
 })();
 // END DARK SEA RULES
+// BEGIN POSEIDON RULES
+// Journal order is stable. Lengths are base centimetres, before the catch grade.
+const ivorySpecies = [
+  ['백옥참돔',         94,177,2.49],
+  ['물결관줄돔',      103,198,2.62],
+  ['진주꽃감성돔',     91,182,2.58],
+  ['수정방패돌돔',    117,212,2.74],
+  ['서리깃벵에돔',     98,188,2.65],
+  ['해신의왕관돔',    132,248,3.03],
+
+  ['새벽별다랑어',    193,327,3.22],
+  ['파도갈퀴참치',    178,315,3.28],
+  ['은하점다랑어',    165,298,3.11],
+  ['빙정비늘참치',    221,365,3.41],
+  ['여명날개다랑어',  215,348,3.53],
+  ['천궁참다랑어',    251,418,3.76],
+
+  ['별돛새치',        225,388,3.31],
+  ['청백줄황새치',    244,410,3.52],
+  ['진주부채새치',    211,352,3.25],
+  ['유리돛청새치',    275,450,3.68],
+  ['바람깃황새치',    250,423,3.57],
+  ['해신의백창새치',  300,500,3.80],
+
+  ['백야비행어',      105,194,2.87],
+  ['물비단날치',       96,183,2.83],
+  ['진주깃나비날치',   90,176,2.65],
+  ['얼음날개날치',    124,220,2.96],
+  ['하늘꼬리날치',    114,207,3.07],
+  ['백봉황날치',      140,249,3.22],
+
+  ['별빛비단잉어',    128,245,2.56],
+  ['구름띠용잉어',    146,260,2.70],
+  ['진주방울잉어',    101,212,2.40],
+  ['연꽃비늘잉어',    135,250,2.68],
+  ['여울꼬리비단잉어',144,292,2.83],
+  ['금관백룡잉어',    188,347,3.15],
+
+  ['별무리용어',      167,340,2.97],
+  ['파도수염용어',    154,328,3.02],
+  ['월광여의주용어',  192,370,3.10],
+  ['벽옥갑용어',      183,350,3.08],
+  ['흰갈기용어',      203,391,3.25],
+  ['천년백룡어',      248,456,3.48],
+
+  ['별눈백상어',      237,413,3.52],
+  ['은줄범상어',      203,359,3.24],
+  ['진주점상어',      189,332,3.15],
+  ['빙하갑상어',      227,388,3.57],
+  ['눈꽃지느러미상어',216,395,3.45],
+  ['신전수문백상어',  287,492,3.78],
+
+  ['새벽별철갑상어',  203,365,3.13],
+  ['청류철갑상어',    187,338,3.00],
+  ['진주등철갑상어',  210,363,3.28],
+  ['수정탑철갑상어',  237,400,3.46],
+  ['흰깃철갑상어',    192,352,3.08],
+  ['옥좌황제철갑상어',295,477,3.64],
+
+  ['별가시쏠배감펭',  115,214,2.89],
+  ['유백줄쏠배감펭',  107,199,2.85],
+  ['꽃진주볼락',       92,192,2.53],
+  ['빙벽쏨뱅이',      129,236,2.94],
+  ['흰공작쏠배감펭',  123,221,3.08],
+  ['태양관사자쏠배감펭',151,274,3.23],
+
+  ['별자리매가오리',  200,356,3.00],
+  ['물결띠쥐가오리',  236,390,3.23],
+  ['우윳빛점가오리',  186,350,2.95],
+  ['수정날개가오리',  240,402,3.38],
+  ['비단너울가오리',  216,373,3.20],
+  ['백옥신전의쥐가오리',291,492,3.75]
+].map(([name,minCm,maxCm,power],i)=>({name,minCm,maxCm,power,family:Math.floor(i/6),pattern:i%6}));
+// One expedition, three distinct champions. The following stage stays on the
+// server until the current landing and its profile update have committed.
+waters.poseidonSea=ivorySpecies.map(f=>f.name);
+for(const {name,minCm,maxCm} of ivorySpecies){
+ const mass=cm=>Math.round(cm**3*.0000032*100)/100;
+ profiles[name]=[minCm,maxCm,mass(minCm),mass(maxCm)];
+}
+const PoseidonChain=(()=>{
+ function land(state,id,newId){
+  const f=state.trips[id],stage=f?.stage;
+  if(f?.loc!=='poseidonSea'||![1,2,3].includes(stage)||!f.champion||f.boss||f.doubleHit||
+     !state.crew[f.hero]||!!f.nextFight!==(stage<3)||!!f.poseidonPlayId!==(stage>1))
+   throw Error('INVALID_OR_EXPIRED_PLAY');
+  const payload={poseidonStage:stage,landedDrop:f.drop,announce:RPG.newsItem(f.drop)};
+  if(stage<3){
+   const nextPlayId=newId();
+   if(state.trips[nextPlayId]||f.nextFight.stage!==stage+1||f.nextFight.hero!==f.hero)
+    throw Error('INVALID_OR_EXPIRED_PLAY');
+   const child={...f.nextFight,poseidonPlayId:f.poseidonPlayId||id};
+   const {nextFight,...encounter}=child;
+   state.trips[nextPlayId]=child;
+   payload.nextPlayId=nextPlayId;
+   payload.nextFight=encounter;
+  }else{
+   state.crew[f.hero].poseidonEncountered=true;
+   payload.poseidonComplete=true;
+  }
+  RPG.land(state,f);
+  delete state.trips[id];
+  return payload;
+ }
+ return {land};
+})();
+// END POSEIDON RULES
 function randomFraction() {return crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;}
 const selectableBosses=Object.fromEntries(Object.entries(waters)
-  .filter(([location])=>location!=='descendantsSea'&&location!=='darkSea')
+  .filter(([location])=>location!=='descendantsSea'&&location!=='darkSea'&&location!=='poseidonSea')
   .map(([location,pool])=>[location,location==='blackRoad'?blackRoadBosses:pool.slice(0,location==='scylla'?2:1)]));
 const resetTime=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const resetDateTime=/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/;
@@ -2649,6 +2768,7 @@ Deno.serve(async req => {
         }
         if(action==='rpg'){try{const crafted=RPG.command(state,input.op,input.id,input.slot);if(crafted)payload={crafted}}catch(e){return response({error:String(e.message)},400)}}
         if(action==='start'){
+          if(state.trips[id]?.poseidonPlayId)return response({error:'INVALID_PLAY'},409);
           if(!Object.hasOwn(waters,input.location)||!RPG.current(state))return response({error:'캐릭터와 포인트를 선택해 주세요.'},400);
           if(!RPG.tackleReady(RPG.current(state)))return response({error:RPG.tackleMessage},409);
           if(input.location==='scylla'&&RPG.level(RPG.current(state))<40)return response({error:'스킬라의 해협은 Lv.40부터 입장할 수 있어요.'},400);
@@ -2684,6 +2804,17 @@ Deno.serve(async req => {
         }
         if(action==='saveCatch'){if(!state.trips[id]||state.trips[id].loc==='darkSea')return response({error:'INVALID_OR_EXPIRED_PLAY'},400);
           if(state.trips[id].overload)return response({error:'물고기의 돌진을 낚시대가 버티지 못했어요.'},409);
+          if(state.trips[id].loc==='poseidonSea'){
+            try{payload=PoseidonChain.land(state,id,()=>crypto.randomUUID())}
+            catch(e){
+              if(e.message==='INVALID_OR_EXPIRED_PLAY')return response({error:e.message},400);
+              throw e;
+            }
+            const {data,error}=await db.rpc('baba_poseidon_land',{m:member.id,rev:revision,body:state,id,payload});
+            if(error?.message?.includes('RPG_CONFLICT'))continue;
+            if(error)return response({error:error.message.includes('INVALID_OR_EXPIRED_PLAY')?'INVALID_OR_EXPIRED_PLAY':'TRANSACTION_FAILED'},409);
+            return response({ok:true,...data,...view(await read())});
+          }
           const f=state.trips[id];RPG.land(state,f);payload={landedDrop:f.drop,kingdomDrops:RPG.landedFish(f).flatMap(item=>item.kingdomDrops||[]),landedExtraDrop:f.extraDrop,announce:RPG.newsItem(f.drop)};
           delete state.trips[id];
           if(f.loc==='blackRoad'&&f.nextFight){

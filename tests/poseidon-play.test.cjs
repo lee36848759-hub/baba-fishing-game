@@ -1,0 +1,159 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const vm=require('node:vm');
+const read=file=>readFileSync(join(__dirname,'..',file),'utf8');
+const html=read('index.html');
+function code(a,b){
+  const start=html.indexOf(a),end=html.indexOf(b,start);
+  assert.ok(start>=0&&end>start,a);
+  return html.slice(start,end);
+}
+const logic=[
+  read('rpg/model.js'),read('rpg/poseidon/play.js'),
+  code('async function flushSaves(){','// One cast. Fish-specific timers'),
+  code('function templeCaught(','function gemResult('),
+  code('function openResult(){','function showFinalResult(){'),
+  code('async function cast(){','function poly('),
+  code('function usePower(){','function sizeLabel(')
+].join('\n');
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+const names=['백옥참돔','물결관줄돔','진주꽃감성돔'];
+const fish=stage=>({name:names[stage-1],stage,kg:21,cm:160,score:3700,loc:'poseidonSea',
+  champion:true,hero:'nami',castReel:'electricReel',mega:stage===2});
+
+function trip(){
+  const nodes={},sounds=[],saves=[],menus=[],pendingSaves=new Set();
+  const kit={elapsed:18,next10:20,next15:30,hebeAttemptsLeft:0,maxReady:true};
+  const hero={hero:'nami',stats:[20,30,10,25],slots:[null,null,null,null],xp:20000,
+    rod:'electricRod',reel:'electricReel',jig:'fullMoonJig',bag:{}};
+  const live=vm.createContext({
+    $:id=>nodes[id]??={style:{},hidden:true,textContent:'',classList:{contains:()=>false}},
+    document:{body:{dataset:{}},hidden:false},boardScroller:{scrollTop:150},
+    BABA:{hero:()=>hero,showNextTreasure(){},notifyTreasure(){}},
+    saving:false,needsLogin:false,saveState:'',pendingSaves,memoryOnly:new Set(),memberId:'player',
+    records:{},localStorage:{setItem(){}},officialRecordsKey:'test',roadStage:{open:false},
+    loadPending(){},renderSave(){},refreshTreasureNews(){},refreshRank(){},victorySprite(){},
+    queueCatch:id=>pendingSaves.add(id),forgetPending:id=>pendingSaves.delete(id),
+    gameApi:async(action,{playId})=>{
+      if(action!=='saveCatch')throw Error(action);
+      saves.push(playId);
+      if(live.offline)throw Error('연결 실패');
+      const stage=Number(playId);
+      return stage===3?{poseidonStage:3,poseidonComplete:true}:
+        {poseidonStage:stage,nextPlayId:String(stage+1),nextFight:fish(stage+1)};
+    },
+    currentLocation:'poseidonSea',phase:'fight',fightAge:22,time:25,holdingReel:true,holdingDrag:false,
+    templeRun:{catches:[],receipt:null,carry:null,scene:null},templeDeparted:false,
+    activePlayId:'1',assignedCatch:{...fish(1),healthKit:kit},fish:{name:names[0]},
+    playerHealth:76.5,playerMaxHealth:125,charge:6.4,tension:73.5,energy:0,
+    resultAge:0,resultReason:'',vibrationFocused:true,fishingPaused:false,
+    msgTime:0,bitePulse:0,splashes:[],lighthouseFish:{},kingdomFish:{},
+    speciesData:Object.fromEntries(names.map(n=>[n,{max:60,power:3}])),
+    fishStyle:()=>'',fishPattern:()=>({}),getCatchImage(){},fishContact:()=>({x:1,y:1}),
+    cameraUpdate(){},stopKingdomBell(){},stopReelSounds(){},tone:k=>sounds.push(k),vibrate(){},
+    notice(){},splash(){},tickHealthGear(){},spendFightHealth(){},anglerStrength:()=>1,powerCooldown:()=>5,
+    showMenu:(title,copy)=>{menus.push({title,copy});live.phase='menu'},
+    showFinalResult:()=>{live.phase='menu'}
+  });
+  vm.runInContext(logic,live);
+  async function land(){
+    live.finish(true);
+    await tick();
+    live.openResult();
+    if(live.phase==='waiting')live.update(.86);
+  }
+  return {live,nodes,kit,sounds,menus,saves,land};
+}
+
+test('the next two bites hook automatically and preserve health, tension, status clocks, charge and electric use',async()=>{
+  const {live:v,kit,land,saves}=trip();
+  v.assignedCatch.electricResetAt=0;
+  for(const stage of [2,3]){
+    const before=[v.playerHealth,v.playerMaxHealth,v.tension,v.charge];
+    await land();
+    assert.equal(v.assignedCatch.stage,stage);
+    assert.equal(v.phase,'fight');
+    assert.deepEqual([v.playerHealth,v.playerMaxHealth,v.tension,v.charge],before);
+    assert.equal(v.assignedCatch.healthKit,kit);
+    assert.equal(v.assignedCatch.electricResetAt,0);
+    assert.equal(v.energy,100);
+    assert.equal(v.fightAge,0);
+    v.tension=51;v.charge=2;v.playerHealth=30;kit.elapsed+=7;
+  }
+  assert.deepEqual(saves,['1','2']);
+  v.finish(false);
+  assert.equal(v.templeRun,null);
+  assert.match(v.resultReason,/2마리/);
+  v.openResult();assert.equal(v.phase,'menu');
+  assert.deepEqual(saves,['1','2']);
+});
+
+test('save failures and hidden tabs cannot skip the wait for a valid third receipt',async()=>{
+  const {live:v,land,nodes,saves}=trip();
+  await land();await land();
+  v.offline=true;await land();
+  assert.equal(v.phase,'outcome');assert.equal(v.templeRun.scene,null);
+  assert.equal(nodes.templeRetry.hidden,false);
+  v.offline=false;v.document.hidden=true;
+  nodes.templeRetry.onclick();await tick();v.openResult();
+  assert.equal(v.phase,'outcome');assert.equal(v.templeRun.scene,null);
+  v.document.hidden=false;v.openResult();
+  assert.equal(v.assignedCatch.divine,true);
+  assert.equal(v.activePlayId,null);
+  assert.equal(v.templeRun.catches.length,3);
+  assert.deepEqual(saves,['1','2','3','3']);
+});
+
+for(const control of ['drag','reel','power']){
+  test('first charge breaks the line despite an unused electric reset and '+control+', followed by all lines and the departure',async()=>{
+    const {live:v,nodes,sounds,menus,saves,land}=trip();
+    await land();await land();await land();
+    assert.equal(v.assignedCatch.divine,true);
+    assert.equal(v.assignedCatch.healthKit.maxReady,true);
+    assert.equal(v.assignedCatch.electricResetAt,undefined);
+    assert.equal(v.activePlayId,null);
+    v.finish(true);assert.equal(v.phase,'fight');
+    const parts=[],words=[];
+    for(let i=0;i<600&&v.phase==='fight';i++){
+      v.holdingDrag=control==='drag';v.holdingReel=control==='reel';
+      if(control==='power'){v.charge=9;v.usePower()}
+      v.update(.05);
+      if(!v.templeRun)break;
+      const scene=v.templeRun.scene;
+      if(scene.part!==parts.at(-1)){
+        parts.push(scene.part);
+        if(scene.part==='rush'){
+          const at=v.fightAge;
+          v.fishingPaused=true;v.update(60);v.fishingPaused=false;
+          assert.equal(v.fightAge,at);
+        }
+      }
+      if(scene.part==='snap'){
+        assert.equal(v.tension,110);
+        assert.equal(nodes.templeVoice.hidden,false);
+        assert.match(nodes.templeWords.textContent,/줄이 터졌다/);
+      }
+      if(scene.part==='speech'){
+        assert.equal(nodes.templeSpeaker.textContent,'포세이돈');
+        assert.equal(nodes.templeVoice.hidden,false);
+        assert.equal(scene.rise,1);
+        assert.equal(scene.opacity,1);
+        if(words.at(-1)!==nodes.templeWords.textContent)words.push(nodes.templeWords.textContent);
+      }
+    }
+    assert.deepEqual(parts,['rise','fight','rush','snap','speech','depart']);
+    assert.deepEqual(words,['어리석은 인간이여.','신을 이길 수 있을 거라 생각했냐?','너희는 신을 이길 수 없다.']);
+    assert.equal(sounds.filter(s=>s==='snap').length,1);
+    assert.deepEqual(saves,['1','2','3']);
+    assert.equal(v.phase,'menu');
+    assert.equal(v.templeRun,null);assert.equal(v.assignedCatch,null);
+    assert.equal(v.templeDeparted,true);
+    assert.equal(nodes.templeVoice.hidden,true);
+    assert.equal(menus.length,1);
+    assert.match(menus[0].copy,/3마리.*경험치 \+9/);
+    for(const name of names)assert.ok(menus[0].copy.includes(name));
+  });
+}

@@ -514,7 +514,7 @@ const RPG = (() => {
  const rodMaterials=Object.freeze(['whiteHorn','rodScroll']);
  function newsItem(id){const g=goods[id];return !!(g&&(g.type==='acc'||g.treasure||g.rare))}
  function bossChance(c,loc){
-  if(loc==='descendantsSea'||loc==='darkSea')return 0;
+  if(loc==='descendantsSea'||loc==='darkSea'||loc==='poseidonSea')return 0;
   if(loc==='blackRoad')return 1;
   const base=loc==='scylla'?.01:Math.min(.01,.001+level(c)*.00034);
   const matching=c.slots.reduce((n,id)=>n+(goods[id]?.owner===c.hero?labRate(id):0),0);
@@ -1326,6 +1326,7 @@ const RPG = (() => {
   const c=current(s),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
   const lv=level(c);
+  if(loc==='poseidonSea'&&lv<99)throw Error('포세이돈과의 조우는 Lv.99부터 입장할 수 있습니다.');
   if(loc==='darkSea'&&lv<97)throw Error('암흑의 공포는 Lv.97부터 입장할 수 있습니다.');
   if(loc==='descendantsSea'&&lv<95)throw Error('후손들의 섬은 Lv.95부터 입장할 수 있습니다.');
   if(loc==='blackSea'&&lv<90)throw Error('심연의 흑해는 Lv.90부터 입장할 수 있습니다.');
@@ -1341,7 +1342,18 @@ const RPG = (() => {
   // A crossing is one trip. Both independent catches use the same starting
   // equipment, meal and bread, and each keeps its native point's loot table.
   let result;
-  if(loc==='darkSea'){
+  if(loc==='poseidonSea'){
+   const remaining=pool.slice();
+   let tail;
+   for(let stage=1;stage<=3;stage++){
+    const name=pickSpecies(c,loc,remaining,rand);
+    remaining.splice(remaining.indexOf(name),1);
+    const next=rollEncounter(c,loc,pools,profiles,rand,master,megaRand,{name,boss:false,poseidon:true});
+    next.stage=stage;
+    if(tail)tail.nextFight=next;else result=next;
+    tail=next;
+   }
+  }else if(loc==='darkSea'){
    const special=specialtyBread(c);
    result=DarkTrial.entry(c,rand,{
     powerBread:special==='power'&&buffTrips(c,'power')>0,luckyBread:special==='luck'&&buffTrips(c,'luck')>0,
@@ -1369,7 +1381,7 @@ const RPG = (() => {
   return result;
  }
  function rollEncounter(c,loc,pools,profiles,rand,master,megaRand,road=null,forcedBoss=null){
-  const lv=level(c),pool=pools[loc],arena=road?'blackRoad':loc;
+  const lv=level(c),pool=pools[loc],arena=road&&!road.poseidon?'blackRoad':loc;
   const strait=loc==='scylla',egghead=loc==='egghead',dreamIsland=loc==='dreamIsland',blackSea=loc==='blackSea',island=loc==='descendantsSea';
   const itemDropMultiplier=dreamIsland?2:1;
   const mapMultiplier=1+.2*activeItem(c,'worldMap');
@@ -1526,7 +1538,7 @@ const RPG = (() => {
    first.megaPressure=rush.overload?1.35:rush.needsDrag?1.15:1;
    rush.overload=false;rush.needsDrag=false;deferredOverload=false;
   }
-  return {...first,doubleHit,...(doubleHit?{secondFish}:{}),devil,firstStun,deferredOverload,rodDamage,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',extraDrop,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,bungman,loc:arena,...(road?{sourceLoc:loc}:{}),hero:c.hero,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
+  return {...first,doubleHit,...(doubleHit?{secondFish}:{}),devil,firstStun,deferredOverload,rodDamage,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',extraDrop,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,bungman,loc:arena,...(road&&!road.poseidon?{sourceLoc:loc}:{}),hero:c.hero,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
  }
  function ensureBossHorn(loc,item){
   if(loc!=='sunkenGate'||!item.boss)return;

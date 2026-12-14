@@ -139,12 +139,19 @@
    items: ["moonScale","eclipseRing","predatorNecklace","fullMoonJig"]
   },
   poseidonSea: {
-   title: "마지막 출조",
+   title: "포세이돈과의 조우",
    story: [
-    "나는 배에 앉아 후손들이 건네준 낚싯대에 줄을 걸었다. 친구 하나가 첫 출조 때 그랬던 것처럼 내 매듭을 한 번 당겨 봤다. 뜰채로 젖은 책을 건지던 날에는 우리가 이 바다까지 오게 될 줄 아무도 몰랐다.",
-    "후손들이 지도에 짚어 준 곳에 닿자 물고기들이 잇따라 배 아래를 스쳐 한곳으로 모였다. 바다가 솟구치고 그 한가운데 포세이돈이 모습을 드러냈다. 친구들이 제자리를 잡았다. 왕국의 후손들이 만든 낚싯대가 처음으로 휘었다. 우리의 결전이 시작됐다."
+    "후손들이 지도에 짚어 준 소용돌이 한가운데로 배를 몰았다. 파도가 물러날 때마다 바다 밑으로 돌계단이 한 단씩 더 보였다. 계단 끝에는 돛대보다 높은 신전의 문이 열려 있었다.",
+    "“저 안에 등불이 두 개나 켜져 있네.” 친구가 손가락으로 문 안쪽을 가리켰다. 그때 붉은 불빛 두 개가 동시에 깜빡였다. 우리를 지켜보는 눈이었다.",
+    "친구가 내 낚싯줄의 매듭을 한 번 당겨 봤다. 마을 낚시터에서 젖은 책을 건지던 날에도 녀석은 꼭 그렇게 해 줬다. 이윽고 뱃전 아래로 백옥을 깎아 놓은 듯한 물고기들이 몰려들었다. 첫 입질에 낚싯대가 활처럼 휘었다."
    ],
-   name: "포세이돈의 바다"
+   hint: "Lv.99부터 도전할 수 있습니다. 백옥빛 어종 60종은 모두 챔피언 이상입니다. 서로 다른 세 마리와 연달아 싸우는 동안 내 체력과 상태가 이어집니다. 세 마리를 모두 낚으면 이 일지의 마지막 기록이 열립니다.",
+   ending: {
+    rise: "두 번째 녀석을 끌어올릴 때부터 팔이 덜덜 떨렸다. 세 번째 물고기가 뜰채에 담기자, 신전 안에 있던 붉은 두 눈이 서서히 위로 움직였다. 돌계단을 타고 물이 거꾸로 솟구쳤다. 포세이돈이 수면 위로 모습을 드러냈다.",
+    charge: "릴이 굉음을 내며 거꾸로 돌았다. 포세이돈이 처음으로 돌진한 순간, 팽팽하게 당겨진 줄이 터졌다. 손에는 힘없이 펴진 낚싯대만 남았다. 수면 위에서 포세이돈이 우리를 내려다보며 입을 열었다.",
+    speech: ["어리석은 인간이여.", "신을 이길 수 있을 거라 생각했냐?", "너희는 신을 이길 수 없다."],
+    departure: "포세이돈은 그 말을 끝으로 바닷속으로 사라졌다."
+   }
   },
  };
  const spot=document.getElementById('location');
@@ -161,7 +168,11 @@
   <div class="entry"></div>
   <p class="pencil"></p>
   <div class="keepsakes"></div>
-  <details><summary>공통 낚시 조작</summary><p>입질에 맞춰 챔질하세요. 돌진할 때는 드랙을 풀어 장력을 낮추세요. 릴링 능력치가 높을수록 한 번에 더 많이 감고, 돌진 중 드랙을 풀었을 때 물고기가 가져가는 줄도 줄어듭니다. 물고기와 내 체력은 매 파이팅에서 100%로 시작합니다. 돌진 중에는 양쪽 모두 체력을 더 많이 소모합니다. 릴링보다 파워후킹 한 번의 체력 소모가 조금 더 큽니다. 체력 회복 장비는 실제 파이팅 시간 동안 작동합니다. 물고기가 0%가 되면 지쳐서 돌진이 약해지고 릴로 끌어오기 쉬워집니다. 내 체력이 50% 이하로 내려가면 릴링과 파워후킹의 회수 거리가 25% 줄어듭니다. 보관함에서 체력에 성장 포인트를 배분하면 1P당 기본 최대 체력이 ${RPG.healthPerPoint} HP 늘어납니다. 장력이 100%에 닿으면 줄이 끊어집니다. 장비 내구도는 동아Inc.에서 수리할 수 있습니다.</p></details>
+  <details class="poseidonEnding" hidden>
+   <summary>마지막 기록 펼치기 · 결말 포함</summary>
+   <div class="entry"></div>
+  </details>
+  <details class="commonControls"><summary>공통 낚시 조작</summary><p>입질에 맞춰 챔질하세요. 돌진할 때는 드랙을 풀어 장력을 낮추세요. 릴링 능력치가 높을수록 한 번에 더 많이 감고, 돌진 중 드랙을 풀었을 때 물고기가 가져가는 줄도 줄어듭니다. 물고기와 내 체력은 매 파이팅에서 100%로 시작합니다. 돌진 중에는 양쪽 모두 체력을 더 많이 소모합니다. 릴링보다 파워후킹 한 번의 체력 소모가 조금 더 큽니다. 체력 회복 장비는 실제 파이팅 시간 동안 작동합니다. 물고기가 0%가 되면 지쳐서 돌진이 약해지고 릴로 끌어오기 쉬워집니다. 내 체력이 50% 이하로 내려가면 릴링과 파워후킹의 회수 거리가 25% 줄어듭니다. 보관함에서 체력에 성장 포인트를 배분하면 1P당 기본 최대 체력이 ${RPG.healthPerPoint} HP 늘어납니다. 장력이 100%에 닿으면 줄이 끊어집니다. 장비 내구도는 동아Inc.에서 수리할 수 있습니다.</p></details>
   <details class="islandRecipes" hidden>
    <summary>과학자의 연구 노트 · 강화와 제작</summary>
    <p><b>장비 강화</b>는 캐릭터마다 평생 한 번만 가능합니다. 50,000코인을 내고 로드·릴·장신구 중 하나를 선택하면 그 장비의 기존 능력치가 20% 오릅니다. 에픽 장비는 강화 후에도 처음 받은 등급을 유지합니다.</p>
@@ -184,6 +195,9 @@
   #voyageLog .entry p{margin:.8em 0;overflow-wrap:break-word}
   #voyageLog .pencil{color:#63533f;border-left:2px solid #917856;padding-left:12px}
   #voyageLog .keepsakes img{width:48px;height:48px;object-fit:contain;vertical-align:middle}
+  #voyageLog .poseidonEnding summary{cursor:pointer;font-weight:bold;color:#743e21}
+  #voyageLog .poseidonEnding img{margin-top:.7em}
+  #voyageLog .poseidonEnding blockquote{margin:1.25em 0;color:#743e21;font-weight:bold;white-space:pre-line;word-break:keep-all}
   #voyageLog .islandRecipes{margin-top:.5em;word-break:keep-all;overflow-wrap:anywhere}
   #voyageLog .islandRecipes summary{cursor:pointer;font-weight:bold}
   #voyageLog .islandGear p{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:0 12px;font-size:14px;line-height:1.55;padding:.7em 0;border-top:1px solid #bd9e72}
@@ -197,7 +211,8 @@
 
  const select=book.querySelector('select'),art=book.querySelector('.logScene');
  const entry=book.querySelector('.entry'),hint=book.querySelector('.pencil');
- const keepsakes=book.querySelector('.keepsakes'),controls=book.querySelector('details');
+ const keepsakes=book.querySelector('.keepsakes'),controls=book.querySelector('.commonControls');
+ const ending=book.querySelector('.poseidonEnding'),lastEntry=ending.querySelector('.entry');
  const recipes=book.querySelector('.islandRecipes');
  recipes.ontoggle=()=>{
   const list=recipes.querySelector('.islandGear');
@@ -221,7 +236,31 @@
   if(playable.has(key))currentGroup.append(new Option(playable.get(key),key));
   else if(page.name)upcomingGroup.append(new Option(page.name+' · 출조 예정',key));
  }
- select.append(currentGroup,upcomingGroup);
+ select.append(currentGroup);
+ if(upcomingGroup.childElementCount)select.append(upcomingGroup);
+
+ function templeArt(revealed){
+  const scene=document.createElement('canvas');
+  scene.width=960;scene.height=540;
+  const ctx=scene.getContext('2d');
+  PoseidonSea.draw(ctx,scene.width,scene.height,1,{eyes:revealed?0:1});
+  if(revealed)SeaGod.draw(ctx,scene.width,scene.height,1,{rise:1,attack:0,speak:0,opacity:1});
+  return scene.toDataURL('image/webp',.92);
+ }
+ function paragraph(text){
+  const p=document.createElement('p');p.textContent=text;return p;
+ }
+ // A new reader sees only the eyes. Never open the ending on a page change.
+ ending.ontoggle=()=>{
+  if(!ending.open||ending.hidden||lastEntry.childElementCount||BABA.hero()?.poseidonEncountered!==true)return;
+  const page=pages.poseidonSea;
+  const image=new Image();image.className='logScene';image.alt='수면 위로 모습을 드러낸 포세이돈';
+  image.src=page.finalArt??=templeArt(true);
+  const voice=document.createElement('blockquote');
+  const {rise,charge,speech,departure}=page.ending;
+  voice.textContent=speech.join('\n');
+  lastEntry.append(paragraph(rise),image,paragraph(charge),voice,paragraph(departure));
+ };
 
  function render(){
   const key=select.value,page=pages[key];
@@ -232,14 +271,24 @@
    scene.width=960;scene.height=540;
    DarkSea.draw(scene.getContext('2d'),scene.width,scene.height,.2,{intensity:1});
    page.art=scene.toDataURL('image/webp',.92);
+   DarkSea.prepareScene?.(.2).then(()=>{
+    DarkSea.draw(scene.getContext('2d'),scene.width,scene.height,.2,{intensity:1});
+    page.art=scene.toDataURL('image/webp',.92);
+    if(select.value===key)art.src=page.art;
+   }).catch(()=>{});
+  }
+  if(key==='poseidonSea'){
+   art.alt='바다 위 신전의 입구에서 빛나는 붉은 두 눈';
+   page.art??=templeArt(false);
   }
   art.src=page.art||'rpg/voyage/'+key+'.webp';
-  entry.replaceChildren(...page.story.map(text=>{
-   const p=document.createElement('p');p.textContent=text;return p;
-  }));
+  entry.replaceChildren(...page.story.map(paragraph));
+  ending.open=false;
+  ending.hidden=key!=='poseidonSea'||BABA.hero()?.poseidonEncountered!==true;
+  lastEntry.replaceChildren();
   hint.textContent=page.hint||'';
   hint.hidden=!page.hint;
-  controls.hidden=key==='darkSea'||!playable.has(key);
+  controls.hidden=key==='darkSea'||key==='poseidonSea'||!playable.has(key);
   recipes.hidden=key!=='descendantsSea';
   recipes.open=false;
   keepsakes.replaceChildren();
