@@ -189,6 +189,7 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
    btn('start').disabled=game.party.length!==3||!game.party.every(p=>p.ready&&game.now-p.seen<48);
   }else if(view==='fight'){
    connect(epoch);
+   whale?.raid(game,stamp/1000);
    if(game.stage!==old?.stage||!drawFish)drawFish=fishImage(game.stage===1?game.fish:game.boss);
    write(ui.net,socket?.readyState===1?'실시간 연결':'동기화 중');
    if(old?.phase==='fight'&&old.stun<game.stun){tone('max');vibrate([80,70,90])}
@@ -252,6 +253,8 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
  }
 
  const ctx=ui.canvas.getContext('2d'),colors=['#ffdf85','#8de9ff','#eda7ff'];
+ const whale=typeof WhiteHorn!=='undefined'?WhiteHorn.track():null;
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
  let lastDraw=0;
  function animate(ms){
   if(!dlg.open||view!=='fight')return;
@@ -265,7 +268,10 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
   const x=w*(.5+.15*Math.sin(t*.94)+(rush?.052*Math.sin(t*5):0)),y=h*.54+7*Math.sin(t*2);
   const span=Math.min(w*.52,h*.98),art=drawFish;
+  const wake=whale?.frame(now()/1000,g,stamp/1000);
+  if(wake)WhiteHorn.surface(ctx,w,h,{x,y:y+h*.06},wake,reduced?.matches);
   ctx.save();ctx.translate(x,y);
+  if(wake)ctx.globalAlpha=wake.rise?Math.max(0,1-wake.rise*5):Math.max(0,Math.min(1,(wake.age-.38)*2));
   const halo=ctx.createRadialGradient(0,0,2,0,0,span*.58);
   halo.addColorStop(0,rush?'#ff694f99':stun?'#ffc345cc':'#34c9ee80');halo.addColorStop(1,'#2db8e600');
   ctx.fillStyle=halo;ctx.fillRect(-span,-span,2*span,2*span);
@@ -293,6 +299,7 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
    ctx.strokeStyle='#081825';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle=colors[i];ctx.lineWidth=2.4;ctx.stroke();
    ctx.fillStyle=colors[i];ctx.beginPath();ctx.arc(tx,ty,p.act==='reel'?4+Math.sin(14*t):3,0,Math.PI*2);ctx.fill();
   }
+  if(wake)WhiteHorn.lens(ctx,w,h,wake,reduced?.matches);
   if(now()-stamp>2600)write(ui.net,'재연결 중');
  }
  function mode(k){
@@ -358,7 +365,7 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
  });
  open.onclick=()=>{
   if(dlg.open)return;
-  epoch++;errors=0;view='';state=null;drawFish=null;
+  epoch++;errors=0;view='';state=null;drawFish=null;whale?.reset();
   for(const k of ['lobby','fight','wait','result'])ui[k].hidden=true;
   ui.guide.hidden=false;ui.guide.open=false;dlg.dataset.view='loading';write(ui.net,'접속 중');say('');
   dlg.showModal();

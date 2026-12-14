@@ -1342,7 +1342,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/raid/raid.js?v=2"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=craft-results-1"></script><script src="rpg/port/sources.js?v=3.20.3"></script><script src="rpg/port/shops.js?v=craft-results-1"></script><script src="windmill/fish-art.js"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=3"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=craft-results-1"></script><script src="rpg/port/sources.js?v=3.20.3"></script><script src="rpg/port/shops.js?v=craft-results-1"></script><script src="windmill/fish-art.js"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -3124,7 +3124,7 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
  playerMaxHealth=RPG.stats(BABA.hero(),assignedCatch).maxHealth;
  playerHealth=playerMaxHealth;
  assignedCatch.healthKit=RPG.healthEquipment(BABA.hero());
- tension=28;notice(assignedCatch.mega?'메가급이 걸렸습니다! 폭주에 대비하세요.':'챔질 성공! 잠시 후 파이팅 시작',2);tone('hook');splash(fishContact().x,fishContact().y,17)}else if(phase==='fight'){notice('릴 감기와 드랙 풀기로 제압하세요',1)}else if(phase==='result'){showMenu('다시 출조하기','새로운 대물에 도전하세요!')}}function bite(){const {name,kg,cm,score}=assignedCatch;getCatchImage(name);if(assignedCatch.secondFish)getCatchImage(assignedCatch.secondFish.name);const d=speciesData[name];fish={name,kg,cm,score,power:RPG.hitStrengthMultiplier(assignedCatch.doubleHit)*(currentLocation==='egghead'?55/40:1)*(currentLocation==='egghead'||currentLocation==='scylla'?(assignedCatch.boss?1.55:1.16):1)*(currentLocation==='blackRoad'?Math.max(d.power,assignedCatch.boss?3.34:2.82):d.power)*(.8+Math.min(1,kg/d.max)*.55),color:d.color,style:fishStyle(lighthouseFish[name]||kingdomFish[name]?.base||name),pattern:fishPattern(lighthouseFish[name]||kingdomFish[name]?.base||name)};surgeClock=0;surgeStrength=0;fishSide=Math.random()<.5?-1:1;phase='bite';hookWindow=RPG.fightStats(BABA.hero(),assignedCatch).biteWindow;bitePulse=1; tone('bite');tone('biteEcho',.14);vibrate([90,60,140]);$('cast').textContent='챔질!';notice(assignedCatch.mega?(assignedCatch.doubleHit?'메가급 쌍걸이! 합산 힘 150% · 챔질하세요!':'메가급 입질! 지금 챔질하세요!'):assignedCatch.doubleHit?'쌍걸이! 합산 힘 150% · 챔질하세요!':'⚡ 입질! 지금 챔질하세요!',2.5)}function update(dt){if(fishingPaused)return;cameraUpdate(dt);time+=dt;bitePulse=Math.max(0,bitePulse-dt*1.6);splashes=splashes.filter(p=>(p.life-=dt)>0);for(const p of splashes){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=190*dt}if(phase==='waiting'){wait-=dt;if(wait<=0)bite()}else if(phase==='bite'){hookWindow-=dt;if(hookWindow<=0){showMiss('챔질');resultReason='입질 타이밍을 놓쳤습니다.';finish(false)}}else if(phase==='fight'){
+ tension=28;notice(assignedCatch.mega?'메가급이 걸렸습니다! 폭주에 대비하세요.':'챔질 성공! 잠시 후 파이팅 시작',2);tone('hook');splash(fishContact().x,fishContact().y,17)}else if(phase==='fight'){notice('릴 감기와 드랙 풀기로 제압하세요',1)}else if(phase==='result'){showMenu('다시 출조하기','새로운 대물에 도전하세요!')}}function bite(){const {name,kg,cm,score}=assignedCatch;getCatchImage(name);if(assignedCatch.secondFish)getCatchImage(assignedCatch.secondFish.name);const d=speciesData[name];fish={name,kg,cm,score,whaleWake:typeof WhiteHorn!=='undefined'&&WhiteHorn.isWhale(assignedCatch)?WhiteHorn.track():null,power:RPG.hitStrengthMultiplier(assignedCatch.doubleHit)*(currentLocation==='egghead'?55/40:1)*(currentLocation==='egghead'||currentLocation==='scylla'?(assignedCatch.boss?1.55:1.16):1)*(currentLocation==='blackRoad'?Math.max(d.power,assignedCatch.boss?3.34:2.82):d.power)*(.8+Math.min(1,kg/d.max)*.55),color:d.color,style:fishStyle(lighthouseFish[name]||kingdomFish[name]?.base||name),pattern:fishPattern(lighthouseFish[name]||kingdomFish[name]?.base||name)};surgeClock=0;surgeStrength=0;fishSide=Math.random()<.5?-1:1;phase='bite';hookWindow=RPG.fightStats(BABA.hero(),assignedCatch).biteWindow;bitePulse=1; tone('bite');tone('biteEcho',.14);vibrate([90,60,140]);$('cast').textContent='챔질!';notice(assignedCatch.mega?(assignedCatch.doubleHit?'메가급 쌍걸이! 합산 힘 150% · 챔질하세요!':'메가급 입질! 지금 챔질하세요!'):assignedCatch.doubleHit?'쌍걸이! 합산 힘 150% · 챔질하세요!':'⚡ 입질! 지금 챔질하세요!',2.5)}function update(dt){if(fishingPaused)return;cameraUpdate(dt);time+=dt;bitePulse=Math.max(0,bitePulse-dt*1.6);splashes=splashes.filter(p=>(p.life-=dt)>0);for(const p of splashes){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=190*dt}if(phase==='waiting'){wait-=dt;if(wait<=0)bite()}else if(phase==='bite'){hookWindow-=dt;if(hookWindow<=0){showMiss('챔질');resultReason='입질 타이밍을 놓쳤습니다.';finish(false)}}else if(phase==='fight'){
  fightAge+=dt;
  if(fightAge<3&&assignedCatch?.rodDamage&&fightAge<1.9){
    notice('로드 내구도가 '+assignedCatch.rodDamage+' 추가 감소했습니다.',.2);
@@ -3163,7 +3163,7 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
  const secondCharge=gateBoss&&cycle>=burst+1.7&&cycle<burst+3.1;
  if(gateBoss&&fightAge>=stunEnd){
   if(cycle>=burst+1&&cycle<burst+1.7)notice('흰 뿔이 남았습니다 · 두 번째 돌진!',.2);
-  if(cycle>=burst+3.1&&cycle<burst+3.6)notice('꼬리가 수면을 칩니다 · 릴링 기회!',.2);
+  if(cycle>=burst+3.1&&cycle<burst+3.6)notice('두 번째 돌진 종료 · 릴링 기회!',.2);
  }
  const inRush=lastSurge||(megaCycle?megaCycle.inRush:secondCharge||(cycle>=1&&cycle<1+burst)||twinRush);
  if(inRush&&fightAge>=stunEnd&&!holdingReel&&!holdingDrag&&fight.holdStunChance>0&&holdStunRush!==rushNumber){
@@ -3173,6 +3173,7 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
  }
  const stunned=fightAge<stunEnd;
  runningFish=!stunned&&inRush;
+ fish.whaleWake?.solo(fightAge,cycle,burst,rushNumber,gateBoss||!!megaCycle,runningFish,stunned);
  if(runningFish&&assignedCatch?.boss&&assignedCatch.name==='검은 해마'){
   const secondMegaRush=!!megaCycle&&cycle>=1+burst;
   scheduleSeahorseLightning(rushNumber*2+Number(secondMegaRush));
@@ -3723,6 +3724,7 @@ function draw(){
     if(previousPhase==='fight'||phase==='fight')syncResolution();
     canvas.setAttribute('aria-label',firstPerson?RPG.heroes[BABA.hero()?.hero||'luffy'][0]+'의 1인칭 파이팅.':locationNames[currentLocation]+'에서 선택한 캐릭터가 혼자 낚시합니다.');
   }
+  const whaleFrame=firstPerson?fish.whaleWake?.frame(fightAge):null;
   const strikeTime=firstPerson&&!fishingPaused?seahorseLightning?.startedAt:null;
   const strikeAge=strikeTime==null?Infinity:time-strikeTime;
   const whiteout=strikeAge>=seahorseBoltSeconds&&strikeAge<seahorseBoltSeconds+seahorseWhiteoutSeconds;
@@ -3733,15 +3735,8 @@ function draw(){
   if(cinematic&&!calmMotion.matches){const zoom=1+Math.max(.015,motion.camZoom);ctx.translate(w*.5+motion.camX,h*.5+motion.camY);ctx.scale(zoom,zoom);ctx.rotate(motion.camRoll);ctx.translate(-w*.5,-h*.5);}
   scenery();
   if(firstPerson){
+    if(whaleFrame)WhiteHorn.surface(ctx,w,h,fishContact(),whaleFrame,calmMotion.matches);
     drawFight();
-    if(currentLocation==='sunkenGate'&&assignedCatch?.boss&&fightAge>=3&&fightAge>=stunEnd){
-     const burst=assignedCatch.burstDuration,cycle=RPG.megaRush(assignedCatch,fightAge)?.cycle??(fightAge-3)%(burst+5),point=fishContact();
-     ctx.save();ctx.translate(point.x,point.y);const size=Math.max(12,Math.min(w,h)*.045);
-     ctx.scale(size,size);ctx.beginPath();
-     if(cycle<burst+3.1){ctx.moveTo(-.12,0);ctx.lineTo(.48,-1);ctx.lineTo(.14,0);ctx.fillStyle='#eadfbe';}
-     else{ctx.moveTo(0,0);ctx.quadraticCurveTo(-.55,0,-.95,-.48);ctx.quadraticCurveTo(-.3,-.53,0,-.26);ctx.quadraticCurveTo(.4,-.56,.95,-.49);ctx.quadraticCurveTo(.48,-.02,0,0);ctx.fillStyle='#384766';}
-     ctx.fill();ctx.restore();
-    }
     drawStunStamp();
     drawKeeperLight();
     if(currentLocation==='kingdom'&&assignedCatch?.boss&&time<bellSignalUntil){
@@ -3766,6 +3761,7 @@ function draw(){
     drawBungman();
   }
   ctx.restore();drawCameraCut();
+  if(whaleFrame)WhiteHorn.lens(ctx,w,h,whaleFrame,calmMotion.matches);
   if(strikeAge<seahorseBoltSeconds)drawSeahorseBolt();
   if(phase==='outcome'&&landedCatch?.instantLandSource&&resultAge<1.15)drawCriticalStamp();
 }
