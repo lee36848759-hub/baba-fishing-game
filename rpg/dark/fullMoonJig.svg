@@ -1,0 +1,28 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+ <defs>
+  <linearGradient id="shell"><stop stop-color="#1a426b"/><stop offset=".21" stop-color="#60e8ee"/><stop offset=".44" stop-color="#ddfcff"/><stop offset=".49" stop-color="#89d7f5"/><stop offset=".67" stop-color="#2d65a5"/><stop offset=".78" stop-color="#9c9bff"/><stop offset="1" stop-color="#050e4d"/></linearGradient>
+  <linearGradient id="hook"><stop stop-color="#7096c8"/><stop offset=".27" stop-color="white"/><stop offset=".62" stop-color="#6695b0"/><stop offset="1" stop-color="#d5f4ff"/></linearGradient>
+  <radialGradient id="moon" cx=".35" cy=".3" r=".7"><stop stop-color="#fffce1"/><stop offset=".61" stop-color="#fff2ac"/><stop offset="1" stop-color="#efa146"/></radialGradient>
+  <radialGradient id="glow"><stop stop-color="#edffff"/><stop offset="1" stop-color="#2e7efd" stop-opacity="0"/></radialGradient>
+ </defs>
+ <g transform="rotate(37 96 96)">
+  <circle cx="97" cy="10" r="8" stroke="url(#hook)" stroke-width="5" fill="none"/>
+  <path id="barb" d="M95 142V179C95 210 51 210 58 169L65 182" stroke-width="9" stroke-linejoin="round" fill="none"/>
+  <g transform="translate(19 31) scale(.8)">
+   <use xlink:href="#barb" stroke="#0b234d" stroke-width="13"/>
+   <use xlink:href="#barb" stroke="url(#hook)"/>
+   <use xlink:href="#barb" transform="translate(192) scale(-1 1)" stroke="#0b234d" stroke-width="13"/>
+   <use xlink:href="#barb" transform="translate(192) scale(-1 1)" stroke="url(#hook)"/>
+  </g>
+  <path d="M98 13C123 17 137 60 122 103L100 151 91 151 70 108C47 55 79 17 98 13Z" fill="url(#shell)" stroke="#1c3055" stroke-width="4"/>
+  <path d="M112 32Q122 73 98 144L71 99C77 55 104 54 112 32Z" fill="#1d3981"/>
+  <path d="M109 49L81 74 104 73 71 95 110 88 81 110 109 105 92 127" fill="none" stroke="#bceefc" stroke-width="4" opacity=".74"/>
+  <path d="M88 23Q54 63 79 111" stroke="white" stroke-width="5" fill="none"/>
+  <circle cx="93" cy="40" r="12" fill="#072542" stroke="#f7e28d" stroke-width="4"/><circle cx="96" cy="37" r="4" fill="white"/>
+  <circle cx="96" cy="78" r="41" fill="url(#glow)"/>
+  <circle cx="96" cy="78" r="22" fill="url(#moon)" stroke="#fffcc7" stroke-width="3"/>
+  <path fill="#dfa36b" opacity=".48" d="M97 63Q109 66 103 72T97 63M81 85Q78 76 87 76T81 85M103 92Q99 87 105 83T103 92"/>
+  <path fill="white" d="M113 50L116 60 126 62 116 65 113 74 110 65 101 62 110 60Z"/>
+  <rect x="87" y="143" width="18" height="13" rx="4" fill="url(#moon)" stroke="#342549" stroke-width="3"/>
+ </g>
+</svg>

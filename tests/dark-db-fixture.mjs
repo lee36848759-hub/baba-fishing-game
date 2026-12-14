@@ -3,6 +3,9 @@ import {readFileSync} from 'node:fs';
 const migration = readFileSync(new URL('../supabase/migrations/20261214100203_dark_sea_timed_fishing.sql', import.meta.url), 'utf8')
   .replace(/^(?:revoke|grant) .*;$/gmi, '')
   .replaceAll('public.', 'pg_temp.');
+const news = readFileSync(new URL('../supabase/migrations/20261214101606_dark_sea_treasure_news.sql',import.meta.url),'utf8')
+  .replace(/^(?:revoke|grant) .*;$/gmi, '')
+  .replaceAll('public.', 'pg_temp.');
 const test = `begin;
 set local search_path = pg_temp,pg_catalog;
 create temporary table baba_rpg_profiles (member_id text primary key,revision bigint not null,state jsonb not null);
@@ -25,6 +28,10 @@ insert into pg_temp.baba_game_plays_v3
  values(gen_random_uuid(),'mock-old','old','blackRoad','first',1,30,400,now()-interval '4 min',now(),
         '{"name":"second","kg":2,"cm":50}'::jsonb);
 ${migration}
+
+create temporary table baba_rpg_treasure_news(
+  play_id uuid primary key, nickname text, item_id text, found_at timestamptz);
+${news}
 
 do $test$
 declare
@@ -59,7 +66,8 @@ begin
                       'price',100,'score',100+10*(30-n)) order by n)
    into catches from generate_series(1,5) n;
  target:=jsonb_set(jsonb_set(initial,'{crew,heroA,xp}','600'),'{crew,heroA,fish}',catches);
- won:=jsonb_build_object('completed',true,'abandoned',false,'count',5,'xp',500,'catches',catches);
+ won:=jsonb_build_object('completed',true,'abandoned',false,'count',5,'xp',500,'catches',catches,
+    'moonScales',1,'darkDrops','["eclipseRing","predatorNecklace","fullMoonJig"]'::jsonb);
  begin
    perform pg_temp.baba_dark_finish(who,1,target,pid,won);
    raise exception 'early finish succeeded' using errcode='XX000';
@@ -105,6 +113,8 @@ begin
     not exists(select from pg_temp.baba_rpg_profiles where state=initial and revision=1) then
    raise exception 'rejected operation leaked';
  end if;
+ target:=jsonb_set(target,'{crew,heroA,bag}',
+    '{"moonScale":1,"eclipseRing":1,"predatorNecklace":1,"fullMoonJig":1}'::jsonb);
  result:=pg_temp.baba_dark_finish(who,1,target,pid,won);
  target:=target#-array['trips',pid::text];
  if result is distinct from won or
@@ -128,6 +138,8 @@ begin
  if result is distinct from quit or
     not exists(select from pg_temp.baba_rpg_profiles where state=target and revision=4) or
     (select count(*) from pg_temp.baba_rpg_receipts where action='darkFinish')<>3 or
+    (select count(distinct item_id) from pg_temp.baba_rpg_treasure_news)<>3 or
+    exists(select from pg_temp.baba_rpg_treasure_news where item_id='moonScale') or
     (select count(*) from pg_temp.baba_game_plays_v3 where member_id=who)<>3 or
     (select count(*) from pg_temp.baba_landed_fish where member_id=who)<>5 or
     exists(select from pg_temp.baba_game_plays_v3 where id in (lost_id,quit_id)
@@ -140,6 +152,7 @@ select 'ok' as status,
  (select count(*) from pg_temp.baba_game_plays_v3 where location='darkSea') as plays,
  (select count(*) from pg_temp.baba_landed_fish where location='darkSea') as total_awarded,
  (select count(*) from pg_temp.baba_rpg_receipts) as receipts,
+ (select count(*) from pg_temp.baba_rpg_treasure_news) as announcements,
  (select count(*) from pg_temp.baba_landed_fish where location='blackRoad') as old_point;
 rollback;`;
 if (/\b(?:public|auth|net|storage)\.|\b(?:grant|revoke|commit)\b|DARK_NAMES/i.test(test)) throw Error("fixture should only use pg_temp");

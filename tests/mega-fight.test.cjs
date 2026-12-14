@@ -437,3 +437,93 @@ test('electric protection follows the cast and is independent of stuns, distance
   snapped.step();
   assert.match(snapped.results[0].reason,/버티지/);
 });
+
+test('eclipse ring reduces only incoming rush tension and drag payout in normal and mega combat',()=>{
+  function sample(mega,ring,age,drag,reel){
+    const b=battle({mega}), f=b.live;
+    Object.assign(f,{fightAge:age,holdingReel:reel,holdingDrag:drag});
+    f.BABA.hero().slots=ring?['eclipseRing']:[];
+    const {tension,dist}=f;
+    b.setRandom(()=>.99);b.step();
+    return [f.tension-tension,f.dist-dist];
+  }
+  for(const mega of [false,true]){
+    for(const [age,drag,reel,tension,line] of [
+      [4.2,false,false,.7,1],[4.2,false,true,.7,1],[4.2,true,false,1,.7],
+      [3.2,false,true,1,1],[3.2,true,false,1,1]
+    ]){
+      const base=sample(mega,false,age,drag,reel),equipped=sample(mega,true,age,drag,reel);
+      assert.ok(Math.abs(equipped[0]-base[0]*tension)<1e-9);
+      assert.ok(Math.abs(equipped[1]-base[1]*line)<1e-9);
+    }
+  }
+});
+
+test('predator necklace reads enemy HP, boosts winding and holds more line at 30% or less',()=>{
+  function run(necklace,energy,drag=false){
+    const b=battle({mega:false}), f=b.live;
+    Object.assign(f,{fightAge:drag?4.2:3.2,energy,holdingReel:!drag,holdingDrag:drag});
+    f.BABA.hero().slots=necklace?['predatorNecklace']:[];
+    b.setRandom(()=>.99);
+    const start=f.dist;
+    b.step(.01);
+    return Math.abs(start-f.dist);
+  }
+  for(const energy of [100,30.1,30,5,0]){
+    const multiplier=1.2*(energy<=30?1.3:1);
+    assert.ok(Math.abs(run(true,energy)/run(false,energy)-multiplier)<1e-8);
+    assert.ok(Math.abs(run(true,energy,true)/run(false,energy,true)-1/multiplier)<1e-8);
+  }
+});
+
+test('full moon MAX interrupts a rush for five active seconds without forcing a stun or zero tension',()=>{
+  for(const mega of [false,true]){
+    const b=battle({mega,burst:13}), f=b.live;
+    Object.assign(f.BABA.hero(),{rod:null,reel:null,jig:'fullMoonJig'});
+    Object.assign(f,{charge:7,fightAge:4.2});
+    b.step();
+    assert.ok(f.runningFish);
+    const {tension,fightAge}=f;
+    b.setRandom(()=>.999);b.hook();
+    assert.equal(f.assignedCatch.rushBlockedUntil,fightAge+5);
+    assert.equal(f.runningFish,false);
+    assert.equal(f.stunEnd,0);
+    assert.equal(f.tension,tension);
+    f.fishingPaused=true;b.step(30);f.fishingPaused=false;
+    assert.equal(f.fightAge,fightAge);
+    f.fightAge=fightAge+4.95;b.step(.01);
+    assert.equal(f.runningFish,false);
+    assert.ok(f.tension>0);
+    f.fightAge=fightAge+5;b.step(0);
+    assert.equal(f.runningFish,true);
+    assert.equal(f.phase,'fight');
+  }
+});
+
+test('full moon ordinary hook leaves the rush running, and a MAX can protect an upcoming first peak',()=>{
+  const b=battle({mega:false}),f=b.live;
+  Object.assign(f.BABA.hero(),{rod:null,reel:null,jig:'fullMoonJig'});
+  f.charge=7;b.setRandom(()=>.5);b.hook();
+  assert.equal(f.assignedCatch.rushBlockedUntil,undefined);
+  f.charge=7;f.assignedCatch.needsDrag=true;b.setRandom(()=>.999);b.hook();
+  f.fightAge=4.2;b.step();
+  assert.equal(f.peakCleared,true);
+  assert.equal(f.runningFish,false);
+  f.fightAge=4.85;b.step();
+  assert.equal(f.phase,'fight');
+});
+
+test('a predator necklace converts rolls in the last fifth of the base miss range into successful reel turns',()=>{
+  const plain=battle({mega:false}),equipped=battle({mega:false});
+  const miss=b=>RPG.fightStats(b.live.BABA.hero(),b.live.assignedCatch).reelMiss;
+  equipped.live.BABA.hero().slots=['predatorNecklace'];
+  const original=miss(plain);
+  assert.ok(Math.abs(miss(equipped)/original-.8)<1e-10);
+  for(const b of [plain,equipped]){
+    b.setRandom(()=>original*.9);
+    b.live.holdingReel=true;
+    b.step();
+  }
+  assert.equal(plain.live.lastReelRecovery,0);
+  assert.ok(equipped.live.lastReelRecovery>0);
+});

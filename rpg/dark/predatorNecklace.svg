@@ -1,0 +1,28 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+ <defs>
+  <linearGradient id="silver" x2="0" y2="1"><stop stop-color="#faffff"/><stop offset=".3" stop-color="#73bcd6"/><stop offset=".45" stop-color="#314573"/><stop offset=".72" stop-color="#e3ffff"/><stop offset="1" stop-color="#677aa8"/></linearGradient>
+  <linearGradient id="ivory"><stop stop-color="#805336"/><stop offset=".28" stop-color="#f0bc7b"/><stop offset=".48" stop-color="#ffebbd"/><stop offset=".7" stop-color="#fff6d7"/><stop offset=".92" stop-color="#bd773c"/></linearGradient>
+  <radialGradient id="red" cx=".35" cy=".28" r=".78"><stop stop-color="#fff5a7"/><stop offset=".3" stop-color="#ff7b3f"/><stop offset=".62" stop-color="#b11841"/><stop offset="1" stop-color="#36092d"/></radialGradient>
+  <path id="chain" d="M24 29C24 9 168 9 168 29S129 96 96 96 24 49 24 29Z"/>
+ </defs>
+ <use xlink:href="#chain" fill="none" stroke="#0b152a" stroke-width="17"/>
+ <use xlink:href="#chain" fill="none" stroke="url(#silver)" stroke-width="12" stroke-dasharray="9 3"/>
+ <use xlink:href="#chain" fill="none" stroke="#0c2544" stroke-width="4" stroke-dasharray="9 3"/>
+ <use xlink:href="#chain" fill="none" stroke="#d2f7ff" stroke-width="2" stroke-dasharray="6 6"/>
+ <g id="links" stroke="#301528" stroke-width="3" stroke-linejoin="round">
+  <path d="M19 52L37 45 44 61Q48 82 23 104 30 81 19 52Z" fill="url(#ivory)"/>
+  <path d="M13 52L36 42 44 56 21 70Z" fill="url(#silver)"/>
+  <path d="M43 86L64 72 69 92Q75 119 42 142 53 116 43 86Z" fill="url(#ivory)"/>
+  <path d="M35 79L57 64 73 79 47 98Z" fill="url(#silver)"/>
+  <circle cx="54" cy="80" r="7" fill="url(#red)" stroke="#ffc577" stroke-width="2"/>
+ </g>
+ <use xlink:href="#links" transform="translate(192) scale(-1 1)"/>
+ <path d="M74 118Q95 147 62 184 118 169 121 118L97 94Z" stroke="#351427" stroke-linejoin="round" stroke-width="4" fill="url(#ivory)"/>
+ <path d="M89 118Q105 145 71 179 110 151 104 116Z" fill="#fffcdf"/>
+ <path d="M103 136L119 127 110 145 112 134ZM97 153L108 145 102 156Z" fill="#aa6537"/>
+ <path d="M60 74L82 86 96 69 110 86 132 74 124 98 131 110 113 121 96 137 78 121 60 110 68 98Z" stroke="#0a1e3f" stroke-width="4" stroke-linejoin="round" fill="url(#silver)"/>
+ <path d="M69 88L86 104 69 100M123 88L106 104 123 100" fill="#ff6132" stroke="#631d34" stroke-width="3"/>
+ <path d="M96 80L113 99 96 125 79 99Z" stroke="#ffe68a" stroke-width="4" fill="url(#red)"/>
+ <path d="M96 83L101 99 96 119 92 99Z" fill="#45152c"/>
+ <path d="M89 84L91 93 100 95 91 97 89 104 87 97 79 95 87 93Z" fill="white"/>
+</svg>

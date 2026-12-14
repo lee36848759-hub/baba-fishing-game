@@ -31,11 +31,13 @@ class Node {
 function locker() {
   const state=RPG.fresh();
   RPG.command(state,'create','nami');
+  const actions=[];
   const context=vm.createContext({
     RPG,state,document:{createElement:tag=>new Node(tag),documentElement:{dataset:{}}},
-    Image:Node,scheduleTackle(){},button:()=>new Node('button'),
+    Image:Node,scheduleTackle(){},act:(...params)=>actions.push(params),
+    button:(textContent,onclick,disabled=false)=>Object.assign(new Node('button'),{textContent,onclick,disabled}),
     BABA:{wingLocker:{mount(){}}},breadEffectsOpen:false,busy:false,
-    assets:{},labels:{rod:'로드',reel:'릴'},category:'status',slot:0
+    assets:{},labels:{rod:'로드',reel:'릴',jig:'지그',acc:'장신구'},category:'status',slot:0
   });
   const show=vm.runInContext([
     code('function setEpicItemText(', 'const BABA ='),
@@ -45,17 +47,20 @@ function locker() {
     code(' function reelingPanel(', ' function open(v,origin='),
     'renderShelves'
   ].join('\n'),context);
-  function tiles(category,id) {
+  function shelf(category) {
     context.category=category;
     const box=new Node('div');
     show(RPG.current(state),box,new Node('nav'));
-    return box.all().filter(n=>n.className==='gearTile' && n.children.some(
+    return box;
+  }
+  function tiles(category,id) {
+    return shelf(category).all().filter(n=>n.className==='gearTile' && n.children.some(
       k=>k.className==='gearName' && k.textContent===RPG.goods[id].name));
   }
   function land(drop) {
     RPG.land(state,{name:'테스트',loc:'fishing',hero:state.active,kg:1,cm:10,price:1,drop});
   }
-  return {state,tiles,land};
+  return {state,tiles,land,shelf,actions};
 }
 
 test('both rusty drops are visible on first opening, only in the matching tab, never equippable',()=>{
@@ -98,4 +103,27 @@ test('forging updates exact quantities, and consumed materials leave both shelve
   assert.equal(tiles('status','rustReel').length,0);
   assert.equal(tiles('reel','rustReel').length,0);
   assert.equal(tiles('status','rustRod').length,1);
+});
+
+test('moon equipment has artwork and the jig tab previews and enables a 30-scale exchange',()=>{
+  const {state,tiles,shelf,actions}=locker();
+  const hero=RPG.current(state);hero.xp=RPG.xpForLevel(97);
+  const exchange=()=>shelf('jig').all().find(n=>n.className==='cabinAbilityPanel moonExchange');
+  const redeem=()=>exchange().all().find(n=>n.tag==='button');
+  assert.match(exchange().text,/달빛 비늘 0 \/ 30개/);
+  assert.equal(redeem().disabled,true);
+  hero.bag.moonScale=29;
+  assert.equal(redeem().disabled,true);
+  hero.bag.moonScale++;
+  assert.equal(redeem().disabled,false);
+  redeem().onclick();
+  assert.deepEqual(actions,[['exchangeMoonJig','fullMoonJig']]);
+  RPG.command(state,...actions[0]);
+  assert.equal(redeem().disabled,true);
+  hero.bag.eclipseRing=hero.bag.predatorNecklace=hero.bag.moonScale=1;
+  for(const id of ['eclipseRing','predatorNecklace','moonScale','fullMoonJig']){
+    const tile=tiles(id==='moonScale'?'status':RPG.goods[id].type,id)[0];
+    assert.equal(tile.all().find(n=>n.tag==='img').src,'rpg/dark/'+id+'.svg');
+    assert.ok(read('rpg/dark/'+id+'.svg').includes('<svg'));
+  }
 });

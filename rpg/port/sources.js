@@ -4,7 +4,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  const entries=new Map(),road=new Set(Object.values(blackRoadSources));
  const common=['egghead','kingdom','lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'];
  const kingdom=common.slice(1),gate=common.slice(3);
- const every=Object.keys(waters).filter(k=>k!=='blackRoad');
+ const every=Object.keys(waters).filter(k=>k!=='blackRoad'&&k!=='darkSea');
  const aliases={knight:'knightReel',royalrod:'royalRod'};
  const prototypes={
   knightReel:[RPG.epicEquipment.knight.name,'reel'],royalRod:[RPG.epicEquipment.royalrod.name,'rod'],
@@ -17,7 +17,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
   const crossing=boss?!!blackRoadSources[boss]:points.some(k=>road.has(k));
   const keys=crossing?[...points,'blackRoad']:points;
   const locations=keys.map(k=>locationNames[k]);
-  const water=points===every?'모든 낚시터':locations.join(', ');
+  const water=points===every?'일반 낚시터 전체':locations.join(', ');
   const condition=boss?'보스 '+boss:'';
   const detail=[condition,extra].filter(Boolean).join(' · ');
   const brief=[craft||short||water,condition].filter(Boolean).join(' · ');
@@ -54,6 +54,9 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(['royalRod'],[],{craft:'동아Inc. 조립',extra:'백각기사의 침수 성문에서 성문지기 백각일각고래를 잡아 로드 문서와 백각 수집'});
  add(['devilJig','lureJig','poseidonShard'],['mystery','scylla',...common],{short:'미스터리 섬부터'});
  add(['rainbowJig'],['dreamIsland']);
+ add(['eclipseRing','predatorNecklace'],['darkSea'],{extra:'2분간 5마리 이상 낚으면 한 판당 각각 기본 1% 확률로 획득'});
+ add(['fullMoonJig'],['darkSea'],{extra:'한 판 완료 시 기본 0.5% 확률로 획득 · 보관함의 지그 탭에서 달빛 비늘 '+RPG.moonScaleCost+'개로도 교환 가능'});
+ add(['moonScale'],['darkSea'],{extra:'5~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개 확정 · 보름달의 지그 교환 재료'});
  add(['fusionRod','fusionReel','scholarJig'],[],{craft:locationNames.descendantsSea+' 연구소 제작',
   extra:'Lv.95부터 연구소에서만 제작 · 보석 6종 각 20개와 50,000코인 필요 · 트라니륨은 후손들의 섬에서 획득'});
 

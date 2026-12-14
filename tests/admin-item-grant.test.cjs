@@ -76,8 +76,8 @@ test('one silent epic grant uses the selected options for every copy and ignores
   assert.equal(f.requests[0].newsMessage, null);
 });
 
-test('rod materials remain grantable and never publish a treasure message',async()=>{
-  for(const id of ['whiteHorn','rodScroll']){
+test('rod materials and moon scales remain grantable and never publish a treasure message',async()=>{
+  for(const id of ['whiteHorn','rodScroll','moonScale']){
     const f=form();
     f.select(id,2);
     f.element('grantNewsMessage').value='previous treasure';

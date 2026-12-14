@@ -30,6 +30,10 @@ function confirmTrade(action,name,quantity,total,unit='개',note='',art='',maxQu
  function sync(){
   const qty=variable?input.valueAsNumber:quantity;
   accept.disabled=!Number.isSafeInteger(qty)||qty<1||(variable&&qty>maxQuantity);
+  if(action==='교환'&&itemId==='fullMoonJig'){
+   document.getElementById('tradeTotal').textContent='달빛 비늘 '+total+'개 사용';
+   return;
+  }
   document.getElementById('tradeTotal').textContent=accept.disabled?'수량을 1~'+maxQuantity+' 사이로 입력해 주세요.':totalLabel+(variable?total*qty:total).toLocaleString('ko-KR')+'코인';
  }
  input.oninput=sync;sync();

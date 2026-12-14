@@ -50,8 +50,8 @@ function fixture(level=97,gear={}){
       return {data};
     }
   };
-  const call=(action,extra={})=>execute(db,{action,playId:id,location:'darkSea',expectedHero:'nami',
-    xpCurveVersion:RPG.xpCurveVersion,...extra},()=>.375);
+  const call=(action,extra={},random=()=>.375)=>execute(db,{action,playId:id,location:'darkSea',expectedHero:'nami',
+    xpCurveVersion:RPG.xpCurveVersion,...extra},random);
   return {state:()=>state,hero:()=>RPG.current(state),call,writes};
 }
 
@@ -194,4 +194,91 @@ test('electric reel saves strictly over 100% once per fish and rearms for the ne
   T.step(g,1);
   assert.equal(g.tension,0);
   assert.equal(g.missed,1);
+});
+
+test('dark rewards use actual landed count and independent private rolls, once per successful play',async()=>{
+  for(const [limit,scales] of [[4,0],[5,1],[7,1],[8,2],[11,2],[12,3]]){
+    const {call,hero,state}=fixture(97,{rod:'royalrod_2200_55_100_30_6',reel:'rainbowReel',stats:[40,45,10,1],
+      slots:['predatorNecklace',null,null,null]});
+    const first=await call('start');
+    assert.ok(!('darkDrops' in first.catch));
+    const {trace,g}=play(first.catch.dark,limit);
+    assert.equal(g.caught.length,limit);
+    let rolls=0;
+    const args={trace,abandoned:false,count:90,moonScales:1000,darkDrops:['cheat']};
+    const res=await call('darkFinish',args,()=>{rolls++;return 0});
+    assert.equal(res.moonScales,scales);
+    assert.equal(rolls,scales?3:0);
+    assert.deepEqual([...res.darkDrops],scales?['eclipseRing','predatorNecklace','fullMoonJig']:[]);
+    assert.equal(hero().bag.moonScale||0,scales);
+    for(const id of Object.keys(T.loot))assert.equal(hero().bag[id]||0,scales?1:0);
+    assert.equal(hero().bag.cheat,undefined);
+    const before=structuredClone(state());
+    const retried=await call('darkFinish',args,()=>{throw Error('unexpected redraw')});
+    assert.deepEqual([...retried.darkDrops],[...res.darkDrops]);
+    assert.deepEqual(state(),before);
+  }
+});
+
+test('gear thresholds are applied independently, including the full moon bonus, never to scales',async()=>{
+  const run=async(jig,rolls)=>{
+    const {call}=fixture(97,{jig});
+    const first=await call('start'),{trace}=play(first.catch.dark,5);
+    const res=await call('darkFinish',{trace,abandoned:false},()=>rolls.shift());
+    assert.equal(rolls.length,0);assert.equal(res.moonScales,1);
+    return [...res.darkDrops];
+  };
+  assert.deepEqual(await run('j0',[.01,.009999,.005]),['predatorNecklace']);
+  assert.deepEqual(await run('j0',[.009999,.01,.004999]),['eclipseRing','fullMoonJig']);
+  assert.deepEqual(await run('fullMoonJig',[.01499,.015,.00749]),['eclipseRing','fullMoonJig']);
+  assert.deepEqual(await run('fullMoonJig',[.015,.01499,.0075]),['predatorNecklace']);
+});
+
+test('ring and necklace affect dark fights only on the matching input and at the 30% boundary',async()=>{
+  async function config(slots){
+    const {call}=fixture(97,{slots});
+    return (await call('start')).catch.dark;
+  }
+  const base=await config([null,null,null,null]),gear=await config(['predatorNecklace','eclipseRing',null,null]);
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,a+' vs '+b);
+  function turn(cfg,input,rush,remaining){
+    const g=T.create(cfg);
+    if(rush)g.t=g.rush;
+    g.distance=g.initial*remaining;
+    const before=g.distance,tension=g.tension;
+    T.step(g,input);
+    return [g.distance-before,g.tension-tension];
+  }
+  near(turn(gear,1,true,1)[1],turn(base,1,true,1)[1]*.7);
+  for(const rush of [true,false])near(turn(gear,2,rush,1)[0],turn(base,2,rush,1)[0]*.7);
+  near(turn(gear,1,false,.31)[0],turn(base,1,false,.31)[0]*1.2);
+  near(turn(gear,1,false,.30)[0],turn(base,1,false,.30)[0]*1.2*1.3);
+});
+
+test('full moon MAX interrupts a rush for five seconds and biases first bites toward unseen species',async()=>{
+  const {call}=fixture(97,{jig:'fullMoonJig',seen:Object.fromEntries(waters.darkSea.slice(0,40).map(n=>['darkSea/'+n,true]))});
+  const config=(await call('start')).catch.dark;
+  assert.ok(config.maxChance>1/16&&config.maxChance<=.35);
+  assert.equal(config.blockTicks,100);
+  assert.equal(config.unseen.length,10);
+  let unknown=0;
+  for(let i=0;i<2000;i++){
+    const g=T.create({...config,seed:(i*3010403)>>>0});
+    if(g.index>=40)unknown++;
+  }
+  assert.ok(unknown>560&&unknown<640,unknown+' of 2000');
+  const g=T.create({...config,maxChance:1});g.t=g.rush;g.charge=T.cooldown;
+  const start=g.t;
+  T.step(g,4);assert.equal(g.flash.key,'moonMax');
+  while(g.t<start+100){assert.notEqual(T.stage(g),'rush');T.step(g)}
+  assert.equal(T.stage(g),'rush');
+});
+
+test('an abandoned run cannot claim scales or trigger a draw even after reaching 5',async()=>{
+  const {call,hero}=fixture();
+  const {trace}=play((await call('start')).catch.dark,5);
+  const res=await call('darkFinish',{trace,abandoned:true},()=>{throw Error('abandoned roll')});
+  assert.deepEqual([...res.darkDrops],[]);
+  assert.equal(res.moonScales,0);
+  assert.equal(hero().bag.moonScale,undefined);
 });

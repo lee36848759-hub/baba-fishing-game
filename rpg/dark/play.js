@@ -29,13 +29,14 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
   </div>
   <section aria-live="polite">
    <small data-part="label"></small><h2></h2><p></p>
+   <div class="ds-rewards" hidden></div>
    <div class="ds-haul" hidden></div>
    <div class="ds-actions"><button data-part="back"></button><button data-part="go"></button></div>
   </section>`;
  document.body.append(dlg);
  const find=selector=>dlg.querySelector(selector),part=id=>find('[data-part="'+id+'"]');
  const canvas=find('canvas'),ctx=canvas.getContext('2d'),hud=find('.ds-hud'),panel=find('section');
- const go=part('go'),back=part('back'),haul=find('.ds-haul'),feedback=find('.ds-feedback');
+ const go=part('go'),back=part('back'),rewards=find('.ds-rewards'),haul=find('.ds-haul'),feedback=find('.ds-feedback');
  const ui=Object.fromEntries(Array.from(dlg.querySelectorAll('[data-part]'),el=>[el.dataset.part,el]));
  const buttons=Array.from(dlg.querySelectorAll('[data-input]'));
  const calm=matchMedia('(prefers-reduced-motion: reduce)'),pressed=new Map();
@@ -53,6 +54,7 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
  function screen(state,label,title,copy,primary,action,secondary='돌아가기',cancel=close){
   mode=state;dlg.dataset.state=state;hud.hidden=true;panel.hidden=false;clear();
   tell(ui.label,label);tell(find('h2'),title);tell(find('p'),copy);
+  rewards.hidden=true;rewards.replaceChildren();
   haul.hidden=true;haul.replaceChildren();
   go.hidden=!primary;go.onclick=action;tell(go,primary||'');
   back.hidden=!secondary;back.onclick=cancel;tell(back,secondary||'');
@@ -65,7 +67,7 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
  }
  function intro(){
   screen('intro','LV. 97   /   소형 포식어 50종','암흑의 공포',
-   '2분 동안 5마리 이상 잡으세요.\n4마리 이하이거나 포기하면 보상이 없습니다.\n\n계속 릴링하다 돌진 예고가 뜨면 드랙을 누르세요.\n한 마리씩 자동으로 물고, 놓쳐도 계속됩니다.',
+   '2분 동안 5마리 이상 잡으세요.\n4마리 이하이거나 포기하면 보상이 없습니다.\n\n계속 릴링하다 돌진 예고가 뜨면 드랙을 누르세요.\n한 마리씩 자동으로 물고, 놓쳐도 계속됩니다.\n\n달빛 비늘 확정 보상\n5~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개',
    '출조 시작 · 1회',begin);
  }
  function open(){
@@ -149,6 +151,24 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
      (abandoned?'출조를 포기했습니다.':'5마리 이상 잡아야 완료됩니다.')+'\n물고기와 보상, 도감 기록을 얻지 못했습니다.',
     '메인으로',close,null);
    if(completed){
+    // Only the confirmed receipt supplies the rewards. A reconnect can
+    // also return a pre-update receipt without any new gear or scales.
+    function addReward(id,title,description){
+     const row=document.createElement('div'),img=document.createElement('img');
+     const copy=document.createElement('div'),name=document.createElement('b'),effect=document.createElement('small');
+     img.src='rpg/dark/'+id+'.svg';img.alt='';
+     name.textContent=title;effect.textContent=description;
+     copy.append(name,effect);row.append(img,copy);rewards.append(row);rewards.hidden=false;
+    }
+    if(result.moonScales>0){
+     const total=hero().bag.moonScale||0;
+     addReward('moonScale','달빛 비늘 +'+result.moonScales+'개 · 보유 '+total+'개',
+      '보관함 → 지그에서 '+RPG.moonScaleCost+'개로 보름달의 지그 교환');
+    }
+    for(const id of result.darkDrops||[]){
+     const gear=RPG.goods[id];if(!gear)continue;
+     addReward(id,gear.name+' · Lv.'+gear.level,gear.type==='acc'?RPG.accessoryEffect(id):gear.effect);
+    }
     for(const f of catches){
      const row=document.createElement('div'),img=document.createElement('img'),size=document.createElement('b');
      img.src=darkFishPortrait(waters.darkSea.indexOf(f.name));img.alt='';
@@ -233,8 +253,8 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
   tell(power.querySelector('small'),(ready?'사용 가능':Math.ceil((T.cooldown-g.charge)/T.rate)+'초')+' · '+bindings.power.replace(/^Key/,''));
   if(g.flash&&g.flash!==prevFlash){
    const {key,name}=prevFlash=g.flash;
-   tell(feedback,({lost:name+' 놓침',caught:name+' +1',power:'파워후킹!',electric:'전동릴 · 장력 0%'})[key]);
-   tone(({lost:'snap',caught:'land',power:'power',electric:'hook'})[key]);
+   tell(feedback,({lost:name+' 놓침',caught:name+' +1',power:'파워후킹!',moonMax:'MAX · 돌진 5초 봉쇄!',electric:'전동릴 · 장력 0%'})[key]);
+   tone(({lost:'snap',caught:'land',power:'power',moonMax:'max',electric:'hook'})[key]);
    if(key==='caught')vibrate(42);
   }
   feedback.hidden=!g.flash||g.t-g.flash.at>23;

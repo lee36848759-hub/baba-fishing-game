@@ -50,3 +50,14 @@
  #darkTrip .ds-signal{grid-column:span 2}
  #darkTrip .ds-feedback{top:21%}
 }
+#darkTrip .ds-rewards{margin-top:14px;padding:0 12px;text-align:left;border:1px solid #89ddff44;border-radius:14px;background:#19406870}
+#darkTrip .ds-rewards>div{display:flex;align-items:center;gap:10px;padding:10px 0}
+#darkTrip .ds-rewards>div+div{border-top:1px solid #85c6e544}
+#darkTrip .ds-rewards img{width:48px;height:48px;object-fit:contain}
+#darkTrip .ds-rewards b{font-size:14px;color:#ffe5ac}
+#darkTrip .ds-rewards small{letter-spacing:0;margin-top:3px;color:#d2eafd;word-break:keep-all}
+#rpgRows .moonExchange{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px}
+#rpgRows .moonExchange>img{width:44px;height:44px;object-fit:contain}
+#rpgRows .moonExchange div{flex:1 1 138px}
+#rpgRows .moonExchange small{display:block;margin-top:3px;color:#c0e8ef}
+#rpgRows .moonExchange button{flex:1 1 auto;min-height:42px;background:#fee1a1;color:#2a201c}

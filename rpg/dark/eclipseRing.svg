@@ -1,0 +1,29 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+ <defs>
+  <linearGradient id="metal" x2=".32" y2="1">
+   <stop stop-color="#fff8bd"/><stop offset=".23" stop-color="#e4a140"/><stop offset=".43" stop-color="#944324"/><stop offset=".56" stop-color="#fff2a7"/><stop offset=".86" stop-color="#ad561c"/><stop offset="1" stop-color="#ffd884"/>
+  </linearGradient>
+  <linearGradient id="rim" x2=".65" y2="1"><stop stop-color="white"/><stop offset=".48" stop-color="#7ccdec"/><stop offset=".57" stop-color="#2a406b"/><stop offset=".9" stop-color="#ccd6ed"/><stop offset="1" stop-color="#93bcff"/></linearGradient>
+  <radialGradient id="night" cx=".35" cy=".27" r=".73"><stop stop-color="#806ad8"/><stop offset=".46" stop-color="#242455"/><stop offset=".82" stop-color="#090e27"/><stop offset="1" stop-color="#342951"/></radialGradient>
+  <radialGradient id="fire"><stop offset=".32" stop-color="#ffe586"/><stop offset=".64" stop-color="#ff651a" stop-opacity=".55"/><stop offset="1" stop-color="#fe413b" stop-opacity="0"/></radialGradient>
+ </defs>
+ <g transform="rotate(-29 96 95)">
+  <ellipse cx="96" cy="113" rx="54" ry="58" fill="none" stroke="#291d35" stroke-width="28"/>
+  <ellipse cx="96" cy="113" rx="54" ry="58" fill="none" stroke="url(#metal)" stroke-width="23"/>
+  <ellipse cx="96" cy="113" rx="50" ry="56" fill="none" stroke="#79341f" stroke-width="6"/>
+  <path d="M50 128C57 174 132 183 148 128" fill="none" stroke="url(#rim)" stroke-width="7"/>
+  <path id="side" fill="url(#metal)" stroke="#3b1d32" stroke-width="4" stroke-linejoin="round" d="M70 50Q49 58 24 62L39 77 23 78 36 93 26 96 42 117 55 95 78 83Z"/>
+  <use xlink:href="#side" transform="translate(192) scale(-1 1)"/>
+  <path id="blue" d="M54 66L34 75 45 91 48 81 64 76Z" fill="#1c5b86" stroke="#b1edff" stroke-width="3"/>
+  <use xlink:href="#blue" transform="translate(192) scale(-1 1)"/>
+  <circle cx="96" cy="59" r="60" fill="url(#fire)"/>
+  <circle cx="96" cy="59" r="48" stroke="#341428" stroke-width="4" fill="url(#metal)"/>
+  <circle cx="96" cy="59" r="40" fill="#30173e" stroke="#ffe7af" stroke-width="3"/>
+  <circle cx="96" cy="59" r="33" fill="#ff7824" stroke="#fa473a" stroke-width="3"/>
+  <circle cx="96" cy="58" r="30" fill="#fff7ae"/>
+  <circle cx="101" cy="56" r="29" fill="url(#night)"/>
+  <path d="M78 46Q90 24 116 35 93 35 78 46" fill="#d3ccff" opacity=".77"/>
+  <path d="M96 5L105 13 96 24 87 13Z M96 94L106 105 96 117 86 105Z" fill="#4bb6ee" stroke="#fff7c1" stroke-width="3"/>
+  <path d="M71 44L74 54 87 57 74 60 71 72 68 60 57 57 68 54Z" fill="white"/>
+ </g>
+</svg>

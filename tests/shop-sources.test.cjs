@@ -7,7 +7,7 @@ const vm=require('node:vm');
 const read=p=>readFileSync(join(__dirname,'..',p),'utf8');
 const names=read('index.html').match(/const locationNames=\{[^;]+;/)[0];
 const {RPG,entries,lookup}=vm.runInNewContext([
- read('rpg/model.js'),read('rpg/fish.js'),read('rpg/port/sources.js'),names,
+ read('rpg/model.js'),read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),read('rpg/port/sources.js'),names,
  '({RPG,...shopSourceCatalog({RPG,waters,locationNames,blackRoadSources})})'
 ].join('\n'));
 
@@ -62,4 +62,12 @@ test('boss, ordinary catch and crossing sources follow the native fishing point'
  assert.match(lookup('tranium').source,/후손들의 섬/);
  assert.match(lookup('sapphireGem').detail,/골목길/);
  assert.match(lookup('sapphireGem').locations[0],/백각기사의 침수 성문/);
+});
+
+test('the dark point lists only its own three treasures and scales with the exchange location',()=>{
+ const dark=[...entries.keys()].filter(id=>lookup(id).locations.includes('암흑의 공포'));
+ assert.deepEqual(dark.sort(),['eclipseRing','fullMoonJig','moonScale','predatorNecklace']);
+ for(const id of ['eclipseRing','predatorNecklace'])assert.match(lookup(id).detail,/1%/);
+ assert.match(lookup('fullMoonJig').detail,/0.5%.*보관함.*지그.*30개/);
+ assert.match(lookup('moonScale').detail,/5~7마리 1개.*8~11마리 2개.*12마리 이상 3개/);
 });

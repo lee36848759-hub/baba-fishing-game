@@ -13,8 +13,21 @@ const DarkTrial=(()=>{
  }
  function spawn(g){
   const r=()=>random(g);
-  let index=Math.floor(r()*darkSpecies.length);
-  if(index===g.index)index=(index+1+Math.floor(r()*(darkSpecies.length-1)))%darkSpecies.length;
+  let index;
+  if(g.config.unseen){
+   // Only the journal snapshot at launch and this run's catches count.
+   const known=[],unseen=[];
+   for(let i=0;i<darkSpecies.length;i++){
+    if(i===g.index)continue;
+    const newFish=g.config.unseen.includes(i)&&!g.caught.some(f=>f.name===darkSpecies[i].name);
+    (newFish?unseen:known).push(i);
+   }
+   const pool=r()<unseen.length*g.config.discovery/(unseen.length+known.length)?unseen:known;
+   index=pool[Math.floor(r()*pool.length)];
+  }else{
+   index=Math.floor(r()*darkSpecies.length);
+   if(index===g.index)index=(index+1+Math.floor(r()*(darkSpecies.length-1)))%darkSpecies.length;
+  }
   const fish=darkSpecies[index],cfg=g.config;
   const cm=fish.minCm+Math.floor((fish.maxCm-fish.minCm+1)*Math.pow(r(),cfg.lucky?.76:1.25));
   const kg=Math.max(.04,Math.round(cm**3*(.000014+r()*.000009)*100)/100);
@@ -41,11 +54,20 @@ const DarkTrial=(()=>{
  function entry(c,rand,bonuses){
   const stats=RPG.stats(c),fight=RPG.fightStats(c);
   const config={v:1,seed:Math.floor(rand()*4294967296)>>>0,
-   speed:clamp(5.4,4.35+1.55*stats.wind*clamp(.65,fight.reel,1.45),8.8),
+   speed:clamp(5.4,4.35+1.55*(stats.wind/fight.predatorWind)*clamp(.65,fight.reel,1.45),8.8)*fight.predatorWind,
+   finish: fight.predatorFinish,rushTension:fight.rushTension,dragDistance:fight.dragDistance,
    hook:clamp(7,5+3.3*stats.hook,15),drag:clamp(.8,fight.drag,1.35),
    tension:clamp(.7,fight.tension,1.1),rush:clamp(.75,fight.rush,1.1),
    electric:RPG.baseId(c.reel)==='electricReel',lucky:bonuses.luckyBread,
    price:bonuses.price,metal:bonuses.metal,shorts:c.pants==='blackShorts'};
+  if(c.jig==='fullMoonJig'){
+   const jig=RPG.goods.fullMoonJig;
+   config.maxChance=RPG.powerHookMax(c).chance;
+   config.blockTicks=fight.rushBlockSeconds*rate;
+   config.discovery=1+jig.unseen/100;
+   config.find=1+jig.find/100;
+   config.unseen=darkSpecies.flatMap(({name},i)=>c.seen?.['darkSea/'+name]?[]:[i]);
+  }
   if(bonuses.powerBread)config.hook*=1.15;
   return {...create(config).fish,loc:'darkSea',hero:c.hero,castRod:c.rod,castReel:c.reel,
    dark:config,book:bonuses.book,meal:c.meal?.id||null,powerBread:bonuses.powerBread,
@@ -84,17 +106,24 @@ const DarkTrial=(()=>{
    g.distance-=cfg.hook;
    g.hitUntil=g.t+14;
    g.tension=Math.max(0,g.tension-18);
-   signal(g,'power');
+   if(cfg.blockTicks&&random(g)<cfg.maxChance){
+    // Cancel the current charge as well as any charge due within the next five seconds.
+    g.rush=Math.max(g.rush,g.t+cfg.blockTicks);
+    g.until=g.rush+20+Math.floor(random(g)*7);
+    signal(g,'moonMax');
+   }else signal(g,'power');
   }
   const mode=stage(g),pull=g.mode===1,drag=g.mode===2;
   if(mode==='rush'){
-   g.tension+=drag?-68*cfg.drag/rate:(66+g.power*13)*(pull?1.38:1)*cfg.rush/rate;
-   g.distance+=(drag?3.1:6.4)*g.power/3.5/rate;
+   g.tension+=drag?-68*cfg.drag/rate:(66+g.power*13)*(pull?1.38:1)*cfg.rush*(cfg.rushTension??1)/rate;
+   g.distance+=(drag?3.1*(cfg.dragDistance??1):6.4)*g.power/3.5/rate;
   }else if(drag){
    g.tension-=45*cfg.drag/rate;
-   g.distance+=.7/rate;
+   g.distance+=.7*(cfg.dragDistance??1)/rate;
   }else if(pull){
-   g.distance-=cfg.speed*(mode==='stun'?1.32:1)/rate;
+   // This encounter tracks remaining distance instead of a separate health bar.
+   const finish=g.distance<=g.initial*.3?(cfg.finish??1):1;
+   g.distance-=cfg.speed*finish*(mode==='stun'?1.32:1)/rate;
    g.tension+=5.3*cfg.tension/rate;
   }else g.tension-=12/rate;
   g.charge=Math.min(cooldown,g.charge+1);
@@ -122,19 +151,32 @@ const DarkTrial=(()=>{
   while(g.t<ticks)step(g);
   return g;
  }
- function settle(state,id,trace,abandoned){
+ const loot=Object.freeze({eclipseRing:.01,predatorNecklace:.01,fullMoonJig:.005});
+ function scaleCount(count){return count>=12?3:count>=8?2:count>=target?1:0}
+ function settle(state,id,trace,abandoned,roll=Math.random){
   const ticket=state.trips?.[id];
   if(!ticket||ticket.loc!=='darkSea'||!state.crew[ticket.hero])throw Error('INVALID_OR_EXPIRED_PLAY');
   const caught=abandoned?[]:replay(ticket.dark,trace).caught;
   const count=caught.length,completed=!abandoned&&count>=target;
+  const moonScales=completed?scaleCount(count):0,darkDrops=[];
   let xp=0;
   if(completed){
    const hero=state.crew[ticket.hero],before=hero.xp;
    for(const item of caught)RPG.land(state,{...item,hero:ticket.hero,loc:'darkSea',book:ticket.book});
    xp=hero.xp-before;
+   const bag=RPG.current(state).bag;
+   bag.moonScale=(bag.moonScale||0)+moonScales;
+   // Use private randomness supplied by the server, never the public replay seed.
+   // The receipt saves all three draws in the same transaction as the fish.
+   for(const [key,chance] of Object.entries(loot)){
+    if(roll()<chance*(ticket.dark.find??1)){
+     bag[key]=(bag[key]||0)+1;
+     darkDrops.push(key);
+    }
+   }
   }
   delete state.trips[id];
-  return {completed,count,catches:completed?caught.sort((a,b)=>b.score-a.score):[],xp,abandoned};
+  return {completed,count,catches:completed?caught.sort((a,b)=>b.score-a.score):[],xp,abandoned,moonScales,darkDrops};
  }
- return {rate,duration,ticks,target,cooldown,entry,create,stage,step,replay,settle};
+ return {rate,duration,ticks,target,cooldown,entry,create,stage,step,replay,settle,scaleCount,loot};
 })();
