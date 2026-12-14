@@ -188,9 +188,8 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
      label.append(select);controls.append(label,button('선택한 식사 적용',()=>trade('chooseMeal',select.value,1),'gold'));
     }
    }
-   const owned=mealCount(),free=Math.max(0,RPG.mealLimit-owned);
-   controls.append(make('p','계정 전체 식사 '+owned+' / '+RPG.mealLimit+'개 · 남은 자리 '+free+'개 (사용 중인 식사 포함)'));
-   const max=Math.min(free,Math.floor((hero()?.coins||0)/100)),input=quantityInput('구매 수량 · 1개 100코인',max),buttons=[];
+   controls.append(make('p','계정 전체 식사 '+mealCount().toLocaleString()+'개 (사용 중인 식사 포함)'));
+   const max=Math.floor((c?.coins||0)/100),input=quantityInput('구매 수량 · 1개 100코인',max),buttons=[];
    if(!max){input.disabled=true;input.value=''}
    for(const [id,[name,effect]] of Object.entries(RPG.meals)){
     const buy=button('',()=>trade('meal',id,Number(input.value)));

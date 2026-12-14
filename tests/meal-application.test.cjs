@@ -96,7 +96,7 @@ test('only applied flatfish and herring affect the catch size and treasure rolls
   assert.equal(trip(lootDraws).drop, 'a1');
 });
 
-test('paused meals count toward the same account limit and cannot be applied by a different character', () => {
+test('other characters can buy beyond 100 meals but cannot apply another character’s serving', () => {
   const { state, hero, trade, trip } = setup();
   trade('meal', 'herring', 100);
   trade('chooseMeal', 'herring');
@@ -104,10 +104,46 @@ test('paused meals count toward the same account limit and cannot be applied by 
   trade('pauseMeal', 'herring');
   RPG.command(state, 'create', 'nami');
   const other = RPG.current(state);
-  other.coins = 500;
+  other.coins = 15000;
   assert.throws(() => trade('chooseMeal', 'herring'));
-  assert.throws(() => trade('meal', 'herring'));
-  assert.equal(other.coins, 500);
-  assert.equal(RPG.mealCount(state), 100);
+  trade('meal', 'herring', 125);
+  trade('chooseMeal', 'herring');
+  trade('meal', 'herring', 25);
+  assert.equal(other.meal.left, 20);
+  assert.equal(other.mealQueue[0].qty, 149);
+  assert.equal(other.coins, 0);
+  assert.throws(() => trade('meal', 'herring'), /코인/);
+  assert.equal(RPG.mealCount(state), 250);
   assert.equal(hero.mealQueue[0].left, 19);
+});
+
+test('restaurant purchase controls use available coins even above 100 meals', () => {
+  const {state, hero, trade} = setup();
+  hero.coins = 27500;
+  trade('meal', 'flatfish', 125);
+  trade('chooseMeal', 'flatfish');
+  const rows = [];
+  const make = (tag,textContent) => ({tag,textContent,options:[],append(node){this.child=node;}});
+  const controls = {append(...children){rows.push(...children);}};
+  const script = read('rpg/port/shops.js');
+  const quantity = script.slice(script.indexOf(' function quantityInput('),script.indexOf(' function scratch('));
+  const start = script.indexOf("  if(view==='restaurant'){");
+  const restaurant = script.slice(start,script.indexOf("  if(view==='dice'){",start));
+  vm.runInNewContext(quantity + restaurant, {
+    view:'restaurant', RPG, make, controls, hero:()=>hero, mealCount:()=>RPG.mealCount(state),
+    button:(textContent,onclick)=>({tag:'button',textContent,onclick}), trade
+  });
+  const input=rows.find(row=>row.child?.tag==='input').child;
+  const buy=rows.find(row=>row.tag==='button' && row.textContent.includes('모듬회'));
+  assert.equal(input.max,'150');
+  input.value='151';
+  input.oninput();
+  assert.equal(buy.disabled,true);
+  input.value='150';
+  input.oninput();
+  assert.equal(buy.disabled,false);
+  buy.onclick();
+  assert.equal(hero.coins,0);
+  assert.equal(hero.meal.id,'flatfish');
+  assert.equal(RPG.mealCount(state),275);
 });

@@ -1116,10 +1116,21 @@ const RPG = (() => {
     c.bread[id]--;return;
    }
    const quantity=op==='buyBread'?slot:1;
-   if(!Number.isInteger(quantity)||quantity<1||breadCount(c)+quantity>100)fail('빵은 합계 100개까지 보유할 수 있어요.');
-   if(op==='buyBread'){if(!bread||c.coins<bread[1]*quantity)fail('잔액을 확인해 주세요.');c.coins-=bread[1]*quantity;}
-   else {if(fishBreadMade(s,id)>=fishBreadLimit)fail('이 빵은 이미 5개를 모두 만들었어요.');if(!event||(c.deposits[id]||0)<event[2])fail('적립 수량을 확인해 주세요.');c.deposits[id]-=event[2];}
-   c.bread[id]=breadStock(c,id)+quantity;return;
+   if(!Number.isSafeInteger(quantity)||quantity<1)fail('구매 수량을 확인해 주세요.');
+   const stock=breadStock(c,id)+quantity;
+   if(!Number.isSafeInteger(stock))fail('구매 수량을 확인해 주세요.');
+   if(op==='buyBread'){
+    if(!bread)fail('빵 종류를 확인해 주세요.');
+    const cost=bread[1]*quantity;
+    if(!Number.isSafeInteger(cost))fail('구매 수량을 확인해 주세요.');
+    if(c.coins<cost)fail('잔액을 확인해 주세요.');
+    c.coins-=cost;
+   }else{
+    if(fishBreadMade(s,id)>=fishBreadLimit)fail('이 빵은 이미 5개를 모두 만들었어요.');
+    if(!event||(c.deposits[id]||0)<event[2])fail('적립 수량을 확인해 주세요.');
+    c.deposits[id]-=event[2];
+   }
+   c.bread[id]=stock;return;
   }
   if(op==='papaBuy'){
    if(!g||g.treasure||!['rod','reel','jig'].includes(g.type)||!g.price||c.bag[id]||!c.papaPasses)fail('사용권과 보유 장비를 확인해 주세요.');
@@ -1198,7 +1209,6 @@ const RPG = (() => {
   }
   fail('장착 레벨 또는 여분 수량을 확인해 주세요.')
  }
- const mealLimit=100;
  function mealCount(state){
   return Object.values(state?.crew||{}).reduce((total,c)=>{
    const waiting=(c.mealQueue||[]).reduce((sum,item)=>sum+item.qty,0);
@@ -1251,7 +1261,6 @@ const RPG = (() => {
    cost=70*qty;
   }else if(op==='meal'){
    if(!Object.hasOwn(meals,choice))throw Error('메뉴를 확인해 주세요.');
-   if(qty>mealLimit-mealCount(state))throw Error('해달비 식사는 계정 전체에서 최대 100개까지 보유할 수 있어요.');
    cost=100*qty;
    if(!Number.isSafeInteger(cost))throw Error('수량을 확인해 주세요.');
   }else if(op==='sellPass'){
@@ -1661,7 +1670,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {dreamKeeper,hasDreamKeeperEntry,blackRoadLock,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labCost,labTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealLimit,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {dreamKeeper,hasDreamKeeperEntry,blackRoadLock,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labCost,labTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function

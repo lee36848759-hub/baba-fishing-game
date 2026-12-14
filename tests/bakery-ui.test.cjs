@@ -77,6 +77,49 @@ test('boss recipe uses only the matching boss and enables claim after the last d
   assert.ok(buttons()[1].disabled);
 });
 
+test('100 stored breads still allow completed recipes and bulk purchases',()=>{
+  const {c,rows,controls,render}=bakery();
+  c.bread={plain:99,coralTart:1};
+  c.deposits={coralTart:4,grouperRoll:3,kingEelTwist:5};
+  c.coins=150*RPG.breads.plain[1];
+  render();
+  for(const id of ['coralTart','grouperRoll','kingEelTwist']){
+    const [title,,,,,group='normal']=RPG.events[id];
+    controls.find(tab=>tab.textContent===(group==='normal'?'일반 영구빵':'보스 영구빵')).onclick();
+    const actions=()=>rows.find(row=>row.title===title).actions;
+    assert.equal(actions()[1].disabled,false);
+    actions()[1].onclick();
+    assert.equal(c.deposits[id],0);
+    assert.equal(c.bread[id],id==='coralTart'?2:1);
+    assert.equal(actions()[1].disabled,true);
+  }
+  controls.find(tab=>tab.textContent==='전체').onclick();
+  const buy=()=>rows.find(row=>row.title===RPG.breads.plain[0]).actions;
+  const [input,button]=buy();
+  assert.equal(input.max,150);
+  assert.equal(button.disabled,false);
+  input.valueAsNumber=150;
+  button.onclick();
+  assert.equal(c.coins,0);
+  assert.equal(c.bread.plain,249);
+  assert.equal(RPG.breadCount(c),253);
+  assert.equal(buy()[1].disabled,true);
+  assert.ok(rows.every(row=>!row.sub.includes('가득 찼어요')));
+});
+
+test('invalid or unaffordable bread purchases leave stock and balance unchanged',()=>{
+  const state=RPG.fresh();
+  RPG.command(state,'create','nami');
+  const c=RPG.current(state);
+  c.coins=300;
+  c.bread={plain:100};
+  for(const qty of [0,-1,1.5,NaN,Infinity,Number.MAX_SAFE_INTEGER,11]){
+    assert.throws(()=>RPG.command(state,'buyBread','plain',qty));
+    assert.equal(c.coins,300);
+    assert.equal(c.bread.plain,100);
+  }
+});
+
 test('permanent effects in the cabin show full decimal stacks and distinguish boss bread',()=>{
   const start=html.indexOf("   const breadPanel=element('details'"),end=html.indexOf('   box.append(breadPanel);',start);
   assert.ok(start>0&&end>start);

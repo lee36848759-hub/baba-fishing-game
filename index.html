@@ -503,7 +503,7 @@ body:not([data-phase="menu"]) #gameTools > button{
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=dream-crossing-1"></script><script src="rpg/standby-wear.js?v=1"></script><script src="rpg/landing-fish.js?v=island-art-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=poseidon-set-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=moon-art-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=poseidon-set-1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=poseidon-deck-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rod-aura-3"></script><script>
+</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=food-stock-1"></script><script src="rpg/standby-wear.js?v=1"></script><script src="rpg/landing-fish.js?v=island-art-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=poseidon-set-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=moon-art-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=poseidon-set-1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=poseidon-deck-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rod-aura-3"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -960,6 +960,7 @@ const BABA = (() => {
   if(op==='buyBread'){
    if(!Number.isSafeInteger(where)||where<1){$('rpgMsg').textContent='구매 수량을 확인해 주세요.';return false}
    const [name,price]=RPG.breads[id];
+   if(where>Math.floor(hero().coins/price)){$('rpgMsg').textContent='코인이 부족해요.';return false}
    return confirmTrade('구매',name,where,price*where,'개','',assets[breadArt[id]]?.src);
   }
   if(op==='sellFish'){
@@ -1036,11 +1037,10 @@ const BABA = (() => {
    tab.setAttribute('aria-pressed',String(category===key));
    tabs.append(tab);
   }
-  const stored=RPG.breadCount(c);
   if(category==='all'){
-   row('빵 보관 '+stored+' / 100','일반 빵은 스태미나가 떨어지면 자동 사용');
+   row('보유한 빵 '+RPG.breadCount(c).toLocaleString()+'개','일반 빵은 스태미나가 떨어지면 자동 사용');
    for(const [id,[title,price,effect]] of Object.entries(RPG.breads)){
-    const limit=Math.min(100-stored,Math.floor(c.coins/price));
+    const limit=Math.floor(c.coins/price);
     const input=document.createElement('input');input.type='number';input.min=1;input.max=Math.max(1,limit);input.value=1;input.setAttribute('aria-label',title+' 구매 수량');
     row(title,effect+(id==='plain'?'':' · 출조 5회')+' · '+price+'코인 · 보유 '+RPG.breadStock(c,id),[input,button('구매',()=>act('buyBread',id,input.valueAsNumber),limit<1)],breadArt[id]);
    }
@@ -1062,13 +1062,12 @@ const BABA = (() => {
    if(!recipes.length)continue;
    const boss=group==='boss',label=boss?'보스':'일반';
    const rule=boss?'미정산된 같은 보스 5마리로 빵 1개를 만들어요.':'정산하기 전에 재료 어종을 적립하세요.';
-   const hint=stored>=100?'빵 보관함이 가득 찼어요. 빵을 사용한 뒤 받아 주세요.':'보관함 → 빵에서 사용하세요.';
-   row(label+' 영구빵 '+recipes.length+'종 · 종류별 계정당 최대 '+RPG.fishBreadLimit+'개',rule+' '+hint).className=boss?'breadHead breadBoss':'breadHead';
+   row(label+' 영구빵 '+recipes.length+'종 · 종류별 계정당 최대 '+RPG.fishBreadLimit+'개',rule+' 보관함 → 빵에서 사용하세요.').className=boss?'breadHead breadBoss':'breadHead';
    for(const [id,[title,species,need,effect,area]] of recipes){
     const progress=c.deposits?.[id]||0,index=c.fish.findIndex(f=>RPG.breadIngredientMatches(id,f));
     const made=RPG.fishBreadMade(state,id),complete=made>=RPG.fishBreadLimit;
     const deposit=button(complete?'제작 완료':'1마리 적립',()=>act('deposit',species,index),complete||index<0||progress>=need);
-    const claim=button('빵 받기',()=>act('claimBread',id),complete||progress<need||stored>=100);
+    const claim=button('빵 받기',()=>act('claimBread',id),complete||progress<need);
     deposit.setAttribute('aria-label',species+' '+deposit.textContent);
     claim.setAttribute('aria-label',title+' 받기');
     const desc=effect+'\n'+species+' '+progress+'/'+need+'마리 · 제작 '+made+'/'+RPG.fishBreadLimit+'개\n'+breadIngredientArea(species,area);
@@ -1511,7 +1510,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=craft-results-1"></script><script src="rpg/port/sources.js?v=poseidon-set-1"></script><script src="rpg/port/shops.js?v=poseidon-set-1"></script><script src="windmill/fish-art.js"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=craft-results-1"></script><script src="rpg/port/sources.js?v=poseidon-set-1"></script><script src="rpg/port/shops.js?v=food-stock-1"></script><script src="windmill/fish-art.js"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
