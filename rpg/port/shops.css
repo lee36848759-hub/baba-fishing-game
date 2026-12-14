@@ -1,6 +1,6 @@
-#portShop{--wood:#382419;position:fixed;inset:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;padding:0;background:#251b16;color:#fff2d8;overflow:hidden;font-family:"Board Body",system-ui,sans-serif}
-#portShop[open]{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;background:linear-gradient(135deg,#503624,#281c17)}
-#portShop::backdrop{background:#20170e}
+#portShop{position:fixed;inset:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;padding:0;background:#0d2734;color:#f4fbff;overflow:hidden;font-family:"Board Body",system-ui,sans-serif}
+#portShop[open]{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;background:#0d2734}
+#portShop::backdrop{background:#071925}
 #portShop .portScene{flex:none;min-width:0;container-type:inline-size}
 #portShop .portPicture{position:relative;width:100%;aspect-ratio:3/2}
 #portShop .portPicture img{display:block;width:100%;height:100%;object-fit:cover}
@@ -8,15 +8,14 @@
 #portShop[data-view=alley] .portSpeech{display:block}
 #portShop .portNews{position:absolute;inset:79% 4% 8% 77%;overflow:auto;color:#fff2ce;font:600 clamp(8px,1.25cqw,17px)/1.22 system-ui;text-align:center;text-shadow:0 1px 2px black;touch-action:pan-y}
 #portShop .portNews div{padding:2px 0}
-#portShop aside{flex:1 0 auto;padding:clamp(13px,2.3vw,24px);padding-bottom:max(16px,env(safe-area-inset-bottom));background:linear-gradient(135deg,#503624,#281c17);border:2px solid #97744e;display:flex;flex-direction:column;gap:12px;min-height:0}
+#portShop aside{flex:1 0 auto;padding:clamp(13px,2.3vw,24px);padding-bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;min-height:0}
 #portShop header{position:static;pointer-events:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#portShop h2{font:normal 24px "Board Heading",sans-serif;margin:0}
+#portShop h2{margin:0}
 #portShop [data-balance]{margin-left:auto;color:#ffdb88}
-#portShop button,#portShop a{touch-action:manipulation;background:linear-gradient(#725030,#4b321f);color:#fff0ce;border:1px solid #b38b53;border-radius:8px;box-shadow:0 2px #27160c;padding:10px 12px;font:normal 17px "Board Heading",sans-serif;text-decoration:none;text-align:center}
+#portShop a{text-decoration:none}
 #portShop button:disabled{opacity:.6}
-#portShop [aria-pressed=true],#portShop button.gold{background:linear-gradient(#ffd985,#d6a44c);color:#352313}
 #portControls{display:grid;gap:10px}#portShop p,#portShop fieldset{margin:0}#portShop .pair{display:flex;gap:8px}#portShop .pair>*{flex:1}
-#portShop input,#portShop select{width:100%;border-radius:7px;padding:9px;font-size:17px;color:#321d12;background:#fff0d1}
+#portShop input,#portShop select{width:100%}
 #portShop .portStatus{color:#ffe6a6;min-height:1.5em}
 #portShop .scratch{position:relative;background:#761e29;border:2px solid #eac06d;color:white;border-radius:12px;height:95px;display:grid;place-items:center;font:bold 22px "Board Heading",sans-serif;overflow:hidden}
 #portShop .scratch canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
@@ -31,11 +30,11 @@
 #menu .rpgNav.portExpansion{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px}
 #portShop .tradeTabs{display:flex;flex-wrap:wrap;gap:6px}
 #portShop .tradeTabs button{flex:1 1 auto;min-width:0}
-#portShop .tradeRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #97744e66}
+#portShop .tradeRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--shop-divider)}
 #portShop .tradeRow.withImage{grid-template-columns:42px minmax(0,1fr) auto}
 #portShop .tradeRow img{width:42px;height:46px;object-fit:contain}
 #portShop .tradeRow strong,#portShop .tradeRow small{display:block;overflow-wrap:anywhere}
-#portShop .tradeRow small{margin-top:3px;color:#dfcdb0;line-height:1.4}
+#portShop .tradeRow small{margin-top:3px;line-height:1.4}
 #portShop .tradeRow button{min-height:44px;max-width:9em}
 #portShop .tradeField{display:grid;gap:4px}
 #portShop .tradeField[hidden]{display:none}
@@ -63,13 +62,13 @@
 #portShop .marketResults button{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:15px;text-align:left;min-height:44px}
 #portShop .marketResults small{flex-shrink:0;color:#ffe2a6;font:12px system-ui,sans-serif}
 #portShop .marketResults[hidden],#portShop .marketPreview[hidden]{display:none}
-#portShop .marketPreview,#portShop .marketVariant,#portShop .marketEmpty{background:#25170e99;border:1px solid #967146;border-radius:9px;padding:11px}
+#portShop .marketPreview,#portShop .marketVariant,#portShop .marketEmpty{background:#0a2230;border:1px solid var(--shop-line);border-radius:9px;padding:11px}
 #portShop .marketPreview img{float:left;width:48px;height:53px;object-fit:contain;margin-right:10px}
 #portShop .marketPreview strong,#portShop .marketPreview small{display:block;color:#ffda90}
-#portShop .marketPreview small,#portShop .marketNote,#portShop .marketHint,#portShop .marketVariant small{font-size:13px;color:#f0dfc5;line-height:1.5}
+#portShop .marketPreview small,#portShop .marketNote,#portShop .marketHint,#portShop .marketVariant small{font-size:13px;color:var(--shop-muted);line-height:1.5}
 #portShop .marketHint{color:#ffdc91}
 #portShop .marketNote{border-left:2px solid #c19662;padding-left:10px}
-#portShop .marketEmpty{text-align:center;color:#ead5b7}
+#portShop .marketEmpty{text-align:center;color:var(--shop-muted)}
 #portShop[data-view=market] .tradeField{min-width:0;grid-template-columns:minmax(0,1fr)}
 #portShop[data-view=market] .tradeField :is(input,select){max-width:100%;font-size:16px;min-height:44px}
 #portShop[data-view=market] .tradeRow button{padding:8px;font-size:15px}
@@ -83,5 +82,90 @@
  #portShop .marketResults small{display:block;margin-top:2px}
 }
 @media(min-aspect-ratio:4/3) and (max-width:960px){
- #portShop[data-view=market][open]{grid-template-columns:minmax(0,1fr) minmax(320px,46%)}
+ #portShop[open]{grid-template-columns:minmax(0,1fr) minmax(320px,46%)}
+}
+
+/* Shared shop panels. The cabin and character picker keep their own styles. */
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]),
+#portShop,#tradeConfirm,#menu .rpgNav{
+ --shop-surface:linear-gradient(145deg,#173f4d,#0d2734 78%);
+ --shop-divider:#81b5be50;
+ --shop-control:linear-gradient(#285468,#193c50);
+ --shop-gold:linear-gradient(#ffe3a0,#f2bd59);
+ --shop-muted:#c3dfe7;
+ --shop-line:#598490;
+}
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa])>.modal,
+#portShop[open] aside,#tradeConfirm[open]{
+ background:var(--shop-surface);color:#f4fbff;border:1px solid var(--shop-line);border-top:3px solid #e7bc70;
+ font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:0
+}
+#portShop[open] aside{container-type:inline-size}
+#portShop .tradeRow button{padding-inline:8px}
+#menu .modal .rpgNav button{padding-inline:3px;touch-action:manipulation}
+#portShop h2{color:#fff1d2;font:700 clamp(20px,2.8vw,31px) system-ui,sans-serif}
+#portShop #portControls{grid-template-columns:minmax(0,1fr);word-break:keep-all;overflow-wrap:anywhere;line-height:1.45}
+#portShop #portControls>*{min-width:0}
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) #rpgRows article{
+ border-bottom:1px solid var(--shop-divider)
+}
+#portShop .tradeRow small:not(.shopSourceLine),#portShop .mealInfo small{color:var(--shop-muted);font-size:13px}
+#portShop .tradeRow>div{min-width:0}
+#portShop :is(input,select),#rpgPanel[data-section=bakery] #rpgRows input,#tradeConfirm input{
+ min-width:0;max-width:100%;min-height:42px;border-radius:8px;border:1px solid #d5b678;background:#fff4df;
+ color:#192c35;font:600 16px system-ui,sans-serif;padding:7px
+}
+#rpgPanel[data-section=bakery] #rpgRows input{width:4em;text-align:center}
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) button:not(:where(#shopSourcesOpen)),
+#portShop button,#portShop a,#menu .rpgNav button,#tradeConfirm .tradeActions button{
+ background:var(--shop-control);color:#ecf8ff;text-shadow:none;border:1px solid var(--shop-line);
+ font:650 14px/1.3 system-ui,sans-serif;text-align:center;border-radius:9px;
+ box-shadow:inset 0 1px #ffffff14,0 2px #061a2352;
+ padding:9px 10px;min-height:40px;touch-action:manipulation;word-break:keep-all;overflow-wrap:anywhere
+}
+#portShop button,#portShop a{min-height:44px}
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) :is(#rpgBack,button.chosen),
+#portShop button:is(.gold,[aria-pressed=true],[data-port-home]){
+ background:linear-gradient(#31747a,#21575f);border:1px solid #78bbba;color:#fff
+}
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) #rpgTabs button.chosen,
+#portShop .tradeTabs button[aria-pressed=true]{border-color:#edc575;color:#ffedbd}
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) #rpgRows button.shopBuy,
+#portShop #portControls button.shopBuy,#tradeConfirm[data-purchase=true] .tradeActions .tradeAccept{
+ min-height:44px;min-width:0;padding:9px 12px;background:var(--shop-gold);color:#33220b;
+ border:1px solid #ffdf94;border-radius:9px;font:750 15px/1.3 system-ui,sans-serif;
+ box-shadow:inset 0 1px #fff5d4,0 2px #784920;word-break:keep-all;overflow-wrap:anywhere;opacity:1
+}
+#rpgPanel[data-section] #rpgRows button.shopBuy{min-width:58px}
+#portShop #portControls button.shopBuy:disabled,#rpgPanel[data-section] #rpgRows button.shopBuy:disabled,
+#tradeConfirm[data-purchase=true] .tradeActions .tradeAccept:disabled{
+ color:#d4e2e7;background:#354f5c;border-color:#53717d;box-shadow:none;cursor:default;opacity:1
+}
+:is(#portShop,#rpgPanel,#tradeConfirm) button.shopBuy:enabled:active{filter:brightness(.93);transform:translateY(1px)}
+:is(#portShop,#rpgPanel,#tradeConfirm) :is(.shopBuy,.mealActions button,input):focus-visible{
+ outline:2px solid #fff;outline-offset:2px
+}
+#rpgPanel[data-section=shop] #rpgRows article:has(>.shopBuy+button){
+ display:grid;grid-template-columns:auto minmax(0,1fr) minmax(62px,30%);gap:5px 7px
+}
+#rpgPanel[data-section=shop] #rpgRows article:has(>.shopBuy+button)>img{grid-area:1/1/3/2}
+#rpgPanel[data-section=shop] #rpgRows article:has(>.shopBuy+button)>.rpgDetail{grid-area:1/2/3/3}
+#rpgPanel[data-section=shop] #rpgRows article:has(>.shopBuy+button)>button{grid-column:3;padding-inline:4px}
+#portShop .mealOrder{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding-top:10px;border-top:1px solid var(--shop-divider)}
+#portShop .mealPrice{color:#ffdc91;font-weight:700;font-size:14px}
+#portShop .mealInfo{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 9px}
+#portShop .mealInfo span{margin-left:auto;color:#ffdd97;font-size:13px}
+#portShop .mealActions{
+ display:grid;grid-template-columns:42px minmax(0,1fr) 42px 48px minmax(0,1.85fr);gap:5px
+}
+#portShop #portControls .mealActions button{padding:6px 3px;font-size:15px;min-width:0}
+#portShop .mealActions input{padding:5px 2px;text-align:center;appearance:textfield;-moz-appearance:textfield}
+#portShop .mealActions input::-webkit-inner-spin-button,#portShop .mealActions input::-webkit-outer-spin-button{appearance:none;margin:0}
+@container (max-width:324px){
+ #portShop .mealActions{grid-template-columns:44px minmax(0,1fr) 44px 54px}
+ #portShop .mealActions .shopBuy{grid-column:1/-1}
+}
+@container (max-width:380px){
+ #portShop[data-view=alley] .tradeRow.withImage{grid-template-columns:42px minmax(0,1fr)}
+ #portShop[data-view=alley] .tradeRow.withImage>:last-child{grid-column:1/-1;max-width:none}
 }

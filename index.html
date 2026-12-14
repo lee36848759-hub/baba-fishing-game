@@ -344,7 +344,7 @@ body[data-seahorse-whiteout] #controls .actions{visibility:visible}
 #catchTreasure[data-crafted] #catchTreasureEffect{grid-area:stats;align-self:start;display:grid;gap:.22rem;margin:0;line-height:1.4;font-size:.93rem;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #catchTreasure[data-crafted] button{grid-area:ok;width:100%;min-height:44px;margin-top:.55rem;border:0;border-radius:9px;background:#f4cd80;color:#322411;font-weight:700}
 #portShop .portStatus .craftReplay,#islandLab #labStatus .craftReplay{display:block;margin-top:.6rem;min-height:44px;width:100%}
-</style><link rel="stylesheet" href="rpg/port/shops.css?v=trade-3.15.48"><link rel="stylesheet" href="rpg/fight-feedback.css?v=1"><style>
+</style><link rel="stylesheet" href="rpg/port/shops.css?v=menu-1"><link rel="stylesheet" href="rpg/fight-feedback.css?v=1"><style>
 #saleNotice{width:min(92vw,420px);max-height:85dvh;padding:18px;border:2px solid #c19662;border-radius:14px;background:#482b18;color:#fff3da;font:inherit}
 #saleNotice::backdrop{background:#140e09ae}
 #saleNotice h2{margin:0 0 12px;color:#ffdfa5;font-size:1.25em}
@@ -981,7 +981,7 @@ const BABA = (() => {
   :'';
  if((op==='select'||op==='create')&&section==='crew'&&crewOrigin==='bag')open('bag')
  }catch(e){$('rpgMsg').textContent=e.message}finally{busy=false;render()}}
- const button=(text,fn,disabled=false)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.disabled=disabled;b.onclick=fn;return b};
+ const button=(text,fn,disabled=false,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.disabled=disabled;b.onclick=fn;if(cls)b.className=cls;return b};
  let renderedList='';
  function render(){
   const rows=$('rpgRows'),key=[section,category,style].join('/');
@@ -1042,7 +1042,7 @@ const BABA = (() => {
    for(const [id,[title,price,effect]] of Object.entries(RPG.breads)){
     const limit=Math.floor(c.coins/price);
     const input=document.createElement('input');input.type='number';input.min=1;input.max=Math.max(1,limit);input.value=1;input.setAttribute('aria-label',title+' 구매 수량');
-    row(title,effect+(id==='plain'?'':' · 출조 5회')+' · '+price+'코인 · 보유 '+RPG.breadStock(c,id),[input,button('구매',()=>act('buyBread',id,input.valueAsNumber),limit<1)],breadArt[id]);
+    row(title,effect+(id==='plain'?'':' · 출조 5회')+' · '+price+'코인 · 보유 '+RPG.breadStock(c,id),[input,button('구매',()=>act('buyBread',id,input.valueAsNumber),limit<1,'shopBuy')],breadArt[id]);
    }
   }
   // Derive bread ingredient locations from the same fish pools used by the catalogue.
@@ -1139,7 +1139,7 @@ const BABA = (() => {
   for(const [id,g] of inDisplayOrder(forSale,RPG.papaPrice)){
    const qty=c.bag[id]||0;
    const price=RPG.papaPrice(g);
-   row(g.name,[gearEffect(id),price+'코인',g.ordinary?'착용 Lv.'+g.level:'',g.style==='B'?'베이트':g.style==='S'?'스피닝':''].filter(Boolean).join(' · '),[button('구매',()=>act('papaBuy',id),!!qty||!c.papaPasses||c.coins<price)],thumbnail(id,g),id);
+   row(g.name,[gearEffect(id),price+'코인',g.ordinary?'착용 Lv.'+g.level:'',g.style==='B'?'베이트':g.style==='S'?'스피닝':''].filter(Boolean).join(' · '),[button('구매',()=>act('papaBuy',id),!!qty||!c.papaPasses||c.coins<price,'shopBuy')],thumbnail(id,g),id);
   }
   if(category==='rod'){
    const heading=document.createElement('h3');heading.textContent='보물 로드 · 매입';box.append(heading);
@@ -1209,7 +1209,7 @@ const BABA = (() => {
  if(!g||g.type!==category||g.papa||g.style&&g.style!==style)continue;
  const count=c.bag[id]||0,purchasable=!g.lab&&RPG.soldInShop(g);
  if(!purchasable&&!count)continue;
- const actions=[];if(purchasable)actions.push(button('구매',()=>act('buy',id),c.coins<g.price||g.type!=='acc'&&count>0));if(g.type!=='jig'&&count>RPG.wearers(state,id).length)actions.push(button(RPG.tradeLocked(state,id)?'🔒 거래 잠금':'판매 '+RPG.salePrice(g),()=>sellItems('sell',id,count-RPG.wearers(state,id).length),RPG.tradeLocked(state,id)))
+ const actions=[];if(purchasable)actions.push(button('구매',()=>act('buy',id),c.coins<g.price||g.type!=='acc'&&count>0,'shopBuy'));if(g.type!=='jig'&&count>RPG.wearers(state,id).length)actions.push(button(RPG.tradeLocked(state,id)?'🔒 거래 잠금':'판매 '+RPG.salePrice(g),()=>sellItems('sell',id,count-RPG.wearers(state,id).length),RPG.tradeLocked(state,id)))
  const effect=gearEffect(id);
  row(g.name,(g.brand&&!g.name.startsWith(g.brand)?g.brand+' · ':'')+effect+' · 보유 '+count+(purchasable?' · '+g.price.toLocaleString()+'코인':'')+(g.ordinary||g.level>1?' · 착용 Lv.'+g.level:''),actions,thumbnail(id,g),id)
  }
@@ -1510,7 +1510,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=craft-results-1"></script><script src="rpg/port/sources.js?v=poseidon-set-1"></script><script src="rpg/port/shops.js?v=food-stock-1"></script><script src="windmill/fish-art.js"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=craft-results-1"></script><script src="rpg/port/sources.js?v=poseidon-set-1"></script><script src="rpg/port/shops.js?v=menu-1"></script><script src="windmill/fish-art.js"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.

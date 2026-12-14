@@ -117,33 +117,91 @@ test('other characters can buy beyond 100 meals but cannot apply another charact
   assert.equal(hero.mealQueue[0].left, 19);
 });
 
-test('restaurant purchase controls use available coins even above 100 meals', () => {
-  const {state, hero, trade} = setup();
-  hero.coins = 27500;
-  trade('meal', 'flatfish', 125);
-  trade('chooseMeal', 'flatfish');
-  const rows = [];
-  const make = (tag,textContent) => ({tag,textContent,options:[],append(node){this.child=node;}});
-  const controls = {append(...children){rows.push(...children);}};
-  const script = read('rpg/port/shops.js');
-  const quantity = script.slice(script.indexOf(' function quantityInput('),script.indexOf(' function scratch('));
-  const start = script.indexOf("  if(view==='restaurant'){");
-  const restaurant = script.slice(start,script.indexOf("  if(view==='dice'){",start));
-  vm.runInNewContext(quantity + restaurant, {
-    view:'restaurant', RPG, make, controls, hero:()=>hero, mealCount:()=>RPG.mealCount(state),
-    button:(textContent,onclick)=>({tag:'button',textContent,onclick}), trade
+// Open the actual restaurant and exercise its controls, confirmation and re-render.
+async function restaurant(coins) {
+  const {state,hero,trade}=setup();
+  hero.coins=coins;
+  const make=tag=>({
+    tag,children:[],dataset:{},
+    append(...nodes){this.children.push(...nodes);},
+    replaceChildren(...nodes){this.children=nodes;},
+    setAttribute(key,value){this[key]=value;},
+    add(option){this.children.push(option);},
+    get options(){return this.children;},
+    querySelector(key){return this[key]??=make(key);},
+    addEventListener(){},showModal(){this.open=true;}
   });
-  const input=rows.find(row=>row.child?.tag==='input').child;
-  const buy=rows.find(row=>row.tag==='button' && row.textContent.includes('모듬회'));
-  assert.equal(input.max,'150');
-  input.value='151';
-  input.oninput();
-  assert.equal(buy.disabled,true);
-  input.value='150';
-  input.oninput();
-  assert.equal(buy.disabled,false);
-  buy.onclick();
+  const nodes={},open=make('button'),storage=new Map(),confirmations=[];
+  open.dataset.portOpen='restaurant';
+  const context={
+    RPG,clearInterval,Option:class {},crypto:{randomUUID:()=>String(confirmations.length)},
+    document:{createElement:make,getElementById:id=>nodes[id]??=make(id),querySelectorAll:()=>[open]},
+    sessionStorage:{
+      getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)
+    }
+  };
+  const init=vm.runInNewContext(read('rpg/port/shops.js')+'\nsetupPort',context);
+  let accept=true;
+  context.confirmTrade=(...details)=>{confirmations.push(details.slice(0,4));return accept;};
+  init({hero:()=>hero,mealCount:()=>RPG.mealCount(state),member:()=>'test',
+    api:async(action,p)=>{assert.equal(action,'port');return trade(p.op,p.choice,p.qty);}
+  });
+  await open.onclick();
+  function order(id) {
+    const name=RPG.meals[id][0];
+    const row=nodes.portControls.children.find(r=>r.className==='mealOrder'&&r.children[0].children[0].textContent===name);
+    const [minus,input,plus,ten,buy]=row.children[1].children;
+    assert.equal(input['aria-label'],name+' 구매 수량');
+    assert.equal(buy.className,'shopBuy');
+    return {minus,input,plus,ten,buy,enter(n){input.value=String(n);input.oninput();}};
+  }
+  return {state,hero,order,confirmations,accept:value=>{accept=value;}};
+}
+
+test('separate meal quantities, prices and confirmations survive other menu purchases',async()=>{
+  const {state,hero,order,confirmations,accept}=await restaurant(30000);
+  const a=order('flatfish'),b=order('herring'),c=order('sashimi');
+  a.ten.onclick();a.plus.onclick();a.minus.onclick();
+  b.enter(14);c.enter(150);
+  assert.deepEqual([a.input.value,b.input.value,c.input.value],['11','14','150']);
+  assert.deepEqual([a.buy.textContent,b.buy.textContent,c.buy.textContent],['1,100코인 구매','1,400코인 구매','15,000코인 구매']);
+  accept(false);
+  await b.buy.onclick();
+  assert.equal(hero.coins,30000);
+  assert.equal(order('herring').input.value,'14');
+  accept(true);
+  await c.buy.onclick();
+  assert.deepEqual(confirmations,[['구매','청어구이',14,1400],['구매','모듬회',150,15000]]);
+  assert.equal(order('flatfish').input.value,'11');
+  assert.equal(order('herring').input.value,'14');
+  assert.equal(order('sashimi').input.value,'1');
+  assert.equal(order('sashimi').input.max,'150');
+  await order('flatfish').buy.onclick();
+  await order('herring').buy.onclick();
+  assert.equal(hero.coins,12500);
+  assert.equal(RPG.mealCount(state),175);
+  assert.deepEqual(saved(hero.mealQueue),[{id:'sashimi',qty:150},{id:'flatfish',qty:11},{id:'herring',qty:14}]);
+});
+
+test('meal controls validate each quantity against remaining coins after a purchase',async()=>{
+  const {hero,order}=await restaurant(27500);
+  const fish=order('flatfish'),other=order('sashimi');
+  for(const qty of ['',0,-1,1.5,276]){
+    fish.enter(qty);
+    assert.equal(fish.buy.disabled,true);
+    assert.equal(other.buy.disabled,false);
+  }
+  fish.enter(125);other.enter(151);
+  await fish.buy.onclick();
+  const next=order('sashimi');
+  assert.equal(next.input.max,'150');
+  assert.equal(next.input.value,'151');
+  assert.equal(next.buy.disabled,true);
+  next.minus.onclick();
+  assert.equal(next.plus.disabled,true);
+  assert.equal(next.ten.disabled,true);
+  assert.equal(next.buy.disabled,false);
+  await next.buy.onclick();
   assert.equal(hero.coins,0);
-  assert.equal(hero.meal.id,'flatfish');
-  assert.equal(RPG.mealCount(state),275);
+  for(const id of Object.keys(RPG.meals))assert.equal(order(id).buy.disabled,true);
 });
