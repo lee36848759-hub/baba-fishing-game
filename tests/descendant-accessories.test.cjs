@@ -28,12 +28,13 @@ test('each researched accessory has its own description and value without editin
   assert.equal(enhanced.effect,RPG.accessoryEffect('lab_'+id));
   assert.notEqual(enhanced.effect,original.effect,id);
   assert.doesNotMatch(enhanced.effect,/undefined|NaN/);
-  for(const k of ['maxBoost','find','stunSeconds'])if(original[k])near(enhanced[k],1.2*original[k]);
+  for(const k of ['maxBoost','find'])if(original[k])near(enhanced[k],1.2*original[k]);
+  assert.equal(enhanced.stunSeconds,original.stunSeconds);
   assert.equal(JSON.stringify(original),before);
  }
  assert.match(RPG.goods.lab_ambrosia44.effect,/52\.8%/);
  assert.match(RPG.goods.lab_guardianRing47.effect,/56\.4%/);
- assert.match(RPG.goods.lab_knightBelt9.effect,/10\.8초/);
+ assert.match(RPG.goods.lab_knightBelt9.effect,/60% 확률로 9초/);
 });
 
 test('a strengthened and a plain singleton cannot be worn at the same time in either order',()=>{
@@ -70,7 +71,7 @@ test('stackable bonuses, identity-bound items and rolled seahorse relics modify 
  near(RPG.rodLimit(hero),limit*1.24);
  near(RPG.powerHookMax(hero).bonus,56.4+120);
  near(RPG.fightStats(hero).instantLandChance,.12);
- near(RPG.fightStats(hero).beltStunSeconds,10.8);
+ near(RPG.fightStats(hero).beltStunSeconds,9);
  hero.slots=['lab_blackKnightSpearTip','lab_keeperFang'];
  near(RPG.fightStats(hero).instantLandChance,.24);
  near(RPG.fightStats(hero).spearStunChance,.12);
@@ -78,7 +79,7 @@ test('stackable bonuses, identity-bound items and rolled seahorse relics modify 
  near(RPG.fightStats(hero).spearStunChance,.18);
  hero.hero='zoro'; hero.slots=['lab_threeBelt','threeBelt'];
  near(RPG.fightStats(hero).holdStunChance,.44);
- near(RPG.fightStats(hero).enhancedHoldStunChance,.24);
+ near(RPG.fightStats(hero).holdStunSeconds,5);
  near(RPG.rodLimit(hero),limit*1.22);
 });
 
@@ -148,7 +149,7 @@ test('book and medicine retain one fifth per trigger and credit whole points on 
  assert.equal(hero.xp,xp+25+6);
 });
 
-test('the actual hook resolves enhanced stun durations and keeps longer simultaneous effects',()=>{
+test('the actual hook applies upgraded stun chances for the original durations',()=>{
  function hook(slots,draws){
   const {hero}=account('luffy');
   hero.slots=slots;
@@ -163,12 +164,12 @@ test('the actual hook resolves enhanced stun durations and keeps longer simultan
   runInNewContext(block('stunFish','drawCriticalStamp')+'\n'+block('usePower','sizeLabel')+'\nusePower();',live);
   return live;
  }
- near(hook(['lab_knightBelt8'],[.99,.599999]).stunEnd,19.6);
+ near(hook(['lab_knightBelt8'],[.99,.599999]).stunEnd,18);
  near(hook(['lab_knightBelt8'],[.99,.60]).stunEnd,0);
- assert.match(RPG.goods.lab_knightBelt8.effect,/60% 확률로 9\.6초/);
- near(hook(['lab_blackKnightSpearTip','knightBelt5'],[.99,.99,.17]).stunEnd,16);
- near(hook(['lab_bladeNecklace'],[.99,.11]).stunEnd,13.6);
- near(hook(['lab_strawHat'],[.99,.23]).stunEnd,13.6);
+ assert.match(RPG.goods.lab_knightBelt8.effect,/60% 확률로 8초/);
+ near(hook(['lab_blackKnightSpearTip','knightBelt5'],[.99,.99,.17]).stunEnd,15);
+ near(hook(['lab_bladeNecklace'],[.99,.11]).stunEnd,13);
+ near(hook(['lab_strawHat'],[.99,.23]).stunEnd,13);
  near(hook(['lab_strawHat'],[.99,.33]).stunEnd,13);
  assert.equal(hook(['lab_guardianRing60'],[.99,.119]).won,true);
  assert.equal(hook(['lab_guardianRing60'],[.99,.12]).won,undefined);

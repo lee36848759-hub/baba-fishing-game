@@ -117,8 +117,8 @@ function forgeAccessoryStats(id){
   case 'ancientBook':find(50*rate);break;
   case 'crewDiary':add('후킹·릴링·체력',5*rate);break;
   case 'heraclesRing':add('최대 체력',20*rate);break;
-  case 'nectar':chance('체력 50%↓ 회복 확률',health.nectarChance);add('최대 체력 대비 회복',health.nectarHeal);break;
-  case 'hebeBlessing':chance('체력 30%↓ 회복 확률',health.hebeChance);add('최대 체력 대비 회복',health.hebeHeal);break;
+  case 'nectar':chance('체력 50%↓ 회복 확률',health.nectarChance);add('최대 체력 대비 회복',health.nectarHeal,'%',false);break;
+  case 'hebeBlessing':chance('체력 30%↓ 회복 확률',health.hebeChance);add('최대 체력 대비 회복',health.hebeHeal,'%',false);break;
  }
  const boss=RPG.bossChance(equipped,'scylla')/RPG.bossChance(bare,'scylla');
  if(boss>1)change('보스 등장 확률',boss);
@@ -586,19 +586,23 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   const open=button('장비 강화',()=>{status.textContent='';chooseForge()},'shopBuy');
   open.setAttribute('aria-haspopup','dialog');
   const table=make('table','','forgeRates');
-  table.setAttribute('aria-label','단계별 강화 비용, 필요 강화석과 누적 능력치');
+  table.setAttribute('aria-label','단계별 강화 비용, 필요 강화석과 기본 능력치 강화율');
   const head=make('tr');
-  for(const title of ['목표','비용','강화석','누적 능력치'])head.append(make('th',title));
+  for(const title of ['목표','비용','강화석','기본 능력치 강화율'])head.append(make('th',title));
   table.append(head);
   RPG.forgeRules.forEach((rule,n)=>{
    if(!rule)return;
    const row=make('tr');
-   row.append(make('th',n+'강'),make('td',formatCoins(rule.cost)),make('td',stoneLabel(rule.stones)),make('td','+'+rule.bonus+'%'));
+   const bonus=make('td','기본 +'+rule.bonus+'%');
+   bonus.append(make('small',' · 중복 장신구 +'+RPG.forgeBonus(n,true)+'%'));
+   row.append(make('th',n+'강'),make('td',formatCoins(rule.cost)),make('td',stoneLabel(rule.stones)),bonus);
    table.append(row);
   });
   controls.append(open);
   forgeStoneSale();
+  const limits=RPG.forgeEffectLimits;
   controls.append(make('p','전포인트에서 물고기를 잡으면 강화석을 얻을 수 있어요.'),table,
+   make('p','스턴은 장비의 기본 시간으로 적용하고 강화로 발동 확률이 올라가요. 대장간 강화에 따른 즉사 확률 증가는 장비당 최대 '+limits.instantLand+'%p, 위기 회복의 발동 확률과 회복량 증가는 각각 최대 '+limits.emergencyRecovery+'%p예요.'),
    make('p','매번 코인과 강화석을 사용해요. 6강까지는 실패해도 장비와 강화 단계가 유지돼요.'));
  }
  function forgePanel(title,stage){
@@ -680,13 +684,13 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  }
  function previewForge(t,type,confirmLoss=false){
   const {id,slot}=t,level=RPG.forgeLevel(id),target=level+1,rule=RPG.forgeRules[target];
-  const {cost,breakChance,bonus,stones}=rule,expectedHero=hero().hero;
+  const {cost,breakChance,stones}=rule,expectedHero=hero().hero;
   const owned=stoneCount(),missing=stones-owned;
   const locked=breakChance&&RPG.tradeLocked(state(),id),short=cost-hero().coins;
   forgePanel(confirmLoss?'장비 파괴 주의':'장비 강화',confirmLoss?'confirm':'preview');
   const item=forgeSlot(id,forgeLocation(t)),info=make('div','','forgeStats');
   const nextId='forge'+target+'_'+RPG.unforge(id);
-  for(const [label,value] of [['누적 강화','+'+RPG.forgeBonus(level)+'% → +'+bonus+'%'],['강화 비용',formatCoins(cost)]]){
+  for(const [label,value] of [['누적 강화','+'+RPG.forgeItemBonus(id)+'% → +'+RPG.forgeItemBonus(nextId)+'%'],['강화 비용',formatCoins(cost)]]){
    const cell=make('div');cell.append(make('small',label),make('b',value));info.append(cell);
   }
   const stoneCost=make('div','','forgeStoneCost');
@@ -737,7 +741,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   const success=outcome==='success';
   const title=success?targetLevel+'강 성공!':newId?'강화 실패':'장비 파괴';
   forgePanel(title,outcome);
-  const detail=success?(level===7?'최고 단계 달성 · ':'')+'누적 능력치 +'+RPG.forgeBonus(level)+'%':
+  const detail=success?(level===7?'최고 단계 달성 · ':'')+'누적 능력치 +'+RPG.forgeItemBonus(newId)+'%':
    newId?'장비와 '+level+'강 단계가 유지됐어요.':'7강 도전으로 선택한 장비 1개가 파괴됐어요.';
   const spent=formatCoins(cost)+' · 강화석 '+stoneLabel(stones??RPG.forgeRules[targetLevel].stones)+' 사용';
   status.textContent=title+' · '+spent;

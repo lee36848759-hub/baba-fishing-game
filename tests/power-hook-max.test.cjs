@@ -88,9 +88,9 @@ test('inventory distinguishes boss, large and mega results and uses actual MAX e
   const html=read('index.html');
   const build=vm.runInNewContext(html.slice(html.indexOf(' function maxChancePanel('),html.indexOf(' function renderShelves('))+'\nmaxChancePanel',{RPG});
   const node=(tag,cls,value)=>({tag,cls,value,children:[],append(...nodes){this.children.push(...nodes)}});
-  const panel=build({...gear,stats:[10,0,0,0]},{instantLandChance:.3,powerHookStunChance:.9},node);
+  const panel=build({...gear,stats:[10,0,0,0]},{instantLandChance:.3,powerHookStunChance:.9,powerStunSeconds:3},node);
   const grid=panel.children.find(x=>x.cls==='maxChanceGrid');
   assert.deepEqual(grid.children.map(x=>x.children[1].value),['14.475%','17.6%','39.475%','42.6%','17.6%','30%']);
   assert.match(panel.children.find(x=>x.value?.includes('후킹 1P당')).value,/현재 10P로 \+0\.1%p/);
-  assert.match(panel.children.find(x=>x.cls==='maxChanceExtras').value,/30%.*90%/);
+  assert.match(panel.children.find(x=>x.cls==='maxChanceExtras').value,/30%.*3초 스턴 90%/);
 });

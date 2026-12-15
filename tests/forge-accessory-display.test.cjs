@@ -8,12 +8,17 @@ const read=path=>readFileSync(join(__dirname,'..',path),'utf8');
 const {RPG,forgeAccessoryStats}=runInNewContext(
  read('rpg/model.js')+'\n'+read('rpg/port/shops.js')+'\n;({RPG,forgeAccessoryStats})');
 const rows=id=>Object.fromEntries(forgeAccessoryStats(id));
+const option=/^([+−]?)(\d+(?:\.\d{1,4})?)(%p?|초| HP)?$/;
+const stackable=new Set([
+ 'a0','a1','a2','a3','a4','a5','a6','bladeNecklace','ruby','metalNecklace','biscuitPouch','nectar',
+ 'worldMap','threeBelt','medicineCase','ancientBook','crewDiary','chefKnife','strawHat'
+]);
 
 test('all accessory rolls keep the same row order and units from stock through +7, with or without research',()=>{
  const items=Object.entries(RPG.goods).filter(([,item])=>item.type==='acc');
  assert.ok(items.length>=87);
  for(const [id,item] of items){
-  const labels=Object.keys(rows(id));
+  const stock=rows(id),labels=Object.keys(stock);
   assert.ok(labels.length>0,id);
   if(item.owner)assert.ok(labels.every(label=>label.includes(RPG.heroes[item.owner][0])),id);
   for(const prefix of ['','lab_']){
@@ -22,12 +27,19 @@ test('all accessory rolls keep the same row order and units from stock through +
     const key=(stage?'forge'+stage+'_':'')+prefix+id;
     const pairs=forgeAccessoryStats(key);
     assert.deepEqual(Array.from(pairs,([label])=>label),labels,key);
-    const rate=stage===7?1.5:1+stage*.05;
+    const bonus=stage===7?.5:stage*.05;
+    const rate=1+bonus*(stackable.has(id)?.5:1);
     for(const [label,value] of pairs){
-     const parts=/^([+−]?)(\d+(?:\.\d{1,4})?)(%p?|초| HP)?$/.exec(initial[label]);
+     const parts=option.exec(initial[label]);
      assert.ok(parts,key+' '+label+' '+initial[label]);
      const [,sign,base,unit='']=parts;
-     const expected=Number((Number(base)*rate).toFixed(4));
+     let scaled=Number(base)*rate;
+     if(label.endsWith('기절 시간'))scaled=Number(option.exec(stock[label])[2]);
+     else if(label==='MAX 즉사 확률'||label==='루피 · MAX 즉사')scaled=Number(base)+Math.min(Number(base),10)*(rate-1);
+     else if(label.endsWith('회복 확률')||label==='최대 체력 대비 회복'){
+      scaled=Number(base)+Math.min(Number(base)*.5,10)*(rate-1)*2;
+     }
+     const expected=Number(scaled.toFixed(4));
      assert.equal(value,sign+expected+unit,key+' '+label);
      assert.ok(expected>0,key);
      if(!sign&&unit==='%')assert.ok(expected<=100,key+' '+label);
@@ -54,9 +66,22 @@ test('rolled options and proc rates use the physical item, preserving uncapped r
  const belt=rows('forge7_lab_knightBelt9');
  assert.equal(belt['파워후킹 MAX 확률'],'+180%');
  assert.equal(belt['MAX 기절 확률'],'90%');
- assert.equal(belt['기절 시간'],'16.2초');
- assert.equal(rows('forge1_lab_bladeNecklace')['MAX 기절 확률'],'+12.6%p');
- assert.equal(rows('forge1_lab_ruby')['MAX 기절 확률'],'12.6%');
+ assert.equal(belt['기절 시간'],'9초');
+ assert.equal(rows('forge1_lab_bladeNecklace')['MAX 기절 확률'],'+12.3%p');
+ assert.equal(rows('forge1_lab_ruby')['MAX 기절 확률'],'12.3%');
+});
+
+test('capped effects in the forge preview agree with individual item tooltips',()=>{
+ const belt='forge7_lab_knightBelt9',nectar='forge7_lab_nectar',hebe='forge7_hebeBlessing';
+ assert.equal(rows(belt)['기절 시간'],'9초');
+ assert.match(RPG.accessoryEffect(belt),/90% 확률로 9초 스턴/);
+ assert.equal(rows(nectar)['체력 50%↓ 회복 확률'],'65%');
+ assert.match(rows(nectar)['최대 체력 대비 회복'],/^\+?41%$/);
+ assert.match(RPG.accessoryEffect(nectar),/65% 확률로 최대 체력의 41% 회복/);
+ assert.equal(rows(hebe)['체력 30%↓ 회복 확률'],'60%');
+ assert.match(rows(hebe)['최대 체력 대비 회복'],/^\+?60%$/);
+ assert.match(RPG.accessoryEffect(hebe),/60% 확률로 최대 체력의 60% 회복/);
+ assert.equal(rows('forge7_lab_blackKnightSpearTip')['루피 · MAX 즉사'],'23%');
 });
 
 test('conditional bonuses and fractional healing, stamina and XP remain visible per item',()=>{
@@ -65,8 +90,8 @@ test('conditional bonuses and fractional healing, stamina and XP remain visible 
  assert.equal(spear['루피 · MAX 기절'],'15.75%');
  assert.equal(rows('forge6_keeperScale')['우솝 · 기본 능력치'],'+26%');
  const medicine=rows('forge1_lab_medicineCase');
- assert.equal(medicine['쵸파 · 10초마다 회복'],'+3.78 HP');
- assert.equal(medicine['쵸파 · 출조 5회당 스태미나'],'+1.26');
- assert.equal(medicine['쵸파 · 보스 등장 확률'],'+63%');
- assert.equal(rows('forge1_a6')['5마리당 경험치'],'+1.05');
+ assert.equal(medicine['쵸파 · 10초마다 회복'],'+3.69 HP');
+ assert.equal(medicine['쵸파 · 출조 5회당 스태미나'],'+1.23');
+ assert.equal(medicine['쵸파 · 보스 등장 확률'],'+61.5%');
+ assert.equal(rows('forge1_a6')['5마리당 경험치'],'+1.025');
 });

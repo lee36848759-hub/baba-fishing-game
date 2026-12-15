@@ -228,7 +228,7 @@ test('forge and one-time lab research commute without losing original epic rolls
    assert.equal(key,expected);
    assert.equal(c.bag.forgeStone,55);
    assert.equal(RPG.baseId(key),id);
-   assert.equal(RPG.labRate(key),1.26);
+   assert.equal(RPG.labRate(key),id==='a5'?1.23:1.26);
    assert.equal(RPG.goods[key].grade,RPG.goods[id].grade);
    assert.equal(RPG.goods[key].lab,true);
    assert.equal(RPG.requestKey(key),key);

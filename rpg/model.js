@@ -141,17 +141,33 @@ const RPG = (() => {
  // An inventory key can carry one forge stage, then one optional research prefix.
  const forgeLevel=id=>typeof id==='string'&&id.startsWith('forge')&&/^forge[1-7]_/.test(id)?Number(id[5]):0;
  const unforge=id=>forgeLevel(id)?id.slice(7):id;
- const forgeBonus=level=>Number.isInteger(level)&&level>=1&&level<=7?(level===7?50:level*5):0;
+ const forgeBonus=(level,stackable=false)=>Number.isInteger(level)&&level>=1&&level<=7?(level===7?50:level*5)*(stackable ? .5 : 1):0;
  function baseId(key){
   const id=unforge(key);
   return typeof id==='string'&&id.startsWith('lab_')?id.slice(4):id;
  }
+ function forgeItemBonus(key){
+  const level=forgeLevel(key);
+  if(!level)return 0;
+  const id=baseId(key),item=goods[id];
+  return forgeBonus(level,item?.type==='acc'&&!singleAccessoryKind(id,item));
+ }
  function labRate(key){
   const level=forgeLevel(key);
   const researched=typeof key==='string'&&key.startsWith('lab_',level?7:0);
-  return (100+forgeBonus(level))*(researched?120:100)/10000;
+  return (100+forgeItemBonus(key))*(researched?120:100)/10000;
  }
  const scaledValue=(value,rate)=>Math.round(value*rate*1e9)/1e9;
+ const forgeEffectLimits=Object.freeze({instantLand:5,emergencyRecovery:10});
+ // Spread the limited bonus across the forge stages, above the research value.
+ function forgeLimited(value,rate,researched,limit){
+  const researchRate=researched?1.2:1,base=scaledValue(value,researchRate);
+  const maxForgeRate=forgeBonus(7)/100;
+  const progress=(rate/researchRate-1)/maxForgeRate;
+  return scaledValue(base+progress*Math.min(base*maxForgeRate,limit),1);
+ }
+ const instantLandBonus=(chance,rate,researched)=>forgeLimited(chance,rate,researched,forgeEffectLimits.instantLand);
+ const accessoryInstantLand=(chance,item)=>instantLandBonus(chance,item?.enhancementRate||1,item?.labAccessory);
  const labCost=50000;
  // The inventory key belongs to one physical copy. The lifetime allowance belongs to its crafter.
  const enhancedItems=new Map();
@@ -163,7 +179,7 @@ const RPG = (() => {
   const item=goods[id];
   if(!['rod','reel','acc'].includes(item.type))return;
   const stage=forgeLevel(key),lab=unforge(key)!==id,rate=labRate(key);
-  const g=item.type==='acc'?enhancedAccessory(item,id,rate,lab):enhancedTackle(item,id,rate);
+  const g=item.type==='acc'?enhancedAccessory(item,id,rate,lab):enhancedTackle(item,id,rate,lab);
   const name=g.name+(lab?' [강화 +20%]':'')+(stage?' [+'+stage+'강]':'');
   const result=Object.freeze({...g,name,lab,forgeLevel:stage,baseId:id});
   // Combat repeatedly looks up worn gear. Keep the cache bounded even for rolled epics.
@@ -171,7 +187,7 @@ const RPG = (() => {
   enhancedItems.set(key,result);
   return result;
  }
- function enhancedTackle(item,id,rate){
+ function enhancedTackle(item,id,rate,lab){
   // The base stock key records the original epic rolls. Boost the effect fields only.
   const g={...item,art:item.art||id},lines=[];
   if(item.grade){
@@ -194,11 +210,11 @@ const RPG = (() => {
    if(item[field]){g[field]=v(item[field]);percent(label,g[field])}
   }
   if(item.stunSeconds){
-   g.stunSeconds=v(item.stunSeconds);g.stunChance=Math.min(1,v(item.stunChance));
+   g.stunChance=Math.min(1,v(item.stunChance));
    lines.push('MAX 적중 시 '+scaledValue(100,g.stunChance)+'% 확률로 '+g.stunSeconds+'초 스턴');
   }
   const kill=item.instantKill||(id==='deepSeaRod'?20:id==='rainbowReel'?10:0);
-  if(kill){g.instantKill=v(kill);lines.push('MAX 적중 시 즉사 '+g.instantKill+'%')}
+  if(kill){g.instantKill=instantLandBonus(kill,rate,lab);lines.push('MAX 적중 시 즉사 '+g.instantKill+'%')}
   if(id==='afterglowRod'){
    g.maxBoost=v(100);lines.push('MAX 확률 +'+g.maxBoost+'%','더블 MAX 확률 '+v(50)+'% (회수량 '+(100+v(50))/100+'배)','잔광 12초 충전 후 첫 파워후킹 회수량 +'+v(30)+'% · 미스 시 소모');
   }
@@ -416,7 +432,7 @@ const RPG = (() => {
  // rarity, prices or the number of equipment slots a character can use.
  function enhancedAccessory(item,originalId,rate,lab){
   const g={...item,baseId:originalId,labAccessory:lab,enhancementRate:rate,art:item.art||originalId};
-  for(const key of ['maxBoost','find','stunSeconds'])if(typeof item[key]==='number')g[key]=scaledValue(item[key],rate);
+  for(const key of ['maxBoost','find'])if(typeof item[key]==='number')g[key]=scaledValue(item[key],rate);
   if(g.art==='guardianRing')g.name=blackSeaRelics.guardianRing.name+' (MAX +'+g.maxBoost+'%)';
   if(g.art==='knightBelt')g.name=blackSeaRelics.knightBelt.name+' (스턴 '+g.stunSeconds+'초)';
   if(g.healthKind==='ambrosia')g.name=healthTreasures.ambrosia[0]+' (+'+g.find+'%)';
@@ -425,6 +441,20 @@ const RPG = (() => {
  }
  const hebeAttemptLimit=2;
  const medicineCaseHeal=3;
+ function emergencyRecovery(item,heal){
+  const rate=item?.enhancementRate||1,lab=item?.labAccessory;
+  const limit=forgeEffectLimits.emergencyRecovery;
+  return {chance:forgeLimited(50,rate,lab,limit),heal:forgeLimited(heal,rate,lab,limit)};
+ }
+ function equippedRecovery(c,kind,heal){
+  let best={chance:0,heal:0};
+  for(const key of c.slots){
+   if(baseId(key)!==kind)continue;
+   const effect=emergencyRecovery(goods[key],heal);
+   if(effect.chance>best.chance||(effect.chance===best.chance&&effect.heal>best.heal))best=effect;
+  }
+  return best;
+ }
  function healthEquipment(c){
   const hoodie=c.shirt==='blackHoodie',pants=c.pants==='blackCargoPants';
   let heal10=5*(Number(hoodie)+Number(pants)+Number(hoodie&&pants)),heal15=0;
@@ -438,14 +468,14 @@ const RPG = (() => {
     case 'hebeBlessing': heal15+=20*rate;break;
    }
   }
-  const nectar=uniqueRate(c,'nectar'),hebe=uniqueRate(c,'hebeBlessing');
+  const nectar=equippedRecovery(c,'nectar',30),hebe=equippedRecovery(c,'hebeBlessing',50);
   heal10+=5*uniqueRate(c,'ancientRoyalCrown')+medicineCaseHeal*activeItem(c,'medicineCase');
   if(c.pants==='poseidonPants')heal10+=10;
-  return {heal10,heal15,poseidonGuard:poseidonSet(c),nectar:!!nectar,hebeAttemptsLeft:hebe?hebeAttemptLimit:0,
-   nectarChance:.5*nectar,nectarHeal:30*nectar,hebeChance:.5*hebe,hebeHeal:50*hebe,
+  return {heal10,heal15,poseidonGuard:poseidonSet(c),nectar:!!nectar.chance,hebeAttemptsLeft:hebe.chance?hebeAttemptLimit:0,
+   nectarChance:nectar.chance/100,nectarHeal:nectar.heal,hebeChance:hebe.chance/100,hebeHeal:hebe.heal,
    next10:10,next15:15,elapsed:0,maxReady:false};
  }
- const stunBonusPoints=20;
+ const stunBonusPoints=20,basicStunSeconds=3,spearStunSeconds=5,holdStunSeconds=5;
  function accessoryEffect(id,count=1){
   const item=goods[id];
   return describeAccessory(item?.baseId??id,item,count);
@@ -454,13 +484,19 @@ const RPG = (() => {
   const owner=item?.owner,lab=item?.labAccessory,rate=item?.enhancementRate||1;
   const boost=n=>scaledValue(n,rate),amount=n=>boost(n*count);
   const accrued=rate>1?' (소수점은 누적 지급)':'';
-  if((item?.art??id)==='guardianRing')return '보물 발견 +'+(item?.find??30)+'% · 최대 체력 +'+boost(10)+'% · 파워후킹 MAX 확률 +'+(item?.maxBoost??'30~60')+'% (획득 시 고정) · MAX 적중 시 즉사·랜딩 '+boost(10)+'% · 캐릭터당 1개 착용';
+  if((item?.art??id)==='guardianRing')return '보물 발견 +'+(item?.find??30)+'% · 최대 체력 +'+boost(10)+'% · 파워후킹 MAX 확률 +'+(item?.maxBoost??'30~60')+'% (획득 시 고정) · MAX 적중 시 즉사·랜딩 '+accessoryInstantLand(10,item)+'% · 캐릭터당 1개 착용';
   if((item?.art??id)==='knightBelt')return '로드 버티기 한도 +'+boost(20)+'% · 릴링 +'+boost(20)+'% · 파워후킹 MAX 확률 +'+(item?.maxBoost??100)+'% · MAX 적중 시 '+boost(beltStunChance*100)+'% 확률로 '+(item?.stunSeconds??'5~10')+'초 스턴 (획득 시 고정) · 캐릭터당 1개 착용';
   switch(item?.healthKind){
    case 'biscuitPouch':return '파이팅 중 10초마다 체력 '+amount(5)+' 회복';
-   case 'nectar':return '15초마다 체력 '+amount(10)+' 회복 · 파이팅당 1회 · 체력이 처음 50% 이하가 될 때 '+boost(50)+'% 확률로 최대 체력의 '+boost(30)+'% 회복';
+   case 'nectar':{
+    const {chance,heal}=emergencyRecovery(item,30);
+    return '15초마다 체력 '+amount(10)+' 회복 · 파이팅당 1회 · 체력이 처음 50% 이하가 될 때 '+chance+'% 확률로 최대 체력의 '+heal+'% 회복';
+   }
    case 'ambrosia':return '15초마다 체력 '+boost(15)+' 회복 · 보물 발견 확률 +'+item.find+'% (획득 시 +30~50% 중 하나로 고정'+(lab?', 이후 연구소 강화 반영':'')+') · 수치와 관계없이 캐릭터당 1개 착용';
-   case 'hebeBlessing':return '15초마다 체력 '+boost(20)+' 회복 · 체력이 30% 이하로 내려갈 때 '+boost(50)+'% 확률로 최대 체력의 '+boost(50)+'% 회복 (파이팅당 최대 '+hebeAttemptLimit+'회 시도, 실패해도 1회 차감) · 이 회복 후 첫 파워후킹 확정 MAX · 캐릭터당 1개 착용';
+   case 'hebeBlessing':{
+    const {chance,heal}=emergencyRecovery(item,50);
+    return '15초마다 체력 '+boost(20)+' 회복 · 체력이 30% 이하로 내려갈 때 '+chance+'% 확률로 최대 체력의 '+heal+'% 회복 (파이팅당 최대 '+hebeAttemptLimit+'회 시도, 실패해도 1회 차감) · 이 회복 후 첫 파워후킹 확정 MAX · 캐릭터당 1개 착용';
+   }
    case 'heraclesRing':return '최대 체력 +'+boost(20)+'% · 10초마다 체력 '+boost(10)+' 회복 · 파워후킹 MAX 확률 +'+boost(20)+'% · 캐릭터당 1개 착용';
   }
   const stats='후킹·릴링·체력';
@@ -468,15 +504,15 @@ const RPG = (() => {
   const treasure=treasureChance(50);
   const boss='보스 출현 확률 +';
   const sale='물고기 판매가 +'+amount(15)+'%';
-  const stunEffect=' · 파워후킹 MAX 적중 시 '+boost(3)+'초 기절 확률 +'+amount(stunBonusPoints)+'%p (최종 '+Math.min(100,10+amount(stunBonusPoints))+'%)';
+  const stunEffect=' · 파워후킹 MAX 적중 시 '+basicStunSeconds+'초 기절 확률 +'+amount(stunBonusPoints)+'%p (최종 '+Math.min(100,10+amount(stunBonusPoints))+'%)';
   const labels={
    poseidonManica:'에픽 장신구 · 릴링 시 장력 증가량 −'+boost(20)+'% · 파워후킹 회수 거리 +'+boost(20)+'% · 파워후킹 재사용 시간 1초 감소 · 캐릭터당 1개 착용',
    eclipseRing:'에픽 장신구 · 돌진 중 장력 증가량 −'+boost(30)+'% · 드랙 사용 시 거리 증가량 −'+boost(30)+'% · 로드 버티기 한도 +'+boost(15)+'% · 캐릭터당 1개 착용',
    predatorNecklace:'에픽 장신구 · 릴링 파워 +'+boost(20)+'% · 릴링 미스 확률 −'+boost(20)+'% · 물고기 체력 30% 이하일 때 릴링 파워 추가 +'+boost(30)+'% (암흑의 공포에서는 남은 거리 30% 이하) · 캐릭터당 1개 착용',
-   keeperFang:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 파워후킹 MAX 적중 시 '+amount(10)+'% 확률로 즉사·랜딩 · 파워후킹 MAX 확률 +'+amount(20)+'% · 보스 등장 +'+amount(50)+'%',
+   keeperFang:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 파워후킹 MAX 적중 시 '+scaledValue(accessoryInstantLand(10,item),count)+'% 확률로 즉사·랜딩 · 파워후킹 MAX 확률 +'+amount(20)+'% · 보스 등장 +'+amount(50)+'%',
    keeperScale:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 기본 능력치 +'+amount(10)+'% (우솝 +'+amount(20)+'%) · 보물 발견 +'+amount(50)+'%',
    whaleEye:'보스 등장·보물 발견·미확인 어종 확률 각각 +'+boost(50)+'% · 캐릭터당 1개 착용',
-   blackKnightSpearTip:'목걸이 · 파워후킹 MAX 적중 시 '+boost(10)+'% 확률로 물고기 '+boost(5)+'초 기절 · 즉사·랜딩 '+boost(10)+'% (루피 착용 시 두 확률 각각 '+boost(15)+'%) · 캐릭터당 1개 착용',
+   blackKnightSpearTip:'목걸이 · 파워후킹 MAX 적중 시 '+boost(10)+'% 확률로 물고기 '+spearStunSeconds+'초 기절 · 즉사·랜딩 '+accessoryInstantLand(10,item)+'% (루피 착용 시 기절 '+boost(15)+'% · 즉사 '+accessoryInstantLand(15,item)+'%) · 캐릭터당 1개 착용',
    a0:'대어 확률 +'+amount(15)+'%',
    a1:boss+amount(30)+'%',
    a2:treasureChance(20),
@@ -485,11 +521,11 @@ const RPG = (() => {
    a5:'후킹 +'+amount(10)+'%',
    a6:'물고기 5마리마다 추가 경험치 +'+amount(1)+accrued,
    ancientRoyalCrown:'로드 버티기 한도 +'+boost(10)+'% · 릴링 +'+boost(20)+'% · 10초마다 체력 '+boost(5)+' 회복 · 파워후킹 재사용 시간 2초 감소 · 캐릭터당 1개 착용',
-   bladeNecklace:'파워후킹 MAX 확률 +'+amount(50)+'% · MAX 적중 시 스턴 확률 +'+amount(10)+'%p ('+boost(3)+'초) · 보물 발견 +'+amount(15)+'%',
-   ruby:boss+amount(50)+'% · 파워후킹 MAX 확률 +'+amount(goods.ruby.maxBoost)+'% · MAX 적중 시 기본 '+boost(10)+'% 확률로 물고기 '+boost(3)+'초 기절',
+   bladeNecklace:'파워후킹 MAX 확률 +'+amount(50)+'% · MAX 적중 시 스턴 확률 +'+amount(10)+'%p ('+basicStunSeconds+'초) · 보물 발견 +'+amount(15)+'%',
+   ruby:boss+amount(50)+'% · 파워후킹 MAX 확률 +'+amount(goods.ruby.maxBoost)+'% · MAX 적중 시 기본 '+boost(10)+'% 확률로 물고기 '+basicStunSeconds+'초 기절',
    metalNecklace:treasure+' · 랜딩 시 정산 기준액의 '+amount(5)+'% 추가 코인',
    worldMap:'대어 확률 +'+amount(20)+'% · 미등록 일반 어종 출현 확률 +'+amount(20)+'%',
-   threeBelt:'로드 버티기 한도 +'+amount(10)+'% · 돌진 중 버티기 시 '+boost(5)+'초 기절 확률 '+amount(stunBonusPoints)+'% (돌진당 1회)',
+   threeBelt:'로드 버티기 한도 +'+amount(10)+'% · 돌진 중 버티기 시 '+holdStunSeconds+'초 기절 확률 '+amount(stunBonusPoints)+'% (돌진당 1회)',
    medicineCase:'릴링 미스 확률 −'+amount(20)+'% · 출조 5회마다 일반 스태미나 +'+amount(1)+accrued+' · 파이팅 중 10초마다 체력 '+amount(medicineCaseHeal)+' 회복',
    ancientBook:treasure,
    crewDiary:stats+' +'+amount(5)+'%',
@@ -522,18 +558,20 @@ const RPG = (() => {
  goods.lureJig={name:'유혹의 지그',type:'jig',price:50000,level:30,treasure:true,art:'lureJig',effect:'한 마리 히트 시 힘 100% · 10% 확률로 두 마리 히트 시 각각 75%씩, 합산 힘 150%'};
  goods.poseidonShard={name:'포세이돈의 창날조각',type:'jig',price:50000,level:45,treasure:true,art:'poseidonShard',effect:'대어 상대 파워후킹 MAX 확률 +50% · 보물 발견 확률 +50%'};
  // Weight only numeric effects. Ownership, wear and trade use each exact stock key.
- const copies=(c,id)=>c.slots.reduce((n,key)=>n+(baseId(key)===id?Math.round(100*labRate(key)):0),0)/100;
+ const copies=(c,id)=>c.slots.reduce((n,key)=>n+(baseId(key)===id?Math.round(1000*labRate(key)):0),0)/1000;
  const uniqueRate=(c,id)=>c.slots.reduce((best,key)=>baseId(key)===id?Math.max(best,labRate(key)):best,0);
  const relicRate=(c,kind)=>{const item=relic(c,kind);return item?item.enhancementRate||1:0};
- const boostedCopies=(c,id)=>copies(c,id)-c.slots.filter(key=>key===id).length;
  function wholeBonus(c,carry,amount){
-  // Old saves store fifths. Compute in hundredths so even +1 and research stack exactly.
-  const hundredths=Math.round((c[carry]||0)*20)+Math.round(amount*100);
-  if(hundredths%100)c[carry]=(hundredths%100)/20;else delete c[carry];
-  return Math.floor(hundredths/100);
+  // Keep the saved fifths unit and accumulate half-percent forge steps exactly.
+  const thousandths=Math.round((c[carry]||0)*200)+Math.round(amount*1000);
+  if(thousandths%1000)c[carry]=(thousandths%1000)/200;else delete c[carry];
+  return Math.floor(thousandths/1000);
  }
  const activeItem=(c,id)=>c.hero===goods[id].owner?copies(c,id):0;
  const keeperRelics=['keeperFang','keeperScale'];
+ function singleAccessoryKind(id,item){
+  return item?.singleEquipKind??(keeperRelics.includes(id)||id==='whaleEye'||id==='blackKnightSpearTip'?id:null);
+ }
  const keeperConflict=(c,id,slot)=>keeperRelics.includes(baseId(id))&&c.slots.some((other,i)=>i!==slot&&baseId(other)===baseId(id));
  function healthTreasureConflict(c,id,slot){
   const kind=goods[id]?.singleEquipKind;
@@ -545,7 +583,7 @@ const RPG = (() => {
   const option=item=>item.stunSeconds??item.maxBoost??item.find??item.enhancementRate??1;
   slots.forEach((id,i)=>{
    const item=goods[id],base=baseId(id);
-   const kind=item?.singleEquipKind??(keeperRelics.includes(base)||base==='whaleEye'||base==='blackKnightSpearTip'?base:null);
+   const kind=singleAccessoryKind(base,item);
    if(!kind)return;
    const prior=kept.get(kind);
    if(prior===undefined){kept.set(kind,i);return;}
@@ -660,22 +698,21 @@ const RPG = (() => {
   const mealBoost=statMultiplier(c,fish);
   const cap=n=>Math.min(.88,Math.max(.035,n));
   const electric=isElectric(c);
-  const spear=uniqueRate(c,'blackKnightSpearTip'),spearChance=spear*(c.hero==='luffy'?15:10);
-  const guardianRate=relicRate(c,'guardianRing'),guardianRing=!!guardianRate;
+  const spear=uniqueRate(c,'blackKnightSpearTip'),spearBaseChance=c.hero==='luffy'?15:10;
+  const spearInstant=c.slots.reduce((best,id)=>baseId(id)==='blackKnightSpearTip'?Math.max(best,accessoryInstantLand(spearBaseChance,goods[id])):best,0);
+  const fangInstant=c.slots.reduce((total,id)=>baseId(id)==='keeperFang'?total+accessoryInstantLand(10,goods[id]):total,0);
+  const guardian=relic(c,'guardianRing'),guardianRing=!!guardian;
   const ruby=Math.max(1,uniqueRate(c,'ruby')),rubyStun=10*ruby;
-  const blade=uniqueRate(c,'bladeNecklace'),hat=c.hero==='luffy'?uniqueRate(c,'strawHat'):0;
-  const threeBelt=c.hero==='zoro'?uniqueRate(c,'threeBelt'):0;
-  const enhancedPower=(ruby>1?rubyStun:0)+(blade>1?10*boostedCopies(c,'bladeNecklace'):0)+(hat>1?stunBonusPoints*boostedCopies(c,'strawHat'):0);
   const belt=relic(c,'knightBelt');
   const eclipse=uniqueRate(c,'eclipseRing'),predator=uniqueRate(c,'predatorNecklace');
   return {rushTension:1-.30*eclipse,dragDistance:(1-.30*eclipse)*(c.pants==='poseidonPants'?.8:1)*loafRate(c,'pistonPretzel','ivoryHorn'),rushBlockSeconds:goods[c.jig]?.rushBlockSeconds||0,
    predatorWind:predatorWind(predator),predatorFinish:predatorFinish(predator),load,trait,guardianRing,beltStunSeconds:belt?.stunSeconds||0,beltStunChance:beltStunChance*relicRate(c,'knightBelt'),
-   spearStunChance:spearChance/100,spearStunSeconds:5*spear,
-   instantLandChance:Math.min(1,((r?.instantKill||(c.rod==='deepSeaRod'?20:0))+(e?.instantKill||(c.reel==='rainbowReel'?10:0))+(goods[c.jig]?.instantKill||0)+10*copies(c,'keeperFang')+spearChance+(guardianRing?10*guardianRate:0))*(activeWing(c)==='strike'?3:1)/100),
+   spearStunChance:spearBaseChance*spear/100,spearStunSeconds:spear?spearStunSeconds:0,
+   instantLandChance:Math.min(1,((r?.instantKill||(c.rod==='deepSeaRod'?20:0))+(e?.instantKill||(c.reel==='rainbowReel'?10:0))+(goods[c.jig]?.instantKill||0)+fangInstant+spearInstant+(guardian?accessoryInstantLand(10,guardian):0))*(activeWing(c)==='strike'?3:1)/100),
    powerHookStunChance:Math.min(100,rubyStun+10*copies(c,'bladeNecklace')+stunBonusPoints*activeItem(c,'strawHat'))/100,
-   enhancedPowerStunChance:Math.min(100,enhancedPower)/100,powerStunSeconds:scaledValue(3,Math.max(ruby,blade,hat)),
+   powerStunSeconds:basicStunSeconds,
    holdStunChance:Math.min(100,stunBonusPoints*activeItem(c,'threeBelt'))/100,
-   enhancedHoldStunChance:threeBelt>1?Math.min(100,stunBonusPoints*boostedCopies(c,'threeBelt'))/100:0,holdStunSeconds:scaledValue(5,Math.max(1,threeBelt)),
+   holdStunSeconds,
    biteWindow:2.4*(1+.02*benefit(c,'swordFougasse'))*(c.jig==='j0'?1.05:1)*loafRate(c,'kingEelTwist'),
    holdTension:(c.jig==='j1'?.90:c.jig==='j3'?.95:1)*(1-.01*benefit(c,'eelTwist'))*loafRate(c,'grouperRoll','armorRye'),
    reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20*labRate(c.reel):e?.miss?e.miss/100:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*Math.max(0,1-.2*activeItem(c,'medicineCase'))*(c.jig==='j4'?.8:1)*(1-.20*predator),
@@ -1786,5 +1823,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {dreamKeeper,hasDreamKeeperEntry,blackRoadLock,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {dreamKeeper,hasDreamKeeperEntry,blackRoadLock,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

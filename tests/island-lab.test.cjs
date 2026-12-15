@@ -161,9 +161,10 @@ test('rolled options use the original rolls and grade, including stun seconds, M
   const enhanced=RPG.goods[upgrade(state,id,original.type)];
   assert.equal(enhanced.grade,original.grade);
   assert.equal(enhanced.art,original.art);
-  for(const field of original.type==='rod'?['rushLimit','hookBonus','maxBoost','find','instantKill','stunSeconds','stunChance']:['value','wind','miss','find','boss']){
+  for(const field of original.type==='rod'?['rushLimit','hookBonus','maxBoost','find','instantKill','stunChance']:['value','wind','miss','find','boss']){
    if(original[field]!==undefined)near(enhanced[field],original[field]*1.2,id+' '+field);
   }
+  assert.equal(enhanced.stunSeconds,original.stunSeconds,id);
   if(id===rod){
    near(RPG.rodLimit(hero),2880);near(RPG.stats(hero).hook,2.09);
    near(RPG.fightStats(hero).instantLandChance,.72);

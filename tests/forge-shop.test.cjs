@@ -90,6 +90,17 @@ test('selecting a piece previews it, blocks duplicate presses and waits for the 
  assert.ok(find('강화석 2개 필요')&&find('보유 13개'));
 });
 
+test('a stackable accessory shows its reduced forge growth in the preview and result',async()=>{
+ const {banner,find,hero,finish}=await shop({id:'a5'});
+ find('forgeChoice').onclick();
+ assert.ok(find('+0% → +2.5%')&&find('+10%')&&find('+10.25%'));
+ const pending=find('1강 도전').onclick();
+ finish();await pending;
+ assert.equal(banner.dataset.stage,'success');
+ assert.equal(hero.bag.forge1_a5,1);
+ assert.ok(find('누적 능력치 +2.5%')&&find('+10.25%'));
+});
+
 test('the rainbow only appears on the completed 7th level, including a researched accessory',async()=>{
  const {banner,find,hero,finish}=await shop({id:'forge6_lab_poseidonManica'});
  find('forgeChoice').onclick();find('7강 도전').onclick();
@@ -237,7 +248,7 @@ test('a rolled epic keeps its own numbers for the preview and receipt and shows 
  const preview=rows();
  assert.deepEqual(preview,{
   '버티기':['2182','2291.1'],'후킹':['+55%p','+57.75%p'],'MAX 확률 보너스':['+94%','+98.7%'],
-  '보물 발견':['+46%','+48.3%'],'MAX 기절 확률':['50%','52.5%'],'기절 시간':['10초','10.5초']
+  '보물 발견':['+46%','+48.3%'],'MAX 기절 확률':['50%','52.5%'],'기절 시간':['10초','10초']
  });
  const attempt=find('1강 도전').onclick();finish();await attempt;
  assert.deepEqual(rows(),preview);
@@ -264,7 +275,7 @@ test('gear previews cover every rod and reel, including research, the old and ne
  }
  assert.equal(Object.fromEntries(forgeItemStats('forge1_knightv2_44_19_199_26_39'))['1회전 회수'],'208.95cm');
  assert.equal(Object.fromEntries(forgeItemStats('forge1_knightv2_44_20_191_32_40'))['1회전 회수'],'200.55cm');
- assert.equal(Object.fromEntries(forgeItemStats('forge7_lab_fusionRod_2400_70_150_60_60'))['MAX 즉사 확률'],'100%');
+ assert.equal(Object.fromEntries(forgeItemStats('forge7_lab_fusionRod_2400_70_150_60_60'))['MAX 즉사 확률'],'77%');
 });
 
 test('forge odds are hidden and the loss warning appears only after tapping the final challenge',async()=>{
