@@ -475,7 +475,24 @@ body:not([data-phase="menu"]) #gameTools > button{
  #rpgPanel[data-section="bag"] .roomActor.hasWings[data-hero="chopper"]{left:50%;width:68%}
 }
 #rpgTabs #wingBagOpen{background:#f8d388;color:#3b2609}
-</style><link rel="stylesheet" href="rpg/raid/raid.css?v=1"><link rel="stylesheet" href="rpg/dark/play.css?v=moon-3.20.19"><link rel="stylesheet" href="rpg/poseidon/play.css?v=poseidon-set-1"></head><body data-phase="menu"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
+</style><link rel="stylesheet" href="rpg/raid/raid.css?v=1"><link rel="stylesheet" href="rpg/dark/play.css?v=moon-3.20.19"><link rel="stylesheet" href="rpg/poseidon/play.css?v=poseidon-set-1"></head><body data-phase="maintenance">
+<!-- Temporary game pause. Keep the game DOM and scripts inert until the server reopens. -->
+<style>
+body[data-phase=maintenance]{overflow:auto;background:#071a2c;color:#fff}
+#gamePause{min-height:100vh;min-height:100dvh;padding:32px 18px;display:grid;place-content:center;text-align:center;background:linear-gradient(180deg,#071a2c38,#061a30d6 65%,#061628fa),url('rpg/scene-hd/lighthouse.webp') center/cover}
+#gamePause section{max-width:430px;padding:clamp(22px,6vw,38px);background:#081d30ed;border:1px solid #e8c983a6;border-radius:18px;box-shadow:0 12px 38px #00112555}
+#gamePause b{font-size:13px;color:#ffda8c;letter-spacing:.12em}
+#gamePause h1{font-size:clamp(23px,6vw,30px);margin:12px 0;line-height:1.35}
+#gamePause p{margin:0 0 23px;color:#d3e5f1;font-size:15px;line-height:1.7;word-break:keep-all}
+#gamePause a{display:inline-block;text-decoration:none;background:#f9d178;color:#172635;font-weight:800;font-size:16px;border-radius:10px;padding:14px 20px}
+</style>
+<main id="gamePause"><section>
+<b>TEAM BABA · 대물낚시</b>
+<h1>게임 점검 중입니다</h1>
+<p>점검이 끝나면 다시 접속해 주세요.<br>출조 프로그램은 계속 이용할 수 있습니다.</p>
+<a href="https://lee36848759-hub.github.io/team-baba-trip-test/">출조 프로그램으로 돌아가기</a>
+</section></main>
+<template id="pausedGame"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
 <small>흑해로 가는 길　·　1 / 2</small>
 <h2 id="roadTitle">챔피언 대어 랜딩 성공!</h2>
 <img id="roadFish" alt="">
@@ -4722,4 +4739,4 @@ document.getElementById('cancelExit').addEventListener('click',()=>{overlay.clas
 document.getElementById('confirmExit').addEventListener('click',()=>{window.location.assign(home);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=dream-crossing-1"></script></body></html>
+</script><script src="rpg/gate/logbook.js?v=dream-crossing-1"></script></template></body></html>

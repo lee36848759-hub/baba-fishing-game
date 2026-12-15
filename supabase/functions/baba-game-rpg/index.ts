@@ -2556,6 +2556,8 @@ Deno.serve(async req => {
   if(req.headers.get('upgrade')?.toLowerCase()==='websocket')return response({error:'RAID_ENDPOINT_MOVED'},410);
   if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
   if (req.method !== 'POST') return response({error: 'METHOD_NOT_ALLOWED'}, 405);
+  const gameMaintenance = true;
+  if (gameMaintenance) return response({error:'현재 바바게임은 점검 중입니다. 점검이 끝나면 다시 접속해 주세요.'}, 503);
   try {
     const input = await req.json().catch(() => null);
     if (!input || typeof input !== 'object') return response({error: 'INVALID_REQUEST'}, 400);
