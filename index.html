@@ -2865,7 +2865,10 @@ function scheduleSeahorseLightning(rush){
   const strikeAt=Math.random()<.6?time+.2+Math.random()*.65:Infinity;
   seahorseLightning={rush,strikeAt,startedAt:null};
  }
- if(time>=seahorseLightning.strikeAt&&seahorseLightning.startedAt===null)seahorseLightning.startedAt=time;
+ if(time>=seahorseLightning.strikeAt&&seahorseLightning.startedAt===null){
+  seahorseLightning.startedAt=time;
+  playThunder(true,.58);
+ }
 }
 function drawSeahorseBolt(){
  const x=w*.58;
@@ -2881,12 +2884,15 @@ function drawSeahorseBolt(){
 // gets its own clock, and the black seahorse keeps its rush-only strikes.
 const roadNearChance=.30,roadWhiteoutSeconds=3;
 let roadStorm=null;
+function stormWater(spot){
+ return spot==='blackRoad'||spot==='blackSea';
+}
 function roadLightningFrame(){
+ if(thunderVoice&&thunderVoice.location!==currentLocation)stopThunder();
  const fighting=phase==='fight';
  const onDeck=phase==='menu'||phase==='ready'||phase==='waiting';
  const seahorse=fighting&&assignedCatch?.boss&&assignedCatch.name==='검은 해마';
- if((currentLocation!=='blackRoad'&&currentLocation!=='blackSea')||
-    (!fighting&&!onDeck)||seahorse||(fighting&&fightAge<3)){
+ if(!stormWater(currentLocation)||(!fighting&&!onDeck)||seahorse||(fighting&&fightAge<3)){
   roadStorm=null;
   return;
  }
@@ -2903,6 +2909,7 @@ function roadLightningFrame(){
   // Keep the core of a distant deck strike clear of the angler and the knight's eyes.
   const x=onDeck ? (roll<.5 ? .12 : .44)+roll*.44 : near ? .34+roll*.32 : .17+roll*.66;
   storm.bolt={near,x,direction:Math.random()<.5?-1:1,start:clock,duration:near ? .28 : .52};
+  playThunder(near,x);
  }
  const bolt=storm.bolt;
  if(clock<bolt.start+bolt.duration)return bolt;
@@ -3297,6 +3304,7 @@ function unlockBgm(){
  try{
   audio??=new (window.AudioContext||window.webkitAudioContext)();
   preloadReelSounds();
+  prepareThunder();
   if(!musicGain){
    const gain=audio.createGain();
    gain.connect(audio.destination);
@@ -3324,6 +3332,10 @@ function syncHarborMusic(){
 }
 document.addEventListener('click',unlockBgm);
 document.addEventListener('keydown',unlockBgm);
+$('location').addEventListener('change',event=>{
+ if(thunderVoice&&thunderVoice.location!==event.target.value)stopThunder();
+ if(stormWater(event.target.value))unlockBgm();
+});
 document.addEventListener('visibilitychange',syncHarborMusic);
 window.addEventListener('pagehide',()=>harborMusic.pause());
 window.addEventListener('pageshow',syncHarborMusic);
@@ -3481,11 +3493,106 @@ function syncReelSounds(){
   playReelSound(windSound,speed,runningFish?.065:.145);
  }else stopReelSound(windSound);
 }
+let thunderVoice=null;
+const thunderBuffers=new Map();
+function buildThunder(context,near){
+ // Shape a short, bright crack separately from the rolling low-frequency echoes.
+ // A local noise sequence leaves the fishing and weather rolls untouched.
+ const rate=24000,buffer=context.createBuffer(1,rate*4,rate),out=buffer.getChannelData(0);
+ let seed=near?87341:41939;
+ const swells=near
+  ? [[0,.003,1,.18],[.058,.006,.62,.33],[.17,.035,.56,.54],[.44,.08,.4,.56],[.87,.14,.32,.67],[1.51,.19,.18,.71],[2.13,.24,.11,.6]]
+  : [[0,.14,.75,.47],[.24,.1,.48,.59],[.64,.13,.53,.55],[1.12,.24,.42,.68],[1.88,.22,.24,.66],[2.42,.16,.13,.53]];
+ // Accumulate the envelope in the output buffer, then replace it with samples.
+ for(const [start,rise,level,decay] of swells){
+  const first=Math.round(start*rate),attack=rise*rate,fall=Math.exp(-1/(rate*decay));
+  let amplitude=level;
+  for(let i=first;i<out.length;i++){
+   if(i-first<attack)out[i]+=level*(i-first)/attack;
+   else{out[i]+=amplitude;amplitude*=fall;}
+  }
+ }
+ let bass=0,sub=0,body=0,edge=0,crack=0,peak=0;
+ const crackDecay=Math.exp(-1/(rate*.048));
+ for(let i=0;i<out.length;i++){
+  seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;
+  const noise=seed/2147483648;
+  edge+=.32*(noise-edge);
+  body+=.115*(edge-body);
+  bass+=.033*(body-bass);
+  sub+=.008*(bass-sub);
+  if(near){
+   if(i===0)crack=1;
+   if(i===1464)crack=.5;
+   if(i===4200)crack=.22;
+   crack*=crackDecay;
+  }
+  // Keep some midrange in the distant roll for small phone speakers.
+  const roll=(bass-sub)+(body-bass)*(near ? .34 : .25);
+  const snap=crack*(.45*(edge-body)+.11*(noise-edge));
+  const fade=Math.min(1,i/48,(out.length-i)/(rate*.42));
+  const sample=(out[i]*roll+snap)*fade;
+  out[i]=sample;
+  peak=Math.max(peak,Math.abs(sample));
+ }
+ // Leave room for simultaneous reel and hook effects.
+ const scale=(near ? .60 : .21)/peak;
+ for(let i=0;i<out.length;i++)out[i]*=scale;
+ return buffer;
+}
+function thunderBuffer(near){
+ if(!thunderBuffers.has(near))thunderBuffers.set(near,buildThunder(audio,near));
+ return thunderBuffers.get(near);
+}
+// Synthesize one distance per idle slot, before the first visible strike.
+let thunderPending=false;
+function prepareThunder(){
+ if(thunderPending||thunderBuffers.size===2||!soundOn||document.hidden||fishingPaused)return;
+ if(!stormWater($('location').value))return;
+ const warm=()=>{
+  thunderPending=false;
+  if(!soundOn||document.hidden||fishingPaused||!stormWater($('location').value))return;
+  try{
+   thunderBuffer(thunderBuffers.has(false));
+   prepareThunder();
+  }catch{}
+ };
+ thunderPending=true;
+ if(window.requestIdleCallback)window.requestIdleCallback(warm,{timeout:700});
+ else setTimeout(warm,60);
+}
+function stopThunder(){
+ if(!thunderVoice)return;
+ const {source}=thunderVoice;
+ thunderVoice=null;
+ source.stop();
+ source.disconnect();
+}
+function playThunder(near,x){
+ if(!soundOn||fishingPaused||document.hidden||audio?.state!=='running')return;
+ try{
+  const buffer=thunderBuffer(near);
+  stopThunder();
+  const source=audio.createBufferSource(),pan=audio.createStereoPanner?.();
+  source.buffer=buffer;
+  source.playbackRate.value=.95+.1*x;
+  if(pan){pan.pan.value=(x-.5)*.9;pan.connect(audio.destination);}
+  source.connect(pan||audio.destination);
+  source.onended=()=>{
+   if(thunderVoice?.source===source)thunderVoice=null;
+   source.disconnect();pan?.disconnect();
+  };
+  const delay=near ? .055 : .72+Math.abs(x-.5)*.8;
+  source.start(audio.currentTime+delay);
+  thunderVoice={source,location:currentLocation};
+ }catch{}
+}
 function stopLineSounds(){
  for(const voice of activeLineSounds)voice.stop();
  activeLineSounds.clear();
  stopReelSounds(true);
  stopKingdomBell();
+ stopThunder();
 }
 let kingdomBellBuffer=null,kingdomBellVoice=null;
 function buildKingdomBell(context){

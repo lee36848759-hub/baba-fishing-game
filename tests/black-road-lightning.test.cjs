@@ -29,7 +29,8 @@ function crossing(rolls) {
     stroke: () => strokes++
   }, {get: (target, key) => target[key] ?? noop});
   const game = vm.createContext({
-    Math:math, document:{body}, currentLocation:'blackRoad', phase:'fight',
+    Math:math, document:{body}, currentLocation:'blackRoad', phase:'fight', soundOn:true, audio:null,
+    stopReelSounds:noop, stopKingdomBell:noop, activeLineSounds:new Set(),
     fish:{name:'황다랑어'}, assignedCatch:{boss:false}, fishingPaused:false, templeRun:null,
     time:0, fightAge:0, h:844, w:390, horizonY:300, ctx, calmMotion:{matches:true},
     syncFightButtons:noop, updateFishingSignal:noop, syncReelSounds:noop,
@@ -37,7 +38,8 @@ function crossing(rolls) {
     drawStunStamp:noop, drawKeeperLight:noop, drawStage:noop, drawBungman:noop,
     maxHookUntil:0, landedCatch:null
   });
-  vm.runInContext(section('const seahorseBoltSeconds=', 'let lastReelRecovery=') +
+  vm.runInContext(section('let thunderVoice=', 'let kingdomBellBuffer=') +
+    section('const seahorseBoltSeconds=', 'let lastReelRecovery=') +
     section('function draw(){', '// Fishing pause freezes'), game);
   function frame(age,sceneTime=age) {
     game.time = sceneTime;
@@ -145,20 +147,96 @@ test('changing waters discards the previous flash and a new fight never inherits
 
 test('the storm cannot affect other waters or alter the black seahorse 1.5s whiteout', () => {
   const {game,frame,attrs} = crossing([.1,0]);
+  const thunder=[];
+  game.playThunder=near=>thunder.push(near);
   game.currentLocation = 'fishing';
   assert.equal(frame(30),'clear');
   game.currentLocation = 'blackSea';
   game.assignedCatch={boss:true,name:'검은 해마'};
   game.fish={name:'검은 해마'};
   game.scheduleSeahorseLightning(0);
+  assert.equal(thunder.length,0);
   game.time = 31;
   game.scheduleSeahorseLightning(0);
+  game.scheduleSeahorseLightning(0);
+  assert.deepEqual(thunder,[true]);
   assert.equal(frame(31),'bolt');
   frame(31.13);
   assert.ok(attrs.has('data-seahorse-whiteout'));
   assert.ok(!attrs.has('data-road-whiteout'));
   frame(32.63);
   assert.ok(!attrs.has('data-seahorse-whiteout'));
+});
+
+function stormAudio(rolls) {
+  const {game,frame}=crossing(rolls);
+  const sources=[],buffers=[],idle=[];
+  game.$=()=>({value:game.currentLocation});
+  game.window={requestIdleCallback:callback=>idle.push(callback)};
+  game.audio={
+    state:'running',currentTime:12,
+    createBuffer(channels,length,rate){
+      const samples=new Float32Array(length);
+      const buffer={samples,rate,getChannelData:()=>samples};
+      buffers.push(buffer);
+      return buffer;
+    },
+    createBufferSource(){
+      return {
+        playbackRate:{},connect(){},disconnect(){},
+        start(at){this.at=at;sources.push(this);},
+        stop(){this.stopped=true;}
+      };
+    }
+  };
+  return {game,frame,sources,buffers,idle};
+}
+
+test('a single delayed deck rumble and a louder immediate near strike use cached audio', () => {
+  const {game,frame,sources,buffers,idle}=stormAudio([0,.2,.9,0,.1,.5,.5]);
+  game.phase='menu';
+  game.prepareThunder();game.prepareThunder();
+  assert.equal(idle.length,1);
+  idle.shift()();idle.shift()();
+  assert.equal(buffers.length,2);
+  assert.equal(sources.length,0);
+  frame(0,50);frame(0,52);frame(0,52.3);
+  assert.equal(sources.length,1);
+  const far=sources[0];
+  assert.ok(far.at>12.7&&far.at<13.1);
+  game.currentLocation='blackSea';
+  game.phase='fight';
+  frame(3);frame(5);frame(5.1);frame(5.3);
+  assert.equal(sources.length,2);
+  assert.ok(far.stopped,'leaving the point cancels pending thunder');
+  const near=sources[1];
+  assert.ok(near.at>=12&&near.at<12.1);
+  assert.equal(buffers.length,2);
+  const peak=sound=>sound.buffer.samples.reduce((m,x)=>Math.max(m,Math.abs(x)),0);
+  const energy=sound=>sound.buffer.samples.reduce((sum,x)=>sum+x*x,0);
+  assert.ok(peak(near)<1&&peak(near)>2*peak(far)&&peak(far)>.1);
+  assert.ok(energy(near)>2*energy(far));
+  far.onended();
+  game.stopLineSounds();
+  assert.ok(near.stopped,'muting stops the current strike even after an old onended callback');
+});
+
+test('mute, pause, hidden pages and locked audio skip thunder without replaying an old flash', () => {
+  const {game,frame,sources,buffers}=stormAudio([0,0,.8,.3]);
+  game.soundOn=false;
+  frame(4);frame(5);
+  game.soundOn=true;
+  frame(5.15);
+  game.fishingPaused=true;
+  game.playThunder(true,.5);
+  game.fishingPaused=false;
+  game.document.hidden=true;
+  game.playThunder(false,.5);
+  game.document.hidden=false;
+  game.audio.state='suspended';
+  game.playThunder(true,.5);
+  assert.equal(sources.length,0);
+  assert.equal(buffers.length,0);
 });
 
 test('whiteout obscures readouts while leaving combat and pause controls reachable', () => {
