@@ -40,7 +40,16 @@
 #portShop .tradeField[hidden]{display:none}
 #portShop .tradeField :is(input,select){min-width:0;box-sizing:border-box}
 #portShop[data-view=market] .portPicture,#portShop[data-view=donga] .portPicture,#portShop[data-view=forge] .portPicture{width:100%;aspect-ratio:3/2}
-@media(min-aspect-ratio:4/3){#portShop[data-view=market] .portPicture,#portShop[data-view=donga] .portPicture,#portShop[data-view=forge] .portPicture{height:100dvh}}
+#portShop[data-view=forge] .portPicture img{height:auto}
+#portShop[data-view=forge] .portPicture::after{
+ content:"";position:absolute;top:18%;right:.5%;width:40%;height:43%;
+ background:url("forgeShout.svg") center/contain no-repeat;pointer-events:none;
+}
+@media(min-aspect-ratio:4/3){
+ #portShop[data-view=market] .portPicture,#portShop[data-view=donga] .portPicture{height:100dvh}
+ /* Keep the whole 3:2 illustration and its lettering in frame. */
+ #portShop[data-view=forge] .portScene{height:100dvh;display:grid;align-items:center}
+}
 
 #portShop .listingDetails summary{display:flex;align-items:center;gap:8px;min-height:46px;cursor:pointer;list-style:none}
 #portShop .listingDetails summary::-webkit-details-marker{display:none}

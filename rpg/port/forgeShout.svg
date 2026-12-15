@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 458">
+ <title>내래 고도의기술을 보여주갓어!</title>
+ <defs>
+  <linearGradient id="gold" x2="0" y2="1">
+   <stop stop-color="#fffedf"/><stop offset=".58" stop-color="#fff693"/><stop offset="1" stop-color="#ffb832"/>
+  </linearGradient>
+  <linearGradient id="flare" x2="0" y2="1">
+   <stop stop-color="#fff886"/><stop offset=".44" stop-color="#ffcb28"/><stop offset="1" stop-color="#ff7321"/>
+  </linearGradient>
+  <!-- Hand-lettered as three lines to keep the same shapes on every device. -->
+  <g id="call">
+   <path d="M1 9L18 6 17 61 39 57 37 74 2 80Z M40 3L57 1 57 33 66 32 65 0 84 -3 81 92 64 95 65 48 56 49 55 88 39 91Z"/>
+   <path transform="translate(91 -2) rotate(2 40 40)" d="M0 8L39 4 38 45 17 47 16 60 40 57 38 73 0 79 1 34 23 32 23 20 2 23Z M43 4L59 1 59 34 68 33 67 -2 85 -5 84 94 66 97 67 49 58 50 57 89 42 92Z"/>
+  </g>
+  <g id="boast" fill-rule="evenodd">
+   <path d="M7 10L80 5 73 64 55 65 59 22 9 26Z M1 70L26 69 26 39 44 37 43 68 85 65 83 82 0 86Z"/>
+   <path transform="translate(95 1)" d="M8 7L77 3 75 19 26 22 26 38 78 34 77 50 52 52 51 67 85 65 83 81 0 85 1 69 32 68 32 54 8 55Z"/>
+   <path transform="translate(190 0)" d="M30 6C66 3 67 58 29 60C-6 63 -8 9 30 6Z M30 22C15 23 16 46 30 44C46 43 44 21 30 22Z M0 66L61 61 60 78 0 84Z M65 1L84 -2 81 92 62 95Z"/>
+   <path transform="translate(285 0)" d="M3 10L54 5Q54 61 12 86L0 72Q30 52 33 24L4 28Z M64 1L83 -2 81 92 62 95Z"/>
+   <path transform="translate(379 -1)" d="M33 0L54 -3 52 5Q59 15 83 18L75 30Q53 27 43 17Q31 29 10 32L2 20Q29 14 33 0Z M0 35L86 31 84 44 53 45 52 54 34 55 34 46 0 48Z M9 58L77 55 76 79 27 81 27 85 79 83 78 94 9 97 10 72 59 70 59 67 10 69Z"/>
+   <path transform="translate(475 -3) rotate(2 40 40)" d="M44 0C90 -1 91 34 42 35C-5 37 -5 2 44 0Z M43 12C22 12 23 25 43 24C64 23 64 11 43 12Z M0 40L86 36 85 49 0 52Z M9 56L77 53 76 78 27 80 27 84 79 82 78 94 9 97 10 71 59 69 59 65 10 68Z"/>
+  </g>
+  <g id="punch" fill-rule="evenodd">
+   <path d="M8 6L26 4 26 18 58 16 58 3 76 0 75 53 52 54 51 68 86 66 84 83 0 87 1 70 32 69 32 56 8 57Z M26 33L26 41 57 39 57 31Z"/>
+   <path transform="translate(94 1)" d="M26 9Q40 8 46 21L65 19 64 2 84 -2 82 92 64 95 64 66 47 67Q39 83 24 83C-9 84 -7 10 26 9Z M26 26C15 26 14 66 25 66C36 66 37 26 26 26Z M52 37L52 51 65 50 65 36Z"/>
+   <path transform="translate(190 0)" d="M6 6L79 2 77 17 55 18Q62 29 85 31L76 47Q55 43 43 31Q32 44 9 49L0 35Q24 29 31 20L7 22Z M0 54L86 49 85 66 52 68 50 95 31 97 32 69 0 71Z"/>
+   <path transform="translate(286 0)" d="M2 6L48 2Q48 44 10 58L0 45Q24 34 27 20L3 22Z M53 0L71 -3 71 14 86 12 85 30 70 31 69 54 51 56Z M33 56L53 53 52 61Q62 75 85 78L74 96Q53 90 42 79Q31 92 8 98L-1 82Q29 73 33 56Z"/>
+   <path transform="translate(382 -1)" d="M27 9Q48 7 52 34L65 33 65 1 84 -3 82 93 63 96 64 51 52 52Q48 82 25 82C-10 83 -6 9 27 9Z M27 26C15 26 15 65 26 65C38 64 39 26 27 26Z"/>
+   <path transform="translate(479 0)" d="M7 -5L36 -10 18 59 2 62Z M1 73L22 69 17 93 -4 96Z"/>
+  </g>
+  <g id="ink">
+   <use xlink:href="#call" transform="translate(132 59) scale(1.35 1.13) rotate(-3 80 40)"/>
+   <use xlink:href="#boast" transform="translate(41 184)"/>
+   <use xlink:href="#punch" transform="translate(47 295) scale(1.08 1.16)"/>
+  </g>
+ </defs>
+ <g transform="rotate(-7 320 230) skewX(-7) translate(26 0)" stroke-linejoin="round">
+  <path fill="#ffe066" stroke="#31171b" stroke-width="6" d="M114 130L33 77 34 103Z M121 106L68 23 59 50Z M130 80L128 15 109 18Z M386 125L457 52 462 76Z M399 143L524 103 507 127Z"/>
+  <path fill="#ffad26" d="M90 432L404 414 572 429 232 439 285 431Z M62 441L221 440 38 449Z M382 94L402 41 416 48Z"/>
+  <use xlink:href="#ink" stroke="#150f1b" stroke-width="21" transform="translate(1 6)"/>
+  <use xlink:href="#ink" stroke="#b33713" stroke-width="10" transform="translate(0 6)"/>
+  <use xlink:href="#ink" stroke="#1b1115" stroke-width="12"/>
+  <use xlink:href="#call" transform="translate(132 59) scale(1.35 1.13) rotate(-3 80 40)" fill="url(#gold)"/>
+  <use xlink:href="#boast" transform="translate(41 184)" fill="#fff7dd"/>
+  <use xlink:href="#punch" transform="translate(47 295) scale(1.08 1.16)" fill="url(#flare)"/>
+ </g>
+</svg>
