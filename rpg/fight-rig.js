@@ -154,6 +154,7 @@ const FightRig = (() => {
  // Source landmarks on the rod sprite; all cameras place the reel foot at the seat.
  const royalRodFit={blank:.35,foregrip:.60,seat:.83,fightHeight:24};
  let royalSprite,fusionSprite;
+ const fusionMaterials=new WeakSet();
  function royalRodImage(art){
   if(art==='fusionRod')return fusionSprite??=BabaArt.image('rpg/island/fusionRod.webp');
   if(art!=='royalRod')return null;
@@ -163,8 +164,17 @@ const FightRig = (() => {
  function royalSpan(ctx,art,tip,base,from,to,height,overlap=0){
   const dx=base.x-tip.x,dy=base.y-tip.y;
   ctx.save();ctx.translate(tip.x,tip.y);ctx.rotate(Math.atan2(dy,dx));
-  ctx.drawImage(art,art.width*from,0,art.width*(to-from),art.height,
-   0,-height*.5,Math.hypot(dx,dy)+overlap,height);
+  // Fusion's blank occupies less of the atlas than its grip. Taper the
+  // transverse correction into the seat without moving the rod joints.
+  const fusion=fusionMaterials.has(art),length=Math.hypot(dx,dy);
+  const slices=fusion&&to>.60&&from<.78?8:1;
+  for(let i=0;i<slices;i++){
+   const step=(to-from)/slices,start=from+i*step,t=start+step/2;
+   const scale=fusion?2.3-.95*Math.min(1,Math.max(0,(t-.60)/.18)):1;
+   const h=height*scale;
+   ctx.drawImage(art,art.width*start,0,art.width*step,art.height,
+    length*i/slices,-h*.5,length/slices+(i===slices-1?overlap:.5),h);
+  }
   ctx.restore();
  }
  // Use the same joints as the line guides so the pattern bends with the blank.
@@ -175,7 +185,10 @@ const FightRig = (() => {
   }
  }
  function royalFieldArt(gear){
-  return gear.rodImage?.naturalWidth?equipmentImage(gear.rodImage,gear.scene,.8):null;
+  if(!gear.rodImage?.naturalWidth)return null;
+  const art=equipmentImage(gear.rodImage,gear.scene,.8);
+  if(art&&gear.rodImage===fusionSprite)fusionMaterials.add(art);
+  return art;
  }
  // One guide with a metal foot, two support legs and a dark ceramic insert.
  function royalGuide(ctx,x,y,axis,side,r,edge){
