@@ -1068,8 +1068,8 @@ const RPG = (() => {
  }
  const labTargets=s=>upgradeTargets(s,item=>!item.lab);
  const labKey=id=>(forgeLevel(id)?'forge'+forgeLevel(id)+'_':'')+'lab_'+baseId(id);
- const forgeRules=Object.freeze([null,70,60,50,40,20,5,1].map((chance,n)=>n===0?null:Object.freeze({
-  cost:n===7?100000:n*10000,stones:n,chance,breakChance:n===7?10:0,bonus:forgeBonus(n)
+ const forgeRules=Object.freeze([null,70,60,50,40,20,20,20].map((chance,n)=>n===0?null:Object.freeze({
+  cost:n===7?100000:n*10000,stones:n,chance,breakChance:n===7?20:0,bonus:forgeBonus(n)
  })));
  const forgeTargets=s=>upgradeTargets(s,item=>(item.forgeLevel??0)<7);
  function replaceUpgradeTarget(s,{id,slot},key){

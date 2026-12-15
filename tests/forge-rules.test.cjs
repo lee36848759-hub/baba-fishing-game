@@ -34,10 +34,10 @@ test('seven stages charge once per attempt and keep the existing level on ordina
  const {s,c}=crew(620000);
  let id='rodS0';
  c.bag[id]=1;
- for(const [i,chance] of [70,60,50,40,20,5,1].entries()){
+ for(const [i,chance] of [70,60,50,40,20,20,20].entries()){
   const targetLevel=i+1,cost=targetLevel===7?100000:targetLevel*10000;
   const bonus=targetLevel===7?50:targetLevel*5,stones=targetLevel;
-  assert.deepEqual({...RPG.forgeRules[targetLevel]},{chance,cost,stones,bonus,breakChance:targetLevel===7?10:0});
+  assert.deepEqual({...RPG.forgeRules[targetLevel]},{chance,cost,stones,bonus,breakChance:targetLevel===7?20:0});
   const before=c.coins,stock=c.bag.forgeStone;
   const fail=forge(s,id,'bag',chance/100);
   assert.deepEqual(fail,{outcome:'fail',id,newId:id,level:i,targetLevel,cost,stones});
@@ -139,11 +139,11 @@ test('only the chosen accessory changes, the trade lock follows it and blocks th
  }
  rejected(s,id,'acc3',/잠금|잠긴/);
  RPG.command(s,'setTradeLock',id,false);
- assert.equal(forge(s,id,'acc3',.89999).outcome,'fail');
+ assert.equal(forge(s,id,'acc3',.79999).outcome,'fail');
  assert.equal(c.slots[3],id);
  const before=c.coins;
  const stock=c.bag.forgeStone;
- assert.deepEqual(forge(s,id,'acc3',.9),{outcome:'destroyed',id,newId:null,level:0,targetLevel:7,cost:100000,stones:7});
+ assert.deepEqual(forge(s,id,'acc3',.8),{outcome:'destroyed',id,newId:null,level:0,targetLevel:7,cost:100000,stones:7});
  assert.equal(c.coins,before-100000);
  assert.equal(c.bag.forgeStone,stock-7);
  assert.deepEqual([...c.slots],[null,'a5',null,null]);
@@ -299,8 +299,8 @@ test('late wear for a forged rod follows that piece and leaves the spare intact'
  assert.equal(c.condition.rod,37);assert.deepEqual([...c.wornStock.rodS1],[24]);
 });
 
-test('each percentage bin maps to just one outcome, including 10 losses per 100 final attempts',()=>{
- for(const [n,chance] of [70,60,50,40,20,5,1].entries()){
+test('each percentage bin maps to just one outcome, including 20 losses per 100 final attempts',()=>{
+ for(const [n,chance] of [70,60,50,40,20,20,20].entries()){
   const id=n?'forge'+n+'_rodS0':'rodS0';
   const tally={success:0,fail:0,destroyed:0};
   for(let i=0;i<100;i++){
@@ -311,7 +311,7 @@ test('each percentage bin maps to just one outcome, including 10 losses per 100 
    assert.equal(c.coins,1000000-(n===6?100000:10000*(n+1)));
    assert.equal(c.bag.forgeStone,56-(n+1));
   }
-  const destroyed=n===6?10:0;
+  const destroyed=n===6?20:0;
   assert.deepEqual(tally,{success:chance,fail:100-chance-destroyed,destroyed});
  }
 });

@@ -158,7 +158,7 @@ test('reusing the trade dialog clears the aura when switching to a lower level i
 });
 
 test('7th stage needs a separate acknowledgement for each try, including after a safe failure',async()=>{
- const {banner,find,hero,requests,finish}=await shop({id:'forge6_lab_ruby',rolls:[.8,.9]});
+ const {banner,find,hero,requests,finish}=await shop({id:'forge6_lab_ruby',rolls:[.79999,.8]});
  find('forgeChoice').onclick();find('7강 도전').onclick();
  const check=()=>{const box=find('input');box.checked=true;box.onchange()};
  assert.ok(find('7강 도전 확정').disabled);check();find('취소').onclick();
