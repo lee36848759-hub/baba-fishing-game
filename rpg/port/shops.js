@@ -456,8 +456,8 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  function numberField(title){
   const el=make('input');el.type='number';el.inputMode='numeric';el.min='1';el.step='1';field(title,el);return el;
  }
- // Requests from before the full forge refund must never prompt a new charge.
- const pendingKey=where=>'baba-shop-v1:'+member()+':'+where+(where==='forge'?':2':'');
+ // Never retry a coin-only attempt under the new stone requirement.
+ const pendingKey=where=>'baba-shop-v1:'+member()+':'+where+(where==='forge'?':3':'');
  function readPending(){try{return JSON.parse(sessionStorage.getItem(pendingKey(view)))}catch{return null}}
  function savePage(data,offset){
   const rows=data.listings||[];
@@ -517,7 +517,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    }
   }
   const forging=job.data.op==='forge';
-  if(forging&&job.data.expectedHero!==hero()?.hero){status.textContent='강화를 요청한 캐릭터로 다시 방문해 주세요.';return}
+  if(view==='forge'&&job.data.expectedHero!==hero()?.hero){status.textContent='거래를 요청한 캐릭터로 다시 방문해 주세요.';return}
   busy=true;home.disabled=true;controls.inert=true;++boardRequest;
   status.textContent='처리 중입니다.';
   let crafted;
@@ -555,26 +555,49 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   if(crafted)notifyCrafted(crafted,status);
  }
  let forgeBanner;
+ const stoneCount=()=>hero()?.bag.forgeStone||0;
+ const stoneLabel=n=>n.toLocaleString('ko-KR')+'개';
+ function forgeStoneSale(){
+  const id='forgeStone',price=RPG.forgeStoneSellPrice,owned=stoneCount(),actor=hero().hero;
+  const locked=RPG.tradeLocked(state(),id);
+  const limit=Math.min(owned,Math.floor((Number.MAX_SAFE_INTEGER-hero().coins)/price));
+  const note='보유 '+stoneLabel(owned)+' · 개당 '+formatCoins(price)+' 매입';
+  const sell=button(locked?'🔒 거래 잠금':'강화석 판매',async()=>{
+   if(sell.disabled||busy)return;
+   const qty=await confirmTrade('판매',gearName(id),1,price,'개',note,image(id),limit,id);
+   if(!qty||!dialog.open||view!=='forge')return;
+   if(hero()?.hero!==actor||qty>stoneCount()||RPG.tradeLocked(state(),id)){
+    status.textContent='캐릭터와 강화석 보유 수량, 거래 잠금을 확인해 주세요.';render();return;
+   }
+   await submitShop('rpg',{op:'sellForgeStone',id,slot:qty},'강화석 '+stoneLabel(qty)+' 판매 · '+formatCoins(price*qty)+' 획득');
+  });
+  sell.disabled=locked||limit<1;
+  itemRow(id,gearName(id),note,sell);
+ }
  function renderForge(){
   if(!hero()){controls.append(make('p','먼저 캐릭터를 선택해 주세요.'));return}
-  if(readPending()){
-   controls.append(button('이전 강화 결과 확인',()=>submitShop(null),'shopBuy'));return;
+  const pending=readPending();
+  if(pending){
+   const check=pending.data.op==='sellForgeStone'?'이전 판매 결과 확인':'이전 강화 결과 확인';
+   controls.append(button(check,()=>submitShop(null),'shopBuy'));return;
   }
   const open=button('장비 강화',()=>{status.textContent='';chooseForge()},'shopBuy');
   open.setAttribute('aria-haspopup','dialog');
   const table=make('table','','forgeRates');
-  table.setAttribute('aria-label','단계별 강화 비용과 누적 능력치');
+  table.setAttribute('aria-label','단계별 강화 비용, 필요 강화석과 누적 능력치');
   const head=make('tr');
-  for(const title of ['목표','비용','누적 능력치'])head.append(make('th',title));
+  for(const title of ['목표','비용','강화석','누적 능력치'])head.append(make('th',title));
   table.append(head);
   RPG.forgeRules.forEach((rule,n)=>{
    if(!rule)return;
    const row=make('tr');
-   row.append(make('th',n+'강'),make('td',formatCoins(rule.cost)),make('td','+'+rule.bonus+'%'));
+   row.append(make('th',n+'강'),make('td',formatCoins(rule.cost)),make('td',stoneLabel(rule.stones)),make('td','+'+rule.bonus+'%'));
    table.append(row);
   });
-  controls.append(open,make('p','로드, 릴, 장신구를 선택하면 강화 전후의 능력치를 비교할 수 있어요.'),table,
-   make('p','강화에 실패해도 비용은 소모돼요. 6강까지는 장비와 강화 단계가 유지돼요.'));
+  controls.append(open);
+  forgeStoneSale();
+  controls.append(make('p','1레벨 낚시터부터 물고기를 잡으면 강화석을 얻을 수 있어요.'),table,
+   make('p','매번 코인과 강화석을 사용해요. 6강까지는 실패해도 장비와 강화 단계가 유지돼요.'));
  }
  function forgePanel(title,stage){
   if(!forgeBanner){
@@ -655,7 +678,8 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  }
  function previewForge(t,type,confirmLoss=false){
   const {id,slot}=t,level=RPG.forgeLevel(id),target=level+1,rule=RPG.forgeRules[target];
-  const {cost,breakChance,bonus}=rule,expectedHero=hero().hero;
+  const {cost,breakChance,bonus,stones}=rule,expectedHero=hero().hero;
+  const owned=stoneCount(),missing=stones-owned;
   const locked=breakChance&&RPG.tradeLocked(state(),id),short=cost-hero().coins;
   forgePanel(confirmLoss?'장비 파괴 주의':'장비 강화',confirmLoss?'confirm':'preview');
   const item=forgeSlot(id,forgeLocation(t)),info=make('div','','forgeStats');
@@ -663,30 +687,37 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   for(const [label,value] of [['누적 강화','+'+RPG.forgeBonus(level)+'% → +'+bonus+'%'],['강화 비용',formatCoins(cost)]]){
    const cell=make('div');cell.append(make('small',label),make('b',value));info.append(cell);
   }
+  const stoneCost=make('div','','forgeStoneCost');
+  const stoneArt=image('forgeStone');
+  if(stoneArt){const icon=make('img');icon.src=stoneArt;icon.alt='';stoneCost.append(icon)}
+  stoneCost.dataset.short=String(missing>0);
+  stoneCost.append(make('b','강화석 '+stoneLabel(stones)+' 필요'),make('small','보유 '+stoneLabel(owned)));
+  info.append(stoneCost);
   forgeBanner.append(item,forgeComparison(id,nextId),info);
   const check=make('input');
   if(confirmLoss){
    const warning=make('p','7강에 도전하면 선택한 장비가 영구 파괴될 수 있어요. 파괴된 장비는 복구할 수 없어요.','forgeWarning');
    warning.setAttribute('role','alert');
    const label=make('label','','forgeAccept');
-   check.type='checkbox';label.append(check,make('span','장비 파괴 위험과 비용 소모를 확인했어요.'));
+   check.type='checkbox';label.append(check,make('span','장비 파괴 위험과 코인·강화석 소모를 확인했어요.'));
    forgeBanner.append(warning,label);
-  }else if(!breakChance)forgeBanner.append(make('small','실패하면 비용만 소모되고 장비와 강화 단계는 유지돼요.'));
+  }else forgeBanner.append(make('small','실패해도 코인과 강화석을 소모해요.'+(breakChance?'':' 장비와 강화 단계는 유지돼요.')));
   const actions=make('div','','pair');
   const back=button(confirmLoss?'취소':'장비 변경',()=>confirmLoss?previewForge(t,type):chooseForge(type));
   const submit=button(confirmLoss?'7강 도전 확정':target+'강 도전',()=>{
    if(busy||!forgeBanner.open||submit.disabled)return;
-   if(hero()?.hero!==expectedHero||hero().coins<cost||!RPG.forgeTargets(state()).some(it=>it.id===id&&it.slot===slot)||
+   if(hero()?.hero!==expectedHero||hero().coins<cost||stoneCount()<stones||!RPG.forgeTargets(state()).some(it=>it.id===id&&it.slot===slot)||
       (breakChance&&RPG.tradeLocked(state(),id))){
-    forgeBanner.close();status.textContent='보유 장비와 잔액을 확인하고 다시 선택해 주세요.';render();return;
+    forgeBanner.close();status.textContent='장비와 보유 코인, 강화석을 확인하고 다시 선택해 주세요.';render();return;
    }
    if(breakChance&&!confirmLoss)return previewForge(t,type,true);
    if(breakChance&&!check.checked)return;
    return submitShop('rpg',{op:'forge',id,slot,...(breakChance?{acceptLoss:true}:{})});
   },confirmLoss?'forgeDanger':'shopBuy');
-  const sync=()=>{submit.disabled=!!locked||short>0||(confirmLoss&&!check.checked)};
+  const sync=()=>{submit.disabled=!!locked||short>0||missing>0||(confirmLoss&&!check.checked)};
   check.onchange=sync;sync();
   if(locked)submit.textContent='잠금 해제 필요';
+  else if(missing>0)submit.textContent='강화석 '+stoneLabel(missing)+' 부족';
   else if(short>0)submit.textContent=formatCoins(short)+' 부족';
   actions.append(back,submit);forgeBanner.append(actions);
  }
@@ -700,15 +731,16 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   forgeBanner.append(make('div','','forgeTimer'));
   return new Promise(resolve=>setTimeout(()=>{wait();resolve()},3000));
  }
- function showForgeResult({outcome,id,newId,level,targetLevel,cost},slot){
+ function showForgeResult({outcome,id,newId,level,targetLevel,cost,stones},slot){
   const success=outcome==='success';
   const title=success?targetLevel+'강 성공!':newId?'강화 실패':'장비 파괴';
   forgePanel(title,outcome);
   const detail=success?(level===7?'최고 단계 달성 · ':'')+'누적 능력치 +'+RPG.forgeBonus(level)+'%':
    newId?'장비와 '+level+'강 단계가 유지됐어요.':'7강 도전으로 선택한 장비 1개가 파괴됐어요.';
-  status.textContent=title+' · '+formatCoins(cost)+' 사용';
+  const spent=formatCoins(cost)+' · 강화석 '+stoneLabel(stones??RPG.forgeRules[targetLevel].stones)+' 사용';
+  status.textContent=title+' · '+spent;
   const result=make('div','','forgeResult');result.setAttribute('role','status');
-  result.append(make('strong',detail),make('p',formatCoins(cost)+' 사용 · 잔액 '+formatCoins(hero().coins)));
+  result.append(make('strong',detail),make('p',spent),make('small','잔액 '+formatCoins(hero().coins)+' · 강화석 '+stoneLabel(stoneCount())+' 남음'));
   forgeBanner.append(forgeSlot(newId||id),result);
   if(newId)forgeBanner.append(forgeComparison(id,newId,true));
   const actions=make('div','','pair');

@@ -347,7 +347,7 @@ body[data-road-whiteout] #exitOverlay{z-index:102}
 #catchTreasure[data-crafted] #catchTreasureEffect{grid-area:stats;align-self:start;display:grid;gap:.22rem;margin:0;line-height:1.4;font-size:.93rem;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #catchTreasure[data-crafted] button{grid-area:ok;width:100%;min-height:44px;margin-top:.55rem;border:0;border-radius:9px;background:#f4cd80;color:#322411;font-weight:700}
 #portShop .portStatus .craftReplay,#islandLab #labStatus .craftReplay{display:block;margin-top:.6rem;min-height:44px;width:100%}
-</style><link rel="stylesheet" href="rpg/port/shops.css?v=forge-aura-7"><link rel="stylesheet" href="rpg/fight-feedback.css?v=1"><style>
+</style><link rel="stylesheet" href="rpg/port/shops.css?v=forge-stone-1"><link rel="stylesheet" href="rpg/fight-feedback.css?v=1"><style>
 #saleNotice{width:min(92vw,420px);max-height:85dvh;padding:18px;border:2px solid #c19662;border-radius:14px;background:#482b18;color:#fff3da;font:inherit}
 #saleNotice::backdrop{background:#140e09ae}
 #saleNotice h2{margin:0 0 12px;color:#ffdfa5;font-size:1.25em}
@@ -475,24 +475,7 @@ body:not([data-phase="menu"]) #gameTools > button{
  #rpgPanel[data-section="bag"] .roomActor.hasWings[data-hero="chopper"]{left:50%;width:68%}
 }
 #rpgTabs #wingBagOpen{background:#f8d388;color:#3b2609}
-</style><link rel="stylesheet" href="rpg/raid/raid.css?v=1"><link rel="stylesheet" href="rpg/dark/play.css?v=moon-3.20.19"><link rel="stylesheet" href="rpg/poseidon/play.css?v=poseidon-set-1"></head><body data-phase="maintenance">
-<!-- Temporary game pause. Keep the game DOM and scripts inert until the server reopens. -->
-<style>
-body[data-phase=maintenance]{overflow:auto;background:#071a2c;color:#fff}
-#gamePause{min-height:100vh;min-height:100dvh;padding:32px 18px;display:grid;place-content:center;text-align:center;background:linear-gradient(180deg,#071a2c38,#061a30d6 65%,#061628fa),url('rpg/scene-hd/lighthouse.webp') center/cover}
-#gamePause section{max-width:430px;padding:clamp(22px,6vw,38px);background:#081d30ed;border:1px solid #e8c983a6;border-radius:18px;box-shadow:0 12px 38px #00112555}
-#gamePause b{font-size:13px;color:#ffda8c;letter-spacing:.12em}
-#gamePause h1{font-size:clamp(23px,6vw,30px);margin:12px 0;line-height:1.35}
-#gamePause p{margin:0 0 23px;color:#d3e5f1;font-size:15px;line-height:1.7;word-break:keep-all}
-#gamePause a{display:inline-block;text-decoration:none;background:#f9d178;color:#172635;font-weight:800;font-size:16px;border-radius:10px;padding:14px 20px}
-</style>
-<main id="gamePause"><section>
-<b>TEAM BABA · 대물낚시</b>
-<h1>게임 점검 중입니다</h1>
-<p>점검이 끝나면 다시 접속해 주세요.<br>출조 프로그램은 계속 이용할 수 있습니다.</p>
-<a href="https://lee36848759-hub.github.io/team-baba-trip-test/">출조 프로그램으로 돌아가기</a>
-</section></main>
-<template id="pausedGame"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
+</style><link rel="stylesheet" href="rpg/raid/raid.css?v=1"><link rel="stylesheet" href="rpg/dark/play.css?v=moon-3.20.19"><link rel="stylesheet" href="rpg/poseidon/play.css?v=poseidon-set-1"></head><body data-phase="menu"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
 <small>흑해로 가는 길　·　1 / 2</small>
 <h2 id="roadTitle">챔피언 대어 랜딩 성공!</h2>
 <img id="roadFish" alt="">
@@ -534,7 +517,7 @@ body[data-phase=maintenance]{overflow:auto;background:#071a2c;color:#fff}
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=forge-options-2"></script><script src="rpg/standby-wear.js?v=1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=poseidon-set-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=moon-art-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=poseidon-set-1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=poseidon-deck-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=forge-aura-7"></script><script>
+</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=forge-stone-1"></script><script src="rpg/standby-wear.js?v=1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=forge-stone-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=forge-stone-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=poseidon-set-1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=poseidon-deck-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=forge-aura-7"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -617,6 +600,7 @@ const BABA = (() => {
  for(const id of ['biscuitPouch','nectar','ambrosia','hebeBlessing'])registerAsset(id,'rpg/treasures/'+id+'.webp');
  for(const id of ['eclipseRing','predatorNecklace','fullMoonJig','moonScale'])registerAsset(id,'rpg/dark/'+id+'.webp');
  registerAsset('poseidonManica','rpg/poseidon/poseidonManica.webp');
+ registerAsset('forgeStone','rpg/port/forgeStone.svg');
  registerAsset('heraclesRing','rpg/treasures/heraclesRing.webp?v=clean-edge-1');
  registerAsset('blackKnightSpearTip','rpg/gate/blackKnightSpearTip.png');
  for(const id of Object.keys(RPG.blackSeaRelics))registerAsset(id,'rpg/black/'+id+'.webp');
@@ -862,11 +846,11 @@ const BABA = (() => {
     if(amount>=1000)s.portNews=[{nickname:'테스트',game:p.op,amount},...(s.portNews||[])].slice(0,5);
    }
   }
-  if(action==='rpg'&&p.op==='forge'){
+  if(action==='rpg'&&(p.op==='forge'||p.op==='sellForgeStone')){
    if(!p.requestId||p.expectedHero!==s.active)throw Error('캐릭터를 다시 확인해 주세요.');
    if(s.lastForge?.requestId===p.requestId)out.forge=s.lastForge.result;
    else{
-    if(RPG.forgeLevel(p.id)===6&&p.acceptLoss!==true)throw Error('7강 도전 전 장비 파괴 위험을 확인해 주세요.');
+    if(p.op==='forge'&&RPG.forgeLevel(p.id)===6&&p.acceptLoss!==true)throw Error('7강 도전 전 장비 파괴 위험을 확인해 주세요.');
     out.forge=RPG.command(s,p.op,p.id,p.slot);
     s.lastForge={requestId:p.requestId,result:out.forge};
    }
@@ -1409,7 +1393,7 @@ const BABA = (() => {
   image.style.filter=id==='rustReel'?'sepia(.85) saturate(.72) brightness(.77)':'';
   setEpicItemText($('bagItemName'),g.name,id,!effect.includes('에픽'));
   $('bagItemStock').textContent=(locked?'🔒 거래 잠금 중':'잠금 해제 상태')+' · 보유 '+c.bag[id]+'개';
-  $('bagItemDetail').textContent=g.type==='part'?'조립 부품':g.type==='scrap'?'조립 부품 · 장착 불가':detail;
+  $('bagItemDetail').textContent=id==='forgeStone'?'장비 강화 재료':g.type==='part'?'조립 부품':g.type==='scrap'?'조립 부품 · 장착 불가':detail;
   setEpicItemText($('bagItemEffect'),effect,id,false);
   const actions=$('bagItemActions');
   actions.replaceChildren(tradeLockButton(id,g.name,dialog));
@@ -1461,7 +1445,7 @@ const BABA = (() => {
   // Rusty tackle is a crafting ingredient, never an equip action.
   function showParts(parts){
    if(!parts.length)return;
-   const rack=shelf('조립 부품');
+   const rack=shelf(parts.some(([id])=>id==='forgeStone')?'강화 재료 · 조립 부품':'조립 부품');
    for(const [id,count] of parts){
     const detail='보유 '+count+'개'+(RPG.goods[id].type==='scrap'?' · 장착 불가':'');
     display(rack,name(id),itemArt(id),detail,null,gearEffect(id),id);
@@ -1631,7 +1615,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=mr-forge-1"></script><script src="rpg/port/sources.js?v=poseidon-set-1"></script><script src="rpg/port/shops.js?v=forge-aura-7"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=mr-forge-1"></script><script src="rpg/port/sources.js?v=forge-stone-1"></script><script src="rpg/port/shops.js?v=forge-stone-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -1735,7 +1719,7 @@ function displayQuota(remaining,stamina){
 }
 async function gameApi(action,extra={}){
   try{
-    const result=await BABA.request(action,extra,async()=>postGame({...extra,xpCurveVersion:RPG.xpCurveVersion,expectedHero:(action==='port'||(action==='rpg'&&extra.op==='forge'))?extra.expectedHero:BABA.hero()?.hero??null,action,sessionToken:await getSession()}));
+    const result=await BABA.request(action,extra,async()=>postGame({...extra,xpCurveVersion:RPG.xpCurveVersion,expectedHero:(action==='port'||(action==='rpg'&&(extra.op==='forge'||extra.op==='sellForgeStone')))?extra.expectedHero:BABA.hero()?.hero??null,action,sessionToken:await getSession()}));
     if(action==='status'&&result.stamina!==undefined)displayQuota(result.remaining,result.stamina);
     if(result.rpg&&$('location').value==='blackRoad'&&phase==='menu')updateSpot();
     return result;
@@ -2433,7 +2417,7 @@ function templeCaught(f){
   healthKit:f.healthKit,electricResetAt:f.electricResetAt};
  run.receipt=null;run.catches.push(f);
  $('templeStage').hidden=false;
- $('templeTitle').textContent=f.stage+' / 3 · '+f.name+' '+f.cm+'cm';
+ $('templeTitle').textContent=f.stage+' / 3 · '+f.name+' '+f.cm+'cm'+(f.kingdomDrops?.includes('forgeStone')?' · 강화석 1개':'');
  $('templeInfo').textContent=f.stage===3?'신전 안에서 거센 물결이 밀려옵니다.':'체력 '+Math.ceil(playerHealth)+' · 장력 '+Math.round(tension)+'% 유지';
  $('templeRetry').hidden=$('templeBack').hidden=true;
 }
@@ -2518,7 +2502,7 @@ function templeFrame(dt){
  $('distance').textContent=Math.max(0,dist).toFixed(1)+'m';
  $('anglerHealth').textContent=Math.ceil(playerHealth)+'/'+playerMaxHealth+' · '+Math.ceil(100*playerHealth/playerMaxHealth)+'%';
  if(scene.done){
-  const tally=run.catches.map(f=>(f.mega?'메가급':'챔피언')+' · '+f.name+' '+f.cm+'cm').join('<br>');
+  const tally=run.catches.map(f=>(f.mega?'메가급':'챔피언')+' · '+f.name+' '+f.cm+'cm'+(f.kingdomDrops?.includes('forgeStone')?' · 강화석 1개':'')).join('<br>');
   const xp=run.catches.reduce((n,f)=>n+RPG.catchXp(f),0);
   delete document.body.dataset.divine;
   $('templeVoice').hidden=true;document.body.dataset.result='';
@@ -2573,7 +2557,8 @@ function gemResult(item){
   for(const id of item?.kingdomDrops||[]){
     if(RPG.goods[id]?.type==='part'&&!RPG.newsItem(id))counts.set(id,(counts.get(id)||0)+1);
   }
-  return counts.size?'<br>조합 재료 획득 · '+Array.from(counts,([id,qty])=>RPG.goods[id].name+' '+qty+(id==='rodScroll'?'장':'개')).join(' · '):'';
+  const label=counts.has('forgeStone')?'재료 획득':'조합 재료 획득';
+  return counts.size?'<br>'+label+' · '+Array.from(counts,([id,qty])=>RPG.goods[id].name+' '+qty+(id==='rodScroll'?'장':'개')).join(' · '):'';
 }
 function openResult(){
   if(resultWon&&landedCatch?.loc==='poseidonSea'&&templeRun){templeContinue();return;}
@@ -4744,4 +4729,4 @@ document.getElementById('cancelExit').addEventListener('click',()=>{overlay.clas
 document.getElementById('confirmExit').addEventListener('click',()=>{window.location.assign(home);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=dream-crossing-1"></script></template></body></html>
+</script><script src="rpg/gate/logbook.js?v=dream-crossing-1"></script></body></html>

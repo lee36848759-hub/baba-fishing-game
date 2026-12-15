@@ -247,11 +247,13 @@
 #portShop[data-view=forge] .portStatus:empty{display:none}
 #portShop[data-view=forge] [data-back],#portShop .forgeStats b{font-family:"Board Body",system-ui,sans-serif}
 #portShop[data-view=forge] #portControls p{font-size:14px;line-height:1.55}
+#portShop[data-view=forge] .tradeRow{padding:3px 0 10px}
+#portShop[data-view=forge] .tradeRow small{font-size:13px}
 #portShop .forgeRates{
  width:100%;border-collapse:separate;border-spacing:0;background:var(--shop-inset);
- border:1px solid var(--shop-line);border-radius:9px;font-size:clamp(12px,4cqw,15px);text-align:right
+ border:1px solid var(--shop-line);border-radius:9px;font-size:13px;font-size:clamp(12px,4cqw,15px);text-align:right
 }
-#portShop .forgeRates :is(th,td){padding:5px 6px;border-bottom:1px solid var(--shop-divider)}
+#portShop .forgeRates th,#portShop .forgeRates td{padding:5px 4px;border-bottom:1px solid var(--shop-divider)}
 #portShop .forgeRates tr:first-child,#portShop .forgeRates tr:last-child{color:#ffda87}
 #portShop .forgeRates tr:last-child>*{border:0;font-weight:700}
 #portShop .forgeRates tr>:first-child{text-align:center}
@@ -284,6 +286,11 @@
  padding:5px 2px;border-radius:7px;border:1px solid var(--shop-divider);background:var(--shop-inset)
 }
 #portShop .forgeStats b{display:block;font-size:clamp(12px,3.6vw,15px);color:#ffdc8e}
+#portShop .forgeStats .forgeStoneCost{grid-column:1/-1;display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap}
+#portShop .forgeStoneCost img{width:24px;height:24px;object-fit:contain}
+#portShop .forgeStoneCost small{margin-left:6px}
+#portShop .forgeStoneCost[data-short=true]{border-color:#e68259}
+#portShop .forgeStoneCost[data-short=true] small{color:#ffb9a0;font-weight:700}
 #portShop .forgeCompare{
  table-layout:fixed;width:100%;border:1px solid var(--shop-line);border-collapse:separate;border-spacing:0;
  border-radius:9px;background:var(--shop-inset);font-size:clamp(12px,3.6vw,15px);line-height:1.4

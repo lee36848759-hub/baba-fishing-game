@@ -204,8 +204,8 @@ test('black seahorse awards each accessory independently at 5% with fixed inclus
   function drops(choices, ring = false) {
     const setup = hero => { if (ring) hero.slots[0] = 'guardianRing30'; };
     const { calls } = trip(90, setup).roll('blackSea', [0]);
-    // A high fallback misses both final accessory rolls. Re-run with only those draws changed.
-    const rolls = [0, ...Array(calls - 3).fill(.9), ...choices];
+    // Keep the boss draw, vary the two accessory rolls, then miss the independent stone.
+    const rolls = [0, ...Array(calls - 4).fill(.9), ...choices, .9];
     const { state, hero, roll } = trip(90, setup);
     const { fish } = roll('blackSea', rolls);
     assert.equal(fish.name, '검은 해마');

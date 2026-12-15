@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" role="img" aria-label="강화석">
+ <defs>
+  <linearGradient id="rim" x2=".35" y2="1">
+   <stop stop-color="#fff7d2"/><stop offset=".25" stop-color="#ffce72"/><stop offset=".62" stop-color="#a5562d"/><stop offset=".78" stop-color="#ffd985"/><stop offset="1" stop-color="#91421a"/>
+  </linearGradient>
+  <linearGradient id="ore" x1=".26" y1="0" x2=".76" y2="1">
+   <stop stop-color="#fff3b2"/><stop offset=".24" stop-color="#ffb636"/><stop offset=".56" stop-color="#ed4c0c"/><stop offset=".82" stop-color="#b22122"/><stop offset="1" stop-color="#540d24"/>
+  </linearGradient>
+  <radialGradient id="heart"><stop stop-color="#ffed87"/><stop offset=".48" stop-color="#ff901b"/><stop offset="1" stop-color="#c02d1f"/></radialGradient>
+  <linearGradient id="engraved" x2="0" y2="1"><stop stop-color="white"/><stop offset=".7" stop-color="#fff0a3"/><stop offset="1" stop-color="#ffa626"/></linearGradient>
+  <path id="outer" d="M94 9 146 32 171 87 151 144 99 181 41 154 20 101 39 47Z"/>
+  <path id="mark" d="M94 49 130 98 119 104 104 83 104 132 88 143 88 83 72 104 61 97Z"/>
+ </defs>
+ <use href="#outer" fill="url(#rim)" stroke="#35202a" stroke-width="7" stroke-linejoin="round"/>
+ <use href="#outer" fill="none" stroke="url(#rim)" stroke-width="3" stroke-linejoin="round"/>
+ <path fill="url(#ore)" stroke="#603024" stroke-width="3" d="M94 17 140 38 163 87 145 139 98 173 47 148 28 100 45 51Z"/>
+ <path fill="#fff6bb" d="M46 51 94 19 72 49 52 82 30 100Z"/>
+ <path fill="#ffcd5c" d="M94 19 139 39 118 48 72 49Z"/>
+ <path fill="#ed6222" d="M139 39 162 87 138 79 118 48Z"/>
+ <path fill="#ffb42e" d="M138 79 162 87 144 139 130 123Z"/>
+ <path fill="#851730" d="M30 100 53 84 62 129 48 147Z"/>
+ <path fill="#ff721b" d="M48 147 62 129 98 172Z"/>
+ <path fill="#eb4f16" d="M98 172 131 123 144 139Z"/>
+ <path fill="url(#heart)" stroke="#ffb437" stroke-width="2" d="M72 49 118 48 139 80 131 124 96 152 61 129 51 83Z"/>
+ <path fill="none" stroke="#ffe780" stroke-width="2" d="M29 100 51 83 72 49 95 18M72 49 118 48 140 38M118 48 139 80 163 87M48 147 61 129M96 152 98 172"/>
+ <use href="#mark" transform="translate(0 3)" stroke="#7f2120" stroke-width="5" stroke-linejoin="round"/>
+ <use href="#mark" fill="url(#engraved)" stroke="#fffaaf" stroke-width="2" stroke-linejoin="round"/>
+ <path fill="white" d="M50 29 54 48 72 52 54 55 50 75 46 55 27 52 46 48ZM146 97 148 107 159 110 148 112 146 124 143 112 133 110 143 107Z"/>
+</svg>

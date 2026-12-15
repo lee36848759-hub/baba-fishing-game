@@ -30,6 +30,7 @@ const RPG = (() => {
  }
  const gemNames={diamondGem:'다이아',emeraldGem:'에메랄드',rubyGem:'루비',tungstenGem:'텅스텐',sapphireGem:'사파이어'};
  const gemSellPrice=500;
+ const forgeStoneSellPrice=500;
  function gemBuyPrice(id){
   if(typeof id!=='string'||!Object.hasOwn(gemNames,id))return 0;
   return id==='sapphireGem'?10000:3000;
@@ -50,6 +51,15 @@ const RPG = (() => {
   if(!rule||rand()>=Math.min(1,rule.chance*pointDropBonus(loc)))return [];
   // Independent draws allow either two different gems or two of the same gem.
   return Array.from({length:2},()=>rule.pool[Math.floor(rand()*rule.pool.length)]);
+ }
+ // The island can draw two tranium pieces and no gem. Count only discoveries
+ // with at least one gem. Points without a gem table use the first gem point.
+ function forgeStoneChance(loc){
+  const source=Object.hasOwn(gemDropRules,loc)?loc:'kingdom';
+  const {chance,pool}=gemDropRules[source];
+  const nonGem=pool.filter(id=>!Object.hasOwn(gemNames,id)).length/pool.length;
+  const discovery=Math.min(1,chance*pointDropBonus(source))*(1-nonGem**2);
+  return Math.min(1,Math.round((discovery+.03)*1e9)/1e9);
  }
  const knightForgeCost=5000;
  const kingdomRecipe={rustReel:1,secretScroll:1,diamondGem:5,emeraldGem:5,rubyGem:5,tungstenGem:5};
@@ -295,6 +305,8 @@ const RPG = (() => {
  goods.jBoss={name:'심해의 보스 지그',type:'jig',price:10000,level:1,papa:true,effect:'보스 출현 확률 +30%',art:'j4'};
  for(const [id,name] of Object.entries(gemNames))goods[id]={name,type:'part',level:1,price:0,effect:(id==='sapphireGem'?'침수 성문·몽환의 섬·심연의 흑해·후손들의 섬 드롭 (흑해로 가는 길에서는 원래 서식지 기준) · 왕국기사의 로드 조립 재료':'왕국기사의 릴·로드 조립 재료')+` · 집성 장비와 학자의 텅스텐 지그 제작 시 장비당 20개 · 골목길 구매 ${gemBuyPrice(id).toLocaleString('ko-KR')}코인 / 판매 ${gemSellPrice}코인`};
  // Drop material only. Keep it out of gemNames, which is the alley's stock list.
+ goods.forgeStone={name:'강화석',type:'part',level:1,price:0,
+  effect:'Lv.1부터 모든 낚시터에서 획득 · Mr.대장간에서 목표 강화 단계당 5개 사용 · 개당 '+forgeStoneSellPrice+'코인에 판매 가능'};
  goods.tranium={name:'트라니륨',type:'part',level:1,price:0,effect:'후손들의 섬 일반 낚시에서만 획득 · 다른 보석 한 종류의 3배 확률 · 왕국의 집성 로드·릴과 학자의 텅스텐 지그 제작 시 장비당 20개 · 상점 구매·판매 불가'};
  const poseidonGear=Object.freeze(['poseidonShirt','poseidonPants','poseidonManica']);
  const poseidonGearChance=.003;
@@ -964,7 +976,7 @@ const RPG = (() => {
  const labTargets=s=>upgradeTargets(s,item=>!item.lab);
  const labKey=id=>(forgeLevel(id)?'forge'+forgeLevel(id)+'_':'')+'lab_'+baseId(id);
  const forgeRules=Object.freeze([null,70,60,50,40,20,5,1].map((chance,n)=>n===0?null:Object.freeze({
-  cost:n===7?100000:n*10000,chance,breakChance:n===7?10:0,bonus:forgeBonus(n)
+  cost:n===7?100000:n*10000,stones:5*n,chance,breakChance:n===7?10:0,bonus:forgeBonus(n)
  })));
  const forgeTargets=s=>upgradeTargets(s,item=>(item.forgeLevel??0)<7);
  function replaceUpgradeTarget(s,{id,slot},key){
@@ -1023,12 +1035,13 @@ const RPG = (() => {
   const target=forgeTargets(s).find(t=>t.id===id&&t.slot===slot);
   if(!target)throw Error('강화 가능한 장비 한 개를 다시 선택해 주세요.');
   const oldLevel=forgeLevel(id),targetLevel=oldLevel+1;
-  const {cost,chance,breakChance}=forgeRules[targetLevel];
+  const {cost,stones,chance,breakChance}=forgeRules[targetLevel];
   const key='forge'+targetLevel+'_'+unforge(id);
   if(!Object.hasOwn(goods,key)||!Number.isSafeInteger((c.bag[key]??0)+1))
    throw Error('강화할 장비와 보유 수량을 확인해 주세요.');
   if(breakChance&&tradeLocked(s,id))throw Error('잠긴 장비는 7강에 도전할 수 없습니다. 보관함에서 잠금을 해제해 주세요.');
   if(!Number.isSafeInteger(c.coins)||c.coins<cost)throw Error('강화 비용 '+cost.toLocaleString('ko-KR')+'코인이 필요합니다.');
+  if(!Number.isSafeInteger(c.bag.forgeStone)||c.bag.forgeStone<stones)throw Error('강화석 '+stones+'개가 필요합니다.');
   // One draw per attempt. The loss rate is unconditional, never a second roll after failure.
   const roll=random();
   const success=roll<chance/100;
@@ -1036,7 +1049,8 @@ const RPG = (() => {
   const newId=success?key:destroyed?null:id;
   if(newId!==id)replaceUpgradeTarget(s,target,newId);
   c.coins-=cost;
-  return {outcome:success?'success':destroyed?'destroyed':'fail',id,newId,level:success?targetLevel:destroyed?0:oldLevel,targetLevel,cost};
+  c.bag.forgeStone-=stones;
+  return {outcome:success?'success':destroyed?'destroyed':'fail',id,newId,level:success?targetLevel:destroyed?0:oldLevel,targetLevel,cost,stones};
  }
  function availablePart(s,id){
   const stock=current(s);
@@ -1077,6 +1091,8 @@ const RPG = (() => {
    else if(s.tradeLocks)delete s.tradeLocks[id];
    return;
   }
+  if(g===goods.forgeStone&&['buy','sell','papaBuy','papaSell','buyScroll','buyGem','sellGem'].includes(op))
+   fail('강화석은 Mr.대장간에서만 판매할 수 있습니다.');
   if((g===goods.tranium||g===goods.moonScale)&&['buy','sell','papaBuy','papaSell','buyScroll','buyGem','sellGem'].includes(op))
    fail(g.name+'은 상점에서 구매하거나 판매할 수 없습니다.');
   if(op==='exchangeMoonJig'){
@@ -1087,7 +1103,14 @@ const RPG = (() => {
    c.bag.moonScale=scales-moonScaleCost;c.bag.fullMoonJig=total;
    return 'fullMoonJig';
   }
-  if((op==='papaSell'||op==='sell'||op==='sellGem')&&tradeLocked(s,id))fail(tradeLockMessage);
+  if((op==='papaSell'||op==='sell'||op==='sellGem'||op==='sellForgeStone')&&tradeLocked(s,id))fail(tradeLockMessage);
+  if(op==='sellForgeStone'){
+   if(id!=='forgeStone'||!Number.isSafeInteger(slot)||slot<1||!Number.isSafeInteger(c.bag.forgeStone)||slot>c.bag.forgeStone)
+    fail('판매할 강화석 수량을 확인해 주세요.');
+   const total=forgeStoneSellPrice*slot;
+   if(!Number.isSafeInteger(total)||!Number.isSafeInteger(c.coins)||!Number.isSafeInteger(c.coins+total))fail('코인 정산 범위를 초과했어요.');
+   c.bag.forgeStone-=slot;c.coins+=total;return;
+  }
   if(op==='repair'){
    const row=repairRows(s).find(r=>r.id===id&&r.slot===slot);
    if(!row)fail('수리할 장비를 확인해 주세요.');
@@ -1533,6 +1556,12 @@ const RPG = (() => {
    result=rollEncounter(c,blackRoadSources[champion],pools,profiles,rand,master,megaRand,{name:champion,boss:false});
    result.nextFight=rollEncounter(c,blackRoadSources[guardian],pools,profiles,rand,master,megaRand,{name:guardian,boss:true});
   }else result=rollEncounter(c,loc,pools,profiles,rand,master,megaRand,null,forcedBoss);
+  // Roll after the entire encounter chain, then credit only the fish landed.
+  // Dark Sea settles separately after validating the player's trace.
+  if(loc!=='darkSea')for(let f=result;f;f=f.nextFight){
+   const chance=forgeStoneChance(f.sourceLoc||f.loc);
+   for(const item of landedFish(f))if(rand()<chance)(item.kingdomDrops??=[]).push('forgeStone');
+  }
   c.condition??={};
   for(const type of wearTypes)c.condition[type]=(c.condition[type]??100)-1;
   if(result.powerBread||result.luckyBread){
@@ -1758,7 +1787,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {dreamKeeper,hasDreamKeeperEntry,blackRoadLock,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeRules,forgeTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {dreamKeeper,hasDreamKeeperEntry,blackRoadLock,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -2365,7 +2394,7 @@ const DarkTrial=(()=>{
   const caught=abandoned?[]:replay(ticket.dark,trace).caught;
   const count=caught.length,completed=!abandoned&&count>=target;
   const moonScales=completed?scaleCount(count):0,darkDrops=[];
-  let xp=0;
+  let xp=0,forgeStones=0;
   if(completed){
    const hero=state.crew[ticket.hero],before=hero.xp;
    for(const item of caught)RPG.land(state,{...item,hero:ticket.hero,loc:'darkSea',book:ticket.book});
@@ -2373,16 +2402,19 @@ const DarkTrial=(()=>{
    const bag=RPG.current(state).bag;
    bag.moonScale=(bag.moonScale||0)+moonScales;
    // Use private randomness supplied by the server, never the public replay seed.
-   // The receipt saves all three draws in the same transaction as the fish.
+   // The receipt saves the draws in the same transaction as the fish.
    for(const [key,chance] of Object.entries(loot)){
     if(roll()<chance*(ticket.dark.find??1)){
      bag[key]=(bag[key]||0)+1;
      darkDrops.push(key);
     }
    }
+   const chance=RPG.forgeStoneChance('darkSea');
+   for(let i=0;i<count;i++)if(roll()<chance)forgeStones++;
+   if(forgeStones)bag.forgeStone=(bag.forgeStone||0)+forgeStones;
   }
   delete state.trips[id];
-  return {completed,count,catches:completed?caught.sort((a,b)=>b.score-a.score):[],xp,abandoned,moonScales,darkDrops};
+  return {completed,count,catches:completed?caught.sort((a,b)=>b.score-a.score):[],xp,abandoned,moonScales,darkDrops,forgeStones};
  }
  return {rate,duration,ticks,target,cooldown,entry,create,stage,step,replay,settle,scaleCount,loot};
 })();
@@ -2575,7 +2607,7 @@ Deno.serve(async req => {
   if(req.headers.get('upgrade')?.toLowerCase()==='websocket')return response({error:'RAID_ENDPOINT_MOVED'},410);
   if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
   if (req.method !== 'POST') return response({error: 'METHOD_NOT_ALLOWED'}, 405);
-  const gameMaintenance = true;
+  const gameMaintenance = false;
   // Previously opened clients clear their stored tokens and stop polling on this error.
   if (gameMaintenance) return response({error:'GAME_SESSION_EXPIRED',maintenance:true,message:'현재 바바게임은 점검 중입니다. 점검이 끝나면 다시 접속해 주세요.'}, 503);
   try {

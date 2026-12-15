@@ -43,10 +43,12 @@ function retained(location, options, probabilityDraw) {
   const count = treasures(candidate.fish).length + RPG.landedFish(candidate.fish)
     .flatMap(f => f.kingdomDrops || []).filter(id => ['whiteHorn','rodScroll'].includes(id)).length;
   assert.ok(count > 0, 'the fixture must contain a treasure candidate');
-  const firstAcceptance = candidate.calls - count;
+  // Each fish gets a separate stone draw after the final treasure acceptance.
+  const endAcceptance = candidate.calls - RPG.landedFish(candidate.fish).length;
+  const firstAcceptance = endAcceptance - count;
   return roll(location, {
     ...options,
-    randomAt: (i, opening) => i >= firstAcceptance ? probabilityDraw : opening[i] ?? 0,
+    randomAt: (i, opening) => i >= firstAcceptance && i < endAcceptance ? probabilityDraw : opening[i] ?? 0,
   }).fish;
 }
 
@@ -124,7 +126,7 @@ test('kingdom boss crown and necklace can drop separately or together and land i
   RPG.land(initial.state,initial.fish);
   for(const id of ids)assert.equal(RPG.current(initial.state).bag[id],1);
   // Locate the two independent candidate rolls before the shared final retention step.
-  const lastCandidate=initial.calls-treasures(initial.fish).length;
+  const lastCandidate=initial.calls-RPG.landedFish(initial.fish).length-treasures(initial.fish).length;
   const outcomes=new Set();
   for(let index=5;index<lastCandidate;index++){
     const candidate=roll('kingdom',{boss:true,randomAt:(i,opening)=>i===index?.05:opening[i]??0}).fish;

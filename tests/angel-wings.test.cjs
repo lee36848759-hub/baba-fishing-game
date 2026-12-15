@@ -240,7 +240,8 @@ test('wisdom doubles discovery for ordinary and boss treasures without doubling 
  assert.equal(parts('wisdom',.02),'rodPart1');
  assert.equal(parts('wisdom',.024),null);
  const {draws}=roll(null,'blackSea',[0]);
- const relics=[0,...Array(draws-3).fill(.9)];
+ // The two relic rolls are now followed by one independent forge stone roll.
+ const relics=[0,...Array(draws-4).fill(.9)];
  assert.deepEqual([...roll(null,'blackSea',[...relics,.0999,.0999]).fish.kingdomDrops],[]);
  assert.deepEqual([...roll('wisdom','blackSea',[...relics,.0999,0,.0999,0]).fish.kingdomDrops],['guardianRing30','knightBelt5']);
 });

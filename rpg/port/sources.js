@@ -73,6 +73,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(Object.keys(RPG.gemNames).filter(id=>id!=='sapphireGem'),kingdom,{short:fromKingdom,extra:alley});
  add(['sapphireGem'],gate,{short:fromGate,extra:alley});
  add(['tranium'],['descendantsSea'],{extra:'일반 낚시로 획득 · 상점 구매·판매 불가'});
+ add(['forgeStone'],[...every,'darkSea'],{short:'Lv.1부터 모든 낚시터',extra:'물고기 한 마리마다 별도 추첨 · 암흑의 공포는 완료 시 지급 · Mr.대장간 매입가 개당 '+RPG.forgeStoneSellPrice+'코인'});
 
  function lookup(itemId){
   const id=RPG.canonicalAncient(RPG.baseId(itemId));

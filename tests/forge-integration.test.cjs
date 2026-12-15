@@ -16,29 +16,46 @@ function seed(id,random) {
  const s=RPG.fresh();
  RPG.command(s,'create','usopp');
  const c=RPG.current(s);
- c.coins=310000;c.bag[id]=1;
+ c.coins=310000;c.bag[id]=1;c.bag.forgeStone=35;
  return {RPG,s};
 }
 const request=(id,acceptLoss)=>({op:'forge',id,slot:'bag',requestId:'6fa5ff05-8d62-4573-b409-431097b1087b',expectedHero:'usopp',acceptLoss});
-
-test('device retry survives a reload, charges once, checks hero and requires explicit risk consent',()=>{
- const id='forge6_rodS0', {RPG,s}=seed(id,()=>0);
+function device(RPG,s){
  let save=JSON.stringify(s);
  const localStorage={getItem:()=>save,setItem:(_,value)=>{save=value}};
  const send=p=>runInNewContext(slice(page,'function localOp(action,p){','// Keep the last level seen')+"\nlocalOp('rpg',p)",{RPG,localStorage,p,store:'test'});
+ return {send,localStorage};
+}
+
+test('device retry survives a reload, charges once, checks hero and requires explicit risk consent',()=>{
+ const id='forge6_rodS0', {RPG,s}=seed(id,()=>0);
+ const {send,localStorage}=device(RPG,s);
  assert.throws(()=>send(request(id)),/파괴/);
  assert.throws(()=>send({...request(id,true),expectedHero:'nami'}),/캐릭터/);
- assert.equal(save,JSON.stringify(s));
+ assert.equal(localStorage.getItem(),JSON.stringify(s));
  const first=send(request(id,true)),again=send(request(id,true));
  assert.equal(first.forge.newId,'forge7_rodS0');
  assert.equal(JSON.stringify(first.forge),JSON.stringify(again.forge));
  assert.equal(RPG.current(again.rpg).coins,210000);
+ assert.equal(RPG.current(again.rpg).bag.forgeStone,0);
  assert.equal(RPG.current(again.rpg).bag.forge7_rodS0,1);
 });
 
+const sale=()=>({...request('forgeStone'),op:'sellForgeStone',slot:7});
+test('device stone sale is credited only once when the same request is replayed after reload',()=>{
+ const {RPG,s}=seed('rodS0',()=>assert.fail('sale should not draw'));
+ const {send}=device(RPG,s);
+ for(let i=0;i<2;i++){
+  const c=RPG.current(send(sale()).rpg);
+  assert.equal(c.coins,313500);
+  assert.equal(c.bag.forgeStone,28);
+ }
+});
+
 // Run the edge request handler against the actual text-only receipt contract.
-function server(id,rolls) {
+function server(id,rolls,stones=35) {
  const {RPG,s}=seed(id,()=>assert.fail('use server randomness'));
+ RPG.current(s).bag.forgeStone=stones;
  let saved=s,revision=0,result;
  const db={
   from(name){
@@ -49,8 +66,11 @@ function server(id,rolls) {
    assert.equal(name,'baba_rpg_commit');
    assert.equal(args.rev,revision);
    assert.equal(args.op,'rpg');
-   assert.equal(typeof args.payload.crafted,'string');
-   result={crafted:args.payload.crafted};
+   result={};
+   if('crafted' in args.payload){
+    assert.equal(typeof args.payload.crafted,'string');
+    result.crafted=args.payload.crafted;
+   }
    saved=structuredClone(args.body);revision++;
    return {data:result};
   },
@@ -73,11 +93,25 @@ test('online commit and replay return the same result for success, failure and l
   const first=await call(request(id,true)),replay=await call(request(id,true));
   assert.equal(first.status,200);assert.equal(first.forge.outcome,outcome);
   assert.equal(first.coins,210000);assert.equal(first.revision,1);
+  assert.equal(first.bag.forgeStone,0);assert.equal(first.forge.stones,35);
   assert.equal(first.bag[id]||0,outcome==='fail'?1:0);
   assert.equal(first.bag.forge7_rodS0||0,outcome==='success'?1:0);
   assert.equal(rolls.length,0);
   assert.deepEqual(replay,first);
  }
+});
+
+test('the server enforces actual material costs and replays stone sales without double payment',async()=>{
+ const id='forge6_rodS0',call=server(id,[],34);
+ const short=await call({...request(id,true),stones:0,cost:0});
+ assert.equal(short.status,400);
+ assert.match(short.error,/강화석 35개/);
+ const saleRequest={...sale(),price:999999};
+ const sold=await call(saleRequest);
+ assert.equal(sold.status,200);assert.equal(sold.revision,1);
+ assert.equal(sold.bag[id],1);assert.equal(sold.bag.forgeStone,27);
+ assert.equal(sold.coins,313500);
+ assert.deepEqual(await call(saleRequest),sold);
 });
 
 test('market categories keep all forged accessory variants out of the rod and reel listings',()=>{

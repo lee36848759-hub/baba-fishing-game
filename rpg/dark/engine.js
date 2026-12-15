@@ -165,7 +165,7 @@ const DarkTrial=(()=>{
   const caught=abandoned?[]:replay(ticket.dark,trace).caught;
   const count=caught.length,completed=!abandoned&&count>=target;
   const moonScales=completed?scaleCount(count):0,darkDrops=[];
-  let xp=0;
+  let xp=0,forgeStones=0;
   if(completed){
    const hero=state.crew[ticket.hero],before=hero.xp;
    for(const item of caught)RPG.land(state,{...item,hero:ticket.hero,loc:'darkSea',book:ticket.book});
@@ -173,16 +173,19 @@ const DarkTrial=(()=>{
    const bag=RPG.current(state).bag;
    bag.moonScale=(bag.moonScale||0)+moonScales;
    // Use private randomness supplied by the server, never the public replay seed.
-   // The receipt saves all three draws in the same transaction as the fish.
+   // The receipt saves the draws in the same transaction as the fish.
    for(const [key,chance] of Object.entries(loot)){
     if(roll()<chance*(ticket.dark.find??1)){
      bag[key]=(bag[key]||0)+1;
      darkDrops.push(key);
     }
    }
+   const chance=RPG.forgeStoneChance('darkSea');
+   for(let i=0;i<count;i++)if(roll()<chance)forgeStones++;
+   if(forgeStones)bag.forgeStone=(bag.forgeStone||0)+forgeStones;
   }
   delete state.trips[id];
-  return {completed,count,catches:completed?caught.sort((a,b)=>b.score-a.score):[],xp,abandoned,moonScales,darkDrops};
+  return {completed,count,catches:completed?caught.sort((a,b)=>b.score-a.score):[],xp,abandoned,moonScales,darkDrops,forgeStones};
  }
  return {rate,duration,ticks,target,cooldown,entry,create,stage,step,replay,settle,scaleCount,loot};
 })();

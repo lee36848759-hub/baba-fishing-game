@@ -12,6 +12,7 @@ function crew(coins=1000000){
  const c=RPG.current(s);
  c.xp=RPG.xpForLevel(100);
  c.coins=coins;
+ c.bag.forgeStone=280;
  return {s,c};
 }
 function forge(s,id,slot,...rolls){
@@ -35,28 +36,77 @@ test('seven stages charge once per attempt and keep the existing level on ordina
  c.bag[id]=1;
  for(const [i,chance] of [70,60,50,40,20,5,1].entries()){
   const targetLevel=i+1,cost=targetLevel===7?100000:targetLevel*10000;
-  const bonus=targetLevel===7?50:targetLevel*5;
-  assert.deepEqual({...RPG.forgeRules[targetLevel]},{chance,cost,bonus,breakChance:targetLevel===7?10:0});
-  const before=c.coins;
+  const bonus=targetLevel===7?50:targetLevel*5,stones=targetLevel*5;
+  assert.deepEqual({...RPG.forgeRules[targetLevel]},{chance,cost,stones,bonus,breakChance:targetLevel===7?10:0});
+  const before=c.coins,stock=c.bag.forgeStone;
   const fail=forge(s,id,'bag',chance/100);
-  assert.deepEqual(fail,{outcome:'fail',id,newId:id,level:i,targetLevel,cost});
+  assert.deepEqual(fail,{outcome:'fail',id,newId:id,level:i,targetLevel,cost,stones});
   assert.equal(c.coins,before-cost);
+  assert.equal(c.bag.forgeStone,stock-stones);
   assert.equal(c.bag[id],1);
   const newId='forge'+targetLevel+'_rodS0';
-  assert.deepEqual(forge(s,id,'bag',chance/100-.0001),{outcome:'success',id,newId,level:targetLevel,targetLevel,cost});
+  assert.deepEqual(forge(s,id,'bag',chance/100-.0001),{outcome:'success',id,newId,level:targetLevel,targetLevel,cost,stones});
   assert.equal(c.coins,before-cost*2);
+  assert.equal(c.bag.forgeStone,stock-stones*2);
   assert.equal(c.bag[id],0);
   assert.equal(c.bag[newId],1);
   assert.equal(RPG.goods[newId].rushLimit,20*(100+bonus)/100);
   id=newId;
  }
  assert.equal(c.coins,0);
+ assert.equal(c.bag.forgeStone,0);
  assert.equal(RPG.forgeTargets(s).length,0);
  rejected(s,id,'bag');
 });
 
+test('missing or insufficient stones leave the entire bag and balance unchanged before any draw',()=>{
+ const {s,c}=crew();
+ delete c.bag.forgeStone;
+ c.bag.rodS0=1;
+ rejected(s,'rodS0','bag',/강화석 5개/);
+ for(let target=1;target<=7;target++){
+  const id=target===1?'rodS0':'forge'+(target-1)+'_rodS0';
+  c.bag[id]=1;
+  c.bag.forgeStone=target*5-1;
+  rejected(s,id,'bag',new RegExp('강화석 '+target*5+'개'));
+ }
+ for(const invalid of ['5',5.5,Number.MAX_SAFE_INTEGER+1]){
+  c.bag.forgeStone=invalid;
+  rejected(s,'rodS0','bag',/강화석/);
+ }
+});
+
+test('only the forge buys stones at 500 coins each and a trade lock still allows crafting',()=>{
+ const {s,c}=crew(10000),id='forgeStone',op='sellForgeStone';
+ assert.equal(RPG.forgeStoneSellPrice,500);
+ assert.equal(RPG.goods[id].type,'part');
+ assert.equal(RPG.soldInShop(RPG.goods[id]),false);
+ assert.equal(RPG.gemBuyPrice(id),0);
+ Object.assign(c.bag,{forgeStone:9,rodS0:1,diamondGem:1});
+ for(const other of ['buy','sell','papaBuy','papaSell','buyGem','sellGem','buyScroll'])rejected(s,id,1,/대장간/,other);
+ for(const amount of [0,-1,1.1,'2',true,null,10,Number.MAX_SAFE_INTEGER])rejected(s,id,amount,/강화석 수량/,op);
+ rejected(s,'diamondGem',1,/강화석/,op);
+ c.coins=Number.MAX_SAFE_INTEGER;
+ rejected(s,id,1,/코인/,op);
+ c.coins=10000;
+ RPG.command(s,'setTradeLock',id,true);
+ rejected(s,id,1,/잠금|잠긴/,op);
+ forge(s,'rodS0','bag',0);
+ assert.equal(c.bag[id],4);
+ assert.equal(RPG.tradeLocked(s,id),true);
+ RPG.command(s,'setTradeLock',id,false);
+ RPG.command(s,op,id,3);
+ assert.equal(c.bag[id],1);
+ assert.equal(c.coins,1500);
+ RPG.command(s,op,id,1);
+ assert.equal(c.bag[id],0);
+ assert.equal(c.coins,2000);
+ rejected(s,id,1,/강화석 수량/,op);
+});
+
 test('invalid gear, stale slots, insufficient funds and shop bypasses reject without charging or rolling',()=>{
  const {s,c}=crew(9999);
+ rejected(s,'forgeStone','bag');
  for(const id of ['j0','starterRod','starterReel','scholarJig','rustRod','blackTee','tranium','unknown',
   'forge0_rodS0','forge8_rodS0','forge1_forge1_rodS0','lab_forge2_rodS0']){
   c.bag[id]=1;
@@ -92,8 +142,10 @@ test('only the chosen accessory changes, the trade lock follows it and blocks th
  assert.equal(forge(s,id,'acc3',.89999).outcome,'fail');
  assert.equal(c.slots[3],id);
  const before=c.coins;
- assert.deepEqual(forge(s,id,'acc3',.9),{outcome:'destroyed',id,newId:null,level:0,targetLevel:7,cost:100000});
+ const stock=c.bag.forgeStone;
+ assert.deepEqual(forge(s,id,'acc3',.9),{outcome:'destroyed',id,newId:null,level:0,targetLevel:7,cost:100000,stones:35});
  assert.equal(c.coins,before-100000);
+ assert.equal(c.bag.forgeStone,stock-35);
  assert.deepEqual([...c.slots],[null,'a5',null,null]);
  assert.equal(c.bag[id],0);assert.equal(c.bag.a5,2);
  assert.ok(RPG.tradeLocked(s,'a5'));
@@ -156,6 +208,7 @@ test('inactive equipment cannot be forged until transferred and retains its exac
  assert.equal(c.rod,null);assert.equal(other.rod,newId);assert.equal(other.condition.rod,43);
  const second=forge(s,newId,'rod',0);
  assert.equal(other.rod,second.newId);assert.equal(other.condition.rod,43);
+ assert.equal(other.bag.forgeStone,280-5-10);
 });
 
 test('forge and one-time lab research commute without losing original epic rolls, grade or market identity',()=>{
@@ -173,6 +226,7 @@ test('forge and one-time lab research commute without losing original epic rolls
     }else key=forge(s,key,'bag',0).newId;
    }
    assert.equal(key,expected);
+   assert.equal(c.bag.forgeStone,275);
    assert.equal(RPG.baseId(key),id);
    assert.equal(RPG.labRate(key),1.26);
    assert.equal(RPG.goods[key].grade,RPG.goods[id].grade);
@@ -255,6 +309,7 @@ test('each percentage bin maps to just one outcome, including 10 losses per 100 
    const result=forge(s,id,'bag',(i+.5)/100);
    tally[result.outcome]++;
    assert.equal(c.coins,1000000-(n===6?100000:10000*(n+1)));
+   assert.equal(c.bag.forgeStone,280-5*(n+1));
   }
   const destroyed=n===6?10:0;
   assert.deepEqual(tally,{success:chance,fail:100-chance-destroyed,destroyed});

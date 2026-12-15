@@ -82,15 +82,18 @@ test('ordinary catches persist a pair of tranium only on landing, with no treasu
   const { state, hero, roll } = angler();
   let n = 0;
   const calibration = angler().roll(() => { n++; return .25; });
-  assert.deepEqual([...calibration.kingdomDrops], ['rubyGem','rubyGem']);
+  assert.deepEqual([...calibration.kingdomDrops], ['rubyGem','rubyGem','forgeStone']);
   const sequence = Array(n).fill(.25);
-  sequence.splice(-2, 2, .7, .99);
+  // Change only the two gem draws, keeping the final stone draw unchanged.
+  sequence.splice(-3, 2, .7, .99);
   const fish = roll(() => sequence.shift() ?? .99);
   assert.equal(fish.boss, false);
-  assert.deepEqual([...fish.kingdomDrops], ['tranium','tranium']);
+  assert.deepEqual([...fish.kingdomDrops], ['tranium','tranium','forgeStone']);
   assert.equal(hero.bag.tranium, undefined);
+  assert.equal(hero.bag.forgeStone, undefined);
   RPG.land(state, fish);
   assert.equal(hero.bag.tranium, 2);
+  assert.equal(hero.bag.forgeStone, 1);
 });
 
 test('tranium is a player-tradable assembly part, unavailable to all NPC purchase and sale commands', () => {

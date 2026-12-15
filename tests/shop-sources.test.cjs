@@ -66,9 +66,9 @@ test('boss, ordinary catch and crossing sources follow the native fishing point'
  assert.match(lookup('sapphireGem').locations[0],/백각기사의 침수 성문/);
 });
 
-test('the dark point lists only its own three treasures and scales with the exchange location',()=>{
+test('the dark point lists its three treasures, scales and the shared forge material',()=>{
  const dark=[...entries.keys()].filter(id=>lookup(id).locations.includes('암흑의 공포'));
- assert.deepEqual(dark.sort(),['eclipseRing','fullMoonJig','moonScale','predatorNecklace']);
+ assert.deepEqual(dark.sort(),['eclipseRing','forgeStone','fullMoonJig','moonScale','predatorNecklace']);
  for(const id of ['eclipseRing','predatorNecklace'])assert.match(lookup(id).detail,/1%/);
  assert.match(lookup('fullMoonJig').detail,/0.5%.*보관함.*지그.*30개/);
  assert.match(lookup('moonScale').detail,/5~7마리 1개.*8~11마리 2개.*12마리 이상 3개/);

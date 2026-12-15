@@ -103,16 +103,22 @@ test('mega catches exceed ordinary local caps, keep their species and class, and
   }
 });
 
-test('the actual default RNG path appends its mega roll after existing rolls', () => {
+test('the default RNG rolls mega after legacy loot and before independent forge stones', () => {
   for (const location of locations) {
     const seed = 137, beforeState = account(seed), beforeRandom = seeded(seed);
     let ordinaryCalls = 0;
     const ordinary = RPG.roll(beforeState, location, waters, profiles, () => { ordinaryCalls++; return beforeRandom(); }, false, NEVER_MEGA);
+    // Measure the forced mega sequence, then splice those draws before the
+    // trailing stone rolls without shifting either fish's seeded rewards.
+    const megaAt = ordinaryCalls - RPG.landedFish(ordinary).length;
+    let megaCalls = 0;
+    RPG.roll(account(seed), location, waters, profiles, seeded(seed), false, () => megaCalls++ === 0 ? 0 : 0.5);
     const afterState = account(seed), afterRandom = seeded(seed);
     let calls = 0;
     const mega = RPG.roll(afterState, location, waters, profiles, () => {
       const i = calls++;
-      return i < ordinaryCalls ? afterRandom() : i === ordinaryCalls ? 0 : 0.5;
+      if (i >= megaAt && i < megaAt + megaCalls) return i === megaAt ? 0 : 0.5;
+      return afterRandom();
     });
     assert.equal(mega.mega, true, location);
     assert.equal(mega.name, ordinary.name);
@@ -120,6 +126,7 @@ test('the actual default RNG path appends its mega roll after existing rolls', (
       assert.deepEqual(plain(mega[field] ?? null), plain(ordinary[field] ?? null), `${location}: ${field}`);
     assert.deepEqual(plain(afterState), plain(beforeState), location);
     assert.ok(calls > ordinaryCalls + 1);
+    assert.equal(calls, ordinaryCalls + megaCalls);
   }
 });
 
@@ -283,6 +290,15 @@ test('ordinary catches exactly match the expected outcomes across 704 seeded sce
       assert.equal(state.xpCurveVersion, RPG.xpCurveVersion);
       RPG.current(state).xp = RPG.legacyDisplayXp(RPG.current(state).xp);
       delete state.xpCurveVersion;
+      // Project out only the appended stone and its one extra roll per fish.
+      // Earlier points had no kingdomDrops array before stones were introduced.
+      for (const caught of RPG.landedFish(fish)) {
+        calls--;
+        if (caught.kingdomDrops?.at(-1) !== 'forgeStone') continue;
+        caught.kingdomDrops.pop();
+        if (!caught.kingdomDrops.length && ['fishing','rocks','deep','mystery','windmill','scylla'].includes(location))
+          delete caught.kingdomDrops;
+      }
       rows.push({ state, fish, calls });
     }
     const hash = crypto.createHash('sha256').update(JSON.stringify(rows)).digest('hex');
