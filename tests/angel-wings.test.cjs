@@ -242,8 +242,8 @@ test('wisdom doubles discovery for ordinary and boss treasures without doubling 
  const {draws}=roll(null,'blackSea',[0]);
  // The two relic rolls are now followed by one independent forge stone roll.
  const relics=[0,...Array(draws-4).fill(.9)];
- assert.deepEqual([...roll(null,'blackSea',[...relics,.0999,.0999]).fish.kingdomDrops],[]);
- assert.deepEqual([...roll('wisdom','blackSea',[...relics,.0999,0,.0999,0]).fish.kingdomDrops],['guardianRing30','knightBelt5']);
+ assert.deepEqual([...roll(null,'blackSea',[...relics,.0499,.0499]).fish.kingdomDrops],[]);
+ assert.deepEqual([...roll('wisdom','blackSea',[...relics,.0499,0,.0499,0]).fish.kingdomDrops],['guardianRing30','knightBelt5']);
 });
 
 test('wisdom applies to kingdom treasures and dream loot but leaves gems and passes alone',()=>{

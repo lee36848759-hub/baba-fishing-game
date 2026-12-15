@@ -39,6 +39,10 @@ const RPG = (() => {
   if(typeof id!=='string'||!Object.hasOwn(gemNames,id))return 0;
   return id==='sapphireGem'?10000:3000;
  }
+ // Keep the health item pool separate from the entry levels of special encounters.
+ const healthPointLevels={scylla:40,egghead:55,kingdom:65,lighthouse:73,sunkenGate:80,dreamIsland:85,blackSea:90,descendantsSea:95};
+ const pointLevels={...healthPointLevels,blackRoad:85,darkSea:97,poseidonSea:99};
+ const pointTreasureRate=loc=>pointLevels[loc]>=80?.5:1;
  const pointDropBonus=loc=>['kingdom','lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'].includes(loc)?1.1:1;
  const commonGemPool=Object.keys(gemNames).filter(id=>id!=='sapphireGem'),allGemPool=Object.keys(gemNames);
  // Base rates double original gem discovery; the point bonus applies at draw time.
@@ -345,7 +349,10 @@ const RPG = (() => {
   effect:'전포인트에서 획득 · Mr.대장간에서 목표 강화 단계당 1개 사용 · 개당 '+forgeStoneSellPrice+'코인에 판매 가능'};
  goods.tranium={name:'트라니륨',type:'part',level:1,price:0,effect:'후손들의 섬 일반 낚시에서만 획득 · 다른 보석 한 종류의 3배 확률 · 왕국의 집성 로드·릴과 학자의 텅스텐 지그 제작 시 장비당 20개 · 상점 구매·판매 불가'};
  const poseidonGear=Object.freeze(['poseidonShirt','poseidonPants','poseidonManica']);
- const poseidonGearChance=.003;
+ // The set has its own additional reduction. Common rewards never use this rate.
+ const poseidonGearChance=.003*pointTreasureRate('poseidonSea')*.5;
+ const darkRate=pointTreasureRate('darkSea');
+ const darkLoot=Object.freeze({eclipseRing:.01*darkRate,predatorNecklace:.01*darkRate,fullMoonJig:.005*darkRate});
  const poseidonBlessing='해신의 가호 · 체력이 처음 30% 이하가 되면 최대 체력의 50% 즉시 회복 · 파이팅당 1회 (3연전 전체 1회)';
  const poseidonSetCount=c=>Number(c?.shirt==='poseidonShirt')+Number(c?.pants==='poseidonPants')+Number(!!c?.slots?.some(id=>baseId(id)==='poseidonManica'));
  const poseidonSet=c=>poseidonSetCount(c)===3;
@@ -444,7 +451,6 @@ const RPG = (() => {
   for(const id of c.slots)if(id&&goods[id]?.singleEquipKind===kind)return goods[id];
  }
  // Points without a level gate are eligible for level-one treasures.
- const healthPointLevels={scylla:40,egghead:55,kingdom:65,lighthouse:73,sunkenGate:80,dreamIsland:85,blackSea:90,descendantsSea:95};
  function eligibleHealthTreasures(loc){
   const level=healthPointLevels[loc]||1;
   return Object.keys(healthTreasures).filter(id=>healthTreasures[id][1]<=level);
@@ -1595,7 +1601,7 @@ const RPG = (() => {
  // Raid settlement grants only individual loot, never a second solo catch or leaderboard entry.
  function raidLoot(c,name,boss,pools,profiles,rand){
   const loc=blackRoadSources[name];
-  const f=rollEncounter(c,loc,pools,profiles,rand,false,rand,{name,boss});
+  const f=rollEncounter(c,loc,pools,profiles,rand,false,rand,{name,boss,raid:true});
   return [f.drop,f.extraDrop,...(f.kingdomDrops||[])].filter(Boolean);
  }
  // Story progress belongs to the account. Only the active hero's level is personal.
@@ -1686,6 +1692,8 @@ const RPG = (() => {
   const lv=level(c),pool=pools[loc],arena=road&&!road.poseidon?'blackRoad':loc;
   const strait=loc==='scylla',egghead=loc==='egghead',dreamIsland=loc==='dreamIsland',blackSea=loc==='blackSea',island=loc==='descendantsSea';
   const itemDropMultiplier=dreamIsland?2:1;
+  // The crossing uses the chosen point's level even for fish from lower waters.
+  const treasureRate=road?.raid?1:pointTreasureRate(arena);
   const mapMultiplier=1+.2*activeItem(c,'worldMap');
   const special=specialtyBread(c),powerBread=special==='power'&&buffTrips(c,'power')>0,luckyBread=special==='luck'&&buffTrips(c,'luck')>0;
   const meal=c.meal?.left>0?c.meal.id:null;
@@ -1775,7 +1783,7 @@ const RPG = (() => {
   const bonus=cappedTreasureBonus(kingdomFind*jigFind*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'))*findBonus);
   if(['egghead','kingdom','lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'].includes(loc))for(const item of [first,secondFish].filter(Boolean)){
    const drops=item.kingdomDrops=[];
-   // Dream Island already keeps all treasures, so its bonus applies to candidates.
+   // Dream Island applies its point bonus to candidates before the final roll.
    const candidateBonus=cappedTreasureBonus(bonus*(dreamIsland?pointDropBonus(loc):1));
    if(loc==='dreamIsland'){
     // A guardian can award at most one of the two equally weighted relics.
@@ -1804,9 +1812,14 @@ const RPG = (() => {
   }
   // Each awarded treasure gets one final roll after equipment bonuses and item substitutions.
   // Persist the result with the catch so landing or retrying never rerolls an item.
-  // A single final bonus preserves all conditional reward weights outside Dream Island.
-  // Retain the same roll sequence and scroll odds. ensureBossHorn still guarantees one horn.
-  const keepDrop=id=>!(newsItem(id)||rodMaterials.includes(id))||rand()<Math.min(1,.5*itemDropMultiplier*pointDropBonus(loc));
+  // Apply the reduction after capping, without shifting either scrap item's odds.
+  const keepChance=Math.min(1,.5*itemDropMultiplier*pointDropBonus(loc));
+  function keepDrop(id){
+   const treasure=newsItem(id);
+   if(!treasure&&!rodMaterials.includes(id))return true;
+   const rate=treasure&&goods[id].type!=='scrap'?treasureRate:1;
+   return rand()<keepChance*rate;
+  }
   if(reward==='ambrosia')reward='ambrosia'+(30+Math.floor(rand()*21));
   if(reward&&!keepDrop(reward))reward=null;
   if(extraDrop&&!keepDrop(extraDrop))extraDrop=null;
@@ -1815,9 +1828,9 @@ const RPG = (() => {
    if(item.kingdomDrops)item.kingdomDrops=item.kingdomDrops.filter(keepDrop);
    ensureBossHorn(loc,item);
    if(blackSea&&item.boss){
-    // Each relic has its own 5% base award rate, before treasure-find effects.
+    // These relics bypass keepDrop, so scale their independent chances here.
     // Fix the option in the stock key before saving the catch for any retry.
-    const chance=cappedBossLootChance(.05*bonus);
+    const chance=cappedBossLootChance(.05*bonus)*treasureRate;
     for(const [kind,{min,max}] of Object.entries(blackSeaRelics)){
      if(rand()<chance)item.kingdomDrops.push(kind+(min+Math.floor(rand()*(max-min+1))));
     }
@@ -1895,5 +1908,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {economyLimits,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {economyLimits,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

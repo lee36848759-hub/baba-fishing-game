@@ -77,8 +77,8 @@ test('forge stone uses one source label while staying searchable by every fishin
 test('the dark point lists its three treasures, scales and the shared forge material',()=>{
  const dark=[...entries.keys()].filter(id=>lookup(id).locations.includes('암흑의 공포'));
  assert.deepEqual(dark.sort(),['eclipseRing','forgeStone','fullMoonJig','moonScale','predatorNecklace']);
- for(const id of ['eclipseRing','predatorNecklace'])assert.match(lookup(id).detail,/1%/);
- assert.match(lookup('fullMoonJig').detail,/0.5%.*보관함.*지그.*30개/);
+ for(const id of ['eclipseRing','predatorNecklace'])assert.match(lookup(id).detail,/0\.5%/);
+ assert.match(lookup('fullMoonJig').detail,/0\.25%.*보관함.*지그.*30개/);
  assert.match(lookup('moonScale').detail,/5~7마리 1개.*8~11마리 2개.*12마리 이상 3개/);
 });
 

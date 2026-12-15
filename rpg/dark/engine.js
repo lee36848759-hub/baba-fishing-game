@@ -157,7 +157,6 @@ const DarkTrial=(()=>{
   while(g.t<ticks)step(g);
   return g;
  }
- const loot=Object.freeze({eclipseRing:.01,predatorNecklace:.01,fullMoonJig:.005});
  function scaleCount(count){return count>=12?3:count>=8?2:count>=target?1:0}
  function settle(state,id,trace,abandoned,roll=Math.random){
   const ticket=state.trips?.[id];
@@ -174,7 +173,7 @@ const DarkTrial=(()=>{
    bag.moonScale=(bag.moonScale||0)+moonScales;
    // Use private randomness supplied by the server, never the public replay seed.
    // The receipt saves the draws in the same transaction as the fish.
-   for(const [key,chance] of Object.entries(loot)){
+   for(const [key,chance] of Object.entries(RPG.darkLoot)){
     if(roll()<chance*(ticket.dark.find??1)){
      bag[key]=(bag[key]||0)+1;
      darkDrops.push(key);
@@ -187,5 +186,5 @@ const DarkTrial=(()=>{
   delete state.trips[id];
   return {completed,count,catches:completed?caught.sort((a,b)=>b.score-a.score):[],xp,abandoned,moonScales,darkDrops,forgeStones};
  }
- return {rate,duration,ticks,target,cooldown,entry,create,stage,step,replay,settle,scaleCount,loot};
+ return {rate,duration,ticks,target,cooldown,entry,create,stage,step,replay,settle,scaleCount,get loot(){return RPG.darkLoot}};
 })();

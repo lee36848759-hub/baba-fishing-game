@@ -14,7 +14,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
   knightBelt:[RPG.blackSeaRelics.knightBelt.name,'acc']
  };
  function add(ids,points,{boss,short,extra='',craft=''}={}){
-  // The crossing rolls the native point of each encounter, never its own level.
+  // The crossing uses each species' native item pool.
   const crossing=boss?!!blackRoadSources[boss]:points.some(k=>road.has(k));
   const keys=crossing?[...points,'blackRoad']:points;
   const locations=keys.map(k=>locationNames[k]);
@@ -55,8 +55,8 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(['royalRod'],[],{craft:'동아Inc. 조립',extra:'백각기사의 침수 성문에서 성문지기 백각일각고래를 잡아 로드 문서와 백각 수집'});
  add(['devilJig','lureJig','poseidonShard'],['mystery','scylla',...common],{short:'미스터리 섬부터'});
  add(['rainbowJig'],['dreamIsland']);
- add(['eclipseRing','predatorNecklace'],['darkSea'],{extra:'2분간 5마리 이상 낚으면 한 판당 각각 기본 1% 확률로 획득'});
- add(['fullMoonJig'],['darkSea'],{extra:'한 판 완료 시 기본 0.5% 확률로 획득 · 보관함의 지그 탭에서 달빛 비늘 '+RPG.moonScaleCost+'개로도 교환 가능'});
+ add(['eclipseRing','predatorNecklace'],['darkSea'],{extra:'2분간 5마리 이상 낚으면 한 판당 각각 기본 '+(RPG.darkLoot.eclipseRing*100)+'% 확률로 획득'});
+ add(['fullMoonJig'],['darkSea'],{extra:'한 판 완료 시 기본 '+(RPG.darkLoot.fullMoonJig*100)+'% 확률로 획득 · 보관함의 지그 탭에서 달빛 비늘 '+RPG.moonScaleCost+'개로도 교환 가능'});
  add(['moonScale'],['darkSea'],{extra:'5~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개 확정 · 보름달의 지그 교환 재료'});
  for(const id of RPG.poseidonGear){
   const item=RPG.goods[id];

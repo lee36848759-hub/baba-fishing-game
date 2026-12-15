@@ -21,7 +21,7 @@ function player(level=99){
 
 test('all three fixed Poseidon treasures and the enhanced manica require Lv.99',()=>{
   assert.deepEqual([...RPG.poseidonGear],gear);
-  assert.equal(RPG.poseidonGearChance,.003);
+  assert.equal(RPG.poseidonGearChance,.00075);
   const {cmd,c,state}=player(98);
   for(const [id,type] of [[shirt,'shirt'],[pants,'pants'],[arm,'acc'],[lab,'acc']]){
     const g=RPG.goods[id];
@@ -161,15 +161,15 @@ function cast(state,draws){
   return [f,f.nextFight,f.nextFight.nextFight];
 }
 
-test('each stage has three disjoint 0.3% windows, scaled once by both treasure and find bonuses',()=>{
+test('each stage has three disjoint 0.075% windows, scaled once by both treasure and find bonuses',()=>{
   for(const boosted of [false,true]){
     const factor=boosted?1.5*1.2:1;
-    for(const delta of [1e-8,.003-1e-8,.003+1e-8]){
+    for(const delta of [1e-8,.00075-1e-8,.00075+1e-8]){
       const {state,c}=player();
       if(boosted){c.jig='fullMoonJig';c.meal={id:'herring',left:1}}
-      const chain=cast(state,gear.map((_,i)=>(i*.003+delta)*factor));
+      const chain=cast(state,gear.map((_,i)=>(i*.00075+delta)*factor));
       chain.forEach((f,i)=>{
-        const expected=gear[i+Number(delta>.003)];
+        const expected=gear[i+Number(delta>.00075)];
         assert.equal(f.drop,expected||'a0');
         assert.equal(f.extraDrop??null,expected?'a0':null);
         assert.ok(gear.every(id=>!c.bag[id]),'unlanded catches cannot add stock');
@@ -178,9 +178,9 @@ test('each stage has three disjoint 0.3% windows, scaled once by both treasure a
   }
 });
 
-test('mega champions remain eligible and extreme find bonuses cap each piece at 4.5 percent',()=>{
+test('mega champions remain eligible and extreme find bonuses cap each piece at 1.125 percent',()=>{
   const {state}=player();
-  const mega=RPG.roll(state,'poseidonSea',waters,profiles,()=>.001,false,()=>.001);
+  const mega=RPG.roll(state,'poseidonSea',waters,profiles,()=>.0005,false,()=>.001);
   for(const f of [mega,mega.nextFight,mega.nextFight.nextFight]){
     assert.equal(f.mega,true);
     assert.equal(f.drop,shirt);
@@ -192,9 +192,9 @@ test('mega champions remain eligible and extreme find bonuses cap each piece at 
   try{
     jig.find=20000;
     actor.c.jig='fullMoonJig';
-    const chain=cast(actor.state,[.045-1e-8,.045+1e-8,.09+1e-8]);
+    const chain=cast(actor.state,[.01125-1e-8,.01125+1e-8,.0225+1e-8]);
     assert.deepEqual(chain.map(f=>f.drop),gear);
-    const boundaries=cast(actor.state,[.09-1e-8,.135-1e-8,.135+1e-8]);
+    const boundaries=cast(actor.state,[.0225-1e-8,.03375-1e-8,.03375+1e-8]);
     assert.deepEqual(boundaries.map(f=>f.drop),[pants,arm,'a0']);
   }finally{jig.find=find}
 });
@@ -211,7 +211,7 @@ test('Poseidon treasures never replace a reward at another point',()=>{
 test('each saved stage credits both items exactly once, including after receipt replay',()=>{
   const {state}=player();
   let id=crypto.randomUUID();
-  state.trips[id]=cast(state,[.001,.004,.007])[0];
+  state.trips[id]=cast(state,[.0005,.001,.002])[0];
   state.trips[id].overload=true;
   const aborted=JSON.stringify(state);
   let stored=aborted;
@@ -234,5 +234,29 @@ test('each saved stage credits both items exactly once, including after receipt 
     assert.equal(retry.landedDrop,item);
     assert.equal(stored,before);
     id=result.nextPlayId;
+  }
+});
+
+test('the first crossing and Poseidon fights halve common loot once and leave both scrap thresholds intact',()=>{
+  for(const point of ['blackRoad','poseidonSea']){
+    // Select a low-level native fish on the crossing, or the first ivory fish.
+    const opening=point==='blackRoad'?[0,0]:[0];
+    for(const [expected,candidate,cutoff] of [
+      ['a0',[.001,.9],.25],['rustRod',[.9,.03,.2],.5],['rustReel',[.9,.03,.8],.5]
+    ]){
+      const draws=[...opening,.9,.9,.9,...candidate];
+      // The last common roll before the first mega check is the acceptance draw.
+      function first(acceptIndex,draw){
+        const {state}=player();
+        state.blackRoadUnlocked=true;
+        let n=0,last;
+        const random=()=>{const i=n++;return i===acceptIndex?draw:draws[i]??.9};
+        const fish=RPG.roll(state,point,waters,profiles,random,false,()=>{last??=n-1;return .9});
+        return {fish,last};
+      }
+      const {last}=first();
+      assert.equal(first(last,cutoff-1e-9).fish.drop,expected,point);
+      assert.equal(first(last,cutoff).fish.drop,null,point);
+    }
   }
 });

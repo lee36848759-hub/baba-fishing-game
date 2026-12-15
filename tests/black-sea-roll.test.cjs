@@ -169,7 +169,7 @@ test('both fights share one paid cast and buffs but only landed fish are awarded
   assert.equal(hero.bag.bladeNecklace, 1);
 });
 
-test('road bosses use the same reward rolls as each original location, including both strait bosses', () => {
+test('road bosses keep native loot tables but apply the level 85 reduction only once', () => {
   const loot = f => [f.drop, f.extraDrop, f.kingdomDrops, f.papaPass, f.coinBag, f.announce];
   for (const [index, name] of bosses.entries()) {
     const source = blackRoadSources[name];
@@ -179,6 +179,16 @@ test('road bosses use the same reward rolls as each original location, including
       if (source === 'scylla') native.push(name === waters.scylla[1] ? 0 : 0.9);
       const expected = trip(85).roll(source, native, draw).fish;
       assert.equal(expected.name, name);
+      // Below Lv.80 the native point still has the full chance. The crossing
+      // halves only treasures, leaving scrap, materials and passes identical.
+      if (!['sunkenGate','dreamIsland'].includes(source)) {
+        const cutoff=['kingdom','lighthouse'].includes(source)?.275:.25;
+        const keep=id=>!RPG.newsItem(id)||['rustRod','rustReel'].includes(id)||draw<cutoff;
+        if(!keep(expected.drop))expected.drop=null;
+        if(!keep(expected.extraDrop))expected.extraDrop=null;
+        if(expected.kingdomDrops)expected.kingdomDrops=expected.kingdomDrops.filter(keep);
+        expected.announce=RPG.newsItem(expected.drop);
+      }
       assert.deepEqual(loot(fish.nextFight), loot(expected), name + ' at ' + draw);
     }
   }
@@ -200,7 +210,7 @@ test('45 armored fish start at large size and can upgrade to champion, plus a se
   }
 });
 
-test('black seahorse awards each accessory independently at 5% with fixed inclusive rolls', () => {
+test('black seahorse awards each accessory independently at 2.5% with fixed inclusive rolls', () => {
   function drops(choices, ring = false) {
     const setup = hero => { if (ring) hero.slots[0] = 'guardianRing30'; };
     const { calls } = trip(90, setup).roll('blackSea', [0]);
@@ -217,10 +227,10 @@ test('black seahorse awards each accessory independently at 5% with fixed inclus
     }
     return [...fish.kingdomDrops];
   }
-  assert.deepEqual(drops([.05, .05]), []);
-  assert.deepEqual(drops([.049999, 0, .05]), ['guardianRing30']);
-  assert.deepEqual(drops([.05, .049999, 0]), ['knightBelt5']);
+  assert.deepEqual(drops([.025, .025]), []);
+  assert.deepEqual(drops([.024999, 0, .025]), ['guardianRing30']);
+  assert.deepEqual(drops([.025, .024999, 0]), ['knightBelt5']);
   assert.deepEqual(drops([.01, .999999, .01, .999999]), ['guardianRing60', 'knightBelt10']);
-  assert.deepEqual(drops([.064999, 0, .064999, 0], true), ['guardianRing30', 'knightBelt5']);
-  assert.deepEqual(drops([.065001, .065001], true), []);
+  assert.deepEqual(drops([.032499, 0, .032499, 0], true), ['guardianRing30', 'knightBelt5']);
+  assert.deepEqual(drops([.032501, .032501], true), []);
 });

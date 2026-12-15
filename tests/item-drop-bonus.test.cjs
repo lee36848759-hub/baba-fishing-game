@@ -54,19 +54,22 @@ function retained(location, options, probabilityDraw) {
   }).fish;
 }
 
-test('common treasures, keepsakes, ancient gear, scrap and fallback jigs all gain the same ten percent', () => {
+test('the Lv.80 cutoff halves ordinary treasures, keepsakes, ancient gear and jigs but preserves both scrap drops', () => {
   const candidates = [
     ['a0', [0.001, 0.99]],
     ['worldMap', [0.0048, 0.99]],
     ['ancientrod0', [0.99, 0.0006, 0]],
     ['rustRod', [0.99, 0.03, 0]],
+    ['rustReel', [0.99, 0.03, .8]],
     ['devilJig', [0.99, 0.99, 0.001, 0]],
   ];
-  for (const location of normalHighPoints) for (const [id, rewardDraws] of candidates) {
+  for (const location of [...normalHighPoints,'blackSea','descendantsSea']) for (const [id, rewardDraws] of candidates) {
+    const reduced=['sunkenGate','blackSea','descendantsSea'].includes(location);
+    const cutoff=reduced&&!['rustRod','rustReel'].includes(id)?.275:.55;
     const options = { rewardDraws };
     assert.equal(roll(location, options).fish.drop, id, `${location}: candidate ${id}`);
-    assert.equal(retained(location, options, 0.55 - EPSILON).drop, id, `${location}: ${id} accepted`);
-    assert.equal(retained(location, options, 0.55 + EPSILON).drop, null, `${location}: ${id} rejected`);
+    assert.equal(retained(location, options, cutoff - EPSILON).drop, id, `${location}: ${id} accepted`);
+    assert.equal(retained(location, options, cutoff + EPSILON).drop, null, `${location}: ${id} rejected`);
   }
 });
 
@@ -78,7 +81,7 @@ test('points below level 60 retain their original treasure acceptance rate', () 
   }
 });
 
-test('rare gear, boss necklaces and documents use the same increased final acceptance', () => {
+test('rare gear and boss treasures retain full odds at Lv.65 and 73 and half odds at Lv.80', () => {
   const expected = {
     kingdom: ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip', 'secretScroll', 'bladeNecklace', 'ancientRoyalCrown'],
     lighthouse: ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip', 'afterglowRod'],
@@ -86,8 +89,9 @@ test('rare gear, boss necklaces and documents use the same increased final accep
   };
   for (const [location, ids] of Object.entries(expected)) {
     const options = { boss: true };
-    const accepted = treasures(retained(location, options, 0.55 - EPSILON));
-    const rejected = treasures(retained(location, options, 0.55 + EPSILON));
+    const cutoff=location==='sunkenGate'?.275:.55;
+    const accepted = treasures(retained(location, options, cutoff - EPSILON));
+    const rejected = treasures(retained(location, options, cutoff + EPSILON));
     for (const id of ids) {
       assert.ok(accepted.includes(id), `${location}: ${id} accepts the new interval`);
       assert.ok(!rejected.includes(id), `${location}: ${id} respects the upper boundary`);
@@ -182,7 +186,11 @@ test('the new necklace matches black-knight candidate odds and Dream Island incr
   }
 });
 
-test('Dream Island guardian relics have a 6.6 percent combined chance and remain mutually exclusive', () => {
+test('Dream Island guardian relics share a 6.6 percent candidate roll and a 50 percent final roll', () => {
+  for(const draw of [.5-EPSILON,.5]) {
+    const ids=treasures(retained('dreamIsland',{boss:true},draw));
+    for(const id of ['keeperFang','deepSeaRod','rainbowReel','blackKnightSpearTip'])assert.equal(ids.includes(id),draw<.5,id);
+  }
   for (const [draw, expectedCount] of [[0.066 - EPSILON, 1], [0.066 + EPSILON, 0]]) {
     const { fish } = roll('dreamIsland', { boss: true, fallback: draw });
     assert.equal(fish.kingdomDrops.filter(id => ['keeperFang', 'keeperScale'].includes(id)).length, expectedCount);
@@ -226,7 +234,7 @@ function rewardIntervals(pick) {
   return result;
 }
 
-test('Dream Island gives every common item exactly 1.1 times its old unconditional chance, including fallback items', () => {
+test('Dream Island preserves all candidate weights and halves final drops except both scrap items', () => {
   // These independently calculated acceptance values include the old 0.74%
   // primary table, 0.12% ancient / 6% scrap cutoff, and four 0.1% fallback jigs.
   const expected = new Map([
@@ -246,7 +254,11 @@ test('Dream Island gives every common item exactly 1.1 times its old uncondition
     const interval = actual.get(id);
     assert.ok(Math.abs(interval.chance - chance) < 1e-10, `${id}: ${interval.chance} expected ${chance}`);
     // The production catch must consume the same rule, not merely expose a helper.
-    assert.equal(roll('dreamIsland', { rewardDraws: [interval.middle] }).fish.drop, id==='ambrosia'?'ambrosia30':id);
+    const options={rewardDraws:[interval.middle]};
+    const item=id==='ambrosia'?'ambrosia30':id;
+    assert.equal(retained('dreamIsland', options, .5-EPSILON).drop,item);
+    assert.equal(retained('dreamIsland', options, .5).drop,['rustRod','rustReel'].includes(id)?item:null);
+    if(['rustRod','rustReel'].includes(id))assert.equal(retained('dreamIsland',options,1-EPSILON).drop,id);
   }
 });
 
@@ -265,8 +277,11 @@ test('high discovery caps the guardian relic roll at 85 percent and preserves th
     hero.jig = 'rainbowJig';
     hero.slots = ['forge7_keeperScale', 'forge7_ambrosia50', 'forge7_metalNecklace', 'forge7_a2'];
   }
-  for (const [fallback, expected] of [[.85 - EPSILON, 1], [.85 + EPSILON, 0]]) {
-    const {fish} = roll('dreamIsland', {boss: true, fallback, configure});
+  // In an empty catch the last six draws are relic, rod, reel, spear, gems and stone.
+  const relicIndex=roll('dreamIsland',{boss:true,configure,fallback:.99}).calls-6;
+  for (const [draw, expected] of [[.85 - EPSILON, 1], [.85 + EPSILON, 0]]) {
+    const {fish}=roll('dreamIsland',{boss:true,configure,randomAt:(i,opening)=>
+      i===relicIndex?draw:i>relicIndex?0:opening[i]??.99});
     assert.equal(fish.kingdomDrops.filter(id => ['keeperFang', 'keeperScale'].includes(id)).length, expected);
   }
   const {fish} = roll('sunkenGate', {boss: true, fallback: .99, configure});
@@ -394,4 +409,15 @@ test('the harbor shop sells a biscuit pouch for 25,000 coins from level one', ()
   RPG.command(state, 'papaSell', 'biscuitPouch', 1);
   assert.equal(hero.coins, 44999);
   assert.equal(hero.bag.biscuitPouch, 1);
+});
+
+test('the gate applies the same treasure threshold to both fish on a double hit',()=>{
+  const options={configure:hero=>{hero.jig='lureJig'}};
+  for(const draw of [.275-EPSILON,.275]){
+    const fish=retained('sunkenGate',options,draw);
+    assert.ok(fish.doubleHit);
+    for(const item of RPG.landedFish(fish)){
+      assert.equal(item.kingdomDrops.includes('blackKnightRod'),draw<.275);
+    }
+  }
 });
