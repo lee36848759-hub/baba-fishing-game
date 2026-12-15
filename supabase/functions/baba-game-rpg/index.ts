@@ -943,6 +943,7 @@ const RPG = (() => {
    maxHealth:Math.round(bonus*(c.shirt==='poseidonShirt'?1.2:1)*(1+.2*copies(c,'heraclesRing'))*(1+.1*relicRate(c,'guardianRing'))*(h[3]+healthPerPoint*(c.stats[3]??0))*(activeWing(c)==='strength'?1.5:1)*loafRate(c,'scarletMuffin','titanBun'))};
  }
  const gearTypes=['rod','reel'];
+ const equipTypes=['jig',...gearTypes,'acc','shirt','pants'];
  const starterKey=type=>type==='rod'?'starterRod':'starterReel';
  // A request identifies a catalog item (or an epic family and grade).
  // On fulfillment, transfer the seller's exact stock key, preserving all five options.
@@ -1397,7 +1398,7 @@ const RPG = (() => {
    c.bag[id]-=qty;c.coins=balance;return
   }
   if(op==='unequip'&&['rod','reel','shirt','pants'].includes(g.type)&&c[g.type]===id){c[g.type]=null;return}
-  if((op==='equip'||op==='transfer')&&['jig','rod','reel','acc','shirt','pants'].includes(g.type)&&level(c)>=g.level){
+  if((op==='equip'||op==='transfer')&&equipTypes.includes(g.type)&&level(c)>=g.level){
    const owner=op==='transfer'?slot?.from:null;
    if(op==='transfer')slot=slot.slot;
    if(g.type==='acc'&&![0,1,2,3].includes(slot))fail('장착 위치를 선택해 주세요.');
@@ -1813,12 +1814,15 @@ const RPG = (() => {
   }
   // Each awarded treasure gets one final roll after equipment bonuses and item substitutions.
   // Persist the result with the catch so landing or retrying never rerolls an item.
-  // Apply the reduction after capping, without shifting either scrap item's odds.
+  // Restore the original odds for scrap and gear equippable below Lv.50.
+  // Parts can have a catalog level but no equip requirement.
   const keepChance=Math.min(1,.5*itemDropMultiplier*pointDropBonus(loc));
   function keepDrop(id){
    const treasure=newsItem(id);
    if(!treasure&&!rodMaterials.includes(id))return true;
-   const rate=treasure&&goods[id].type!=='scrap'?treasureRate:1;
+   const item=goods[id];
+   const lowLevelGear=equipTypes.includes(item.type)&&item.level<50;
+   const rate=treasure&&item.type!=='scrap'&&!lowLevelGear?treasureRate:1;
    return rand()<keepChance*rate;
   }
   if(reward==='ambrosia')reward='ambrosia'+(30+Math.floor(rand()*21));

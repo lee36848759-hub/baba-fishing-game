@@ -180,10 +180,14 @@ test('road bosses keep native loot tables but apply the level 85 reduction only 
       const expected = trip(85).roll(source, native, draw).fish;
       assert.equal(expected.name, name);
       // Below Lv.80 the native point still has the full chance. The crossing
-      // halves only treasures, leaving scrap, materials and passes identical.
+      // keeps sub-50 gear and scrap at full odds and halves other treasures.
       if (!['sunkenGate','dreamIsland'].includes(source)) {
         const cutoff=['kingdom','lighthouse'].includes(source)?.275:.25;
-        const keep=id=>!RPG.newsItem(id)||['rustRod','rustReel'].includes(id)||draw<cutoff;
+        const keep=id=>{
+          if(!RPG.newsItem(id))return true;
+          const {type,level}=RPG.goods[id];
+          return type==='scrap'||(type!=='part'&&level<50)||draw<cutoff;
+        };
         if(!keep(expected.drop))expected.drop=null;
         if(!keep(expected.extraDrop))expected.extraDrop=null;
         if(expected.kingdomDrops)expected.kingdomDrops=expected.kingdomDrops.filter(keep);

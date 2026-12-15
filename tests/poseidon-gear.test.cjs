@@ -237,12 +237,12 @@ test('each saved stage credits both items exactly once, including after receipt 
   }
 });
 
-test('the first crossing and Poseidon fights halve common loot once and leave both scrap thresholds intact',()=>{
+test('the crossing and Poseidon restore low-level treasures without changing rusty gear',()=>{
   for(const point of ['blackRoad','poseidonSea']){
     // Select a low-level native fish on the crossing, or the first ivory fish.
     const opening=point==='blackRoad'?[0,0]:[0];
     for(const [expected,candidate,cutoff] of [
-      ['a0',[.001,.9],.25],['rustRod',[.9,.03,.2],.5],['rustReel',[.9,.03,.8],.5]
+      ['a0',[.001,.9],.5],['rustRod',[.9,.03,.2],.5],['rustReel',[.9,.03,.8],.5]
     ]){
       const draws=[...opening,.9,.9,.9,...candidate];
       // The last common roll before the first mega check is the acceptance draw.

@@ -54,23 +54,43 @@ function retained(location, options, probabilityDraw) {
   }).fish;
 }
 
-test('the Lv.80 cutoff halves ordinary treasures, keepsakes, ancient gear and jigs but preserves both scrap drops', () => {
+test('Lv.80+ waters restore sub-50 equipment and keep scrap unchanged while reducing higher-level items', () => {
   const candidates = [
     ['a0', [0.001, 0.99]],
     ['worldMap', [0.0048, 0.99]],
     ['ancientrod0', [0.99, 0.0006, 0]],
+    ['ancientreel0', [0.99, 0.0006, .8]],
+    ['nectar', [.008, .99]],
+    ['hebeBlessing', [.0088, .99]],
     ['rustRod', [0.99, 0.03, 0]],
     ['rustReel', [0.99, 0.03, .8]],
     ['devilJig', [0.99, 0.99, 0.001, 0]],
+    ['lureJig', [0.99, 0.99, 0.001, .5]],
+    ['poseidonShard', [0.99, 0.99, 0.001, .9]],
   ];
   for (const location of [...normalHighPoints,'blackSea','descendantsSea']) for (const [id, rewardDraws] of candidates) {
     const reduced=['sunkenGate','blackSea','descendantsSea'].includes(location);
-    const cutoff=reduced&&!['rustRod','rustReel'].includes(id)?.275:.55;
+    const cutoff=reduced&&id==='hebeBlessing'?.275:.55;
     const options = { rewardDraws };
     assert.equal(roll(location, options).fish.drop, id, `${location}: candidate ${id}`);
     assert.equal(retained(location, options, cutoff - EPSILON).drop, id, `${location}: ${id} accepted`);
     assert.equal(retained(location, options, cutoff + EPSILON).drop, null, `${location}: ${id} rejected`);
   }
+});
+
+test('the exception ends at equip level 50, even with the same hero and treasure candidate', () => {
+  const rod=RPG.goods.blackKnightRod;
+  assert.equal(rod.level,50);
+  try {
+    for(const [level,cutoff] of [[49,.55],[50,.275]]){
+      rod.level=level;
+      for(const draw of [cutoff-EPSILON,cutoff]){
+        const fish=retained('sunkenGate',{},draw);
+        assert.equal(fish.kingdomDrops.includes('blackKnightRod'),draw<cutoff);
+        assert.equal(fish.kingdomDrops.includes('blackKnightReel'),draw<.275);
+      }
+    }
+  } finally {rod.level=50}
 });
 
 test('points below level 60 retain their original treasure acceptance rate', () => {
@@ -234,7 +254,7 @@ function rewardIntervals(pick) {
   return result;
 }
 
-test('Dream Island preserves all candidate weights and halves final drops except both scrap items', () => {
+test('Dream Island retains all candidate weights and restores sub-50 gear after the probability cap', () => {
   // These independently calculated acceptance values include the old 0.74%
   // primary table, 0.12% ancient / 6% scrap cutoff, and four 0.1% fallback jigs.
   const expected = new Map([
@@ -257,8 +277,9 @@ test('Dream Island preserves all candidate weights and halves final drops except
     const options={rewardDraws:[interval.middle]};
     const item=id==='ambrosia'?'ambrosia30':id;
     assert.equal(retained('dreamIsland', options, .5-EPSILON).drop,item);
-    assert.equal(retained('dreamIsland', options, .5).drop,['rustRod','rustReel'].includes(id)?item:null);
-    if(['rustRod','rustReel'].includes(id))assert.equal(retained('dreamIsland',options,1-EPSILON).drop,id);
+    const reduced=['ambrosia','hebeBlessing','heraclesRing','rainbowJig'].includes(id);
+    assert.equal(retained('dreamIsland', options, .5).drop,reduced?null:item);
+    assert.equal(retained('dreamIsland',options,1-EPSILON).drop,reduced?null:item);
   }
 });
 
