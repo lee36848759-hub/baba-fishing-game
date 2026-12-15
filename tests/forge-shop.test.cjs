@@ -60,6 +60,20 @@ async function shop({id='rodS0',coins=200000,stones=14,locked=false,stoneLocked=
  return {port,controls,banner,find,findShop,nodes,hero,state,requests,storage,finish,start};
 }
 
+test('the forge greeting is visible artwork in the shop, independent of an external image request',()=>{
+ const html=read('index.html'),css=read('rpg/port/shops.css');
+ const scene=html.match(/<div class="portPicture">([\s\S]*?)<p class="portSpeech">/)[1];
+ const shout=scene.match(/<svg class="forgeShout"[\s\S]*?<\/svg>/)[0];
+ assert.match(shout,/<title>내래 고도의기술을 보여주갓어!<\/title>/);
+ for(const line of ['call','boast','punch']){
+  assert.ok(shout.includes('id="forge-'+line+'"'));
+  assert.ok(shout.includes('href="#forge-'+line+'"'));
+ }
+ assert.doesNotMatch(css,/forgeShout\.svg/);
+ assert.match(css,/#portShop \.forgeShout\{display:none/);
+ assert.match(css,/#portShop\[data-view=forge\] \.forgeShout\{\s*display:block;[^}]*pointer-events:none/);
+});
+
 test('selecting a piece previews it, blocks duplicate presses and waits for the full glow before showing success',async()=>{
  const {port,controls,banner,find,hero,requests,storage,finish,findShop}=await shop();
  assert.equal(port.img.src,'rpg/port/forge.webp?v=smith-3');
