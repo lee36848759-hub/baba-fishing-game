@@ -147,7 +147,7 @@ const RPG = (() => {
  // An inventory key can carry one forge stage, then one optional research prefix.
  const forgeLevel=id=>typeof id==='string'&&id.startsWith('forge')&&/^forge[1-7]_/.test(id)?Number(id[5]):0;
  const unforge=id=>forgeLevel(id)?id.slice(7):id;
- const forgeBonus=(level,stackable=false)=>Number.isInteger(level)&&level>=1&&level<=7?(level===7?50:level*5)*(stackable ? .5 : 1):0;
+ const forgeBonus=(level,stackable=false)=>Number.isInteger(level)&&level>=1&&level<=7?(level===7?50:level*4)*(stackable ? .5 : 1):0;
  function baseId(key){
   const id=unforge(key);
   return typeof id==='string'&&id.startsWith('lab_')?id.slice(4):id;
@@ -1068,7 +1068,7 @@ const RPG = (() => {
  }
  const labTargets=s=>upgradeTargets(s,item=>!item.lab);
  const labKey=id=>(forgeLevel(id)?'forge'+forgeLevel(id)+'_':'')+'lab_'+baseId(id);
- const forgeRules=Object.freeze([null,70,60,50,40,20,20,20].map((chance,n)=>n===0?null:Object.freeze({
+ const forgeRules=Object.freeze([null,70,60,50,40,20,20,10].map((chance,n)=>n===0?null:Object.freeze({
   cost:n===7?100000:n*10000,stones:n,chance,breakChance:n===7?20:0,bonus:forgeBonus(n)
  })));
  const forgeTargets=s=>upgradeTargets(s,item=>(item.forgeLevel??0)<7);

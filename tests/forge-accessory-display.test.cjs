@@ -27,7 +27,7 @@ test('all accessory rolls keep the same row order and units from stock through +
     const key=(stage?'forge'+stage+'_':'')+prefix+id;
     const pairs=forgeAccessoryStats(key);
     assert.deepEqual(Array.from(pairs,([label])=>label),labels,key);
-    const bonus=stage===7?.5:stage*.05;
+    const bonus=stage===7?.5:stage*.04;
     const rate=1+bonus*(stackable.has(id)?.5:1);
     for(const [label,value] of pairs){
      const parts=option.exec(initial[label]);
@@ -55,21 +55,21 @@ test('all accessory rolls keep the same row order and units from stock through +
 
 test('distance and tension show opposite signs and fixed cooldowns are absent',()=>{
  assert.deepEqual(rows('poseidonManica'),{'릴링 장력 증가량':'−20%','파워후킹 거리':'+20%'});
- assert.deepEqual(rows('forge1_poseidonManica'),{'릴링 장력 증가량':'−21%','파워후킹 거리':'+21%'});
+ assert.deepEqual(rows('forge1_poseidonManica'),{'릴링 장력 증가량':'−20.8%','파워후킹 거리':'+20.8%'});
  assert.deepEqual(rows('forge7_lab_eclipseRing'),{'돌진 장력 증가량':'−45%','드랙 방출 거리':'−45%','로드 버티기':'+27%'});
- assert.deepEqual(rows('forge3_predatorNecklace'),{'릴링 파워':'+23%','릴링 미스':'−23%','30% 이하 추가 릴링':'+34.5%'});
- assert.deepEqual(rows('forge6_ancientRoyalCrown'),{'10초마다 회복':'+6.5 HP','로드 버티기':'+13%','릴링':'+26%'});
+ assert.deepEqual(rows('forge3_predatorNecklace'),{'릴링 파워':'+22.4%','릴링 미스':'−22.4%','30% 이하 추가 릴링':'+33.6%'});
+ assert.deepEqual(rows('forge6_ancientRoyalCrown'),{'10초마다 회복':'+6.2 HP','로드 버티기':'+12.4%','릴링':'+24.8%'});
 });
 
 test('rolled options and proc rates use the physical item, preserving uncapped relative bonuses',()=>{
- assert.equal(rows('forge1_guardianRing47')['파워후킹 MAX 확률 보너스'],'+49.35%');
- assert.equal(rows('forge3_lab_ambrosia43')['보물 발견'],'+59.34%');
+ assert.equal(rows('forge1_guardianRing47')['파워후킹 MAX 확률 보너스'],'+48.88%');
+ assert.equal(rows('forge3_lab_ambrosia43')['보물 발견'],'+57.792%');
  const belt=rows('forge7_lab_knightBelt9');
  assert.equal(belt['파워후킹 MAX 확률 보너스'],'+180%');
  assert.equal(belt['MAX 기절 확률'],'90%');
  assert.equal(belt['기절 시간'],'9초');
- assert.equal(rows('forge1_lab_bladeNecklace')['MAX 기절 확률'],'+12.3%p');
- assert.equal(rows('forge1_lab_ruby')['MAX 기절 확률'],'12.3%');
+ assert.equal(rows('forge1_lab_bladeNecklace')['MAX 기절 확률'],'+12.24%p');
+ assert.equal(rows('forge1_lab_ruby')['MAX 기절 확률'],'12.24%');
 });
 
 test('capped effects in the forge preview agree with individual item tooltips',()=>{
@@ -87,12 +87,12 @@ test('capped effects in the forge preview agree with individual item tooltips',(
 
 test('conditional bonuses and fractional healing, stamina and XP remain visible per item',()=>{
  const spear=rows('forge1_blackKnightSpearTip');
- assert.equal(spear['MAX 기절 확률'],'10.5%');
- assert.equal(spear['루피 · MAX 기절'],'15.75%');
- assert.equal(rows('forge6_keeperScale')['우솝 · 기본 능력치'],'+26%');
+ assert.equal(spear['MAX 기절 확률'],'10.4%');
+ assert.equal(spear['루피 · MAX 기절'],'15.6%');
+ assert.equal(rows('forge6_keeperScale')['우솝 · 기본 능력치'],'+24.8%');
  const medicine=rows('forge1_lab_medicineCase');
- assert.equal(medicine['쵸파 · 10초마다 회복'],'+3.69 HP');
- assert.equal(medicine['쵸파 · 출조 5회당 스태미나'],'+1.23');
- assert.equal(medicine['쵸파 · 보스 등장 확률'],'+61.5%');
- assert.equal(rows('forge1_a6')['5마리당 경험치'],'+1.025');
+ assert.equal(medicine['쵸파 · 10초마다 회복'],'+3.672 HP');
+ assert.equal(medicine['쵸파 · 출조 5회당 스태미나'],'+1.224');
+ assert.equal(medicine['쵸파 · 보스 등장 확률'],'+61.2%');
+ assert.equal(rows('forge1_a6')['5마리당 경험치'],'+1.02');
 });

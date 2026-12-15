@@ -86,7 +86,7 @@ function server(id,rolls,stones=7) {
 }
 test('online commit and replay return the same result for success, failure and loss, including after equipment disappears',async()=>{
  const id='forge6_rodS0';
- for(const [outcome,rolls] of [['success',[.19999]],['fail',[.2]],['destroyed',[.8]]]){
+ for(const [outcome,rolls] of [['success',[.09999]],['fail',[.1]],['destroyed',[.8]]]){
   const call=server(id,rolls);
   assert.equal((await call(request(id,'yes'))).status,400);
   assert.equal((await call({...request(id,true),expectedHero:'nami'})).status,409);

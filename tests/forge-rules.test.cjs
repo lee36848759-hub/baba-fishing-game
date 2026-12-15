@@ -34,9 +34,9 @@ test('seven stages charge once per attempt and keep the existing level on ordina
  const {s,c}=crew(620000);
  let id='rodS0';
  c.bag[id]=1;
- for(const [i,chance] of [70,60,50,40,20,20,20].entries()){
+ for(const [i,chance] of [70,60,50,40,20,20,10].entries()){
   const targetLevel=i+1,cost=targetLevel===7?100000:targetLevel*10000;
-  const bonus=targetLevel===7?50:targetLevel*5,stones=targetLevel;
+  const bonus=targetLevel===7?50:targetLevel*4,stones=targetLevel;
   assert.deepEqual({...RPG.forgeRules[targetLevel]},{chance,cost,stones,bonus,breakChance:targetLevel===7?20:0});
   const before=c.coins,stock=c.bag.forgeStone;
   const fail=forge(s,id,'bag',chance/100);
@@ -228,7 +228,7 @@ test('forge and one-time lab research commute without losing original epic rolls
    assert.equal(key,expected);
    assert.equal(c.bag.forgeStone,55);
    assert.equal(RPG.baseId(key),id);
-   assert.equal(RPG.labRate(key),id==='a5'?1.23:1.26);
+   assert.equal(RPG.labRate(key),id==='a5'?1.224:1.248);
    assert.equal(RPG.goods[key].grade,RPG.goods[id].grade);
    assert.equal(RPG.goods[key].lab,true);
    assert.equal(RPG.requestKey(key),key);
@@ -299,8 +299,8 @@ test('late wear for a forged rod follows that piece and leaves the spare intact'
  assert.equal(c.condition.rod,37);assert.deepEqual([...c.wornStock.rodS1],[24]);
 });
 
-test('each percentage bin maps to just one outcome, including 20 losses per 100 final attempts',()=>{
- for(const [n,chance] of [70,60,50,40,20,20,20].entries()){
+test('each percentage bin maps to one outcome, including ten successes and twenty losses per 100 final attempts',()=>{
+ for(const [n,chance] of [70,60,50,40,20,20,10].entries()){
   const id=n?'forge'+n+'_rodS0':'rodS0';
   const tally={success:0,fail:0,destroyed:0};
   for(let i=0;i<100;i++){
@@ -313,5 +313,31 @@ test('each percentage bin maps to just one outcome, including 20 losses per 100 
   }
   const destroyed=n===6?20:0;
   assert.deepEqual(tally,{success:chance,fail:100-chance-destroyed,destroyed});
+ }
+});
+
+test('saved Royal rods keep their physical rolls, forge keys and wear while reflecting the new +4 stats',()=>{
+ for(const id of ['forge4_royalrodv2_2182_55_94_46_10','forge4_royalrod_2182_55_94_26_6']){
+  const {s,c}=crew();
+  c.bag[id]=2;
+  c.rod=id;
+  c.condition={rod:73};
+  c.wornStock={[id]:[42]};
+  RPG.command(s,'setTradeLock',id,true);
+  const loaded=JSON.parse(JSON.stringify(s));
+  RPG.poolInventory(loaded);
+  const equipped=RPG.current(loaded),item=RPG.goods[equipped.rod];
+  assert.equal(equipped.rod,id);
+  assert.equal(equipped.bag[id],2);
+  assert.equal(equipped.condition.rod,73);
+  assert.deepEqual(Array.from(equipped.wornStock[id]),[42]);
+  assert.equal(equipped.coins,c.coins);
+  assert.equal(equipped.bag.forgeStone,c.bag.forgeStone);
+  assert.ok(RPG.tradeLocked(loaded,id));
+  assert.equal(item.grade,'S');
+  assert.equal(item.forgeLevel,4);
+  assert.deepEqual([item.rushLimit,item.hookBonus,item.maxBoost,item.find,item.stunChance,item.stunSeconds],
+   [2531.12,63.8,109.04,53.36,.58,10]);
+  assert.equal(RPG.rodLimit(equipped),2531.12);
  }
 });

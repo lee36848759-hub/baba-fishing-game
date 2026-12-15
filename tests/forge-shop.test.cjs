@@ -69,9 +69,9 @@ test('selecting a piece previews it, blocks duplicate presses and waits for the 
  assert.deepEqual(findShop('forgeRates').children.slice(1).map(tr=>tr.children[2].textContent),['1개','2개','3개','4개','5개','6개','7개']);
  find('forgeChoice').onclick();
  assert.ok(find('현재 0강')&&find('성공 시 1강')&&find('버티기'));
- assert.ok(find('20')&&find('21')&&find('+3%p')&&find('+3.15%p'));
+ assert.ok(find('20')&&find('20.8')&&find('+3%p')&&find('+3.12%p'));
  assert.equal(find('details'),undefined);
- assert.ok(!find('성공률')&&!find('70%')&&!find('forgeWarning')&&find('+0% → +5%')&&find('10,000코인'));
+ assert.ok(!find('성공률')&&!find('70%')&&!find('forgeWarning')&&find('+0% → +4%')&&find('10,000코인'));
  assert.ok(find('강화석 1개 필요')&&find('보유 14개'));
  const attempt=find('1강 도전');
  const pending=attempt.onclick();
@@ -84,7 +84,7 @@ test('selecting a piece previews it, blocks duplicate presses and waits for the 
  finish();await pending;
  assert.equal(banner.dataset.stage,'success');assert.equal(storage.size,0);
  assert.equal(find('forgeRing').dataset.level,'1');
- assert.ok(find('이전 0강')&&find('결과 1강')&&find('+3.15%p'));
+ assert.ok(find('이전 0강')&&find('결과 1강')&&find('+3.12%p'));
  assert.equal(hero.coins,190000);assert.equal(hero.bag.forge1_rodS0,1);
  assert.equal(hero.bag.forgeStone,13);assert.ok(find('10,000코인 · 강화석 1개 사용'));
  find('다음 강화 보기').onclick();
@@ -95,16 +95,16 @@ test('selecting a piece previews it, blocks duplicate presses and waits for the 
 test('a stackable accessory shows its reduced forge growth in the preview and result',async()=>{
  const {banner,find,hero,finish}=await shop({id:'a5'});
  find('forgeChoice').onclick();
- assert.ok(find('+0% → +2.5%')&&find('+10%')&&find('+10.25%'));
+ assert.ok(find('+0% → +2%')&&find('+10%')&&find('+10.2%'));
  const pending=find('1강 도전').onclick();
  finish();await pending;
  assert.equal(banner.dataset.stage,'success');
  assert.equal(hero.bag.forge1_a5,1);
- assert.ok(find('누적 능력치 +2.5%')&&find('+10.25%'));
+ assert.ok(find('누적 능력치 +2%')&&find('+10.2%'));
 });
 
 test('an equipped MAX bonus shows effective encounter chances and their ceilings before and after forging',async()=>{
- const id='forge2_fusionRod_2400_70_150_60_60';
+ const id='forge3_fusionRod_2400_70_150_60_60';
  const {find,hero,requests,finish}=await shop({id,heroName:'luffy',gear:{
   rod:id,jig:'scholarJig',slots:Array(4).fill('strawHat'),xp:RPG.xpForLevel(100)
  }});
@@ -112,14 +112,14 @@ test('an equipped MAX bonus shows effective encounter chances and their ceilings
  const rows=()=>Object.fromEntries(find('forgeCompare').children[1].children.filter(tr=>tr.children.length===3)
   .map(tr=>[tr.children[0].textContent,tr.children.slice(1).map(x=>x.textContent)]));
  assert.ok(find('장착 기준 · 파워후킹 적중 시 실제 MAX 확률'));
- assert.deepEqual(rows()['일반 보스 (상한 45%)'],['44.6875%','45%']);
+ assert.deepEqual(rows()['일반 보스 (상한 45%)'],['44.875%','45%']);
  assert.deepEqual(rows()['메가급 보스 (상한 30%)'],['30%','30%']);
  assert.equal(hero.rod,id);
  assert.equal(requests.length,0);
- const attempt=find('3강 도전').onclick();
+ const attempt=find('4강 도전').onclick();
  finish();await attempt;
- assert.equal(hero.rod,'forge3_fusionRod_2400_70_150_60_60');
- assert.deepEqual(rows()['일반 보스 (상한 45%)'],['44.6875%','45%']);
+ assert.equal(hero.rod,'forge4_fusionRod_2400_70_150_60_60');
+ assert.deepEqual(rows()['일반 보스 (상한 45%)'],['44.875%','45%']);
 });
 
 test('the rainbow only appears on the completed 7th level, including a researched accessory',async()=>{
@@ -268,14 +268,14 @@ test('a rolled epic keeps its own numbers for the preview and receipt and shows 
  }));
  const preview=rows();
  assert.deepEqual(preview,{
-  '버티기':['2182','2291.1'],'후킹':['+55%p','+57.75%p'],'MAX 확률 보너스':['+94%','+98.7%'],
-  '보물 발견':['+46%','+48.3%'],'MAX 기절 확률':['50%','52.5%'],'기절 시간':['10초','10초']
+  '버티기':['2182','2269.28'],'후킹':['+55%p','+57.2%p'],'MAX 확률 보너스':['+94%','+97.76%'],
+  '보물 발견':['+46%','+47.84%'],'MAX 기절 확률':['50%','52%'],'기절 시간':['10초','10초']
  });
  const attempt=find('1강 도전').onclick();finish();await attempt;
  assert.deepEqual(rows(),preview);
  assert.equal(hero.bag.forge1_royalrodv2_2182_55_94_46_10,1);
  find('다음 강화 보기').onclick();
- assert.deepEqual(rows()['버티기'],['2291.1','2400.2']);
+ assert.deepEqual(rows()['버티기'],['2269.28','2356.56']);
 });
 
 test('gear previews cover every rod and reel, including research, the old and new epic rolls, and all stages',()=>{
@@ -294,8 +294,8 @@ test('gear previews cover every rod and reel, including research, the old and ne
    for(const [label,value] of actual)assert.match(value,/^[+−]?\d+(?:\.\d+)?(%p?|초|cm|배)?$/,key+' '+label);
   }
  }
- assert.equal(Object.fromEntries(forgeItemStats('forge1_knightv2_44_19_199_26_39'))['1회전 회수'],'208.95cm');
- assert.equal(Object.fromEntries(forgeItemStats('forge1_knightv2_44_20_191_32_40'))['1회전 회수'],'200.55cm');
+ assert.equal(Object.fromEntries(forgeItemStats('forge1_knightv2_44_19_199_26_39'))['1회전 회수'],'206.96cm');
+ assert.equal(Object.fromEntries(forgeItemStats('forge1_knightv2_44_20_191_32_40'))['1회전 회수'],'198.64cm');
  assert.equal(Object.fromEntries(forgeItemStats('forge7_lab_fusionRod_2400_70_150_60_60'))['MAX 즉사 확률'],'77%');
 });
 
