@@ -69,7 +69,7 @@ function forgeAccessoryStats(id){
  const limit=()=>change('로드 버티기',RPG.rodLimit(equipped)/RPG.rodLimit(bare));
  // Bonuses scale a base chance and can exceed +100%. Trigger chances themselves cannot.
  const max=RPG.powerHookMax(equipped,{boss:true}).bonus;
- if(max)add(key==='strawHat'?'보스전 MAX 확률':'파워후킹 MAX 확률',max);
+ if(max)add(key==='strawHat'?'보스전 MAX 확률 보너스':'파워후킹 MAX 확률 보너스',max);
  if(item.find)find(item.find);
  if(health.heal10)add('10초마다 회복',health.heal10,' HP');
  if(health.heal15)add('15초마다 회복',health.heal15,' HP');
@@ -150,9 +150,11 @@ function forgeItemStats(id){
  const kill=g.instantKill??(base==='deepSeaRod'?20:base==='rainbowReel'?10:0);
  if(kill)add('MAX 즉사 확률',Math.min(100,kill),'%');
  if(base==='afterglowRod'){
-  add('더블 MAX 확률',50*rate,'%');
-  add('더블 MAX 회수',50*rate,'%','+');
-  add('잔광 회수',30*rate,'%','+');
+  const {doubleChance,doubleRecovery,chargedRecovery,combinedRecovery}=RPG.afterglowBonuses(rate);
+  add('더블 MAX 확률',100*doubleChance,'%');
+  add('더블 MAX 회수',100*(doubleRecovery-1),'%','+');
+  add('잔광 회수',100*(chargedRecovery-1),'%','+');
+  add('완충 더블 MAX 회수',combinedRecovery,'배');
  }
  return rows;
 }
@@ -642,7 +644,23 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   else stage.append(make('strong','강화할 장비를 선택하세요'));
   return stage;
  }
- function forgeComparison(id,nextId,completed=false){
+ function forgeMaxRows(id,nextId,slot,completed,showBonus){
+  const c=hero();
+  const accessory=/^acc[0-3]$/.test(slot)?Number(slot[3]):-1;
+  const tackle=slot==='rod'||slot==='reel';
+  if(!c||(!tackle&&accessory<0))return [];
+  const current=tackle?c[slot]:c.slots[accessory];
+  if(current!==(completed?nextId:id))return [];
+  const withItem=key=>tackle?{...c,[slot]:key}:{...c,slots:c.slots.map((item,i)=>i===accessory?key:item)};
+  const before=withItem(id),after=withItem(nextId);
+  const targets=[['일반어',{}],['대어·챔피언',{large:true}],['일반 보스',{boss:true}],
+   ['대어·챔피언 보스',{boss:true,large:true}],['메가급',{mega:true}],['메가급 보스',{mega:true,boss:true}]];
+  const comparisons=targets.map(([label,fish])=>[label,RPG.powerHookMax(before,fish),RPG.powerHookMax(after,fish)]);
+  if(!showBonus&&comparisons.every(([,a,b])=>a.bonus===b.bonus))return [];
+  const percent=value=>Number((100*value).toFixed(4))+'%';
+  return comparisons.map(([label,a,b])=>[label+' (상한 '+percent(b.cap)+')',percent(a.chance),percent(b.chance)]);
+ }
+ function forgeComparison(id,nextId,slot,completed=false){
   const table=make('table','','forgeCompare');
   const head=make('thead'),body=make('tbody'),titles=make('tr');
   const level=RPG.forgeLevel(id),next=RPG.forgeLevel(nextId);
@@ -652,12 +670,19 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    const th=make('th',label);th.setAttribute('scope','col');titles.append(th);
   }
   head.append(titles);
-  const after=new Map(forgeItemStats(nextId));
-  for(const [name,current] of forgeItemStats(id)){
-   const tr=make('tr'),label=make('th',name),result=after.get(name);
+  const after=new Map(forgeItemStats(nextId)),options=forgeItemStats(id);
+  const addRow=(name,current,result)=>{
+   const tr=make('tr'),label=make('th',name);
    label.setAttribute('scope','row');
    tr.append(label,make('td',current),make('td',result,result===current?'kept':'better'));
    body.append(tr);
+  };
+  for(const [name,current] of options)addRow(name,current,after.get(name));
+  const actual=forgeMaxRows(id,nextId,slot,completed,options.some(([name])=>name.includes('MAX 확률 보너스')));
+  if(actual.length){
+   const row=make('tr'),title=make('th','장착 기준 · 파워후킹 적중 시 실제 MAX 확률');
+   title.colSpan=3;row.append(title);body.append(row);
+   for(const [name,current,result] of actual)addRow(name,current,result);
   }
   table.append(head,body);
   return table;
@@ -699,7 +724,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   stoneCost.dataset.short=String(missing>0);
   stoneCost.append(make('b','강화석 '+stoneLabel(stones)+' 필요'),make('small','보유 '+stoneLabel(owned)));
   info.append(stoneCost);
-  forgeBanner.append(item,forgeComparison(id,nextId),info);
+  forgeBanner.append(item,forgeComparison(id,nextId,slot),info);
   const check=make('input');
   if(confirmLoss){
    const warning=make('p','7강에 도전하면 선택한 장비가 영구 파괴될 수 있어요. 파괴된 장비는 복구할 수 없어요.','forgeWarning');
@@ -748,7 +773,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   const result=make('div','','forgeResult');result.setAttribute('role','status');
   result.append(make('strong',detail),make('p',spent),make('small','잔액 '+formatCoins(hero().coins)+' · 강화석 '+stoneLabel(stoneCount())+' 남음'));
   forgeBanner.append(forgeSlot(newId||id),result);
-  if(newId)forgeBanner.append(forgeComparison(id,newId,true));
+  if(newId)forgeBanner.append(forgeComparison(id,newId,slot,true));
   const actions=make('div','','pair');
   actions.append(button('장비 목록',()=>chooseForge()));
   // The transferred unit is appended after any existing damaged copies.

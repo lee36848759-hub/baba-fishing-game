@@ -518,7 +518,7 @@ body:not([data-phase="menu"]) #gameTools > button{
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=forge-balance-1"></script><script src="rpg/standby-wear.js?v=1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=forge-stone-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=forge-stone-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=poseidon-set-1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=poseidon-deck-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=forge-aura-priority-1"></script><script>
+</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=forge-audit-1"></script><script src="rpg/standby-wear.js?v=1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=forge-stone-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=forge-stone-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=poseidon-set-1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=poseidon-deck-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=forge-aura-priority-1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -1363,11 +1363,14 @@ const BABA = (() => {
   const {growthBonus}=RPG.powerHookMax(c);
   panel.append(rows,element('small','abilityNote','후킹 1P당 +'+percent(RPG.hookMaxChancePerPoint)+'p · 현재 '+points+'P로 +'+percent(growthBonus)+'p (상한 적용 전)'),
    element('small','abilityNote','기본 6.25%에 장비 증가율을 적용한 뒤 성장 보너스를 더합니다. 미스는 먼저 판정합니다.'));
-  const effects=['즉사·랜딩 '+percent(fight.instantLandChance),'기본 '+fight.powerStunSeconds+'초 스턴 '+percent(fight.powerHookStunChance)];
+  const instantLandCap=RPG.activeWing(c)==='strike'?RPG.combatLimits.strikeInstantLandChance:RPG.combatLimits.instantLandChance;
+  const effects=['즉사·랜딩 '+percent(fight.instantLandChance)+' (상한 '+percent(instantLandCap)+')','기본 '+fight.powerStunSeconds+'초 스턴 '+percent(fight.powerHookStunChance)];
   const rod=RPG.goods[c.rod];
   if(RPG.baseId(c.rod)==='afterglowRod'){
-   const rate=RPG.labRate(c.rod),double=percent(.5*rate);
-   effects.push('더블 MAX '+double+' · 추가 회수 +'+double,'잔광 +'+percent(.3*rate)+' · 12초 자동 충전');
+   const {doubleChance,doubleRecovery,chargedRecovery,combinedRecovery}=RPG.afterglowBonuses(RPG.labRate(c.rod));
+   const multiplier=value=>Number(value.toFixed(3))+'배';
+   effects.push('더블 MAX '+percent(doubleChance)+' · 회수 '+multiplier(doubleRecovery),
+    '잔광 회수 '+multiplier(chargedRecovery)+' · 12초 자동 충전','완충 더블 MAX 회수 '+multiplier(combinedRecovery));
   }
   if(rod?.stunSeconds)effects.push('로드 '+rod.stunSeconds+'초 스턴 '+percent(rod.stunChance));
   if(c.jig==='rainbowJig')effects.push('지그 5초 스턴 10%');
@@ -1620,7 +1623,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=mr-forge-1"></script><script src="rpg/port/sources.js?v=forge-stone-2"></script><script src="rpg/port/shops.js?v=forge-balance-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=mr-forge-1"></script><script src="rpg/port/sources.js?v=forge-stone-2"></script><script src="rpg/port/shops.js?v=forge-audit-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -3218,7 +3221,8 @@ function usePower(){
   }
   powerPressUntil=time+.18;
   charge=0;$('power').disabled=true;
-  const hero=BABA.hero(),keeper=RPG.baseId(hero?.rod)==='afterglowRod',keeperRate=keeper?RPG.labRate(hero.rod):1;
+  const hero=BABA.hero(),keeper=RPG.baseId(hero?.rod)==='afterglowRod';
+  const afterglow=keeper?RPG.afterglowBonuses(RPG.labRate(hero.rod)):null;
   const glowing=keeper&&afterglowHero===hero.hero&&afterglowCharge===afterglowRecharge;
   if(glowing)afterglowCharge=0;
   const fight=RPG.fightStats(hero,assignedCatch);
@@ -3227,10 +3231,12 @@ function usePower(){
   spendFightHealth(1.25);
   if(!blessed&&Math.random()<fight.hookMiss){showMiss('파워후킹');tone('miss');notice(glowing?'파워후킹 미스 · 잔광 소모':'파워후킹 미스',.85);return;}
   const tier=blessed?15:RPG.hookTier(hero,assignedCatch?.boss,Math.random,assignedCatch?.large||assignedCatch?.champion||assignedCatch?.trophy,assignedCatch?.mega);
-  const doubleMax=keeper&&tier===15&&Math.random()<.5*keeperRate;
+  const doubleMax=keeper&&tier===15&&Math.random()<afterglow.doubleChance;
   spendFishHealth(tier===15?2.75:2.5);
   const recovery=anglerStrength()*hookedDistance*(fight.hookMin+(fight.hookMax-fight.hookMin)*tier/15);
-  const amount=Math.min(Math.max(0,dist-2),recovery*(doubleMax?1+.5*keeperRate:1)*(glowing?1+.30*keeperRate:1));
+  let recoveryFactor=doubleMax?afterglow.doubleRecovery:1;
+  if(glowing)recoveryFactor=doubleMax?afterglow.combinedRecovery:afterglow.chargedRecovery;
+  const amount=Math.min(Math.max(0,dist-2),recovery*recoveryFactor);
   if(doubleMax&&amount>0)doubleMaxUntil=time+.85;
   dist-=amount;powerKick=tier===15&&amount>0?1:.55;
   const contact=fishContact();

@@ -8,10 +8,12 @@ const read=file=>readFileSync(__dirname+'/../'+file,'utf8');
 const RPG=runInNewContext(read('rpg/model.js')+';RPG');
 
 // Exercise the real shop and model with a deterministic clock and a local receipt store.
-async function shop({id='rodS0',coins=200000,stones=14,locked=false,stoneLocked=false,rolls=[0],drop=false}={}){
+async function shop({id='rodS0',coins=200000,stones=14,locked=false,stoneLocked=false,rolls=[0],drop=false,
+ heroName='usopp',gear={}}={}){
  const state=RPG.fresh();
- RPG.command(state,'create','usopp');
+ RPG.command(state,'create',heroName);
  const hero=RPG.current(state);
+ Object.assign(hero,gear);
  hero.coins=coins;hero.bag[id]=1;hero.bag.forgeStone=stones;state.tradeLocks={[id]:locked,forgeStone:stoneLocked};
  const make=tag=>({
   tag,dataset:{},children:[],events:{},classList:{add(){}},parentElement:{},
@@ -99,6 +101,25 @@ test('a stackable accessory shows its reduced forge growth in the preview and re
  assert.equal(banner.dataset.stage,'success');
  assert.equal(hero.bag.forge1_a5,1);
  assert.ok(find('누적 능력치 +2.5%')&&find('+10.25%'));
+});
+
+test('an equipped MAX bonus shows effective encounter chances and their ceilings before and after forging',async()=>{
+ const id='forge2_fusionRod_2400_70_150_60_60';
+ const {find,hero,requests,finish}=await shop({id,heroName:'luffy',gear:{
+  rod:id,jig:'scholarJig',slots:Array(4).fill('strawHat'),xp:RPG.xpForLevel(100)
+ }});
+ find('forgeChoice').onclick();
+ const rows=()=>Object.fromEntries(find('forgeCompare').children[1].children.filter(tr=>tr.children.length===3)
+  .map(tr=>[tr.children[0].textContent,tr.children.slice(1).map(x=>x.textContent)]));
+ assert.ok(find('장착 기준 · 파워후킹 적중 시 실제 MAX 확률'));
+ assert.deepEqual(rows()['일반 보스 (상한 45%)'],['44.6875%','45%']);
+ assert.deepEqual(rows()['메가급 보스 (상한 30%)'],['30%','30%']);
+ assert.equal(hero.rod,id);
+ assert.equal(requests.length,0);
+ const attempt=find('3강 도전').onclick();
+ finish();await attempt;
+ assert.equal(hero.rod,'forge3_fusionRod_2400_70_150_60_60');
+ assert.deepEqual(rows()['일반 보스 (상한 45%)'],['44.6875%','45%']);
 });
 
 test('the rainbow only appears on the completed 7th level, including a researched accessory',async()=>{
@@ -270,7 +291,7 @@ test('gear previews cover every rod and reel, including research, the old and ne
    const key=(step?'forge'+step+'_':'')+prefix+id;
    const actual=forgeItemStats(key);
    assert.deepEqual(actual.map(r=>r[0]),rows.map(r=>r[0]),key);
-   for(const [label,value] of actual)assert.match(value,/^[+−]?\d+(?:\.\d+)?(%p?|초|cm)?$/,key+' '+label);
+   for(const [label,value] of actual)assert.match(value,/^[+−]?\d+(?:\.\d+)?(%p?|초|cm|배)?$/,key+' '+label);
   }
  }
  assert.equal(Object.fromEntries(forgeItemStats('forge1_knightv2_44_19_199_26_39'))['1회전 회수'],'208.95cm');

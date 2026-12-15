@@ -178,7 +178,7 @@ test('each stage has three disjoint 0.3% windows, scaled once by both treasure a
   }
 });
 
-test('mega champions remain eligible and extreme find bonuses cap each piece at one third',()=>{
+test('mega champions remain eligible and extreme find bonuses cap each piece at 4.5 percent',()=>{
   const {state}=player();
   const mega=RPG.roll(state,'poseidonSea',waters,profiles,()=>.001,false,()=>.001);
   for(const f of [mega,mega.nextFight,mega.nextFight.nextFight]){
@@ -192,8 +192,10 @@ test('mega champions remain eligible and extreme find bonuses cap each piece at 
   try{
     jig.find=20000;
     actor.c.jig='fullMoonJig';
-    const chain=cast(actor.state,[1/3-1e-8,1/3+1e-8,.999999]);
+    const chain=cast(actor.state,[.045-1e-8,.045+1e-8,.09+1e-8]);
     assert.deepEqual(chain.map(f=>f.drop),gear);
+    const boundaries=cast(actor.state,[.09-1e-8,.135-1e-8,.135+1e-8]);
+    assert.deepEqual(boundaries.map(f=>f.drop),[pants,arm,'a0']);
   }finally{jig.find=find}
 });
 

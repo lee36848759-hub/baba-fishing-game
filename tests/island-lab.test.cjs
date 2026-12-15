@@ -236,9 +236,9 @@ test('scholar jig adds 50 MAX, 10% reeling and 20% instant landing while respect
  near(RPG.stats(hero).wind,wind*1.1);
  near(RPG.fightStats(hero).line,line/1.1);
  near(RPG.powerHookMax(hero).bonus,230);
- near(RPG.fightStats(hero).instantLandChance,.92);
+ near(RPG.fightStats(hero).instantLandChance,.85);
  RPG.command(state,'equip','rainbowReel');
- assert.equal(RPG.fightStats(hero).instantLandChance,1);
+ assert.equal(RPG.fightStats(hero).instantLandChance,.85);
  hero.hero='luffy';
  hero.slots=['lab_knightBelt10','lab_guardianRing60','lab_bladeNecklace',null];
  hero.stats[0]=94;

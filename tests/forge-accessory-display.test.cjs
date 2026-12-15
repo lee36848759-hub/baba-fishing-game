@@ -35,6 +35,7 @@ test('all accessory rolls keep the same row order and units from stock through +
      const [,sign,base,unit='']=parts;
      let scaled=Number(base)*rate;
      if(label.endsWith('기절 시간'))scaled=Number(option.exec(stock[label])[2]);
+     else if(id==='eclipseRing'&&['돌진 장력 증가량','드랙 방출 거리'].includes(label))scaled=Math.min(45,scaled);
      else if(label==='MAX 즉사 확률'||label==='루피 · MAX 즉사')scaled=Number(base)+Math.min(Number(base),10)*(rate-1);
      else if(label.endsWith('회복 확률')||label==='최대 체력 대비 회복'){
       scaled=Number(base)+Math.min(Number(base)*.5,10)*(rate-1)*2;
@@ -55,16 +56,16 @@ test('all accessory rolls keep the same row order and units from stock through +
 test('distance and tension show opposite signs and fixed cooldowns are absent',()=>{
  assert.deepEqual(rows('poseidonManica'),{'릴링 장력 증가량':'−20%','파워후킹 거리':'+20%'});
  assert.deepEqual(rows('forge1_poseidonManica'),{'릴링 장력 증가량':'−21%','파워후킹 거리':'+21%'});
- assert.deepEqual(rows('forge7_lab_eclipseRing'),{'돌진 장력 증가량':'−54%','드랙 방출 거리':'−54%','로드 버티기':'+27%'});
+ assert.deepEqual(rows('forge7_lab_eclipseRing'),{'돌진 장력 증가량':'−45%','드랙 방출 거리':'−45%','로드 버티기':'+27%'});
  assert.deepEqual(rows('forge3_predatorNecklace'),{'릴링 파워':'+23%','릴링 미스':'−23%','30% 이하 추가 릴링':'+34.5%'});
  assert.deepEqual(rows('forge6_ancientRoyalCrown'),{'10초마다 회복':'+6.5 HP','로드 버티기':'+13%','릴링':'+26%'});
 });
 
 test('rolled options and proc rates use the physical item, preserving uncapped relative bonuses',()=>{
- assert.equal(rows('forge1_guardianRing47')['파워후킹 MAX 확률'],'+49.35%');
+ assert.equal(rows('forge1_guardianRing47')['파워후킹 MAX 확률 보너스'],'+49.35%');
  assert.equal(rows('forge3_lab_ambrosia43')['보물 발견'],'+59.34%');
  const belt=rows('forge7_lab_knightBelt9');
- assert.equal(belt['파워후킹 MAX 확률'],'+180%');
+ assert.equal(belt['파워후킹 MAX 확률 보너스'],'+180%');
  assert.equal(belt['MAX 기절 확률'],'90%');
  assert.equal(belt['기절 시간'],'9초');
  assert.equal(rows('forge1_lab_bladeNecklace')['MAX 기절 확률'],'+12.3%p');

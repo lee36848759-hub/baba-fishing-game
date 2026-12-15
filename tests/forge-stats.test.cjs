@@ -65,7 +65,9 @@ test('each ordinary rod and reel adds five points per stage to +6, then twenty p
     near(RPG.stats(wearing).hook-bare.hook,(RPG.stats(original).hook-bare.hook)*rate,key);
     assert.equal(RPG.goods[key].value,g.value,'rod weight stays fixed');
    }else{
-    near(RPG.stats(wearing).wind-bare.wind,(RPG.stats(original).wind-bare.wind)*rate,key);
+    const originalWind=RPG.stats(original).wind;
+    const rawWind=bare.wind+(originalWind-bare.wind)*rate;
+    near(RPG.stats(wearing).wind,Math.min(rawWind,originalWind*1.8/rate),key);
     near(RPG.fightStats(wearing).reel,RPG.fightStats(original).reel*rate,key);
     near(RPG.goods[key].value,g.value*rate,key);
    }
@@ -146,10 +148,10 @@ test('rolled relics, owner effects and chance caps apply in combat',()=>{
  near(RPG.fightStats(hero).powerHookStunChance,.45);near(RPG.fightStats(hero).powerStunSeconds,3);
  hero.hero='zoro';hero.slots=['threeBelt','forge3_threeBelt'];
  near(RPG.fightStats(hero).holdStunChance,.415);near(RPG.fightStats(hero).holdStunSeconds,5);
- hero.slots=Array(4).fill('forge7_lab_threeBelt');assert.equal(RPG.fightStats(hero).holdStunChance,1);
+ hero.slots=Array(4).fill('forge7_lab_threeBelt');assert.equal(RPG.fightStats(hero).holdStunChance,.9);
  near(RPG.fightStats(hero).holdStunSeconds,5);
  hero.hero='chopper';hero.slots=Array(4).fill('forge7_lab_medicineCase');
- assert.equal(RPG.fightStats(hero).reelMiss,0);
+ assert.equal(RPG.fightStats(hero).reelMiss,.01);
 });
 
 test('instant landing caps each forged source before summing and applying the strike wing',()=>{

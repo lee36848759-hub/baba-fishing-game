@@ -15,10 +15,12 @@ const highPoints = [...normalHighPoints, 'dreamIsland'];
 const lowPoints = ['fishing', 'rocks', 'deep', 'windmill', 'mystery', 'scylla', 'egghead'];
 const EPSILON = 1e-12;
 
-function roll(location, { boss = false, rewardDraws = [], fallback = 0, randomAt } = {}) {
+function roll(location, { boss = false, rewardDraws = [], fallback = 0, randomAt, configure } = {}) {
   const state = RPG.fresh();
   RPG.command(state, 'create', 'nami');
-  RPG.current(state).xp = RPG.xpForLevel(100);
+  const hero = RPG.current(state);
+  hero.xp = RPG.xpForLevel(100);
+  configure?.(hero);
   // Select a plain ordinary fish or boss, with no large/champion side branches
   // except Dream Island's guaranteed champion. Both consume five opening draws.
   const opening = [boss ? 0 : 0.999999, 0.5, 0.5, 0.5, 0.5, ...rewardDraws];
@@ -248,11 +250,27 @@ test('Dream Island gives every common item exactly 1.1 times its old uncondition
   }
 });
 
-test('large discovery bonuses keep Dream Island probabilities bounded and award at most one common item', () => {
-  for (const draw of [0, 0.1, 0.5, 0.9, 1 - Number.EPSILON]) {
-    const id = RPG.rollDreamReward(1000, 1000, 1.5, () => draw);
-    assert.ok(typeof id === 'string' && RPG.newsItem(id));
+test('Dream Island caps combined discovery at fifteenfold including its point bonus', () => {
+  const rollAt = draw => RPG.rollDreamReward(1000, 1000, 1.5, () => draw);
+  assert.equal(rollAt(.03 - EPSILON), 'a0');
+  assert.notEqual(rollAt(.03 + EPSILON), 'a0');
+  assert.equal(rollAt(1 - Number.EPSILON), null);
+});
+
+test('high discovery caps the guardian relic roll at 85 percent and preserves the guaranteed horn', () => {
+  function configure(hero) {
+    hero.wing = 'wisdom';
+    hero.rod = 'forge7_fusionRod_2400_70_150_60_60';
+    hero.reel = 'forge7_fusionReel_250_70_50_60_60';
+    hero.jig = 'rainbowJig';
+    hero.slots = ['forge7_keeperScale', 'forge7_ambrosia50', 'forge7_metalNecklace', 'forge7_a2'];
   }
+  for (const [fallback, expected] of [[.85 - EPSILON, 1], [.85 + EPSILON, 0]]) {
+    const {fish} = roll('dreamIsland', {boss: true, fallback, configure});
+    assert.equal(fish.kingdomDrops.filter(id => ['keeperFang', 'keeperScale'].includes(id)).length, expected);
+  }
+  const {fish} = roll('sunkenGate', {boss: true, fallback: .99, configure});
+  assert.ok(fish.kingdomDrops.includes('whiteHorn'));
 });
 
 test('health treasures follow point gates and retain the rolled ambrosia option at landing and trade', () => {
