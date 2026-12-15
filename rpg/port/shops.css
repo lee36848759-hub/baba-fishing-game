@@ -257,9 +257,11 @@
 #portShop .forgeRates tr>:first-child{text-align:center}
 #portShop .forgeWarning{border-left:3px solid #f28e5c;padding-left:10px;color:#ffbc9c;text-align:left}
 #portShop .forgeBanner[open]{
- box-sizing:border-box;position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);gap:11px;align-content:start;
+ box-sizing:border-box;position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start;
+ /* Never squeeze a selected item's image or name to fit a short dialog. */
+ grid-auto-rows:max-content;
  width:min(440px,calc(100vw - 20px));max-width:none;max-height:94vh;max-height:94dvh;margin:auto;
- padding:clamp(12px,4vw,20px);border-radius:15px;overflow:auto;overscroll-behavior:contain;
+ padding:clamp(12px,3.5vw,18px);border-radius:15px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
  font-size:14px;line-height:1.5;text-align:center;word-break:keep-all;overflow-wrap:anywhere
 }
 #portShop .forgeHead{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px}
@@ -276,34 +278,47 @@
 #portShop .forgeChoice img{width:46px;height:46px;object-fit:contain}
 #portShop .forgeChoice small{display:block;margin-top:3px;font-weight:500}
 #portShop .forgeChoice b{color:#ffde94}
+#portShop .forgeChoice small.forgeRolls{color:#ffdc9b;font-size:12px;line-height:1.45}
 #portShop .forgeStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-#portShop .forgeStats div,#portShop .forgeEffects,#portShop .forgeDescription{
- padding:6px 8px;border-radius:7px;border:1px solid var(--shop-divider);background:var(--shop-inset)
+#portShop .forgeStats div{
+ padding:5px 2px;border-radius:7px;border:1px solid var(--shop-divider);background:var(--shop-inset)
 }
-#portShop .forgeStats b{display:block;font-size:16px;color:#ffdc8e}
-#portShop .forgeEffects,#portShop .forgeDescription{font-size:13px;text-align:left;padding:10px 12px}
-#portShop .forgeEffects summary{cursor:pointer;font-weight:700;color:#ffdc8e;font-size:14px}
-#portShop .forgeEffects p{margin-top:7px}
-#portShop .forgeEffects p:last-child{color:#beefbc}
+#portShop .forgeStats b{display:block;font-size:clamp(12px,3.6vw,15px);color:#ffdc8e}
+#portShop .forgeCompare{
+ table-layout:fixed;width:100%;border:1px solid var(--shop-line);border-collapse:separate;border-spacing:0;
+ border-radius:9px;background:var(--shop-inset);font-size:clamp(12px,3.6vw,15px);line-height:1.4
+}
+#portShop .forgeCompare :is(th,td){text-align:right;padding:5px 7px}
+#portShop .forgeCompare tr>:first-child{width:39%;text-align:left}
+#portShop .forgeCompare thead th{color:#ffd880;background:#a9612630}
+#portShop .forgeCompare tbody th{color:#f7dfbd;font-weight:500}
+#portShop .forgeCompare tbody :is(th,td){border-top:1px solid var(--shop-divider)}
+#portShop .forgeCompare td.better{color:#a9f9b6;font-weight:750;background:#78e38d0d}
+#portShop .forgeCompare td.kept{font-weight:700}
 #portShop .forgeAccept{display:grid;grid-template-columns:23px minmax(0,1fr);align-items:center;gap:10px;text-align:left;cursor:pointer}
 #portShop .forgeAccept input{width:23px;height:23px;min-height:0;margin:0;accent-color:#ebaa47}
 #portShop button.forgeDanger:enabled{background:linear-gradient(#be5129,#771c0f);border-color:#ffb878}
 #portShop .forgeResult strong{font-size:17px;color:#ffdb88}
 #portShop .forgeResult p{margin-top:5px}
 #portShop .forgeSlot{
- display:grid;place-items:center;align-content:center;min-height:min-content;gap:4px;padding:13px 8px;overflow:hidden;
+ display:flex;align-items:center;justify-content:center;gap:16px;padding:12px 14px;min-width:0;
  border:1px solid var(--shop-line);border-radius:10px;box-shadow:inset 0 2px 14px #100703;
  background:radial-gradient(ellipse at 50% 40%,#ab5b1f77,transparent 70%),var(--shop-inset)
 }
+#portShop .forgeIdentity{flex:1;min-width:0;text-align:left}
+#portShop .forgeIdentity small{display:block;margin-top:4px}
 #portShop .forgeSlot strong{position:relative;color:#ffe7b4;font-size:16px;text-shadow:0 1px 4px #100602,0 0 6px #150701}
 #portShop .forgeRing{
- width:90px;height:90px;margin:4px auto 10px;border-radius:50%;display:grid;place-items:center;position:relative;
+ flex:none;width:76px;height:76px;margin:2px 0;border-radius:50%;display:grid;place-items:center;position:relative;
  border:2px solid #f2c87c;box-shadow:0 0 0 3px #491e0c,0 0 0 4px #ae7743,0 3px 18px #120701,inset 0 0 14px #050200;
  background:radial-gradient(#844722,#25140e);isolation:isolate;color:#ffe8b4
 }
-#portShop .forgeRing img{width:84%;height:84%;object-fit:contain;filter:drop-shadow(0 3px 3px #130800);position:absolute}
+#portShop .forgeRing img{width:84%;height:84%;object-fit:contain;filter:drop-shadow(0 3px 3px #130800);position:absolute;top:8%;left:8%}
 #portShop [data-stage=choose] .forgeRing{width:54px;height:54px;font-size:29px;border-style:dashed}
-#portShop .forgeBanner:is([data-stage=glow],[data-stage=success]) .forgeRing{width:112px;height:112px;margin:28px auto}
+#portShop .forgeBanner[data-stage=glow] .forgeSlot{flex-direction:column;gap:6px;overflow:hidden}
+#portShop .forgeBanner[data-stage=glow] .forgeIdentity{flex:none;text-align:center}
+#portShop .forgeBanner[data-stage=glow] .forgeRing{width:112px;height:112px;margin:28px auto}
+#portShop .forgeBanner[data-stage=success] .forgeSlot{overflow:hidden;gap:23px;padding:23px}
 #portShop .forgeBanner:is([data-stage=glow],[data-stage=success]) .forgeRing::before,
 #portShop .forgeBanner:is([data-stage=glow],[data-stage=success]) .forgeRing::after{
  content:"";position:absolute;inset:-24px;border-radius:50%;z-index:-1;
@@ -343,18 +358,22 @@
 }
 @media(max-height:640px) and (orientation:portrait){
  #portShop .forgeBanner[open]{padding:10px 12px;gap:7px}
- #portShop .forgeSlot{gap:2px;padding:8px}
+ #portShop .forgeSlot{gap:12px;padding:9px 11px}
  #portShop .forgeBanner:is([data-stage=preview],[data-stage=confirm]) .forgeRing{width:62px;height:62px}
- #portShop .forgeStats div{padding:4px}
+ #portShop .forgeStats div{padding:4px 1px}
+ #portShop .forgeCompare :is(th,td){padding:4px}
 }
 @media(orientation:landscape) and (max-height:550px) and (min-width:560px){
  #portShop .forgeBanner[open]{
   width:min(680px,96vw);grid-template-columns:minmax(0,2fr) minmax(0,3fr);padding:10px 14px;gap:7px 12px
  }
  #portShop .forgeHead{grid-column:1/-1}
- #portShop .forgeSlot{grid-column:1;grid-row:2/span 5;padding:10px}
+ #portShop .forgeSlot{grid-column:1;grid-row:2/span 5;padding:10px;flex-direction:column}
+ #portShop .forgeIdentity{flex:none;text-align:center}
  #portShop .forgeList{max-height:calc(94dvh - 140px)}
- #portShop .forgeStats div{padding:3px}
+ #portShop .forgeStats div{padding:3px 1px}
+ #portShop .forgeCompare :is(th,td){padding:3px 5px}
+ #portShop .forgeCompare,#portShop .forgeStats b{font-size:13px}
  #portShop .forgeBanner[open] .forgeRing{width:84px;height:84px}
  #portShop .forgeBanner[open] .forgeRing::before{inset:-16px}
  #portShop .forgeBanner[open] .forgeRing::after{inset:-28px}
@@ -364,6 +383,6 @@
 @media(orientation:landscape) and (max-height:360px){
  #portShop .forgeBanner[open]{padding:8px 12px;row-gap:5px;font-size:13px;line-height:1.4}
  #portShop .forgeStats div{padding:2px}
- #portShop .forgeStats b{font-size:15px}
- #portShop .forgeEffects{padding:7px}
+ #portShop .forgeCompare,#portShop .forgeStats b{font-size:12px}
+ #portShop .forgeCompare :is(th,td){padding:2px 4px}
 }

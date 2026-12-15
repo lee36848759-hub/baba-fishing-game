@@ -33,12 +33,12 @@ test('seven stages charge once per attempt and keep the existing level on ordina
  const {s,c}=crew(620000);
  let id='rodS0';
  c.bag[id]=1;
- for(const [i,chance] of [95,85,75,60,45,30,20].entries()){
+ for(const [i,chance] of [70,60,50,40,20,5,1].entries()){
   const targetLevel=i+1,cost=targetLevel===7?100000:targetLevel*10000;
   const bonus=targetLevel===7?50:targetLevel*5;
   assert.deepEqual({...RPG.forgeRules[targetLevel]},{chance,cost,bonus,breakChance:targetLevel===7?10:0});
   const before=c.coins;
-  const fail=forge(s,id,'bag',chance/100,...(targetLevel===7?[.1]:[]));
+  const fail=forge(s,id,'bag',chance/100);
   assert.deepEqual(fail,{outcome:'fail',id,newId:id,level:i,targetLevel,cost});
   assert.equal(c.coins,before-cost);
   assert.equal(c.bag[id],1);
@@ -89,10 +89,10 @@ test('only the chosen accessory changes, the trade lock follows it and blocks th
  }
  rejected(s,id,'acc3',/잠금|잠긴/);
  RPG.command(s,'setTradeLock',id,false);
- assert.equal(forge(s,id,'acc3',.2,.1).outcome,'fail');
+ assert.equal(forge(s,id,'acc3',.89999).outcome,'fail');
  assert.equal(c.slots[3],id);
  const before=c.coins;
- assert.deepEqual(forge(s,id,'acc3',.2,.09999),{outcome:'destroyed',id,newId:null,level:0,targetLevel:7,cost:100000});
+ assert.deepEqual(forge(s,id,'acc3',.9),{outcome:'destroyed',id,newId:null,level:0,targetLevel:7,cost:100000});
  assert.equal(c.coins,before-100000);
  assert.deepEqual([...c.slots],[null,'a5',null,null]);
  assert.equal(c.bag[id],0);assert.equal(c.bag.a5,2);
@@ -132,10 +132,10 @@ test('destroying equipped and damaged copies restores the starter without duplic
  RPG.command(s,'equip',id);
  c.condition.rod=41;
  c.wornStock[id]=[24,87];
- assert.equal(forge(s,id,'rod',.9,0).outcome,'destroyed');
+ assert.equal(forge(s,id,'rod',.9).outcome,'destroyed');
  assert.equal(c.rod,null);assert.equal(c.condition.rod,66);
  assert.deepEqual([...c.wornStock[id]],[24,87]);assert.equal(c.bag[id],2);
- assert.equal(forge(s,id,'wear:0:24',.9,0).outcome,'destroyed');
+ assert.equal(forge(s,id,'wear:0:24',.9).outcome,'destroyed');
  assert.deepEqual([...c.wornStock[id]],[87]);assert.equal(c.bag[id],1);
  rejected(s,id,'wear:0:24');
 });
@@ -197,11 +197,66 @@ test('matching set commands use the strongest spare parts, and a broken pair ret
   assert.equal(c.rod,best);assert.equal(c.reel,partner);
   if(op==='electricOn')assert.equal(RPG.isElectric(c),true);
   c.condition.reel=65;
-  assert.equal(forge(s,best,'rod',.5,0).outcome,'destroyed');
+  assert.equal(forge(s,best,'rod',.9).outcome,'destroyed');
   assert.equal(c.rod,null);assert.equal(c.reel,null);
   assert.equal(c.bag[best],0);assert.equal(c.bag[partner],1);
   assert.deepEqual([...c.wornStock[partner]],[65]);
   RPG.command(s,op);
   assert.equal(c.rod,rod);assert.equal(c.reel,partner);assert.equal(c.condition.reel,65);
+ }
+});
+
+test('a specific upgraded set piece can replace the equipped piece without changing its partner',()=>{
+ for(const [op,rod,reel] of [['electricOn','electricRod','electricReel'],['staffOn','staffUpper','staffLower']]){
+  const {s,c}=crew(),best='forge5_'+rod;
+  Object.assign(c.bag,{[rod]:1,[reel]:1,[best]:1});
+  RPG.command(s,op,rod);assert.equal(c.rod,rod);
+  c.condition.rod=72;c.condition.reel=89;
+  RPG.command(s,op,best);assert.equal(c.rod,best);
+  const {newId}=forge(s,rod,'wear:0:72',0);
+  RPG.command(s,op,newId);
+  assert.equal(c.rod,newId);assert.equal(c.condition.rod,72);
+  assert.equal(c.reel,reel);assert.equal(c.condition.reel,89);
+  rejected(s,'forge6_'+rod,null,/선택/,op);
+  rejected(s,'forge6_rodS2',null,/세트/,op);
+ }
+});
+
+test('upgrading a stored rod restores the correct part after removing the staff, with its trade lock',()=>{
+ const {s,c}=crew();
+ Object.assign(c.bag,{staffUpper:1,staffLower:1,rodB2:1,reelB2:1});
+ RPG.command(s,'equip','rodB2');RPG.command(s,'equip','reelB2');
+ RPG.command(s,'setTradeLock','rodB2',true);
+ RPG.command(s,'staffOn');
+ const {newId}=forge(s,'rodB2','bag',0);
+ RPG.command(s,'staffOff');
+ assert.equal(c.rod,newId);assert.equal(c.reel,'reelB2');
+ assert.equal(RPG.tackleReady(c),true);
+ assert.equal(RPG.tradeLocked(s,newId),true);assert.equal(RPG.tradeLocked(s,'rodB2'),false);
+});
+
+test('late wear for a forged rod follows that piece and leaves the spare intact',()=>{
+ const {s,c}=crew();
+ c.bag.rodS1=2;RPG.command(s,'equip','rodS1');
+ c.condition.rod=48;c.wornStock.rodS1=[24];
+ s.trips.trip={hero:c.hero,castRod:'rodS1',rodDamage:11};
+ forge(s,'rodS1','rod',0);
+ RPG.command(s,'fightWear','trip');RPG.command(s,'fightWear','trip');
+ assert.equal(c.condition.rod,37);assert.deepEqual([...c.wornStock.rodS1],[24]);
+});
+
+test('each percentage bin maps to just one outcome, including 10 losses per 100 final attempts',()=>{
+ for(const [n,chance] of [70,60,50,40,20,5,1].entries()){
+  const id=n?'forge'+n+'_rodS0':'rodS0';
+  const tally={success:0,fail:0,destroyed:0};
+  for(let i=0;i<100;i++){
+   const {s,c}=crew();
+   c.bag[id]=1;
+   const result=forge(s,id,'bag',(i+.5)/100);
+   tally[result.outcome]++;
+   assert.equal(c.coins,1000000-(n===6?100000:10000*(n+1)));
+  }
+  const destroyed=n===6?10:0;
+  assert.deepEqual(tally,{success:chance,fail:100-chance-destroyed,destroyed});
  }
 });

@@ -61,7 +61,10 @@ test('selecting a piece previews it, blocks duplicate presses and waits for the 
  assert.equal(port.h2.textContent,'Mr.대장간');
  assert.equal(controls.children.find(el=>el.tag==='table').children.length,8);
  find('forgeChoice').onclick();
- assert.ok(find('95%')&&find('+0% → +5%')&&find('10,000코인'));
+ assert.ok(find('현재 0강')&&find('성공 시 1강')&&find('버티기'));
+ assert.ok(find('20')&&find('21')&&find('+3%p')&&find('+3.15%p'));
+ assert.equal(find('details'),undefined);
+ assert.ok(!find('성공률')&&!find('70%')&&!find('forgeWarning')&&find('+0% → +5%')&&find('10,000코인'));
  const attempt=find('1강 도전');
  const pending=attempt.onclick();
  await attempt.onclick();await Promise.resolve();
@@ -72,13 +75,14 @@ test('selecting a piece previews it, blocks duplicate presses and waits for the 
  assert.equal(banner.dataset.stage,'glow');assert.equal(storage.size,1);
  finish();await pending;
  assert.equal(banner.dataset.stage,'success');assert.equal(storage.size,0);
+ assert.ok(find('이전 0강')&&find('결과 1강')&&find('+3.15%p'));
  assert.equal(hero.coins,190000);assert.equal(hero.bag.forge1_rodS0,1);
  find('다음 강화 보기').onclick();
  assert.ok(find('2강 도전'));assert.equal(requests.length,1);
 });
 
 test('7th stage needs a separate acknowledgement for each try, including after a safe failure',async()=>{
- const {banner,find,hero,requests,finish}=await shop({id:'forge6_lab_ruby',rolls:[.8,.5,.8,0]});
+ const {banner,find,hero,requests,finish}=await shop({id:'forge6_lab_ruby',rolls:[.8,.9]});
  find('forgeChoice').onclick();find('7강 도전').onclick();
  const check=()=>{const box=find('input');box.checked=true;box.onchange()};
  assert.ok(find('7강 도전 확정').disabled);check();find('취소').onclick();
@@ -87,11 +91,13 @@ test('7th stage needs a separate acknowledgement for each try, including after a
  check();
  const first=find('7강 도전 확정').onclick();finish();await first;
  assert.equal(requests[0].acceptLoss,true);assert.equal(banner.dataset.stage,'fail');
+ assert.ok(find('이전 6강')&&find('유지 6강'));assert.equal(find('결과 7강'),undefined);
  assert.equal(hero.bag.forge6_lab_ruby,1);
  find('다시 도전').onclick();find('7강 도전').onclick();
  assert.ok(find('7강 도전 확정').disabled);check();
  const second=find('7강 도전 확정').onclick();finish();await second;
  assert.equal(banner.dataset.stage,'destroyed');assert.equal(hero.bag.forge6_lab_ruby,0);
+ assert.equal(find('forgeCompare'),undefined);
  assert.equal(hero.coins,0);assert.equal(find('다시 도전'),undefined);
 });
 
@@ -114,4 +120,60 @@ test('lost response preserves the confirmed request ID and returns the same rece
  assert.equal(requests.length,2);assert.deepEqual(requests[0],requests[1]);
  assert.equal(storage.size,0);assert.equal(hero.coins,100000);assert.equal(hero.bag.forge7_rodS0,1);
  assert.equal(find('다음 강화 보기'),undefined);
+});
+
+test('a rolled epic keeps its own numbers for the preview and receipt and shows no hidden comparison switch',async()=>{
+ const {find,hero,finish}=await shop({id:'royalrodv2_2182_55_94_46_10'});
+ find('forgeChoice').onclick();
+ const rows=()=>Object.fromEntries(find('forgeCompare').children[1].children.map(tr=>{
+  const [label,before,after]=tr.children.map(x=>x.textContent);
+  return [label,[before,after]];
+ }));
+ const preview=rows();
+ assert.deepEqual(preview,{
+  '버티기':['2182','2291.1'],'후킹':['+55%p','+57.75%p'],'MAX 확률 보너스':['+94%','+98.7%'],
+  '보물 발견':['+46%','+48.3%'],'MAX 기절 확률':['50%','52.5%'],'기절 시간':['10초','10.5초']
+ });
+ const attempt=find('1강 도전').onclick();finish();await attempt;
+ assert.deepEqual(rows(),preview);
+ assert.equal(hero.bag.forge1_royalrodv2_2182_55_94_46_10,1);
+ find('다음 강화 보기').onclick();
+ assert.deepEqual(rows()['버티기'],['2291.1','2400.2']);
+});
+
+test('gear previews cover every rod and reel, including research, the old and new epic rolls, and all stages',()=>{
+ const {forgeItemStats}=runInNewContext(read('rpg/port/shops.js')+';({forgeItemStats})',{RPG});
+ const ids=Object.keys(RPG.goods).filter(id=>['rod','reel'].includes(RPG.goods[id].type));
+ ids.push('royalrodv2_2182_55_94_46_10','knightv2_44_19_199_26_39','knightv2_44_20_191_32_40',
+  'royalrod_2182_55_94_26_5','knight_44_20_191_16_20','fusionRod_2400_70_150_60_60','fusionReel_250_70_50_60_60');
+ for(const id of ids){
+  assert.ok(RPG.goods[id],id);
+  const rows=forgeItemStats(id);
+  assert.ok(rows.length>=2,id);
+  for(const prefix of ['','lab_'])for(let step=0;step<=7;step++){
+   const key=(step?'forge'+step+'_':'')+prefix+id;
+   const actual=forgeItemStats(key);
+   assert.deepEqual(actual.map(r=>r[0]),rows.map(r=>r[0]),key);
+   for(const [label,value] of actual)assert.match(value,/^[+−]?\d+(?:\.\d+)?(%p?|초|cm)?$/,key+' '+label);
+  }
+ }
+ assert.equal(Object.fromEntries(forgeItemStats('forge1_knightv2_44_19_199_26_39'))['1회전 회수'],'208.95cm');
+ assert.equal(Object.fromEntries(forgeItemStats('forge1_knightv2_44_20_191_32_40'))['1회전 회수'],'200.55cm');
+ assert.equal(Object.fromEntries(forgeItemStats('forge7_lab_fusionRod_2400_70_150_60_60'))['MAX 즉사 확률'],'100%');
+});
+
+test('forge odds are hidden and the loss warning appears only after tapping the final challenge',async()=>{
+ const {controls,find,banner,requests,hero}=await shop({id:'forge6_rodS0'});
+ const words=node=>[node.textContent,node['aria-label'],...node.children.map(words)].join(' ');
+ assert.doesNotMatch(words(controls),/성공률|성공 확률|파괴|소멸/);
+ assert.equal(controls.children.find(n=>n.tag==='table').children[0].children.length,3);
+ find('forgeChoice').onclick();
+ assert.doesNotMatch(words(banner),/성공률|성공 확률|파괴|소멸|\b1%|\b10%/);
+ find('7강 도전').onclick();
+ assert.match(words(banner),/영구 파괴될 수 있어요/);
+ assert.doesNotMatch(words(banner),/성공률|성공 확률|\b1%|\b10%/);
+ assert.ok(find('7강 도전 확정').disabled);
+ find('취소').onclick();
+ assert.doesNotMatch(words(banner),/파괴|소멸/);
+ assert.equal(requests.length,0);assert.equal(hero.coins,200000);
 });

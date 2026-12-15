@@ -46,6 +46,115 @@ function confirmTrade(action,name,quantity,total,unit='개',note='',art='',maxQu
   dialog.showModal();
  });
 }
+// Compare a single accessory in isolation, without a player's other gear, buffs or caps.
+function forgeAccessoryStats(id){
+ const item=RPG.goods[id];
+ if(item?.type!=='acc')return [];
+ const key=RPG.baseId(id),rate=RPG.labRate(id),rows=[];
+ const owner=item.owner?RPG.heroes[item.owner][0]+' · ':'';
+ const bare={hero:item.owner||'sanji',xp:0,stats:[0,0,0,0],slots:[]};
+ const equipped={...bare,slots:[id]};
+ const fight=RPG.fightStats(equipped),health=RPG.healthEquipment(equipped);
+ const add=(label,value,unit='%',signed=true)=>{
+  const sign=value<0?'−':signed?'+':'';
+  rows.push([owner+label,sign+Number(Math.abs(value).toFixed(4))+unit]);
+ };
+ const change=(label,factor)=>add(label,(factor-1)*100);
+ const chance=(label,p)=>add(label,100*Math.max(0,Math.min(1,p)),'%',false);
+ const stun=seconds=>add('기절 시간',seconds,'초',false);
+ const find=percent=>add('보물 발견',percent);
+ const wind=()=>change('릴링',RPG.stats(equipped).wind/RPG.stats(bare).wind);
+ const miss=()=>change('릴링 미스',fight.reelMiss/RPG.fightStats(bare).reelMiss);
+ const limit=()=>change('로드 버티기',RPG.rodLimit(equipped)/RPG.rodLimit(bare));
+ // Bonuses scale a base chance and can exceed +100%. Trigger chances themselves cannot.
+ const max=RPG.powerHookMax(equipped,{boss:true}).bonus;
+ if(max)add(key==='strawHat'?'보스전 MAX 확률':'파워후킹 MAX 확률',max);
+ if(item.find)find(item.find);
+ if(health.heal10)add('10초마다 회복',health.heal10,' HP');
+ if(health.heal15)add('15초마다 회복',health.heal15,' HP');
+ switch(item.healthKind||item.art||key){
+  case 'a0':add('대어 확률',15*rate);break;
+  case 'a2':find(20*rate);break;
+  case 'a3':add('미등록 어종 가중치',50*rate);break;
+  case 'a4':case 'chefKnife':add('물고기 판매가',15*rate);break;
+  case 'a5':change('후킹',RPG.stats(equipped).hook/RPG.stats(bare).hook);break;
+  case 'a6':add('5마리당 경험치',rate,'');break;
+  case 'poseidonManica':
+   change('릴링 장력 증가량',fight.tension);
+   change('파워후킹 거리',fight.hookMax/RPG.fightStats(bare).hookMax);break;
+  case 'eclipseRing':
+   change('돌진 장력 증가량',fight.rushTension);
+   change('드랙 방출 거리',fight.dragDistance);limit();break;
+  case 'predatorNecklace':
+   change('릴링 파워',fight.predatorWind);miss();
+   change('30% 이하 추가 릴링',fight.predatorFinish);break;
+  case 'ancientRoyalCrown':case 'knightBelt':
+   limit();wind();
+   if(fight.beltStunSeconds){chance('MAX 기절 확률',fight.beltStunChance);stun(fight.beltStunSeconds)}
+   break;
+  case 'guardianRing':
+   add('최대 체력',10*rate);chance('MAX 즉사 확률',fight.instantLandChance);break;
+  case 'keeperFang':chance('MAX 즉사 확률',fight.instantLandChance);break;
+  case 'keeperScale':
+   add('기본 능력치',10*rate);add('우솝 · 기본 능력치',20*rate);find(50*rate);break;
+  case 'whaleEye':find(50*rate);add('미확인 어종 확률',50*rate);break;
+  case 'blackKnightSpearTip':{
+   const luffy=RPG.fightStats({...equipped,hero:'luffy'});
+   chance('MAX 기절 확률',fight.spearStunChance);chance('MAX 즉사 확률',fight.instantLandChance);
+   chance('루피 · MAX 기절',luffy.spearStunChance);chance('루피 · MAX 즉사',luffy.instantLandChance);
+   stun(fight.spearStunSeconds);break;
+  }
+  case 'ruby':chance('MAX 기절 확률',fight.powerHookStunChance);stun(fight.powerStunSeconds);break;
+  case 'bladeNecklace':case 'strawHat':
+   if(item.owner)add('후킹·릴링·체력',3*rate);else find(15*rate);
+   add('MAX 기절 확률',100*(fight.powerHookStunChance-RPG.fightStats(bare).powerHookStunChance),'%p');
+   stun(fight.powerStunSeconds);break;
+  case 'metalNecklace':find(50*rate);add('랜딩 추가 코인',5*rate);break;
+  case 'worldMap':add('대어 확률',20*rate);add('미등록 어종 확률',20*rate);break;
+  case 'threeBelt':limit();chance('버티기 기절 확률',fight.holdStunChance);stun(fight.holdStunSeconds);break;
+  case 'medicineCase':miss();add('출조 5회당 스태미나',rate,'');break;
+  case 'ancientBook':find(50*rate);break;
+  case 'crewDiary':add('후킹·릴링·체력',5*rate);break;
+  case 'heraclesRing':add('최대 체력',20*rate);break;
+  case 'nectar':chance('체력 50%↓ 회복 확률',health.nectarChance);add('최대 체력 대비 회복',health.nectarHeal);break;
+  case 'hebeBlessing':chance('체력 30%↓ 회복 확률',health.hebeChance);add('최대 체력 대비 회복',health.hebeHeal);break;
+ }
+ const boss=RPG.bossChance(equipped,'scylla')/RPG.bossChance(bare,'scylla');
+ if(boss>1)change('보스 등장 확률',boss);
+ return rows;
+}
+// The exact stock key matters: same-grade reels can have different rolls.
+function forgeItemStats(id){
+ const g=RPG.goods[id],base=RPG.baseId(id);
+ if(g?.type==='acc')return forgeAccessoryStats(id);
+ if(!g||!['rod','reel'].includes(g.type))return [];
+ const rows=[],rate=RPG.labRate(id);
+ const add=(label,value,unit='',sign='')=>rows.push([label,sign+Number(value.toFixed(3))+unit]);
+ if(g.type==='rod'){
+  add('버티기',g.rushLimit??(base==='electricRod'?1500:RPG.rodLimit({rod:id,slots:[]})));
+  add('후킹',g.hookBonus??(base==='electricRod'?30:g.rank*3),'%p','+');
+ }else{
+  add('1회전 회수',g.value,'cm');
+  add('릴링',g.wind??(base==='electricReel'?50:g.rank*2+g.value/12),'%p','+');
+  add('릴링 미스',g.miss??(base==='electricReel'?20:g.rank*1.4),'%p','−');
+ }
+ const max=g.maxBoost??(base==='afterglowRod'?100:0);
+ if(max)add('MAX 확률 보너스',max,'%','+');
+ if(g.find)add('보물 발견',g.find,'%','+');
+ if(g.boss)add('보스 등장',g.boss,'%','+');
+ if(g.stunSeconds){
+  add('MAX 기절 확률',100*g.stunChance,'%');
+  add('기절 시간',g.stunSeconds,'초');
+ }
+ const kill=g.instantKill??(base==='deepSeaRod'?20:base==='rainbowReel'?10:0);
+ if(kill)add('MAX 즉사 확률',Math.min(100,kill),'%');
+ if(base==='afterglowRod'){
+  add('더블 MAX 확률',50*rate,'%');
+  add('더블 MAX 회수',50*rate,'%','+');
+  add('잔광 회수',30*rate,'%','+');
+ }
+ return rows;
+}
 function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,image,gearEffect,notifyCrafted,local}){
  const dialog=document.getElementById('portShop'),controls=document.getElementById('portControls');
  const token=dialog.querySelector('.portToken');
@@ -346,7 +455,8 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  function numberField(title){
   const el=make('input');el.type='number';el.inputMode='numeric';el.min='1';el.step='1';field(title,el);return el;
  }
- const pendingKey=where=>'baba-shop-v1:'+member()+':'+where;
+ // Requests from before the full forge refund must never prompt a new charge.
+ const pendingKey=where=>'baba-shop-v1:'+member()+':'+where+(where==='forge'?':2':'');
  function readPending(){try{return JSON.parse(sessionStorage.getItem(pendingKey(view)))}catch{return null}}
  function savePage(data,offset){
   const rows=data.listings||[];
@@ -452,18 +562,18 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   const open=button('장비 강화',()=>{status.textContent='';chooseForge()},'shopBuy');
   open.setAttribute('aria-haspopup','dialog');
   const table=make('table','','forgeRates');
-  table.setAttribute('aria-label','단계별 강화 비용과 성공 확률');
+  table.setAttribute('aria-label','단계별 강화 비용과 누적 능력치');
   const head=make('tr');
-  for(const title of ['목표','비용','성공률','누적 능력치'])head.append(make('th',title));
+  for(const title of ['목표','비용','누적 능력치'])head.append(make('th',title));
   table.append(head);
   RPG.forgeRules.forEach((rule,n)=>{
    if(!rule)return;
    const row=make('tr');
-   row.append(make('th',n+'강'),make('td',formatCoins(rule.cost)),make('td',rule.chance+'%'),make('td','+'+rule.bonus+'%'));
+   row.append(make('th',n+'강'),make('td',formatCoins(rule.cost)),make('td','+'+rule.bonus+'%'));
    table.append(row);
   });
-  controls.append(open,make('p','로드, 릴, 장신구를 강화할 수 있어요. 6강까지는 실패해도 장비와 강화 단계가 유지돼요.'),table,
-   make('p','7강 도전에 실패하면 '+RPG.forgeRules[7].breakChance+'% 확률로 장비가 사라져요. 실패해도 비용은 소모돼요.','forgeWarning'));
+  controls.append(open,make('p','로드, 릴, 장신구를 선택하면 강화 전후의 능력치를 비교할 수 있어요.'),table,
+   make('p','강화에 실패해도 비용은 소모돼요. 6강까지는 장비와 강화 단계가 유지돼요.'));
  }
  function forgePanel(title,stage){
   if(!forgeBanner){
@@ -488,13 +598,38 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   if(!src)return make('span',({rod:'로드',reel:'릴',acc:'장신구'})[RPG.goods[id].type]);
   const icon=make('img');icon.src=src;icon.alt='';return icon;
  }
- function forgeSlot(id){
+ function forgeSlot(id,location){
   const stage=make('div','','forgeSlot'),ring=make('div','','forgeRing');
   ring.append(id?forgeIcon(id):make('span','＋'));
   stage.append(ring);
-  if(id)stage.append(itemText('strong',gearName(id),id));
+  if(id){
+   const identity=make('div','','forgeIdentity');
+   identity.append(itemText('strong',gearName(id),id));
+   if(location)identity.append(make('small',location));
+   stage.append(identity);
+  }
   else stage.append(make('strong','강화할 장비를 선택하세요'));
   return stage;
+ }
+ function forgeComparison(id,nextId,completed=false){
+  const table=make('table','','forgeCompare');
+  const head=make('thead'),body=make('tbody'),titles=make('tr');
+  const level=RPG.forgeLevel(id),next=RPG.forgeLevel(nextId);
+  const labels=['장비 옵션',(completed?'이전 ':'현재 ')+level+'강',
+   (completed?(id===nextId?'유지 ':'결과 '):'성공 시 ')+next+'강'];
+  for(const label of labels){
+   const th=make('th',label);th.setAttribute('scope','col');titles.append(th);
+  }
+  head.append(titles);
+  const after=new Map(forgeItemStats(nextId));
+  for(const [name,current] of forgeItemStats(id)){
+   const tr=make('tr'),label=make('th',name),result=after.get(name);
+   label.setAttribute('scope','row');
+   tr.append(label,make('td',current),make('td',result,result===current?'kept':'better'));
+   body.append(tr);
+  }
+  table.append(head,body);
+  return table;
  }
  function forgeLocation(t){
   return t.where+(t.condition==null?'':' · 내구도 '+t.condition)+(RPG.tradeLocked(state(),t.id)?' · 잠금':'');
@@ -510,6 +645,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   for(const t of targets){
    const row=button('',()=>previewForge(t,type),'forgeChoice'),copy=make('span');
    copy.append(itemText('strong',gearName(t.id),t.id),make('small',forgeLocation(t)));
+   if(RPG.goods[t.id].grade)copy.append(make('small',forgeItemStats(t.id).map(([key,v])=>key+' '+v).join(' · '),'forgeRolls'));
    row.append(forgeIcon(t.id),copy,make('b',(RPG.forgeLevel(t.id)+1)+'강 ›'));list.append(row);
   }
   if(!targets.length)list.append(make('p','강화할 수 있는 장비가 없어요. 현재 착용했거나 보관함에 있는 6강 이하 장비를 확인해 주세요.'));
@@ -517,31 +653,23 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  }
  function previewForge(t,type,confirmLoss=false){
   const {id,slot}=t,level=RPG.forgeLevel(id),target=level+1,rule=RPG.forgeRules[target];
-  const {cost,chance,breakChance,bonus}=rule,expectedHero=hero().hero;
+  const {cost,breakChance,bonus}=rule,expectedHero=hero().hero;
   const locked=breakChance&&RPG.tradeLocked(state(),id),short=cost-hero().coins;
-  forgePanel(confirmLoss?'소멸 위험 확인':'장비 강화',confirmLoss?'confirm':'preview');
-  const item=forgeSlot(id),info=make('div','','forgeStats');
-  item.append(make('small',forgeLocation(t)));
-  for(const [label,value] of [['강화 단계',level+'강 → '+target+'강'],['누적 능력치','+'+RPG.forgeBonus(level)+'% → +'+bonus+'%'],['성공 확률',chance+'%'],['강화 비용',formatCoins(cost)]]){
+  forgePanel(confirmLoss?'장비 파괴 주의':'장비 강화',confirmLoss?'confirm':'preview');
+  const item=forgeSlot(id,forgeLocation(t)),info=make('div','','forgeStats');
+  const nextId='forge'+target+'_'+RPG.unforge(id);
+  for(const [label,value] of [['누적 강화','+'+RPG.forgeBonus(level)+'% → +'+bonus+'%'],['강화 비용',formatCoins(cost)]]){
    const cell=make('div');cell.append(make('small',label),make('b',value));info.append(cell);
   }
-  forgeBanner.append(item,info);
-  if(!confirmLoss){
-   const more=make('details','','forgeEffects');
-   more.append(make('summary','장비 효과 비교'),make('p','현재 · '+gearEffect(id)),
-    make('p','성공 시 · '+gearEffect('forge'+target+'_'+RPG.unforge(id))));
-   forgeBanner.append(more);
-  }
-  if(breakChance){
-   const loss=(100-chance)*breakChance/100;
-   forgeBanner.append(make('p','실패 시 '+breakChance+'% 확률로 장비가 영구 소멸해요. 7강 도전당 소멸 확률은 '+loss+'%예요.','forgeWarning'));
-  }else forgeBanner.append(make('small','실패하면 비용만 소모되고 장비는 유지돼요.'));
+  forgeBanner.append(item,forgeComparison(id,nextId),info);
   const check=make('input');
   if(confirmLoss){
+   const warning=make('p','7강에 도전하면 선택한 장비가 영구 파괴될 수 있어요. 파괴된 장비는 복구할 수 없어요.','forgeWarning');
+   warning.setAttribute('role','alert');
    const label=make('label','','forgeAccept');
-   check.type='checkbox';label.append(check,make('span','장비 소멸 위험과 비용 소모를 확인했어요.'));
-   forgeBanner.append(label);
-  }
+   check.type='checkbox';label.append(check,make('span','장비 파괴 위험과 비용 소모를 확인했어요.'));
+   forgeBanner.append(warning,label);
+  }else if(!breakChance)forgeBanner.append(make('small','실패하면 비용만 소모되고 장비와 강화 단계는 유지돼요.'));
   const actions=make('div','','pair');
   const back=button(confirmLoss?'취소':'장비 변경',()=>confirmLoss?previewForge(t,type):chooseForge(type));
   const submit=button(confirmLoss?'7강 도전 확정':target+'강 도전',()=>{
@@ -572,15 +700,15 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  }
  function showForgeResult({outcome,id,newId,level,targetLevel,cost},slot){
   const success=outcome==='success';
-  const title=success?targetLevel+'강 성공!':newId?'강화 실패':'장비 소멸';
+  const title=success?targetLevel+'강 성공!':newId?'강화 실패':'장비 파괴';
   forgePanel(title,outcome);
   const detail=success?(level===7?'최고 단계 달성 · ':'')+'누적 능력치 +'+RPG.forgeBonus(level)+'%':
-   newId?'장비와 '+level+'강 단계가 유지됐어요.':'7강 도전에 실패해 선택한 장비 1개가 사라졌어요.';
+   newId?'장비와 '+level+'강 단계가 유지됐어요.':'7강 도전으로 선택한 장비 1개가 파괴됐어요.';
   status.textContent=title+' · '+formatCoins(cost)+' 사용';
   const result=make('div','','forgeResult');result.setAttribute('role','status');
   result.append(make('strong',detail),make('p',formatCoins(cost)+' 사용 · 잔액 '+formatCoins(hero().coins)));
   forgeBanner.append(forgeSlot(newId||id),result);
-  if(success)forgeBanner.append(make('p',gearEffect(newId),'forgeDescription'));
+  if(newId)forgeBanner.append(forgeComparison(id,newId,true));
   const actions=make('div','','pair');
   actions.append(button('장비 목록',()=>chooseForge()));
   // The transferred unit is appended after any existing damaged copies.

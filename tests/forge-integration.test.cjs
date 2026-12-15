@@ -26,7 +26,7 @@ test('device retry survives a reload, charges once, checks hero and requires exp
  let save=JSON.stringify(s);
  const localStorage={getItem:()=>save,setItem:(_,value)=>{save=value}};
  const send=p=>runInNewContext(slice(page,'function localOp(action,p){','// Keep the last level seen')+"\nlocalOp('rpg',p)",{RPG,localStorage,p,store:'test'});
- assert.throws(()=>send(request(id)),/소멸/);
+ assert.throws(()=>send(request(id)),/파괴/);
  assert.throws(()=>send({...request(id,true),expectedHero:'nami'}),/캐릭터/);
  assert.equal(save,JSON.stringify(s));
  const first=send(request(id,true)),again=send(request(id,true));
@@ -66,7 +66,7 @@ function server(id,rolls) {
 }
 test('online commit and replay return the same result for success, failure and loss, including after equipment disappears',async()=>{
  const id='forge6_rodS0';
- for(const [outcome,rolls] of [['success',[0]],['fail',[.2,.1]],['destroyed',[.8,.09]]]){
+ for(const [outcome,rolls] of [['success',[0]],['fail',[.01]],['destroyed',[.9]]]){
   const call=server(id,rolls);
   assert.equal((await call(request(id,'yes'))).status,400);
   assert.equal((await call({...request(id,true),expectedHero:'nami'})).status,409);

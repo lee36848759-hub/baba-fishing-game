@@ -963,13 +963,20 @@ const RPG = (() => {
  }
  const labTargets=s=>upgradeTargets(s,item=>!item.lab);
  const labKey=id=>(forgeLevel(id)?'forge'+forgeLevel(id)+'_':'')+'lab_'+baseId(id);
- const forgeRules=Object.freeze([null,95,85,75,60,45,30,20].map((chance,n)=>n===0?null:Object.freeze({
+ const forgeRules=Object.freeze([null,70,60,50,40,20,5,1].map((chance,n)=>n===0?null:Object.freeze({
   cost:n===7?100000:n*10000,chance,breakChance:n===7?10:0,bonus:forgeBonus(n)
  })));
  const forgeTargets=s=>upgradeTargets(s,item=>(item.forgeLevel??0)<7);
  function replaceUpgradeTarget(s,{id,slot},key){
   const c=current(s);
   if(gearTypes.includes(slot)){
+   // An outstanding wear notification still belongs to this equipped piece.
+   const cast=slot==='rod'?'castRod':'castReel';
+   for(const f of Object.values(s.trips||{})){
+    if(f?.hero!==c.hero||f.landed||f[cast]!==id)continue;
+    if(key)f[cast]=key;
+    else if(slot==='rod')f.wearApplied=true;
+   }
    if(key)c[slot]=key;
    else{
     const before=wearSnapshot(s).filter(row=>row.c===c);
@@ -989,10 +996,14 @@ const RPG = (() => {
    if(key)(c.wornStock[key]??=[]).push(hp);
   }
   c.bag[id]--;
+  if(!c.bag[id]&&c.previousStaffGear?.includes(id)){
+   c.previousStaffGear=c.previousStaffGear.map(part=>part===id?key:part);
+  }
   if(key){
    if(tradeLocked(s,id))s.tradeLocks[key]=true;
    c.bag[key]=(c.bag[key]||0)+1;
   }
+  if(!c.bag[id]&&s.tradeLocks)delete s.tradeLocks[id];
  }
  function enhanceLab(s,id,slot){
   const c=current(s);
@@ -1016,10 +1027,12 @@ const RPG = (() => {
   const key='forge'+targetLevel+'_'+unforge(id);
   if(!Object.hasOwn(goods,key)||!Number.isSafeInteger((c.bag[key]??0)+1))
    throw Error('강화할 장비와 보유 수량을 확인해 주세요.');
-  if(breakChance&&tradeLocked(s,id))throw Error('잠긴 장비는 소멸 위험이 있는 7강에 도전할 수 없습니다. 보관함에서 잠금을 해제해 주세요.');
+  if(breakChance&&tradeLocked(s,id))throw Error('잠긴 장비는 7강에 도전할 수 없습니다. 보관함에서 잠금을 해제해 주세요.');
   if(!Number.isSafeInteger(c.coins)||c.coins<cost)throw Error('강화 비용 '+cost.toLocaleString('ko-KR')+'코인이 필요합니다.');
-  const success=random()<chance/100;
-  const destroyed=!success&&breakChance>0&&random()<breakChance/100;
+  // One draw per attempt. The loss rate is unconditional, never a second roll after failure.
+  const roll=random();
+  const success=roll<chance/100;
+  const destroyed=breakChance>0&&roll>=(100-breakChance)/100;
   const newId=success?key:destroyed?null:id;
   if(newId!==id)replaceUpgradeTarget(s,target,newId);
   c.coins-=cost;
@@ -1212,24 +1225,29 @@ const RPG = (() => {
   if(op==='stat'&&growthSlots.includes(slot)&&spentGrowth(c)<level(c)-1){c.stats[slot]=(c.stats[slot]??0)+1;return}
   if(op==='grams'&&[-1,0,1].includes(slot)){c.grams=slot;return}
   if(op==='clear'&&[0,1,2,3].includes(slot)){c.slots[slot]=null;return}
-  if(op==='staffOn'){
-   if(baseId(c.rod)==='staffUpper')return;
-   const pair=['staffUpper','staffLower'].map(id=>availablePart(s,id));
-   if(level(c)<40||!pair.every(Boolean))fail('Lv.40 이상이며 사용 가능한 두 조각이 필요해요.');
-   if(isElectric(c))fail('먼저 전동 세트를 해제해 주세요.');
-   c.previousStaffGear=[c.rod,c.reel];[c.rod,c.reel]=pair;return;
+  if(op==='staffOn'||op==='electricOn'){
+   const staff=op==='staffOn',parts=staff?['staffUpper','staffLower']:['electricRod','electricReel'];
+   const wearing=staff?baseId(c.rod)==='staffUpper':isElectric(c);
+   if(wearing&&id==null)return;
+   if(id!=null&&(!parts.includes(baseId(id))||!g?.set))fail('선택한 세트 장비를 확인해 주세요.');
+   if(staff&&isElectric(c))fail('먼저 전동 세트를 해제해 주세요.');
+   if(!staff&&baseId(c.rod)==='staffUpper')fail('먼저 지팡이 세트를 해제해 주세요.');
+   const pair=parts.map((part,i)=>{
+    const worn=c[gearTypes[i]];
+    if(baseId(id)===part){
+     if(worn===id||(c.bag[id]||0)>wearers(s,id).length)return id;
+     fail('선택한 장비는 사용할 수 없습니다.');
+    }
+    return wearing?worn:availablePart(s,part);
+   });
+   if(level(c)<(staff?40:55)||!pair.every(Boolean))fail(staff?'Lv.40 이상이며 사용 가능한 두 조각이 필요해요.':'Lv.55 이상이며 두 완성 장비가 모두 필요합니다.');
+   if(staff&&!wearing)c.previousStaffGear=[c.rod,c.reel];
+   [c.rod,c.reel]=pair;return;
   }
   if(op==='staffOff'){
    if(baseId(c.rod)!=='staffUpper')return;
    [c.rod,c.reel]=(c.previousStaffGear||[null,null]).map(key=>key&&(c.bag[key]||0)>wearers(s,key).length&&(!goods[key]?.ordinary||level(c)>=goods[key].level)?key:null);
    delete c.previousStaffGear;return;
-  }
-  if(op==='electricOn'){
-   if(isElectric(c))return;
-   if(baseId(c.rod)==='staffUpper')fail('먼저 지팡이 세트를 해제해 주세요.');
-   const pair=['electricRod','electricReel'].map(id=>availablePart(s,id));
-   if(level(c)<55||!pair.every(Boolean))fail('Lv.55 이상이며 두 완성 장비가 모두 필요합니다.');
-   [c.rod,c.reel]=pair;return;
   }
   if(op==='electricOff'){if(isElectric(c)){c.rod=null;c.reel=null}return;}
   if(isElectric(c)&&(op==='starter'||['equip','transfer','unequip'].includes(op)&&gearTypes.includes(g?.type))){
@@ -2958,7 +2976,7 @@ Deno.serve(async req => {
         if(action==='rpg'){
           try{
             if(input.op==='forge'&&RPG.forgeLevel(input.id)===6&&input.acceptLoss!==true)
-              throw Error('7강 도전 전 장비 소멸 위험을 확인해 주세요.');
+              throw Error('7강 도전 전 장비 파괴 위험을 확인해 주세요.');
             const crafted=RPG.command(state,input.op,input.id,input.slot,randomFraction);
             if(crafted)payload={crafted:input.op==='forge'?'forge:'+JSON.stringify(crafted):crafted};
           }catch(e){return response({error:String(e.message)},400)}
