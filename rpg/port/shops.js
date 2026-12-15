@@ -196,7 +196,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   if(!dialog.open)dialog.showModal();
   dialog.dataset.view=next;token.textContent=next==='lottery'?'777 즉석복권':'';token.hidden=next!=='lottery';
   picture.alt=next==='forge'?'망치와 담배를 든 대장간 주인이 외친다. “내래 고도의기술을 보여주갓어!”':'';
-  picture.src=next==='donga'?'assets/newsea/donga.webp?v=staff-still-1':'rpg/port/'+next+'.webp'+(next==='forge'?'?v=smith-1':next==='market'?'?v=harbor-notices':next==='alley'?'?v=3145':next==='dice'?'?v=3144':'');
+  picture.src=next==='donga'?'assets/newsea/donga.webp?v=staff-still-1':'rpg/port/'+next+'.webp'+(next==='forge'?'?v=smith-2':next==='market'?'?v=harbor-notices':next==='alley'?'?v=3145':next==='dice'?'?v=3144':'');
   dialog.scrollTop=controls.scrollTop=0;
   ++boardRequest;
   if(next==='market'){marketTab='browse';marketSide='sale';marketCategory='all';listings=[];hasMore=false;marketLoaded=false}

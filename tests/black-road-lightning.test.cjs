@@ -82,6 +82,29 @@ test('champion and boss fights each get a new storm, with three seconds of white
   assert.equal(frame(6.9),'clear');
 });
 
+test('deck, fight and seahorse bolts are dimmed 15% without dimming subsequent draws', () => {
+  const {game}=crossing([]);
+  const alpha=[],strokes=[];
+  const ctx=game.ctx;
+  ctx.globalAlpha=1;
+  ctx.save=()=>alpha.push(ctx.globalAlpha);
+  ctx.restore=()=>{ctx.globalAlpha=alpha.pop()};
+  ctx.stroke=()=>strokes.push(ctx.globalAlpha);
+  const bolt={start:0,duration:1,x:.5,direction:1,near:false};
+  game.phase='menu';
+  game.drawRoadBolt(bolt);
+  assert.deepEqual(strokes.splice(0),Array(3).fill(.85));
+  assert.equal(ctx.globalAlpha,1);
+  game.phase='fight';
+  game.fightAge=.5;
+  game.drawRoadBolt({...bolt,near:true});
+  assert.deepEqual(strokes.splice(0),Array(3).fill(.85*.875));
+  assert.equal(ctx.globalAlpha,1);
+  game.drawSeahorseBolt();
+  assert.deepEqual(strokes,[.85]);
+  assert.equal(ctx.globalAlpha,1);
+});
+
 test('distant lightning fades without blocking the view, then waits a random interval', () => {
   const {frame,pulses} = crossing([.25,.3,.5,0,.4, .1,.5,0]);
   assert.equal(frame(5.74),'clear');
@@ -291,7 +314,7 @@ test('mute, pause, hidden pages and locked audio skip thunder without replaying 
 });
 
 test('whiteout obscures readouts while leaving combat and pause controls reachable', () => {
-  assert.match(html, /body\[data-road-whiteout\]::after\{[^}]*background:white/);
+  assert.match(html, /body\[data-seahorse-whiteout\]::after,body\[data-road-whiteout\]::after\{[^}]*background:#d9d9d9;/);
   assert.match(html, /body\[data-road-whiteout\]::after\{pointer-events:none/);
   assert.match(html, /body\[data-road-whiteout\] #hud\{[^}]*visibility:hidden/);
   assert.match(html, /body\[data-road-whiteout\] #controls \.actions>button\{visibility:visible/);

@@ -42,7 +42,7 @@
 #portShop[data-view=market] .portPicture,#portShop[data-view=donga] .portPicture,#portShop[data-view=forge] .portPicture{width:100%;aspect-ratio:3/2}
 #portShop[data-view=forge] .portPicture img{height:auto}
 #portShop[data-view=forge] .portPicture::after{
- content:"";position:absolute;top:18%;right:.5%;width:40%;height:43%;
+ content:"";position:absolute;top:18%;right:3%;width:44%;height:47.2%;
  background:url("forgeShout.svg") center/contain no-repeat;pointer-events:none;
 }
 @media(min-aspect-ratio:4/3){

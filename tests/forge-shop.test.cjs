@@ -60,7 +60,7 @@ async function shop({id='rodS0',coins=200000,stones=14,locked=false,stoneLocked=
 
 test('selecting a piece previews it, blocks duplicate presses and waits for the full glow before showing success',async()=>{
  const {port,controls,banner,find,hero,requests,storage,finish,findShop}=await shop();
- assert.equal(port.img.src,'rpg/port/forge.webp?v=smith-1');
+ assert.equal(port.img.src,'rpg/port/forge.webp?v=smith-2');
  assert.match(port.img.alt,/내래 고도의기술을 보여주갓어!/);
  assert.equal(port.h2.textContent,'Mr.대장간');
  assert.equal(controls.children.find(el=>el.tag==='table').children.length,8);
