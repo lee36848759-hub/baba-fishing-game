@@ -66,6 +66,14 @@ test('boss, ordinary catch and crossing sources follow the native fishing point'
  assert.match(lookup('sapphireGem').locations[0],/백각기사의 침수 성문/);
 });
 
+test('forge stone uses one source label while staying searchable by every fishing point',()=>{
+ const entry=lookup('forgeStone');
+ assert.equal(entry.source,'전포인트');
+ assert.equal(entry.brief,'전포인트');
+ assert.match(RPG.goods.forgeStone.effect,/전포인트/);
+ assert.deepEqual([...entry.locations].sort(),Object.keys(sourceOptions.waters).map(k=>sourceOptions.locationNames[k]).sort());
+});
+
 test('the dark point lists its three treasures, scales and the shared forge material',()=>{
  const dark=[...entries.keys()].filter(id=>lookup(id).locations.includes('암흑의 공포'));
  assert.deepEqual(dark.sort(),['eclipseRing','forgeStone','fullMoonJig','moonScale','predatorNecklace']);

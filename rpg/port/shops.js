@@ -596,7 +596,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   });
   controls.append(open);
   forgeStoneSale();
-  controls.append(make('p','1레벨 낚시터부터 물고기를 잡으면 강화석을 얻을 수 있어요.'),table,
+  controls.append(make('p','전포인트에서 물고기를 잡으면 강화석을 얻을 수 있어요.'),table,
    make('p','매번 코인과 강화석을 사용해요. 6강까지는 실패해도 장비와 강화 단계가 유지돼요.'));
  }
  function forgePanel(title,stage){

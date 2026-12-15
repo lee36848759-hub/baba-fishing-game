@@ -4,7 +4,8 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  const entries=new Map(),road=new Set(Object.values(blackRoadSources));
  const common=['egghead','kingdom','lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'];
  const kingdom=common.slice(1),gate=common.slice(3);
- const every=Object.keys(waters).filter(k=>k!=='blackRoad'&&k!=='darkSea');
+ const allPoints=Object.keys(waters).filter(k=>k!=='blackRoad');
+ const every=allPoints.filter(k=>k!=='darkSea');
  const aliases={knight:'knightReel',royalrod:'royalRod'};
  const prototypes={
   knightReel:[RPG.epicEquipment.knight.name,'reel'],royalRod:[RPG.epicEquipment.royalrod.name,'rod'],
@@ -17,7 +18,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
   const crossing=boss?!!blackRoadSources[boss]:points.some(k=>road.has(k));
   const keys=crossing?[...points,'blackRoad']:points;
   const locations=keys.map(k=>locationNames[k]);
-  const water=points===every?'일반 낚시터 전체':locations.join(', ');
+  const water=points===allPoints?'전포인트':points===every?'일반 낚시터 전체':locations.join(', ');
   const condition=boss?'보스 '+boss:'';
   const detail=[condition,extra].filter(Boolean).join(' · ');
   const brief=[craft||short||water,condition].filter(Boolean).join(' · ');
@@ -73,7 +74,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(Object.keys(RPG.gemNames).filter(id=>id!=='sapphireGem'),kingdom,{short:fromKingdom,extra:alley});
  add(['sapphireGem'],gate,{short:fromGate,extra:alley});
  add(['tranium'],['descendantsSea'],{extra:'일반 낚시로 획득 · 상점 구매·판매 불가'});
- add(['forgeStone'],[...every,'darkSea'],{short:'Lv.1부터 모든 낚시터',extra:'물고기 한 마리마다 별도 추첨 · 암흑의 공포는 완료 시 지급 · Mr.대장간 매입가 개당 '+RPG.forgeStoneSellPrice+'코인'});
+ add(['forgeStone'],allPoints,{extra:'물고기 한 마리마다 별도 추첨 · 암흑의 공포는 완료 시 지급 · Mr.대장간 매입가 개당 '+RPG.forgeStoneSellPrice+'코인'});
 
  function lookup(itemId){
   const id=RPG.canonicalAncient(RPG.baseId(itemId));
