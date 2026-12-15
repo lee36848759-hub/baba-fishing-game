@@ -306,7 +306,7 @@ const RPG = (() => {
  for(const [id,name] of Object.entries(gemNames))goods[id]={name,type:'part',level:1,price:0,effect:(id==='sapphireGem'?'침수 성문·몽환의 섬·심연의 흑해·후손들의 섬 드롭 (흑해로 가는 길에서는 원래 서식지 기준) · 왕국기사의 로드 조립 재료':'왕국기사의 릴·로드 조립 재료')+` · 집성 장비와 학자의 텅스텐 지그 제작 시 장비당 20개 · 골목길 구매 ${gemBuyPrice(id).toLocaleString('ko-KR')}코인 / 판매 ${gemSellPrice}코인`};
  // Drop material only. Keep it out of gemNames, which is the alley's stock list.
  goods.forgeStone={name:'강화석',type:'part',level:1,price:0,
-  effect:'전포인트에서 획득 · Mr.대장간에서 목표 강화 단계당 5개 사용 · 개당 '+forgeStoneSellPrice+'코인에 판매 가능'};
+  effect:'전포인트에서 획득 · Mr.대장간에서 목표 강화 단계당 1개 사용 · 개당 '+forgeStoneSellPrice+'코인에 판매 가능'};
  goods.tranium={name:'트라니륨',type:'part',level:1,price:0,effect:'후손들의 섬 일반 낚시에서만 획득 · 다른 보석 한 종류의 3배 확률 · 왕국의 집성 로드·릴과 학자의 텅스텐 지그 제작 시 장비당 20개 · 상점 구매·판매 불가'};
  const poseidonGear=Object.freeze(['poseidonShirt','poseidonPants','poseidonManica']);
  const poseidonGearChance=.003;
@@ -976,7 +976,7 @@ const RPG = (() => {
  const labTargets=s=>upgradeTargets(s,item=>!item.lab);
  const labKey=id=>(forgeLevel(id)?'forge'+forgeLevel(id)+'_':'')+'lab_'+baseId(id);
  const forgeRules=Object.freeze([null,70,60,50,40,20,5,1].map((chance,n)=>n===0?null:Object.freeze({
-  cost:n===7?100000:n*10000,stones:5*n,chance,breakChance:n===7?10:0,bonus:forgeBonus(n)
+  cost:n===7?100000:n*10000,stones:n,chance,breakChance:n===7?10:0,bonus:forgeBonus(n)
  })));
  const forgeTargets=s=>upgradeTargets(s,item=>(item.forgeLevel??0)<7);
  function replaceUpgradeTarget(s,{id,slot},key){

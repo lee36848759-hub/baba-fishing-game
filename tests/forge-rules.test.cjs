@@ -12,7 +12,7 @@ function crew(coins=1000000){
  const c=RPG.current(s);
  c.xp=RPG.xpForLevel(100);
  c.coins=coins;
- c.bag.forgeStone=280;
+ c.bag.forgeStone=56;
  return {s,c};
 }
 function forge(s,id,slot,...rolls){
@@ -36,7 +36,7 @@ test('seven stages charge once per attempt and keep the existing level on ordina
  c.bag[id]=1;
  for(const [i,chance] of [70,60,50,40,20,5,1].entries()){
   const targetLevel=i+1,cost=targetLevel===7?100000:targetLevel*10000;
-  const bonus=targetLevel===7?50:targetLevel*5,stones=targetLevel*5;
+  const bonus=targetLevel===7?50:targetLevel*5,stones=targetLevel;
   assert.deepEqual({...RPG.forgeRules[targetLevel]},{chance,cost,stones,bonus,breakChance:targetLevel===7?10:0});
   const before=c.coins,stock=c.bag.forgeStone;
   const fail=forge(s,id,'bag',chance/100);
@@ -63,12 +63,12 @@ test('missing or insufficient stones leave the entire bag and balance unchanged 
  const {s,c}=crew();
  delete c.bag.forgeStone;
  c.bag.rodS0=1;
- rejected(s,'rodS0','bag',/강화석 5개/);
+ rejected(s,'rodS0','bag',/강화석 1개/);
  for(let target=1;target<=7;target++){
   const id=target===1?'rodS0':'forge'+(target-1)+'_rodS0';
   c.bag[id]=1;
-  c.bag.forgeStone=target*5-1;
-  rejected(s,id,'bag',new RegExp('강화석 '+target*5+'개'));
+  c.bag.forgeStone=target-1;
+  rejected(s,id,'bag',new RegExp('강화석 '+target+'개'));
  }
  for(const invalid of ['5',5.5,Number.MAX_SAFE_INTEGER+1]){
   c.bag.forgeStone=invalid;
@@ -82,7 +82,7 @@ test('only the forge buys stones at 500 coins each and a trade lock still allows
  assert.equal(RPG.goods[id].type,'part');
  assert.equal(RPG.soldInShop(RPG.goods[id]),false);
  assert.equal(RPG.gemBuyPrice(id),0);
- Object.assign(c.bag,{forgeStone:9,rodS0:1,diamondGem:1});
+ Object.assign(c.bag,{forgeStone:5,rodS0:1,diamondGem:1});
  for(const other of ['buy','sell','papaBuy','papaSell','buyGem','sellGem','buyScroll'])rejected(s,id,1,/대장간/,other);
  for(const amount of [0,-1,1.1,'2',true,null,10,Number.MAX_SAFE_INTEGER])rejected(s,id,amount,/강화석 수량/,op);
  rejected(s,'diamondGem',1,/강화석/,op);
@@ -143,9 +143,9 @@ test('only the chosen accessory changes, the trade lock follows it and blocks th
  assert.equal(c.slots[3],id);
  const before=c.coins;
  const stock=c.bag.forgeStone;
- assert.deepEqual(forge(s,id,'acc3',.9),{outcome:'destroyed',id,newId:null,level:0,targetLevel:7,cost:100000,stones:35});
+ assert.deepEqual(forge(s,id,'acc3',.9),{outcome:'destroyed',id,newId:null,level:0,targetLevel:7,cost:100000,stones:7});
  assert.equal(c.coins,before-100000);
- assert.equal(c.bag.forgeStone,stock-35);
+ assert.equal(c.bag.forgeStone,stock-7);
  assert.deepEqual([...c.slots],[null,'a5',null,null]);
  assert.equal(c.bag[id],0);assert.equal(c.bag.a5,2);
  assert.ok(RPG.tradeLocked(s,'a5'));
@@ -208,7 +208,7 @@ test('inactive equipment cannot be forged until transferred and retains its exac
  assert.equal(c.rod,null);assert.equal(other.rod,newId);assert.equal(other.condition.rod,43);
  const second=forge(s,newId,'rod',0);
  assert.equal(other.rod,second.newId);assert.equal(other.condition.rod,43);
- assert.equal(other.bag.forgeStone,280-5-10);
+ assert.equal(other.bag.forgeStone,56-1-2);
 });
 
 test('forge and one-time lab research commute without losing original epic rolls, grade or market identity',()=>{
@@ -226,7 +226,7 @@ test('forge and one-time lab research commute without losing original epic rolls
     }else key=forge(s,key,'bag',0).newId;
    }
    assert.equal(key,expected);
-   assert.equal(c.bag.forgeStone,275);
+   assert.equal(c.bag.forgeStone,55);
    assert.equal(RPG.baseId(key),id);
    assert.equal(RPG.labRate(key),1.26);
    assert.equal(RPG.goods[key].grade,RPG.goods[id].grade);
@@ -309,7 +309,7 @@ test('each percentage bin maps to just one outcome, including 10 losses per 100 
    const result=forge(s,id,'bag',(i+.5)/100);
    tally[result.outcome]++;
    assert.equal(c.coins,1000000-(n===6?100000:10000*(n+1)));
-   assert.equal(c.bag.forgeStone,280-5*(n+1));
+   assert.equal(c.bag.forgeStone,56-(n+1));
   }
   const destroyed=n===6?10:0;
   assert.deepEqual(tally,{success:chance,fail:100-chance-destroyed,destroyed});

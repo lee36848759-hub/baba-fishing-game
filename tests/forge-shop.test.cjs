@@ -8,7 +8,7 @@ const read=file=>readFileSync(__dirname+'/../'+file,'utf8');
 const RPG=runInNewContext(read('rpg/model.js')+';RPG');
 
 // Exercise the real shop and model with a deterministic clock and a local receipt store.
-async function shop({id='rodS0',coins=200000,stones=70,locked=false,stoneLocked=false,rolls=[0],drop=false}={}){
+async function shop({id='rodS0',coins=200000,stones=14,locked=false,stoneLocked=false,rolls=[0],drop=false}={}){
  const state=RPG.fresh();
  RPG.command(state,'create','usopp');
  const hero=RPG.current(state);
@@ -63,13 +63,13 @@ test('selecting a piece previews it, blocks duplicate presses and waits for the 
  assert.equal(port.img.src,'rpg/port/forge.webp');
  assert.equal(port.h2.textContent,'Mr.대장간');
  assert.equal(controls.children.find(el=>el.tag==='table').children.length,8);
- assert.deepEqual(findShop('forgeRates').children.slice(1).map(tr=>tr.children[2].textContent),['5개','10개','15개','20개','25개','30개','35개']);
+ assert.deepEqual(findShop('forgeRates').children.slice(1).map(tr=>tr.children[2].textContent),['1개','2개','3개','4개','5개','6개','7개']);
  find('forgeChoice').onclick();
  assert.ok(find('현재 0강')&&find('성공 시 1강')&&find('버티기'));
  assert.ok(find('20')&&find('21')&&find('+3%p')&&find('+3.15%p'));
  assert.equal(find('details'),undefined);
  assert.ok(!find('성공률')&&!find('70%')&&!find('forgeWarning')&&find('+0% → +5%')&&find('10,000코인'));
- assert.ok(find('강화석 5개 필요')&&find('보유 70개'));
+ assert.ok(find('강화석 1개 필요')&&find('보유 14개'));
  const attempt=find('1강 도전');
  const pending=attempt.onclick();
  await attempt.onclick();await Promise.resolve();
@@ -83,10 +83,10 @@ test('selecting a piece previews it, blocks duplicate presses and waits for the 
  assert.equal(find('forgeRing').dataset.level,'1');
  assert.ok(find('이전 0강')&&find('결과 1강')&&find('+3.15%p'));
  assert.equal(hero.coins,190000);assert.equal(hero.bag.forge1_rodS0,1);
- assert.equal(hero.bag.forgeStone,65);assert.ok(find('10,000코인 · 강화석 5개 사용'));
+ assert.equal(hero.bag.forgeStone,13);assert.ok(find('10,000코인 · 강화석 1개 사용'));
  find('다음 강화 보기').onclick();
  assert.ok(find('2강 도전'));assert.equal(requests.length,1);
- assert.ok(find('강화석 10개 필요')&&find('보유 65개'));
+ assert.ok(find('강화석 2개 필요')&&find('보유 13개'));
 });
 
 test('the rainbow only appears on the completed 7th level, including a researched accessory',async()=>{
@@ -137,7 +137,7 @@ test('7th stage needs a separate acknowledgement for each try, including after a
  assert.equal(find('forgeRing').dataset.level,'6');
  assert.ok(find('이전 6강')&&find('유지 6강'));assert.equal(find('결과 7강'),undefined);
  assert.equal(hero.bag.forge6_lab_ruby,1);
- assert.equal(hero.bag.forgeStone,35);assert.ok(find('100,000코인 · 강화석 35개 사용'));
+ assert.equal(hero.bag.forgeStone,7);assert.ok(find('100,000코인 · 강화석 7개 사용'));
  find('다시 도전').onclick();find('7강 도전').onclick();
  assert.ok(find('7강 도전 확정').disabled);check();
  const second=find('7강 도전 확정').onclick();finish();await second;
@@ -145,7 +145,7 @@ test('7th stage needs a separate acknowledgement for each try, including after a
  assert.equal(find('forgeRing').dataset.level,'6');
  assert.equal(find('forgeCompare'),undefined);
  assert.equal(hero.coins,0);assert.equal(find('다시 도전'),undefined);
- assert.equal(hero.bag.forgeStone,0);assert.ok(find('100,000코인 · 강화석 35개 사용'));
+ assert.equal(hero.bag.forgeStone,0);assert.ok(find('100,000코인 · 강화석 7개 사용'));
 });
 
 test('locked final gear and insufficient balance disable payment',async()=>{
@@ -159,16 +159,16 @@ test('locked final gear and insufficient balance disable payment',async()=>{
 test('insufficient stones disable each level, and stale balances cannot be spent',async()=>{
  for(let target=1;target<=7;target++){
   const id=target===1?'rodS0':'forge'+(target-1)+'_rodS0';
-  const {find,hero,requests,storage}=await shop({id,stones:target*5-1});
+  const {find,hero,requests,storage}=await shop({id,stones:target-1});
   find('forgeChoice').onclick();
-  assert.ok(find('강화석 '+target*5+'개 필요'));
+  assert.ok(find('강화석 '+target+'개 필요'));
   const attempt=find('강화석 1개 부족');assert.ok(attempt.disabled);attempt.onclick();
   assert.equal(requests.length,0);assert.equal(hero.coins,200000);assert.equal(storage.size,0);
  }
- const {find,banner,hero,requests}=await shop({stones:5});
+ const {find,banner,hero,requests}=await shop({stones:1});
  find('forgeChoice').onclick();
  const attempt=find('1강 도전');assert.equal(attempt.disabled,false);
- hero.bag.forgeStone=4;attempt.onclick();
+ hero.bag.forgeStone=0;attempt.onclick();
  assert.ok(!banner.open);assert.equal(requests.length,0);
 });
 
@@ -222,7 +222,7 @@ test('lost response preserves the confirmed request ID and returns the same rece
  assert.ok(banner.open);assert.equal(banner.dataset.stage,'success');
  assert.equal(requests.length,2);assert.deepEqual(requests[0],requests[1]);
  assert.equal(storage.size,0);assert.equal(hero.coins,100000);assert.equal(hero.bag.forge7_rodS0,1);
- assert.equal(hero.bag.forgeStone,35);
+ assert.equal(hero.bag.forgeStone,7);
  assert.equal(find('다음 강화 보기'),undefined);
 });
 

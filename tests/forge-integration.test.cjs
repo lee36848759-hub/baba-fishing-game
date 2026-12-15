@@ -16,7 +16,7 @@ function seed(id,random) {
  const s=RPG.fresh();
  RPG.command(s,'create','usopp');
  const c=RPG.current(s);
- c.coins=310000;c.bag[id]=1;c.bag.forgeStone=35;
+ c.coins=310000;c.bag[id]=1;c.bag.forgeStone=7;
  return {RPG,s};
 }
 const request=(id,acceptLoss)=>({op:'forge',id,slot:'bag',requestId:'6fa5ff05-8d62-4573-b409-431097b1087b',expectedHero:'usopp',acceptLoss});
@@ -48,12 +48,12 @@ test('device stone sale is credited only once when the same request is replayed 
  for(let i=0;i<2;i++){
   const c=RPG.current(send(sale()).rpg);
   assert.equal(c.coins,313500);
-  assert.equal(c.bag.forgeStone,28);
+  assert.equal(c.bag.forgeStone,0);
  }
 });
 
 // Run the edge request handler against the actual text-only receipt contract.
-function server(id,rolls,stones=35) {
+function server(id,rolls,stones=7) {
  const {RPG,s}=seed(id,()=>assert.fail('use server randomness'));
  RPG.current(s).bag.forgeStone=stones;
  let saved=s,revision=0,result;
@@ -93,7 +93,7 @@ test('online commit and replay return the same result for success, failure and l
   const first=await call(request(id,true)),replay=await call(request(id,true));
   assert.equal(first.status,200);assert.equal(first.forge.outcome,outcome);
   assert.equal(first.coins,210000);assert.equal(first.revision,1);
-  assert.equal(first.bag.forgeStone,0);assert.equal(first.forge.stones,35);
+  assert.equal(first.bag.forgeStone,0);assert.equal(first.forge.stones,7);
   assert.equal(first.bag[id]||0,outcome==='fail'?1:0);
   assert.equal(first.bag.forge7_rodS0||0,outcome==='success'?1:0);
   assert.equal(rolls.length,0);
@@ -102,15 +102,15 @@ test('online commit and replay return the same result for success, failure and l
 });
 
 test('the server enforces actual material costs and replays stone sales without double payment',async()=>{
- const id='forge6_rodS0',call=server(id,[],34);
+ const id='forge6_rodS0',call=server(id,[],6);
  const short=await call({...request(id,true),stones:0,cost:0});
  assert.equal(short.status,400);
- assert.match(short.error,/강화석 35개/);
- const saleRequest={...sale(),price:999999};
+ assert.match(short.error,/강화석 7개/);
+ const saleRequest={...sale(),slot:4,price:999999};
  const sold=await call(saleRequest);
  assert.equal(sold.status,200);assert.equal(sold.revision,1);
- assert.equal(sold.bag[id],1);assert.equal(sold.bag.forgeStone,27);
- assert.equal(sold.coins,313500);
+ assert.equal(sold.bag[id],1);assert.equal(sold.bag.forgeStone,2);
+ assert.equal(sold.coins,312000);
  assert.deepEqual(await call(saleRequest),sold);
 });
 
