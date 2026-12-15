@@ -34,7 +34,7 @@ const landingFishArt = {
  'game-art/7f6f0daadcb78af6.webp': [0.9865, 0.5072, 271, 0.9962],
  'game-art/3ff4213a5d571e05.webp': [0.6906, 0.4839, 261, 1.0006],
  'game-art/ad727c9cf64eaaf1.webp': [0.6719, 0.3929, 259, 1.0273],
- 'game-art/69760bdf57e3e842.webp': [0.526, 0.421, 316, 0.9219],
+ 'game-art/mystery-octopus.webp': [0.533, 0.49, 316, 0.745],
  'game-art/907171daf0d4e8a6.webp': [0.9844, 0.5432, 264, 1.0115],
  'game-art/b9958088f1901136.webp': [0.9844, 0.5, 268, 0.9924],
  'game-art/77a2b5673a827d59.webp': [0.9781, 0.5868, 266, 1.0052],
