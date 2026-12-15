@@ -414,6 +414,12 @@ body[data-phase="fight"] #info{max-width:calc(100vw - 132px)}
 .maxChanceExtras{font-size:12px;color:#ffe9ba;border-top:1px solid #45616a;padding-top:6px;margin-top:7px}
 @media(max-width:420px){.maxChanceCell{grid-template-columns:1fr;padding:5px 6px}.maxChanceCell>span{font-size:11px}.maxChanceCell>strong{font-size:14px}}
 
+body[data-auto-reel] :is(#controls,#hint,#missSignal){display:none}
+body[data-auto-reel] #message{
+ top:auto;bottom:max(6dvh,env(safe-area-inset-bottom));padding:.52em 1.1em;border:1px solid #ffdc85;border-radius:14px;
+ background:#092638ee;color:#ffe39b;font-variant-numeric:tabular-nums;box-shadow:0 3px 14px #04182566
+}
+body[data-auto-reel] #progressBar{transition:none}
 body{--hud-gap:5px;--tool-width:96px;--hud-tools-width:var(--tool-width)}
 #hud>header{
  display:grid;grid-template-columns:minmax(0,1fr) minmax(var(--hud-tools-width),max-content);column-gap:8px;align-items:start;
@@ -2446,13 +2452,16 @@ function renderSave(){
   $('retrySave').hidden=saving||needsLogin||!pendingSaves.size;
 }
 async function flushSaves(){
-  if(saving||!memberId||needsLogin)return;
+  if(criticalReel||saving||!memberId||needsLogin)return;
   loadPending();
   if(!pendingSaves.size)return;
   saving=true;saveState=BABA.local?'이 기기에 조과를 저장하는 중…':'서버에 조과를 저장하는 중…';renderSave();
   let saved=0,expired=0,openedRoad=false;
   try{
     for(const id of pendingSaves){
+      // The critical catch is queued for reload recovery. Its chain receipt
+      // needs landedCatch, which finish() sets after the reel reaches zero.
+      if(criticalReel&&id===activePlayId)continue;
       try{
         const wasLocked=landedCatch?.loc==='dreamIsland'&&landedCatch.playId===id&&BABA.shopState().blackRoadUnlocked!==true;
         const result=await gameApi('saveCatch',{playId:id});
@@ -2622,7 +2631,7 @@ function finish(win,lossCue='lost'){
   if(!win&&assignedCatch?.roadPlayId)resultReason+=' 첫 번째 챔피언의 조과와 보상은 그대로 남습니다.';
   const playId=activePlayId;if(win)assignedCatch.playId=playId;landedCatch=win?assignedCatch:null;activePlayId=null;assignedCatch=null;
   if(!pendingSaves.size&&!saving)saveState='';
-  if(win){victorySprite(BABA.hero()?.hero||'luffy');queueCatch(playId);}
+  if(win){victorySprite(BABA.hero()?.hero||'luffy');if(!pendingSaves.has(playId))queueCatch(playId);}
   renderSave();
   if(!win){tone(lossCue);return;}
   tone('land');tone('landHigh',.17);
@@ -2698,7 +2707,7 @@ function showMiss(label){
 }
 const fishingSignal=$('fishingSignal');
 function updateFishingSignal(){
-  const mega=assignedCatch?.mega,warning=phase==='fight'&&fightAge>=3&&fightAge>=stunEnd&&fightAge>=(assignedCatch?.rushBlockedUntil??0)?RPG.megaRush(assignedCatch,fightAge)?.warning:'';
+  const mega=assignedCatch?.mega,warning=phase==='fight'&&!criticalReel&&fightAge>=3&&fightAge>=stunEnd&&fightAge>=(assignedCatch?.rushBlockedUntil??0)?RPG.megaRush(assignedCatch,fightAge)?.warning:'';
   const signal=phase==='bite'?(mega?'mega-bite':'bite'):phase==='fight'&&runningFish?(mega?'mega-rush':'rush'):warning?'mega-'+warning:'';
   if(signal===(fishingSignal.dataset.signal||''))return;
   if(signal)fishingSignal.dataset.signal=signal;
@@ -2825,8 +2834,8 @@ function getCatchImage(name,location=currentLocation){
   }
   return catchImageCache.get(path);
 }
-function caughtFish(size,clearance){
-  const catches=RPG.landedFish(landedCatch),pair=catches.length===2;
+function caughtFish(size,clearance,catchData=landedCatch){
+  const catches=RPG.landedFish(catchData),pair=catches.length===2;
   catches.forEach((item,i)=>{
     const branchX=pair?(i?1:-1)*Math.min(size*.19,w*.14):0;
     const branchY=pair?size*(i?.15:.07):0;
@@ -2835,12 +2844,12 @@ function caughtFish(size,clearance){
       ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(branchX,branchY);ctx.stroke();
       ctx.translate(branchX,branchY);
     }
-    drawCaughtFish(size*(pair?.64:1),item,clearance-branchY);
+    drawCaughtFish(size*(pair?.64:1),item,clearance-branchY,catchData.loc);
     ctx.restore();
   });
 }
-function drawCaughtFish(size,item,clearance){
-  const sprite=getCatchImage(item.name,item.sourceLoc||landedCatch.loc);
+function drawCaughtFish(size,item,clearance,location){
+  const sprite=getCatchImage(item.name,item.sourceLoc||location);
   if(!sprite?.naturalWidth)return;
   const pose=landingFishArt[sprite.dataset.landingArt];
   if(!pose)return;
@@ -2908,7 +2917,7 @@ function animateTackle(dt){
   const smooth=(rate)=>1-Math.exp(-rate*dt);
   motion.load+=(Math.max(0,Math.min(1,tension/100))-motion.load)*smooth(11);
   motion.run+=(Math.max(0,Math.min(1,surgeStrength*.65))-motion.run)*smooth(6);
-  const load=motion.load,run=motion.run,drag=holdingDrag,reel=holdingReel&&!drag;
+  const load=motion.load,run=motion.run,drag=holdingDrag,reel=!!criticalReel||(holdingReel&&!drag);
   const elastic=Math.sin(time*7.4+load*2)*(.012+run*.022);
   spring('bend','bendV',Math.min(1.05,Math.max(.04,.07+load*.78+run*(drag?.07:.17)+elastic)),6.8,dt);
   const hook=.33*Math.sin(Math.min(1,motion.age/.60)*Math.PI);
@@ -2919,7 +2928,8 @@ function animateTackle(dt){
   motion.aim+=(fishSide*(.38+.55*run)-motion.aim)*smooth(1.9);
   const gear=gearArt();
   const fixedGrip=gear.reel==='electricReel'||gear.reel==='staffLower'||gear.rod==='staffUpper';
-  motion.rpm+=((reel&&!fixedGrip?5.6-load*2.4:0)-motion.rpm)*smooth(reel?9:19);
+  const targetRpm=criticalReel&&!calmMotion.matches?12:5.6-load*2.4;
+  motion.rpm+=((reel&&!fixedGrip?targetRpm:0)-motion.rpm)*smooth(reel?9:19);
   // Match the projected crank to the reel's drive side. Both hand and knob use this phase.
   // Right-side crank winds forward in the right-hand perspective.
   const crankDirection=-1;
@@ -2942,16 +2952,18 @@ function stunFish(seconds,source){
  vibrate(0,'rod');
  notice(source+' · 물고기가 기절했습니다!',1);
 }
-function drawCriticalStamp(){
- const size=Math.min(74,w*.132,h*.15);
- ctx.save();ctx.translate(w*.5,h*.46);
+function drawCriticalStamp({elapsed,duration}){
+ const remaining=Math.min(1.15,duration)-elapsed;
+ if(remaining<=0)return;
+ const size=Math.min(74,w*.132,h*.126);
+ ctx.save();ctx.translate(w*.5,h*(w>h ? .36 : .44));
  if(!calmMotion.matches){
-  const scale=1+.16*Math.max(0,1-resultAge/.18);
+  const scale=1+.16*Math.max(0,1-elapsed/.18);
   ctx.scale(scale,scale);ctx.rotate(-.075);
  }
- ctx.globalAlpha=Math.min(1,(1.15-resultAge)*5);
+ ctx.globalAlpha=Math.min(1,remaining*5);
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
- ctx.font='italic 1000 '+size+'px system-ui,sans-serif';
+ ctx.font='italic 900 '+size+'px system-ui,"Noto Sans CJK KR",sans-serif';
  const gold=ctx.createLinearGradient(0,-size*.48,0,size*.48);
  gold.addColorStop(0,'#fff9c2');gold.addColorStop(.45,'#ffdc61');gold.addColorStop(1,'#ff8b26');
  ctx.lineWidth=size*.15;ctx.strokeStyle='#652118';ctx.fillStyle=gold;
@@ -3014,7 +3026,7 @@ function roadLightningFrame(){
  const fighting=phase==='fight';
  const onDeck=phase==='menu'||phase==='ready'||phase==='waiting';
  const seahorse=fighting&&assignedCatch?.boss&&assignedCatch.name==='검은 해마';
- if(!stormWater(currentLocation)||(!fighting&&!onDeck)||seahorse||(fighting&&fightAge<3)){
+ if(criticalReel||!stormWater(currentLocation)||(!fighting&&!onDeck)||seahorse||(fighting&&fightAge<3)){
   roadStorm=null;
   return;
  }
@@ -3108,6 +3120,14 @@ function escapeReason(now,landing,load,distance,stunned){
  return '';
 }
 function fishContact(){
+  const point=waterContact();
+  // Bring the line clear of the rod and reel before lifting on narrow screens.
+  if(criticalReel&&w<h&&currentLocation!=='poseidonSea'&&!calmMotion.matches){
+    point.x+=(w*.255-point.x)*smooth01(criticalReel.elapsed/(criticalReel.duration*.72));
+  }
+  return point;
+}
+function waterContact(){
   if(currentLocation==='mystery'){
     const approach=1-Math.min(1,dist/hookedDistance);
     return {x:w*(.59+.04*motion.aim+.012*Math.sin(fishMotion)),y:h*(.74+.025*approach+.008*Math.sin(fishMotion*.82))};
@@ -3149,8 +3169,21 @@ function drawAfterglowTip(x,y,viewScale=1,intensity=1){
  ctx.drawImage(afterglowBeacon,-radius,-radius,radius*2,radius*2);
  ctx.restore();
 }
+// Lift the catch by the mouth, keeping the submerged portion below the waterline.
+function criticalLineEnd(water){
+  if(!criticalReel||currentLocation==='poseidonSea'||assignedCatch.coinBag||calmMotion.matches)return water;
+  const lift=smooth01((criticalReel.elapsed/criticalReel.duration-.62)/.38);
+  if(!lift)return water;
+  const size=Math.min(w*.51,h*.39),end={x:water.x,y:water.y-size*.45*lift};
+  ctx.save();
+  ctx.beginPath();ctx.rect(0,0,w,water.y);ctx.clip();
+  ctx.translate(end.x,end.y);ctx.strokeStyle='#fff0c4';ctx.lineWidth=1.2;
+  caughtFish(size,size,assignedCatch);
+  ctx.restore();
+  return end;
+}
 function drawFight(){
-  const f=fishContact(),phaseAngle=motion.crank,load=motion.bend;
+  const f=fishContact(),lineEnd=criticalLineEnd(f),phaseAngle=motion.crank,load=motion.bend;
   const gear=gearArt(),angler=BABA.hero(),hero=angler?.hero||'luffy';
   const aura=RPG.poseidonSet(angler);
   const portrait=w<h;
@@ -3162,14 +3195,14 @@ function drawFight(){
   const wrist=motion.lift+Math.sin(time*1.75)*.011+motion.roll-(manualBait ? .21 : gear.rodImage ? .15 : 0);
   const cs=Math.cos(wrist),sn=Math.sin(wrist);
   // All solid parts use one wrist transform. Compute water contact in that same local frame.
-  const xw=(f.x-hubX)/sc,yw=(f.y-hubY)/sc;
+  const xw=(lineEnd.x-hubX)/sc,yw=(lineEnd.y-hubY)/sc;
   const target={x:305+xw*cs+yw*sn,y:486-xw*sn+yw*cs};
   // The staff is a separate first-person painting, anchored at the bottom edge.
   if(aura&&gear.rod==='staffUpper'){
     const span=Math.min(w*.93,h*.69);
     PoseidonAura.draw(ctx,w*(portrait?.5:.57),h-span*.57,span*.64,span*.60,time,calmMotion.matches,.54);
   }
-  const integratedStaff=gear.rod==='staffUpper'&&FightRig.illustratedStaff(ctx,hero,w,h,f,motion,gear.scene,gear.forgeRod);
+  const integratedStaff=gear.rod==='staffUpper'&&FightRig.illustratedStaff(ctx,hero,w,h,lineEnd,motion,gear.scene,gear.forgeRod);
   if(!integratedStaff){
   ctx.save();ctx.translate(hubX,hubY);ctx.rotate(wrist);ctx.scale(sc,sc);ctx.translate(-305,-486);
   // The light follows the wrist so the reel and the fishing line stay legible.
@@ -3226,7 +3259,7 @@ function drawFight(){
   }
   ctx.strokeStyle='rgba(249,250,218,.79)';ctx.lineWidth=Math.max(.75,1/sc);
   if(gear.rod!=='staffUpper'){ctx.beginPath();ctx.moveTo(...guides[0]);for(const [x,y] of guides)ctx.lineTo(x,y);ctx.stroke();}
-  const dx=target.x-last[0],dy=target.y-last[1],slack=(1-motion.load)*(holdingDrag?29:16);
+  const dx=target.x-last[0],dy=target.y-last[1],slack=criticalReel?2:(1-motion.load)*(holdingDrag?29:16);
   const flutter=Math.sin(time*7.4-motion.spool)*slack*.18;
   ctx.beginPath();ctx.moveTo(last[0],last[1]);
   ctx.bezierCurveTo(last[0]+dx*.32+flutter,last[1]+dy*.32+slack,target.x-dx*.24-flutter,target.y-dy*.24+slack*.42,target.x,target.y);ctx.stroke();
@@ -3261,10 +3294,10 @@ function updateAfterglow(dt){
   afterglowCharge=Math.min(afterglowRecharge,afterglowCharge+dt);
 }
 function cameraUpdate(dt){
-  updateAfterglow(dt);
+  if(!criticalReel)updateAfterglow(dt);
   animateTackle(dt);animateCamera(dt);castAge+=dt*.90;powerKick=Math.max(0,powerKick-dt*2.3);
   if(phase==='outcome'){resultAge+=dt;if(resultAge>(resultWon?2.25:1.65))openResult();}
-  if(phase==='fight'){
+  if(phase==='fight'&&!criticalReel){
     const cooldown=powerCooldown();
     if(fightAge>=3)charge=Math.min(cooldown,charge+dt);
     
@@ -3283,8 +3316,40 @@ function syncFightButtons(){
   $('drag').classList.toggle('inputPressed',!fishingPaused&&phase==='fight'&&holdingDrag);
   $('power').classList.toggle('inputPressed',!fishingPaused&&phase==='fight'&&time<powerPressUntil);
 }
+// A MAX instant kill wins immediately. Only the line and landing animation
+// advance until the remaining distance reaches zero, even during a rush.
+let criticalReel=null;
+function beginCriticalReel(){
+  criticalReel={start:dist,elapsed:0,duration:Math.min(1.85,.65+dist/135)};
+  queueCatch(activePlayId);
+  energy=0;lastReelRecovery=0;
+  holdingReel=holdingDrag=runningFish=false;surgeStrength=0;
+  stunStampUntil=maxHookUntil=doubleMaxUntil=bellSignalUntil=0;
+  seahorseLightning=null;stopKingdomBell(.15);
+  document.body.setAttribute('data-auto-reel','');
+  missSignal.hidden=true;
+  notice('자동 회수 중 · '+dist.toFixed(1)+'m',0);
+}
+function advanceCriticalReel(dt){
+  const reel=criticalReel;
+  reel.elapsed+=dt;
+  const t=Math.min(1,reel.elapsed/reel.duration);
+  const previous=dist;
+  dist=reel.start*(1-t)*(1-.35*t);
+  lastReelRecovery=reel.start-dist;
+  if(previous>0&&dist===0&&!calmMotion.matches){
+    const point=fishContact();
+    splash(point.x,point.y,24);
+  }
+  // Leave 0.0 m and 100% on screen briefly before the victory pose.
+  if(reel.elapsed>=reel.duration+.15){
+    criticalReel=null;
+    document.body.removeAttribute('data-auto-reel');
+    finish(true);
+  }
+}
 function usePower(){
-  if(fishingPaused||phase!=='fight'||charge<powerCooldown()||$('exitOverlay').classList.contains('open'))return;
+  if(criticalReel||fishingPaused||phase!=='fight'||charge<powerCooldown()||$('exitOverlay').classList.contains('open'))return;
   if(assignedCatch?.divine){
    if(templeRun.scene.part==='fight'||templeRun.scene.part==='rush'){
     charge=0;powerKick=1;powerPressUntil=time+.18;dist=Math.max(20,dist-11);
@@ -3320,7 +3385,9 @@ function usePower(){
   const label=(blessed?'헤베의 축복 ':'')+(glowing?'잔광 ':'')+(doubleMax?'더블 MAX':maxHit?'MAX':'파워후킹');
   const message=label+' · '+amount.toFixed(1)+'m 회수';
   if(maxHit&&fight.instantLandChance>0&&Math.random()<fight.instantLandChance){
-   assignedCatch.instantLandSource=[RPG.activeWing(hero)==='strike'&&RPG.wings.strike.name,RPG.baseId(hero.rod)==='deepSeaRod'&&'심해의낚시대',RPG.goods[hero.rod]?.art==='fusionRod'&&'왕국의 집성 로드',hero.jig==='scholarJig'&&'학자의 텅스텐 지그',RPG.baseId(hero.reel)==='rainbowReel'&&'무지개 릴',hero.slots.some(id=>RPG.baseId(id)==='keeperFang')&&'섬지기의송곳니',hero.slots.some(id=>RPG.baseId(id)==='blackKnightSpearTip')&&'흑기사의 부러진 창끝',fight.guardianRing&&'검은기사의 수호반지'].filter(Boolean).join(' + ');energy=0;dist=0;notice(assignedCatch.instantLandSource+' · 즉사! 랜딩 성공',2);finish(true);return;
+   assignedCatch.instantLandSource=[RPG.activeWing(hero)==='strike'&&RPG.wings.strike.name,RPG.baseId(hero.rod)==='deepSeaRod'&&'심해의낚시대',RPG.goods[hero.rod]?.art==='fusionRod'&&'왕국의 집성 로드',hero.jig==='scholarJig'&&'학자의 텅스텐 지그',RPG.baseId(hero.reel)==='rainbowReel'&&'무지개 릴',hero.slots.some(id=>RPG.baseId(id)==='keeperFang')&&'섬지기의송곳니',hero.slots.some(id=>RPG.baseId(id)==='blackKnightSpearTip')&&'흑기사의 부러진 창끝',fight.guardianRing&&'검은기사의 수호반지'].filter(Boolean).join(' + ');
+   beginCriticalReel();
+   return;
   }
   // A blocked rush still allows ordinary movement and tension. Stuns roll independently.
   if(maxHit&&fight.rushBlockSeconds){
@@ -3629,7 +3696,7 @@ function syncReelSounds(){
   const speed=.83+.21*motion.run+.09*motion.load+.012*motion.slip+.035*Math.sin(time*5);
   playReelSound(dragSound,speed,.25+.07*motion.run+.04*motion.load);
  }else stopReelSound(dragSound);
- if(holdingReel&&!holdingDrag){
+ if(criticalReel||(holdingReel&&!holdingDrag)){
   const speed=.52+.03*motion.rpm-.04*motion.load;
   playReelSound(windSound,speed,runningFish?.065:.145);
  }else stopReelSound(windSound);
@@ -3954,7 +4021,9 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
  notice(assignedCatch.mega?'메가급이 걸렸습니다! 폭주에 대비하세요.':'챔질 성공! 잠시 후 파이팅 시작',2);tone('hook');splash(fishContact().x,fishContact().y,17)}else if(phase==='fight'){notice('릴 감기와 드랙 풀기로 제압하세요',1)}else if(phase==='result'){showMenu('다시 출조하기','새로운 대물에 도전하세요!')}}function bite(){const {name,kg,cm,score}=assignedCatch;getCatchImage(name);if(assignedCatch.secondFish)getCatchImage(assignedCatch.secondFish.name);const d=speciesData[name];fish={name,kg,cm,score,whaleWake:typeof WhiteHorn!=='undefined'&&WhiteHorn.isWhale(assignedCatch)?WhiteHorn.track():null,power:RPG.hitStrengthMultiplier(assignedCatch.doubleHit)*(currentLocation==='egghead'?55/40:1)*(currentLocation==='egghead'||currentLocation==='scylla'?(assignedCatch.boss?1.55:1.16):1)*(currentLocation==='blackRoad'?Math.max(d.power,assignedCatch.boss?3.34:2.82):d.power)*(.8+Math.min(1,kg/d.max)*.55),color:d.color,style:fishStyle(lighthouseFish[name]||kingdomFish[name]?.base||name),pattern:fishPattern(lighthouseFish[name]||kingdomFish[name]?.base||name)};surgeClock=0;surgeStrength=0;fishSide=Math.random()<.5?-1:1;phase='bite';hookWindow=RPG.fightStats(BABA.hero(),assignedCatch).biteWindow;bitePulse=1; tone('bite');tone('biteEcho',.14);vibrate([90,60,140]);$('cast').textContent='챔질!';notice(assignedCatch.mega?(assignedCatch.doubleHit?'메가급 쌍걸이! 합산 힘 150% · 챔질하세요!':'메가급 입질! 지금 챔질하세요!'):assignedCatch.doubleHit?'쌍걸이! 합산 힘 150% · 챔질하세요!':'⚡ 입질! 지금 챔질하세요!',2.5)}function update(dt){if(fishingPaused)return;cameraUpdate(dt);time+=dt;bitePulse=Math.max(0,bitePulse-dt*1.6);splashes=splashes.filter(p=>(p.life-=dt)>0);for(const p of splashes){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=190*dt}if(phase==='waiting'){wait-=dt;if(wait<=0){
  bite();
  if(assignedCatch.loc==='poseidonSea'&&assignedCatch.stage>1)cast();
-}}else if(phase==='bite'){hookWindow-=dt;if(hookWindow<=0){showMiss('챔질');resultReason='입질 타이밍을 놓쳤습니다.';finish(false)}}else if(phase==='fight'&&assignedCatch?.divine){templeFrame(dt);return;}else if(phase==='fight'){
+}}else if(phase==='bite'){hookWindow-=dt;if(hookWindow<=0){showMiss('챔질');resultReason='입질 타이밍을 놓쳤습니다.';finish(false)}}else if(criticalReel){
+ advanceCriticalReel(dt);
+}else if(phase==='fight'&&assignedCatch?.divine){templeFrame(dt);return;}else if(phase==='fight'){
  fightAge+=dt;
  if(fightAge<3&&assignedCatch?.rodDamage&&fightAge<1.9){
    notice('로드 내구도가 '+assignedCatch.rodDamage+' 추가 감소했습니다.',.2);
@@ -4075,9 +4144,21 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
  if(snapped||escape){resultReason=snapped?(assignedCatch?.mega?'메가급의 폭발적인 돌진으로 줄이 끊어졌습니다.':'장력이 너무 높아 줄이 끊어졌습니다.'):escape;finish(false,snapped?'snap':'lost');}else if(dist<=0&&!(currentLocation==='lighthouse'&&assignedCatch.boss&&lighthouseSurgeEnd===null)){if(assignedCatch?.overload||(assignedCatch?.needsDrag&&!peakCleared))dist=1;else finish(true);}
  }
  }
- if(msgTime>0)msgTime-=dt;else if(phase==='fight')$('message').textContent=fightAge<stunEnd?'물고기 기절 중 · 릴을 감으세요':runningFish?(holdingDrag?'드랙 조절 중 · 돌진이 끝나면 릴을 감으세요':(holdingReel?'돌진! 릴을 멈추거나 드랙을 푸세요':'돌진! 드랙을 풀어주세요')):tension>77?'장력이 높아요 · 드랙으로 낮추세요':holdingDrag?'돌진이 잦아들었어요 · 다시 릴을 감으세요':energy===0?'물고기 지침 · 지금 릴을 감으세요':'릴을 감아 거리를 줄이세요';$('fish').textContent=assignedCatch?.stage?assignedCatch.stage+' / 3 · '+(assignedCatch.mega?'메가급':'챔피언'):fish?(assignedCatch?.mega?'메가급 · 정체불명 대물':'정체불명 대물'):'???';$('distance').textContent=phase==='fight'?Math.max(0,dist).toFixed(1)+'m · 회수 '+lastReelRecovery.toFixed(1)+'m':'-';$('stamina').textContent=Math.ceil(energy)+'%';
+ // Keep the rounded readouts short of completion until the line reaches zero.
+ const retrieving=criticalReel&&dist>0;
+ const remaining=phase==='fight'?Math.max(retrieving ? .1 : 0,dist).toFixed(1)+'m':'-';
+ if(criticalReel)$('message').textContent=(retrieving?'자동 회수 중 · ':'회수 완료 · ')+remaining;
+ else if(msgTime>0)msgTime-=dt;else if(phase==='fight')$('message').textContent=fightAge<stunEnd?'물고기 기절 중 · 릴을 감으세요':runningFish?(holdingDrag?'드랙 조절 중 · 돌진이 끝나면 릴을 감으세요':(holdingReel?'돌진! 릴을 멈추거나 드랙을 푸세요':'돌진! 드랙을 풀어주세요')):tension>77?'장력이 높아요 · 드랙으로 낮추세요':holdingDrag?'돌진이 잦아들었어요 · 다시 릴을 감으세요':energy===0?'물고기 지침 · 지금 릴을 감으세요':'릴을 감아 거리를 줄이세요';
+ $('fish').textContent=assignedCatch?.stage?assignedCatch.stage+' / 3 · '+(assignedCatch.mega?'메가급':'챔피언'):fish?(assignedCatch?.mega?'메가급 · 정체불명 대물':'정체불명 대물'):'???';
+ $('distance').textContent=phase==='fight'?remaining+' · 회수 '+lastReelRecovery.toFixed(1)+'m':'-';
+ $('stamina').textContent=Math.ceil(energy)+'%';
  $('anglerHealth').textContent=Math.ceil(playerHealth)+'/'+playerMaxHealth+' · '+Math.ceil(100*playerHealth/playerMaxHealth)+'%'+(anglerStrength()<1?' · 지침':'')+(assignedCatch?.healthKit?.maxReady?' · 다음 MAX':'');
- $('state').textContent=({menu:'대기',ready:'준비',waiting:'입질 대기',bite:'입질!',fight:energy===0?'물고기 지침':fightAge<stunEnd?'기절 · '+Math.ceil(stunEnd-fightAge)+'초':fightAge<(assignedCatch?.rushBlockedUntil??0)?'돌진 봉쇄 · '+Math.ceil(assignedCatch.rushBlockedUntil-fightAge)+'초':assignedCatch?.mega?(runningFish?'메가급 폭주':'메가급 파이팅'):'파이팅'})[phase]||'완료';$('tensionText').textContent=Math.round(tension)+'%';$('tensionBar').style.width=Math.min(100,tension)+'%';$('progressText').textContent=phase==='fight'?Math.round(Math.max(0,Math.min(100,(1-dist/hookedDistance)*100)))+'%':'0%';$('progressBar').style.width=phase==='fight'?Math.max(0,Math.min(100,(1-dist/hookedDistance)*100))+'%':'0%'}function poly(points,fill){ctx.beginPath();ctx.moveTo(...points[0]);points.slice(1).forEach(p=>ctx.lineTo(...p));ctx.closePath();ctx.fillStyle=fill;ctx.fill()}function fishStyle(name){if(speciesData[name]?.islandStyle)return speciesData[name].islandStyle;if(['문어','크라켄'].includes(name))return 'octopus';if(['갑오징어','한치'].includes(name))return 'squid';if(name==='대왕뱀장어')return 'eel';if(name==='갈치')return 'ribbon';if(name==='광어')return 'flat';if(['참치','방어','부시리','삼치'].includes(name))return 'speed';if(['대왕돗돔','다금바리','자바리','붉바리','능성어','우럭','대구'].includes(name))return 'grouper';return 'standard'}
+ $('state').textContent=({menu:'대기',ready:'준비',waiting:'입질 대기',bite:'입질!',fight:criticalReel?'크리티컬 즉사':energy===0?'물고기 지침':fightAge<stunEnd?'기절 · '+Math.ceil(stunEnd-fightAge)+'초':fightAge<(assignedCatch?.rushBlockedUntil??0)?'돌진 봉쇄 · '+Math.ceil(assignedCatch.rushBlockedUntil-fightAge)+'초':assignedCatch?.mega?(runningFish?'메가급 폭주':'메가급 파이팅'):'파이팅'})[phase]||'완료';$('tensionText').textContent=Math.round(tension)+'%';$('tensionBar').style.width=Math.min(100,tension)+'%';
+ const progress=phase==='fight'?Math.max(0,Math.min(100,(1-dist/hookedDistance)*100)):0;
+ $('progressText').textContent=Math.min(retrieving?99:100,Math.round(progress))+'%';
+ $('progressBar').style.width=progress+'%';
+}
+function poly(points,fill){ctx.beginPath();ctx.moveTo(...points[0]);points.slice(1).forEach(p=>ctx.lineTo(...p));ctx.closePath();ctx.fillStyle=fill;ctx.fill()}function fishStyle(name){if(speciesData[name]?.islandStyle)return speciesData[name].islandStyle;if(['문어','크라켄'].includes(name))return 'octopus';if(['갑오징어','한치'].includes(name))return 'squid';if(name==='대왕뱀장어')return 'eel';if(name==='갈치')return 'ribbon';if(name==='광어')return 'flat';if(['참치','방어','부시리','삼치'].includes(name))return 'speed';if(['대왕돗돔','다금바리','자바리','붉바리','능성어','우럭','대구'].includes(name))return 'grouper';return 'standard'}
 function fishPattern(name){const style=fishStyle(name);return ({eel:{interval:3.4,burst:1.4,decay:.8,frequency:2.6},speed:{interval:2.3,burst:1.7,decay:.85,frequency:4.3},grouper:{interval:4.3,burst:1.25,decay:.65,frequency:1.7},flat:{interval:4.6,burst:1.1,decay:.8,frequency:1.5},octopus:{interval:5,burst:.75,decay:.6,frequency:1.1},squid:{interval:3.2,burst:1.15,decay:1.1,frequency:3.8},ribbon:{interval:2.6,burst:1.05,decay:1.2,frequency:5},standard:{interval:3.5,burst:1.2,decay:.9,frequency:2.5}})[style]}
 function fishEmoji(name){return name==='문어'?'🐙':['갑오징어','한치'].includes(name)?'🦑':'🐟'}
 const heroHeights={luffy:1,zoro:1.04,sanji:1.03,nami:.977,robin:1.034,usopp:1.014,chopper:.56};
@@ -4595,7 +4676,7 @@ function draw(){
    scenery();
    return;
   }
-  const whaleFrame=firstPerson?fish.whaleWake?.frame(fightAge):null;
+  const whaleFrame=firstPerson&&!criticalReel?fish.whaleWake?.frame(fightAge):null;
   const strikeTime=firstPerson&&!fishingPaused?seahorseLightning?.startedAt:null;
   const strikeAge=strikeTime==null?Infinity:time-strikeTime;
   const whiteout=strikeAge>=seahorseBoltSeconds&&strikeAge<seahorseBoltSeconds+seahorseWhiteoutSeconds;
@@ -4610,7 +4691,7 @@ function draw(){
     if(whaleFrame)WhiteHorn.surface(ctx,w,h,fishContact(),whaleFrame,calmMotion.matches);
     drawFight();
     drawStunStamp();
-    drawKeeperLight();
+    if(!criticalReel)drawKeeperLight();
     if(currentLocation==='kingdom'&&assignedCatch?.boss&&time<bellSignalUntil){
      ctx.save();ctx.translate(w*.5,h*.25);ctx.rotate(.23*Math.sin(time*18));ctx.textAlign='center';ctx.font='36px sans-serif';ctx.fillText('🔔',0,0);ctx.restore();
     }
@@ -4635,7 +4716,7 @@ function draw(){
   ctx.restore();drawCameraCut();
   if(whaleFrame)WhiteHorn.lens(ctx,w,h,whaleFrame,calmMotion.matches);
   if(strikeAge<seahorseBoltSeconds)drawSeahorseBolt();
-  if(phase==='outcome'&&landedCatch?.instantLandSource&&resultAge<1.15)drawCriticalStamp();
+  if(criticalReel)drawCriticalStamp(criticalReel);
 }
 // Fishing pause freezes simulation time; returning to the page never resumes it.
 const fishingPauseDialog=$('fightPause');
@@ -4685,7 +4766,7 @@ const gameActions=$('controls').querySelector('.actions');
 for(const type of ['selectstart','contextmenu']){
   gameActions.addEventListener(type,event=>{if(event.target.closest('button'))event.preventDefault();});
 }
-$('power').addEventListener('click',usePower);$('rankMonth').addEventListener('change',()=>{selectedMonth=$('rankMonth').value===kstMonth()?'':$('rankMonth').value;refreshRank()});$('rankDetails').addEventListener('toggle',()=>{if($('rankDetails').open)refreshRank()});updateSpot();$('speciesRank').addEventListener('change',refreshRank);$('refreshRank').addEventListener('click',refreshRank);$('start').addEventListener('click',start);$('cast').addEventListener('click',cast);for(const [id,key] of [['reel','reel'],['drag','drag']]){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();if(fishingPaused||phase!=='fight')return;el.setPointerCapture(e.pointerId);if(key==='reel')holdingReel=true;else {holdingDrag=true;vibrate(0,'rod');lastPulse=-Infinity;}});for(const event of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(event,()=>{if(key==='reel')holdingReel=false;else holdingDrag=false})}
+$('power').addEventListener('click',usePower);$('rankMonth').addEventListener('change',()=>{selectedMonth=$('rankMonth').value===kstMonth()?'':$('rankMonth').value;refreshRank()});$('rankDetails').addEventListener('toggle',()=>{if($('rankDetails').open)refreshRank()});updateSpot();$('speciesRank').addEventListener('change',refreshRank);$('refreshRank').addEventListener('click',refreshRank);$('start').addEventListener('click',start);$('cast').addEventListener('click',cast);for(const [id,key] of [['reel','reel'],['drag','drag']]){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();if(criticalReel||fishingPaused||phase!=='fight')return;el.setPointerCapture(e.pointerId);if(key==='reel')holdingReel=true;else {holdingDrag=true;vibrate(0,'rod');lastPulse=-Infinity;}});for(const event of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(event,()=>{if(key==='reel')holdingReel=false;else holdingDrag=false})}
 const keyDefaults={cast:'Enter',reel:'Space',drag:'KeyD',power:'KeyF'};
 const actionLabels={cast:'투하 · 챔질',reel:'릴 감기 (누르고 있기)',drag:'드랙 풀기 (누르고 있기)',power:'파워후킹'};
 const keyNames={Enter:'Enter',Space:'Space',ArrowLeft:'←',ArrowUp:'↑',ArrowDown:'↓',ArrowRight:'→'};
@@ -4727,7 +4808,7 @@ addEventListener('keydown',e=>{
  e.preventDefault();
  if(e.repeat)return;
  if(id==='cast'&&(phase==='ready'||phase==='bite'))cast();
- if(phase!=='fight')return;
+ if(criticalReel||phase!=='fight')return;
  if(id==='power')usePower();
  if(id==='reel')holdingReel=true;
  if(id==='drag'){holdingDrag=true;vibrate(0,'rod');lastPulse=-Infinity}
