@@ -16,11 +16,14 @@ function code(start,end) {
 // Run the shipped shelf and thumbnail renderers with an in-memory DOM. No
 // shop screen is visited, so the rod artwork must be generated in the bag.
 class Node {
-  constructor(tag='img') { this.tag=tag; this.children=[]; this.style={}; }
+  constructor(tag='img') { this.tag=tag; this.children=[]; this.style={}; this.dataset={}; }
   append(...items) { this.children.push(...items); }
   replaceChildren(...items) { this.children=items; }
   setAttribute(key,value) { this[key]=value; }
   addEventListener() {}
+  click() { if(!this.disabled)this.onclick(); }
+  showModal() { this.open=true; }
+  close() { this.open=false; }
   get childElementCount() { return this.children.length; }
   getContext() { return new Proxy({}, {get:()=>()=>{}}); }
   toDataURL() { return 'data:image/png;base64,generated'; }
@@ -31,11 +34,12 @@ class Node {
 function locker() {
   const state=RPG.fresh();
   RPG.command(state,'create','nami');
-  const actions=[];
+  const actions=[],nodes={};
+  const $=id=>nodes[id]??=new Node(id);
   const context=vm.createContext({
-    RPG,state,document:{createElement:tag=>new Node(tag),documentElement:{dataset:{}}},
+    RPG,state,$,render(){},
+    document:{createElement:tag=>new Node(tag),documentElement:{dataset:{}}},
     Image:Node,scheduleTackle(){},act:(...params)=>actions.push(params),
-    button:(textContent,onclick,disabled=false)=>Object.assign(new Node('button'),{textContent,onclick,disabled}),
     BABA:{wingLocker:{mount(){}}},breadEffectsOpen:false,busy:false,
     assets:{},labels:{rod:'로드',reel:'릴',jig:'지그',acc:'장신구'},category:'status',slot:0
   });
@@ -44,6 +48,7 @@ function locker() {
     code('function setEpicItemText(', 'const BABA ='),
     code(' function lazyAsset(', ' const breadArt='),
     code(' const name=id=>RPG.goods', ' // Grip positions'),
+    code(' const button=(text,fn', ' let renderedList='),
     code(' function gearEffect(', ' const treasureDialog='),
     code(' function reelingPanel(', ' function open(v,origin='),
     'renderShelves'
@@ -61,11 +66,20 @@ function locker() {
   function land(drop) {
     RPG.land(state,{name:'테스트',loc:'fishing',hero:state.active,kg:1,cm:10,price:1,drop});
   }
-  return {state,tiles,land,shelf,actions};
+  function openTile(tile) {
+    assert.equal(tile.tag,'button');
+    assert.equal(tile['aria-haspopup'],'dialog');
+    const before=actions.length;
+    tile.click();
+    assert.equal(actions.length,before,'opening an item does not immediately equip or lock it');
+    assert.ok($('bagItemDialog').open);
+    return $('bagItemActions').children;
+  }
+  return {state,tiles,land,shelf,actions,openTile,$,context};
 }
 
 test('both rusty drops are visible on first opening, only in the matching tab, never equippable',()=>{
-  const {state,tiles,land}=locker();
+  const {state,tiles,land,openTile,actions,$}=locker();
   land('rustRod');land('rustReel');land('rustRod');
   RPG.command(state,'setTradeLock','rustRod',true);
   RPG.command(state,'create','robin');
@@ -76,16 +90,77 @@ test('both rusty drops are visible on first opening, only in the matching tab, n
       const matches=tiles(category,id);
       assert.equal(matches.length,1,category+' '+id);
       const [tile]=matches;
-      assert.equal(tile.tag,'div');
       assert.ok(tile.text.includes('보유 '+count+'개'));
       assert.match(tile.text,/왕국기사.*조립/);
       assert.equal(tile.text.includes('거래 잠금'),id==='rustRod');
       assert.match(tile.all().find(n=>n.tag==='img').src,art);
+      const buttons=openTile(tile);
+      assert.equal(buttons.length,1,'a crafting material cannot be equipped');
+      assert.match(buttons[0].textContent,id==='rustRod'?/잠금 해제/:/거래 잠금/);
+      buttons[0].click();
+      assert.deepEqual(actions.pop(),['setTradeLock',id,id!=='rustRod']);
+      assert.equal($('bagItemDialog').open,false);
     }
     assert.equal(tiles(type==='rod'?'reel':'rod',id).length,0);
   }
   assert.match(tiles('status','diamondGem')[0].text,/보유 3개/);
   assert.equal(JSON.stringify(state),before);
+});
+
+test('a level-gated epic can be locked without affecting a different roll with the same name',()=>{
+  const {state,shelf,openTile,actions,$}=locker();
+  const first=RPG.rollEpic('royalrod',()=>.95),second=RPG.rollEpic('royalrod',()=>.96);
+  assert.equal(RPG.goods[first].name,RPG.goods[second].name);
+  Object.assign(RPG.current(state).bag,{[first]:1,[second]:3});
+  const tile=shelf('rod').all().find(n=>n.className==='gearTile'&&n.text.includes(RPG.goods[second].effect));
+  const buttons=openTile(tile);
+  assert.match($('bagItemStock').text,/3개/);
+  assert.equal(buttons.length,1);
+  buttons[0].click();
+  buttons[0].click(); // A second tap after dismissal must not send a duplicate request.
+  assert.deepEqual(actions,[['setTradeLock',second,true]]);
+  RPG.command(state,...actions[0]);
+  assert.equal(RPG.tradeLocked(state,first),false);
+  assert.equal(RPG.tradeLocked(state,second),true);
+});
+
+test('locking an owned rod leaves the equip action available and the worn rod can be unlocked',()=>{
+  const {state,tiles,openTile,actions}=locker();
+  const c=RPG.current(state);
+  c.xp=RPG.xpForLevel(20);
+  c.bag.rodS1=1;
+  const choose=(tab,pattern)=>openTile(tiles(tab,'rodS1')[0]).find(b=>pattern.test(b.textContent)).click();
+  choose('rod',/거래 잠금/);
+  RPG.command(state,...actions.pop());
+  assert.equal(c.rod,null);
+  assert.equal(RPG.tradeLocked(state,'rodS1'),true);
+  choose('rod',/장착/);
+  RPG.command(state,...actions.pop());
+  assert.equal(c.rod,'rodS1');
+  assert.equal(RPG.tradeLocked(state,'rodS1'),true);
+  choose('status',/잠금 해제/);
+  RPG.command(state,...actions.pop());
+  assert.equal(c.rod,'rodS1');
+  assert.equal(RPG.tradeLocked(state,'rodS1'),false);
+});
+
+test('starter gear and empty slots keep direct navigation while occupied slots offer selection and locking',()=>{
+  const {state,shelf,tiles,openTile,context,$,actions}=locker();
+  for(const tile of shelf('status').all().filter(n=>n.className==='gearTile')){
+    assert.equal(tile['aria-haspopup'],undefined);
+    tile.click();
+    assert.ok(!$('bagItemDialog').open);
+  }
+  assert.equal(context.category,'acc');
+  assert.equal(context.slot,3);
+  assert.equal(tiles('jig','j0')[0]['aria-haspopup'],undefined);
+  RPG.current(state).bag.a0=1;
+  RPG.command(state,'equip','a0',2);
+  const buttons=openTile(tiles('acc','a0')[0]);
+  assert.ok(buttons.some(b=>/거래 잠금/.test(b.textContent)));
+  buttons.find(b=>/선택/.test(b.textContent)).click();
+  assert.equal(context.slot,2);
+  assert.deepEqual(actions,[]);
 });
 
 test('forging updates exact quantities, and consumed materials leave both shelves',()=>{
@@ -107,14 +182,18 @@ test('forging updates exact quantities, and consumed materials leave both shelve
 });
 
 test('moon equipment has artwork and the jig tab previews and enables a 30-scale exchange',()=>{
-  const {state,tiles,shelf,actions}=locker();
+  const {state,tiles,shelf,actions,openTile}=locker();
   const hero=RPG.current(state);hero.xp=RPG.xpForLevel(97);
   const exchange=()=>shelf('jig').all().find(n=>n.className==='cabinAbilityPanel moonExchange');
-  const redeem=()=>exchange().all().find(n=>n.tag==='button');
+  const redeem=()=>exchange().all().find(n=>n.tag==='button'&&n.textContent==='보름달의 지그 교환');
   assert.match(exchange().text,/달빛 비늘 0 \/ 30개/);
   assert.equal(redeem().disabled,true);
   hero.bag.moonScale=29;
   assert.equal(redeem().disabled,true);
+  const preview=exchange().all().find(n=>n.tag==='button'&&n['aria-haspopup']==='dialog');
+  const [lock]=openTile(preview);
+  lock.click();
+  assert.deepEqual(actions.pop(),['setTradeLock','moonScale',true]);
   hero.bag.moonScale++;
   assert.equal(redeem().disabled,false);
   redeem().onclick();
