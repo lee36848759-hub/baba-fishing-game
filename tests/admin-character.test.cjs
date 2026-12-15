@@ -34,7 +34,7 @@ function makeProfile(){
  const selected=RPG.current(state);
  selected.xp=RPG.xpForLevel(96);
  Object.assign(selected.bag,{[rod]:3,scholarJig:1,reelS1:1,a5:4,lab_guardianRing42:1,
-   blackHoodie:1,blackCargoPants:1,tranium:7,secretScroll:2,rustRod:1,unlistedSecret:2,rodS0:0});
+   blackHoodie:1,blackCargoPants:1,tranium:7,forgeStone:9,secretScroll:2,rustRod:1,rustReel:3,unlistedSecret:2,rodS0:0});
  for(const id of [rod,'reelS1','scholarJig','blackHoodie','blackCargoPants'])RPG.command(state,'equip',id);
  for(const [slot,id] of ['a5','lab_guardianRing42','a5'].entries())RPG.command(state,'equip',id,slot);
  selected.condition={rod:33,reel:81};selected.labUpgrade=rod;
@@ -129,7 +129,7 @@ test('missing member or character gives 404 without falling back to the active c
  }
 });
 
-test('a non-active hero shows their own loadout plus only gear from shared stock, with duplicate slots and wear intact',async()=>{
+test('a non-active hero shows their own loadout plus all registered shared bag items, with duplicate slots and wear intact',async()=>{
  const result=await call('adminEquipment',{location:undefined});
  assert.equal(result.code,200);
  assert.deepEqual(result.reads,[target]);assert.deepEqual(result.rpcs,[]);
@@ -139,6 +139,7 @@ test('a non-active hero shows their own loadout plus only gear from shared stock
   slots:['a5','lab_guardianRing42','a5',null],condition:{rod:33,reel:81},labUpgrade:rod
  }});
  const expected=[
+  ...Object.entries({tranium:7,forgeStone:9,secretScroll:2,rustRod:1,rustReel:3}).map(([id,qty])=>({id,qty,wearers:[],wear:[]})),
   {id:rod,qty:3,wearers:[hero],wear:[16,64]},
   {id:'a5',qty:4,wearers:[hero,hero,'usopp'],wear:[]},
   {id:'j0',qty:2,wearers:['usopp'],wear:[]},

@@ -20,7 +20,8 @@ function form() {
     if (!fields.has(id)) fields.set(id, {
       value: '', validity: { valid: true }, attrs: {}, get valueAsNumber() { return Number(this.value); },
       setAttribute(k,v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; },
-      append() {}, replaceChildren() {}, addEventListener() {},
+      children: [], append(...children) { this.children.push(...children); },
+      replaceChildren(...children) { this.children=children; }, addEventListener(event,fn) { this['on'+event]=fn; },
     });
     return fields.get(id);
   }
@@ -32,14 +33,17 @@ function form() {
     crypto: require('node:crypto').webcrypto, readStored: (_,k) => stored.get(k),
     writeStored: (_,k,v) => v === null ? stored.delete(k) : stored.set(k,v),
     gameApi: async (_,p) => { requests.push(p); if(failNext) { failNext=false; throw Error('network'); } },
-    document: { createElement: () => ({}) }, setEpicItemText: () => ({}), renderEpicFields() {},
+    Option: function(name,value){this.name=name;this.value=value;},
+    document: { createElement: () => ({children:[],append(node){this.children.push(node);}}) },
+    setEpicItemText: () => ({}), renderEpicFields() {},
     refreshTreasureNews() {}, selectedEpicKey: () => 'knightv2_30_10_160_10_10',
   });
-  vm.runInContext(rules + '\n' + section('function showGrantNews(', 'const boardScroller='), context);
+  vm.runInContext(rules + '\n' + section('function grantItemChoices(', 'const epicFields=') + section('function showGrantNews(', 'const boardScroller='), context);
   context.showGrantNews(true);
   function select(item, quantity) {
     element('grantItem').value = item;
     element('grantQuantity').value = String(quantity);
+    element('grantItem').onchange();
   }
   return { element, requests, confirmations, select, fail: () => { failNext=true; }, send: () => element('grantSubmit').onclick() };
 }
@@ -76,10 +80,11 @@ test('one silent epic grant uses the selected options for every copy and ignores
   assert.equal(f.requests[0].newsMessage, null);
 });
 
-test('rod materials and moon scales remain grantable and never publish a treasure message',async()=>{
-  for(const id of ['whiteHorn','rodScroll','moonScale']){
+test('non-news gear and materials are granted silently and ignore a hidden announcement',async()=>{
+  for(const id of ['whiteHorn','rodScroll','moonScale','forgeStone','tranium','rodB5High','reelS0','jLarge','blackTee']){
     const f=form();
     f.select(id,2);
+    assert.ok(f.element('grantNewsToggle').hidden && f.element('grantMessageField').hidden);
     f.element('grantNewsMessage').value='previous treasure';
     await f.send();
     assert.equal(f.requests[0].item,id);
@@ -92,4 +97,70 @@ test('an empty, zero or fractional quantity cannot submit an item grant', async 
   const f = form();
   for(const qty of ['',0,1.5]) { f.select('rubyGem',qty); await f.send(); }
   assert.equal(f.requests.length,0);
+});
+
+const RPG=vm.runInNewContext(rules+'\nRPG');
+test('the selector includes every bag item and epic generator once, and searching clears stale selections',()=>{
+  const f=form(),search=f.element('grantItemSearch'),select=f.element('grantItem');
+  const ids=()=>select.children.slice(1).flatMap(group=>group.children.map(o=>o.value));
+  const all=[...Object.keys(RPG.goods),...Object.keys(RPG.epicEquipment).map(id=>'epic:'+id)].sort();
+  assert.deepEqual(ids().sort(),all);
+  f.select('epic:knight',1);
+  search.value='강화 석';search.oninput();
+  assert.deepEqual(ids(),['forgeStone']);
+  assert.equal(select.value,'');
+  assert.equal(f.element('grantItemOptions').hidden,true);
+  search.value='트라니륨';search.oninput();
+  assert.deepEqual(ids(),['tranium']);
+  search.value='high';search.oninput();
+  assert.ok(ids().includes('rodB5High') && ids().includes('reelS9High'));
+  search.value='검색결과없음';search.oninput();
+  assert.deepEqual(ids(),[]);
+  search.value='';search.oninput();
+  assert.deepEqual(ids().sort(),all);
+});
+
+const edge=readFileSync(join(__dirname,'..','supabase/functions/baba-game-rpg/index.ts'),'utf8');
+function grantServer(){
+  const start=edge.indexOf("if(action==='grantMembers'||action==='grantMember'){");
+  const end=edge.indexOf("if(action==='launchGift')",start);
+  assert.ok(start>=0&&end>start&&edge.includes(rules));
+  const calls=[];
+  const dispatch=vm.runInNewContext(edge.slice(edge.indexOf('const RPG ='),edge.indexOf('import { createClient }'))+
+    edge.slice(edge.indexOf('const uuid ='),edge.indexOf('const encoder ='))+
+    "(async (input, member, version)=>{ const action='grantMember';"+edge.slice(start,end)+"})",{
+      db:{rpc(name,args){assert.equal(name,'baba_rpg_member_grant_v3');calls.push(args);return {};}},
+      response:(body,status=200)=>({...body,status})
+    });
+  return {calls,send:(item,extra={},allowed=true,version=5)=>dispatch({
+    requestId:require('node:crypto').randomUUID(),target:'target',day:'2026-12-15',
+    trips:0,coins:0,item,quantity:3,publishNews:true,newsMessage:'  이벤트  ',...extra
+  },{id:'admin',canResetQuota:allowed},version)};
+}
+test('the server accepts the full catalog, preserves quantity and only announces treasure and gems',async()=>{
+  const {send,calls}=grantServer();
+  const items=[...Object.keys(RPG.goods),...Object.keys(RPG.epicEquipment).map(id=>RPG.rollEpic(id,()=>.5))];
+  for(const id of items){
+    const result=await send(id);
+    assert.equal(result.status,200,id);
+    const args=calls.at(-1),news=RPG.newsItem(id)||Object.hasOwn(RPG.gemNames,id);
+    assert.equal(args.p_item,id);
+    assert.equal(args.p_quantity,3);
+    assert.equal(args.p_publish_news,news,id);
+    assert.equal(args.p_news_message,news?'이벤트':null,id);
+  }
+  assert.equal(calls.length,items.length);
+  assert.equal((await send('rubyGem',{publishNews:false,newsMessage:null})).status,200);
+  assert.equal(calls.at(-1).p_publish_news,false);
+  assert.equal((await send(null,{coins:500,quantity:1,newsMessage:null})).status,200);
+});
+test('grants keep administrator, registered item, enhancement and quantity checks',async()=>{
+  const {send,calls}=grantServer();
+  assert.equal((await send('forgeStone',{},false)).status,403);
+  assert.equal((await send('forgeStone',{},true,4)).status,403);
+  for(const id of ['notAnItem','constructor','__proto__','lab_ruby','forge7_rodS0','knightv2_0_0_0_0_0',{}])
+    assert.equal((await send(id)).status,400);
+  for(const quantity of [0,1.5,2147483648])
+    assert.equal((await send('tranium',{quantity})).status,400);
+  assert.equal(calls.length,0);
 });

@@ -666,6 +666,8 @@ const RPG = (() => {
  }
  const rodMaterials=Object.freeze(['whiteHorn','rodScroll']);
  function newsItem(id){const g=goods[id];return !!(g&&(g.type==='acc'||g.treasure||g.rare))}
+ // Treasure announcements are independent of which registered items admins can grant.
+ function canAnnounceItem(id){return newsItem(id)||Object.hasOwn(gemNames,id)}
  function bossChance(c,loc){
   if(loc==='descendantsSea'||loc==='darkSea'||loc==='poseidonSea')return 0;
   if(loc==='blackRoad')return 1;
@@ -1913,7 +1915,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {economyLimits,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {economyLimits,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -2864,7 +2866,7 @@ Deno.serve(async req => {
         const seen=waters[location].filter(name=>c.seen?.[location+'/'+name]===true);
         return response({ok:true,hero,location,seen,count:c.count||0,caught,real,registered,master});
       }
-      // Share only the selected loadout and the account's gear, never the raw save.
+      // Include registered bag items (including crafting materials), never the raw save.
       RPG.poolInventory(state);
       const stock=RPG.current(state)||c;
       const val=id=>typeof id==='string'?id:null;
@@ -2876,8 +2878,6 @@ Deno.serve(async req => {
       const inventory=[];
       for(const [id,qty] of Object.entries(stock.bag||{})){
         if(!Number.isSafeInteger(qty)||qty<=0||!Object.hasOwn(RPG.goods,id))continue;
-        const g=RPG.goods[id];
-        if(!['rod','reel','jig','acc','shirt','pants'].includes(g.type))continue;
         const wearers=RPG.wearers(state,id).map(h=>h.hero);
         const wear=stock.wornStock?.[id];
         inventory.push({id,qty,wearers,wear:Array.isArray(wear)?wear.filter(Number.isFinite):[]});
@@ -2933,16 +2933,16 @@ Deno.serve(async req => {
       if(typeof input.requestId!=='string'||!uuid.test(input.requestId)||typeof input.target!=='string'||
         typeof input.day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(input.day)||
         ![input.trips,input.coins].every(x=>Number.isSafeInteger(x)&&x>=0&&x<=2147483647)||
-        (input.item!=null && (typeof input.item!=='string'||RPG.baseId(input.item)!==input.item||!Object.hasOwn(RPG.goods,input.item)||(!RPG.newsItem(input.item)&&!RPG.rodMaterials.includes(input.item)&&input.item!=='moonScale'&&!Object.hasOwn(RPG.gemNames,input.item))))||
+        (input.item!=null && (typeof input.item!=='string'||RPG.baseId(input.item)!==input.item||!Object.hasOwn(RPG.goods,input.item)))||
         (input.epic!=null && (typeof input.epic!=='string'||!Object.hasOwn(RPG.epicEquipment,input.epic)||input.item!=null))||
         !(input.trips||input.coins||input.item||input.epic))return response({error:'INVALID_REQUEST'},400);
       const quantity=input.quantity===undefined?1:input.quantity;
-      const material=RPG.rodMaterials.includes(input.item)||input.item==='moonScale';
-      const publishNews=material?false:(input.publishNews===undefined?true:input.publishNews);
+      const silent=input.item!=null&&!RPG.canAnnounceItem(input.item);
+      const publishNews=silent?false:(input.publishNews===undefined?true:input.publishNews);
       if(!Number.isSafeInteger(quantity)||quantity<1||quantity>2147483647||typeof publishNews!=='boolean'||
         (input.newsMessage!=null&&(typeof input.newsMessage!=='string'||input.newsMessage.length>200)))
         return response({error:'INVALID_REQUEST'},400);
-      const newsMessage=material?null:(input.newsMessage?.trim()||null);
+      const newsMessage=silent?null:(input.newsMessage?.trim()||null);
       if((!publishNews&&newsMessage)||(!input.item&&!input.epic&&(quantity!==1||!publishNews||newsMessage)))
         return response({error:'INVALID_REQUEST'},400);
       let grantedItem=input.item??null;

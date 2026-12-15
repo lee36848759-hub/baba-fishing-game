@@ -16,7 +16,8 @@ function renderAdminEquipment(container, data, {RPG, BABA} = {}) {
     return;
   }
 
-  const types = {rod:'로드', reel:'릴', jig:'지그', shirt:'상의', pants:'하의', acc:'장신구'};
+  const types = {rod:'로드', reel:'릴', jig:'지그', shirt:'상의', pants:'하의', acc:'장신구', part:'보석 · 재료', scrap:'녹슨 장비'};
+  const material = type => type === 'part' || type === 'scrap';
   const starters = {
     starterRod: {type:'rod', name:'막대기 낚싯대', style:'S'},
     starterReel: {type:'reel', name:'장난감 릴', style:'S'}
@@ -91,7 +92,7 @@ function renderAdminEquipment(container, data, {RPG, BABA} = {}) {
       info.append(line);
     }
     if (stock) {
-      info.append(el('span', 'ae-count', '보유 ' + amount(stock.qty) + ' · 미장착 ' + amount(stock.free)));
+      info.append(el('span', 'ae-count', '보유 ' + amount(stock.qty) + (material(type) ? '' : ' · 미장착 ' + amount(stock.free))));
       if (stock.worn) info.append(el('span', 'ae-worn', '착용 중 · ' + stock.worn));
       if (stock.free && (type === 'rod' || type === 'reel')) {
         const wear = stock.wear.slice(0, stock.free).map(condition).filter(value => value < 100);
@@ -165,13 +166,13 @@ function renderAdminEquipment(container, data, {RPG, BABA} = {}) {
   }
   stockHead.append(el('span', '', '총 ' + amount(total)));
   if (!entries.length) {
-    owned.append(el('p', 'ae-note', '공용 보관함에 장비가 없습니다.'));
+    owned.append(el('p', 'ae-note', '공용 보관함에 아이템이 없습니다.'));
     return;
   }
   const input = el('input', 'ae-search');
   input.type = 'search';
-  input.placeholder = '장비명, 옵션, 착용자 검색';
-  input.setAttribute('aria-label', '공용 보관함 장비 검색');
+  input.placeholder = '아이템명, 옵션, 착용자 검색';
+  input.setAttribute('aria-label', '공용 보관함 아이템 검색');
   input.autocomplete = 'off';
   const groups = el('div', 'ae-groups');
   const result = el('p', 'ae-note');
@@ -189,7 +190,7 @@ function renderAdminEquipment(container, data, {RPG, BABA} = {}) {
       const free = rows.reduce((sum, row) => sum + row.free, 0);
       matches += qty;
       const group = el('details', 'ae-group'), head = el('summary', 'ae-group-head');
-      head.append(el('strong', '', label(type)), el('span', '', amount(qty) + ' · 미장착 ' + amount(free)));
+      head.append(el('strong', '', label(type)), el('span', '', amount(qty) + (material(type) ? '' : ' · 미장착 ' + amount(free))));
       const list = el('div', 'ae-grid');
       group.append(head, list);
       function populate() {
