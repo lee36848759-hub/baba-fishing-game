@@ -52,23 +52,23 @@ function crossing(rolls) {
     body.dataset.phase = game.phase;
     strokes = 0;
     game.draw();
-    return attrs.has('data-road-whiteout') ? 'white' : strokes ? 'bolt' : 'clear';
+    return attrs.has('data-road-whiteout') ? 'black' : strokes ? 'bolt' : 'clear';
   }
   return {game, frame, attrs, pulses};
 }
 
-test('champion and boss fights each get a new storm, with three seconds of white for a near strike', () => {
+test('champion and boss fights each get a new storm, with three seconds of black for a near strike', () => {
   const {game, frame} = crossing([0,.29,.5,.5,0, 0, .5,.1,0,0]);
   assert.equal(frame(2.9),'clear');
   assert.equal(frame(4.99),'clear');
   assert.equal(frame(5),'bolt');
   assert.equal(frame(5.2),'bolt');
-  assert.equal(frame(5.3),'white');
+  assert.equal(frame(5.3),'black');
   game.fishingPaused = true;
-  assert.equal(frame(5.3),'white', 'pausing must not reveal the hidden gauges');
+  assert.equal(frame(5.3),'black', 'pausing must not reveal the hidden gauges');
   game.fishingPaused = false;
-  assert.equal(frame(6),'white');
-  assert.equal(frame(8.299),'white');
+  assert.equal(frame(6),'black');
+  assert.equal(frame(8.299),'black');
   assert.equal(frame(8.3),'clear');
   game.phase = 'waiting';
   assert.equal(frame(20),'clear');
@@ -77,7 +77,7 @@ test('champion and boss fights each get a new storm, with three seconds of white
   game.assignedCatch = {boss:true};
   assert.equal(frame(6.49),'clear');
   assert.equal(frame(6.5),'bolt');
-  assert.equal(frame(6.8),'white');
+  assert.equal(frame(6.8),'black');
   game.phase = 'outcome';
   assert.equal(frame(6.9),'clear');
 });
@@ -114,7 +114,7 @@ test('distant lightning fades without blocking the view, then waits a random int
   assert.equal(frame(15.29),'clear');
   assert.deepEqual(pulses,[]);
   assert.equal(frame(15.3),'bolt');
-  assert.equal(frame(15.6),'white');
+  assert.equal(frame(15.6),'black');
 });
 
 for(const location of ['blackRoad','blackSea']){
@@ -165,8 +165,8 @@ test('changing waters discards the previous flash and a new fight never inherits
   assert.equal(frame(0,35),'clear');
   assert.equal(frame(4.99,39.99),'clear');
   assert.equal(frame(5,40),'bolt');
-  assert.equal(frame(5.3,40.3),'white');
-  assert.equal(frame(8.29,43.29),'white');
+  assert.equal(frame(5.3,40.3),'black');
+  assert.equal(frame(8.29,43.29),'black');
   assert.equal(frame(8.3,43.3),'clear');
   game.phase='outcome';
   assert.equal(frame(21,56),'clear');
@@ -175,7 +175,7 @@ test('changing waters discards the previous flash and a new fight never inherits
   assert.equal(frame(0,100),'clear');
 });
 
-test('the storm cannot affect other waters or alter the black seahorse 1.5s whiteout', () => {
+test('the storm cannot affect other waters or alter the black seahorse 1.5s blackout', () => {
   const {game,frame,attrs,pulses} = crossing([.1,0]);
   const thunder=[];
   game.playThunder=near=>thunder.push(near);
@@ -313,10 +313,10 @@ test('mute, pause, hidden pages and locked audio skip thunder without replaying 
   assert.equal(buffers.length,0);
 });
 
-test('whiteout obscures readouts while leaving combat and pause controls reachable', () => {
+test('an opaque black overlay obscures readouts while leaving combat and pause controls reachable', () => {
   const overlay=html.match(/body\[data-seahorse-whiteout\]::after,body\[data-road-whiteout\]::after\{([^}]*)\}/)[1];
-  assert.match(overlay,/background:#ffffff;/);
-  assert.doesNotMatch(overlay,/filter:|opacity:/,'a brightness filter can turn the whiteout black');
+  assert.match(overlay,/background:#000000;/);
+  assert.doesNotMatch(overlay,/filter:|opacity:/,'the blackout must stay solid black');
   assert.match(html, /body\[data-road-whiteout\]::after\{pointer-events:none/);
   assert.match(html, /body\[data-road-whiteout\] #hud\{[^}]*visibility:hidden/);
   assert.match(html, /body\[data-road-whiteout\] #controls \.actions>button\{visibility:visible/);
