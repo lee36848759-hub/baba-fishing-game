@@ -102,12 +102,11 @@ test('island landing art and journal use all 100 numbered sprites without a boss
 
 test('every landing image resolves to a mouth on its own sprite, including reused fish names across points', () => {
   const art = vm.runInNewContext([
-    species, read('rpg/landing-fish.js'), section('const windmillFish=', 'const catalog='),
+    species, read('rpg/landing-fish.js'), read('windmill/fish-art.js'), section('const windmillFish=', 'const catalog='),
     section('const villageFishIndex=', 'const badges='), 'const speciesData={};',
-    section('const straitArt=', 'function caughtFish('), '({getCatchImage,landingFishArt})'
+    section('const straitArt=', 'function caughtFish('), '({getCatchImage,landingFishArt,fishArtClips,catchArtPath})'
   ].join('\n'), {
-    Image: class { constructor(){ this.dataset={}; } },
-    getVillageFishArt: () => ({image:{dataset:{}}})
+    Image: class { constructor(){ this.dataset={}; } }
   });
   for(const [loc,names] of Object.entries(waters)){
     for(const name of names){
@@ -124,6 +123,31 @@ test('every landing image resolves to a mouth on its own sprite, including reuse
   assert.ok(left<.10&&leftAngle>60&&leftAngle<120);
   assert.ok(right>.90&&rightAngle>240&&rightAngle<300);
   assert.notEqual(art.getCatchImage('광어','mystery'),art.getCatchImage('광어','fishing'));
+  for(const name of waters.windmill)assert.ok(art.fishArtClips.has(art.catchArtPath(name,'windmill')),name);
+  for(const name of ['광어','갑오징어','한치'])assert.ok(art.fishArtClips.has(art.catchArtPath(name,'mystery')),name);
+  for(const name of ['황다랑어','폭풍돛새치','만새기','꼬치삼치']){
+    assert.equal(art.getCatchImage(name,'blackRoad'),art.getCatchImage(name,'windmill'),name);
+  }
+});
+
+test('the road dialog waits for the clean sprite and ignores a previous slow catch', async () => {
+  const pending = new Map();
+  const display = vm.runInNewContext(section('function displayFishArt(', 'function getCatchImage(') + '\ndisplayFishArt', {
+    fishArtClips: new Set(['tuna','marlin']),
+    getClippedFishArt: path => ({ready:new Promise(resolve=>pending.set(path,resolve))})
+  });
+  const img={isConnected:true,dataset:{},src:'older',removeAttribute(key){delete this[key]}};
+  display(img,'tuna');
+  assert.equal(img.src,undefined);
+  display(img,'marlin');
+  pending.get('marlin')({url:'clean marlin'});
+  await Promise.resolve();
+  assert.equal(img.src,'clean marlin');
+  pending.get('tuna')({url:'clean tuna'});
+  await Promise.resolve();
+  assert.equal(img.src,'clean marlin');
+  display(img,'regular.webp');
+  assert.equal(img.src,'regular.webp');
 });
 
 test('island results combine tranium with conventional gems and leave other drops alone', () => {
@@ -205,7 +229,7 @@ test('journal shows the selected point’s verified master, ignores unknown fish
     catchArtSources: {}, straitArt: {}, islandCatchArt: {}, memberId: 'example',
     gameApi: async action => { assert.equal(action, 'journal'); return reply; },
   });
-  vm.runInContext(species + '\n' + section('function escapeRank(s){', 'async function refreshRank(){'), context);
+  vm.runInContext(species + '\n' + read('windmill/fish-art.js') + '\n' + section('function escapeRank(s){', 'async function refreshRank(){'), context);
   await context.refreshJournal();
   const content = () => nodes.journalContent.innerHTML;
   assert.match(content(), /44 \/ 45/);

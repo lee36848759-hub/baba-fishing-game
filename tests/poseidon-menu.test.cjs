@@ -42,7 +42,7 @@ test('only the 60 ivory fish count toward the last journal badge and appear in t
   document:{createElement:()=>({})}
  });
  for(const file of ['rpg/model.js','rpg/fish.js','rpg/dark/species.js','rpg/dark/engine.js',
-  'rpg/poseidon/species.js','rpg/poseidon/chain.js','rpg/landing-fish.js']){
+  'rpg/poseidon/species.js','rpg/poseidon/chain.js','rpg/landing-fish.js','windmill/fish-art.js']){
   vm.runInContext(read(file),ctx,{filename:file});
  }
  const {names,show,getCatchImage,landingFishArt}=vm.runInContext([

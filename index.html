@@ -324,9 +324,12 @@ body:not([data-phase="fight"]) #info .fightVital{display:none}
 #fishingSignal{display:none}
 #fishingSignal[data-signal]{display:block;position:absolute;top:51%;left:50%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;white-space:nowrap;padding:.4em .9em;border:2px solid currentColor;border-radius:12px;font-size:clamp(18px,4vw,30px);font-weight:900;background:#082b31;color:#a0fff0}
 #fishingSignal[data-signal="rush"]{background:#471d0d;color:#ffdc9d}
-body[data-seahorse-whiteout]::after{content:'';position:fixed;inset:0;background:white;z-index:100}
-body[data-seahorse-whiteout] #hud{z-index:101;visibility:hidden}
-body[data-seahorse-whiteout] #controls .actions{visibility:visible}
+body[data-seahorse-whiteout]::after,body[data-road-whiteout]::after{content:'';position:fixed;inset:0;background:white;z-index:100}
+body[data-road-whiteout]::after{pointer-events:none}
+body[data-seahorse-whiteout] #hud,body[data-road-whiteout] #hud{z-index:101;visibility:hidden}
+body[data-seahorse-whiteout] #controls .actions,body[data-road-whiteout] #controls .actions>button{visibility:visible}
+body[data-phase="fight"][data-road-whiteout] #gameTools{z-index:101}
+body[data-road-whiteout] #exitOverlay{z-index:102}
 #fishingSignal[data-signal^="mega"]{background:#4b1018;color:#ffe0a0;border-color:#ff985e;box-shadow:0 0 25px #de5f2444;font-size:clamp(17px,4vw,28px)}
 @media(max-height:480px){#fishingSignal[data-signal]{top:62%;font-size:16px}}
 #portControls table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#portControls caption{text-align:left;font-weight:700;padding:.4em 0}#portControls :is(th,td){text-align:right;padding:.22em .45em;border-bottom:1px solid #887350}#portControls :is(th,td):first-child{text-align:left}:is(#catchTreasure,#tradeConfirm){position:fixed;inset:0;margin:auto;width:min(22rem,calc(100vw - 2rem));height:fit-content;max-height:90dvh;overflow:auto;text-align:center;color:#fff3d6;background:linear-gradient(155deg,#203d44,#122730);border:2px solid #c69b5a;border-radius:18px;padding:1.3rem;box-shadow:0 18px 60px #0009}
@@ -1592,7 +1595,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=craft-results-1"></script><script src="rpg/port/sources.js?v=poseidon-set-1"></script><script src="rpg/port/shops.js?v=wood-menu-2"></script><script src="windmill/fish-art.js"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=craft-results-1"></script><script src="rpg/port/sources.js?v=poseidon-set-1"></script><script src="rpg/port/shops.js?v=wood-menu-2"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -2198,6 +2201,18 @@ for(const key of ['windmill','dreamIsland','blackSea']){
  catalog[key]=[...regular,boss];
 }
 const villageFishIndex=new Map(windmillFish.map((name,index)=>[name,index]));
+// Resolve the same sprite in the journal, the landing scene and the road dialog.
+// Older fish in storage only have a name, so retain their original fallback order.
+function catchArtPath(name,location){
+  const source=location==='blackRoad'?blackRoadSources[name]:location;
+  const shared=source==='scylla'||!source;
+  if(shared&&straitArt[name])return straitArt[name];
+  if((source==='windmill'||(shared&&!catchArtSources[name]))&&villageFishIndex.has(name)){
+    return 'windmill/'+villageFishIndex.get(name)+'.webp';
+  }
+  if(source==='mystery'&&islandCatchArt[name])return islandCatchArt[name];
+  return catchArtSources[name]||(!source?islandCatchArt[name]:undefined);
+}
 const badges={poseidonSea:'🔱',darkSea:'🌕',descendantsSea:'🏝️',blackRoad:'🌊',blackSea:'♞',dreamIsland:'🌈',sunkenGate:"🐋",lighthouse:"🌙",kingdom:'👑',egghead:'⚙️',scylla:'🔱',windmill:'⛵',fishing:'🎣',rocks:'🪨',deep:'⚓',mystery:'🐙'};
 const journalLocations=Array.from($('location').options,o=>o.value).filter(k=>catalog[k]);
 function badgeRow(earned=[]){
@@ -2213,10 +2228,9 @@ function renderJournal(){
  const count=catalog[k].filter(name=>seen.has(name)).length;
  const cards=catalog[k].map(n=>{
   if(!seen.has(n))return '<div><b>?</b>미발견</div>';
-  const source=k==='blackRoad'?blackRoadSources[n]:k;
-  const village=source==='windmill'||source==='scylla'&&villageFishIndex.has(n)&&!catchArtSources[n]&&!straitArt[n];
-  const src=source==='scylla'&&straitArt[n]||source==='mystery'&&islandCatchArt[n]||catchArtSources[n];
-  return '<div>'+(village?'<img alt="" data-village-fish="'+n+'">':'<img alt="" src="'+src+'">')+n+'</div>';
+  const path=catchArtPath(n,k);
+  const art=fishArtClips.has(path)?'data-journal-clip="'+path+'"':'src="'+path+'"';
+  return '<div><img alt="" '+art+'>'+n+'</div>';
  }).join('');
  const masters=data.roster.filter(r=>r.ranks[k]>0&&r.ranks[k]<=10).sort((a,b)=>a.ranks[k]-b.ranks[k]);
  const names=masters.map(r=>r.ranks[k]+'위 · '+escapeRank(r.nickname)+' '+badgeRow(r.badges)).join('<br>');
@@ -2224,10 +2238,8 @@ function renderJournal(){
  const standings='<h4>'+badges[k]+' '+locationNames[k]+' 도감 완성자 · '+(data.totals[k]||0)+'명</h4>'+
   (names||'아직 완성한 회원이 없습니다.')+'<p><strong>내 순위</strong> · '+(myRank?myRank+'위':'미달성')+'</p>';
  $('journalContent').innerHTML='<p>'+escapeRank(data.nickname)+' '+badgeRow(data.badges)+'</p><b>'+locationNames[k]+' 도감 · '+count+' / '+catalog[k].length+'</b>'+(data.badges.includes(k)?'<p><strong>'+badges[k]+' '+locationNames[k]+' 마스터 달성</strong>'+(['blackRoad','blackSea','dreamIsland','darkSea','poseidonSea'].includes(k)?'':' · 이 포인트 대어 확률 +50%')+'</p>':'')+'<div class="journalGrid">'+cards+'</div>'+standings;
- for(const img of $('journalContent').querySelectorAll('[data-village-fish]')){
-  getVillageFishArt(villageFishIndex.get(img.dataset.villageFish)).ready.then(art=>{
-   if(art&&img.isConnected)img.src=art.url;
-  });
+ for(const img of $('journalContent').querySelectorAll('[data-journal-clip]')){
+  displayFishArt(img,img.dataset.journalClip);
  }
 }
 async function refreshJournal(){
@@ -2304,8 +2316,8 @@ function roadStatus(){
 }
 function showRoadStage(){
  if(roadStage.open)return;
- const f=landedCatch,sprite=getCatchImage(f.name);
- $('roadFish').src=sprite?.src||'';
+ const f=landedCatch;
+ displayFishArt($('roadFish'),catchArtPath(f.name,'blackRoad'));
  $('roadFish').alt=f.name;
  $('roadTitle').textContent=f.mega?'메가급 대어 랜딩 성공!':'챔피언 대어 랜딩 성공!';
  $('roadReward').innerHTML='<strong>'+f.name+'</strong> · '+f.kg.toFixed(2)+'kg · '+f.cm+'cm<br>경험치 +'+RPG.catchXp(f)+' · 상점 정산액 '+f.price.toLocaleString('ko-KR')+'코인'+gemResult(f);
@@ -2668,16 +2680,22 @@ if(typeof darkSpecies!=='undefined')registerFishPortraits(darkSpecies,darkFishPo
 if(typeof ivorySpecies!=='undefined')registerFishPortraits(ivorySpecies,ivoryFishPortrait);
 Object.assign(catchArtSources,{"대왕뱀장어": "game-art/d893ba66270b20c3.webp", "대왕돌돔": "game-art/6317feaa04720d04.webp", "대왕돗돔": "game-art/856ea8641fcef218.webp?v=full-jaw-1"});
 const islandCatchArt={"우럭": "game-art/b35d306f5e35c0e1.webp", "광어": "game-art/4d1d159ea224e15b.webp", "참돔": "game-art/5e165226c66bedf4.webp", "쥐치": "game-art/7f6f0daadcb78af6.webp", "갑오징어": "game-art/3ff4213a5d571e05.webp", "한치": "game-art/ad727c9cf64eaaf1.webp", "문어": "game-art/mystery-octopus.webp", "감성돔": "game-art/907171daf0d4e8a6.webp", "농어": "game-art/b9958088f1901136.webp", "부시리": "game-art/77a2b5673a827d59.webp", "붉바리": "game-art/85a5a6a84fb43142.webp", "능성어": "game-art/3a8b5de69c2221b3.webp", "방어": "game-art/f97e0061d5563d90.webp", "삼치": "game-art/8ffccc53e46febc5.webp", "대구": "game-art/70e2c9ec8f2854a8.webp", "민어": "game-art/adbf8b20394a6b8f.webp", "참치": "game-art/e71c61a8eaf8771d.webp", "다금바리": "game-art/ce4a061c3a805e34.webp", "자바리": "game-art/03fac7f7d2e48bcf.webp", "갈치": "game-art/fe07406ec012c934.webp"};
-function getCatchImage(name,location=currentLocation){
-  const source=location==='blackRoad'?blackRoadSources[name]:location;
-  const strait=source==='scylla'&&straitArt[name];
-  if(!strait&&(source==='windmill'||source==='scylla'&&!catchArtSources[name])&&villageFishIndex.has(name)){
-    const index=villageFishIndex.get(name),image=getVillageFishArt(index).image;
-    image.dataset.landingArt='windmill/'+index+'.webp';
-    return image;
+function displayFishArt(img,path){
+  img.dataset.fishArt=path||'';
+  if(!fishArtClips.has(path)){
+    if(path)img.src=path;
+    else img.removeAttribute('src');
+    return;
   }
-  const path=strait||(source==='mystery'&&islandCatchArt[name])||catchArtSources[name];
+  img.removeAttribute('src');
+  getClippedFishArt(path).ready.then(art=>{
+    if(art&&img.isConnected&&img.dataset.fishArt===path)img.src=art.url;
+  });
+}
+function getCatchImage(name,location=currentLocation){
+  const path=catchArtPath(name,location);
   if(!path)return null;
+  if(fishArtClips.has(path))return getClippedFishArt(path).image;
   if(!catchImageCache.has(path)){
     const image=new Image();
     image.decoding='async';
@@ -2858,6 +2876,84 @@ function drawSeahorseBolt(){
  ctx.lineTo(x+w*.028,h*.28);ctx.lineTo(x-w*.14,h*.55);
  ctx.moveTo(x-w*.02,h*.27);ctx.lineTo(x-w*.16,h*.34);ctx.lineTo(x-w*.22,h*.46);
  ctx.stroke();ctx.restore();
+}
+// Both legs of the crossing use the fight clock. Pause freezes the strike and
+// a new fish starts a fresh forecast, independent of rush or stun timing.
+const roadNearChance=.30,roadWhiteoutSeconds=3;
+let roadStorm=null;
+function roadLightningFrame(){
+ if(phase!=='fight'||currentLocation!=='blackRoad'){
+  roadStorm=null;
+  return;
+ }
+ if(fishingPaused)return roadStorm?.whiteUntil>fightAge?'white':undefined;
+ if(fightAge<3)return;
+ if(!roadStorm||roadStorm.fish!==fish)roadStorm={fish,next:5+Math.random()*3};
+ const storm=roadStorm;
+ if(fightAge<storm.next)return;
+ if(!storm.bolt){
+  const near=Math.random()<roadNearChance;
+  storm.bolt={near,x:near ? .34+Math.random()*.32 : .17+Math.random()*.66,
+   direction:Math.random()<.5?-1:1,start:fightAge,duration:near ? .28 : .52};
+ }
+ const bolt=storm.bolt;
+ if(fightAge<bolt.start+bolt.duration)return bolt;
+ if(bolt.near){
+  storm.whiteUntil??=fightAge+roadWhiteoutSeconds;
+  if(fightAge<storm.whiteUntil)return 'white';
+ }
+ roadStorm={fish,next:fightAge+7+Math.random()*5};
+}
+// Subdivide the stroke once per strike. Local jitter never spends combat rolls.
+function roadBoltPaths(bolt){
+ let seed=Math.floor((bolt.start+bolt.x)*65536);
+ const jitter=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)-.5;
+ function branch(a,b,spread,depth){
+  const points=[a];
+  function split(p,q,d,n){
+   if(!n){points.push(q);return;}
+   const mid=[(p[0]+q[0])/2+d*jitter(),(p[1]+q[1])/2+d*.11*jitter()];
+   split(p,mid,d*.59,n-1);split(mid,q,d*.59,n-1);
+  }
+  split(a,b,spread,depth);
+  return points;
+ }
+ const core=branch([.5,0],[0,1],1.24,6),forks=[];
+ for(const [i,dx,dy] of [[12,-.67,.24],[19,.78,.27],[27,-.55,.14],[35,.43,.22],[43,-.58,.17],[52,.23,.11]]){
+  const p=core[i];
+  forks.push(branch(p,[p[0]+dx,p[1]+dy],.36,4));
+ }
+ return {core,forks};
+}
+function drawRoadBolt(bolt){
+ const {near,x,direction,start,duration}=bolt,age=(fightAge-start)/duration;
+ const end=near?h*.57:Math.max(h*.32,Math.min(h*.44,horizonY+h*.025));
+ const unit=Math.min(w,end),span=unit*(near ? .31 : .23);
+ ctx.save();
+ ctx.translate(w*x,end);ctx.scale(direction,1);
+ // One continuous flash, fading steadily. Keep the fork fixed for its lifetime.
+ ctx.globalAlpha=near ? .75+age*.25 : 1-age*age;
+ const glow=ctx.createRadialGradient(0,0,0,0,0,unit*.55);
+ glow.addColorStop(0,'#edffff');glow.addColorStop(.18,'#8ed3ff88');glow.addColorStop(1,'#4999ff00');
+ ctx.fillStyle=glow;ctx.fillRect(-unit,-unit,unit*2,unit*2);
+ if(!bolt.paths)bolt.paths=roadBoltPaths(bolt);
+ function trace(points){
+  ctx.moveTo(points[0][0]*span,(points[0][1]-1)*end);
+  for(const [dx,dy] of points)ctx.lineTo(dx*span,(dy-1)*end);
+ }
+ ctx.lineJoin='bevel';ctx.shadowColor='#92d6ff';ctx.shadowBlur=6;
+ ctx.beginPath();bolt.paths.forks.forEach(trace);
+ ctx.strokeStyle='#c1eaffd9';ctx.lineWidth=near ? 1.05 : .7;ctx.stroke();
+ ctx.beginPath();trace(bolt.paths.core);
+ ctx.strokeStyle='#69afff70';ctx.lineWidth=near?7:4;
+ ctx.shadowBlur=16;ctx.stroke();
+ ctx.strokeStyle='#ffffff';ctx.lineWidth=near?2.4:1.5;ctx.shadowBlur=4;ctx.stroke();
+ ctx.fillStyle='#d8f8ff';
+ for(let i=1;i<=9;i++){
+  const length=(.25+.13*Math.sin(i*4))*span;
+  ctx.globalAlpha*=.8;ctx.fillRect(Math.sin(i*2)*length*.32-length*.5,unit*i*.017,length,1.5);
+ }
+ ctx.restore();
 }
 let lastReelRecovery=0;
 let fightAge=0,peakCleared=false;
@@ -4223,6 +4319,8 @@ function draw(){
   updateFishingSignal();
   if(!templeRun?.scene?.broken)syncReelSounds();
   const firstPerson=phase==='fight';
+  const roadBolt=roadLightningFrame();
+  document.body.toggleAttribute('data-road-whiteout',roadBolt==='white');
   // Capture the previous camera before a phase-specific canvas resize clears its pixels.
   captureCameraCut();
   if(document.body.dataset.phase!==phase){
@@ -4243,12 +4341,13 @@ function draw(){
   const strikeAge=strikeTime==null?Infinity:time-strikeTime;
   const whiteout=strikeAge>=seahorseBoltSeconds&&strikeAge<seahorseBoltSeconds+seahorseWhiteoutSeconds;
   document.body.toggleAttribute('data-seahorse-whiteout',whiteout);
-  if(whiteout)return;
+  if(whiteout||roadBolt==='white')return;
   ctx.save();
   const cinematic=phase==='waiting'||phase==='bite'||phase==='fight'||phase==='outcome';
   if(cinematic&&!calmMotion.matches){const zoom=1+Math.max(.015,motion.camZoom);ctx.translate(w*.5+motion.camX,h*.5+motion.camY);ctx.scale(zoom,zoom);ctx.rotate(motion.camRoll);ctx.translate(-w*.5,-h*.5);}
   scenery();
   if(firstPerson){
+    if(roadBolt)drawRoadBolt(roadBolt);
     if(whaleFrame)WhiteHorn.surface(ctx,w,h,fishContact(),whaleFrame,calmMotion.matches);
     drawFight();
     drawStunStamp();
@@ -4431,7 +4530,10 @@ function offerWings(){
 }
 if(typeof setupShopSources==='function')BABA.shopGuide=setupShopSources({RPG,waters,locationNames,blackRoadSources,image:BABA.shopImage});
 $('rpgBack').onclick=()=>{$('rpgPanel').hidden=true;updateSpot();refreshTreasureNews()};
-BABA.tradeFishImage=f=>f.loc==='windmill'||(!catchArtSources[f.name]&&!straitArt[f.name]&&villageFishIndex.has(f.name))?getVillageFishArt(villageFishIndex.get(f.name)).ready.then(art=>art?.url):straitArt[f.name]||catchArtSources[f.name]||islandCatchArt[f.name];
+BABA.tradeFishImage=f=>{
+ const path=catchArtPath(f.name,f.sourceLoc||f.loc);
+ return fishArtClips.has(path)?getClippedFishArt(path).ready.then(art=>art?.url):path;
+};
 BABA.syncIslandLab=setupIslandLab({BABA,RPG,canVisit:()=>!needsLogin&&!quotaBusy&&!fishingPaused&&!pendingCast&&(phase==='menu'||phase==='ready')&&$('location').value==='descendantsSea'&&$('rpgPanel').hidden,afterChange:()=>{equippedView=null;updateSpot()}});
 const darkPoint=setupDarkTrip({
  api:gameApi,member:()=>memberId,hero:BABA.hero,bindings,tone,vibrate,

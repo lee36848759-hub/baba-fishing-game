@@ -43,7 +43,7 @@ test('all darkSea fish appear in rankings and only verified catches reveal portr
     journalContent:{querySelectorAll:()=>[]}, speciesRank:{appendChild:opt=>ranked.add(opt.value)}
   };
   const {names,journalLocations,getCatchImage,landingFishArt,show} = vm.runInNewContext([
-    read('rpg/fish.js'), read('rpg/dark/species.js'), read('rpg/dark/engine.js'), read('rpg/landing-fish.js'),
+    read('rpg/fish.js'), read('rpg/dark/species.js'), read('rpg/dark/engine.js'), read('rpg/landing-fish.js'), read('windmill/fish-art.js'),
     section('const locationNames=', 'const officialRecordsKey='),
     section('function escapeRank(s){','async function refreshRank(){'),
     'const speciesData={};',
