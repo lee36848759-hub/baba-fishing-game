@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 76">
+<ellipse cx="48" cy="46" rx="45" ry="23" fill="#251009" opacity=".45"/>
+<ellipse cx="48" cy="43" rx="44" ry="23" fill="#729796" stroke="#342820" stroke-width="2"/>
+<ellipse cx="48" cy="40" rx="44" ry="22" fill="#fff4db" stroke="#f8e4b7" stroke-width="2"/>
+<ellipse cx="48" cy="40" rx="39" ry="18" fill="#d4e4d8" stroke="#337982" stroke-width="2.5"/>
+<path d="m25 38-8-17 9 3-2-7 11 3 2-6 11 16L60 15l2 5 12-5-1 7 9-2-8 21z" fill="#66aa42" stroke="#355c30" stroke-width="2"/>
+<g stroke-width="1.9" stroke-linejoin="round">
+<path id="tuna" fill="#d95253" stroke="#933931" d="m13 40 10-16 19 1 6 8-13 14-20-2z"/>
+<use href="#tuna" x="10" y="-3"/><use href="#tuna" x="20" y="-3"/>
+<path stroke="#ceaa89" fill="#fff3dd" d="m46 37 16-13 10 5-7 15zm9 3 15-11 9 5-9 12zm10 2 11-9 8 7-6 10z"/>
+<g id="salmon"><path d="M21 51 32 35l16 2 5 7-12 13-19-1z" stroke="#a44a24" fill="#ff8850"/>
+<path d="m25 47 7 7m-3-13 10 12m-3-14 9 10" fill="none" stroke="#ffe1be" stroke-width="2.5"/></g>
+<use href="#salmon" x="13" y="1"/><use href="#salmon" x="26" y="-1"/>
+</g>
+<path stroke="#ffb9a4" stroke-width="2" d="m23 31 3-5m6 7 5-8m7 7 5-8"/><circle fill="#98c447" stroke="#588132" stroke-width="2" cx="17" cy="47" r="5"/>
+</svg>

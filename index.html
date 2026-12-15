@@ -261,7 +261,7 @@ body[data-phase="menu"] #vibrationToggle{top:6px;right:191px}
 #rpgRows .breadRecipe small{white-space:pre-line;line-height:1.55}
 #rpgRows .breadRecipe button{min-height:34px}
 #rpgRows .breadBoss b{color:#ffdb86}
-#rpgRows .breadHead{background:#123041;border-top:1px solid #8ba9b4;padding:9px;font-size:14px;line-height:1.5;word-break:keep-all}
+#rpgRows .breadHead{background:var(--shop-inset);border-top:1px solid var(--shop-divider);padding:9px;font-size:14px;line-height:1.5;word-break:keep-all}
 #rpgPanel[data-section="shop"] > .roomView{background:none}
 #shopAttendants{display:none}
 #rpgPanel[data-section="shop"] > .roomView > #shopAttendants{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
@@ -344,7 +344,7 @@ body[data-seahorse-whiteout] #controls .actions{visibility:visible}
 #catchTreasure[data-crafted] #catchTreasureEffect{grid-area:stats;align-self:start;display:grid;gap:.22rem;margin:0;line-height:1.4;font-size:.93rem;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #catchTreasure[data-crafted] button{grid-area:ok;width:100%;min-height:44px;margin-top:.55rem;border:0;border-radius:9px;background:#f4cd80;color:#322411;font-weight:700}
 #portShop .portStatus .craftReplay,#islandLab #labStatus .craftReplay{display:block;margin-top:.6rem;min-height:44px;width:100%}
-</style><link rel="stylesheet" href="rpg/port/shops.css?v=menu-1"><link rel="stylesheet" href="rpg/fight-feedback.css?v=1"><style>
+</style><link rel="stylesheet" href="rpg/port/shops.css?v=wood-menu-2"><link rel="stylesheet" href="rpg/fight-feedback.css?v=1"><style>
 #saleNotice{width:min(92vw,420px);max-height:85dvh;padding:18px;border:2px solid #c19662;border-radius:14px;background:#482b18;color:#fff3da;font:inherit}
 #saleNotice::backdrop{background:#140e09ae}
 #saleNotice h2{margin:0 0 12px;color:#ffdfa5;font-size:1.25em}
@@ -352,12 +352,9 @@ body[data-seahorse-whiteout] #controls .actions{visibility:visible}
 #saleNotice .saleLines div{display:grid;gap:3px;padding:9px 0;border-bottom:1px solid #97744e88}
 #saleNotice p:empty{display:none}
 #saleNotice button{width:100%;margin-top:12px;min-height:44px;padding:10px;background:#f4ce86;color:#36230e}
-#tradeConfirm[data-sale="true"]{border:2px solid #f2bd78;border-radius:16px;background:linear-gradient(150deg,#273b43,#17282e);color:#fff4da}
-#tradeConfirm[data-sale="true"] .tradeAccept{background:#f6c67e;color:#2d2316}
 #tradeConfirm [hidden]{display:none}
 #tradeConfirm .tradeActions{display:flex;gap:10px}
 #tradeConfirm .tradeActions button{flex:1;width:auto;min-width:0;padding:10px}
-#tradeConfirm .tradeCancel{background:#28414a;color:#f6e7cd;border:1px solid #997e57;box-shadow:none}
 #tradeConfirm .tradeTotal{font-size:1.1rem;font-weight:700;color:#ffdc91}
 #tradeConfirm label{display:block;margin:12px 0}
 #tradeConfirm input{width:6em;padding:7px;text-align:center;border-radius:7px;font:inherit}
@@ -1510,7 +1507,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=craft-results-1"></script><script src="rpg/port/sources.js?v=poseidon-set-1"></script><script src="rpg/port/shops.js?v=menu-1"></script><script src="windmill/fish-art.js"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=craft-results-1"></script><script src="rpg/port/sources.js?v=poseidon-set-1"></script><script src="rpg/port/shops.js?v=wood-menu-2"></script><script src="windmill/fish-art.js"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
