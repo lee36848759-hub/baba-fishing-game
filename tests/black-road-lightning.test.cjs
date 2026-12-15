@@ -39,8 +39,9 @@ function crossing(rolls) {
   });
   vm.runInContext(section('const seahorseBoltSeconds=', 'let lastReelRecovery=') +
     section('function draw(){', '// Fishing pause freezes'), game);
-  function frame(age) {
-    game.time = game.fightAge = age;
+  function frame(age,sceneTime=age) {
+    game.time = sceneTime;
+    game.fightAge = age;
     body.dataset.phase = game.phase;
     strokes = 0;
     game.draw();
@@ -50,7 +51,7 @@ function crossing(rolls) {
 }
 
 test('champion and boss fights each get a new storm, with three seconds of white for a near strike', () => {
-  const {game, frame} = crossing([0,.29,.5,.5,0, .5,.1,0,0]);
+  const {game, frame} = crossing([0,.29,.5,.5,0, 0, .5,.1,0,0]);
   assert.equal(frame(2.9),'clear');
   assert.equal(frame(4.99),'clear');
   assert.equal(frame(5),'bolt');
@@ -85,11 +86,70 @@ test('distant lightning fades without blocking the view, then waits a random int
   assert.equal(frame(15.6),'white');
 });
 
-test('the crossing cannot affect other waters or alter the black seahorse 1.5s whiteout', () => {
+for(const location of ['blackRoad','blackSea']){
+  test(location+' shows only distant lightning behind the angler from the menu through bite waiting', () => {
+    const {game,frame,attrs}=crossing([.5,0,0,.5, .98,.5,0]);
+    game.currentLocation=location;
+    game.phase='menu';
+    const layers=[],positions=[];
+    game.scenery=()=>layers.push('background');
+    game.ctx.stroke=()=>layers.push('bolt');
+    game.ctx.translate=(x,y)=>positions.push([x,y]);
+    game.drawStage=()=>layers.push('angler');
+    game.horizonY=game.h*(location==='blackSea' ? .49 : .36);
+    frame(0,100);
+    frame(0,103.49);
+    assert.equal(positions.length,0);
+    layers.length=0;
+    frame(0,103.5);
+    assert.equal(layers[0],'background');
+    assert.ok(layers.indexOf('bolt')>0 && layers.lastIndexOf('bolt')<layers.indexOf('angler'));
+    assert.ok(positions[0][0]<game.w*.35 && positions[0][1]>game.horizonY);
+    game.phase='ready';
+    frame(0,103.9);
+    assert.deepEqual(positions[1],positions[0]);
+    frame(0,104.03);
+    game.phase='waiting';
+    frame(0,113.52);
+    assert.equal(positions.length,2);
+    frame(0,113.54);
+    assert.ok(positions[2][0]>game.w*.65);
+    frame(0,114.1);
+    assert.ok(!attrs.has('data-road-whiteout')&&!attrs.has('data-seahorse-whiteout'));
+  });
+}
+
+test('changing waters discards the previous flash and a new fight never inherits a deck strike', () => {
+  const {game,frame}=crossing([0,.1,.9, 0,.7,.1, 0,0,.3,.2, 0]);
+  game.phase='ready';
+  assert.equal(frame(0,30),'clear');
+  assert.equal(frame(0,32),'bolt');
+  game.currentLocation='blackSea';
+  assert.equal(frame(0,32.1),'clear');
+  assert.equal(frame(0,34.2),'bolt');
+  game.phase='bite';
+  assert.equal(frame(0,34.3),'clear');
+  game.phase='fight';
+  assert.equal(frame(0,35),'clear');
+  assert.equal(frame(4.99,39.99),'clear');
+  assert.equal(frame(5,40),'bolt');
+  assert.equal(frame(5.3,40.3),'white');
+  assert.equal(frame(8.29,43.29),'white');
+  assert.equal(frame(8.3,43.3),'clear');
+  game.phase='outcome';
+  assert.equal(frame(21,56),'clear');
+  game.phase='menu';
+  game.currentLocation='dreamIsland';
+  assert.equal(frame(0,100),'clear');
+});
+
+test('the storm cannot affect other waters or alter the black seahorse 1.5s whiteout', () => {
   const {game,frame,attrs} = crossing([.1,0]);
   game.currentLocation = 'fishing';
   assert.equal(frame(30),'clear');
   game.currentLocation = 'blackSea';
+  game.assignedCatch={boss:true,name:'검은 해마'};
+  game.fish={name:'검은 해마'};
   game.scheduleSeahorseLightning(0);
   game.time = 31;
   game.scheduleSeahorseLightning(0);

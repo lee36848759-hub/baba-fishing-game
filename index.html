@@ -2877,32 +2877,42 @@ function drawSeahorseBolt(){
  ctx.moveTo(x-w*.02,h*.27);ctx.lineTo(x-w*.16,h*.34);ctx.lineTo(x-w*.22,h*.46);
  ctx.stroke();ctx.restore();
 }
-// Both legs of the crossing use the fight clock. Pause freezes the strike and
-// a new fish starts a fresh forecast, independent of rush or stun timing.
+// The deck uses scene time across menu, ready and waiting. Each fight
+// gets its own clock, and the black seahorse keeps its rush-only strikes.
 const roadNearChance=.30,roadWhiteoutSeconds=3;
 let roadStorm=null;
 function roadLightningFrame(){
- if(phase!=='fight'||currentLocation!=='blackRoad'){
+ const fighting=phase==='fight';
+ const onDeck=phase==='menu'||phase==='ready'||phase==='waiting';
+ const seahorse=fighting&&assignedCatch?.boss&&assignedCatch.name==='검은 해마';
+ if((currentLocation!=='blackRoad'&&currentLocation!=='blackSea')||
+    (!fighting&&!onDeck)||seahorse||(fighting&&fightAge<3)){
   roadStorm=null;
   return;
  }
- if(fishingPaused)return roadStorm?.whiteUntil>fightAge?'white':undefined;
- if(fightAge<3)return;
- if(!roadStorm||roadStorm.fish!==fish)roadStorm={fish,next:5+Math.random()*3};
+ const clock=fighting?fightAge:time;
+ const owner=fighting?fish:null;
+ if(!roadStorm||roadStorm.location!==currentLocation||roadStorm.fish!==owner){
+  roadStorm={location:currentLocation,fish:owner,next:(fighting?5:clock+2)+Math.random()*3};
+ }
  const storm=roadStorm;
- if(fightAge<storm.next)return;
+ if(clock<storm.next)return;
  if(!storm.bolt){
-  const near=Math.random()<roadNearChance;
-  storm.bolt={near,x:near ? .34+Math.random()*.32 : .17+Math.random()*.66,
-   direction:Math.random()<.5?-1:1,start:fightAge,duration:near ? .28 : .52};
+  const near=fighting&&Math.random()<roadNearChance;
+  const roll=Math.random();
+  // Keep the core of a distant deck strike clear of the angler and the knight's eyes.
+  const x=onDeck ? (roll<.5 ? .12 : .44)+roll*.44 : near ? .34+roll*.32 : .17+roll*.66;
+  storm.bolt={near,x,direction:Math.random()<.5?-1:1,start:clock,duration:near ? .28 : .52};
  }
  const bolt=storm.bolt;
- if(fightAge<bolt.start+bolt.duration)return bolt;
+ if(clock<bolt.start+bolt.duration)return bolt;
  if(bolt.near){
-  storm.whiteUntil??=fightAge+roadWhiteoutSeconds;
-  if(fightAge<storm.whiteUntil)return 'white';
+  storm.whiteUntil??=clock+roadWhiteoutSeconds;
+  if(clock<storm.whiteUntil)return 'white';
  }
- roadStorm={fish,next:fightAge+7+Math.random()*5};
+ storm.bolt=null;
+ storm.whiteUntil=null;
+ storm.next=clock+7+Math.random()*5;
 }
 // Subdivide the stroke once per strike. Local jitter never spends combat rolls.
 function roadBoltPaths(bolt){
@@ -2926,8 +2936,9 @@ function roadBoltPaths(bolt){
  return {core,forks};
 }
 function drawRoadBolt(bolt){
- const {near,x,direction,start,duration}=bolt,age=(fightAge-start)/duration;
- const end=near?h*.57:Math.max(h*.32,Math.min(h*.44,horizonY+h*.025));
+ const {near,x,direction,start,duration}=bolt;
+ const age=((phase==='fight'?fightAge:time)-start)/duration;
+ const end=near?h*.57:Math.max(h*.24,Math.min(h*.56,horizonY+h*.025));
  const unit=Math.min(w,end),span=unit*(near ? .31 : .23);
  ctx.save();
  ctx.translate(w*x,end);ctx.scale(direction,1);
@@ -4346,8 +4357,8 @@ function draw(){
   const cinematic=phase==='waiting'||phase==='bite'||phase==='fight'||phase==='outcome';
   if(cinematic&&!calmMotion.matches){const zoom=1+Math.max(.015,motion.camZoom);ctx.translate(w*.5+motion.camX,h*.5+motion.camY);ctx.scale(zoom,zoom);ctx.rotate(motion.camRoll);ctx.translate(-w*.5,-h*.5);}
   scenery();
+  if(roadBolt)drawRoadBolt(roadBolt);
   if(firstPerson){
-    if(roadBolt)drawRoadBolt(roadBolt);
     if(whaleFrame)WhiteHorn.surface(ctx,w,h,fishContact(),whaleFrame,calmMotion.matches);
     drawFight();
     drawStunStamp();
