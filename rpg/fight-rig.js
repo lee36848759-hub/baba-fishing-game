@@ -57,6 +57,7 @@ const FightRig = (() => {
  function drawBlue(ctx,image,gear,frame,phase=0){
   const {dx,dy,tx,ty}=frame,art=equipmentImage(image,gear.scene,.8);
   ctx.save();ctx.transform(dx,dy,-dy,dx,tx,ty);
+  forgeReelAura(ctx,gear.reelGlow,248,214,1312,785);
   if(gear.reelGlow)glow(ctx);
   if(Math.abs(phase)<.001){bluePart(ctx,art,'whole');}
   else{
@@ -108,6 +109,7 @@ const FightRig = (() => {
   if(beforeBody)beforeBody(point,v.grip);
   ctx.save();
   ctx.translate(0,mountOffset);ctx.rotate(correction);ctx.scale(sgn,1);ctx.translate(-ax*width,-ay*height);
+  forgeReelAura(ctx,gear.reelGlow,0,0,width,height);
   if(bodyOnly&&v.clip){
    ctx.beginPath();v.clip.forEach(([u,y],i)=>i?ctx.lineTo(u*width,y*height):ctx.moveTo(u*width,y*height));ctx.closePath();ctx.clip();
   }
@@ -190,7 +192,7 @@ const FightRig = (() => {
   const center=project(-143,0);
   return royalGuide(ctx,...center,angle,1,6,3.1);
  }
- function royalStage(ctx,art,hx,hy,tx,ty,tail,height,bend=0,rise=0,side=1,sGrade=false){
+ function royalStage(ctx,art,hx,hy,tx,ty,tail,height,bend=0,rise=0,side=1,sGrade=false,forged=false){
   const dx=tx-hx,dy=ty-hy,span=Math.hypot(dx,dy);
   if(span<1)return;
   const ux=dx/span,uy=dy/span;
@@ -202,7 +204,7 @@ const FightRig = (() => {
    const t=i/10,u=1-t,bow=3*u*t;
    nodes.push({x:joint.x+(tx-joint.x)*t+bow*(u*.25+t)*bend,y:joint.y+(ty-joint.y)*t-bow*(u*.012+t*.025)*rise});
   }
-  if(sGrade)rodAura(ctx,butt,nodes,height);
+  if(sGrade||forged)rodAura(ctx,butt,nodes,height,forged);
   royalFlex(ctx,art,nodes,royalRodFit.foregrip,height);
   royalSpan(ctx,art,joint,grip,royalRodFit.foregrip,royalRodFit.seat,height);
   royalSpan(ctx,art,grip,butt,royalRodFit.seat,1,height);
@@ -290,24 +292,55 @@ const FightRig = (() => {
   ctx.shadowBlur=3+5*pulse;
  }
  function reelGlow(reel){
+  if(reel?.forgeLevel)return reel.grade==='S'?'forgeEpic':'forge';
   if(reel?.grade==='S')return 'epic';
   return reel?.art==='rainbowReel'?'rainbow':null;
  }
  function epicPulse(){
   return steadyGlow.matches ? .65 : (1-Math.cos(performance.now()*2*Math.PI/2600))*.5;
  }
+ // Reuse seven soft lights along the blank or around the reel's housing.
+ function forgeLights(ctx){
+  const phase=steadyGlow.matches?0:(performance.now()*.06)%360;
+  return Array.from({length:7},(_,i)=>{
+   const hue=Math.round(phase+i*360/7),light=ctx.createRadialGradient(0,0,0,0,0,1);
+   light.addColorStop(0,'#e2fcff');
+   light.addColorStop(.24,'hsla('+hue+',100%,68%,.98)');
+   light.addColorStop(.58,'hsla('+hue+',100%,55%,.52)');
+   light.addColorStop(1,'hsla('+hue+',100%,58%,0)');
+   return light;
+  });
+ }
+ function forgeReelAura(ctx,mode,x,y,w,h){
+  if(mode!=='forge'&&mode!=='forgeEpic')return;
+  ctx.save();ctx.translate(x+w*.5,y+h*.5);ctx.scale(w,h);
+  const lights=forgeLights(ctx),spread=.35+.09*epicPulse();
+  ctx.globalAlpha*=.8;
+  lights.forEach((light,i)=>{
+   const angle=i*2*Math.PI/lights.length;
+   ctx.save();ctx.translate(.37*Math.cos(angle),.37*Math.sin(angle));ctx.scale(spread,spread);
+   ctx.fillStyle=light;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  });
+  ctx.restore();
+ }
  // Overlap soft radial lights at even distances along the actual rod, including
  // the rigid grip. Keep their positions fixed as the glow pulses.
- function rodAura(ctx,butt,nodes,height){
+ function rodAura(ctx,butt,nodes,height,forged=false){
   const pulse=epicPulse(),unit=Math.max(4,height),radius=unit*(1.5+.95*pulse),step=unit*.60;
   ctx.save();
-  const light=ctx.createRadialGradient(0,0,0,0,0,1);
-  light.addColorStop(0,'#e2fcff');light.addColorStop(.22,'rgba(133,231,255,.88)');
-  light.addColorStop(.46,'rgba(51,185,255,.55)');light.addColorStop(.72,'rgba(23,145,255,.18)');
-  light.addColorStop(1,'rgba(23,145,255,0)');
-  ctx.fillStyle=light;ctx.globalAlpha*=.25+.10*pulse;
+  const lights=forged&&forgeLights(ctx);
+  let index=0;
+  if(!lights){
+   const light=ctx.createRadialGradient(0,0,0,0,0,1);
+   light.addColorStop(0,'#e2fcff');light.addColorStop(.22,'rgba(133,231,255,.88)');
+   light.addColorStop(.46,'rgba(51,185,255,.55)');light.addColorStop(.72,'rgba(23,145,255,.18)');
+   light.addColorStop(1,'rgba(23,145,255,0)');
+   ctx.fillStyle=light;
+  }
+  ctx.globalAlpha*=.25+.10*pulse;
   function stamp(x,y){
    ctx.save();ctx.translate(x,y);ctx.scale(radius,radius);
+   if(lights)ctx.fillStyle=lights[Math.floor(index++/5)%lights.length];
    ctx.fillRect(-1,-1,2,2);ctx.restore();
   }
   let from=butt,next=0;
@@ -327,10 +360,10 @@ const FightRig = (() => {
  }
  function fightRodAura(ctx,gear,nodes){
   const [x,y]=project(fightRodEnd(gear),0);
-  rodAura(ctx,{x,y},nodes,royalRodFit.fightHeight);
+  rodAura(ctx,{x,y},nodes,royalRodFit.fightHeight,gear.forgeRod);
  }
  function drawReelImage(ctx,mode,img,...bounds){
-  if(mode==='epic'){
+  if(mode==='epic'||mode==='forgeEpic'){
    const pulse=epicPulse();
    const i=bounds.length-4,x=bounds[i],y=bounds[i+1],w=bounds[i+2],h=bounds[i+3];
    const spread=.58+.35*pulse;
@@ -350,6 +383,7 @@ const FightRig = (() => {
   const {span,height,turn,footY,u0,v0,sign=1}=geometry;
   ctx.save();
   ctx.translate(0,footY);ctx.rotate(turn);ctx.scale(span*sign,height);ctx.translate(-u0,-v0);
+  forgeReelAura(ctx,mode,0,0,1,1);
   if(clipCrank&&p.clip){
    ctx.beginPath();p.clip.forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.closePath();ctx.clip();
   }
@@ -414,7 +448,7 @@ const FightRig = (() => {
   }
   return staffPortrait;
  }
- function illustratedStaff(ctx,hero,w,h,contact,pose,scene){
+ function illustratedStaff(ctx,hero,w,h,contact,pose,scene,forged=false){
   const portrait=staffArt(hero);
   if(!BabaArt.ready(portrait))return false;
   const art=equipmentImage(portrait,scene,.90);
@@ -426,7 +460,9 @@ const FightRig = (() => {
   const sx=localX+width*.10,sy=localY+height*.013;
   const x=pivotX+sx*Math.cos(rotation)-sy*Math.sin(rotation),y=pivotY+sx*Math.sin(rotation)+sy*Math.cos(rotation);
   ctx.save();ctx.strokeStyle='rgba(246,250,227,.82)';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo((x+contact.x)/2,(y+contact.y)/2+12*(1-(pose.load||0)),contact.x,contact.y);ctx.stroke();
-  ctx.translate(pivotX,pivotY);ctx.rotate(rotation);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(art,localX,localY,width,height);ctx.restore();return true;
+  ctx.translate(pivotX,pivotY);ctx.rotate(rotation);
+  if(forged)rodAura(ctx,{x:0,y:0},[{x:sx,y:sy}],width*.05,true);
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(art,localX,localY,width,height);ctx.restore();return true;
  }
  function poweredRig(ctx,gear,hero,guide){
   // The first cell looks down onto the control panel. Its top points toward
@@ -633,12 +669,13 @@ const FightRig = (() => {
    return [x+sign*tx,y+ty-geometry.footY];
   }
  }
- function staff(ctx,img,x,y,axis,length,view=0,scene='fishing'){
+ function staff(ctx,img,x,y,axis,length,view=0,scene='fishing',forged=false){
   const atlas=BabaArt.image('rpg/rig/staff-views.webp'),ready=!!atlas.naturalWidth;
   const source=ready?atlas:img;if(!source?.naturalWidth)return;
   const sw=source.naturalWidth/(ready?3:1),sh=source.naturalHeight;
   const height=length*1.18,width=height*sw/sh,col=ready?view:0;
   ctx.save();ctx.translate(x,y);ctx.rotate(axis+Math.PI/2);
+  if(forged)rodAura(ctx,{x:0,y:height-length},[{x:0,y:-length}],height*.036,true);
   ctx.drawImage(equipmentImage(source,scene,.82),col*sw,0,sw,sh,-width*.5,-length,width,height);
   ctx.restore();
  }

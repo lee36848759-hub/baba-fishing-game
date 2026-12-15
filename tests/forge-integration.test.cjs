@@ -1,0 +1,90 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const {runInNewContext}=require('node:vm');
+const read=name=>readFileSync(join(__dirname,'..',name),'utf8');
+const page=read('index.html'),edge=read('supabase/functions/baba-game-rpg/index.ts');
+const model=read('rpg/model.js');
+const slice=(source,start,end)=>{
+ const i=source.indexOf(start),j=source.indexOf(end,i+1);
+ assert.ok(i>=0&&j>i,start);return source.slice(i,j);
+};
+function seed(id,random) {
+ const RPG=runInNewContext(model+'\nRPG',{Math:Object.assign(Object.create(Math),{random})});
+ const s=RPG.fresh();
+ RPG.command(s,'create','usopp');
+ const c=RPG.current(s);
+ c.coins=310000;c.bag[id]=1;
+ return {RPG,s};
+}
+const request=(id,acceptLoss)=>({op:'forge',id,slot:'bag',requestId:'6fa5ff05-8d62-4573-b409-431097b1087b',expectedHero:'usopp',acceptLoss});
+
+test('device retry survives a reload, charges once, checks hero and requires explicit risk consent',()=>{
+ const id='forge6_rodS0', {RPG,s}=seed(id,()=>0);
+ let save=JSON.stringify(s);
+ const localStorage={getItem:()=>save,setItem:(_,value)=>{save=value}};
+ const send=p=>runInNewContext(slice(page,'function localOp(action,p){','// Keep the last level seen')+"\nlocalOp('rpg',p)",{RPG,localStorage,p,store:'test'});
+ assert.throws(()=>send(request(id)),/소멸/);
+ assert.throws(()=>send({...request(id,true),expectedHero:'nami'}),/캐릭터/);
+ assert.equal(save,JSON.stringify(s));
+ const first=send(request(id,true)),again=send(request(id,true));
+ assert.equal(first.forge.newId,'forge7_rodS0');
+ assert.equal(JSON.stringify(first.forge),JSON.stringify(again.forge));
+ assert.equal(RPG.current(again.rpg).coins,210000);
+ assert.equal(RPG.current(again.rpg).bag.forge7_rodS0,1);
+});
+
+// Run the edge request handler against the actual text-only receipt contract.
+function server(id,rolls) {
+ const {RPG,s}=seed(id,()=>assert.fail('use server randomness'));
+ let saved=s,revision=0,result;
+ const db={
+  from(name){
+   assert.equal(name,'baba_rpg_receipts');
+   return {select(){return this},eq(){return this},maybeSingle(){return {data:result?{result}:null}}};
+  },
+  rpc(name,args){
+   assert.equal(name,'baba_rpg_commit');
+   assert.equal(args.rev,revision);
+   assert.equal(args.op,'rpg');
+   assert.equal(typeof args.payload.crafted,'string');
+   result={crafted:args.payload.crafted};
+   saved=structuredClone(args.body);revision++;
+   return {data:result};
+  },
+ };
+ const body=slice(edge,"const id=(action==='rpg'||action==='port')?input.requestId:input.playId;","\n    }\n    if(action==='journal')");
+ return runInNewContext('(async input=>{'+body+'\n})',{
+  RPG,db,action:'rpg',uuid:/^[a-f\d-]{36}$/,member:{id:'test',nickname:'test'},
+  read:async()=>({state:structuredClone(saved),revision}),
+  view:({state,revision})=>({coins:RPG.current(state).coins,bag:RPG.current(state).bag,revision}),
+  response:(body,status=200)=>({...body,status}),
+  randomFraction:()=>{assert.ok(rolls.length,'already rolled');return rolls.shift()},
+ });
+}
+test('online commit and replay return the same result for success, failure and loss, including after equipment disappears',async()=>{
+ const id='forge6_rodS0';
+ for(const [outcome,rolls] of [['success',[0]],['fail',[.2,.1]],['destroyed',[.8,.09]]]){
+  const call=server(id,rolls);
+  assert.equal((await call(request(id,'yes'))).status,400);
+  assert.equal((await call({...request(id,true),expectedHero:'nami'})).status,409);
+  const first=await call(request(id,true)),replay=await call(request(id,true));
+  assert.equal(first.status,200);assert.equal(first.forge.outcome,outcome);
+  assert.equal(first.coins,210000);assert.equal(first.revision,1);
+  assert.equal(first.bag[id]||0,outcome==='fail'?1:0);
+  assert.equal(first.bag.forge7_rodS0||0,outcome==='success'?1:0);
+  assert.equal(rolls.length,0);
+  assert.deepEqual(replay,first);
+ }
+});
+
+test('market categories keep all forged accessory variants out of the rod and reel listings',()=>{
+ const {RPG}=seed('ruby',()=>0);
+ const keys=runInNewContext(slice(edge,'const keys=group=>catalog.filter','const [page,profile]')+"\nkeys('acc')",{RPG,catalog:RPG.requestCatalog(),side:'sale'});
+ for(let n=1;n<=7;n++)for(const tag of ['', 'lab_']){
+  assert.ok(keys.includes('forge'+n+'_'+tag+'ruby'));
+  assert.ok(!keys.includes('forge'+n+'_'+tag+'rodS0'));
+ }
+});

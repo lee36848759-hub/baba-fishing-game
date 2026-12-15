@@ -128,27 +128,48 @@ const RPG = (() => {
    wind,miss,value,find,boss,art:'knightReel',effect:grade+'등급 · 에픽 스피닝 릴 · 릴링 +'+wind+'%p · 릴링 미스 −'+miss+'%p · 릴 회수량 '+value+'cm/회전 · 보물 발견 +'+find+'% · 보스 등장 +'+boss+'%'};
  }
  const canonicalAncient=id=>typeof id==='string'?id.replace(/^ancient(rod|reel)[12]$/,(_,type)=>'ancient'+type+'0'):id;
- const baseId=id=>typeof id==='string'&&id.startsWith('lab_')?id.slice(4):id;
- const labRate=id=>baseId(id)===id?1:1.2;
+ // An inventory key can carry one forge stage, then one optional research prefix.
+ const forgeLevel=id=>typeof id==='string'&&id.startsWith('forge')&&/^forge[1-7]_/.test(id)?Number(id[5]):0;
+ const unforge=id=>forgeLevel(id)?id.slice(7):id;
+ const forgeBonus=level=>Number.isInteger(level)&&level>=1&&level<=7?(level===7?50:level*5):0;
+ function baseId(key){
+  const id=unforge(key);
+  return typeof id==='string'&&id.startsWith('lab_')?id.slice(4):id;
+ }
+ function labRate(key){
+  const level=forgeLevel(key);
+  const researched=typeof key==='string'&&key.startsWith('lab_',level?7:0);
+  return (100+forgeBonus(level))*(researched?120:100)/10000;
+ }
+ const scaledValue=(value,rate)=>Math.round(value*rate*1e9)/1e9;
  const labCost=50000;
  // The inventory key belongs to one physical copy. The lifetime allowance belongs to its crafter.
+ const enhancedItems=new Map();
  function labItem(key){
   const id=baseId(key);
-  if(id===key||!id||baseId(id)!==id||canonicalAncient(id)!==id||!Object.hasOwn(goods,id))return;
+  if(id===key||!id||key.length>90)return;
+  if(enhancedItems.has(key))return enhancedItems.get(key);
+  if(baseId(id)!==id||canonicalAncient(id)!==id||!Object.hasOwn(goods,id))return;
   const item=goods[id];
   if(!['rod','reel','acc'].includes(item.type))return;
-  const g=item.type==='acc'?enhancedAccessory(item,id):enhancedTackle(item,id);
-  return {...g,lab:true,baseId:id,name:g.name+' [강화 +20%]'};
+  const stage=forgeLevel(key),lab=unforge(key)!==id,rate=labRate(key);
+  const g=item.type==='acc'?enhancedAccessory(item,id,rate,lab):enhancedTackle(item,id,rate);
+  const name=g.name+(lab?' [강화 +20%]':'')+(stage?' [+'+stage+'강]':'');
+  const result=Object.freeze({...g,name,lab,forgeLevel:stage,baseId:id});
+  // Combat repeatedly looks up worn gear. Keep the cache bounded even for rolled epics.
+  if(enhancedItems.size>=256)enhancedItems.delete(enhancedItems.keys().next().value);
+  enhancedItems.set(key,result);
+  return result;
  }
- function enhancedTackle(item,id){
+ function enhancedTackle(item,id,rate){
   // The base stock key records the original epic rolls. Boost the effect fields only.
   const g={...item,art:item.art||id},lines=[];
   if(item.grade){
    g.grade=item.grade;
    lines.push('최초 '+item.grade+'등급 유지');
   }
-  const percent=(label,n,unit='%')=>{if(n)lines.push(label+' +'+n+unit)};
-  const v=x=>Math.round(x*1200)/1000;
+  const percent=(label,n,unit='%')=>{if(n)lines.push(label+' +'+(Math.round(n*1000)/1000)+unit)};
+  const v=x=>scaledValue(x,rate);
   if(item.type==='rod'){
    g.rushLimit=v(item.rushLimit??(id==='electricRod'?1500:item.rank===13?1900:1800));
    g.hookBonus=v(item.hookBonus??(id==='electricRod'?30:item.rank*3));
@@ -164,12 +185,12 @@ const RPG = (() => {
   }
   if(item.stunSeconds){
    g.stunSeconds=v(item.stunSeconds);g.stunChance=Math.min(1,v(item.stunChance));
-   lines.push('MAX 적중 시 '+Math.round(g.stunChance*100)+'% 확률로 '+g.stunSeconds+'초 스턴');
+   lines.push('MAX 적중 시 '+scaledValue(100,g.stunChance)+'% 확률로 '+g.stunSeconds+'초 스턴');
   }
   const kill=item.instantKill||(id==='deepSeaRod'?20:id==='rainbowReel'?10:0);
   if(kill){g.instantKill=v(kill);lines.push('MAX 적중 시 즉사 '+g.instantKill+'%')}
   if(id==='afterglowRod'){
-   g.maxBoost=120;lines.push('MAX 확률 +120%','더블 MAX 확률 60% (회수량 1.6배)','잔광 12초 충전 후 첫 파워후킹 회수량 +36% · 미스 시 소모');
+   g.maxBoost=v(100);lines.push('MAX 확률 +'+g.maxBoost+'%','더블 MAX 확률 '+v(50)+'% (회수량 '+(100+v(50))/100+'배)','잔광 12초 충전 후 첫 파워후킹 회수량 +'+v(30)+'% · 미스 시 소모');
   }
   if(id.startsWith('blackKnight'))lines.push('흑기사 세트 효과 유지');
   if(id.startsWith('staff'))lines.push('세트 장착 · 파손 면역');
@@ -381,10 +402,9 @@ const RPG = (() => {
  }
  // Strengthen numerics on the selected copy, not health thresholds, cooldowns,
  // rarity, prices or the number of equipment slots a character can use.
- const labValue=n=>Math.round(n*12)/10;
- function enhancedAccessory(item,originalId){
-  const g={...item,baseId:originalId,labAccessory:true,art:item.art||originalId};
-  for(const key of ['maxBoost','find','stunSeconds'])if(typeof item[key]==='number')g[key]=labValue(item[key]);
+ function enhancedAccessory(item,originalId,rate,lab){
+  const g={...item,baseId:originalId,labAccessory:lab,enhancementRate:rate,art:item.art||originalId};
+  for(const key of ['maxBoost','find','stunSeconds'])if(typeof item[key]==='number')g[key]=scaledValue(item[key],rate);
   if(g.art==='guardianRing')g.name=blackSeaRelics.guardianRing.name+' (MAX +'+g.maxBoost+'%)';
   if(g.art==='knightBelt')g.name=blackSeaRelics.knightBelt.name+' (스턴 '+g.stunSeconds+'초)';
   if(g.healthKind==='ambrosia')g.name=healthTreasures.ambrosia[0]+' (+'+g.find+'%)';
@@ -397,7 +417,7 @@ const RPG = (() => {
   const hoodie=c.shirt==='blackHoodie',pants=c.pants==='blackCargoPants';
   let heal10=5*(Number(hoodie)+Number(pants)+Number(hoodie&&pants)),heal15=0;
   for(const id of c.slots){
-   const item=goods[id],rate=item?.labAccessory?1.2:1;
+   const item=goods[id],rate=item?.enhancementRate||1;
    switch(item?.healthKind){
     case 'biscuitPouch': heal10+=5*rate;break;
     case 'nectar': heal15+=10*rate;break;
@@ -419,9 +439,9 @@ const RPG = (() => {
   return describeAccessory(item?.baseId??id,item,count);
  }
  function describeAccessory(id,item,count){
-  const owner=item?.owner,lab=item?.labAccessory;
-  const boost=n=>lab?labValue(n):n,amount=n=>boost(n*count);
-  const accrued=lab?' (소수점은 누적 지급)':'';
+  const owner=item?.owner,lab=item?.labAccessory,rate=item?.enhancementRate||1;
+  const boost=n=>scaledValue(n,rate),amount=n=>boost(n*count);
+  const accrued=rate>1?' (소수점은 누적 지급)':'';
   if((item?.art??id)==='guardianRing')return '보물 발견 +'+(item?.find??30)+'% · 최대 체력 +'+boost(10)+'% · 파워후킹 MAX 확률 +'+(item?.maxBoost??'30~60')+'% (획득 시 고정) · MAX 적중 시 즉사·랜딩 '+boost(10)+'% · 캐릭터당 1개 착용';
   if((item?.art??id)==='knightBelt')return '로드 버티기 한도 +'+boost(20)+'% · 릴링 +'+boost(20)+'% · 파워후킹 MAX 확률 +'+(item?.maxBoost??100)+'% · MAX 적중 시 '+boost(beltStunChance*100)+'% 확률로 '+(item?.stunSeconds??'5~10')+'초 스턴 (획득 시 고정) · 캐릭터당 1개 착용';
   switch(item?.healthKind){
@@ -489,17 +509,16 @@ const RPG = (() => {
  goods.devilJig={name:'악마의 지그',type:'jig',price:50000,level:30,treasure:true,art:'devilJig',effect:'돌진할 때마다 10% 확률로 물고기가 5초 동안 기절합니다. 기절 중 장력은 0%입니다.'};
  goods.lureJig={name:'유혹의 지그',type:'jig',price:50000,level:30,treasure:true,art:'lureJig',effect:'한 마리 히트 시 힘 100% · 10% 확률로 두 마리 히트 시 각각 75%씩, 합산 힘 150%'};
  goods.poseidonShard={name:'포세이돈의 창날조각',type:'jig',price:50000,level:45,treasure:true,art:'poseidonShard',effect:'대어 상대 파워후킹 MAX 확률 +50% · 보물 발견 확률 +50%'};
- // A regular copy contributes five fifths and a researched copy contributes six.
- // Only numeric effects use this weight. Inventory and equip checks use the exact stock key.
- const copies=(c,id)=>c.slots.reduce((n,key)=>n+(key===id?5:key==='lab_'+id?6:0),0)/5;
- const uniqueRate=(c,id)=>c.slots.includes('lab_'+id)?1.2:c.slots.includes(id)?1:0;
- const relicRate=(c,kind)=>{const item=relic(c,kind);return item?.labAccessory?1.2:item?1:0};
- const enhancedCount=(c,id)=>c.slots.filter(key=>key==='lab_'+id).length;
+ // Weight only numeric effects. Ownership, wear and trade use each exact stock key.
+ const copies=(c,id)=>c.slots.reduce((n,key)=>n+(baseId(key)===id?Math.round(100*labRate(key)):0),0)/100;
+ const uniqueRate=(c,id)=>c.slots.reduce((best,key)=>baseId(key)===id?Math.max(best,labRate(key)):best,0);
+ const relicRate=(c,kind)=>{const item=relic(c,kind);return item?item.enhancementRate||1:0};
+ const boostedCopies=(c,id)=>copies(c,id)-c.slots.filter(key=>key===id).length;
  function wholeBonus(c,carry,amount){
-  // Stamina and XP stay integral. Save the fifths for future qualifying triggers.
-  const fifths=(c[carry]||0)+Math.round(amount*5);
-  if(fifths%5)c[carry]=fifths%5;else delete c[carry];
-  return Math.floor(fifths/5);
+  // Old saves store fifths. Compute in hundredths so even +1 and research stack exactly.
+  const hundredths=Math.round((c[carry]||0)*20)+Math.round(amount*100);
+  if(hundredths%100)c[carry]=(hundredths%100)/20;else delete c[carry];
+  return Math.floor(hundredths/100);
  }
  const activeItem=(c,id)=>c.hero===goods[id].owner?copies(c,id):0;
  const keeperRelics=['keeperFang','keeperScale'];
@@ -511,7 +530,7 @@ const RPG = (() => {
  // Stock already includes equipped copies. Only clear surplus slot references on old saves.
  function clearDuplicateHealthTreasures(slots){
   const kept=new Map();
-  const option=item=>item.stunSeconds??item.maxBoost??item.find??(item.labAccessory?1:0);
+  const option=item=>item.stunSeconds??item.maxBoost??item.find??item.enhancementRate??1;
   slots.forEach((id,i)=>{
    const item=goods[id],base=baseId(id);
    const kind=item?.singleEquipKind??(keeperRelics.includes(base)||base==='whaleEye'||base==='blackKnightSpearTip'?base:null);
@@ -631,8 +650,10 @@ const RPG = (() => {
   const electric=isElectric(c);
   const spear=uniqueRate(c,'blackKnightSpearTip'),spearChance=spear*(c.hero==='luffy'?15:10);
   const guardianRate=relicRate(c,'guardianRing'),guardianRing=!!guardianRate;
-  const rubyStun=c.slots.includes('lab_ruby')?12:10;
-  const enhancedPower=(rubyStun===12?12:0)+12*enhancedCount(c,'bladeNecklace')+(c.hero==='luffy'?24*enhancedCount(c,'strawHat'):0);
+  const ruby=Math.max(1,uniqueRate(c,'ruby')),rubyStun=10*ruby;
+  const blade=uniqueRate(c,'bladeNecklace'),hat=c.hero==='luffy'?uniqueRate(c,'strawHat'):0;
+  const threeBelt=c.hero==='zoro'?uniqueRate(c,'threeBelt'):0;
+  const enhancedPower=(ruby>1?rubyStun:0)+(blade>1?10*boostedCopies(c,'bladeNecklace'):0)+(hat>1?stunBonusPoints*boostedCopies(c,'strawHat'):0);
   const belt=relic(c,'knightBelt');
   const eclipse=uniqueRate(c,'eclipseRing'),predator=uniqueRate(c,'predatorNecklace');
   return {rushTension:1-.30*eclipse,dragDistance:(1-.30*eclipse)*(c.pants==='poseidonPants'?.8:1)*loafRate(c,'pistonPretzel','ivoryHorn'),rushBlockSeconds:goods[c.jig]?.rushBlockSeconds||0,
@@ -640,12 +661,12 @@ const RPG = (() => {
    spearStunChance:spearChance/100,spearStunSeconds:5*spear,
    instantLandChance:Math.min(1,((r?.instantKill||(c.rod==='deepSeaRod'?20:0))+(e?.instantKill||(c.reel==='rainbowReel'?10:0))+(goods[c.jig]?.instantKill||0)+10*copies(c,'keeperFang')+spearChance+(guardianRing?10*guardianRate:0))*(activeWing(c)==='strike'?3:1)/100),
    powerHookStunChance:Math.min(100,rubyStun+10*copies(c,'bladeNecklace')+stunBonusPoints*activeItem(c,'strawHat'))/100,
-   enhancedPowerStunChance:enhancedPower/100,
-   holdStunChance:stunBonusPoints*activeItem(c,'threeBelt')/100,
-   enhancedHoldStunChance:c.hero==='zoro'?.24*enhancedCount(c,'threeBelt'):0,
+   enhancedPowerStunChance:Math.min(100,enhancedPower)/100,powerStunSeconds:scaledValue(3,Math.max(ruby,blade,hat)),
+   holdStunChance:Math.min(100,stunBonusPoints*activeItem(c,'threeBelt'))/100,
+   enhancedHoldStunChance:threeBelt>1?Math.min(100,stunBonusPoints*boostedCopies(c,'threeBelt'))/100:0,holdStunSeconds:scaledValue(5,Math.max(1,threeBelt)),
    biteWindow:2.4*(1+.02*benefit(c,'swordFougasse'))*(c.jig==='j0'?1.05:1)*loafRate(c,'kingEelTwist'),
    holdTension:(c.jig==='j1'?.90:c.jig==='j3'?.95:1)*(1-.01*benefit(c,'eelTwist'))*loafRate(c,'grouperRoll','armorRye'),
-   reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20*labRate(c.reel):e?.miss?e.miss/100:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-.2*activeItem(c,'medicineCase'))*(c.jig==='j4'?.8:1)*(1-.20*predator),
+   reelMiss:cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20*labRate(c.reel):e?.miss?e.miss/100:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*Math.max(0,1-.2*activeItem(c,'medicineCase'))*(c.jig==='j4'?.8:1)*(1-.20*predator),
    hookMiss:(electric?.05:0)+cap(.40+.18*load-lv*.005-c.stats[0]*.008-quality*.007-trait+hook-benefit(c,'bean')*.01-(fish?.powerBread?.15:0)),
    hookMin:hookLength*mealBoost*.035*range*(1+trait+(benefit(c,'cheese')+benefit(c,'coralLoaf'))*.01)*loafRate(c,'coralTart'),
    hookMax:hookLength*mealBoost*.115*range*(1+trait+benefit(c,'chocolate')*.02+benefit(c,'mistBagel')*.01)*loafRate(c,'spiralPie'),
@@ -655,7 +676,7 @@ const RPG = (() => {
    rush:(1-(benefit(c,'baguette')+benefit(c,'beaconBrioche'))*.01)*loafRate(c,'moonRibbon','abyssChoux'),
    tension:(1-(benefit(c,'cream')+benefit(c,'lanternChoux'))*.01)*(1-.2*manica)*loafRate(c,'morayRoll'),manica};
  }
- const soldInShop=g=>!g.lab&&!g.papa&&g.type!=='part'&&(!g.treasure||g.shopStock===true);
+ const soldInShop=g=>!g.lab&&!g.forgeLevel&&!g.papa&&g.type!=='part'&&(!g.treasure||g.shopStock===true);
  const salePrice=g=>g.sellPrice??Math.floor(g.price*.4);
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
  const xpCurveVersion=5;
@@ -824,7 +845,7 @@ const RPG = (() => {
  function requestKey(id){
   if(typeof id!=='string'||id.length>90||id==='j0'||!Object.hasOwn(goods,id))return null;
   const g=goods[id];
-  // A direct lab sale must not silently fill an ordinary, non-upgraded request.
+  // A forged or researched copy must not fill an unenhanced request.
   if(g.baseId)return id;
   const family=g.art==='fusionRod'||g.art==='fusionReel'?g.art:g.type;
   return g.grade?'want_'+family+'_'+g.grade:id;
@@ -917,58 +938,106 @@ const RPG = (() => {
   }
   f.wearApplied=true;
  }
- function labTargets(s){
+ // One stock key can represent several identical copies. Only the selected
+ // hero's slots and unequipped copies can be changed by either workshop.
+ function upgradeTargets(s,eligible){
   const c=current(s),targets=[];
   if(!c)return targets;
   for(const [id,total] of Object.entries(c.bag||{})){
-   if(!(total>0)||baseId(id)!==id||!Object.hasOwn(goods,id))continue;
+   if(!Number.isSafeInteger(total)||total<1||canonicalAncient(id)!==id||!Object.hasOwn(goods,id))continue;
    const item=goods[id];
-   if(!['rod','reel','acc'].includes(item.type))continue;
+   if(!['rod','reel','acc'].includes(item.type)||!eligible(item))continue;
+   const free=total-wearers(s,id).length;
+   const wear=c.wornStock?.[id]||[];
+   if(free<wear.length)continue;
    const add=(slot,where,condition)=>targets.push({id,slot,where,condition});
    if(item.type==='acc'){
     c.slots.forEach((it,i)=>{if(it===id)add('acc'+i,'장신구 '+(i+1))});
    }else if(c[item.type]===id)add(item.type,'착용 중',c.condition?.[item.type]??100);
-   const free=total-wearers(s,id).length;
    if(free<=0)continue;
-   const wear=c.wornStock?.[id]||[];
    if(free>wear.length)add('bag','보관함',item.type==='acc'?undefined:100);
-   wear.slice(0,free).forEach((hp,i)=>add('wear:'+i+':'+hp,'보관함',hp));
+   wear.forEach((hp,i)=>add('wear:'+i+':'+hp,'보관함',hp));
   }
   return targets.sort((a,b)=>Number(a.where==='보관함')-Number(b.where==='보관함'));
+ }
+ const labTargets=s=>upgradeTargets(s,item=>!item.lab);
+ const labKey=id=>(forgeLevel(id)?'forge'+forgeLevel(id)+'_':'')+'lab_'+baseId(id);
+ const forgeRules=Object.freeze([null,95,85,75,60,45,30,20].map((chance,n)=>n===0?null:Object.freeze({
+  cost:n===7?100000:n*10000,chance,breakChance:n===7?10:0,bonus:forgeBonus(n)
+ })));
+ const forgeTargets=s=>upgradeTargets(s,item=>(item.forgeLevel??0)<7);
+ function replaceUpgradeTarget(s,{id,slot},key){
+  const c=current(s);
+  if(gearTypes.includes(slot)){
+   if(key)c[slot]=key;
+   else{
+    const before=wearSnapshot(s).filter(row=>row.c===c);
+    // Do not put the destroyed piece's wear back into storage. The surviving
+    // piece of a matched set or bait pair is returned with its own wear.
+    before.find(row=>row.type===slot).value=100;
+    const other=slot==='rod'?'reel':'rod';
+    c[slot]=null;
+    if(goods[id].set||tackleStyle(c,other)==='B')c[other]=null;
+    if(['staffUpper','staffLower'].includes(baseId(id)))delete c.previousStaffGear;
+    updateWornStock(s,before);
+   }
+  }
+  else if(slot.startsWith('acc'))c.slots[Number(slot[3])]=key;
+  else if(slot.startsWith('wear:')){
+   const [hp]=c.wornStock[id].splice(Number(slot.split(':')[1]),1);
+   if(key)(c.wornStock[key]??=[]).push(hp);
+  }
+  c.bag[id]--;
+  if(key){
+   if(tradeLocked(s,id))s.tradeLocks[key]=true;
+   c.bag[key]=(c.bag[key]||0)+1;
+  }
  }
  function enhanceLab(s,id,slot){
   const c=current(s);
   if(!c||level(c)<95)throw Error('후손들의 섬 연구소는 Lv.95부터 이용할 수 있습니다.');
   if(c.labUpgrade)throw Error('이 캐릭터는 이미 평생 한 번의 강화를 사용했습니다.');
   const target=labTargets(s).find(t=>t.id===id&&t.slot===slot);
-  if(!target||!labItem('lab_'+id))throw Error('강화할 수 있는 장비 한 개를 다시 선택해 주세요.');
+  if(!target||!Object.hasOwn(goods,labKey(id)))throw Error('강화할 수 있는 장비 한 개를 다시 선택해 주세요.');
   if(!Number.isSafeInteger(c.coins)||c.coins<labCost)throw Error('강화 비용 50,000코인이 필요합니다.');
-  const key='lab_'+id;
-  // Preserve the selected slot and wear rather than unequipping a different copy.
-  if(slot==='rod'||slot==='reel')c[slot]=key;
-  else if(slot.startsWith('acc'))c.slots[Number(slot[3])]=key;
-  else if(slot.startsWith('wear:')){
-   const [hp]=c.wornStock[id].splice(Number(slot.split(':')[1]),1);
-   (c.wornStock[key]??=[]).push(hp);
-  }
-  if(tradeLocked(s,id))s.tradeLocks[key]=true;
-  c.bag[id]--;c.bag[key]=(c.bag[key]||0)+1;c.coins-=labCost;
+  const key=labKey(id);
+  replaceUpgradeTarget(s,target,key);
+  c.coins-=labCost;
   c.labUpgrade=key;
   return key;
  }
+ function forge(s,id,slot,random){
+  const c=current(s);
+  const target=forgeTargets(s).find(t=>t.id===id&&t.slot===slot);
+  if(!target)throw Error('강화 가능한 장비 한 개를 다시 선택해 주세요.');
+  const oldLevel=forgeLevel(id),targetLevel=oldLevel+1;
+  const {cost,chance,breakChance}=forgeRules[targetLevel];
+  const key='forge'+targetLevel+'_'+unforge(id);
+  if(!Object.hasOwn(goods,key)||!Number.isSafeInteger((c.bag[key]??0)+1))
+   throw Error('강화할 장비와 보유 수량을 확인해 주세요.');
+  if(breakChance&&tradeLocked(s,id))throw Error('잠긴 장비는 소멸 위험이 있는 7강에 도전할 수 없습니다. 보관함에서 잠금을 해제해 주세요.');
+  if(!Number.isSafeInteger(c.coins)||c.coins<cost)throw Error('강화 비용 '+cost.toLocaleString('ko-KR')+'코인이 필요합니다.');
+  const success=random()<chance/100;
+  const destroyed=!success&&breakChance>0&&random()<breakChance/100;
+  const newId=success?key:destroyed?null:id;
+  if(newId!==id)replaceUpgradeTarget(s,target,newId);
+  c.coins-=cost;
+  return {outcome:success?'success':destroyed?'destroyed':'fail',id,newId,level:success?targetLevel:destroyed?0:oldLevel,targetLevel,cost};
+ }
  function availablePart(s,id){
   const stock=current(s);
-  return ['lab_'+id,id].find(key=>(stock.bag[key]||0)>wearers(s,key).length);
+  return Object.keys(stock.bag).filter(key=>baseId(key)===id&&Object.hasOwn(goods,key)&&stock.bag[key]>wearers(s,key).length)
+   .sort((a,b)=>labRate(b)-labRate(a)||forgeLevel(b)-forgeLevel(a))[0];
  }
- function command(s,op,id,slot){
+ function command(s,op,id,slot,random=Math.random){
   id=canonicalAncient(id);
   const switching=['staffOn','staffOff','electricOn','electricOff','starter','equip','transfer','unequip'].includes(op);
   const before=switching?wearSnapshot(s):null;
-  const result=performCommand(s,op,id,slot);
+  const result=performCommand(s,op,id,slot,random);
   if(before)updateWornStock(s,before);
   return result;
  }
- function performCommand(s,op,id,slot){
+ function performCommand(s,op,id,slot,random){
   const c=current(s),g=Object.hasOwn(goods,id)?goods[id]:null;
   const fail=m=>{throw Error(m)};
   if(op==='create'){
@@ -984,7 +1053,8 @@ const RPG = (() => {
    c.wing=id;return;
   }
   if(op==='enhanceLab')return enhanceLab(s,id,slot);
-  if(g?.lab&&['buy','papaBuy'].includes(op))fail('연구소 강화 장비는 상점에서 구매할 수 없습니다.');
+  if(op==='forge')return forge(s,id,slot,random);
+  if((g?.lab||g?.forgeLevel)&&['buy','papaBuy'].includes(op))fail('강화 장비는 상점에서 구매할 수 없습니다.');
   if(op==='setTradeLock'){
    const count=id==='papaPass'?(c.papaPasses||0):(c.bag[id]||0);
    if(typeof slot!=='boolean'||(id!=='papaPass'&&!marketCategory(id))||(slot&&count<1))
@@ -1669,5 +1739,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {dreamKeeper,hasDreamKeeperEntry,blackRoadLock,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labCost,labTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {dreamKeeper,hasDreamKeeperEntry,blackRoadLock,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeRules,forgeTargets,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

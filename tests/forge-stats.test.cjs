@@ -1,0 +1,154 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const {runInNewContext}=require('node:vm');
+const read=file=>readFileSync(join(__dirname,'..',file),'utf8');
+const {RPG,waters,profiles}=runInNewContext(read('rpg/model.js')+'\n'+read('rpg/fish.js')+'\n;({RPG,waters,profiles})');
+const near=(a,b,key='')=>assert.ok(Math.abs(a-b)<1e-9,key+' '+a+' != '+b);
+const percentages=[0,5,10,15,20,25,30,50];
+function crew(name='usopp'){
+ const state=RPG.fresh();
+ RPG.command(state,'create',name);
+ const hero=RPG.current(state);
+ hero.xp=RPG.xpForLevel(99);
+ return {hero,state};
+}
+
+test('only one canonical stage and one optional research prefix can describe eligible gear',()=>{
+ const invalid=['forge0_rodS0','forge8_rodS0','forge01_rodS0','forge-1_rodS0','forge1_','forge1_lab_',
+  'lab_forge2_rodS1','forge1_forge2_rodS0','forge7_lab_lab_ruby','forge3_lab_forge1_reelS0',
+  'forge1_ancientrod2','forge1_j0','forge1_lab_scholarJig','forge4_poseidonShirt','forge2_rustRod',
+  'forge2_constructor','forge3___proto__','forge7_fusionRod_9999_70_150_60_60','forge1_'.repeat(2000)+'a5'];
+ for(const id of invalid){
+  assert.equal(Object.hasOwn(RPG.goods,id),false,id);
+  assert.equal(RPG.goods[id],undefined,id);
+  assert.equal(RPG.marketCategory(id),null,id);
+  assert.equal(RPG.requestKey(id),null,id);
+ }
+ const catalog=Object.keys(RPG.goods);
+ for(const [id,item] of Object.entries(RPG.goods)){
+  if(!['rod','reel','acc'].includes(item.type))continue;
+  const original=JSON.stringify(item);
+  for(const prefix of ['','lab_']){
+   const key='forge7_'+prefix+id,g=RPG.goods[key];
+   assert.equal(RPG.baseId(key),id);
+   assert.equal(RPG.unforge(key),prefix+id);
+   assert.equal(RPG.forgeLevel(key),7);
+   assert.equal(g.baseId,id);assert.equal(g.art,item.art||id);
+   assert.equal(g.lab,!!prefix);assert.equal(g.forgeLevel,7);
+   assert.match(g.name,/\+7/);assert.doesNotMatch(g.effect,/NaN|undefined/);
+   assert.equal(g.price,item.price);assert.equal(g.level,item.level);
+   assert.equal(RPG.soldInShop(g),false);
+   assert.equal(RPG.marketCategory(key),item.type==='acc'?'acc':'gear');
+   assert.equal(RPG.requestKey(key),key);
+   if(item.type==='acc')assert.equal(RPG.accessoryEffect(key),g.effect);
+  }
+  assert.equal(JSON.stringify(item),original,id);
+ }
+ assert.deepEqual(Object.keys(RPG.goods),catalog);
+});
+
+test('each ordinary rod and reel adds five points per stage to +6, then twenty points to +7',()=>{
+ const {hero}=crew();
+ const bare=RPG.stats(hero);
+ for(const [stage,pct] of percentages.entries()){
+  assert.equal(RPG.forgeBonus(stage),pct);
+  for(const [id,g] of Object.entries(RPG.goods).filter(([,item])=>item.ordinary)){
+   const original={...hero,[g.type]:id};
+   const key=stage?'forge'+stage+'_'+id:id,wearing={...hero,[g.type]:key},rate=1+pct/100;
+   assert.equal(RPG.forgeLevel(key),stage);near(RPG.labRate(key),rate);
+   assert.equal(RPG.goods[key].style,g.style);
+   if(g.type==='rod'){
+    near(RPG.rodLimit(wearing),g.rushLimit*rate,key);
+    near(RPG.stats(wearing).hook-bare.hook,(RPG.stats(original).hook-bare.hook)*rate,key);
+    assert.equal(RPG.goods[key].value,g.value,'rod weight stays fixed');
+   }else{
+    near(RPG.stats(wearing).wind-bare.wind,(RPG.stats(original).wind-bare.wind)*rate,key);
+    near(RPG.fightStats(wearing).reel,RPG.fightStats(original).reel*rate,key);
+    near(RPG.goods[key].value,g.value*rate,key);
+   }
+  }
+ }
+});
+
+test('epic rolls keep their grade and scale from their initial options, including research',()=>{
+ const {hero}=crew();
+ const rod='fusionRod_2400_70_150_60_60',reel='fusionReel_250_70_50_60_60';
+ for(const id of [rod,reel,'royalrodv2_2034_37_56_43_8','knightv2_47_12_194_32_25','royalrod_2034_37_56_23_5','knight_47_12_194_16_14']){
+  const item=RPG.goods[id];
+  for(const [prefix,rate] of [['forge1_lab_',1.26],['forge6_',1.3],['forge7_',1.5],['forge7_lab_',1.8]]){
+   const key=prefix+id,g=RPG.goods[key];
+   assert.equal(g.grade,item.grade);assert.equal(g.art,item.art);
+   assert.equal(RPG.requestKey(key),key);
+   assert.notEqual(RPG.requestKey(key),RPG.requestKey(id));
+   near(RPG.labRate(key),rate,key);
+   for(const field of ['rushLimit','hookBonus','maxBoost','instantKill','stunChance','stunSeconds','wind','miss','boss','find']){
+    if(item[field])near(g[field],item[field]*rate,key+' '+field);
+   }
+  }
+ }
+ hero.rod='forge7_lab_'+rod;hero.reel='forge7_'+reel;
+ near(RPG.rodLimit(hero),4320);near(RPG.powerHookMax(hero).bonus,270);
+ near(RPG.bossChance(hero,'scylla'),.019);
+ assert.equal(RPG.fightStats(hero).instantLandChance,1);
+});
+
+test('special gear keeps set and one-shot effects while increasing scaled combat bonuses',()=>{
+ const {hero}=crew();
+ hero.rod='forge7_lab_electricRod';hero.reel='forge2_electricReel';
+ assert.equal(RPG.isElectric(hero),true);near(RPG.rodLimit(hero),2700);
+ assert.match(RPG.goods[hero.reel].effect,/파이팅당 1회/);
+ near(RPG.stats(hero).hook,1.79);near(RPG.stats(hero).wind,1.5);
+ hero.rod='forge7_afterglowRod';hero.reel='forge7_lab_rainbowReel';
+ assert.match(RPG.goods[hero.rod].effect,/더블 MAX 확률 75%.*1\.75배.*12초.*45%/);
+ near(RPG.powerHookMax(hero).bonus,204);near(RPG.fightStats(hero).instantLandChance,.18);
+ hero.rod='forge7_deepSeaRod';near(RPG.fightStats(hero).instantLandChance,.48);
+ hero.rod='forge6_blackKnightRod';hero.reel='forge3_lab_blackKnightReel';
+ assert.equal(RPG.blackSeaSet(hero),true);near(RPG.powerHookMax(hero).bonus,100);
+ hero.shirt='poseidonShirt';hero.pants='poseidonPants';hero.slots=['forge7_poseidonManica'];
+ assert.equal(RPG.poseidonSet(hero),true);near(RPG.fightStats(hero).tension,.7);
+ assert.equal(RPG.powerHookCooldown(hero),7);
+});
+
+test('stacked charms, rolled relics, owner effects and chance caps apply in combat',()=>{
+ const {hero}=crew(),base=RPG.stats(hero);
+ hero.slots=['a5','lab_a5','forge1_a5','forge7_lab_a5'];
+ near(RPG.stats(hero).hook,base.hook*1.505);
+ hero.slots=['forge1_guardianRing47','forge7_lab_knightBelt9','forge2_ambrosia43','forge6_heraclesRing'];
+ near(RPG.stats(hero).wind,base.wind*1.36);
+ near(RPG.powerHookMax(hero).bonus,49.35+180+26);
+ near(RPG.fightStats(hero).instantLandChance,.105);
+ near(RPG.fightStats(hero).beltStunChance,.9);near(RPG.fightStats(hero).beltStunSeconds,16.2);
+ near(RPG.healthEquipment(hero).heal10,13);near(RPG.healthEquipment(hero).heal15,16.5);
+ hero.slots=['forge1_lab_ruby','forge7_strawHat'];
+ near(RPG.fightStats(hero).powerHookStunChance,.126);near(RPG.fightStats(hero).powerStunSeconds,3.78);
+ hero.hero='luffy';
+ near(RPG.fightStats(hero).powerHookStunChance,.426);near(RPG.fightStats(hero).powerStunSeconds,4.5);
+ hero.hero='zoro';hero.slots=['threeBelt','forge3_threeBelt'];
+ near(RPG.fightStats(hero).holdStunChance,.43);near(RPG.fightStats(hero).enhancedHoldStunChance,.23);
+ near(RPG.fightStats(hero).holdStunSeconds,5.75);
+ hero.slots=Array(4).fill('forge7_lab_threeBelt');assert.equal(RPG.fightStats(hero).holdStunChance,1);
+ hero.hero='chopper';hero.slots=Array(4).fill('forge7_lab_medicineCase');
+ assert.equal(RPG.fightStats(hero).reelMiss,0);
+});
+
+test('fractional book XP and medicine stamina survive prior fifths and repeated saves',()=>{
+ const {state,hero}=crew('chopper');
+ hero.slots=['forge1_a6','forge1_lab_medicineCase'];
+ hero.bookFifths=4;hero.medicineFifths=4;
+ const xp=hero.xp;
+ let restored=0;
+ for(let i=0;i<100;i++){
+  state.staminaDay='today';state.stamina=10;
+  RPG.spendStamina(state,0,'today');restored+=state.stamina-9;
+  const fish=RPG.roll(state,'fishing',waters,profiles,()=>.8);
+  near(fish.book,1.05);RPG.land(state,fish);
+  assert.ok(Number.isInteger(state.stamina)&&Number.isInteger(hero.xp));
+  if(i%10===0)Object.assign(hero,JSON.parse(JSON.stringify(hero)));
+ }
+ assert.equal(hero.xp,xp+100+21);
+ assert.equal(restored,26);assert.equal(hero.medicineFifths,undefined);
+ assert.equal(hero.bookFifths,4);
+});

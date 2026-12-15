@@ -242,7 +242,7 @@ body[data-phase="menu"] #vibrationToggle{top:6px;right:191px}
 #gameFullscreen{margin-top:8px}
 #fullscreenMessage:empty{display:none}
 #fullscreenMessage{display:block;font-size:12px;color:#ffd98c}
-.journalGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.journalGrid div{background:#153747;color:white;border-radius:7px;text-align:center;padding:6px 2px;font-size:12px}.journalGrid img,.journalGrid b{width:100%;height:45px;object-fit:contain;display:grid;place-items:center}.journalGrid b{color:#acbec4;font-size:21px}.badgeRow{font-size:.92em;color:#ffe497}#controls .actions button,#controls .actions button *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#drag,#reel{touch-action:none}</style><link rel="stylesheet" href="rpg/ui.css?v=bag-item-1"><style>
+.journalGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.journalGrid div{background:#153747;color:white;border-radius:7px;text-align:center;padding:6px 2px;font-size:12px}.journalGrid img,.journalGrid b{width:100%;height:45px;object-fit:contain;display:grid;place-items:center}.journalGrid b{color:#acbec4;font-size:21px}.badgeRow{font-size:.92em;color:#ffe497}#controls .actions button,#controls .actions button *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#drag,#reel{touch-action:none}</style><link rel="stylesheet" href="rpg/ui.css?v=mr-forge-1"><style>
 #rpgPanel:is([data-section="shop"],[data-section="bakery"],[data-section="papa"]){isolation:isolate;background:#20343a}
 #rpgPanel:is([data-section="shop"],[data-section="bakery"],[data-section="papa"]) > .roomView{position:absolute;display:block;inset:0;z-index:0;overflow:hidden}
 #rpgPanel:is([data-section="shop"],[data-section="bakery"],[data-section="papa"]) > .roomView > #storeIllustration{display:block;position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center}
@@ -347,7 +347,7 @@ body[data-road-whiteout] #exitOverlay{z-index:102}
 #catchTreasure[data-crafted] #catchTreasureEffect{grid-area:stats;align-self:start;display:grid;gap:.22rem;margin:0;line-height:1.4;font-size:.93rem;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #catchTreasure[data-crafted] button{grid-area:ok;width:100%;min-height:44px;margin-top:.55rem;border:0;border-radius:9px;background:#f4cd80;color:#322411;font-weight:700}
 #portShop .portStatus .craftReplay,#islandLab #labStatus .craftReplay{display:block;margin-top:.6rem;min-height:44px;width:100%}
-</style><link rel="stylesheet" href="rpg/port/shops.css?v=wood-menu-2"><link rel="stylesheet" href="rpg/fight-feedback.css?v=1"><style>
+</style><link rel="stylesheet" href="rpg/port/shops.css?v=mr-forge-1"><link rel="stylesheet" href="rpg/fight-feedback.css?v=1"><style>
 #saleNotice{width:min(92vw,420px);max-height:85dvh;padding:18px;border:2px solid #c19662;border-radius:14px;background:#482b18;color:#fff3da;font:inherit}
 #saleNotice::backdrop{background:#140e09ae}
 #saleNotice h2{margin:0 0 12px;color:#ffdfa5;font-size:1.25em}
@@ -510,14 +510,14 @@ body:not([data-phase="menu"]) #gameTools > button{
 <label>1회 리셋 날짜와 시각<input id="tripAppointment" type="datetime-local"></label>
 <button type="button" id="tripAppointmentSave">1회 리셋 예약</button>
 <ul id="tripAppointmentList" aria-label="예정된 1회 리셋"></ul>
-</fieldset><small id="tripScheduleStatus" role="status"></small><button type="button" id="launchGift">전체 회원 1,000코인 지급</button><div id="giftConfirm" hidden><p>전체 회원에게 각각 1,000코인을 지급하시겠습니까?</p><button type="button" id="giftApprove">지급 확정</button> <button type="button" id="giftCancel">취소</button></div><small id="giftStatus" role="status"></small></section></dialog><dialog id="saleNotice" aria-labelledby="saleNoticeTitle"><h2 id="saleNoticeTitle">판매가 완료됐어요</h2><div class="saleLines"></div><p role="status"></p><button type="button">확인</button></dialog><dialog id="portShop" aria-labelledby="portName"><div class="portScene"><div class="portPicture"><img alt=""><p class="portSpeech">돈 되는 건 뭐든지 거래해.</p><span class="portToken" hidden></span><div class="portNews" hidden aria-label="최근 고액 당첨"></div></div></div><aside><header><button type="button" data-back aria-label="뒤로">←</button><h2 id="portName"></h2><b data-balance></b></header><div id="portControls"></div><p class="portStatus" aria-live="polite"></p><button type="button" class="gold" data-port-home>메인으로</button></aside></dialog><div id="menu"><div class="modal"><h1 id="modalTitle">🎣 바바 대물낚시 v1.1.1</h1><p id="modalDesc"></p><button id="blockedMain" type="button" hidden>메인으로</button><canvas id="catchArt" width="700" height="330" hidden></canvas><div class="spotHeading"><span class="spotHeadingTitle"><label for="location">🎯 낚시 장소 선택</label><button id="openLogbook" type="button" aria-haspopup="dialog">📖 항해일지</button></span><small id="tripResetTime">출조 초기화 09시·13시·17시·21시</small><strong id="bungmanNews" role="status" style="color:#ffe1a8"></strong></div><select id="location" aria-describedby="tripResetTime"><option value="fishing">낚시터 ★ · 추천 Lv.1</option><option value="rocks">갯바위 ★★ · 추천 Lv.10</option><option value="deep">심해 ★★ · 추천 Lv.15</option><option value="windmill">풍차 마을 앞바다 ★★★ · 추천 Lv.25</option><option value="mystery">미스터리 섬 ★★★ · 추천 Lv.30</option><option value="scylla">스킬라의 해협 ★★★★ · Lv.40</option><option value="egghead">에그헤드 해역 ★★★★★ · Lv.55</option><option value="kingdom">가라앉은 왕국 ★★★★★ · Lv.65</option><option value="lighthouse">절망의 등대섬 ★★★★★ · Lv.73</option><option value="sunkenGate">백각기사의 침수 성문 ★★★★★★ · Lv.80</option><option value="dreamIsland">몽환의 섬 ★★★★★★★ · 심해 · Lv.85</option><option value="blackRoad">흑해로 가는 길 ★★★★★★★ · Lv.85 · 몽환섬지기 포획</option><option value="blackSea">심연의 흑해 ★★★★★★★ · Lv.90</option><option value="descendantsSea">후손들의 섬 ★★★★★ · Lv.95</option><option value="darkSea">암흑의 공포 ★★★★★★★ · Lv.97</option><option value="poseidonSea">포세이돈과의 조우 ★★★★★★★ · Lv.99</option></select><strong id="spotBoss"></strong><div id="babaQuota" role="status">남은 출조 횟수 확인 중…</div><div id="menuWear" class="standbyWear" role="group" aria-label="착용 장비 내구도" hidden><span>내구도</span><span data-part="rod">로드 <b></b></span><span data-part="reel">릴 <b></b></span></div><small id="repairHint" hidden>내구도가 0인 장비는 동아Inc.에서 수리하거나 교체하세요.</small><div id="mealNextTrip" hidden role="status"></div><div id="breadNextTrip" role="status" hidden></div><button id="start">낚시 시작</button><button id="raidOpen" type="button" aria-haspopup="dialog" hidden>⚓ 3인 레이드 <small>흑해로 가는 길 · Lv.70<br>12:00~22:00 · 하루 2회</small></button><button id="rpgBag">보관함<span id="bagLevelUp" role="status" hidden><span aria-hidden="true">↑ </span>레벨업!</span></button><div class="rpgNav"><button id="rpgShop">상점</button><button id="rpgBakery">제과점</button><button id="rpgPapa">피싱파파</button><button data-port-open="alley">으슥한 골목길</button><button data-port-open="casino">777</button><button data-port-open="restaurant">해달비</button></div><div class="rpgNav portExpansion"><button data-port-open="market">거래게시판</button><button data-port-open="donga">동아Inc.</button></div><p style="font-size:12px;margin:0 0 13px">어종은 선택할 수 없으며 랜딩 성공 후 공개됩니다.</p><section id="treasureNews" hidden aria-label="전체 보물 획득 소식"><strong>보물 획득 소식</strong><div id="treasureHeadline" role="status"></div><details id="treasureOlder" hidden><summary>이전 획득 소식</summary><ul id="treasureList"></ul></details></section><small id="saveState" aria-live="polite"></small><button type="button" id="retrySave" hidden>기록 저장 재시도</button><button type="button" id="retryQuota" hidden>남은 횟수 다시 확인</button><a id="reenterGame" href="https://lee36848759-hub.github.io/team-baba-trip-test/" hidden>출조 프로그램에서 다시 인증</a><button id="adminQuota" type="button" hidden>관리자 설정</button><details id="journal" class="baba-fold"><summary>📖 지역별 어종도감 · 완성자 명단</summary><div style="padding:10px"><select id="journalSpot" aria-label="도감 지역"></select><div id="journalStatus" role="status"></div><div id="journalContent" aria-live="polite"></div></div></details><details id="recordDetails" class="baba-fold"><summary>📒 이 기기 최고 기록 보기</summary><div id="score"></div></details><details id="rankDetails" class="baba-fold"><summary>🏆 온라인 대물왕 랭킹 보기</summary><section id="rankPrizes" aria-label="월간 전체 대물왕 상금"><strong>월간 전체 대물왕 상금</strong><ol><li>1등 <b>100,000</b></li><li>2등 <b>50,000</b></li><li>3등 <b>30,000</b></li><li>4등 <b>20,000</b></li><li>5등 <b>10,000</b></li></ol><small>상금 단위는 코인입니다. 매월 마감 후 다음 달 1일 00:01(한국시간)부터 계정에 자동 지급됩니다.</small></section><span id="rankRule">전체 대물왕은 회원별 최고 조과 한 마리의 길이와 무게를 함께 비교합니다. 길이 10cm와 무게 1kg을 같은 비중으로 계산하며, 동점이면 먼저 잡은 기록이 앞섭니다. 한국시간 기준.</span><label for="rankMonth">랭킹 월 (한국시간)</label><input id="rankMonth" type="month" min="2000-01"><label for="speciesRank" style="display:block;margin-top:12px;font-size:13px">어종별 랭킹 선택</label><select id="speciesRank" style="margin:4px 0 6px;padding:8px"><option value="">전체 대물왕</option></select><div id="onlineRank" style="margin-top:15px;text-align:left;font-size:13px;line-height:1.7;border-top:1px solid #ffffff44;padding-top:12px">🏆 온라인 랭킹 불러오는 중...</div><button id="refreshRank" type="button" style="margin-top:10px;padding:10px;background:#d5eaf4;box-shadow:none;font-size:13px">🏆 온라인 랭킹 새로고침</button></details><details id="bgmSetup" class="baba-fold"><summary>BGM 소리 조절</summary><div class="music-setting"><label for="bgmVolume">BGM 음량</label><input id="bgmVolume" type="range" min="0" max="100" step="1" value="30"><output id="bgmValue" for="bgmVolume">30%</output></div></details><button id="gameFullscreen" type="button">전체 화면</button><small id="fullscreenMessage" role="status"></small><details id="keySetup" class="baba-fold"><summary>PC 조작 키 설정</summary><div id="keyChoices"></div></details><button id="boardTop" type="button">↑ 맨 위로</button></div></div><section id="rpgPanel" hidden role="dialog" aria-modal="true" aria-labelledby="rpgTitle"><div class="roomView" aria-hidden="true"><img id="storeIllustration" hidden width="1536" height="1024" alt="">
+</fieldset><small id="tripScheduleStatus" role="status"></small><button type="button" id="launchGift">전체 회원 1,000코인 지급</button><div id="giftConfirm" hidden><p>전체 회원에게 각각 1,000코인을 지급하시겠습니까?</p><button type="button" id="giftApprove">지급 확정</button> <button type="button" id="giftCancel">취소</button></div><small id="giftStatus" role="status"></small></section></dialog><dialog id="saleNotice" aria-labelledby="saleNoticeTitle"><h2 id="saleNoticeTitle">판매가 완료됐어요</h2><div class="saleLines"></div><p role="status"></p><button type="button">확인</button></dialog><dialog id="portShop" aria-labelledby="portName"><div class="portScene"><div class="portPicture"><img alt=""><p class="portSpeech">돈 되는 건 뭐든지 거래해.</p><span class="portToken" hidden></span><div class="portNews" hidden aria-label="최근 고액 당첨"></div></div></div><aside><header><button type="button" data-back aria-label="뒤로">←</button><h2 id="portName"></h2><b data-balance></b></header><div id="portControls"></div><p class="portStatus" aria-live="polite"></p><button type="button" class="gold" data-port-home>메인으로</button></aside></dialog><div id="menu"><div class="modal"><h1 id="modalTitle">🎣 바바 대물낚시 v1.1.1</h1><p id="modalDesc"></p><button id="blockedMain" type="button" hidden>메인으로</button><canvas id="catchArt" width="700" height="330" hidden></canvas><div class="spotHeading"><span class="spotHeadingTitle"><label for="location">🎯 낚시 장소 선택</label><button id="openLogbook" type="button" aria-haspopup="dialog">📖 항해일지</button></span><small id="tripResetTime">출조 초기화 09시·13시·17시·21시</small><strong id="bungmanNews" role="status" style="color:#ffe1a8"></strong></div><select id="location" aria-describedby="tripResetTime"><option value="fishing">낚시터 ★ · 추천 Lv.1</option><option value="rocks">갯바위 ★★ · 추천 Lv.10</option><option value="deep">심해 ★★ · 추천 Lv.15</option><option value="windmill">풍차 마을 앞바다 ★★★ · 추천 Lv.25</option><option value="mystery">미스터리 섬 ★★★ · 추천 Lv.30</option><option value="scylla">스킬라의 해협 ★★★★ · Lv.40</option><option value="egghead">에그헤드 해역 ★★★★★ · Lv.55</option><option value="kingdom">가라앉은 왕국 ★★★★★ · Lv.65</option><option value="lighthouse">절망의 등대섬 ★★★★★ · Lv.73</option><option value="sunkenGate">백각기사의 침수 성문 ★★★★★★ · Lv.80</option><option value="dreamIsland">몽환의 섬 ★★★★★★★ · 심해 · Lv.85</option><option value="blackRoad">흑해로 가는 길 ★★★★★★★ · Lv.85 · 몽환섬지기 포획</option><option value="blackSea">심연의 흑해 ★★★★★★★ · Lv.90</option><option value="descendantsSea">후손들의 섬 ★★★★★ · Lv.95</option><option value="darkSea">암흑의 공포 ★★★★★★★ · Lv.97</option><option value="poseidonSea">포세이돈과의 조우 ★★★★★★★ · Lv.99</option></select><strong id="spotBoss"></strong><div id="babaQuota" role="status">남은 출조 횟수 확인 중…</div><div id="menuWear" class="standbyWear" role="group" aria-label="착용 장비 내구도" hidden><span>내구도</span><span data-part="rod">로드 <b></b></span><span data-part="reel">릴 <b></b></span></div><small id="repairHint" hidden>내구도가 0인 장비는 동아Inc.에서 수리하거나 교체하세요.</small><div id="mealNextTrip" hidden role="status"></div><div id="breadNextTrip" role="status" hidden></div><button id="start">낚시 시작</button><button id="raidOpen" type="button" aria-haspopup="dialog" hidden>⚓ 3인 레이드 <small>흑해로 가는 길 · Lv.70<br>12:00~22:00 · 하루 2회</small></button><button id="rpgBag">보관함<span id="bagLevelUp" role="status" hidden><span aria-hidden="true">↑ </span>레벨업!</span></button><div class="rpgNav"><button id="rpgShop">상점</button><button id="rpgBakery">제과점</button><button id="rpgPapa">피싱파파</button><button data-port-open="alley">으슥한 골목길</button><button data-port-open="casino">777</button><button data-port-open="restaurant">해달비</button></div><div class="rpgNav portExpansion"><button data-port-open="market">거래게시판</button><button data-port-open="donga">동아Inc.</button><button data-port-open="forge">Mr.대장간</button></div><p style="font-size:12px;margin:0 0 13px">어종은 선택할 수 없으며 랜딩 성공 후 공개됩니다.</p><section id="treasureNews" hidden aria-label="전체 보물 획득 소식"><strong>보물 획득 소식</strong><div id="treasureHeadline" role="status"></div><details id="treasureOlder" hidden><summary>이전 획득 소식</summary><ul id="treasureList"></ul></details></section><small id="saveState" aria-live="polite"></small><button type="button" id="retrySave" hidden>기록 저장 재시도</button><button type="button" id="retryQuota" hidden>남은 횟수 다시 확인</button><a id="reenterGame" href="https://lee36848759-hub.github.io/team-baba-trip-test/" hidden>출조 프로그램에서 다시 인증</a><button id="adminQuota" type="button" hidden>관리자 설정</button><details id="journal" class="baba-fold"><summary>📖 지역별 어종도감 · 완성자 명단</summary><div style="padding:10px"><select id="journalSpot" aria-label="도감 지역"></select><div id="journalStatus" role="status"></div><div id="journalContent" aria-live="polite"></div></div></details><details id="recordDetails" class="baba-fold"><summary>📒 이 기기 최고 기록 보기</summary><div id="score"></div></details><details id="rankDetails" class="baba-fold"><summary>🏆 온라인 대물왕 랭킹 보기</summary><section id="rankPrizes" aria-label="월간 전체 대물왕 상금"><strong>월간 전체 대물왕 상금</strong><ol><li>1등 <b>100,000</b></li><li>2등 <b>50,000</b></li><li>3등 <b>30,000</b></li><li>4등 <b>20,000</b></li><li>5등 <b>10,000</b></li></ol><small>상금 단위는 코인입니다. 매월 마감 후 다음 달 1일 00:01(한국시간)부터 계정에 자동 지급됩니다.</small></section><span id="rankRule">전체 대물왕은 회원별 최고 조과 한 마리의 길이와 무게를 함께 비교합니다. 길이 10cm와 무게 1kg을 같은 비중으로 계산하며, 동점이면 먼저 잡은 기록이 앞섭니다. 한국시간 기준.</span><label for="rankMonth">랭킹 월 (한국시간)</label><input id="rankMonth" type="month" min="2000-01"><label for="speciesRank" style="display:block;margin-top:12px;font-size:13px">어종별 랭킹 선택</label><select id="speciesRank" style="margin:4px 0 6px;padding:8px"><option value="">전체 대물왕</option></select><div id="onlineRank" style="margin-top:15px;text-align:left;font-size:13px;line-height:1.7;border-top:1px solid #ffffff44;padding-top:12px">🏆 온라인 랭킹 불러오는 중...</div><button id="refreshRank" type="button" style="margin-top:10px;padding:10px;background:#d5eaf4;box-shadow:none;font-size:13px">🏆 온라인 랭킹 새로고침</button></details><details id="bgmSetup" class="baba-fold"><summary>BGM 소리 조절</summary><div class="music-setting"><label for="bgmVolume">BGM 음량</label><input id="bgmVolume" type="range" min="0" max="100" step="1" value="30"><output id="bgmValue" for="bgmVolume">30%</output></div></details><button id="gameFullscreen" type="button">전체 화면</button><small id="fullscreenMessage" role="status"></small><details id="keySetup" class="baba-fold"><summary>PC 조작 키 설정</summary><div id="keyChoices"></div></details><button id="boardTop" type="button">↑ 맨 위로</button></div></div><section id="rpgPanel" hidden role="dialog" aria-modal="true" aria-labelledby="rpgTitle"><div class="roomView" aria-hidden="true"><img id="storeIllustration" hidden width="1536" height="1024" alt="">
 <img id="shopAttendants" width="1536" height="1024" alt="">
 <div class="papaGuestScene">
   <div class="papaGuest">
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=food-stock-1"></script><script src="rpg/standby-wear.js?v=1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=poseidon-set-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=moon-art-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=poseidon-set-1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=poseidon-deck-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=rod-aura-3"></script><script>
+</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=mr-forge-1"></script><script src="rpg/standby-wear.js?v=1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=poseidon-set-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=moon-art-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=poseidon-set-1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=poseidon-deck-1"></script><script src="rpg/grip-art.js?v=right-handle-1"></script><script src="rpg/fight-rig.js?v=mr-forge-1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -698,8 +698,9 @@ const BABA = (() => {
   const tipRun=inward?-Math.min(tipRise*.52,Math.max(0,x-12)):Math.min(tipRise*(rodImage ? .68 : .42),rightSpace);
   const angle=Math.atan2(-tipRise,tipRun),cos=Math.cos(angle),sin=Math.sin(angle);
   const len=Math.hypot(tipRise,tipRun);
+  if((rod?.grade==='S'||reel?.grade==='S'||rod?.forgeLevel||reel?.forgeLevel)&&!FightRig.reducedMotion.matches)tacklePulseTimer=setTimeout(scheduleTackle,64);
   if(rodId==='staffUpper'&&assets.staff.naturalWidth){
-   FightRig.staff(ctx,assets.staff,x,y,angle,len,0,'windmill');return;
+   FightRig.staff(ctx,assets.staff,x,y,angle,len,0,'windmill',rod?.forgeLevel||reel?.forgeLevel);return;
   }
   const tipX=x+len*cos,tipY=y+len*sin;
   function line(x1,y1,x2,y2,color,width){
@@ -709,14 +710,14 @@ const BABA = (() => {
   const thickness=Math.max(2,h*.007)*(rod?.diameter||.95),blank=rodId==='deepSeaRod'?FightRig.rainbowBlank(ctx,0,0,len,0):rod?.blank||'#9d6f3b',trim=rod?.trim||'#e0b574';
   const royal=FightRig.royalFieldArt({rodImage,scene:'windmill'});
   if(!royal){
-   if(rod?.grade==='S')FightRig.rodAura(ctx,{x:-h*.13,y:0},[{x:len*.51,y:0},{x:len*.84,y:-1},{x:len,y:-1}],h*.031);
+   if(rod?.grade==='S'||rod?.forgeLevel)FightRig.rodAura(ctx,{x:-h*.13,y:0},[{x:len*.51,y:0},{x:len*.84,y:-1},{x:len,y:-1}],h*.031,rod?.forgeLevel);
    if(rodId==='deepSeaRod'){ctx.shadowColor='#bbbcff';ctx.shadowBlur=7;}
    line(-h*.13,0,len*.51,0,blank,thickness);
    line(len*.50,0,len*.84,-1,blank,thickness*.70);line(len*.83,-1,len,-1,blank,thickness*.43);
    ctx.shadowBlur=0;
   }
   const gripWidth=Math.max(2.8,h*.013),seat=h*(bait?.020:.004);
-  if(royal)FightRig.royalStage(ctx,royal,0,0,len,0,h*.11,Math.max(3,h*.031),0,0,inward?-1:1,rod?.grade==='S');
+  if(royal)FightRig.royalStage(ctx,royal,0,0,len,0,h*.11,Math.max(3,h*.031),0,0,inward?-1:1,rod?.grade==='S',rod?.forgeLevel);
   else{
    line(-h*.13,0,seat+h*.034,0,rod?'#282b2a':'#805531',gripWidth);
    line(-h*.127,-gripWidth*.19,h*.082,-gripWidth*.19,rod?'#555652':'#bc8c52',gripWidth*.30);
@@ -775,7 +776,6 @@ const BABA = (() => {
    FightRig.drawThumb(ctx,c.hero,[gripWidth*.48,-gripWidth*.10],thumbRest,gripWidth*.99);
    ctx.restore();
   }
-  if((rod?.grade==='S'||reel?.grade==='S')&&!FightRig.reducedMotion.matches)tacklePulseTimer=setTimeout(scheduleTackle,64);
  }
  FightRig.reducedMotion.addEventListener('change',scheduleTackle);
  document.addEventListener('visibilitychange',scheduleTackle);
@@ -844,7 +844,15 @@ const BABA = (() => {
     if(amount>=1000)s.portNews=[{nickname:'테스트',game:p.op,amount},...(s.portNews||[])].slice(0,5);
    }
   }
-  if(action==='rpg')out.crafted=RPG.command(s,p.op,p.id,p.slot);
+  if(action==='rpg'&&p.op==='forge'){
+   if(!p.requestId||p.expectedHero!==s.active)throw Error('캐릭터를 다시 확인해 주세요.');
+   if(s.lastForge?.requestId===p.requestId)out.forge=s.lastForge.result;
+   else{
+    if(RPG.forgeLevel(p.id)===6&&p.acceptLoss!==true)throw Error('7강 도전 전 장비 소멸 위험을 확인해 주세요.');
+    out.forge=RPG.command(s,p.op,p.id,p.slot);
+    s.lastForge={requestId:p.requestId,result:out.forge};
+   }
+  }else if(action==='rpg')out.crafted=RPG.command(s,p.op,p.id,p.slot);
   if(action==='start'){
    let f=s.trips[p.playId];if(f?.poseidonPlayId||s.poseidonReceipts?.[p.playId])throw Error('이미 진행한 연전입니다.');if(!f){if(!RPG.tackleReady(RPG.current(s)))throw Error(RPG.tackleMessage);
     if(p.location==='blackRoad'){
@@ -1051,7 +1059,7 @@ const BABA = (() => {
  $('rpgTitle').textContent=({crew:'내 캐릭터',bag:'통나무집 공용 보관함',shop:'항구 낚시 상점',bakery:'제과점',papa:'피싱파파'})[section];$('rpgSub').textContent=c?RPG.heroes[c.hero][0]+' · Lv.'+RPG.level(c)+' · 공용 '+c.coins.toLocaleString()+'코인':'첫 낚시꾼을 골라 주세요';
  const guide=section==='shop'||section==='papa'?BABA.shopGuide:null;
  guide?.addButton($('rpgTitle'));
- function row(title,sub,actions=[],image,itemId){const r=document.createElement('article');if(image&&assets[image]){const img=new Image();img.src=assets[image].src;img.alt='';if(image==='rustReel')img.style.filter='sepia(.85) saturate(.72) brightness(.77)';r.append(img)}const d=document.createElement('div');d.className='rpgDetail';const t=document.createElement('b'),small=document.createElement('small');setEpicItemText(t,title,itemId,!sub.includes('에픽'));setEpicItemText(small,sub,itemId,false);d.append(t,small);if(itemId)guide?.addLine(d,itemId);r.append(d,...actions);box.append(r);return r}
+ function row(title,sub,actions=[],image,itemId){const r=document.createElement('article');if(image&&assets[image]){const img=new Image();img.src=assets[image].src;img.alt='';if(RPG.goods[itemId]?.forgeLevel)img.className='forgeAura';if(image==='rustReel')img.style.filter='sepia(.85) saturate(.72) brightness(.77)';r.append(img)}const d=document.createElement('div');d.className='rpgDetail';const t=document.createElement('b'),small=document.createElement('small');setEpicItemText(t,title,itemId,!sub.includes('에픽'));setEpicItemText(small,sub,itemId,false);d.append(t,small);if(itemId)guide?.addLine(d,itemId);r.append(d,...actions);box.append(r);return r}
  if(section==='crew'){
   $('rpgTitle').textContent='캐릭터 선택';
   if(crewOrigin==='bag')tabs.append(button('보관함으로',()=>open('bag')));
@@ -1132,9 +1140,9 @@ const BABA = (() => {
     ||'SABC'.indexOf(a.grade)-'SABC'.indexOf(b.grade)||names.compare(id,other));
   }
   const goods=Object.entries(RPG.goods);
-  const enhanced=Object.entries(c.bag).filter(([id,n])=>n>0&&RPG.goods[id]?.lab).map(([id])=>[id,RPG.goods[id]]);
+  const enhanced=Object.entries(c.bag).filter(([,n])=>n>0).map(([id])=>[id,RPG.goods[id]]).filter(([,g])=>g?.lab||g?.forgeLevel);
   function variantListings(art,type,name,level,effect){
-   const owned=Object.keys(c.bag).filter(id=>c.bag[id]>0&&RPG.goods[id]?.art===art&&!RPG.goods[id].lab);
+   const owned=Object.keys(c.bag).filter(id=>c.bag[id]>0&&RPG.goods[id]?.art===art&&!RPG.goods[id].lab&&!RPG.goods[id].forgeLevel);
    if(owned.length)return owned.map(id=>[id,RPG.goods[id]]);
    return [[art,{type,name,level,effect,preview:true,art,sellPrice:20000}]];
   }
@@ -1153,7 +1161,8 @@ const BABA = (() => {
   const treasureRods=goods.filter(([,g])=>g.treasure&&g.type==='rod').concat(royalRods);
   if(category==='sell'){
    const groups=[
-    ['연구소 강화 장비',enhanced],
+    ['대장간 강화 장비',enhanced.filter(([,g])=>g.forgeLevel)],
+    ['연구소 강화 장비',enhanced.filter(([,g])=>!g.forgeLevel)],
     ['보물 낚싯대',treasureRods],
     ['보물 릴',goods.filter(([,g])=>g.treasure&&g.type==='reel').concat(knightReels)],
     ['보물 지그',goods.filter(([,g])=>g.treasure&&g.type==='jig')],
@@ -1242,7 +1251,7 @@ const BABA = (() => {
  for(const id of stockIds){
  const g=RPG.goods[id];
  if(!g||g.type!==category||g.papa||g.style&&g.style!==style)continue;
- const count=c.bag[id]||0,purchasable=!g.lab&&RPG.soldInShop(g);
+ const count=c.bag[id]||0,purchasable=RPG.soldInShop(g);
  if(!purchasable&&!count)continue;
  const actions=[];if(purchasable)actions.push(button('구매',()=>act('buy',id),c.coins<g.price||g.type!=='acc'&&count>0,'shopBuy'));if(g.type!=='jig'&&count>RPG.wearers(state,id).length)actions.push(button(RPG.tradeLocked(state,id)?'🔒 거래 잠금':'판매 '+RPG.salePrice(g),()=>sellItems('sell',id,count-RPG.wearers(state,id).length),RPG.tradeLocked(state,id)))
  const effect=gearEffect(id);
@@ -1348,12 +1357,15 @@ const BABA = (() => {
    element('small','abilityNote','기본 6.25%에 장비 증가율을 적용한 뒤 성장 보너스를 더합니다. 미스는 먼저 판정합니다.'));
   const effects=['즉사·랜딩 '+percent(fight.instantLandChance),(fight.enhancedPowerStunChance?'기본 스턴 ':'기본 3초 스턴 ')+percent(fight.powerHookStunChance)];
   const rod=RPG.goods[c.rod];
-  if(RPG.baseId(c.rod)==='afterglowRod')effects.push(rod.lab?'더블 MAX 60% · 추가 회수 +60%':'더블 MAX 50% · 추가 회수 +50%',rod.lab?'잔광 +36% · 12초 자동 충전':'잔광 +30% · 12초 자동 충전');
+  if(RPG.baseId(c.rod)==='afterglowRod'){
+   const rate=RPG.labRate(c.rod),double=percent(.5*rate);
+   effects.push('더블 MAX '+double+' · 추가 회수 +'+double,'잔광 +'+percent(.3*rate)+' · 12초 자동 충전');
+  }
   if(rod?.stunSeconds)effects.push('로드 '+rod.stunSeconds+'초 스턴 '+percent(rod.stunChance));
   if(c.jig==='rainbowJig')effects.push('지그 5초 스턴 10%');
   if(fight.rushBlockSeconds)effects.push('지그 '+fight.rushBlockSeconds+'초간 돌진 봉쇄');
   if(fight.spearStunChance)effects.push('창끝 '+fight.spearStunSeconds+'초 스턴 '+percent(fight.spearStunChance));
-  if(fight.enhancedPowerStunChance)effects.push('기본 스턴 중 연구소 강화 3.6초 '+percent(fight.enhancedPowerStunChance));
+  if(fight.enhancedPowerStunChance)effects.push('기본 스턴 중 강화 '+fight.powerStunSeconds+'초 '+percent(fight.enhancedPowerStunChance));
   if(fight.beltStunSeconds)effects.push('허리벨트 '+fight.beltStunSeconds+'초 스턴 '+percent(fight.beltStunChance));
   panel.append(element('div','maxChanceExtras','MAX 적중 시 · '+effects.join(' · ')),
    element('small','abilityNote','실제 회수량이 있을 때 즉사를 먼저 판정합니다. 장비별 스턴은 별도로 판정하며, 기본 스턴은 마지막에 판정합니다.'));
@@ -1375,6 +1387,7 @@ const BABA = (() => {
   const locked=RPG.tradeLocked(state,id),effect=gearEffect(id);
   const image=$('bagItemImage');
   image.src=assets[thumbnail(id,g)].src;
+  image.className=g.forgeLevel?'forgeAura':'';
   image.style.filter=id==='rustReel'?'sepia(.85) saturate(.72) brightness(.77)':'';
   setEpicItemText($('bagItemName'),g.name,id,!effect.includes('에픽'));
   $('bagItemStock').textContent=(locked?'🔒 거래 잠금 중':'잠금 해제 상태')+' · 보유 '+c.bag[id]+'개';
@@ -1406,6 +1419,7 @@ const BABA = (() => {
    const stage=element('span','gearDisplay');
    if(imgKey){
     const img=new Image();img.src=assets[imgKey].src;img.alt='';
+    if(RPG.goods[itemId]?.forgeLevel)img.className='forgeAura';
     if(imgKey==='rustReel')img.style.filter='sepia(.85) saturate(.72) brightness(.77) drop-shadow(2px 3px 2px #21130dd4)';
     stage.append(img);
    }
@@ -1432,8 +1446,8 @@ const BABA = (() => {
    }
   }
   const changeTab=(key,i)=>{category=key;if(i!==undefined)slot=i;render()};
-  const hasSetPart=key=>c.bag[key]||c.bag['lab_'+key];
-  const availableSetPart=key=>[key,'lab_'+key].some(id=>(c.bag[id]||0)>RPG.wearers(state,id).length);
+  const hasSetPart=key=>Object.keys(c.bag).some(id=>c.bag[id]>0&&RPG.baseId(id)===key);
+  const availableSetPart=key=>RPG.availablePart(state,key);
   if(hasSetPart('electricRod')||hasSetPart('electricReel')){
    const wearing=RPG.baseId(c.rod)==='electricRod'&&RPG.baseId(c.reel)==='electricReel';
    const available=['electricRod','electricReel'].every(availableSetPart);
@@ -1595,7 +1609,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=craft-results-1"></script><script src="rpg/port/sources.js?v=poseidon-set-1"></script><script src="rpg/port/shops.js?v=wood-menu-2"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=3.20.0"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=mr-forge-1"></script><script src="rpg/port/sources.js?v=poseidon-set-1"></script><script src="rpg/port/shops.js?v=mr-forge-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -1699,7 +1713,7 @@ function displayQuota(remaining,stamina){
 }
 async function gameApi(action,extra={}){
   try{
-    const result=await BABA.request(action,extra,async()=>postGame({...extra,xpCurveVersion:RPG.xpCurveVersion,expectedHero:action==='port'?extra.expectedHero:BABA.hero()?.hero??null,action,sessionToken:await getSession()}));
+    const result=await BABA.request(action,extra,async()=>postGame({...extra,xpCurveVersion:RPG.xpCurveVersion,expectedHero:(action==='port'||(action==='rpg'&&extra.op==='forge'))?extra.expectedHero:BABA.hero()?.hero??null,action,sessionToken:await getSession()}));
     if(action==='status'&&result.stamina!==undefined)displayQuota(result.remaining,result.stamina);
     if(result.rpg&&$('location').value==='blackRoad'&&phase==='menu')updateSpot();
     return result;
@@ -3065,7 +3079,7 @@ function drawFight(){
     const span=Math.min(w*.93,h*.69);
     PoseidonAura.draw(ctx,w*(portrait?.5:.57),h-span*.57,span*.64,span*.60,time,calmMotion.matches,.54);
   }
-  const integratedStaff=gear.rod==='staffUpper'&&FightRig.illustratedStaff(ctx,hero,w,h,f,motion,gear.scene);
+  const integratedStaff=gear.rod==='staffUpper'&&FightRig.illustratedStaff(ctx,hero,w,h,f,motion,gear.scene,gear.forgeRod);
   if(!integratedStaff){
   ctx.save();ctx.translate(hubX,hubY);ctx.rotate(wrist);ctx.scale(sc,sc);ctx.translate(-305,-486);
   // The light follows the wrist so the reel and the fishing line stay legible.
@@ -3080,7 +3094,7 @@ function drawFight(){
     const p=nodes[i-1],seg=blankLength/sections;
     nodes.push({x:p.x+Math.cos(ang)*seg,y:p.y+Math.sin(ang)*seg,ang});
   }
-  if(gear.sGradeRod)FightRig.fightRodAura(ctx,gear,nodes);
+  if(gear.rod!=='staffUpper'&&(gear.sGradeRod||gear.forgeRod))FightRig.fightRodAura(ctx,gear,nodes);
   const rainbow=gear.rod==='deepSeaRod';
   const tip=nodes[nodes.length-1];
   const coat=rainbow?FightRig.rainbowBlank(ctx,nodes[0].x,nodes[0].y,tip.x,tip.y,time):gear.color;
@@ -3129,7 +3143,7 @@ function drawFight(){
   if(gear.rod==='staffUpper'){
    const tip=nodes[nodes.length-1],x=305,y=425;
    const angle=Math.atan2(tip.y-y,tip.x-x),reach=Math.hypot(tip.x-x,tip.y-y);
-   FightRig.staff(ctx,BABA.assets.staff,x,y,angle,reach,2,gear.scene);
+   FightRig.staff(ctx,BABA.assets.staff,x,y,angle,reach,2,gear.scene,gear.forgeRod);
    FightRig.staffHands(ctx,hero,x,y,angle,reach,gear.scene);
   }else FightRig.paint(ctx,gear,hero,guides[0],phaseAngle);
   ctx.restore();
@@ -3150,7 +3164,7 @@ const afterglowRecharge=12;
 let afterglowCharge=0,afterglowHero=null;
 function updateAfterglow(dt){
   const c=BABA.hero();
-  const owner=c?.rod==='afterglowRod'||c?.rod==='lab_afterglowRod'?c.hero:null;
+  const owner=RPG.baseId(c?.rod)==='afterglowRod'?c.hero:null;
   if(owner!==afterglowHero){afterglowCharge=0;afterglowHero=owner;}
   if(!owner||afterglowCharge===afterglowRecharge||fishingPaused||document.hidden||!vibrationFocused)return;
   if(phase==='outcome'||document.body.dataset.result==='yes'||!$('rpgPanel').hidden||$('exitOverlay').classList.contains('open'))return;
@@ -3190,7 +3204,7 @@ function usePower(){
   }
   powerPressUntil=time+.18;
   charge=0;$('power').disabled=true;
-  const hero=BABA.hero(),enhancedKeeper=hero?.rod==='lab_afterglowRod',keeper=enhancedKeeper||hero?.rod==='afterglowRod';
+  const hero=BABA.hero(),keeper=RPG.baseId(hero?.rod)==='afterglowRod',keeperRate=keeper?RPG.labRate(hero.rod):1;
   const glowing=keeper&&afterglowHero===hero.hero&&afterglowCharge===afterglowRecharge;
   if(glowing)afterglowCharge=0;
   const fight=RPG.fightStats(hero,assignedCatch);
@@ -3199,10 +3213,10 @@ function usePower(){
   spendFightHealth(1.25);
   if(!blessed&&Math.random()<fight.hookMiss){showMiss('파워후킹');tone('miss');notice(glowing?'파워후킹 미스 · 잔광 소모':'파워후킹 미스',.85);return;}
   const tier=blessed?15:RPG.hookTier(hero,assignedCatch?.boss,Math.random,assignedCatch?.large||assignedCatch?.champion||assignedCatch?.trophy,assignedCatch?.mega);
-  const doubleMax=keeper&&tier===15&&Math.random()<(enhancedKeeper?.6:.5);
+  const doubleMax=keeper&&tier===15&&Math.random()<.5*keeperRate;
   spendFishHealth(tier===15?2.75:2.5);
   const recovery=anglerStrength()*hookedDistance*(fight.hookMin+(fight.hookMax-fight.hookMin)*tier/15);
-  const amount=Math.min(Math.max(0,dist-2),recovery*(doubleMax?(enhancedKeeper?1.6:1.5):1)*(glowing?(enhancedKeeper?1.36:1.3):1));
+  const amount=Math.min(Math.max(0,dist-2),recovery*(doubleMax?1+.5*keeperRate:1)*(glowing?1+.30*keeperRate:1));
   if(doubleMax&&amount>0)doubleMaxUntil=time+.85;
   dist-=amount;powerKick=tier===15&&amount>0?1:.55;
   const contact=fishContact();
@@ -3231,7 +3245,7 @@ function usePower(){
   else if(spearStunHit&&(!rodStunHit||rodStun<=spearSeconds))stunFish(spearSeconds,'흑기사의 부러진 창끝');
   else if(jigStunHit&&(!rodStunHit||rodStun<=5))stunFish(5,'무지개 지그');
   else if(rodStunHit)stunFish(rodStun,'왕국기사의 로드');
-  else if(maxHit&&(basicRoll=Math.random())<fight.powerHookStunChance)stunFish(basicRoll<fight.enhancedPowerStunChance?3.6:3,keeper?message:'파워후킹');
+  else if(maxHit&&(basicRoll=Math.random())<fight.powerHookStunChance)stunFish(basicRoll<fight.enhancedPowerStunChance?fight.powerStunSeconds:3,keeper?message:'파워후킹');
   else if(maxHit&&fight.rushBlockSeconds)notice('보름달의 지그 · '+fight.rushBlockSeconds+'초간 돌진 봉쇄',1.5);
   else notice(keeper||blessed?message:'파워후킹 · '+amount.toFixed(1)+'m 회수',1);
 }
@@ -3877,7 +3891,7 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
  if(inRush&&fightAge>=stunEnd&&!holdingReel&&!holdingDrag&&fight.holdStunChance>0&&holdStunRush!==rushNumber){
   holdStunRush=rushNumber;
   const holdRoll=Math.random();
-  if(holdRoll<fight.holdStunChance)stunFish(holdRoll<fight.enhancedHoldStunChance?6:5,'삼도류 벨트');
+  if(holdRoll<fight.holdStunChance)stunFish(holdRoll<fight.enhancedHoldStunChance?fight.holdStunSeconds:5,'삼도류 벨트');
  }
  const stunned=fightAge<stunEnd;
  runningFish=!stunned&&inRush;
@@ -4096,16 +4110,16 @@ function drawRod(a,hx,hy,showLine){
   ctx.lineCap='round';
   const view=cast?(castAge<.43?0:castAge<.66?1:2):phase==='waiting'||phase==='bite'?2:0;
   const royal=FightRig.royalFieldArt(gear);
-  if(gear.rod==='staffUpper')FightRig.staff(ctx,BABA.assets.staff,hx,hy,angle,length,view,currentLocation);
+  if(gear.rod==='staffUpper')FightRig.staff(ctx,BABA.assets.staff,hx,hy,angle,length,view,currentLocation,gear.forgeRod);
   else if(royal){
-   FightRig.royalStage(ctx,royal,hx,hy,tx,ty,size*.12*foreshorten,Math.max(3,size*.030),bend,size,1,gear.sGradeRod);
+   FightRig.royalStage(ctx,royal,hx,hy,tx,ty,size*.12*foreshorten,Math.max(3,size*.030),bend,size,1,gear.sGradeRod,gear.forgeRod);
    FightRig.stageReel(ctx,gear,hx,hy,angle,size*foreshorten,view);
   }else{
    // Single continuous blank and rear grip use the same angle and actual hand anchor.
    const bx=hx-Math.cos(angle)*size*.15*foreshorten,by=hy-Math.sin(angle)*size*.15*foreshorten;
-   if(gear.sGradeRod){
+   if(gear.sGradeRod||gear.forgeRod){
     const mid={x:(hx+tx)*.5+bend*.47,y:(hy+ty)*.5-size*.014};
-    FightRig.rodAura(ctx,{x:bx,y:by},[{x:hx,y:hy},mid,{x:tx,y:ty}],size*.030);
+    FightRig.rodAura(ctx,{x:bx,y:by},[{x:hx,y:hy},mid,{x:tx,y:ty}],size*.030,gear.forgeRod);
    }
    ctx.strokeStyle='#222832';ctx.lineWidth=Math.max(2,size*.017);
    ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(hx+Math.cos(angle)*size*.08,hy+Math.sin(angle)*size*.08);ctx.stroke();
@@ -4163,7 +4177,7 @@ function gearArt(){
  const c=BABA.hero(),reel=RPG.goods[c?.reel],rod=RPG.goods[c?.rod],style=reel?.style||rod?.style||'S';
  if(equippedView&&equippedView.wornRod===c?.rod&&equippedView.wornReel===c?.reel&&equippedView.scene===currentLocation)return equippedView;
  const reelKey=RPG.baseId(c?.reel),artKey=reel?.art||((reelKey||'').startsWith('ancientreel')?'reelS9':reelKey)||'toy'+style;
- return equippedView={wornRod:c?.rod,wornReel:c?.reel,rod:RPG.baseId(c?.rod),rodImage:FightRig.royalRodImage(rod?.art),sGradeRod:rod?.grade==='S',reel:reelKey,reelGlow:FightRig.reelGlow(reel),artKey,img:BABA.assets[reelKey]||BABA.assets[artKey]||BABA.assets['toy'+style],bait:style==='B',scene:currentLocation,color:FightRig.equipmentColor(rod?.blank||'#977148',currentLocation),trim:FightRig.equipmentColor(rod?.trim||'#c8a77e',currentLocation),length:rod?.length||.95,diameter:rod?.diameter||.86,rank:reel?.rank||0}
+ return equippedView={wornRod:c?.rod,wornReel:c?.reel,rod:RPG.baseId(c?.rod),rodImage:FightRig.royalRodImage(rod?.art),sGradeRod:rod?.grade==='S',forgeRod:rod?.forgeLevel||(reelKey==='staffLower'&&reel?.forgeLevel),reel:reelKey,reelGlow:FightRig.reelGlow(reel),artKey,img:BABA.assets[reelKey]||BABA.assets[artKey]||BABA.assets['toy'+style],bait:style==='B',scene:currentLocation,color:FightRig.equipmentColor(rod?.blank||'#977148',currentLocation),trim:FightRig.equipmentColor(rod?.trim||'#c8a77e',currentLocation),length:rod?.length||.95,diameter:rod?.diameter||.86,rank:reel?.rank||0}
 }
 function drawFigure(p){
  ctx.save();ctx.translate(p.x,p.ground-p.lift);

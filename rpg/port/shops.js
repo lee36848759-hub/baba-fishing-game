@@ -50,7 +50,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  const dialog=document.getElementById('portShop'),controls=document.getElementById('portControls');
  const token=dialog.querySelector('.portToken');
  const picture=dialog.querySelector('img'),status=dialog.querySelector('.portStatus'),board=dialog.querySelector('.portNews');
- const names={donga:'동아Inc.',market:'거래게시판',alley:'으슥한 골목길',casino:'777',restaurant:'해달비',dice:'777 주사위 홀짝',lottery:'777 즉석복권'};
+ const names={donga:'동아Inc.',forge:'Mr.대장간',market:'거래게시판',alley:'으슥한 골목길',casino:'777',restaurant:'해달비',dice:'777 주사위 홀짝',lottery:'777 즉석복권'};
  let view='',busy=false,remainingTickets=10,odd='odd',count=1,bet=100,newsTimer;
  const mealPrice=100,mealDrafts=new Map();
  const mealArt=id=>'rpg/port/'+id+'.svg?v=1';
@@ -71,7 +71,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  home.onclick=()=>{if(!busy)dialog.close()};
  dialog.querySelector('[data-back]').onclick=back;
  dialog.addEventListener('cancel',e=>{e.preventDefault();back()});
- dialog.addEventListener('close',()=>{clearInterval(newsTimer);view=''});
+ dialog.addEventListener('close',()=>{clearInterval(newsTimer);if(forgeBanner?.open)forgeBanner.close();view=''});
  async function news(){
   try{const data=await api('portNews');if(view!=='casino')return;
    board.replaceChildren(...(data.news||[]).map(n=>make('div',n.nickname+' · '+(n.game==='dice'?'홀짝':'복권')+' '+Number(n.amount).toLocaleString()+'코인')));
@@ -172,6 +172,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  }
  function renderContents(){
   controls.replaceChildren();dialog.querySelector('[data-balance]').textContent=(hero()?.coins||0).toLocaleString()+' 코인';
+  if(view==='forge'){renderForge();return}
   if(view==='donga'||view==='market'){renderExpansion();return}
   if(view==='casino'){controls.append(button('🎲 주사위 홀짝',()=>open('dice')),button('🎟 즉석복권',()=>open('lottery')))}
   if(view==='alley'){controls.append(make('p','1회 70코인 · 오늘 구매 가능 '+remainingTickets+'회'));amount(remainingTickets,70,'tickets');
@@ -393,17 +394,33 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   if(busy)return;
   let job=readPending();
   if(job&&action){status.textContent='먼저 앞선 요청의 결과를 확인해 주세요.';return}
+  if(!job&&!action){render();return}
   if(!job){
    if(!hero()){status.textContent='먼저 캐릭터를 선택해 주세요.';return}
    if(confirmation&&!await confirmTrade(...confirmation))return;
    job={action,data:{...data,...(action==='market'?boardFilter():{}),requestId:crypto.randomUUID(),expectedHero:hero().hero},success};
-   sessionStorage.setItem(pendingKey(view),JSON.stringify(job));
+   try{sessionStorage.setItem(pendingKey(view),JSON.stringify(job))}
+   catch{
+    if(forgeBanner?.open)forgeBanner.close();
+    status.textContent='거래 요청을 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.';return;
+   }
   }
+  const forging=job.data.op==='forge';
+  if(forging&&job.data.expectedHero!==hero()?.hero){status.textContent='강화를 요청한 캐릭터로 다시 방문해 주세요.';return}
   busy=true;home.disabled=true;controls.inert=true;++boardRequest;
   status.textContent='처리 중입니다.';
   let crafted;
   try{
+   // Start the animation and the one idempotent request together. A retry
+   // reuses the stored request and only checks its result.
+   const glow=forging&&forgeGlow(job.data.id,!!action);
    const result=await api(job.action,job.data);
+   if(forging){
+    if(!['success','fail','destroyed'].includes(result?.forge?.outcome))throw Error('강화 결과를 받지 못했어요. 이전 강화 결과를 확인해 주세요.');
+    await glow;
+    showForgeResult(result.forge,job.data.slot);
+    sessionStorage.removeItem(pendingKey(view));return;
+   }
    if(job.action==='market'){
     marketSide=job.data.side||'sale';marketCategory=job.data.category||'all';
     savePage(result,0);marketTab='browse';
@@ -421,9 +438,157 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   }catch(e){
    if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))sessionStorage.removeItem(pendingKey(view));
    else if(local)sessionStorage.removeItem(pendingKey(view));
-   status.textContent=e.message;
+   if(forging&&forgeBanner?.open)forgeBanner.close();
+   status.textContent=forging&&readPending()?'응답이 지연됐어요. 이전 강화 결과를 확인해 주세요.':e.message;
   }finally{busy=false;home.disabled=false;controls.inert=false;render()}
   if(crafted)notifyCrafted(crafted,status);
+ }
+ let forgeBanner;
+ function renderForge(){
+  if(!hero()){controls.append(make('p','먼저 캐릭터를 선택해 주세요.'));return}
+  if(readPending()){
+   controls.append(button('이전 강화 결과 확인',()=>submitShop(null),'shopBuy'));return;
+  }
+  const open=button('장비 강화',()=>{status.textContent='';chooseForge()},'shopBuy');
+  open.setAttribute('aria-haspopup','dialog');
+  const table=make('table','','forgeRates');
+  table.setAttribute('aria-label','단계별 강화 비용과 성공 확률');
+  const head=make('tr');
+  for(const title of ['목표','비용','성공률','누적 능력치'])head.append(make('th',title));
+  table.append(head);
+  RPG.forgeRules.forEach((rule,n)=>{
+   if(!rule)return;
+   const row=make('tr');
+   row.append(make('th',n+'강'),make('td',formatCoins(rule.cost)),make('td',rule.chance+'%'),make('td','+'+rule.bonus+'%'));
+   table.append(row);
+  });
+  controls.append(open,make('p','로드, 릴, 장신구를 강화할 수 있어요. 6강까지는 실패해도 장비와 강화 단계가 유지돼요.'),table,
+   make('p','7강 도전에 실패하면 '+RPG.forgeRules[7].breakChance+'% 확률로 장비가 사라져요. 실패해도 비용은 소모돼요.','forgeWarning'));
+ }
+ function forgePanel(title,stage){
+  if(!forgeBanner){
+   forgeBanner=make('dialog','','forgeBanner');dialog.append(forgeBanner);
+   forgeBanner.setAttribute('aria-labelledby','forgeTitle');
+   forgeBanner.addEventListener('cancel',e=>{e.preventDefault();if(!busy)forgeBanner.close()});
+  }
+  const head=make('div','','forgeHead'),label=make('h3',title);
+  label.id='forgeTitle';label.tabIndex=-1;
+  head.append(label,make('b',formatCoins(hero()?.coins||0)));
+  if(stage!=='glow'){
+   const close=button('×',()=>{if(!busy)forgeBanner.close()});
+   close.setAttribute('aria-label','강화 창 닫기');head.append(close);
+  }
+  forgeBanner.dataset.stage=stage;
+  forgeBanner.replaceChildren(head);
+  if(!forgeBanner.open)forgeBanner.showModal();
+  label.focus({preventScroll:true});forgeBanner.scrollTop=0;
+ }
+ function forgeIcon(id){
+  const src=image(id);
+  if(!src)return make('span',({rod:'로드',reel:'릴',acc:'장신구'})[RPG.goods[id].type]);
+  const icon=make('img');icon.src=src;icon.alt='';return icon;
+ }
+ function forgeSlot(id){
+  const stage=make('div','','forgeSlot'),ring=make('div','','forgeRing');
+  ring.append(id?forgeIcon(id):make('span','＋'));
+  stage.append(ring);
+  if(id)stage.append(itemText('strong',gearName(id),id));
+  else stage.append(make('strong','강화할 장비를 선택하세요'));
+  return stage;
+ }
+ function forgeLocation(t){
+  return t.where+(t.condition==null?'':' · 내구도 '+t.condition)+(RPG.tradeLocked(state(),t.id)?' · 잠금':'');
+ }
+ function chooseForge(type='all'){
+  forgePanel('장비 강화','choose');
+  const nav=make('div','','tradeTabs'),list=make('div','','forgeList');
+  for(const [key,name] of [['all','전체'],['rod','로드'],['reel','릴'],['acc','장신구']]){
+   const tab=button(name,()=>chooseForge(key));
+   tab.setAttribute('aria-pressed',String(type===key));nav.append(tab);
+  }
+  const targets=RPG.forgeTargets(state()).filter(t=>type==='all'||RPG.goods[t.id].type===type);
+  for(const t of targets){
+   const row=button('',()=>previewForge(t,type),'forgeChoice'),copy=make('span');
+   copy.append(itemText('strong',gearName(t.id),t.id),make('small',forgeLocation(t)));
+   row.append(forgeIcon(t.id),copy,make('b',(RPG.forgeLevel(t.id)+1)+'강 ›'));list.append(row);
+  }
+  if(!targets.length)list.append(make('p','강화할 수 있는 장비가 없어요. 현재 착용했거나 보관함에 있는 6강 이하 장비를 확인해 주세요.'));
+  forgeBanner.append(forgeSlot(),nav,list);
+ }
+ function previewForge(t,type,confirmLoss=false){
+  const {id,slot}=t,level=RPG.forgeLevel(id),target=level+1,rule=RPG.forgeRules[target];
+  const {cost,chance,breakChance,bonus}=rule,expectedHero=hero().hero;
+  const locked=breakChance&&RPG.tradeLocked(state(),id),short=cost-hero().coins;
+  forgePanel(confirmLoss?'소멸 위험 확인':'장비 강화',confirmLoss?'confirm':'preview');
+  const item=forgeSlot(id),info=make('div','','forgeStats');
+  item.append(make('small',forgeLocation(t)));
+  for(const [label,value] of [['강화 단계',level+'강 → '+target+'강'],['누적 능력치','+'+RPG.forgeBonus(level)+'% → +'+bonus+'%'],['성공 확률',chance+'%'],['강화 비용',formatCoins(cost)]]){
+   const cell=make('div');cell.append(make('small',label),make('b',value));info.append(cell);
+  }
+  forgeBanner.append(item,info);
+  if(!confirmLoss){
+   const more=make('details','','forgeEffects');
+   more.append(make('summary','장비 효과 비교'),make('p','현재 · '+gearEffect(id)),
+    make('p','성공 시 · '+gearEffect('forge'+target+'_'+RPG.unforge(id))));
+   forgeBanner.append(more);
+  }
+  if(breakChance){
+   const loss=(100-chance)*breakChance/100;
+   forgeBanner.append(make('p','실패 시 '+breakChance+'% 확률로 장비가 영구 소멸해요. 7강 도전당 소멸 확률은 '+loss+'%예요.','forgeWarning'));
+  }else forgeBanner.append(make('small','실패하면 비용만 소모되고 장비는 유지돼요.'));
+  const check=make('input');
+  if(confirmLoss){
+   const label=make('label','','forgeAccept');
+   check.type='checkbox';label.append(check,make('span','장비 소멸 위험과 비용 소모를 확인했어요.'));
+   forgeBanner.append(label);
+  }
+  const actions=make('div','','pair');
+  const back=button(confirmLoss?'취소':'장비 변경',()=>confirmLoss?previewForge(t,type):chooseForge(type));
+  const submit=button(confirmLoss?'7강 도전 확정':target+'강 도전',()=>{
+   if(busy||!forgeBanner.open||submit.disabled)return;
+   if(hero()?.hero!==expectedHero||hero().coins<cost||!RPG.forgeTargets(state()).some(it=>it.id===id&&it.slot===slot)||
+      (breakChance&&RPG.tradeLocked(state(),id))){
+    forgeBanner.close();status.textContent='보유 장비와 잔액을 확인하고 다시 선택해 주세요.';render();return;
+   }
+   if(breakChance&&!confirmLoss)return previewForge(t,type,true);
+   if(breakChance&&!check.checked)return;
+   return submitShop('rpg',{op:'forge',id,slot,...(breakChance?{acceptLoss:true}:{})});
+  },confirmLoss?'forgeDanger':'shopBuy');
+  const sync=()=>{submit.disabled=!!locked||short>0||(confirmLoss&&!check.checked)};
+  check.onchange=sync;sync();
+  if(locked)submit.textContent='잠금 해제 필요';
+  else if(short>0)submit.textContent=formatCoins(short)+' 부족';
+  actions.append(back,submit);forgeBanner.append(actions);
+ }
+ function forgeGlow(id,animate){
+  forgePanel(animate?'강화 중':'결과 확인 중','glow');
+  const note=make('p','장비에 힘을 불어넣고 있어요.');
+  note.setAttribute('role','status');
+  forgeBanner.append(forgeSlot(id),note);
+  const wait=()=>{note.textContent='강화 결과를 확인하고 있어요.'};
+  if(!animate){wait();return}
+  forgeBanner.append(make('div','','forgeTimer'));
+  return new Promise(resolve=>setTimeout(()=>{wait();resolve()},3000));
+ }
+ function showForgeResult({outcome,id,newId,level,targetLevel,cost},slot){
+  const success=outcome==='success';
+  const title=success?targetLevel+'강 성공!':newId?'강화 실패':'장비 소멸';
+  forgePanel(title,outcome);
+  const detail=success?(level===7?'최고 단계 달성 · ':'')+'누적 능력치 +'+RPG.forgeBonus(level)+'%':
+   newId?'장비와 '+level+'강 단계가 유지됐어요.':'7강 도전에 실패해 선택한 장비 1개가 사라졌어요.';
+  status.textContent=title+' · '+formatCoins(cost)+' 사용';
+  const result=make('div','','forgeResult');result.setAttribute('role','status');
+  result.append(make('strong',detail),make('p',formatCoins(cost)+' 사용 · 잔액 '+formatCoins(hero().coins)));
+  forgeBanner.append(forgeSlot(newId||id),result);
+  if(success)forgeBanner.append(make('p',gearEffect(newId),'forgeDescription'));
+  const actions=make('div','','pair');
+  actions.append(button('장비 목록',()=>chooseForge()));
+  // The transferred unit is appended after any existing damaged copies.
+  const nextSlot=success&&slot.startsWith('wear:')?'wear:'+((hero().wornStock?.[newId]?.length||0)-1)+':'+slot.split(':')[2]:slot;
+  const next=newId&&level<7&&RPG.forgeTargets(state()).find(t=>t.id===newId&&t.slot===nextSlot);
+  actions.append(next?button(success?'다음 강화 보기':'다시 도전',()=>previewForge(next,'all'),'shopBuy'):
+   button('확인',()=>forgeBanner.close(),'shopBuy'));
+  forgeBanner.append(actions);
  }
  function renderExpansion(){
   if(!hero()){controls.append(make('p','먼저 캐릭터를 선택해 주세요.'));return}

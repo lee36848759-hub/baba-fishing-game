@@ -5,6 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const page = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+const { baseId, labRate } = vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../rpg/model.js'), 'utf8') + '\nRPG');
 function section(start, end) {
   const from = page.indexOf(start), to = page.indexOf(end, from);
   assert.ok(from >= 0 && to > from, start);
@@ -35,6 +36,7 @@ function stage() {
     maxHookUntil: 0, doubleMaxUntil: 0, stunEnd: 0, hookedDistance: 100, dist: 100,
     assignedCatch: { boss: false }, document: { hidden: false, body: { dataset: {} } }, $: node, Math: math,
     BABA: { hero: () => hero }, RPG: {
+      baseId, labRate,
       healthEquipment: () => ({heal10:0,heal15:0,next10:10,next15:15,elapsed:0}),
       stats: () => ({ hook: 0, maxHealth: 100 }), hitStrengthMultiplier: () => 1,
       fightStats: () => ({ hookMiss: .15, hookMin: .1, hookMax: .2 }),
@@ -103,6 +105,19 @@ test('an afterglow double MAX recovers 1.95 times a normal MAX; a single MAX rec
     s.tick(12, 'fight');
     assert.equal(s.attempt(), expected, 'base MAX recovery is 20 m');
     assert.match(s.notices.at(-1), /잔광/);
+    assert.equal(s.charge(), 0);
+  }
+});
+
+test('forge and lab upgrades keep the afterglow charge and scale both MAX and recovery', () => {
+  for (const [rod, rate] of [['forge7_afterglowRod', 1.5], ['forge7_lab_afterglowRod', 1.8]]) {
+    const s = stage();
+    s.hero.rod = rod;
+    s.ctx.RPG.hookTier = () => 15;
+    s.ctx.Math.random = () => .70;
+    s.tick(12, 'fight');
+    assert.equal(s.charge(), 12);
+    assert.ok(Math.abs(s.attempt() - 20 * (1 + .5 * rate) * (1 + .3 * rate)) < 1e-8);
     assert.equal(s.charge(), 0);
   }
 });

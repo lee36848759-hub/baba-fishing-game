@@ -83,7 +83,7 @@ function setupIslandLab({BABA,RPG,canVisit,afterChange}){
    }
    const t=targets[Number(target.value)];
    line('강화 전 · '+RPG.goods[t.id].name,BABA.gearEffect(t.id));
-   line('강화 후 · 능력치 +20%',RPG.goods['lab_'+t.id].effect);
+   line('강화 후 · 능력치 +20%',RPG.goods[RPG.labKey(t.id)].effect);
    action.textContent=money(cost)+'으로 강화하기';
   }
   if(balance<cost)action.textContent=money(cost-balance)+' 부족';
@@ -133,7 +133,7 @@ function setupIslandLab({BABA,RPG,canVisit,afterChange}){
   pending={job:{...job,requestId:crypto.randomUUID()},hero:c.hero,craft,sent:false};
   ask.querySelector('h3').textContent=name+(craft?' 제작':' 강화');
   ask.querySelector('p').textContent=craft?'보석 6종을 각각 20개씩, 총 120개와 50,000코인을 사용합니다.\n'+(kind==='scholarJig'?'착용 레벨은 90입니다.':'다섯 옵션과 등급은 제작 시 결정됩니다. 강화해도 처음 받은 등급은 유지됩니다.'):
-    RPG.heroes[c.hero][0]+' · '+t.where+'\n'+RPG.goods['lab_'+t.id].effect+'\n\n50,000코인을 사용합니다. 이 캐릭터의 평생 한 번뿐인 강화이며 취소하거나 대상을 바꿀 수 없습니다.';
+    RPG.heroes[c.hero][0]+' · '+t.where+'\n'+RPG.goods[RPG.labKey(t.id)].effect+'\n\n50,000코인을 사용합니다. 이 캐릭터의 평생 한 번뿐인 강화이며 취소하거나 대상을 바꿀 수 없습니다.';
   $('labConfirm').textContent=craft?'제작 확정':'강화 확정';$('labDismiss').textContent='취소';
   render();dialog.scrollTop=0;$('labDismiss').focus();
  };
