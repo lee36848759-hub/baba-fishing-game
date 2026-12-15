@@ -129,16 +129,25 @@
 #rpgRows .gearDisplay img{width:95%;height:100%;max-height:100%;object-fit:contain;filter:drop-shadow(2px 3px 2px #21130dd4)}
 /* Keep the sprite's own colours. Only the light around its outline changes. */
 img.forgeAura[src$="#s-grade"]{--forge-core:brightness(1.12) drop-shadow(0 0 2px #ffe8a3)}
-#rpgPanel #rpgRows img.forgeAura[src],#bagItemImage.forgeAura{
+#rpgPanel #rpgRows img.forgeAura[src],#bagItemImage.forgeAura,#portShop img.forgeAura,#tradeConfirm img.forgeAura{
  filter:var(--forge-core,brightness(1)) drop-shadow(-2px -1px 2px #ff568d) drop-shadow(2px -1px 3px #ffda56) drop-shadow(0 2px 4px #3beefd);
  animation:forgeAurora 4.2s ease-in-out infinite;
 }
+.gearDisplay.forgeCharm::before{
+ content:"";position:absolute;top:50%;left:50%;height:110%;aspect-ratio:1;border-radius:50%;
+ pointer-events:none;z-index:-1;opacity:.85;transform:translate(-50%,-50%);
+ background:conic-gradient(#ff6958,#ffbc41,#faed5a,#4df38e,#52edff,#6898ff,#db79ff,#ff6958);
+ -webkit-mask:radial-gradient(circle,transparent 16%,#000 47%,transparent 71%);
+ mask:radial-gradient(circle,transparent 16%,#000 47%,transparent 71%);
+ animation:forgeCharmSpin 5s linear infinite;
+}
+@keyframes forgeCharmSpin{to{transform:translate(-50%,-50%) rotate(1turn)}}
 @keyframes forgeAurora{
  33%{filter:var(--forge-core,brightness(1)) drop-shadow(-2px -1px 2px #60f9e6) drop-shadow(2px -1px 3px #8c72ff) drop-shadow(0 2px 4px #ff7b55)}
  67%{filter:var(--forge-core,brightness(1)) drop-shadow(-2px -1px 2px #ffaa54) drop-shadow(2px -1px 3px #46f69c) drop-shadow(0 2px 4px #c170ff)}
 }
 @media(prefers-reduced-motion:reduce){
- #rpgPanel #rpgRows img.forgeAura[src],#bagItemImage.forgeAura{animation:none}
+ #rpgPanel #rpgRows img.forgeAura[src],#bagItemImage.forgeAura,#portShop img.forgeAura,#tradeConfirm img.forgeAura,.gearDisplay.forgeCharm::before{animation:none}
 }
 .gearName{font-size:clamp(11px,1.15vw,14px);line-height:1.25;overflow-wrap:anywhere}.gearInfo{font-size:11px;color:#e2c58c;margin-top:2px}
 .emptyHook{width:13px;height:26px;border:3px solid #b29867;border-top:0;border-left-color:transparent;border-radius:0 0 10px 10px;filter:drop-shadow(2px 2px 1px #21180f)}

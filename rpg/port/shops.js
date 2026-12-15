@@ -14,6 +14,7 @@ function confirmTrade(action,name,quantity,total,unit='개',note='',art='',maxQu
  const context=sale&&RPG.goods[itemId]?.lab?[message,'판매해도 연구소 강화 기회는 돌아오지 않습니다.'].filter(Boolean).join(' · '):message;
  setEpicItemText(document.getElementById('tradeName'),title,itemId,!itemDetails.includes('에픽'));
  img.hidden=true;img.removeAttribute('src');
+ img.className=RPG.goods[itemId]?.forgeLevel===7?'forgeAura':'';
  if(art)Promise.resolve(art).then(src=>{
   if(dialog.open&&src&&dialog.querySelector('input').oninput===sync){img.onerror=()=>{img.hidden=true};img.src=src;img.hidden=false}
  }).catch(()=>{});
@@ -436,7 +437,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   const details=detailsText?make('details','','listingDetails'):null;
   const summary=details?make('summary'):row;
   const src=previewImage||(id&&RPG.goods[id]&&image(id));
-  if(src){const icon=make('img');icon.alt='';icon.src=src;summary.append(icon);summary.classList.add('withImage')}
+  if(src){const icon=make('img','',RPG.goods[id]?.forgeLevel===7?'forgeAura':'');icon.alt='';icon.src=src;summary.append(icon);summary.classList.add('withImage')}
   copy.append(itemText('strong',name,id),make('small',description));
   if(view==='alley')shopGuide?.addLine(copy,id);
   if(view==='donga'&&workTab==='assemble')shopGuide?.addLine(copy,id,true);
@@ -600,6 +601,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  }
  function forgeSlot(id,location){
   const stage=make('div','','forgeSlot'),ring=make('div','','forgeRing');
+  ring.dataset.level=String(RPG.forgeLevel(id));
   ring.append(id?forgeIcon(id):make('span','＋'));
   stage.append(ring);
   if(id){
@@ -983,7 +985,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   function selectItem(){
    const id=item.value,src=image(id);
    preview.replaceChildren();
-   if(src){const img=make('img');img.src=src;img.alt='';preview.append(img)}
+   if(src){const img=make('img','',RPG.goods[id]?.forgeLevel===7?'forgeAura':'');img.src=src;img.alt='';preview.append(img)}
    const detail=details(id);
    preview.append(itemText('strong',gearName(id),id,!detail.includes('에픽')),itemText('small',detail,id,false));
    qty.value='1';sync();

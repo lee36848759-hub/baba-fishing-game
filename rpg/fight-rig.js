@@ -292,7 +292,7 @@ const FightRig = (() => {
   ctx.shadowBlur=3+5*pulse;
  }
  function reelGlow(reel){
-  if(reel?.forgeLevel)return reel.grade==='S'?'forgeEpic':'forge';
+  if(reel?.forgeLevel===7)return reel.grade==='S'?'forgeEpic':'forge';
   if(reel?.grade==='S')return 'epic';
   return reel?.art==='rainbowReel'?'rainbow':null;
  }

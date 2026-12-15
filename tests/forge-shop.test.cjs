@@ -75,10 +75,46 @@ test('selecting a piece previews it, blocks duplicate presses and waits for the 
  assert.equal(banner.dataset.stage,'glow');assert.equal(storage.size,1);
  finish();await pending;
  assert.equal(banner.dataset.stage,'success');assert.equal(storage.size,0);
+ assert.equal(find('forgeRing').dataset.level,'1');
  assert.ok(find('이전 0강')&&find('결과 1강')&&find('+3.15%p'));
  assert.equal(hero.coins,190000);assert.equal(hero.bag.forge1_rodS0,1);
  find('다음 강화 보기').onclick();
  assert.ok(find('2강 도전'));assert.equal(requests.length,1);
+});
+
+test('the rainbow only appears on the completed 7th level, including a researched accessory',async()=>{
+ const {banner,find,hero,finish}=await shop({id:'forge6_lab_poseidonManica'});
+ find('forgeChoice').onclick();find('7강 도전').onclick();
+ const box=find('input');box.checked=true;box.onchange();
+ const attempt=find('7강 도전 확정').onclick();
+ assert.equal(banner.dataset.stage,'glow');
+ assert.equal(find('forgeRing').dataset.level,'6');
+ finish();await attempt;
+ assert.equal(banner.dataset.stage,'success');
+ assert.equal(find('forgeRing').dataset.level,'7');
+ assert.equal(hero.bag.forge7_lab_poseidonManica,1);
+ const css=read('rpg/port/shops.css');
+ assert.match(css,/\.forgeRing\[data-level="7"\]::after\{\s*background:conic-gradient/);
+ assert.doesNotMatch(css,/data-stage=success[^\n]*\.forgeRing::/);
+});
+
+test('reusing the trade dialog clears the aura when switching to a lower level item',async()=>{
+ const img={removeAttribute(k){delete this[k]}},els={input:{parentElement:{}},img};
+ const dialog={
+  dataset:{},querySelector:k=>els[k]??={},
+  addEventListener(k,listener){this.onclose=listener},
+  showModal(){this.open=true},close(){this.open=false;this.onclose()}
+ };
+ const confirm=runInNewContext(read('rpg/port/shops.js')+';confirmTrade',{
+  RPG,document:{getElementById:id=>id==='tradeConfirm'?dialog:{}},setEpicItemText(){}
+ });
+ for(const id of ['forge7_lab_poseidonManica','forge6_lab_poseidonManica','forge7_reelS0','rodS0']){
+  const pending=confirm('판매',id,1,100,'개','',id+'.webp',1,id);
+  await Promise.resolve();
+  assert.equal(img.src,id+'.webp');
+  assert.equal(img.className,id.startsWith('forge7_')?'forgeAura':'');
+  els['.tradeCancel'].onclick();assert.equal(await pending,0);
+ }
 });
 
 test('7th stage needs a separate acknowledgement for each try, including after a safe failure',async()=>{
@@ -91,12 +127,14 @@ test('7th stage needs a separate acknowledgement for each try, including after a
  check();
  const first=find('7강 도전 확정').onclick();finish();await first;
  assert.equal(requests[0].acceptLoss,true);assert.equal(banner.dataset.stage,'fail');
+ assert.equal(find('forgeRing').dataset.level,'6');
  assert.ok(find('이전 6강')&&find('유지 6강'));assert.equal(find('결과 7강'),undefined);
  assert.equal(hero.bag.forge6_lab_ruby,1);
  find('다시 도전').onclick();find('7강 도전').onclick();
  assert.ok(find('7강 도전 확정').disabled);check();
  const second=find('7강 도전 확정').onclick();finish();await second;
  assert.equal(banner.dataset.stage,'destroyed');assert.equal(hero.bag.forge6_lab_ruby,0);
+ assert.equal(find('forgeRing').dataset.level,'6');
  assert.equal(find('forgeCompare'),undefined);
  assert.equal(hero.coins,0);assert.equal(find('다시 도전'),undefined);
 });

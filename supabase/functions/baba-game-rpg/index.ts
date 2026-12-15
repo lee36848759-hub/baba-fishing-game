@@ -2552,6 +2552,7 @@ async function verifiedMember(token: unknown, kind: 'launch' | 'session', key: C
         || claims.iss !== (isLaunch ? 'team-baba-gas' : 'baba-game-edge')
         || claims.aud !== (isLaunch ? 'baba-game' : 'baba-game-session')
         || typeof claims.sub !== 'string' || !claims.sub || !Number.isInteger(claims.iat) || !Number.isInteger(claims.exp)
+        || claims.iat < Date.parse('2026-12-15T06:05:20Z') / 1000
         || claims.iat > now + 30 || claims.exp <= now || claims.exp <= claims.iat
         || claims.exp - claims.iat > (isLaunch ? 300 : SESSION_SECONDS)) throw Error();
     return {id: claims.sub, nickname: String(claims.nickname || '회원').slice(0, 50), canResetQuota: claims.canResetQuota === true};
@@ -2575,7 +2576,8 @@ Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
   if (req.method !== 'POST') return response({error: 'METHOD_NOT_ALLOWED'}, 405);
   const gameMaintenance = true;
-  if (gameMaintenance) return response({error:'현재 바바게임은 점검 중입니다. 점검이 끝나면 다시 접속해 주세요.'}, 503);
+  // Previously opened clients clear their stored tokens and stop polling on this error.
+  if (gameMaintenance) return response({error:'GAME_SESSION_EXPIRED',maintenance:true,message:'현재 바바게임은 점검 중입니다. 점검이 끝나면 다시 접속해 주세요.'}, 503);
   try {
     const input = await req.json().catch(() => null);
     if (!input || typeof input !== 'object') return response({error: 'INVALID_REQUEST'}, 400);
