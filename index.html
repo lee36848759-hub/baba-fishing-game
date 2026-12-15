@@ -2605,10 +2605,23 @@ function updateFishingSignal(){
 }
 let vibrationOn=true, vibrationFocused=true;
 try{vibrationOn=localStorage.getItem('baba_fishing_vibration')!=='off';}catch{}
-function vibrate(pattern){
+let lightningVibrationUntil=0;
+function vibrate(pattern,source=''){
   if(typeof navigator.vibrate!=='function')return;
-  if(pattern!==0&&(fishingPaused||!vibrationOn||!vibrationFocused||document.hidden||holdingDrag||$('exitOverlay').classList.contains('open')))return;
-  try{navigator.vibrate(pattern);}catch{}
+  const lightning=source==='lightning';
+  if(pattern===0){
+    // Drag and stun silence the rod, but must not cut off a nearby strike.
+    if(source==='rod'&&time<lightningVibrationUntil)return;
+    lightningVibrationUntil=0;
+  }else{
+    if(fishingPaused||!vibrationOn||!vibrationFocused||document.hidden||$('exitOverlay').classList.contains('open'))return;
+    if(!lightning&&(holdingDrag||time<lightningVibrationUntil))return;
+  }
+  try{
+    if(navigator.vibrate(pattern)&&lightning){
+      lightningVibrationUntil=time+pattern.reduce((total,ms)=>total+ms,0)/1000;
+    }
+  }catch{}
 }
 function renderVibration(){
   const button=$('vibrationToggle');
@@ -2617,7 +2630,7 @@ function renderVibration(){
   button.setAttribute('aria-pressed',String(!button.disabled&&vibrationOn));
 }
 function fightVibration(){
-  if(holdingDrag)return;
+  if(holdingDrag||time<lightningVibrationUntil)return;
   const heavy=surgeStrength>.25||tension>65;
   if(time-lastPulse<(heavy?.70:1.10))return;
   vibrate(heavy?(tension>80?[140,70,140]:[90,55,90]):65);
@@ -2824,7 +2837,7 @@ function stunFish(seconds,source){
  surgeStrength=0;
  tension=0;
  zeroTension=null;
- vibrate(0);
+ vibrate(0,'rod');
  notice(source+' · 물고기가 기절했습니다!',1);
 }
 function drawCriticalStamp(){
@@ -2860,6 +2873,11 @@ let runningFish=false;
 let bellSignalUntil=0,lighthouseSurgeEnd=null;
 const seahorseBoltSeconds=.12,seahorseWhiteoutSeconds=1.5;
 let seahorseLightning=null;
+function lightningFeedback(near,x){
+ // The Vibration API controls timing, so use a long impact and two shorter pulses.
+ if(near)vibrate([380,45,240,60,140],'lightning');
+ playThunder(near,x);
+}
 function scheduleSeahorseLightning(rush){
  if(seahorseLightning?.rush!==rush){
   const strikeAt=Math.random()<.6?time+.2+Math.random()*.65:Infinity;
@@ -2867,7 +2885,7 @@ function scheduleSeahorseLightning(rush){
  }
  if(time>=seahorseLightning.strikeAt&&seahorseLightning.startedAt===null){
   seahorseLightning.startedAt=time;
-  playThunder(true,.58);
+  lightningFeedback(true,.58);
  }
 }
 function drawSeahorseBolt(){
@@ -2909,7 +2927,7 @@ function roadLightningFrame(){
   // Keep the core of a distant deck strike clear of the angler and the knight's eyes.
   const x=onDeck ? (roll<.5 ? .12 : .44)+roll*.44 : near ? .34+roll*.32 : .17+roll*.66;
   storm.bolt={near,x,direction:Math.random()<.5?-1:1,start:clock,duration:near ? .28 : .52};
-  playThunder(near,x);
+  lightningFeedback(near,x);
  }
  const bolt=storm.bolt;
  if(clock<bolt.start+bolt.duration)return bolt;
@@ -4544,7 +4562,7 @@ const gameActions=$('controls').querySelector('.actions');
 for(const type of ['selectstart','contextmenu']){
   gameActions.addEventListener(type,event=>{if(event.target.closest('button'))event.preventDefault();});
 }
-$('power').addEventListener('click',usePower);$('rankMonth').addEventListener('change',()=>{selectedMonth=$('rankMonth').value===kstMonth()?'':$('rankMonth').value;refreshRank()});$('rankDetails').addEventListener('toggle',()=>{if($('rankDetails').open)refreshRank()});updateSpot();$('speciesRank').addEventListener('change',refreshRank);$('refreshRank').addEventListener('click',refreshRank);$('soundToggle').addEventListener('click',()=>{soundOn=!soundOn;syncHarborMusic();$('soundToggle').textContent=soundOn?'🔊 소리 켜짐':'🔇 소리 꺼짐';if(soundOn)tone('preview');else stopLineSounds()});$('start').addEventListener('click',start);$('cast').addEventListener('click',cast);for(const [id,key] of [['reel','reel'],['drag','drag']]){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();if(fishingPaused||phase!=='fight')return;el.setPointerCapture(e.pointerId);if(key==='reel')holdingReel=true;else {holdingDrag=true;vibrate(0);lastPulse=-Infinity;}});for(const event of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(event,()=>{if(key==='reel')holdingReel=false;else holdingDrag=false})}
+$('power').addEventListener('click',usePower);$('rankMonth').addEventListener('change',()=>{selectedMonth=$('rankMonth').value===kstMonth()?'':$('rankMonth').value;refreshRank()});$('rankDetails').addEventListener('toggle',()=>{if($('rankDetails').open)refreshRank()});updateSpot();$('speciesRank').addEventListener('change',refreshRank);$('refreshRank').addEventListener('click',refreshRank);$('soundToggle').addEventListener('click',()=>{soundOn=!soundOn;syncHarborMusic();$('soundToggle').textContent=soundOn?'🔊 소리 켜짐':'🔇 소리 꺼짐';if(soundOn)tone('preview');else stopLineSounds()});$('start').addEventListener('click',start);$('cast').addEventListener('click',cast);for(const [id,key] of [['reel','reel'],['drag','drag']]){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();if(fishingPaused||phase!=='fight')return;el.setPointerCapture(e.pointerId);if(key==='reel')holdingReel=true;else {holdingDrag=true;vibrate(0,'rod');lastPulse=-Infinity;}});for(const event of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(event,()=>{if(key==='reel')holdingReel=false;else holdingDrag=false})}
 const keyDefaults={cast:'Enter',reel:'Space',drag:'KeyD',power:'KeyF'};
 const actionLabels={cast:'투하 · 챔질',reel:'릴 감기 (누르고 있기)',drag:'드랙 풀기 (누르고 있기)',power:'파워후킹'};
 const keyNames={Enter:'Enter',Space:'Space',ArrowLeft:'←',ArrowUp:'↑',ArrowDown:'↓',ArrowRight:'→'};
@@ -4589,7 +4607,7 @@ addEventListener('keydown',e=>{
  if(phase!=='fight')return;
  if(id==='power')usePower();
  if(id==='reel')holdingReel=true;
- if(id==='drag'){holdingDrag=true;vibrate(0);lastPulse=-Infinity}
+ if(id==='drag'){holdingDrag=true;vibrate(0,'rod');lastPulse=-Infinity}
 });
 addEventListener('keyup',e=>{
  if(e.code===bindings.reel)holdingReel=false;

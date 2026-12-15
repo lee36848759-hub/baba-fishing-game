@@ -14,6 +14,7 @@ function section(start, end) {
 // Run the actual frame and lightning routines without a game account or network.
 function crossing(rolls) {
   const attrs = new Set(), math = Object.create(Math);
+  const pulses=[];
   math.random = () => {
     assert.ok(rolls.length, 'unexpected lightning roll');
     return rolls.shift();
@@ -30,6 +31,9 @@ function crossing(rolls) {
   }, {get: (target, key) => target[key] ?? noop});
   const game = vm.createContext({
     Math:math, document:{body}, currentLocation:'blackRoad', phase:'fight', soundOn:true, audio:null,
+    navigator:{vibrate(pattern){pulses.push(Array.isArray(pattern)?Array.from(pattern):pattern);return true;}},
+    $:id=>id==='location'?{value:game.currentLocation}:{classList:{contains:()=>!!game.exiting}},
+    holdingDrag:false, tension:90, surgeStrength:1, lastPulse:-Infinity,
     stopReelSounds:noop, stopKingdomBell:noop, activeLineSounds:new Set(),
     fish:{name:'황다랑어'}, assignedCatch:{boss:false}, fishingPaused:false, templeRun:null,
     time:0, fightAge:0, h:844, w:390, horizonY:300, ctx, calmMotion:{matches:true},
@@ -38,7 +42,8 @@ function crossing(rolls) {
     drawStunStamp:noop, drawKeeperLight:noop, drawStage:noop, drawBungman:noop,
     maxHookUntil:0, landedCatch:null
   });
-  vm.runInContext(section('let thunderVoice=', 'let kingdomBellBuffer=') +
+  vm.runInContext(section('let vibrationOn=', 'let records=') +
+    section('let thunderVoice=', 'let kingdomBellBuffer=') +
     section('const seahorseBoltSeconds=', 'let lastReelRecovery=') +
     section('function draw(){', '// Fishing pause freezes'), game);
   function frame(age,sceneTime=age) {
@@ -49,7 +54,7 @@ function crossing(rolls) {
     game.draw();
     return attrs.has('data-road-whiteout') ? 'white' : strokes ? 'bolt' : 'clear';
   }
-  return {game, frame, attrs};
+  return {game, frame, attrs, pulses};
 }
 
 test('champion and boss fights each get a new storm, with three seconds of white for a near strike', () => {
@@ -78,19 +83,20 @@ test('champion and boss fights each get a new storm, with three seconds of white
 });
 
 test('distant lightning fades without blocking the view, then waits a random interval', () => {
-  const {frame} = crossing([.25,.3,.5,0,.4, .1,.5,0]);
+  const {frame,pulses} = crossing([.25,.3,.5,0,.4, .1,.5,0]);
   assert.equal(frame(5.74),'clear');
   assert.equal(frame(5.75),'bolt');
   assert.equal(frame(6.2),'bolt');
   assert.equal(frame(6.3),'clear');
   assert.equal(frame(15.29),'clear');
+  assert.deepEqual(pulses,[]);
   assert.equal(frame(15.3),'bolt');
   assert.equal(frame(15.6),'white');
 });
 
 for(const location of ['blackRoad','blackSea']){
   test(location+' shows only distant lightning behind the angler from the menu through bite waiting', () => {
-    const {game,frame,attrs}=crossing([.5,0,0,.5, .98,.5,0]);
+    const {game,frame,attrs,pulses}=crossing([.5,0,0,.5, .98,.5,0]);
     game.currentLocation=location;
     game.phase='menu';
     const layers=[],positions=[];
@@ -117,6 +123,7 @@ for(const location of ['blackRoad','blackSea']){
     frame(0,113.54);
     assert.ok(positions[2][0]>game.w*.65);
     frame(0,114.1);
+    assert.deepEqual(pulses,[]);
     assert.ok(!attrs.has('data-road-whiteout')&&!attrs.has('data-seahorse-whiteout'));
   });
 }
@@ -146,7 +153,7 @@ test('changing waters discards the previous flash and a new fight never inherits
 });
 
 test('the storm cannot affect other waters or alter the black seahorse 1.5s whiteout', () => {
-  const {game,frame,attrs} = crossing([.1,0]);
+  const {game,frame,attrs,pulses} = crossing([.1,0]);
   const thunder=[];
   game.playThunder=near=>thunder.push(near);
   game.currentLocation = 'fishing';
@@ -160,6 +167,8 @@ test('the storm cannot affect other waters or alter the black seahorse 1.5s whit
   game.scheduleSeahorseLightning(0);
   game.scheduleSeahorseLightning(0);
   assert.deepEqual(thunder,[true]);
+  game.fightVibration();
+  assert.deepEqual(pulses,[[380,45,240,60,140]]);
   assert.equal(frame(31),'bolt');
   frame(31.13);
   assert.ok(attrs.has('data-seahorse-whiteout'));
@@ -168,10 +177,52 @@ test('the storm cannot affect other waters or alter the black seahorse 1.5s whit
   assert.ok(!attrs.has('data-seahorse-whiteout'));
 });
 
+test('a close strike overrides the rod once, including during drag and with sound muted', () => {
+  for(const location of ['blackRoad','blackSea']){
+    const {game,frame,pulses}=crossing([0,.1,.5,.5]);
+    game.currentLocation=location;
+    game.soundOn=false;
+    game.holdingDrag=true;
+    frame(4);frame(5);frame(5.1);
+    game.vibrate(0,'rod');
+    game.holdingDrag=false;
+    game.vibrate([65,40,90]);
+    frame(5.3);frame(5.86);
+    game.fightVibration();
+    assert.deepEqual(pulses,[[380,45,240,60,140]]);
+    frame(5.87);game.fightVibration();
+    assert.deepEqual(pulses.at(-1),[140,70,140]);
+  }
+});
+
+test('lightning respects vibration settings, focus, overlay, pause and device support', () => {
+  const {game,pulses}=crossing([]);
+  for(const field of ['vibrationOn','vibrationFocused']){
+    vm.runInContext(field+'=false; lightningFeedback(true,.5); '+field+'=true;',game);
+  }
+  for(const field of ['exiting','fishingPaused']){
+    game[field]=true;game.lightningFeedback(true,.5);game[field]=false;
+  }
+  game.document.hidden=true;game.lightningFeedback(true,.5);game.document.hidden=false;
+  game.navigator={};game.lightningFeedback(true,.5);
+  assert.deepEqual(pulses,[]);
+});
+
+test('stopping vibration immediately cancels a strike and never restarts it on resume', () => {
+  const {game,frame,pulses}=crossing([0,.1,.5,.5]);
+  frame(4);frame(5);
+  game.fishingPaused=true;
+  game.vibrate(0);
+  game.fishingPaused=false;
+  frame(5.1);frame(5.2);
+  assert.deepEqual(pulses,[[380,45,240,60,140],0]);
+  game.vibrate(65);
+  assert.equal(pulses.at(-1),65);
+});
+
 function stormAudio(rolls) {
   const {game,frame}=crossing(rolls);
   const sources=[],buffers=[],idle=[];
-  game.$=()=>({value:game.currentLocation});
   game.window={requestIdleCallback:callback=>idle.push(callback)};
   game.audio={
     state:'running',currentTime:12,
