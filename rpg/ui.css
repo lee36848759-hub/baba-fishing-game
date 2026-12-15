@@ -128,9 +128,8 @@
 .gearDisplay:after{content:"";position:absolute;bottom:0;left:0;right:0;height:5px;background:linear-gradient(#d2a273,#8c5a34 60%,#5a3927);box-shadow:0 2px 2px #1c100bb3;z-index:-1}
 #rpgRows .gearDisplay img{width:95%;height:100%;max-height:100%;object-fit:contain;filter:drop-shadow(2px 3px 2px #21130dd4)}
 /* Keep the sprite's own colours. Only the light around its outline changes. */
-img.forgeAura[src$="#s-grade"]{--forge-core:brightness(1.12) drop-shadow(0 0 2px #ffe8a3)}
 #rpgPanel #rpgRows img.forgeAura[src],#bagItemImage.forgeAura,#portShop img.forgeAura,#tradeConfirm img.forgeAura{
- filter:var(--forge-core,brightness(1)) drop-shadow(-2px -1px 2px #ff568d) drop-shadow(2px -1px 3px #ffda56) drop-shadow(0 2px 4px #3beefd);
+ filter:drop-shadow(-2px -1px 2px #ff568d) drop-shadow(2px -1px 3px #ffda56) drop-shadow(0 2px 4px #3beefd);
  animation:forgeAurora 4.2s ease-in-out infinite;
 }
 .gearDisplay.forgeCharm::before{
@@ -143,8 +142,8 @@ img.forgeAura[src$="#s-grade"]{--forge-core:brightness(1.12) drop-shadow(0 0 2px
 }
 @keyframes forgeCharmSpin{to{transform:translate(-50%,-50%) rotate(1turn)}}
 @keyframes forgeAurora{
- 33%{filter:var(--forge-core,brightness(1)) drop-shadow(-2px -1px 2px #60f9e6) drop-shadow(2px -1px 3px #8c72ff) drop-shadow(0 2px 4px #ff7b55)}
- 67%{filter:var(--forge-core,brightness(1)) drop-shadow(-2px -1px 2px #ffaa54) drop-shadow(2px -1px 3px #46f69c) drop-shadow(0 2px 4px #c170ff)}
+ 33%{filter:drop-shadow(-2px -1px 2px #60f9e6) drop-shadow(2px -1px 3px #8c72ff) drop-shadow(0 2px 4px #ff7b55)}
+ 67%{filter:drop-shadow(-2px -1px 2px #ffaa54) drop-shadow(2px -1px 3px #46f69c) drop-shadow(0 2px 4px #c170ff)}
 }
 @media(prefers-reduced-motion:reduce){
  #rpgPanel #rpgRows img.forgeAura[src],#bagItemImage.forgeAura,#portShop img.forgeAura,#tradeConfirm img.forgeAura,.gearDisplay.forgeCharm::before{animation:none}

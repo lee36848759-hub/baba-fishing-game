@@ -58,7 +58,7 @@ const FightRig = (() => {
   const {dx,dy,tx,ty}=frame,art=equipmentImage(image,gear.scene,.8);
   ctx.save();ctx.transform(dx,dy,-dy,dx,tx,ty);
   forgeReelAura(ctx,gear.reelGlow,248,214,1312,785);
-  if(gear.reelGlow)glow(ctx);
+  if(gear.reelGlow==='rainbow')glow(ctx);
   if(Math.abs(phase)<.001){bluePart(ctx,art,'whole');}
   else{
    const top=bluePin(0,phase),bottom=bluePin(1,phase);
@@ -292,7 +292,7 @@ const FightRig = (() => {
   ctx.shadowBlur=3+5*pulse;
  }
  function reelGlow(reel){
-  if(reel?.forgeLevel===7)return reel.grade==='S'?'forgeEpic':'forge';
+  if(reel?.forgeLevel===7)return 'forge';
   if(reel?.grade==='S')return 'epic';
   return reel?.art==='rainbowReel'?'rainbow':null;
  }
@@ -312,7 +312,7 @@ const FightRig = (() => {
   });
  }
  function forgeReelAura(ctx,mode,x,y,w,h){
-  if(mode!=='forge'&&mode!=='forgeEpic')return;
+  if(mode!=='forge')return;
   ctx.save();ctx.translate(x+w*.5,y+h*.5);ctx.scale(w,h);
   const lights=forgeLights(ctx),spread=.35+.09*epicPulse();
   ctx.globalAlpha*=.8;
@@ -363,7 +363,7 @@ const FightRig = (() => {
   rodAura(ctx,{x,y},nodes,royalRodFit.fightHeight,gear.forgeRod);
  }
  function drawReelImage(ctx,mode,img,...bounds){
-  if(mode==='epic'||mode==='forgeEpic'){
+  if(mode==='epic'){
    const pulse=epicPulse();
    const i=bounds.length-4,x=bounds[i],y=bounds[i+1],w=bounds[i+2],h=bounds[i+3];
    const spread=.58+.35*pulse;
@@ -374,7 +374,7 @@ const FightRig = (() => {
    light.addColorStop(.70,'rgba(255,177,47,.20)');light.addColorStop(1,'rgba(255,177,47,0)');
    ctx.fillStyle=light;ctx.fillRect(-1,-1,2,2);ctx.restore();
    ctx.shadowColor='#ffefa8';ctx.shadowBlur=2+5*pulse;
-  }else if(mode)glow(ctx);
+  }else if(mode==='rainbow')glow(ctx);
   ctx.drawImage(img,...bounds);
  }
  function reelBody(ctx,img,p,geometry,clipCrank,scene,mode) {
