@@ -314,7 +314,9 @@ test('mute, pause, hidden pages and locked audio skip thunder without replaying 
 });
 
 test('whiteout obscures readouts while leaving combat and pause controls reachable', () => {
-  assert.match(html, /body\[data-seahorse-whiteout\]::after,body\[data-road-whiteout\]::after\{[^}]*background:#fff;filter:brightness\(5%\);/);
+  const overlay=html.match(/body\[data-seahorse-whiteout\]::after,body\[data-road-whiteout\]::after\{([^}]*)\}/)[1];
+  assert.match(overlay,/background:#cccccc;/);
+  assert.doesNotMatch(overlay,/filter:|opacity:/,'a brightness filter can turn the whiteout black');
   assert.match(html, /body\[data-road-whiteout\]::after\{pointer-events:none/);
   assert.match(html, /body\[data-road-whiteout\] #hud\{[^}]*visibility:hidden/);
   assert.match(html, /body\[data-road-whiteout\] #controls \.actions>button\{visibility:visible/);

@@ -324,7 +324,7 @@ body:not([data-phase="fight"]) #info .fightVital{display:none}
 #fishingSignal{display:none}
 #fishingSignal[data-signal]{display:block;position:absolute;top:51%;left:50%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;white-space:nowrap;padding:.4em .9em;border:2px solid currentColor;border-radius:12px;font-size:clamp(18px,4vw,30px);font-weight:900;background:#082b31;color:#a0fff0}
 #fishingSignal[data-signal="rush"]{background:#471d0d;color:#ffdc9d}
-body[data-seahorse-whiteout]::after,body[data-road-whiteout]::after{content:'';position:fixed;inset:0;background:#fff;filter:brightness(5%);z-index:100}
+body[data-seahorse-whiteout]::after,body[data-road-whiteout]::after{content:'';position:fixed;inset:0;background:#cccccc;z-index:100}
 body[data-road-whiteout]::after{pointer-events:none}
 body[data-seahorse-whiteout] #hud,body[data-road-whiteout] #hud{z-index:101;visibility:hidden}
 body[data-seahorse-whiteout] #controls .actions,body[data-road-whiteout] #controls .actions>button{visibility:visible}
