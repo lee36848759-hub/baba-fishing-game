@@ -151,6 +151,34 @@ test('only the chosen accessory changes, the trade lock follows it and blocks th
  assert.ok(RPG.tradeLocked(s,'a5'));
 });
 
+test('repairs apply the combined gear bonus to whole coins without changing starter or base rates',()=>{
+ for(const id of ['deepSeaRod','rainbowReel']){
+  assert.equal(RPG.repairCost(id,0),350);
+  for(const [stage,cost] of [350,364,378,392,406,420,434,525].entries()){
+   const prefix=stage?'forge'+stage+'_':'';
+   assert.equal(RPG.repairCost(prefix+id,0),cost);
+   assert.equal(RPG.repairCost(prefix+'lab_'+id,0),Math.ceil(cost*120/100));
+   assert.equal(RPG.repairCost(prefix+'lab_'+id,100),0);
+  }
+ }
+ assert.equal(RPG.repairCost('starterRod',0),0);
+ assert.equal(RPG.repairCost('starterReel',10),0);
+ assert.equal(RPG.repairCost('rodS0',99),1);
+ assert.equal(RPG.repairCost('forge1_rodS0',99),2);
+ assert.equal(RPG.repairCost('forge3_deepSeaRod',43),224);
+});
+
+test('an enhanced spare charges only for the selected copy and rejects insufficient coins',()=>{
+ const {s,c}=crew(314),id='forge7_lab_deepSeaRod';
+ c.bag[id]=2;c.wornStock={[id]:[90,50]};
+ assert.equal(RPG.repairRows(s).find(row=>row.id===id&&row.slot===1).cost,315);
+ rejected(s,id,1,/수리 비용/,'repair');
+ c.coins=315;
+ RPG.command(s,'repair',id,1);
+ assert.equal(c.coins,0);
+ assert.deepEqual(c.wornStock[id],[90]);
+});
+
 test('a damaged spare retains its own durability across forging, equipping, repair and sale',()=>{
  const {s,c}=crew();
  c.bag.reelS1=4;

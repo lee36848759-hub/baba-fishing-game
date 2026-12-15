@@ -97,7 +97,8 @@ test('a damaged spare can be targeted by condition without repairing it or anoth
  assert.equal(RPG.requestStock(state,key).length,0);
  RPG.command(state,'equip',key);
  assert.equal(hero.condition.reel,72);
- const price=RPG.repairCost('reelS1',72);
+ const price=RPG.repairCost(key,72);
+ assert.equal(price,Math.ceil(RPG.repairCost('reelS1',72)*120/100));
  RPG.command(state,'repair',key,hero.hero);
  assert.equal(hero.coins,10000-price);assert.equal(hero.condition.reel,100);
  assert.deepEqual([...hero.wornStock.reelS1],[38,21]);

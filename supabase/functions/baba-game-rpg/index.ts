@@ -1021,7 +1021,12 @@ const RPG = (() => {
  }
  function repairCost(id,value){
   const item=goods[id];
-  return Math.ceil((100-value)*(item?.price||0)*7/100000);
+  const baseFee=Math.ceil((100-value)*(item?.price||0)*7/100000);
+  if(!baseFee||!item.baseId)return baseFee;
+  // Apply the combined forge and lab rate to the original whole-coin fee.
+  // Integer basis points avoid a stray coin from floating-point rounding.
+  const rate=Math.round(labRate(id)*10000);
+  return Math.ceil(baseFee*rate/10000);
  }
  function repairRows(s){
   const rows=[],stock=current(s);
@@ -3136,6 +3141,12 @@ Deno.serve(async req => {
           try{
             if(input.op==='forge'&&RPG.forgeLevel(input.id)===6&&input.acceptLoss!==true)
               throw Error('7강 도전 전 장비 파괴 위험을 확인해 주세요.');
+            if(input.op==='repair'){
+              // Older clients only displayed the unenhanced fee. Never charge a different quote.
+              const row=RPG.repairRows(state).find(r=>r.id===input.id&&r.slot===input.slot);
+              if(row&&row.cost!==(input.repairCost??RPG.repairCost(RPG.baseId(row.id),row.durability)))
+                throw Error('수리비가 변경됐습니다. 게임에 다시 접속해 금액을 확인해 주세요.');
+            }
             const crafted=RPG.command(state,input.op,input.id,input.slot,randomFraction);
             if(crafted)payload={crafted:input.op==='forge'?'forge:'+JSON.stringify(crafted):crafted};
           }catch(e){return response({error:String(e.message)},400)}

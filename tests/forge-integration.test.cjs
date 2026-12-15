@@ -53,8 +53,9 @@ test('device stone sale is credited only once when the same request is replayed 
 });
 
 // Run the edge request handler against the actual text-only receipt contract.
-function server(id,rolls,stones=7) {
+function server(id,rolls,stones=7,gear={}) {
  const {RPG,s}=seed(id,()=>assert.fail('use server randomness'));
+ Object.assign(RPG.current(s),gear);
  RPG.current(s).bag.forgeStone=stones;
  let saved=s,revision=0,result;
  const db={
@@ -84,6 +85,23 @@ function server(id,rolls,stones=7) {
   randomFraction:()=>{assert.ok(rolls.length,'already rolled');return rolls.shift()},
  });
 }
+test('the server rejects stale repair quotes, charges the displayed price once and accepts old unenhanced orders',async()=>{
+ const id='forge7_lab_rainbowReel';
+ const call=server(id,[],0,{reel:id,condition:{reel:50}});
+ const job={...request(id),op:'repair',slot:'usopp'};
+ for(const repairCost of [undefined,175,314,316]){
+  const stale=await call({...job,repairCost});
+  assert.equal(stale.status,400);
+  assert.match(stale.error,/수리비/);
+ }
+ const paid={...job,repairCost:315};
+ const result=await call(paid);
+ assert.equal(result.coins,310000-315);assert.equal(result.revision,1);
+ assert.deepEqual(await call(paid),result);
+ const plain=server('rainbowReel',[],0,{reel:'rainbowReel',condition:{reel:50}});
+ assert.equal((await plain({...job,id:'rainbowReel'})).coins,310000-175);
+});
+
 test('online commit and replay return the same result for success, failure and loss, including after equipment disappears',async()=>{
  const id='forge6_rodS0';
  for(const [outcome,rolls] of [['success',[.09999]],['fail',[.1]],['destroyed',[.8]]]){

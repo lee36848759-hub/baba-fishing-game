@@ -9,7 +9,7 @@ const RPG=runInNewContext(read('rpg/model.js')+';RPG');
 
 // Exercise the real shop and model with a deterministic clock and a local receipt store.
 async function shop({id='rodS0',coins=200000,stones=14,locked=false,stoneLocked=false,rolls=[0],drop=false,
- heroName='usopp',gear={}}={}){
+ heroName='usopp',gear={},view='forge'}={}){
  const state=RPG.fresh();
  RPG.command(state,'create',heroName);
  const hero=RPG.current(state);
@@ -29,7 +29,7 @@ async function shop({id='rodS0',coins=200000,stones=14,locked=false,stoneLocked=
   focus(){}
  });
  const open=make('button'),nodes={},storage=new Map(),requests=[],receipts=new Map(),timers=[];
- open.dataset.portOpen='forge';
+ open.dataset.portOpen=view;
  const setup=runInNewContext(read('rpg/port/shops.js')+';setupPort',{
   RPG,crypto:{randomUUID},clearInterval,setTimeout(fn,ms){timers.push({fn,ms})},
   document:{createElement:make,getElementById:k=>nodes[k]??=make(k),querySelectorAll:()=>[open]},
@@ -39,7 +39,7 @@ async function shop({id='rodS0',coins=200000,stones=14,locked=false,stoneLocked=
  setup({
   state:()=>state,hero:()=>hero,member:()=>'user1',image:id=>id+'.webp',gearEffect:id=>RPG.goods[id].effect||id,
   api:async(action,data)=>{
-   assert.equal(action,'rpg');assert.ok(['forge','sellForgeStone'].includes(data.op));requests.push({...data});
+   assert.equal(action,'rpg');assert.ok(['forge','sellForgeStone','repair'].includes(data.op));requests.push({...data});
    if(!receipts.has(data.requestId)){
     const forge=RPG.command(state,data.op,data.id,data.slot,()=>rolls.shift());
     receipts.set(data.requestId,{forge});
@@ -54,11 +54,25 @@ async function shop({id='rodS0',coins=200000,stones=14,locked=false,stoneLocked=
  const find=label=>all(port).find(n=>n.textContent===label||n.className===label||n.tag===label);
  const start=()=>controls.children[0].onclick();
  const finish=()=>{const timer=timers.pop();assert.equal(timer.ms,3000);timer.fn()};
- start();
+ if(view==='forge')start();
  const banner=find('forgeBanner');
  const findShop=label=>all(controls).find(n=>n.textContent===label||n.className===label);
  return {port,controls,banner,find,findShop,nodes,hero,state,requests,storage,finish,start};
 }
+
+test('the repair counter includes the surcharge in the button price and submits that price',async()=>{
+ const id='forge7_lab_deepSeaRod';
+ const visit=coins=>shop({view:'donga',id,coins,gear:{rod:id,condition:{rod:50}}});
+ const short=await visit(314);
+ assert.equal(short.findShop('315코인 수리').disabled,true);
+ const {findShop,hero,requests}=await visit(315);
+ assert.match(findShop('tradeRow').children[1].children[1].textContent,/140코인 포함/);
+ const button=findShop('315코인 수리');
+ assert.equal(button.disabled,false);
+ await button.onclick();
+ assert.equal(requests[0].repairCost,315);
+ assert.equal(hero.coins,0);assert.equal(hero.condition.rod,100);
+});
 
 test('the forge greeting is visible artwork in the shop, independent of an external image request',()=>{
  const html=read('index.html'),css=read('rpg/port/shops.css');

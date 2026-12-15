@@ -1020,7 +1020,12 @@ const RPG = (() => {
  }
  function repairCost(id,value){
   const item=goods[id];
-  return Math.ceil((100-value)*(item?.price||0)*7/100000);
+  const baseFee=Math.ceil((100-value)*(item?.price||0)*7/100000);
+  if(!baseFee||!item.baseId)return baseFee;
+  // Apply the combined forge and lab rate to the original whole-coin fee.
+  // Integer basis points avoid a stray coin from floating-point rounding.
+  const rate=Math.round(labRate(id)*10000);
+  return Math.ceil(baseFee*rate/10000);
  }
  function repairRows(s){
   const rows=[],stock=current(s);
