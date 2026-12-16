@@ -85,21 +85,38 @@ function server(id,rolls,stones=7,gear={}) {
   randomFraction:()=>{assert.ok(rolls.length,'already rolled');return rolls.shift()},
  });
 }
-test('the server rejects stale repair quotes, charges the displayed price once and accepts old unenhanced orders',async()=>{
+test('old biscuit pouch quotes cannot silently pay less than the displayed price',async()=>{
+ for(const op of ['sell','papaSell']){
+  const id='biscuitPouch',call=server(id,[]),job={...request(id),op,slot:1};
+  for(const unitPrice of [undefined,20000]){
+   const stale=await call({...job,unitPrice});
+   assert.equal(stale.status,400);
+   assert.match(stale.error,/매입가/);
+  }
+  const result=await call({...job,unitPrice:10000});
+  assert.equal(result.coins,320000);
+  assert.equal(result.bag[id],0);
+  assert.equal(result.revision,1);
+ }
+});
+
+test('the server rejects stale repair quotes, charges the displayed price once and rejects missing quotes for paid repairs',async()=>{
  const id='forge7_lab_rainbowReel';
  const call=server(id,[],0,{reel:id,condition:{reel:50}});
  const job={...request(id),op:'repair',slot:'usopp'};
- for(const repairCost of [undefined,175,314,316]){
+ for(const repairCost of [undefined,175,315,3938,7088,7090]){
   const stale=await call({...job,repairCost});
   assert.equal(stale.status,400);
   assert.match(stale.error,/수리비/);
  }
- const paid={...job,repairCost:315};
+ const paid={...job,repairCost:7089};
  const result=await call(paid);
- assert.equal(result.coins,310000-315);assert.equal(result.revision,1);
+ assert.equal(result.coins,310000-7089);assert.equal(result.revision,1);
  assert.deepEqual(await call(paid),result);
  const plain=server('rainbowReel',[],0,{reel:'rainbowReel',condition:{reel:50}});
- assert.equal((await plain({...job,id:'rainbowReel'})).coins,310000-175);
+ assert.equal((await plain({...job,id:'rainbowReel'})).status,400);
+ assert.equal((await plain({...job,id:'rainbowReel',repairCost:175})).status,400);
+ assert.equal((await plain({...job,id:'rainbowReel',repairCost:3938})).coins,310000-3938);
 });
 
 test('online commit and replay return the same result for success, failure and loss, including after equipment disappears',async()=>{

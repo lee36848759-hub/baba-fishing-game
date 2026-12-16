@@ -63,14 +63,14 @@ async function shop({id='rodS0',coins=200000,stones=14,locked=false,stoneLocked=
 test('the repair counter includes the surcharge in the button price and submits that price',async()=>{
  const id='forge7_lab_deepSeaRod';
  const visit=coins=>shop({view:'donga',id,coins,gear:{rod:id,condition:{rod:50}}});
- const short=await visit(314);
- assert.equal(short.findShop('315코인 수리').disabled,true);
- const {findShop,hero,requests}=await visit(315);
- assert.match(findShop('tradeRow').children[1].children[1].textContent,/140코인 포함/);
- const button=findShop('315코인 수리');
+ const short=await visit(7088);
+ assert.equal(short.findShop('7,089코인 수리').disabled,true);
+ const {findShop,hero,requests}=await visit(7089);
+ assert.match(findShop('tradeRow').children[1].children[1].textContent,/3,151코인 포함/);
+ const button=findShop('7,089코인 수리');
  assert.equal(button.disabled,false);
  await button.onclick();
- assert.equal(requests[0].repairCost,315);
+ assert.equal(requests[0].repairCost,7089);
  assert.equal(hero.coins,0);assert.equal(hero.condition.rod,100);
 });
 

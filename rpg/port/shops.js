@@ -830,14 +830,15 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  function renderWorkshop(){
   const c=hero();
   if(workTab==='repair'){
-   controls.append(make('p','기본 장비는 무료입니다. 로드와 릴은 내구도 100 복구 시 기준가의 0.7%이며, 손상된 만큼만 계산합니다.'));
+   controls.append(make('p','기본 장비는 무료입니다. 로드와 릴은 내구도 0에서 100까지 수리할 때 장비 기준가의 '+RPG.repairPercent+'%를 받습니다. 일부 손상은 손상률에 따라 계산합니다.'));
    controls.append(make('p','1~6강은 단계당 4%, 7강은 총 50%가 추가됩니다. 연구소 강화 시 수리비가 20% 더 오릅니다. 1코인 미만은 올림합니다.'));
    const rows=RPG.repairRows(state());
    if(!rows.length)controls.append(make('p','수리가 필요한 장비가 없습니다.'));
    for(const row of rows){
     const holder=RPG.heroes[row.hero]?.[0]||'보관함';
     const extra=row.cost-RPG.repairCost(RPG.baseId(row.id),row.durability);
-    const detail=holder+' · 내구도 '+row.durability+' / 100'+(extra>0?' · 강화 추가비 '+formatCoins(extra)+' 포함':'');
+    const price=RPG.goods[row.id]?.price;
+    const detail=holder+' · 내구도 '+Math.max(0,row.durability)+' / 100'+(price?' · 기준가 '+formatCoins(price):'')+(extra>0?' · 강화 추가비 '+formatCoins(extra)+' 포함':'');
     const b=button((row.cost?formatCoins(row.cost):'무료')+' 수리',()=>submitShop('rpg',{op:'repair',id:row.id,slot:row.slot,repairCost:row.cost},'내구도를 100으로 복구했습니다.'));
     b.disabled=c.coins<row.cost;
     itemRow(row.id,gearName(row.id),detail,b);

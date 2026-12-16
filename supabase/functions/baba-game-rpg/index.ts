@@ -108,7 +108,11 @@ const RPG = (() => {
  function epicItem(key){
   if(typeof key!=='string')return;
   const id=key.split('_',1)[0].replace(/^(knight|royalrod)v2$/,'$1');
-  if(Object.hasOwn(epicEquipment,id))return epicEquipment[id].describe(key);
+  if(Object.hasOwn(epicEquipment,id)){
+   const item=epicEquipment[id].describe(key);
+   if(item)item.price=treasurePrice(item.level);
+   return item;
+  }
  }
  function fusionItem(key){
   if(typeof key!=='string'||!/^fusion(?:Rod|Reel)(?:_[1-9][0-9]{0,3}){5}$/.test(key))return;
@@ -154,7 +158,7 @@ const RPG = (() => {
    return sum+(v-low)*(120/(high-low));
   },0);
   const grade=points>=480?'S':points>=360?'A':points>=240?'B':'C';
-  return {name:'왕국기사의릴 ['+grade+'등급]',grade,type:'reel',style:'S',rank:13,level:45,price:50000,treasure:true,trait:0,
+  return {name:'왕국기사의릴 ['+grade+'등급]',grade,type:'reel',style:'S',rank:13,level:45,treasure:true,trait:0,
    wind,miss,value,find,boss,art:'knightReel',effect:grade+'등급 · 에픽 스피닝 릴 · 릴링 +'+wind+'%p · 릴링 미스 −'+miss+'%p · 릴 회수량 '+value+'cm/회전 · 보물 발견 +'+find+'% · 보스 등장 +'+boss+'%'};
  }
  const canonicalAncient=id=>typeof id==='string'?id.replace(/^ancient(rod|reel)[12]$/,(_,type)=>'ancient'+type+'0'):id;
@@ -351,7 +355,7 @@ const RPG = (() => {
   // Older saves only marked champions. These boss names never occur in ordinary pools.
   return row[5]==='boss' ? fish.boss===true||fish.boss===undefined : !fish.boss;
  }
- for(const type of ['rod','reel'])goods['ancient'+type+'0']={name:type==='rod'?'고대의 낚싯대':'고대의 릴',type,style:'S',rank:12,value:180,level:20,price:50000,treasure:true,trait:0,blank:'#45465e',trim:'#e3bb70',length:1.03,diameter:1.12};
+ for(const type of ['rod','reel'])goods['ancient'+type+'0']={name:type==='rod'?'고대의 낚싯대':'고대의 릴',type,style:'S',rank:12,value:180,level:20,treasure:true,trait:0,blank:'#45465e',trim:'#e3bb70',length:1.03,diameter:1.12};
  for(const [id,name] of [['rustRod','녹슨 낚싯대'],['rustReel','녹슨 릴']])goods[id]={name,type:'scrap',price:500,treasure:true};
  goods.jLarge={name:'대물 유혹 지그',type:'jig',price:6500,level:1,papa:true,effect:'대어 확률 +50%',art:'j3'};
  goods.jBoss={name:'심해의 보스 지그',type:'jig',price:10000,level:1,papa:true,effect:'보스 출현 확률 +30%',art:'j4'};
@@ -368,7 +372,7 @@ const RPG = (() => {
  const poseidonBlessing='해신의 가호 · 체력이 처음 30% 이하가 되면 최대 체력의 50% 즉시 회복 · 파이팅당 1회 (3연전 전체 1회)';
  const poseidonSetCount=c=>Number(c?.shirt==='poseidonShirt')+Number(c?.pants==='poseidonPants')+Number(!!c?.slots?.some(id=>baseId(id)==='poseidonManica'));
  const poseidonSet=c=>poseidonSetCount(c)===3;
- const templeItem={treasure:true,epic:true,level:99,price:50000};
+ const templeItem={treasure:true,epic:true,level:99};
  goods.poseidonShirt={...templeItem,name:'포세이돈의 상의',type:'shirt',art:'poseidonShirt',effect:'에픽 의류 · 로드 버티기 한도 +20% · 최대 체력 +20%'};
  goods.poseidonPants={...templeItem,name:'포세이돈의 하의',type:'pants',art:'poseidonPants',effect:'에픽 의류 · 파이팅 중 10초마다 체력 10 회복 · 드랙 사용 시 거리 증가량 −20%'};
  goods.poseidonManica={...templeItem,name:'포세이돈의 마니카',type:'acc',art:'poseidonManica',singleEquipKind:'poseidonManica'};
@@ -376,14 +380,14 @@ const RPG = (() => {
  goods.moonScale={name:'달빛 비늘',type:'part',art:'moonScale',level:1,price:0,
   effect:'암흑의 공포 완료 시 5~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개 · '+moonScaleCost+'개로 보름달의 지그 1개 교환'};
  for(const [id,name] of [['eclipseRing','월식의 반지'],['predatorNecklace','포식자의 목걸이']]){
-  goods[id]={name,type:'acc',art:id,level:97,price:50000,treasure:true,epic:true,singleEquipKind:id};
+  goods[id]={name,type:'acc',art:id,level:97,treasure:true,epic:true,singleEquipKind:id};
  }
  goods.secretScroll={name:'고대의 비밀조합 문서(릴)',type:'part',level:1,price:0,treasure:true,effect:'왕국기사의릴 조립에 1장 필요합니다.'};
  goods.rodScroll={name:'고대의 비밀조합 문서(로드)',type:'part',level:1,price:0,effect:'왕국기사의 로드 조립에 1장 필요합니다.'};
- goods.ancientRoyalCrown={name:'고대왕실의 왕관',type:'acc',level:65,price:50000,treasure:true,singleEquipKind:'ancientRoyalCrown'};
- goods.bladeNecklace={name:'치명의 칼날 목걸이',type:'acc',level:55,price:50000,treasure:true};
- goods.blackKnightSpearTip={name:'흑기사의 부러진 창끝',type:'acc',level:60,price:50000,treasure:true};
- const curse={level:10,treasure:true,price:50000,healthPenalty:10};
+ goods.ancientRoyalCrown={name:'고대왕실의 왕관',type:'acc',level:65,treasure:true,singleEquipKind:'ancientRoyalCrown'};
+ goods.bladeNecklace={name:'치명의 칼날 목걸이',type:'acc',level:55,treasure:true};
+ goods.blackKnightSpearTip={name:'흑기사의 부러진 창끝',type:'acc',level:60,treasure:true};
+ const curse={level:10,treasure:true,healthPenalty:10};
  const cursedTackle={...curse,style:'S',rank:2.2,trait:0,find:10};
  goods.cursedRod={...cursedTackle,name:'저주받은 로드',art:'cursedRod',type:'rod',value:90,
   blank:'#222748',trim:'#ae65ff',diameter:1.2,length:1.03,rushLimit:1000,hookBonus:30,maxBoost:30,
@@ -394,9 +398,9 @@ const RPG = (() => {
  const blackKnightDropChance=.0003;
 
  goods.whiteHorn={name:'성문지기의 백각',type:'part',level:1,price:0,effect:'성문지기 백각일각고래 랜딩 시 마리당 1개 확정 · 왕국기사의 로드 조립 재료'};
- goods.keeperFang={name:'섬지기의송곳니',type:'acc',level:70,treasure:true,price:50000};
- goods.keeperScale={name:'섬지기의비늘',type:'acc',level:70,treasure:true,price:50000};
- goods.whaleEye={name:'백각고래의 눈',type:'acc',level:70,treasure:true,price:50000};
+ goods.keeperFang={name:'섬지기의송곳니',type:'acc',level:70,treasure:true};
+ goods.keeperScale={name:'섬지기의비늘',type:'acc',level:70,treasure:true};
+ goods.whaleEye={name:'백각고래의 눈',type:'acc',level:70,treasure:true};
  for(const [id,type,title] of [['blackKnightRod','rod','로드'],['blackKnightReel','reel','릴']]){
   const ancient=goods['ancient'+type+'0'];
   goods[id]={...ancient,name:'사라진 흑기사의 '+title,level:50,rank:13.2,value:198,trait:1.1*(.025+.004*12)/(.025+.004*13.2),rushLimit:1980,blank:'#191c22',trim:'#555963',
@@ -405,7 +409,7 @@ const RPG = (() => {
  goods.deepSeaRod={...goods.ancientrod0,name:'심해의낚시대',style:'S',level:70,rank:13,hookBonus:44,rushLimit:2200,maxBoost:100,blank:'#202e47',trim:'#b8a17c',effect:'몽환의 섬 어종에서 드롭 · 무지개빛 스피닝 로드 · 버티기 2,200 · 후킹 +44%p · 파워후킹 MAX 확률 +100% · MAX 적중 시 즉사 20% (섬지기의송곳니와 함께 착용 시 30%)'};
  goods.rainbowReel={...goods.ancientreel0,name:'무지개 릴',art:'rainbowReel',level:70,rank:13,value:210,wind:45,maxBoost:30,effect:'몽환의 섬 어종에서 드롭 · 무지개빛 스피닝 릴 · 회수량 210cm/회전 · 릴링 +45%p · 파워후킹 MAX 확률 +30% · MAX 적중 시 즉사 확률 +10%p'};
  goods.afterglowRod={...goods.ancientrod0,name:'등대지기의 잔광 낚싯대',level:50,rank:13,trait:0,hookBonus:40,rushLimit:2000,blank:'#272329',trim:'#bf985a',effect:'에픽 스피닝 로드 · 버티기 한도 2,000 · 후킹 +40%p · 파워후킹 MAX 확률 +100% · MAX의 50%가 더블 MAX(회수량 1.5배) · 잔광 12초 자동 충전 · 완충 후 다음 파워후킹에 잔광 소모(적중 시 회수량 +30%, 미스 시에도 재충전)'};
- goods.ruby={name:'루비 목걸이',type:'acc',treasure:true,level:40,price:50000,maxBoost:30};
+ goods.ruby={name:'루비 목걸이',type:'acc',treasure:true,level:40,maxBoost:30};
  goods.staffUpper={...goods.ancientrod0,trait:1,name:'푸른 지팡이 상단',rank:13,level:40,set:true,blank:'#155385',trim:'#51e8ee'};
  goods.staffLower={...goods.ancientreel0,name:'푸른 지팡이 하단',level:40,set:true};
 
@@ -417,10 +421,10 @@ const RPG = (() => {
  Object.values(recipes).flat().forEach((id,i)=>{
   goods[id]={name:'에그헤드 '+partNames[i],type:'part',level:1,price:0,treasure:true,effect:'동아Inc. 조립 부품 · '+(i<3?'붉은 릴링 낚싯대':'에그헤드 붉은 전동릴')+' 제작에 필요합니다.'};
  });
- goods.metalNecklace={name:'금속탐지목걸이',type:'acc',level:55,price:50000,treasure:true};
- goods.electricRod={...goods.ancientrod0,name:'에그헤드 붉은 릴링 낚싯대',style:'B',level:55,set:true,price:45000,blank:'#a31b25',trim:'#ecbd62',effect:'Lv.55 전동 세트 · 후킹 +30%p · 기본 로드 버티기 한도 1,500'};
+ goods.metalNecklace={name:'금속탐지목걸이',type:'acc',level:55,treasure:true};
+ goods.electricRod={...goods.ancientrod0,name:'에그헤드 붉은 릴링 낚싯대',style:'B',level:55,set:true,blank:'#a31b25',trim:'#ecbd62',effect:'Lv.55 전동 세트 · 후킹 +30%p · 기본 로드 버티기 한도 1,500'};
  const electricResetEffect='장력 100% 초과 시 0%로 자동 초기화 (파이팅당 1회)';
- goods.electricReel={...goods.ancientreel0,name:'에그헤드 붉은 전동릴',style:'B',level:55,set:true,price:45000,brand:'다이와',effect:'Lv.55 전동 세트 · 릴 회수량 '+goods.ancientreel0.value+'cm/회전 · 릴링 +50%p · 릴링 미스 확률 −20%p · 고대 세트 대비 파워후킹 미스 확률 +5%p · '+electricResetEffect};
+ goods.electricReel={...goods.ancientreel0,name:'에그헤드 붉은 전동릴',style:'B',level:55,set:true,brand:'다이와',effect:'Lv.55 전동 세트 · 릴 회수량 '+goods.ancientreel0.value+'cm/회전 · 릴링 +50%p · 릴링 미스 확률 −20%p · 고대 세트 대비 파워후킹 미스 확률 +5%p · '+electricResetEffect};
  const isElectric=c=>baseId(c?.rod)==='electricRod'&&baseId(c?.reel)==='electricReel';
  const keepsakes=[
   ['worldMap','미완성 세계지도','nami'],
@@ -432,7 +436,7 @@ const RPG = (() => {
   ['strawHat','루피의 모자','luffy']
  ];
  for(const [id,name,owner] of keepsakes){
-  goods[id]={name,owner,type:'acc',level:1,price:50000,treasure:true};
+  goods[id]={name,owner,type:'acc',level:1,treasure:true};
  }
  const healthTreasures={
   biscuitPouch:['건빵주머니',1],
@@ -442,7 +446,7 @@ const RPG = (() => {
   heraclesRing:['헤라클래스의 반지',80]
  };
  for(const [kind,[name,level]] of Object.entries(healthTreasures)){
-  const item={name,level,type:'acc',treasure:true,price:50000,healthKind:kind};
+  const item={name,level,type:'acc',treasure:true,healthKind:kind};
   if(['ambrosia','hebeBlessing','heraclesRing'].includes(kind))item.singleEquipKind=kind;
   if(kind==='biscuitPouch')Object.assign(item,{shopStock:true,price:25000});
   if(kind==='ambrosia'){
@@ -461,7 +465,7 @@ const RPG = (() => {
   for(let value=min;value<=max;value++){
    const ring=art==='guardianRing';
    goods[art+value]={name:name+(ring?' (MAX +'+value+'%)':' (스턴 '+value+'초)'),
-    type:'acc',level:80,treasure:true,price:50000,singleEquipKind:art,art,
+    type:'acc',level:80,treasure:true,singleEquipKind:art,art,
     maxBoost:ring?value:100,...(ring?{find:30}:{stunSeconds:value})};
   }
  }
@@ -608,15 +612,15 @@ const RPG = (() => {
  for(const [id,[name,type,effect]] of Object.entries(apparel))goods[id]={name,type,effect,price:6000,level:1};
  const treasureJigs=['devilJig','lureJig','poseidonShard'];
  const dreamTreasureJigs=[...treasureJigs,'rainbowJig'];
- goods.fullMoonJig={name:'보름달의 지그',type:'jig',price:50000,level:97,treasure:true,art:'fullMoonJig',
+ goods.fullMoonJig={name:'보름달의 지그',type:'jig',level:97,treasure:true,art:'fullMoonJig',
   maxBoost:50,rushBlockSeconds:5,find:50,unseen:50,
   effect:'파워후킹 MAX 확률 +50% · MAX 적중 시 5초간 돌진 봉쇄 · 보물 발견 확률 +50% · 미확인 어종 확률 +50%'};
- goods.scholarJig={name:'학자의 텅스텐 지그',type:'jig',price:50000,level:90,treasure:true,art:'scholarJig',
+ goods.scholarJig={name:'학자의 텅스텐 지그',type:'jig',level:90,treasure:true,art:'scholarJig',
   maxBoost:50,wind:10,instantKill:20,effect:'파워후킹 MAX 확률 +50% · 릴링 +10% · 파워후킹 MAX 적중 시 즉사 20%'};
- goods.rainbowJig={name:'무지개 지그',type:'jig',price:50000,level:65,treasure:true,art:'rainbowJig',effect:'몽환의 섬 무지개 나무로 깎은 지그 · 보물 발견 +50% · 대어 확률 +50% · 파워후킹 MAX 적중 시 10% 확률로 물고기가 5초간 기절합니다.'};
- goods.devilJig={name:'악마의 지그',type:'jig',price:50000,level:30,treasure:true,art:'devilJig',effect:'돌진할 때마다 10% 확률로 물고기가 5초 동안 기절합니다. 기절 중 장력은 0%입니다.'};
- goods.lureJig={name:'유혹의 지그',type:'jig',price:50000,level:30,treasure:true,art:'lureJig',effect:'한 마리 히트 시 힘 100% · 10% 확률로 두 마리 히트 시 각각 75%씩, 합산 힘 150%'};
- goods.poseidonShard={name:'포세이돈의 창날조각',type:'jig',price:50000,level:45,treasure:true,art:'poseidonShard',effect:'대어 상대 파워후킹 MAX 확률 +50% · 보물 발견 확률 +50%'};
+ goods.rainbowJig={name:'무지개 지그',type:'jig',level:65,treasure:true,art:'rainbowJig',effect:'몽환의 섬 무지개 나무로 깎은 지그 · 보물 발견 +50% · 대어 확률 +50% · 파워후킹 MAX 적중 시 10% 확률로 물고기가 5초간 기절합니다.'};
+ goods.devilJig={name:'악마의 지그',type:'jig',level:30,treasure:true,art:'devilJig',effect:'돌진할 때마다 10% 확률로 물고기가 5초 동안 기절합니다. 기절 중 장력은 0%입니다.'};
+ goods.lureJig={name:'유혹의 지그',type:'jig',level:30,treasure:true,art:'lureJig',effect:'한 마리 히트 시 힘 100% · 10% 확률로 두 마리 히트 시 각각 75%씩, 합산 힘 150%'};
+ goods.poseidonShard={name:'포세이돈의 창날조각',type:'jig',level:45,treasure:true,art:'poseidonShard',effect:'대어 상대 파워후킹 MAX 확률 +50% · 보물 발견 확률 +50%'};
  // Weight only numeric effects. Ownership, wear and trade use each exact stock key.
  const copies=(c,id)=>c.slots.reduce((n,key)=>n+(baseId(key)===id?Math.round(1000*labRate(key)):0),0)/1000;
  const uniqueRate=(c,id)=>c.slots.reduce((best,key)=>baseId(key)===id?Math.max(best,labRate(key)):best,0);
@@ -812,15 +816,16 @@ const RPG = (() => {
    tension:(1-(benefit(c,'cream')+benefit(c,'lanternChoux'))*.01)*(1-.2*manica)*loafRate(c,'morayRoll'),manica};
  }
  const soldInShop=g=>!g.lab&&!g.forgeLevel&&!g.papa&&g.type!=='part'&&(!g.treasure||g.shopStock===true);
- // Treasure buyback uses the wear level. Keep the catalog price for purchases and repair fees.
+ const buybackPercent=40,repairPercent=3;
+ // A drop-only treasure's level sets its buyback. Derive its catalog value
+ // from the same percentage used for store equipment and rolled previews.
+ function treasurePrice(level){
+  const buyback=level<=10?30000:level===20?37500:level===99?150000:level*1500;
+  return buyback*100/buybackPercent;
+ }
  function salePrice(g){
-  if(g.treasure&&equipTypes.includes(g.type)){
-   if(g.level===1||g.level===10)return 20000;
-   if(g.level===20)return 25000;
-   if(g.level>=30&&g.level<=97)return g.level*1000;
-   if(g.level===99)return 100000;
-  }
-  return g.sellPrice??Math.floor(g.price*.4);
+  const price=g.preview?treasurePrice(g.level):g.price;
+  return Math.floor(price*buybackPercent/100);
  }
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
  const xpCurveVersion=5;
@@ -979,6 +984,10 @@ const RPG = (() => {
  }
  const gearTypes=['rod','reel'];
  const equipTypes=['jig',...gearTypes,'acc','shirt','pants'];
+ // Keep the shop price of retail goods such as the biscuit pouch.
+ for(const g of Object.values(goods)){
+  if(g.treasure&&equipTypes.includes(g.type)&&!g.shopStock)g.price=treasurePrice(g.level);
+ }
  const starterKey=type=>type==='rod'?'starterRod':'starterReel';
  // A request identifies a catalog item (or an epic family and grade).
  // On fulfillment, transfer the seller's exact stock key, preserving all five options.
@@ -1054,7 +1063,9 @@ const RPG = (() => {
  }
  function repairCost(id,value){
   const item=goods[id];
-  const baseFee=Math.ceil((100-value)*(item?.price||0)*7/100000);
+  // Extra damage during a fight can put durability below zero.
+  const damage=100-Math.max(0,Math.min(100,value));
+  const baseFee=Math.ceil((item?.price||0)*repairPercent*damage/10000);
   if(!baseFee||!item.baseId)return baseFee;
   // Apply the combined forge and lab rate to the original whole-coin fee.
   // Integer basis points avoid a stray coin from floating-point rounding.
@@ -1977,7 +1988,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -3214,10 +3225,16 @@ Deno.serve(async req => {
           try{
             if(input.op==='forge'&&RPG.forgeLevel(input.id)===6&&input.acceptLoss!==true)
               throw Error('7강 도전 전 장비 파괴 위험을 확인해 주세요.');
+            if(input.op==='sell'||input.op==='papaSell'){
+              const item=RPG.goods[input.id];
+              // The biscuit pouch is the one item whose old quote was higher.
+              if(item&&(input.unitPrice!=null||item.healthKind==='biscuitPouch')&&input.unitPrice!==RPG.salePrice(item))
+                throw Error('매입가가 변경됐습니다. 게임에 다시 접속해 금액을 확인해 주세요.');
+            }
             if(input.op==='repair'){
-              // Older clients only displayed the unenhanced fee. Never charge a different quote.
+              // Old clients without a quote used lower prices. Only allow free repairs without a quote.
               const row=RPG.repairRows(state).find(r=>r.id===input.id&&r.slot===input.slot);
-              if(row&&row.cost!==(input.repairCost??RPG.repairCost(RPG.baseId(row.id),row.durability)))
+              if(row&&row.cost!==(input.repairCost??0))
                 throw Error('수리비가 변경됐습니다. 게임에 다시 접속해 금액을 확인해 주세요.');
             }
             const crafted=RPG.command(state,input.op,input.id,input.slot,randomFraction);

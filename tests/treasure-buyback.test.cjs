@@ -9,8 +9,8 @@ const model=read('rpg/model.js');
 const RPG=runInNewContext(model+'\n;RPG');
 
 const prices={
- 1:20000,10:20000,20:25000,30:30000,40:40000,45:45000,50:50000,55:55000,
- 60:60000,65:65000,70:70000,80:80000,90:90000,97:97000,99:100000
+ 1:30000,10:30000,20:37500,30:45000,40:60000,45:67500,50:75000,55:82500,
+ 60:90000,65:97500,70:105000,80:120000,90:135000,97:145500,99:150000
 };
 
 test('Fishing Papa pays the displayed price per piece for all treasure equipment and rolls',()=>{
@@ -26,8 +26,9 @@ test('Fishing Papa pays the displayed price per piece for all treasure equipment
  }
  const families=new Map();
  for(const id of ids){
-  const g=RPG.goods[id],price=prices[g.level];
+  const g=RPG.goods[id],price=g.healthKind==='biscuitPouch'?10000:prices[g.level];
   assert.ok(price,id);
+  assert.equal(g.price,price*2.5,id);
   assert.equal(RPG.salePrice(g),price,id);
   families.set(g.art||id,price);
   c.bag[id]=2;
@@ -37,22 +38,57 @@ test('Fishing Papa pays the displayed price per piece for all treasure equipment
   assert.equal(c.bag[id],0,id);
  }
  assert.equal(families.size,51);
- assert.equal([...families.values()].reduce((sum,p)=>sum+p,0),2781000);
+ assert.equal([...families.values()].reduce((sum,p)=>sum+p,0),4151500);
  assert.ok(read('supabase/functions/baba-game-rpg/index.ts').includes(model.trim()));
 });
 
-test('equipment enhancements do not affect buyback, and original prices still drive repairs and purchases',()=>{
+test('equipment enhancements do not affect buyback, and new catalog prices drive repairs',()=>{
  for(const id of ['electricRod','deepSeaRod','heraclesRing','guardianRing60',RPG.rollEpic('fusionReel',()=>.8)]){
   for(const prefix of ['forge1_','lab_','forge7_lab_']){
    const g=RPG.goods[prefix+id];
    assert.equal(RPG.salePrice(g),prices[RPG.goods[id].level],prefix+id);
   }
  }
- assert.equal(RPG.repairCost('forge7_lab_deepSeaRod',50),315);
+ assert.equal(RPG.repairCost('forge7_lab_deepSeaRod',50),7089);
  assert.equal(RPG.goods.biscuitPouch.price,25000);
  for(const id of ['rustRod','rustReel','secretScroll','rodPart1','a0','a1','rodS9High','blackTee']){
   const g=RPG.goods[id];
   assert.equal(RPG.salePrice(g),Math.floor(g.price*.4),id);
+ }
+});
+
+test('ordinary shop purchases and both sale paths use 40% of catalog, including the biscuit pouch',()=>{
+ const state=RPG.fresh();
+ RPG.command(state,'create','nami');
+ const c=RPG.current(state);
+ for(const [id,g] of Object.entries(RPG.goods)){
+  if(!RPG.soldInShop(g)||!g.price)continue;
+  assert.equal(RPG.salePrice(g),Math.floor(g.price*40/100),id);
+  for(const op of g.type==='jig'?['papaSell']:['sell','papaSell']){
+   c.coins=g.price;
+   RPG.command(state,'buy',id);
+   assert.equal(c.coins,0,id);
+   RPG.command(state,op,id);
+   assert.equal(c.coins,Math.floor(g.price*40/100),id);
+  }
+ }
+ for(const prefix of ['','forge1_','lab_','forge7_lab_']){
+  const pouch=RPG.goods[prefix+'biscuitPouch'];
+  assert.equal(pouch.price,25000);
+  assert.equal(RPG.salePrice(pouch),10000);
+ }
+});
+
+test('the browser sends the quoted unit price and accepted quantity on both sale paths',async()=>{
+ const page=read('index.html'),orders=[];
+ const act=runInNewContext("let busy=false,picker=false;"+page.slice(page.indexOf(' async function act('),page.indexOf(' const button=',page.indexOf(' async function act(')))+';act',{
+  RPG,confirmShopAction:async()=>2,crypto:{randomUUID:()=>'test'},render(){},$:()=>({}),
+  BABA:{api:async(action,order)=>{orders.push(order);return {}}}
+ });
+ for(const op of ['papaSell','sell']){
+  await act(op,'biscuitPouch',5);
+  assert.equal(orders.at(-1).unitPrice,10000);
+  assert.equal(orders.at(-1).slot,2);
  }
 });
 

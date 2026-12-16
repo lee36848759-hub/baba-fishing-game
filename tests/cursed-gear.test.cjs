@@ -18,7 +18,7 @@ function hero(level=10){
  for(const id of ids)c.bag[id]=2;
  return {state,c};
 }
-test('cursed treasures use Lv10 gates, admin grants, artwork, trading and 20k buyback',()=>{
+test('cursed treasures use Lv10 gates, admin grants, artwork, trading and 30k buyback',()=>{
  const {state,c}=hero(9);
  const html=read('index.html');
  const choices=runInNewContext(html.slice(html.indexOf('function grantItemChoices('),html.indexOf('function filterGrantItems('))+";grantItemChoices('저주받은')",{RPG:R});
@@ -32,7 +32,7 @@ test('cursed treasures use Lv10 gates, admin grants, artwork, trading and 20k bu
   assert.ok(R.newsItem(id)&&R.canAnnounceItem(id)&&!R.soldInShop(g));
   assert.equal(g.level,10);
   assert.equal(R.requestKey(id),id);
-  assert.equal(R.salePrice(g),20000);
+  assert.equal(R.salePrice(g),30000);
   assert.throws(()=>R.command(state,'equip',id,0),/레벨/);
  }
  c.xp=R.xpForLevel(10);
@@ -86,7 +86,7 @@ test('forge and lab enhance only positive bonuses, with the penalty shown in the
   assert.equal(R.stats(c).maxHealth,70);
   for(const id of [rod,reel,ring]){
    const g=R.goods[id];
-   assert.equal(R.salePrice(g),20000);
+   assert.equal(R.salePrice(g),30000);
    assert.match(g.effect,/최대 체력 −10%/);
    assert.equal(Object.fromEntries(forgeItemStats(id))['최대 체력'],'−10%');
    near(g.find,R.goods[R.baseId(id)].find*R.labRate(id));
