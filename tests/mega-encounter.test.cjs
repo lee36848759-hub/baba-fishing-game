@@ -103,14 +103,16 @@ test('mega catches exceed ordinary local caps, keep their species and class, and
   }
 });
 
-test('the default RNG rolls mega after legacy loot and before independent forge stones', () => {
+test('the default RNG rolls mega after legacy loot and before cursed gear and forge stones', () => {
   for (const location of locations) {
     const seed = 137, beforeState = account(seed), beforeRandom = seeded(seed);
     let ordinaryCalls = 0;
     const ordinary = RPG.roll(beforeState, location, waters, profiles, () => { ordinaryCalls++; return beforeRandom(); }, false, NEVER_MEGA);
     // Measure the forced mega sequence, then splice those draws before the
-    // trailing stone rolls without shifting either fish's seeded rewards.
-    const megaAt = ordinaryCalls - RPG.landedFish(ordinary).length;
+    // trailing rewards. Every landed fish rolls a stone and eligible points
+    // also roll one cursed treasure per fish.
+    const trailingRolls = RPG.landedFish(ordinary).length * (1 + Number(RPG.cursedPoint(location)));
+    const megaAt = ordinaryCalls - trailingRolls;
     let megaCalls = 0;
     RPG.roll(account(seed), location, waters, profiles, seeded(seed), false, () => megaCalls++ === 0 ? 0 : 0.5);
     const afterState = account(seed), afterRandom = seeded(seed);
@@ -257,26 +259,44 @@ test('mega rushes last ten to sixteen seconds and include a second two-and-a-hal
   }
 });
 
-// Hashes captured from deployed pre-mega model cfa3d618. Each includes 64 seeded
-// full catches, complete mutated account states and consumed ordinary RNG counts.
-// Scylla and Lighthouse include the corrected double-hit rod peak. Across these
-// fixtures only seed 16 in those two regions changed its overload/drag flags.
+// Baseline from 0d9384b5 before the weight pricing change. Each hash retains
+// all 64 account states, fish stats, coin bonuses, drops and RNG counts.
+// Check only the quoted price separately, including the second lure catch.
 const originalResults = {
-  fishing: 'b4630a1d77e9e75cfb6313e7c750bc89f061b2a2571b90cb3de2bdd272907d66',
-  rocks: 'c36021a52f3f2b69b752a19e4f527103cd8dbbb4f49a362b296dc625ca565730',
-  deep: '7cee9ac8410d348131b4bc68f7b6646271c220f9b99972333cf7bc5332e5b0ba',
-  mystery: '47b7958855de7eeb714be070914054d81db91d43090a75a5ac5407f1c86444e6',
-  windmill: '61ae17afdba293eab1ed07cfa92017a0cb3e23e84fe72fcee0e09b2d9beffeb8',
-  scylla: '4631535ba832dbb872cc53eff95a1fbfa7b82548099b5d37d32e81eb3636c108',
-  egghead: '16c977dcfc928fad160914889ccfbb501d4ad2822fad5a31b1c3d5279ba0bfac',
-  // Each kingdom boss now rolls its crown separately from the necklace.
-  kingdom: '992a7147c62c2978ec2544416f7ec81376924954e6d50b32ce6d0b41f8d06a67',
-  lighthouse: 'a3ebc7646415f5c7af81c75b85a2d031144be13a0dfd2a1cc3e461c7dc4f312e',
-  sunkenGate: 'aa04bb200fd59e6a5e3f49d0784aa136df2fb8c409a0c13c0eb743bbd6ca0382',
-  dreamIsland: '4c3513c97604bc73d7f2c04176a18d543ff40eb38f12e9cff082cc453eb56986',
+  fishing: '390397660b93d39c0c85912eecf6ffb59b99b01dbb9a0aba0b78518104136021',
+  rocks: '04678e084780ad78526cebddb2fd2664c6e6359bc2b0edbfff5aeca75850867c',
+  deep: '4462ee6ed4af1766f0d2de5f63487992df392d93de1d672b56aa74a9d91cbe4a',
+  mystery: 'efc566f75143404ce098adbf263f30c54322686cfc9965795e52e6a93684f7db',
+  windmill: 'fe6dfb78ba48aa3d4031cfdb2274379fd22446770cad05525abdb6852d67e257',
+  scylla: '0bdd8976ea3b009d0a3bb8fc9368c6e584a0534b79b7afd60b21974720b6a859',
+  egghead: '1d58b30a7140dade654a3245e4c12cba0161e5bacf3e32a1b92643ac41040c41',
+  kingdom: '9e127831a7e47eeda95b4ab4714cfd4a04b889db82cea0ff242f4aee21733ea3',
+  lighthouse: '2c341699cfa329a48da444fedfd462572ec3aa8708639653f5a51d4001b2e9a4',
+  sunkenGate: 'e80b480468c6db0ad9ece9b22b770705fdf6c9497fc0a2874de0974c95664a7c',
+  dreamIsland: 'a4c5be742e941d7bbbb1c4e93d218c37b5dd12c0d55950077c5cb08450e5129d',
 };
 
-test('ordinary catches exactly match the expected outcomes across 704 seeded scenarios', () => {
+// Property order can change when attaching bonuses without changing the reward.
+function orderedKeys(key, value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  return Object.fromEntries(Object.keys(value).sort().map(k => [k, value[k]]));
+}
+
+// These seeded accounts have no sale modifiers and fish outside Bungman hours.
+const anchors = [
+  [1, 150], [10, 250], [50, 350], [100, 450], [500, 700],
+  [1000, 1000], [5000, 2000], [10000, 3000], [50000, 8000], [100000, 12000],
+];
+function expectedPrice({kg, coinBag, boss, mega, champion}) {
+  if (coinBag) return 0;
+  let upper = 1;
+  while (upper < anchors.length - 1 && kg > anchors[upper][0]) upper++;
+  const [lo, lowPrice] = anchors[upper - 1], [hi, highPrice] = anchors[upper];
+  const value = ((hi - kg) * lowPrice + (kg - lo) * highPrice) / (hi - lo);
+  return Math.round(value * (boss ? 4 : mega ? 2 : champion ? 1.5 : 1));
+}
+
+test('704 seeded scenarios use weight pricing and preserve all other catch outcomes', () => {
   for (const location of Object.keys(originalResults)) {
     const rows = [];
     for (let seed = 1; seed <= 64; seed++) {
@@ -290,18 +310,13 @@ test('ordinary catches exactly match the expected outcomes across 704 seeded sce
       assert.equal(state.xpCurveVersion, RPG.xpCurveVersion);
       RPG.current(state).xp = RPG.legacyDisplayXp(RPG.current(state).xp);
       delete state.xpCurveVersion;
-      // Project out only the appended stone and its one extra roll per fish.
-      // Earlier points had no kingdomDrops array before stones were introduced.
       for (const caught of RPG.landedFish(fish)) {
-        calls--;
-        if (caught.kingdomDrops?.at(-1) !== 'forgeStone') continue;
-        caught.kingdomDrops.pop();
-        if (!caught.kingdomDrops.length && ['fishing','rocks','deep','mystery','windmill','scylla'].includes(location))
-          delete caught.kingdomDrops;
+        assert.equal(caught.price, expectedPrice(caught), `${location} seed ${seed}: ${caught.name} ${caught.kg}kg`);
+        delete caught.price;
       }
       rows.push({ state, fish, calls });
     }
-    const hash = crypto.createHash('sha256').update(JSON.stringify(rows)).digest('hex');
+    const hash = crypto.createHash('sha256').update(JSON.stringify(rows, orderedKeys)).digest('hex');
     assert.equal(hash, originalResults[location], location);
   }
 });

@@ -1651,6 +1651,20 @@ const RPG = (() => {
  function hasDreamKeeperEntry(s){
   return Object.values(s.crew).some(c=>c.seen?.['dreamIsland/'+dreamKeeper]===true);
  }
+ // Kilograms and coins for an ordinary catch. Extend the end segments
+ // beyond the table and round once after the grade and equipment bonuses.
+ const fishPrices=[
+  [1,150],[10,250],[50,350],[100,450],[500,700],
+  [1000,1000],[5000,2000],[10000,3000],[50000,8000],[100000,12000]
+ ];
+ function fishPrice({kg,boss,mega,champion},saleRate=1){
+  let i=1;
+  while(i<fishPrices.length-1&&kg>fishPrices[i][0])i++;
+  const [lo,lowPrice]=fishPrices[i-1],[hi,highPrice]=fishPrices[i];
+  const base=lowPrice+(kg-lo)*(highPrice-lowPrice)/(hi-lo);
+  const grade=boss?4:mega?2:champion?1.5:1;
+  return Math.round(base*grade*saleRate);
+ }
  function fishSaleRate(c){
   const equipmentRate=(1+.15*copies(c,'a4'))*(1+.15*activeItem(c,'chefKnife'));
   return Math.min(equipmentRate,economyLimits.fishSaleMultiplier)*(1+.01*benefit(c,'moonPie'));
@@ -1754,6 +1768,12 @@ const RPG = (() => {
   const saleRate=fishSaleRate(c);
   const bungman=bungmanLocation()===arena;
   const scale=arena==='mystery'?2.09:['lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'].includes(arena)?2:1;
+  function priceCatch(fish){
+   const price=fish.coinBag?1000:fishPrice(fish,saleRate);
+   fish.coinBonus=landingCoinBonus(c,price);
+   fish.price=fish.coinBag?0:price*(bungman?2:1);
+   return fish;
+  }
   function rollFish(selectedBoss=null){
    const boss=road?road.boss:!!selectedBoss||rand()<bossChance(c,loc);
    const ordinary=road?null:pickSpecies(c,loc,pool.slice(island?0:strait?2:1),rand);
@@ -1777,11 +1797,8 @@ const RPG = (() => {
    const cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
    let kg=Math.max(.01,Math.round(light*(length/lo)**exp*scale**2.4*100)/100);
 
-   const rate=/다금바리|돗돔|크라켄/.test(name)?180:/참돔|돌돔|능성어/.test(name)?140:/고등어|정어리|멸치/.test(name)?80:100;
-   const price=Math.max(5,Math.round((19+23*Math.log1p(kg)+58*length/hi+Math.min(60,lv)*1.2)*(rate/100)*(boss?4:trophy?2:large?1.3:1)*saleRate));
-   const coinBag=strait&&boss,coinBasis=coinBag?1000:price;
-   const coinBonus=landingCoinBonus(c,coinBasis);
-   return {name,kg,cm,boss,large:large||trophy||champion,champion,trophy,giantBoss,coinBag,coinBonus,score:Math.round(kg*100)+cm*10,price:coinBag?0:price*(bungman?2:1)};
+   return priceCatch({name,kg,cm,boss,large:large||trophy||champion,champion,trophy,giantBoss,
+    coinBag:strait&&boss,score:Math.round(kg*100)+cm*10});
   }
   const first=rollFish(forcedBoss);
   const {name,kg,boss,coinBag}=first;
@@ -1894,11 +1911,7 @@ const RPG = (() => {
    first.kg=Math.max(Math.round(heavy*(first.cm/hi)**2.4*100)/100,Math.round(first.kg*1.5**2.4*100)/100);
    first.mega=true;first.megaPower=5+(factor-3);first.large=true;
    first.score=Math.round(first.kg*100)+first.cm*10;
-   const rate=/다금바리|돗돔|크라켄/.test(name)?180:/참돔|돌돔|능성어/.test(name)?140:/고등어|정어리|멸치/.test(name)?80:100;
-   const price=Math.max(5,Math.round((19+23*Math.log1p(first.kg)+58*(first.cm/scale)/hi+Math.min(60,lv)*1.2)*(rate/100)*(boss?4:first.trophy?2:1.3)*saleRate));
-   const coinBasis=coinBag?1000:price;
-   first.price=coinBag?0:price*(bungman?2:1);
-   first.coinBonus=landingCoinBonus(c,coinBasis);
+   priceCatch(first);
    burstDuration=10+megaRand()*6;
    Object.assign(rush,rushOutcome(c,name,Math.max(first.kg,600+megaRand()*400),boss,megaRand,doubleHit));
    // Gear limits change the pressure; landing is decided by the player's control.
@@ -1964,7 +1977,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -2437,7 +2450,7 @@ const DarkTrial=(()=>{
   const fish=darkSpecies[index],cfg=g.config;
   const cm=fish.minCm+Math.floor((fish.maxCm-fish.minCm+1)*Math.pow(r(),cfg.lucky?.76:1.25));
   const kg=Math.max(.04,Math.round(cm**3*(.000014+r()*.000009)*100)/100);
-  const price=Math.round((91+23*Math.log1p(kg)+58*cm/fish.maxCm)*cfg.price);
+  const price=RPG.fishPrice({kg},cfg.price);
   g.fish={name:fish.name,kg,cm,score:Math.round(kg*100)+cm*10,price,
     coinBonus:Math.floor(price*.05*cfg.metal)+(cfg.shorts?Math.floor(price/10):0)};
   g.index=index;

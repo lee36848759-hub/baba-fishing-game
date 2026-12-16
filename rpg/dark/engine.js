@@ -31,7 +31,7 @@ const DarkTrial=(()=>{
   const fish=darkSpecies[index],cfg=g.config;
   const cm=fish.minCm+Math.floor((fish.maxCm-fish.minCm+1)*Math.pow(r(),cfg.lucky?.76:1.25));
   const kg=Math.max(.04,Math.round(cm**3*(.000014+r()*.000009)*100)/100);
-  const price=Math.round((91+23*Math.log1p(kg)+58*cm/fish.maxCm)*cfg.price);
+  const price=RPG.fishPrice({kg},cfg.price);
   g.fish={name:fish.name,kg,cm,score:Math.round(kg*100)+cm*10,price,
     coinBonus:Math.floor(price*.05*cfg.metal)+(cfg.shorts?Math.floor(price/10):0)};
   g.index=index;
