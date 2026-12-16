@@ -7,10 +7,11 @@ const {runInNewContext}=require('node:vm');
 const files=['model','fish','dark/species','dark/engine'];
 const {RPG,DarkTrial:T}=runInNewContext(files.map(path=>readFileSync(join(__dirname,'../rpg',path+'.js'),'utf8'))
  .join('\n')+'\n;({RPG,DarkTrial})');
-const lure={jig:'lureJig'};
+const shop={rod:'rodS9High',reel:'reelS9High'};
+const lure={...shop,jig:'lureJig'};
 const strike={rod:'deepSeaRod',reel:'rainbowReel',jig:'scholarJig',wing:'strike',
  slots:['keeperFang','bladeNecklace','ruby','guardianRing30']};
-const captain={hat:'captainHat',shirt:'captainJacket',pants:'brownShorts',boots:'captainBoots',slots:['soulNecklace']};
+const captain={...shop,hat:'captainHat',shirt:'captainJacket',pants:'brownShorts',boots:'captainBoots',slots:['soulNecklace']};
 const legacy={v:1,seed:33,price:1,metal:0,speed:7,finish:1,hook:9,drag:1,tension:1,rush:1,
  dragDistance:1,rushTension:1};
 
@@ -40,10 +41,10 @@ function run(gear,seed,limit=Infinity){
 }
 
 for(const [label,gear,seed,from,to,critical] of [
- ['ordinary catch',{},.375,5,6,false],
- ['paired landing to six',lure,.09,4,6,false],
- ['paired landing past six',lure,.02,5,7,false],
- ['critical auto-reel completion',strike,.06,5,6,true],
+ ['ordinary catch',{...shop,shirt:'whiteTee',stats:[34,40,0,22]},.375,5,6,false],
+ ['paired landing to six',lure,.003,4,6,false],
+ ['paired landing past six',lure,.217,5,7,false],
+ ['critical auto-reel completion',strike,.375,5,6,true],
  ['captain set with soul drain',captain,.375,5,6,false]
 ]){
  test('first six-fish time is frozen and replayed at the actual landing — '+label,()=>{
@@ -60,12 +61,13 @@ for(const [label,gear,seed,from,to,critical] of [
   const res=T.settle(state,'play',trace,false,()=>.99);
   assert.equal(res.sixTicks,crossing.ticks);
   assert.equal(res.count,g.caught.length);
+  assert.equal(res.xp,3);
   assert.equal(res.catches.length,g.caught.length);
  });
 }
 
 test('losing, abandoning after six, or completing a v1 run produces no leaderboard time',()=>{
- for(const [gear,limit,abandoned,completed] of [[{},5,false,false],[{},6,true,false],[legacy,7,false,true]]){
+ for(const [gear,limit,abandoned,completed] of [[shop,5,false,false],[shop,6,true,false],[legacy,7,false,true]]){
   const {g,state,trace}=run(gear,.375,limit);
   assert.equal(g.caught.length,limit);
   const res=T.settle(state,'play',trace,abandoned,()=>.99);
@@ -75,7 +77,7 @@ test('losing, abandoning after six, or completing a v1 run produces no leaderboa
 });
 
 test('a critical landing at the last tick records exactly 120 seconds',()=>{
- const {g}=run({},.375,5);
+ const {g}=run(shop,.375,5);
  g.t=T.ticks-1;
  g.wait=0;
  g.critical={start:g.distance,at:g.t,total:1};

@@ -34,7 +34,7 @@ function finish({state,config},limit,draw=()=>.99){
 
 test('a +37% reel improves all four private treasure draws, not the number of scales or the stone chance',()=>{
  for(const reel of [null,knight]){
-  const run=start({reel});
+  const run=start({reel,wing:'harmony'});
   near(run.config.find,reel?1.37:1);
   near(run.config.cursedFind,run.config.find);
   run.c.reel=null;
@@ -79,22 +79,25 @@ test('large fish use the ordinary master, bread, food, map, jig and accessory ra
  assert.equal(c.meal,undefined);
  assert.equal(R.buffTrips(c,'luck'),0);
  near(config.largeChance,.12*(1+.5+.5+.2+.15)*1.2*1.5);
- let large=0;
+ let large=0,ordinary=0;
  for(let i=0;i<2000;i++){
   const {fish}=T.create({...config,seed:i*3010403>>>0});
-  if(fish.large)large++;
+  if(!fish.mega&&!fish.champion){ordinary++;if(fish.large)large++}
  }
- assert.ok(Math.abs(large/2000-config.largeChance)<.02);
+ assert.ok(Math.abs(large/ordinary-config.largeChance)<.02);
 });
 
-test('sale price, direct coins, book progress and brown shorts are fixed at entry; a failed run restores nothing',()=>{
+test('sale price, direct coins and brown shorts are fixed at entry; a failed run restores nothing',()=>{
  for(const pants of ['brownShorts','blackShorts'])for(const n of [5,6]){
   const run=start({pants,condition:{rod:50,reel:98},slots:['a4','a6','metalNecklace','chefKnife']},'sanji');
-  const {c}=run,coins=c.coins;
+  const {c}=run,coins=c.coins,xp=c.xp;
+  c.book=4;
   c.pants=null;c.slots.fill(null);
   const result=finish(run,n);
   assert.equal(result.completed,n===6);
-  assert.equal(result.xp,n===6?7:0);
+  assert.equal(result.xp,n===6?3:0);
+  assert.equal(c.xp,xp+result.xp);
+  assert.equal(c.book,4);
   const restored=pants==='brownShorts'&&n===6;
   assert.equal(c.condition.rod,restored?55:49);
   assert.equal(c.condition.reel,restored?100:97);
@@ -108,15 +111,79 @@ test('sale price, direct coins, book progress and brown shorts are fixed at entr
 });
 
 test('an opening lure pair stays out of the ordinary second_fish column and both fish land in the timed batch',()=>{
- const run=start({jig:'lureJig',pants:'brownShorts',condition:{rod:65,reel:80}},'nami',false,.05);
+ const run=start({rod:'rodS9High',reel:'reelS9High',jig:'lureJig',pants:'brownShorts',condition:{rod:65,reel:80}},'nami',false,.004);
  const first=T.create(run.config).fish;
  assert.ok(first.doubleHit&&first.secondFish);
  assert.ok(!('secondFish' in run.state.trips.play));
  const result=finish(run,6);
  assert.equal(result.count,6);
- assert.equal(result.xp,6);
+ assert.equal(result.xp,3);
  assert.equal(run.c.condition.rod,70);
  assert.equal(run.c.condition.reel,85);
  assert.deepEqual(Array.from(run.c.fish.slice(0,2),f=>f.name),[first.name,first.secondFish.name]);
  assert.ok(result.catches.every(f=>!f.doubleHit&&!f.secondFish));
+});
+
+test('one roll per attacker and per lure partner yields mutually exclusive champion and mega catches',()=>{
+ const {config}=start({jig:'lureJig',slots:['a4',null,null,null]});
+ assert.equal(config.rules,T.rules);
+ assert.equal(T.championChance,.30);
+ assert.equal(T.megaChance,.05);
+ let champions=0,megas=0,total=0,pairs=0,mixed=0;
+ for(let i=0;i<4000;i++){
+  const {fish}=T.create({...config,seed:(Math.imul(i,0x9e3779b1)+123456789)>>>0});
+  if(fish.doubleHit){
+   pairs++;
+   if(fish.mega!==fish.secondFish.mega||fish.champion!==fish.secondFish.champion)mixed++;
+  }
+  for(const f of R.landedFish(fish)){
+   total++;
+   if(f.champion)champions++;
+   if(f.mega)megas++;
+   assert.ok(!(f.champion&&f.mega));
+   if(f.champion||f.mega)assert.ok(f.large);
+   if(f.mega)assert.ok(f.cm>=profiles[f.name][1]*3);
+   assert.equal(f.price,R.fishPrice(f,1.15));
+   assert.equal(f.score,Math.round(f.kg*100)+f.cm*10);
+  }
+ }
+ assert.ok(pairs>300&&mixed>100);
+ assert.ok(Math.abs(champions/total-.30)<.02);
+ assert.ok(Math.abs(megas/total-.05)<.01);
+});
+
+test('rush power affects both line payout and tension while a pending v2 ticket keeps its old pacing',()=>{
+ const {config}=start({rod:'deepSeaRod',reel:'rainbowReel'});
+ const old={...config}; delete old.rules;
+ const prior=T.create(old),g=T.create(config);
+ assert.equal(g.index,prior.index);
+ near(g.power,prior.power*1.5);
+ assert.equal(T.rushMultiplier,1.5);
+ assert.ok(g.rush<prior.rush);
+ for(const [run,ticks] of [[g,8],[prior,14]]){
+  run.t=run.rush-ticks-1;assert.equal(T.stage(run),'reel');
+  run.t++;assert.equal(T.stage(run),'warning');
+  run.t=run.rush;assert.equal(T.stage(run),'rush');
+ }
+ function movement(run,control){
+  const trial=structuredClone(run);
+  T.step(trial,control);
+  return [trial.distance-run.distance,trial.tension-run.tension];
+ }
+ for(const input of [0,2])near(movement(g,input)[0],1.5*movement(prior,input)[0]);
+ near(movement(g,0)[1],1.5*movement(prior,0)[1]);
+ near(movement(g,2)[1],movement(prior,2)[1]);
+});
+
+test('a successful run keeps grade-specific shop prices but earns only 3 XP, even with a book',()=>{
+ const gear={rod:'deepSeaRod',reel:'rainbowReel',wing:'harmony',slots:['a6','a4',null,null]};
+ const run=start(gear,'nami',false,.001);
+ const before=run.c.xp;
+ const result=finish(run,6);
+ assert.equal(result.xp,3);
+ assert.equal(run.c.xp,before+3);
+ assert.equal(run.c.fish.length,6);
+ for(const item of run.c.fish)assert.equal(item.price,R.fishPrice(item,1.15));
+ assert.throws(()=>T.settle(run.state,'play',[],false),/INVALID_OR_EXPIRED/);
+ assert.equal(run.c.xp,before+3);
 });

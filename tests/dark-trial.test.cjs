@@ -23,6 +23,7 @@ const {execute,replay} = runInNewContext(rules+`
   }
   ;({execute,replay:DarkTrial.replay})`, {day,crypto:globalThis.crypto});
 
+const shop97={rod:'rodS9High',reel:'reelS9High',shirt:'whiteTee',stats:[34,40,0,22]};
 function fixture(level=97,gear={}){
   let state=RPG.fresh(),revision=0;
   RPG.command(state,'create','nami');
@@ -51,7 +52,7 @@ function fixture(level=97,gear={}){
     }
   };
   const call=(action,extra={},random=()=>.375)=>execute(db,{action,playId:id,location:'darkSea',expectedHero:'nami',
-    xpCurveVersion:RPG.xpCurveVersion,darkRules:2,...extra},random);
+    xpCurveVersion:RPG.xpCurveVersion,darkRules:T.rules,...extra},random);
   return {state:()=>state,hero:()=>RPG.current(state),call,writes};
 }
 
@@ -79,7 +80,7 @@ test('level 96 cannot spend a trip, stamina or equipment durability at darkSea',
 });
 
 test('level 97 spends once, keeps fishing beyond six and replays 120 seconds identically on the server',async()=>{
-  const {call,writes,state,hero}=fixture();
+  const {call,writes,state,hero}=fixture(97,shop97);
   assert.equal(new Set(waters.darkSea).size,50);
   for(const name of waters.darkSea)assert.ok(profiles[name]);
   assert.equal(T.ticks,120*T.rate);
@@ -109,7 +110,7 @@ test('level 97 spends once, keeps fishing beyond six and replays 120 seconds ide
 
 for(const [limit,abandoned] of [[4,false],[5,false],[6,true],[6,false]]){
   test(`darkSea ${limit} fish, ${abandoned?'abandon':'timeout'} — all-or-nothing settlement and safe retry`,async()=>{
-    const {call,state,hero,writes}=fixture(97,{pants:'blackShorts'});
+    const {call,state,hero,writes}=fixture(97,{...shop97,pants:'blackShorts'});
     const first=await call('start');
     const before=structuredClone(hero());
     const {g,trace}=play(first.catch.dark,limit);
@@ -119,10 +120,10 @@ for(const [limit,abandoned] of [[4,false],[5,false],[6,true],[6,false]]){
     assert.equal(result.completed,success);
     assert.equal(result.sixTicks,success?g.sixTicks:undefined);
     assert.notEqual(result.sixTicks,1);
-    assert.equal(result.xp,success?6:0);
+    assert.equal(result.xp,success?3:0);
     assert.deepEqual(state().trips,{});
     if(success){
-      assert.equal(hero().xp,before.xp+6);
+      assert.equal(hero().xp,before.xp+3);
       assert.equal(hero().count,before.count+6);
       assert.equal(hero().coins,before.coins+g.caught.reduce((sum,f)=>sum+f.coinBonus,0));
       assert.deepEqual(hero().fish.map(f=>f.name),Array.from(g.caught,f=>f.name));
@@ -201,7 +202,7 @@ test('electric reel saves strictly over 100% once per fish and rearms for the ne
 
 test('dark rewards use actual landed count and independent private rolls, once per successful play',async()=>{
   for(const [limit,scales] of [[4,0],[5,0],[6,1],[7,1],[8,2],[11,2],[12,3]]){
-    const {call,hero,state}=fixture(97,{rod:'royalrod_2200_55_100_30_6',reel:'rainbowReel',stats:[40,45,10,1],
+    const {call,hero,state}=fixture(140,{rod:'royalrod_2200_55_100_30_6',reel:'rainbowReel',stats:[30,100,0,9],wing:'harmony',
       slots:['predatorNecklace',null,null,null]});
     const first=await call('start');
     assert.ok(!('darkDrops' in first.catch));
@@ -211,6 +212,8 @@ test('dark rewards use actual landed count and independent private rolls, once p
     const args={trace,abandoned:false,count:90,moonScales:1000,darkDrops:['cheat']};
     const res=await call('darkFinish',args,()=>{rolls++;return 0});
     assert.equal(res.moonScales,scales);
+    assert.equal(res.xp,scales?3:0);
+    assert.equal(hero().xp,RPG.xpForLevel(140)+(scales?3:0));
     assert.equal(rolls,scales?4+limit:0);
     assert.equal(res.forgeStones,scales?limit:0);
     assert.equal(hero().bag.forgeStone||0,res.forgeStones);
@@ -228,7 +231,7 @@ test('dark rewards use actual landed count and independent private rolls, once p
 
 test('gear thresholds are applied independently, including the full moon bonus, never to scales',async()=>{
   const run=async(jig,rolls)=>{
-    const {call}=fixture(97,{jig});
+    const {call}=fixture(97,{...shop97,jig});
     const first=await call('start'),{trace}=play(first.catch.dark,6);
     const res=await call('darkFinish',{trace,abandoned:false},()=>rolls.shift());
     assert.equal(rolls.length,0);assert.equal(res.moonScales,1);
@@ -284,7 +287,7 @@ test('full moon MAX interrupts a rush for five seconds and biases first bites to
 });
 
 test('an abandoned run cannot claim scales or trigger a draw even after reaching 6',async()=>{
-  const {call,hero}=fixture();
+  const {call,hero}=fixture(97,shop97);
   const {trace}=play((await call('start')).catch.dark,6);
   const res=await call('darkFinish',{trace,abandoned:true},()=>{throw Error('abandoned roll')});
   assert.deepEqual([...res.darkDrops],[]);
@@ -294,6 +297,7 @@ test('an abandoned run cannot claim scales or trigger a draw even after reaching
 
 test('a stale client cannot spend a trip on a new ruleset',async()=>{
   const {call,writes,state}=fixture(),before=structuredClone(state());
+  assert.match((await call('start',{darkRules:2})).error,/새로고침/);
   assert.match((await call('start',{darkRules:undefined})).error,/새로고침/);
   assert.deepEqual(writes,[]);
   assert.deepEqual(structuredClone(state()),before);

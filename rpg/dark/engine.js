@@ -5,13 +5,29 @@ for(const {name,minCm,maxCm} of darkSpecies){
  profiles[name]=[minCm,maxCm,Math.max(.04,minCm**3*.000016),maxCm**3*.000022];
 }
 const DarkTrial=(()=>{
+ // v2 is the saved six-catch format. Only new tickets opt into this balance
+ // so an in-progress replay still consumes its original sequence of rolls.
+ const rules=3,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
  const rate=20, duration=120, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;
   return g.seed/4294967296;
  }
+ // At 20 ticks per second, higher grades cut the time to the next
+ // attack by 0.15s per grade and keep pulling for another 0.20s.
+ function scheduleRush(g,first){
+  if(g.config.rules===rules){
+   const grade=g.fish.mega?2:g.fish.champion?1:0;
+   g.rush=g.t+(first?28:34)+Math.floor(random(g)*(first?15:20))-3*grade;
+   g.until=g.rush+24+Math.floor(random(g)*6)+4*grade;
+  }else{
+   g.rush=g.t+(first?45:49)+Math.floor(random(g)*(first?21:27));
+   g.until=g.rush+(first?21:20)+Math.floor(random(g)*(first?6:7));
+  }
+ }
  function spawn(g){
   const r=()=>random(g),cfg=g.config;
+  const force=cfg.rules===rules?rushMultiplier:1;
   if(cfg.v===1){
    // The original random stream is part of every outstanding v1 ticket.
    const index=darkSpeciesIndex(g,r),fish=darkSpecies[index];
@@ -41,19 +57,18 @@ const DarkTrial=(()=>{
    // multipliers, including the predator necklace's finishing boost.
    g.speed=4.35*g.fight.predatorWind+1.55*wind*g.fight.reel;
    g.limit=cfg.limit;
-   const rush=RPG.rushOutcome(c,fish.name,fish.kg,false,r,!!fish.doubleHit);
+   const rush=RPG.rushOutcome(c,fish.name,fish.kg,false,r,!!fish.doubleHit,force);
    g.rushPower=rush.peak;g.overload=rush.overload;g.needsDrag=rush.needsDrag;
    g.energy=100;g.strength=RPG.hitStrengthMultiplier(fish.doubleHit);
    g.blockUntil=g.afterRush=g.nextTurn=0;
    g.reelMiss=g.held=false;
    g.critical=null;
   }
-  g.power=darkSpecies[g.index].power*(g.strength??1);
-  g.initial=g.distance=45+Math.round(8*r()+g.fish.cm*.15);
+  g.power=darkSpecies[g.index].power*(g.strength??1)*force;
+  g.initial=g.distance=(cfg.rules===rules?65:45)+Math.round(8*r()+g.fish.cm*.15);
   g.tension=18;
   g.arrived=g.t;
-  g.rush=g.t+45+Math.floor(21*r());
-  g.until=g.rush+21+Math.floor(6*r());
+  scheduleRush(g,true);
   g.reset=false;
   g.hitUntil=0;
   g.wait=0;
@@ -109,9 +124,22 @@ const DarkTrial=(()=>{
   const cm=trophy?Math.round(maxCm*(.98+.08*r())):
    Math.round(minCm+(maxCm-minCm)*(large?.78+.22*r():r()**1.6));
   const kg=Math.max(.04,Math.round(cm**3*(.000014+r()*.000009)*100)/100);
-  const price=RPG.fishPrice({kg},cfg.price);
-  const coinBonus=Math.floor(price*.05*(cfg.metal??0))+(cfg.shorts?Math.floor(price/10):0);
-  return {index,fish:{name,kg,cm,large:large||trophy,trophy,score:Math.round(kg*100)+cm*10,price,coinBonus}};
+  const fish={name,kg,cm,large:large||trophy,trophy,score:Math.round(kg*100)+cm*10};
+  if(cfg.rules===rules){
+   // One exclusive roll per fish, including the second fish on a lure.
+   const grade=r();
+   if(grade<megaChance)RPG.sizeMega(fish,profiles[name],1,r);
+   else if(grade<megaChance+championChance){
+    const factor=1+r()*.5;
+    fish.champion=fish.large=true;
+    fish.cm=Math.round(cm*factor);
+    fish.kg=Math.round(kg*factor**3*100)/100;
+    fish.score=Math.round(fish.kg*100)+fish.cm*10;
+   }
+  }
+  const price=fish.price=RPG.fishPrice(fish,cfg.price);
+  fish.coinBonus=Math.floor(price*.05*(cfg.metal??0))+(cfg.shorts?Math.floor(price/10):0);
+  return {index,fish};
  }
  function entry(c,rand,bonuses={}){
   // Freeze just the combat inputs. Neither a later gear change nor a meal
@@ -122,7 +150,7 @@ const DarkTrial=(()=>{
   const meal=c.meal?.left>0?c.meal.id:null;
   const context={loc:'darkSea',meal,powerBread:!!bonuses.powerBread};
   const stats=RPG.stats(angler,context),fight=RPG.fightStats(angler,context);
-  const config={v:2,target,seed:Math.floor(rand()*4294967296)>>>0,angler,context,
+  const config={v:2,rules,target,seed:Math.floor(rand()*4294967296)>>>0,angler,context,
    cooldown:RPG.powerHookCooldown(angler)*rate,limit:RPG.rodLimit(angler),maxHealth:stats.maxHealth,
    electric:RPG.baseId(reel)==='electricReel',lucky:!!bonuses.luckyBread,
    price:bonuses.price??1,metal:bonuses.metal??0,shorts:pants==='blackShorts',
@@ -143,7 +171,8 @@ const DarkTrial=(()=>{
   if(g.t<g.hitUntil)return 'stun';
   if(g.t<g.blockUntil)return 'reel';
   if(g.t>=g.rush&&g.t<g.until)return 'rush';
-  if(g.t>=g.rush-14&&g.t<g.rush)return 'warning';
+  const warning=g.config.rules===rules?8:14;
+  if(g.t>=g.rush-warning&&g.t<g.rush)return 'warning';
   return 'reel';
  }
  function signal(g,key){g.flash={key,at:g.t,name:g.fish.name,index:g.index}}
@@ -220,7 +249,7 @@ const DarkTrial=(()=>{
   if(glowing)g.glow=0;
   spend(g,1.25);
   if(!blessed&&r()<f.hookMiss){signal(g,'hookMiss');return}
-  const tier=blessed?15:RPG.hookTier(c,false,r,g.fish.large,false,g.soul?.boost);
+  const tier=blessed?15:RPG.hookTier(c,false,r,g.fish.large,!!g.fish.mega,g.soul?.boost);
   const double=keeper&&tier===15&&r()<keeper.doubleChance;
   const factor=glowing?(double?keeper.combinedRecovery:keeper.chargedRecovery):double?keeper.doubleRecovery:1;
   // Retain the timed point's hook distance unit; use the ordinary range,
@@ -286,7 +315,7 @@ const DarkTrial=(()=>{
   }
   const strength=g.energy===0?.6:1;
   if(rush){
-   const pressure=(66+g.power*13)*(pull?1+.38*(1-.2*f.manica):1)*f.rush*f.rushTension*strength;
+   const pressure=(66*(cfg.rules===rules?rushMultiplier:1)+g.power*13)*(pull?1+.38*(1-.2*f.manica):1)*f.rush*f.rushTension*strength;
    g.tension+=(drag?-68*f.drag:pressure*(pull?1:f.holdTension))/rate;
    g.distance+=(drag?3.1*f.dragDistance*f.line:6.4)*g.power*strength/3.5/rate;
   }else if(drag){
@@ -319,8 +348,7 @@ const DarkTrial=(()=>{
   const cfg=g.config;
   if(g.t===g.until){
    if(cfg.v===2){g.afterRush=g.t+Math.round(1.4*rate);g.held=false}
-   g.rush=g.t+49+Math.floor(random(g)*27);
-   g.until=g.rush+20+Math.floor(random(g)*7);
+   scheduleRush(g,false);
   }
   if(cfg.v===2){fightStep(g,buttons);g.t++;return}
   // Keep the legacy simulation intact for paused or in-flight v1 runs.
@@ -385,12 +413,12 @@ const DarkTrial=(()=>{
   const required=ticket.dark.v===1?5:target;
   const count=caught.length,completed=!abandoned&&count>=required;
   const moonScales=completed?scaleCount(count,required):0,darkDrops=[];
-  let xp=0,forgeStones=0;
+  const xp=completed?successXp:0;
+  let forgeStones=0;
   if(completed){
-   const hero=state.crew[ticket.hero],before=hero.xp;
-   for(const item of caught)RPG.land(state,{...item,hero:ticket.hero,loc:'darkSea',book:ticket.book,
+   for(const item of caught)RPG.land(state,{...item,hero:ticket.hero,loc:'darkSea',
     recoverWear:ticket.dark.recoverWear,castRod:ticket.castRod,castReel:ticket.castReel});
-   xp=hero.xp-before;
+   state.crew[ticket.hero].xp+=xp;
    const bag=RPG.current(state).bag;
    bag.moonScale=(bag.moonScale||0)+moonScales;
    // Use private randomness supplied by the server, never the public replay seed.
@@ -418,5 +446,5 @@ const DarkTrial=(()=>{
   const pad=n=>String(n).padStart(2,'0');
   return pad(Math.floor(hundredths/6000))+':'+pad(Math.floor(hundredths/100)%60)+'.'+pad(hundredths%100);
  }
- return {rate,duration,ticks,target,cooldown,legacyCooldown,sixTime,entry,create,stage,step,soulReady,replay,settle,scaleCount,get loot(){return RPG.darkLoot}};
+ return {rules,successXp,championChance,megaChance,rushMultiplier,rate,duration,ticks,target,cooldown,legacyCooldown,sixTime,entry,create,stage,step,soulReady,replay,settle,scaleCount,get loot(){return RPG.darkLoot}};
 })();

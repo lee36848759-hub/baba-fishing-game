@@ -127,7 +127,7 @@ test('Dark Sea replay uses the manica hook, cooldown and reeling reduction, plus
   function start(id){
     const {c,state}=player();
     if(id){c.pants=pants;c.slots[0]=id}
-    return RPG.roll(state,'darkSea',waters,profiles,()=>.25).dark;
+    return RPG.roll(state,'darkSea',waters,profiles,()=>.375).dark;
   }
   function movement(config,button,rush=false){
     const g=DarkTrial.create(config);

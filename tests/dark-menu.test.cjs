@@ -34,7 +34,9 @@ test('the fifteenth point states the two-minute cut-off, the minimum catch and t
   assert.equal(nodes.spotName.textContent,'15. 암흑의 공포');
   assert.match(nodes.spotBoss.textContent,/2분.*50종.*6마리 이상.*20초에 1마리.*5마리 이하.*보상 없음/);
   assert.match(read('rpg/gate/logbook.js'),/2분 안에 6마리 이상.*평균 20초에 1마리.*5마리 이하.*6~7마리는 달빛 비늘 1개/);
-  assert.doesNotMatch(nodes.spotBoss.textContent,/보스|메가급|undefined/);
+  assert.match(read('rpg/gate/logbook.js'),/챔피언은 30%.*메가급은 5%.*돌진력이 1\.5배.*출조당 경험치 3점/);
+  assert.match(nodes.spotBoss.textContent,/경험치 \+3.*챔피언 30%.*메가급 5%/);
+  assert.doesNotMatch(nodes.spotBoss.textContent,/보스|undefined/);
 });
 
 test('all darkSea fish appear in rankings and only verified catches reveal portraits in the journal', () => {

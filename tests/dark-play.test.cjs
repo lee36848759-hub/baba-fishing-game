@@ -15,7 +15,7 @@ function client({legacy=false}={}){
  function element(){
   const el={style:{},dataset:{},classList:{toggle(){},remove(){}},textContent:'',setAttribute(){},
    getContext:()=>fakeContext,clientWidth:380,clientHeight:820,setPointerCapture(){},focus(){},
-   append(){},replaceChildren(){},showModal(){this.open=true},close(){this.open=false},
+   children:[],append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items},showModal(){this.open=true},close(){this.open=false},
    addEventListener:(key,fn)=>events[key]=fn,querySelector(){return this.child??=element()}};
   return el;
  }
@@ -36,13 +36,14 @@ function client({legacy=false}={}){
  vm.runInContext('DarkSea.draw=()=>{}; DarkSea.fish=()=>{};',context);
  const state=RPG.fresh();RPG.command(state,'create','nami');
  const hero=()=>RPG.current(state);hero().xp=RPG.xpForLevel(97);
+ if(!legacy)Object.assign(hero(),{rod:'rodS9High',reel:'reelS9High',shirt:'whiteTee',stats:[34,40,0,22]});
  const api=async(action,args)=>{
   calls.push(action);
   if(action==='start'){
    assert.equal(args.location,'darkSea');
-   assert.equal(args.darkRules,2);
+   assert.equal(args.darkRules,3);
    const fish=state.trips[args.playId]??=RPG.roll(state,'darkSea',waters,profiles,()=>.375);
-   if(legacy){fish.dark.v=1;delete fish.dark.target;delete fish.dark.cooldown}
+   if(legacy){fish.dark.v=1;delete fish.dark.target;delete fish.dark.cooldown;delete fish.dark.rules}
    return {catch:fish};
   }
   assert.equal(action,'darkFinish');
@@ -64,6 +65,8 @@ test('page wires up the dialog and defers spending until confirmation',()=>{
  assert.match(html,/spot==='darkSea'\)\{darkPoint.open\(\);return/);
  const c=client();
  assert.match(c.parts.p.textContent,/2분 동안 6마리 이상.*평균 20초에 1마리/);
+ assert.match(c.parts.p.textContent,/경험치 \+3 .*마릿수·등급 무관/);
+ assert.match(c.parts.p.textContent,/챔피언 30% · 메가급 5% · 돌진력 1\.5배/);
  assert.match(c.parts.p.textContent,/5마리 이하.*보상/);
  assert.match(c.parts.p.textContent,/6~7마리 1개/);
  c.parts.back.onclick();assert.deepEqual(c.calls,[]);
@@ -72,9 +75,27 @@ test('old tickets keep their five-fish goal and do not show unavailable health s
  const c=client({legacy:true});await c.parts.go.onclick();
  assert.equal(c.parts.goal.textContent,'목표 5마리');
  assert.equal(c.parts.vitals.hidden,true);
+ assert.equal(c.parts.fish.dataset.grade,'');
+ assert.equal(c.parts.second.hidden,true);
  assert.equal(c.buttons[1].child.textContent,'6초 · F');
  c.events.blur();
  assert.match(c.parts.label.textContent,/목표 5마리/);
+});
+test('the dark HUD marks each fish in a paired encounter and clears both grades for the next fish',async()=>{
+ const c=client();await c.parts.go.onclick();
+ const fish=c.game().fish,original=fish.name;
+ Object.assign(fish,{champion:true,mega:false,doubleHit:true,secondFish:{name:'별가루피라냐',mega:true}});
+ c.step(50);
+ assert.equal(c.parts.fish.textContent,'쌍걸이 · 챔피언 · '+original);
+ assert.equal(c.parts.fish.dataset.grade,'챔피언');
+ assert.equal(c.parts.second.hidden,false);
+ assert.equal(c.parts.second.textContent,'+ 메가급 · 별가루피라냐');
+ assert.equal(c.parts.second.dataset.grade,'메가급');
+ Object.assign(fish,{champion:false,doubleHit:false,secondFish:null});
+ c.step(50);
+ assert.equal(c.parts.fish.textContent,original);
+ assert.equal(c.parts.fish.dataset.grade,'');
+ assert.equal(c.parts.second.hidden,true);
 });
 test('gear, health and special action feedback update without an extra server request',async()=>{
  const c=client();await c.parts.go.onclick();
@@ -117,6 +138,16 @@ test('active time, pause, keyboard, touch and a retry after pagehide yield one c
  assert.equal(c.result().sixTicks*50,passedAt); // the 35 s pause is not timed
  const exact=new Date(passedAt).toISOString().slice(14,22);
  assert.ok(c.parts.p.textContent.includes('6마리 달성 시간 '+exact));
+ assert.match(c.parts.p.textContent,/경험치 \+3 · 미정산 물고기/);
+ const rows=c.parts['.ds-haul'].children;
+ assert.equal(rows.length,c.result().count);
+ for(const [i,fish] of c.result().catches.entries()){
+  const [img,label]=rows[i].children;
+  const grade=fish.mega?'메가급':fish.champion?'챔피언':'';
+  assert.equal(label.dataset.grade,grade);
+  assert.equal(label.textContent,(grade?grade+' · ':'')+fish.name);
+  assert.match(img.src,/rpg\/dark\/fish\/\d{3}\.webp/);
+ }
  assert.equal(c.hero().fish.length,c.result().count);
  assert.equal(c.parts.score.textContent,c.result().count+'마리');
  assert.equal(c.saved.size,0);

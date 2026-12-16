@@ -19,7 +19,7 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
    <div class="ds-tackle">
     <div class="ds-signal" data-part="signal"></div>
     <div class="ds-meters">
-     <span data-part="fish"></span><b data-part="distance"></b>
+     <span class="ds-names"><span data-part="fish"></span><span data-part="second" hidden></span></span><b data-part="distance"></b>
      <div><i data-part="line"></i></div>
      <span>장력 <small data-part="limit"></small></span><b data-part="pressure"></b>
      <div><i data-part="tension"></i></div>
@@ -46,6 +46,11 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
  const buttons=Array.from(dlg.querySelectorAll('[data-input]'));
  const calm=matchMedia('(prefers-reduced-motion: reduce)'),pressed=new Map();
  const tell=(el,value)=>{if(el.textContent!==value)el.textContent=value};
+ function fishLabel(el,fish,prefix=''){
+  const grade=fish.mega?'메가급':fish.champion?'챔피언':'';
+  if(el.dataset.grade!==grade)el.dataset.grade=grade;
+  tell(el,prefix+(grade?grade+' · ':'')+fish.name);
+ }
  let game,trace,clock,last,hook,soul,mode,pending,storageKey,frame,prevStage,prevFlash,confirmed;
  let drawAt=-Infinity,sceneTime=0,cw=0,ch=0;
  function save(value){
@@ -72,7 +77,11 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
  }
  function intro(){
   screen('intro','LV. 97   /   소형 포식어 50종','암흑의 공포',
-   '2분 동안 '+T.target+'마리 이상 잡으세요. 평균 '+(T.duration/T.target)+'초에 1마리꼴입니다.\n'+(T.target-1)+'마리 이하이거나 포기하면 보상이 없습니다.\n\n릴을 감다가 돌진 예고가 뜨면 드랙을 누르세요.\n물고기를 놓쳐도 도전은 계속됩니다.\n\n달빛 비늘 확정 보상\n'+T.target+'~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개',
+   '2분 동안 '+T.target+'마리 이상 잡으세요. 평균 '+(T.duration/T.target)+'초에 1마리꼴입니다.\n'+
+   '성공 보상 · 경험치 +'+T.successXp+' (마릿수·등급 무관)\n'+
+   (T.target-1)+'마리 이하이거나 포기하면 보상이 없습니다.\n\n'+
+   '챔피언 '+Math.round(T.championChance*100)+'% · 메가급 '+Math.round(T.megaChance*100)+'% · 돌진력 '+T.rushMultiplier+'배\n'+
+   '돌진 0.4초 전에 예고가 뜹니다. 즉시 드랙을 누르세요.\n물고기를 놓쳐도 도전은 계속됩니다.\n\n달빛 비늘 확정 보상\n'+T.target+'~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개',
    '출조 시작 · 1회',begin);
  }
  function open(){
@@ -94,7 +103,7 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
   screen('busy','암흑의 공포','출조 준비 중','물고기 떼가 다가옵니다.',null,null,null);
   tone('cast');
   try{
-   const data=await api('start',{location:'darkSea',darkRules:2,playId:pending.playId});
+   const data=await api('start',{location:'darkSea',darkRules:T.rules,playId:pending.playId});
    quota(data);game=T.create(data.catch.dark);trace=[];clock=0;
    // Reopening the same tab resumes its elapsed time, including missed fish.
    if(pending.checkpoint){
@@ -182,9 +191,10 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
      addReward(id,gear.name+' · Lv.'+gear.level,gear.type==='acc'?RPG.accessoryEffect(id):gear.effect);
     }
     for(const f of catches){
-     const row=document.createElement('div'),img=document.createElement('img'),size=document.createElement('b');
+     const row=document.createElement('div'),img=document.createElement('img'),name=document.createElement('span'),size=document.createElement('b');
      img.src=darkFishPortrait(waters.darkSea.indexOf(f.name));img.alt='';
-     size.textContent=f.cm+' cm';row.append(img,f.name,size);haul.append(row);
+     fishLabel(name,f);
+     size.textContent=f.cm+' cm';row.append(img,name,size);haul.append(row);
     }
     haul.hidden=false;
    }
@@ -284,7 +294,10 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
   }
   tell(ui.clock,timeText());tell(ui.goal,complete?'목표 달성':'목표 '+target+'마리');tell(ui.score,count+'마리');
   paintVitals(g);
-  tell(ui.fish,(g.fish.doubleHit?'쌍걸이 · ':'')+g.fish.name);tell(ui.distance,Math.max(0,Math.ceil(g.distance))+' m');
+  fishLabel(ui.fish,g.fish,g.fish.doubleHit?'쌍걸이 · ':'');
+  ui.second.hidden=!g.fish.secondFish;
+  if(g.fish.secondFish)fishLabel(ui.second,g.fish.secondFish,'+ ');
+  tell(ui.distance,Math.max(0,Math.ceil(g.distance))+' m');
   tell(ui.pressure,Math.floor(g.tension)+'%');
   ui.line.style.transform='scaleX('+Math.min(1,Math.max(0,1-g.distance/g.initial))+')';
   ui.tension.style.transform='scaleX('+Math.min(1,g.tension/100)+')';
