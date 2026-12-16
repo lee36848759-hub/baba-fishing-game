@@ -57,7 +57,7 @@ test('only actual rods, reels and accessories are eligible, and forged or alread
   rejected(state,'enhanceLab',id,'bag',/장비/);
  }
  assert.equal(RPG.labTargets(state).length,0);
- for(const id of ['rodS1','reelB2','a2',rod,reel]){
+ for(const id of ['rodS1','reelS2','a2',rod,reel]){
   const key='lab_'+id;
   assert.equal(RPG.goods[key].lab,true);
   assert.equal(RPG.soldInShop(RPG.goods[key]),false);

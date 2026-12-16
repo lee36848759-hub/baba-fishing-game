@@ -152,7 +152,7 @@ const DarkTrial=(()=>{
   const stats=RPG.stats(angler,context),fight=RPG.fightStats(angler,context);
   const config={v:2,rules,target,seed:Math.floor(rand()*4294967296)>>>0,angler,context,
    cooldown:RPG.powerHookCooldown(angler)*rate,limit:RPG.rodLimit(angler),maxHealth:stats.maxHealth,
-   electric:RPG.baseId(reel)==='electricReel',lucky:!!bonuses.luckyBread,
+   electric:RPG.isElectric(angler),lucky:!!bonuses.luckyBread,
    price:bonuses.price??1,metal:bonuses.metal??0,shorts:pants==='blackShorts',
    maxChance:RPG.powerHookMax(angler).chance,blockTicks:fight.rushBlockSeconds*rate,
    tension:fight.tension,hook:(5+3.3*stats.hook)*(bonuses.powerBread?1.15:1)};

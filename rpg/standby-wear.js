@@ -3,7 +3,7 @@ const StandbyWear=(()=>{
  const parts={rod:'로드',reel:'릴'};
  function read(c,type){
   const rod=type==='rod',id=c[type];
-  if(!id&&RPG.tackleStyle(c,rod?'reel':'rod')==='B')
+  if(!id&&!RPG.tackleReady(c))
    return {text:'미장착',tone:'missing',value:0};
   if(RPG.baseId(id)===(rod?'staffUpper':'staffLower'))
    return {text:'무제한',tone:'unlimited',value:100};

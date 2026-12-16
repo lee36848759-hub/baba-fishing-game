@@ -310,17 +310,19 @@ test('a specific upgraded set piece can replace the equipped piece without chang
  }
 });
 
-test('upgrading a stored rod restores the correct part after removing the staff, with its trade lock',()=>{
- const {s,c}=crew();
- Object.assign(c.bag,{staffUpper:1,staffLower:1,rodB2:1,reelB2:1});
- RPG.command(s,'equip','rodB2');RPG.command(s,'equip','reelB2');
- RPG.command(s,'setTradeLock','rodB2',true);
- RPG.command(s,'staffOn');
- const {newId}=forge(s,'rodB2','bag',0);
- RPG.command(s,'staffOff');
- assert.equal(c.rod,newId);assert.equal(c.reel,'reelB2');
- assert.equal(RPG.tackleReady(c),true);
- assert.equal(RPG.tradeLocked(s,newId),true);assert.equal(RPG.tradeLocked(s,'rodB2'),false);
+test('upgrading a stored rod restores the correct part and lock after removing either set',()=>{
+ for(const set of ['staff','electric']){
+  const {s,c}=crew();
+  Object.assign(c.bag,{staffUpper:1,staffLower:1,electricRod:1,electricReel:1,rodS2:1,reelS2:1});
+  RPG.command(s,'equip','rodS2');RPG.command(s,'equip','reelS2');
+  RPG.command(s,'setTradeLock','rodS2',true);
+  RPG.command(s,set+'On');
+  const {newId}=forge(s,'rodS2','bag',0);
+  RPG.command(s,set+'Off');
+  assert.equal(c.rod,newId);assert.equal(c.reel,'reelS2');
+  assert.equal(RPG.tackleReady(c),true);
+  assert.equal(RPG.tradeLocked(s,newId),true);assert.equal(RPG.tradeLocked(s,'rodS2'),false);
+ }
 });
 
 test('late wear for a forged rod follows that piece and leaves the spare intact',()=>{

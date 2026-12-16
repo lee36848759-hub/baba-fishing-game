@@ -183,11 +183,12 @@ async function expanded(){
  await requestForm(t);
 }
 async function requestForm(t){
- const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,220);assert.equal(cat.length,220);
+ const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,190);assert.equal(cat.length,190);
+ assert.ok(!cat.some(g=>/^(rod|reel)B\d/.test(g.id)));
  for(const id of ['eclipseRing','predatorNecklace','fullMoonJig','moonScale','forgeStone','cursedRod','cursedReel','cursedRing','captainHat','captainJacket','captainBoots','soulNecklace'])assert(cat.some(g=>g.id===id),id);
  assert(!cat.some(g=>g.id==='j0'));
  const count=id=>cat.filter(g=>t.RPG.marketCategory(g.id)===id).length;
- assert.equal(count('gear'),112);assert.equal(count('acc'),89);assert.equal(count('etc'),19);
+ assert.equal(count('gear'),82);assert.equal(count('acc'),89);assert.equal(count('etc'),19);
  const currentRow=(match)=>t.rows().find(r=>match.test(r.textContent));
  assert(currentRow(/요청자2/).querySelector('button').disabled,'another hero equipped the second necklace');
  assert(!currentRow(/요청자1/).querySelector('button').disabled);
@@ -200,7 +201,7 @@ async function requestForm(t){
  t.click('구매 요청 등록');
  const searchResults=()=>t.controls.querySelector('.marketResults'),opts=()=>t.buttons(searchResults());
  const fields=()=>t.controls.querySelectorAll('input');
- const submit=()=>t.btn('구매 요청 등록');assert(submit().disabled);assert.equal(opts().length,220);
+ const submit=()=>t.btn('구매 요청 등록');assert(submit().disabled);assert.equal(opts().length,cat.length);
  const [search,qty,price]=fields();assert.equal(search.type,'search');assert.equal(qty.type,'number');assert.equal(price.type,'number');
  t.write(search,'루비');assert.equal(opts().length,2);
  t.write(search,' zz_UNMATCHED_zz ');assert.equal(opts().length,0);assert.match(t.controls.textContent,/검색 결과가 없습니다/);
@@ -215,12 +216,12 @@ async function requestForm(t){
  await t.accept(cancel,true);assert.equal(t.calls.length,before);
  await t.accept(t.click(submit()));const job=t.calls.at(-1);
  assert.equal(job.op,'request');assert.equal(job.side,'request');assert.equal(job.item,'sapphireGem');assert.equal(job.qty,4);assert.equal(job.price,4900);assert(job.requestId);
- log('220 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
+ log('190 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
  t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,89);
  const searchAccessories=fields()[0];
  t.write(searchAccessories,'수호반지');assert.equal(opts().length,31);
  t.write(searchAccessories,'허리벨트');assert.equal(opts().length,6);
- t.write(searchAccessories,'');t.click('기타 물품');assert.equal(opts().length,19);t.click('장비');assert.equal(opts().length,112);
+ t.write(searchAccessories,'');t.click('기타 물품');assert.equal(opts().length,19);t.click('장비');assert.equal(opts().length,82);
  const [filter,,coin]=fields();
  t.write(filter,'의류 모자');assert.equal(opts().length,1);assert.match(opts()[0].textContent,/선장의 모자/);
  t.write(filter,'상의');assert.ok(opts().some(o=>o.textContent.includes('선장의 자켓')));

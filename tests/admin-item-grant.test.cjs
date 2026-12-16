@@ -121,7 +121,7 @@ test('one silent epic grant uses the selected options for every copy and ignores
 });
 
 test('non-news gear and materials are granted silently and ignore a hidden announcement',async()=>{
-  for(const id of ['whiteHorn','rodScroll','moonScale','forgeStone','tranium','rodB5High','reelS0','jLarge','blackTee']){
+  for(const id of ['whiteHorn','rodScroll','moonScale','forgeStone','tranium','rodS5High','reelS0','jLarge','blackTee']){
     const f=form();
     f.select(id,2);
     assert.ok(f.element('grantNewsToggle').hidden && f.element('grantMessageField').hidden);
@@ -153,7 +153,10 @@ test('the selector includes every bag item and epic generator once, and searchin
   search.value='트라니륨';search.oninput();
   assert.deepEqual(ids(),['tranium']);
   search.value='high';search.oninput();
-  assert.ok(ids().includes('rodB5High') && ids().includes('reelS9High'));
+  assert.ok(ids().includes('rodS5High') && ids().includes('reelS9High'));
+  assert.ok(!ids().some(id=>/^(rod|reel)B\d/.test(id)));
+  search.value='베이트';search.oninput();
+  assert.deepEqual(ids(),[]);
   search.value='검색결과없음';search.oninput();
   assert.deepEqual(ids(),[]);
   search.value='';search.oninput();
@@ -217,7 +220,7 @@ test('grants keep administrator, registered item, enhancement and quantity check
   const {send,calls}=grantServer();
   assert.equal((await send('forgeStone',{},false)).status,403);
   assert.equal((await send('forgeStone',{},true,4)).status,403);
-  for(const id of ['notAnItem','constructor','__proto__','lab_ruby','forge7_rodS0','knightv2_0_0_0_0_0',{}])
+  for(const id of ['notAnItem','constructor','__proto__','lab_ruby','forge7_rodS0','knightv2_0_0_0_0_0','rodB0','reelB5High','rodB9High','reelB9',{}])
     assert.equal((await send(id)).status,400);
   for(const quantity of [0,1.5,2147483648])
     assert.equal((await send('tranium',{quantity})).status,400);

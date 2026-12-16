@@ -280,18 +280,18 @@ const RPG = (() => {
  const ordinaryLimits=[20,35,55,80,120,175,250,350,480,650,820,1000,1180,1350,1500];
  const ordinaryRecovery=[65,70,75,80,85,90,96,102,108,114,120,127,134,142,150];
  const ordinaryGrams=[60,75,90,105,120,135,150,165,180,195,210,225,240,255,270];
- const ordinaryModels={rodS:"SR",rodB:"BR",reelS:"SP",reelB:"BC"};
+ const ordinaryModels={rod:"SR",reel:"SP"};
  const finishes=['#445466','#334f5e','#495463','#453859','#165367','#404451','#383342','#324c66','#293b49','#181f33'];
  const threads=['#99a5a8','#4296a4','#bd9361','#8652a2','#77b8c5','#6b83a7','#b88740','#7499ac','#baa971','#d3aa5c'];
  const ordinaryPrices=[1500,2500,4000,6200,9000,12500,17000,23000,30000,39500];
- for(const type of ['rod','reel'])for(const style of ['S','B'])for(let i=0;i<15;i++){
-  const high=i>=10,baseIndex=high?i-5:i,id=type+style+baseIndex+(high?'High':'');
-  const priceBase=ordinaryPrices[baseIndex]+(type==='rod'?200:0)+(style==='B'?100:0);
-  const topPrice=ordinaryPrices[9]+(type==='rod'?200:0)+(style==='B'?100:0);
-  const g={name:'BABA '+ordinaryModels[type+style]+' '+((i+1)*1000),type,style,ordinary:true,rank:ordinaryRanks[i],level:ordinaryLevels[i],trait:0,
+ for(const type of ['rod','reel'])for(let i=0;i<15;i++){
+  const high=i>=10,baseIndex=high?i-5:i,id=type+'S'+baseIndex+(high?'High':'');
+  const priceBase=ordinaryPrices[baseIndex]+(type==='rod'?200:0);
+  const topPrice=ordinaryPrices[9]+(type==='rod'?200:0);
+  const g={name:'BABA '+ordinaryModels[type]+' '+((i+1)*1000),type,style:'S',ordinary:true,rank:ordinaryRanks[i],level:ordinaryLevels[i],trait:0,
    price:high?Math.round(topPrice*(108+(i-10)*8)/100):priceBase,value:type==='rod'?ordinaryGrams[i]:ordinaryRecovery[i]};
-  if(type==='rod')Object.assign(g,{rushLimit:ordinaryLimits[i],blank:finishes[baseIndex],trim:high?'#e6b966':threads[baseIndex],length:.92+baseIndex*.011+(style==='B'?-.015:.018),diameter:.75+Math.min(350,g.value)/480});
-  else if(high)g.art=type+style+baseIndex;
+  if(type==='rod')Object.assign(g,{rushLimit:ordinaryLimits[i],blank:finishes[baseIndex],trim:high?'#e6b966':threads[baseIndex],length:.92+baseIndex*.011+.018,diameter:.75+Math.min(350,g.value)/480});
+  else if(high)g.art=type+'S'+baseIndex;
   goods[id]=g;
  }
  const standardJigs=[
@@ -431,15 +431,18 @@ const RPG = (() => {
   electricRod:['rodPart1','rodPart2','rodPart3'],
   electricReel:['reelPart1','reelPart2','reelPart3']
  };
- const partNames=['붉은 블랭크','강화 가이드','베이트 그립','전동 모터','구동 스풀','전동 제어기'];
+ const partNames=['붉은 블랭크','강화 가이드','전동 로드 그립','전동 모터','구동 스풀','전동 제어기'];
  Object.values(recipes).flat().forEach((id,i)=>{
   goods[id]={name:'에그헤드 '+partNames[i],type:'part',level:1,price:0,treasure:true,effect:'동아Inc. 조립 부품 · '+(i<3?'붉은 릴링 낚싯대':'에그헤드 붉은 전동릴')+' 제작에 필요합니다.'};
  });
  goods.metalNecklace={name:'금속탐지목걸이',type:'acc',level:55,treasure:true};
- goods.electricRod={...goods.ancientrod0,name:'에그헤드 붉은 릴링 낚싯대',style:'B',level:55,set:true,blank:'#a31b25',trim:'#ecbd62',effect:'Lv.55 전동 세트 · 후킹 +30%p · 기본 로드 버티기 한도 1,500'};
+ goods.electricRod={...goods.ancientrod0,name:'에그헤드 붉은 릴링 낚싯대',style:'E',level:55,set:true,blank:'#a31b25',trim:'#ecbd62',effect:'Lv.55 전동 세트 · 붉은 전동릴과 결합 장착 · 후킹 +30%p · 기본 로드 버티기 한도 1,500'};
  const electricResetEffect='장력 100% 초과 시 0%로 자동 초기화 (파이팅당 1회)';
- goods.electricReel={...goods.ancientreel0,name:'에그헤드 붉은 전동릴',style:'B',level:55,set:true,brand:'다이와',effect:'Lv.55 전동 세트 · 릴 회수량 '+goods.ancientreel0.value+'cm/회전 · 릴링 +50%p · 릴링 미스 확률 −20%p · 고대 세트 대비 파워후킹 미스 확률 +5%p · '+electricResetEffect};
- const isElectric=c=>baseId(c?.rod)==='electricRod'&&baseId(c?.reel)==='electricReel';
+ goods.electricReel={...goods.ancientreel0,name:'에그헤드 붉은 전동릴',style:'E',level:55,set:true,brand:'다이와',effect:'Lv.55 전동 세트 · 붉은 릴링 낚싯대와 결합 장착 · 릴 회수량 '+goods.ancientreel0.value+'cm/회전 · 릴링 +50%p · 릴링 미스 확률 −20%p · 고대 세트 대비 파워후킹 미스 확률 +5%p · '+electricResetEffect};
+ const tackleSets={staff:['staffUpper','staffLower'],electric:['electricRod','electricReel']};
+ const matchesSet=(c,[rod,reel])=>baseId(c?.rod)===rod&&baseId(c?.reel)===reel;
+ const isStaff=c=>matchesSet(c,tackleSets.staff);
+ const isElectric=c=>matchesSet(c,tackleSets.electric);
  const keepsakes=[
   ['worldMap','미완성 세계지도','nami'],
   ['threeBelt','삼도류 벨트','zoro'],
@@ -940,9 +943,15 @@ const RPG = (() => {
   delete s.pendingBag;
   const before=wearSnapshot(s);
   for(const h of Object.values(s.crew)){
-   let changed=false;
-   for(const type of ['rod','reel'])if((goods[h[type]]?.ordinary||goods[h[type]]?.healthPenalty)&&level(h)<goods[h[type]].level){h[type]=null;changed=true;}
-   if(changed&&!tackleReady(h))for(const type of ['rod','reel'])if(goods[h[type]]?.style==='B')h[type]=null;
+   // Unequip orphaned set pieces without consuming them or losing their wear.
+   const paired=isStaff(h)||isElectric(h);
+   for(const type of gearTypes){
+    const item=goods[h[type]];
+    if(!item)continue;
+    if(item.set&&!paired||(item.set||item.ordinary||item.healthPenalty)&&level(h)<item.level)h[type]=null;
+   }
+   if(!isStaff(h))delete h.previousStaffGear;
+   if(!isElectric(h))delete h.previousElectricGear;
   }
   updateWornStock(s,before);
  }
@@ -950,8 +959,12 @@ const RPG = (() => {
  function wearers(s,id){return Object.values(s.crew).flatMap(h=>wornIds(h).filter(item=>item===id).map(()=>h))}
  const current=s=>s.crew[s.active];
  const tackleStyle=(c,type)=>goods[c[type]]?.style||'S';
- const tackleReady=c=>!!c&&tackleStyle(c,'rod')===tackleStyle(c,'reel');
- const tackleMessage='베이트 낚싯대와 베이트 릴을 모두 장착하거나 스피닝 장비로 변경해 주세요.';
+ function tackleReady(c){
+  if(!c)return false;
+  if(isStaff(c)||isElectric(c))return true;
+  return gearTypes.every(type=>c[type]==null||goods[c[type]]?.type===type&&!goods[c[type]].set);
+ }
+ const tackleMessage='전동 세트와 푸른 지팡이는 각각 두 부품을 모두 갖춰 세트로 장착해 주세요.';
  // Preserve the thresholds used by each save version and by older open tabs.
  const legacyLevelXp=[0];
  for(let lv=1;lv<=100;lv++){
@@ -1185,12 +1198,14 @@ const RPG = (() => {
    else{
     const before=wearSnapshot(s).filter(row=>row.c===c);
     // Do not put the destroyed piece's wear back into storage. The surviving
-    // piece of a matched set or bait pair is returned with its own wear.
+    // piece of a matched set is returned with its own wear.
     before.find(row=>row.type===slot).value=100;
     const other=slot==='rod'?'reel':'rod';
     c[slot]=null;
-    if(goods[id].set||tackleStyle(c,other)==='B')c[other]=null;
-    if(['staffUpper','staffLower'].includes(baseId(id)))delete c.previousStaffGear;
+    if(goods[id].set){
+     c[other]=null;
+     delete c.previousStaffGear;delete c.previousElectricGear;
+    }
     updateWornStock(s,before);
    }
   }
@@ -1200,8 +1215,10 @@ const RPG = (() => {
    if(key)(c.wornStock[key]??=[]).push(hp);
   }
   c.bag[id]--;
-  if(!c.bag[id]&&c.previousStaffGear?.includes(id)){
-   c.previousStaffGear=c.previousStaffGear.map(part=>part===id?key:part);
+  if(!c.bag[id])for(const owner of Object.values(s.crew)){
+   for(const prev of ['previousStaffGear','previousElectricGear']){
+    if(owner[prev]?.includes(id))owner[prev]=owner[prev].map(part=>part===id?key:part);
+   }
   }
   if(key){
    if(tradeLocked(s,id))s.tradeLocks[key]=true;
@@ -1441,12 +1458,12 @@ const RPG = (() => {
   if(op==='grams'&&[-1,0,1].includes(slot)){c.grams=slot;return}
   if(op==='clear'&&[0,1,2,3].includes(slot)){c.slots[slot]=null;return}
   if(op==='staffOn'||op==='electricOn'){
-   const staff=op==='staffOn',parts=staff?['staffUpper','staffLower']:['electricRod','electricReel'];
-   const wearing=staff?baseId(c.rod)==='staffUpper':isElectric(c);
+   const staff=op==='staffOn',parts=staff?tackleSets.staff:tackleSets.electric;
+   const wearing=staff?isStaff(c):isElectric(c);
    if(wearing&&id==null)return;
    if(id!=null&&(!parts.includes(baseId(id))||!g?.set))fail('선택한 세트 장비를 확인해 주세요.');
    if(staff&&isElectric(c))fail('먼저 전동 세트를 해제해 주세요.');
-   if(!staff&&baseId(c.rod)==='staffUpper')fail('먼저 지팡이 세트를 해제해 주세요.');
+   if(!staff&&isStaff(c))fail('먼저 지팡이 세트를 해제해 주세요.');
    const pair=parts.map((part,i)=>{
     const worn=c[gearTypes[i]];
     if(baseId(id)===part){
@@ -1456,24 +1473,25 @@ const RPG = (() => {
     return wearing?worn:availablePart(s,part);
    });
    if(level(c)<(staff?40:55)||!pair.every(Boolean))fail(staff?'Lv.40 이상이며 사용 가능한 두 조각이 필요해요.':'Lv.55 이상이며 두 완성 장비가 모두 필요합니다.');
-   if(staff&&!wearing)c.previousStaffGear=[c.rod,c.reel];
+   if(!wearing)c[staff?'previousStaffGear':'previousElectricGear']=[c.rod,c.reel];
    [c.rod,c.reel]=pair;return;
   }
-  if(op==='staffOff'){
-   if(baseId(c.rod)!=='staffUpper')return;
-   [c.rod,c.reel]=(c.previousStaffGear||[null,null]).map(key=>key&&(c.bag[key]||0)>wearers(s,key).length&&(!(goods[key]?.ordinary||goods[key]?.healthPenalty)||level(c)>=goods[key].level)?key:null);
-   delete c.previousStaffGear;return;
+  if(op==='staffOff'||op==='electricOff'){
+   const staff=op==='staffOff',prev=staff?'previousStaffGear':'previousElectricGear';
+   if(!(staff?isStaff(c):isElectric(c)))return;
+   [c.rod,c.reel]=gearTypes.map((type,i)=>{
+    const key=c[prev]?.[i],item=goods[key];
+    if(item?.type!==type||item.set||(c.bag[key]||0)<=wearers(s,key).length)return null;
+    return (item.ordinary||item.healthPenalty)&&level(c)<item.level?null:key;
+   });
+   delete c[prev];return;
   }
-  if(op==='electricOff'){if(isElectric(c)){c.rod=null;c.reel=null}return;}
-  if(isElectric(c)&&(op==='starter'||['equip','transfer','unequip'].includes(op)&&gearTypes.includes(g?.type))){
-   if(g?.set&&op!=='unequip')fail('세트 장착을 이용해 주세요.');
-   // Equip requests are validated before this command is committed.
-   c.rod=null;c.reel=null;
-   if(op==='unequip'||op==='starter')return;
+  if(op==='starter'||['equip','transfer','unequip'].includes(op)&&gearTypes.includes(g?.type)){
+   if(isElectric(c))fail('먼저 전동 세트를 해제해 주세요.');
+   if(isStaff(c))fail('먼저 지팡이 세트를 해제해 주세요.');
   }
-  if(baseId(c.rod)==='staffUpper'&&(op==='starter'||['equip','transfer','unequip'].includes(op)&&['rod','reel'].includes(g?.type)))fail('먼저 지팡이 세트를 해제해 주세요.');
   if(g?.set&&['equip','transfer','unequip'].includes(op))fail('두 조각은 세트로 착용해 주세요.');
-  if(op==='starter'&&['rod','reel'].includes(id)){c[id]=null;const other=id==='rod'?'reel':'rod';if(tackleStyle(c,other)==='B')c[other]=null;return}
+  if(op==='starter'&&gearTypes.includes(id)){c[id]=null;return}
   if(!g)fail('선택한 항목을 확인해 주세요.');
   if(op==='buy'){
    if(!soldInShop(g))fail('이 매장에서는 구매할 수 없어요.');
@@ -1509,7 +1527,7 @@ const RPG = (() => {
     else from[g.type]=null;
    }
    if(g.type==='acc')c.slots[slot]=id
-   else {if(g.type==='rod'||g.type==='reel'){const otherType=g.type==='rod'?'reel':'rod';const other=goods[c[otherType]];if(g.style&&other?.style&&other.style!==g.style)c[otherType]=null;}c[g.type]=id}
+   else c[g.type]=id;
    return
   }
   fail('장착 레벨 또는 여분 수량을 확인해 주세요.')
@@ -2090,7 +2108,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,megaChance,ghostMegaChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isElectric,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,megaChance,ghostMegaChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -2684,7 +2702,7 @@ const DarkTrial=(()=>{
   const stats=RPG.stats(angler,context),fight=RPG.fightStats(angler,context);
   const config={v:2,rules,target,seed:Math.floor(rand()*4294967296)>>>0,angler,context,
    cooldown:RPG.powerHookCooldown(angler)*rate,limit:RPG.rodLimit(angler),maxHealth:stats.maxHealth,
-   electric:RPG.baseId(reel)==='electricReel',lucky:!!bonuses.luckyBread,
+   electric:RPG.isElectric(angler),lucky:!!bonuses.luckyBread,
    price:bonuses.price??1,metal:bonuses.metal??0,shorts:pants==='blackShorts',
    maxChance:RPG.powerHookMax(angler).chance,blockTicks:fight.rushBlockSeconds*rate,
    tension:fight.tension,hook:(5+3.3*stats.hook)*(bonuses.powerBread?1.15:1)};
@@ -3498,7 +3516,7 @@ Deno.serve(async req => {
           if(!previousLanding.error)state.blackRoadUnlocked=!!previousLanding.data;
           else if(action==='start'&&input.location==='blackRoad')throw previousLanding.error;
         }
-        for(const c of Object.values(state.crew||{})){const r=RPG.goods[c.rod],e=RPG.goods[c.reel];if(r?.style&&e?.style&&r.style!==e.style)c.reel=null;}return {...data,state};
+        return {...data,state};
       };
       const view=({state,revision,giftOpen})=>{
         // Match each open tab's XP scale without changing the saved totals.

@@ -860,7 +860,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    const forgeRod=button('왕국기사의 로드 조립 · '+formatCoins(RPG.rodForgeCost),()=>submitShop('rpg',{op:'forgeRoyalRod'},'왕국기사의 로드 조립 완료',['조립','왕국기사의 로드',1,RPG.rodForgeCost,'개','재료를 소모합니다.','rpg/gate/royalRod.webp',1,'royalrod']));
    forgeRod.disabled=c.coins<RPG.rodForgeCost||rodParts.some(([id,qty])=>(c.bag[id]||0)<qty);
    itemRow('royalrod','왕국기사의 로드 · 에픽 스피닝 · 착용 Lv.65',rodParts.map(([id,qty])=>gearName(id)+' '+(c.bag[id]||0)+'/'+qty).join(' · ')+' · '+RPG.epicEquipment.royalrod.options+' · S 80점 이상',forgeRod,null,'rpg/gate/royalRod.webp');
-   controls.append(make('p','부품 3종을 하나씩 모아 조립합니다. 완성 장비는 Lv.55부터 로드와 릴을 함께 착용할 수 있습니다.'));
+   controls.append(make('p','장비마다 부품 3종을 모아 조립하세요. Lv.55부터 보관함에서 붉은 릴링 낚싯대와 붉은 전동릴을 전동 세트로 결합해 장착할 수 있습니다. 단독으로는 착용할 수 없습니다.'));
    for(const [id,parts] of Object.entries(RPG.recipes)){
     const b=button('2,000코인 조립',()=>submitShop('rpg',{op:'assemble',id},gearName(id)+' 조립을 완료했습니다.'));
     b.disabled=parts.some(part=>!(c.bag[part]>0))||c.coins<2000;

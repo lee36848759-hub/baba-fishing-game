@@ -52,7 +52,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(['afterglowRod'],['lighthouse'],{boss:waters.lighthouse[0]});
  add(['blackKnightRod','blackKnightReel'],common.filter(k=>k!=='dreamIsland'),{short:fromEgg+' · 몽환의 섬 제외'});
  add(['deepSeaRod','rainbowReel'],['dreamIsland']);
- add(['electricRod','electricReel'],[],{craft:'동아Inc. 조립',extra:'에그헤드 해역에서 해당 장비의 부품 3종 수집'});
+ add(['electricRod','electricReel'],[],{craft:'동아Inc. 조립',extra:'에그헤드 해역에서 장비별 부품 3종 수집 · Lv.55부터 붉은 릴링 낚싯대와 붉은 전동릴을 결합해 장착'});
  add(['knightReel'],[],{craft:'동아Inc. 조립',extra:'가라앉은 왕국에서 왕좌의 백철갑상어를 잡아 릴 문서 획득'});
  add(['royalRod'],[],{craft:'동아Inc. 조립',extra:'백각기사의 침수 성문에서 성문지기 백각일각고래를 잡아 로드 문서와 백각 수집'});
  add(['devilJig','lureJig','poseidonShard'],['mystery','scylla',...common],{short:'미스터리 섬부터'});

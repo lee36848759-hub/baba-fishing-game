@@ -78,7 +78,7 @@ function renderAdminEquipment(container, data, {RPG, BABA} = {}) {
     const details = el('details', 'ae-card');
     const summary = el('summary', 'ae-summary');
     const info = el('span', 'ae-info');
-    const style = gear?.style === 'S' ? '스피닝' : gear?.style === 'B' ? '베이트' : '';
+    const style = gear?.style === 'E' ? '전동 세트' : gear?.set ? '푸른 지팡이 세트' : gear?.style === 'S' ? '스피닝' : '';
     const meta = [slot, style, gear?.level ? 'Lv.' + gear.level : ''].filter(Boolean);
     info.append(el('span', 'ae-meta', meta.join(' · ')), title(id, gear));
     if (hp != null) {
@@ -122,7 +122,7 @@ function renderAdminEquipment(container, data, {RPG, BABA} = {}) {
   const heading = el('div', 'ae-head');
   heading.append(el('h3', '', heroName(hero) + '의 장착 장비'), el('span', '', '선택하면 옵션 표시'));
   const worn = el('div', 'ae-grid');
-  const paired = item(equipped.rod)?.style !== 'B' && item(equipped.reel)?.style !== 'B';
+  const paired = !item(equipped.rod)?.set && !item(equipped.reel)?.set;
   const expanded = 'hat' in equipped || 'boots' in equipped;
   const clothes = expanded ? ['hat', 'shirt', 'pants', 'boots'] : ['shirt', 'pants'];
   for (const type of ['rod', 'reel', 'jig', ...clothes]) {

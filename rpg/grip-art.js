@@ -146,10 +146,26 @@ const GripArt = (() => {
   const [,,height,direction]=marks(hero,'bait');
   return draw(ctx,hero,back?'back':'bait',at,spoolHeight/height,rightBait?axis-direction:axis+direction,rightBait?1:-1,scene,rightBait);
  }
+ // Reuse the two fight layers at portrait scale. Stop at the wrist because
+ // the character in the cabin already supplies the forearm and sleeve.
+ function cabinRod(ctx,hero,x,y,axis,h,back){
+  ctx.save();ctx.translate(x,y);
+  if(back){
+   // The wrist stays on the portrait even when the rod tilts inward.
+   ctx.save();ctx.scale(h,h);ctx.beginPath();ctx.moveTo(-.039,.014);
+   ctx.bezierCurveTo(-.033,.010,-.037,-.008,-.019,-.023);
+   ctx.lineTo(.022,-.055);ctx.lineTo(.05,-.05);ctx.lineTo(.05,.042);ctx.lineTo(-.003,.036);
+   ctx.bezierCurveTo(-.029,.029,-.034,.026,-.039,.014);
+   ctx.closePath();ctx.restore();ctx.clip();
+  }
+  ctx.rotate(axis+Math.PI);ctx.scale(1,-1);
+  rod(ctx,hero,[0,0],0,h*.0155,false,'cabin',back);
+  ctx.restore();
+ }
  function knob(ctx,hero,at,width,mirrored,scene,roll=0,rightBait=false){
   if(hero==='chopper')return hoof(ctx,'hoofKnob',at,width*.72,(rightBait?-.64:mirrored?-1.03:.66)+roll,scene);
   const [,,diameter,direction]=marks(hero,'knob');
   return draw(ctx,hero,hero==='usopp'&&!rightBait?'knobLeft':'knob',at,width/diameter,(mirrored?-direction:direction)+roll,mirrored?-1:1,scene,rightBait);
  }
- return {prepare,rod,palm,knob,hoof};
+ return {prepare,rod,cabinRod,palm,knob,hoof};
 })();

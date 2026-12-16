@@ -150,7 +150,7 @@ test('Captain red and Poseidon green keep separate contours and particles on the
  assert.notDeepEqual(red(225,232,1),red(225,232,2));
 });
 
-test('captain set lights the spinning and bait wrists and the illustrated staff only while complete',()=>{
+test('captain set lights the spinning and electric wrists and the illustrated staff only while complete',()=>{
  const RPG=runInNewContext(read('rpg/model.js')+';RPG');
  const c={hat:'captainHat',shirt:'captainJacket',boots:'captainBoots'};
  const gear={},highlights=[];
@@ -160,7 +160,7 @@ test('captain set lights the spinning and bait wrists and the illustrated staff 
   FightRig:{illustratedStaff:()=>true},CaptainAura:{draw(ctx,...args){highlights.push(args)}}};
  const code=html.slice(html.indexOf('function drawFight('),html.indexOf("  ctx.lineCap='round'",html.indexOf('function drawFight(')));
  const render=runInNewContext(code+'}};drawFight',scope);
- for(const [rod,bait,alpha] of [['rodS1',false,.56],['rodB1',true,.56],['staffUpper',false,.54]]){
+ for(const [rod,bait,alpha] of [['rodS1',false,.56],['electricRod',true,.56],['staffUpper',false,.54]]){
   Object.assign(gear,{rod,bait});highlights.length=0;
   render();assert.equal(highlights.length,1);
   assert.equal(highlights[0].at(-1),alpha);

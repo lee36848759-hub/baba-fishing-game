@@ -96,7 +96,7 @@ test('only +7 rods and reels get the rainbow lights, which respect reduced motio
   assert.deepEqual(lights('forge'+n+'_rodS0','forge'+n+'_lab_reelS0'),[]);
   assert.deepEqual(lights('electricRod','forge'+n+'_electricReel'),[]);
  }
- for(const pair of [['forge7_rodS0','reelS0'],['rodS0','forge7_lab_reelS0'],['electricRod','forge7_electricReel'],['rodB1','forge7_reelB1']]){
+ for(const pair of [['forge7_rodS0','reelS0'],['rodS0','forge7_lab_reelS0'],['electricRod','forge7_electricReel'],['forge7_lab_electricRod','electricReel']]){
   const still=lights(...pair,0,true);
   assert.equal(still.length,7,pair.join('/'));
   assert.deepEqual(lights(...pair,1300,true),still);

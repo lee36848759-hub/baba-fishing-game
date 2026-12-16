@@ -114,6 +114,35 @@ test('both rusty drops are visible on first opening, only in the matching tab, n
   assert.equal(JSON.stringify(state),before);
 });
 
+test('either electric part controls the whole set in the locker, including upgraded copies',()=>{
+  const {state,tiles,openTile,actions,shelf,$}=locker();
+  const c=RPG.current(state),rod='forge2_electricRod',reel='lab_electricReel';
+  const open=id=>openTile(tiles(RPG.goods[id].type,id)[0]);
+  const toggle=()=>shelf('status').all().find(n=>n.tag==='button'&&n.textContent?.startsWith('전동 세트'));
+  c.xp=RPG.xpForLevel(55);
+  c.bag[reel]=1;
+  assert.equal(toggle().disabled,true);
+  assert.match(toggle().textContent,/낚싯대.*필요/);
+  assert.equal(open(reel).length,1,'a lone component can only be locked');
+  $('bagItemDialog').close();
+  c.bag[rod]=1;
+  c.bag.rodS2=1;
+  assert.equal(toggle().disabled,false);
+  for(const [id,other] of [[rod,reel],[reel,rod]]){
+    open(id).find(b=>b.textContent==='전동 세트 장착').click();
+    assert.deepEqual(actions,[['electricOn',id]]);
+    RPG.command(state,...actions.pop());
+    assert.equal(RPG.isElectric(c),true);
+    assert.match(shelf('status').text,/착용 장비 · 전동 세트/);
+    assert.equal(open('rodS2').length,1,'ordinary equipment cannot split the set');
+    $('bagItemDialog').close();
+    open(other).find(b=>b.textContent==='전동 세트 해제').click();
+    assert.deepEqual(actions,[['electricOff']]);
+    RPG.command(state,...actions.pop());
+    assert.deepEqual([c.rod,c.reel],[null,null]);
+  }
+});
+
 test('a level-gated epic can be locked without affecting a different roll with the same name',()=>{
   const {state,shelf,openTile,actions,$}=locker();
   const first=RPG.rollEpic('royalrod',()=>.95),second=RPG.rollEpic('royalrod',()=>.96);

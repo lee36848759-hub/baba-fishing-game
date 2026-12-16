@@ -64,26 +64,28 @@ test('cast wear, extra rod damage, recovery and repairs use the equipped conditi
   expectWear(state,'reel','74/100');
 });
 
-test('bait setups distinguish missing equipment from a starter, even after swapping heroes and reloading',()=>{
+test('the combined electric set keeps its wear separate from the starter pair across hero swaps and reloads',()=>{
   let state = profile();
   const hero = RPG.current(state);
   hero.condition = {rod:12,reel:53};
-  hero.bag.rodB1 = hero.bag.reelB1 = 1;
-  RPG.command(state,'equip','rodB1');
+  hero.bag.electricRod = hero.bag.electricReel = 1;
+  RPG.command(state,'electricOn');
   expectWear(state,'rod','100/100');
-  expectWear(state,'reel','미장착','missing');
-  RPG.command(state,'equip','reelB1');
-  RPG.command(state,'unequip','rodB1');
-  expectWear(state,'rod','미장착','missing');
   expectWear(state,'reel','100/100');
-  RPG.command(state,'starter','reel');
+  hero.condition = {rod:45,reel:19};
   RPG.command(state,'create','sanji');
   expectWear(state,'rod','100/100');
   expectWear(state,'reel','100/100');
   state = JSON.parse(JSON.stringify(state));
   RPG.command(state,'select','nami');
+  expectWear(state,'rod','45/100');
+  expectWear(state,'reel','19/100','low');
+  RPG.command(state,'electricOff');
   expectWear(state,'rod','12/100','low');
   expectWear(state,'reel','53/100');
+  RPG.command(state,'electricOn');
+  expectWear(state,'rod','45/100');
+  expectWear(state,'reel','19/100','low');
 });
 
 test('both versions of the staff are exempt from wear while electric gear still wears out',()=>{

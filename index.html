@@ -611,7 +611,7 @@ body:not([data-phase="menu"]) #gameTools > button{
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=dark-rush-3"></script><script src="rpg/standby-wear.js?v=1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=dark-rush-3"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=dark-rush-3"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=ghost-1"></script><script src="rpg/grip-art.js?v=side-grip-3"></script><script src="rpg/fight-rig.js?v=spin-seat-1"></script><script>
+</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=electric-pair-1"></script><script src="rpg/standby-wear.js?v=electric-pair-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=electric-pair-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=dark-rush-3"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=ghost-1"></script><script src="rpg/grip-art.js?v=electric-pair-1"></script><script src="rpg/fight-rig.js?v=spin-seat-1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -664,8 +664,8 @@ const BABA = (() => {
  function registerAsset(key,path){
   lazyAsset(key,()=>{const image=new Image();image.decoding='async';image.onload=scheduleTackle;image.src=path;return image;});
  }
- for(const key of ['toyS','toyB','metalS','metalB',...Object.keys(RPG.goods).filter(k=>/^reel[BS]\d+$/.test(k)),...Object.keys(RPG.heroes),...Object.keys(RPG.goods).filter(id=>/^[aj]\d/.test(id)||RPG.goods[id].art===id)]){
-  registerAsset(key,'rpg/art/'+key+'.webp'+(/^(reelB[0-9]+|metalB)$/.test(key)?'?v=left-sideplate-1':/^j[0-4]$/.test(key)?'?v=metal-jigs':/^a[0-6]$/.test(key)?'?v=transparent1':''));
+ for(const key of ['toyS','metalS',...Object.keys(RPG.goods).filter(k=>/^reelS\d+$/.test(k)),...Object.keys(RPG.heroes),...Object.keys(RPG.goods).filter(id=>/^[aj]\d/.test(id)||RPG.goods[id].art===id)]){
+  registerAsset(key,'rpg/art/'+key+'.webp'+(/^j[0-4]$/.test(key)?'?v=metal-jigs':/^a[0-6]$/.test(key)?'?v=transparent1':''));
  }
  for(const [id,g] of Object.entries(RPG.goods)){
   const other=g.art||(g.type==='reel'&&g.treasure?'reelS9':null);
@@ -724,7 +724,7 @@ const BABA = (() => {
  }));
  let crewOrigin='main';
  let lastRevision=-1;
- let state=RPG.fresh(),section='crew',category='rod',slot=0,style='S',picker=false,busy=false;
+ let state=RPG.fresh(),section='crew',category='rod',slot=0,picker=false,busy=false;
  const local=document.documentElement.dataset.preview==='true';
  const hero=()=>RPG.current(state);
  const name=id=>RPG.goods[id]?.name||'';
@@ -757,7 +757,7 @@ const BABA = (() => {
   stroke('#aebfc9',3.4,30,0,length,0);stroke(g.blank,2.5*g.diameter,30,0,length,0);
   for(const wrap of [9,26,34,41,62,81,97])stroke(g.trim,1.6,wrap,-1.6,wrap,1.6);
   stroke('#232c33',4,2,0,12,0);stroke(g.trim,2.1,25,0,29,0);
-  for(const x of [41,62,81,97,length-4]){const side=g.style==='B'?-1:1;pen.strokeStyle='#d1b578';pen.lineWidth=1.3;pen.beginPath();pen.ellipse(x,side*2,1.6,2.5,0,0,2*Math.PI);pen.stroke()}
+  for(const x of [41,62,81,97,length-4]){const side=g.style==='E'?-1:1;pen.strokeStyle='#d1b578';pen.lineWidth=1.3;pen.beginPath();pen.ellipse(x,side*2,1.6,2.5,0,0,2*Math.PI);pen.stroke()}
   assets[id]={src:cv.toDataURL()};return id
  }
  // Grip positions are measured against each trimmed, front-facing character sprite.
@@ -780,12 +780,13 @@ const BABA = (() => {
   if(tackle.width!==width)tackle.width=width;
   if(tackle.height!==height)tackle.height=height;
   const ctx=tackle.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,area.width,area.height);
+  portrait.style.clipPath='';
   WingArt.cabin($('cabinWings'),c,portrait,frame,area,$('rpgTitle').closest('.modal').getBoundingClientRect(),dpr,scheduleTackle);
   if(!c||!RPG.tackleReady(c)||!portrait.complete||!portrait.naturalWidth)return;
   const scale=Math.min(frame.width/portrait.naturalWidth,frame.height/portrait.naturalHeight);
   const w=portrait.naturalWidth*scale,h=portrait.naturalHeight*scale,[gx,gy]=cabinGrip[c.hero];
   const x=frame.left-area.left+(frame.width-w)/2+w*gx,y=frame.bottom-area.top-h+h*gy;
-  const rod=FightRig.rodFinish(RPG.goods[c.rod],assets),reel=RPG.goods[c.reel],bait=(reel?.style||rod?.style)==='B';
+  const rod=FightRig.rodFinish(RPG.goods[c.rod],assets),reel=RPG.goods[c.reel],bait=RPG.isElectric(c);
   const panel=$('rpgTitle').closest('.modal').getBoundingClientRect();
   const edge=panel.top>=area.bottom-12?area.width:panel.left-area.left;
   // Keep the blank aligned with the curled fingers even when the bag changes layout.
@@ -809,40 +810,59 @@ const BABA = (() => {
   function line(x1,y1,x2,y2,color,width){
    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
   }
+  const grip=!bait&&c.hero!=='chopper'&&GripArt.prepare(c.hero);
+  const layered=grip&&BabaArt.ready(grip);
+  if(grip&&!layered){
+   if(!grip.complete)grip.addEventListener('load',scheduleTackle,{once:true});
+   else if(grip.naturalWidth&&grip.decode)grip.decode().then(scheduleTackle,()=>{});
+  }
+  if(sGradeRod||forgeRod){
+   ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+   FightRig.rodAura(ctx,{x:-h*(rodImage ? .11 : .13),y:0},[{x:len,y:0}],h*.031,forgeRod);
+   ctx.restore();
+   // The forearm belongs to the portrait beneath this canvas. Keep the
+   // light behind it so that the new hand and the wrist share a skin tone.
+   ctx.save();ctx.globalCompositeOperation='destination-out';
+   ctx.drawImage(portrait,x-w*gx,y-h*gy,w,h);ctx.restore();
+  }
+  if(layered){
+   const wrist=(frame.width-w)/2+w*gx-h*.025,cy=frame.height-h+h*gy;
+   const top=cy-h*.046,bottom=cy+h*.046;
+   portrait.style.clipPath=`polygon(0 0,100% 0,100% ${top}px,${wrist}px ${top}px,${wrist}px ${bottom}px,100% ${bottom}px,100% 100%,0 100%)`;
+   GripArt.cabinRod(ctx,c.hero,x,y,angle,h,true);
+  }
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.lineCap='round';
   const thickness=Math.max(2,h*.007)*(rod?.diameter||.95),blank=rodId==='deepSeaRod'?FightRig.rainbowBlank(ctx,0,0,len,0):rod?.blank||'#9d6f3b',trim=rod?.trim||'#e0b574';
   const royal=FightRig.royalFieldArt({rodImage,scene:'windmill'});
   if(!royal){
-   if(sGradeRod||forgeRod)FightRig.rodAura(ctx,{x:-h*.13,y:0},[{x:len*.51,y:0},{x:len*.84,y:-1},{x:len,y:-1}],h*.031,forgeRod);
    if(rodId==='deepSeaRod'){ctx.shadowColor='#bbbcff';ctx.shadowBlur=7;}
    line(-h*.13,0,len*.51,0,blank,thickness);
    line(len*.50,0,len*.84,-1,blank,thickness*.70);line(len*.83,-1,len,-1,blank,thickness*.43);
    ctx.shadowBlur=0;
   }
   const gripWidth=Math.max(2.8,h*.013),seat=h*(bait?.020:.004);
-  if(royal)FightRig.royalStage(ctx,royal,0,0,len,0,h*.11,Math.max(3,h*.031),0,0,inward?-1:1,sGradeRod,forgeRod);
+  if(royal)FightRig.royalStage(ctx,royal,0,0,len,0,h*.11,Math.max(3,h*.031),0,0,inward?-1:1);
   else{
    line(-h*.13,0,seat+h*.034,0,rod?'#282b2a':'#805531',gripWidth);
    line(-h*.127,-gripWidth*.19,h*.082,-gripWidth*.19,rod?'#555652':'#bc8c52',gripWidth*.30);
    line(-h*.132,0,-h*.124,0,'#382b20',gripWidth*1.10);
   }
-  const cabinetGear={rod:rodId,collar:rod?.collar,reel:reelId,artKey:reelId?.startsWith('ancientreel')?'reelS9':reel?.art||reelId||(bait?'toyB':'toyS'),bait,scene:'windmill',trim,reelGlow:FightRig.reelGlow(reel)};
+  const cabinetGear={rod:rodId,collar:rod?.collar,reel:reelId,artKey:reelId?.startsWith('ancientreel')?'reelS9':reel?.art||reelId||'toyS',bait,scene:'windmill',trim,reelGlow:FightRig.reelGlow(reel)};
   for(const image of [FightRig.prepareAngles(cabinetGear.artKey),rodImage||BabaArt.image('rpg/rig/rod-seats.webp')]){
    if(image&&!image.complete)image.addEventListener('load',scheduleTackle,{once:true});
   }
   if(!royal)FightRig.stageGrip(ctx,cabinetGear,0,0,0,h,0);
-  const integrated=cabinetGear.artKey==='reelB1'&&FightRig.prepareAngles('reelB1')?.naturalWidth;
-  const side=integrated?1:bait?-1:1;
+  const side=bait?-1:1;
   if(!royal)for(const ratio of [.26,.48,.66,.82,.97]){
    const r=Math.max(1,h*.007*(1-ratio*.65));
    ctx.beginPath();ctx.ellipse(len*ratio,side*r,r*.65,r,0,0,Math.PI*2);ctx.strokeStyle=trim;ctx.lineWidth=1;ctx.stroke()
   }
-  const img=assets[reelId]||assets[cabinetGear.artKey]||assets[bait?'toyB':'toyS'];
+  const img=assets[reelId]||assets[cabinetGear.artKey]||assets.toyS;
   let thumbRest;
   if(img?.naturalWidth){
    const size=h*(c.hero==='chopper'?.077:bait?.095:.084);
    // Start the spinning stem inside the curled fingers, close to their outer edge.
-   const mountY=integrated?0:bait?-gripWidth*(rodImage ? .65 : .44):h*(c.hero==='chopper' ? .033 : .022);
+   const mountY=bait?-gripWidth*(rodImage ? .65 : .44):h*(c.hero==='chopper' ? .033 : layered ? .012 : .022);
    ctx.save();if(inward)ctx.scale(1,-1);
    thumbRest=FightRig.cabinReel(ctx,{...cabinetGear,img},seat,mountY,size);
    ctx.restore();
@@ -850,7 +870,7 @@ const BABA = (() => {
   // Lock the reel foot to the same seat as the rod. The portrait in front
   // naturally masks the section of handle inside the hand.
   const halfFoot=h*.019;
-  if(!integrated&&!royal){
+  if(!royal){
    if(bait)line(seat-halfFoot,side*gripWidth*.39,seat+halfFoot,side*gripWidth*.39,'#454647',gripWidth*.55);
    for(const collar of [seat-halfFoot,seat+halfFoot]){
     line(collar,-gripWidth*.48,collar,gripWidth*.58,rod?trim:'#bbab84',Math.max(1.2,h*.0036));
@@ -860,6 +880,10 @@ const BABA = (() => {
   const jig=assets[c.jig],drop=h*.17,jh=Math.max(13,h*({j0:.052,j1:.058,j2:.083,j3:.067,j4:.044}[c.jig]||.052));
   line(tipX,tipY-1,tipX-1,tipY+drop,'rgba(238,238,210,.90)',1);
   if(jig?.naturalWidth){const jw=jh*jig.naturalWidth/jig.naturalHeight;ctx.drawImage(jig,tipX-1-jw*.72,tipY+drop,jw,jh)}
+  if(layered){
+   GripArt.cabinRod(ctx,c.hero,x,y,angle,h,false);
+   return;
+  }
   // Restore the original curled fingers over the seat, in portrait coordinates.
   // Each outline is relative to the grip, in units of 6% of the portrait height.
   const hand=h*.06;
@@ -913,6 +937,7 @@ const BABA = (() => {
  }
  function localOp(action,p){
   let s=JSON.parse(localStorage.getItem(store)||'null')||RPG.fresh();
+  retireLocalBait(s);
   RPG.poolInventory(s);
   // Device-only saves have no administrator journal entries or online catch history.
   if(s.blackRoadUnlocked==null&&RPG.hasDreamKeeperEntry(s))s.blackRoadUnlocked=true;
@@ -1022,6 +1047,35 @@ const BABA = (() => {
   }
   localStorage.setItem(store,JSON.stringify(s));return {...out,memberId:'device',version:5,limit:20,stamina:RPG.remaining(s,s.used,s.day,0),ticketCount:s.ticketDay===s.day?s.ticketCount:0,dailyLimit:tripLimit(),remaining:Math.max(0,tripLimit()-s.used),day:s.day,ok:true,rpg:s}
  }
+ // Only the device preview stores its own inventory. Online refunds are
+ // settled atomically on the server, regardless of the player's next login.
+ function retireLocalBait(s){
+  const prices=[1500,2500,4000,6200,9000,12500,17000,23000,30000,39500];
+  const retired=id=>/^(rod|reel)B([0-9]|[5-9]High)$/.test(RPG.baseId(id));
+  let coins=0;
+  function remove(stock,refund=false){
+   for(const id of Object.keys(stock||{})){
+    if(!retired(id))continue;
+    if(refund&&Number.isSafeInteger(stock[id])&&stock[id]>0){
+     const key=RPG.baseId(id),tier=Number(key.split('B')[1][0]),premium=key.startsWith('rod')?300:100;
+     const price=key.endsWith('High')?Math.round((39500+premium)*(108+(tier-5)*8)/100):prices[tier]+premium;
+     coins+=price*stock[id];
+    }
+    delete stock[id];
+   }
+  }
+  remove(s.pendingBag,true);remove(s.tradeLocks);
+  for(const c of Object.values(s.crew||{})){
+   remove(c.bag,true);remove(c.wornStock);
+   for(const type of ['rod','reel'])if(retired(c[type])){
+    c[type]=null;(c.condition??={})[type]=c.starterCondition?.[type]??100;
+    if(c.starterCondition)delete c.starterCondition[type];
+   }
+   for(const prev of ['previousStaffGear','previousElectricGear'])
+    if(Array.isArray(c[prev]))c[prev]=c[prev].map(id=>retired(id)?null:id);
+  }
+  if(coins)s.pendingCoins=(s.pendingCoins||0)+coins;
+ }
  // Keep the last level seen in the bag for each member's characters.
  let bagLevelKey='',seenLevels={};
  function syncBagLevel(memberId){
@@ -1128,7 +1182,7 @@ const BABA = (() => {
  const apparelSlots=level=>level>=100?['hat','shirt','pants','boots']:['shirt','pants'];
  let renderedList='';
  function render(){
-  const rows=$('rpgRows'),key=[section,category,style].join('/');
+  const rows=$('rpgRows'),key=[section,category].join('/');
   const panel=rows.parentElement;
   const top=key===renderedList?rows.scrollTop:0,panelTop=key===renderedList?panel.scrollTop:0;
   renderedList=key;
@@ -1306,7 +1360,7 @@ const BABA = (() => {
   for(const [id,g] of inDisplayOrder(forSale,RPG.papaPrice)){
    const qty=c.bag[id]||0;
    const price=RPG.papaPrice(g);
-   row(g.name,[gearEffect(id),price+'코인',g.ordinary?'착용 Lv.'+g.level:'',g.style==='B'?'베이트':g.style==='S'?'스피닝':''].filter(Boolean).join(' · '),[button('구매',()=>act('papaBuy',id),!!qty||!c.papaPasses||c.coins<price,'shopBuy')],thumbnail(id,g),id);
+   row(g.name,[gearEffect(id),price+'코인',g.ordinary?'착용 Lv.'+g.level:'',g.style==='S'?'스피닝':''].filter(Boolean).join(' · '),[button('구매',()=>act('papaBuy',id),!!qty||!c.papaPasses||c.coins<price,'shopBuy')],thumbnail(id,g),id);
   }
   if(category==='rod'){
    const heading=document.createElement('h3');heading.textContent='보물 로드 · 매입';box.append(heading);
@@ -1366,14 +1420,11 @@ const BABA = (() => {
   return
  }
  if(category==='fish'){const total=c.fish.reduce((v,f)=>v+f.price,0);row('미정산 '+c.fish.length+'마리',total.toLocaleString()+'코인',[button('일괄 정산',()=>act('settle'),!total)]);for(let i=c.fish.length-1;i>=0;i--){const f=c.fish[i];row((f.mega?'메가급 · ':'')+(f.champion?(f.boss?'챔피언 보스 · ':'챔피언 대어 · '):'')+f.name,f.cm+'cm · '+f.kg+'kg · '+f.price+'코인',[button('이 물고기 판매',()=>act('sellFish',f.name,i))]);};return}
- if(['rod','reel'].includes(category)){
-  for(const v of ['S','B'])tabs.append(button(v==='S'?'스피닝':'베이트',()=>{style=v;render()},style===v))
- }
  // Generated and upgraded rolls are exact stock ids, absent from the static shop catalog.
  const stockIds=new Set([...Object.keys(RPG.goods),...Object.keys(c.bag)]);
  for(const id of stockIds){
  const g=RPG.goods[id];
- if(!g||g.type!==category||g.papa||g.style&&g.style!==style)continue;
+ if(!g||g.type!==category||g.papa)continue;
  const count=c.bag[id]||0,purchasable=RPG.soldInShop(g);
  if(!purchasable&&!count)continue;
  const actions=[];if(purchasable)actions.push(button('구매',()=>act('buy',id),c.coins<g.price||g.type!=='acc'&&count>0,'shopBuy'));if(g.type!=='jig'&&count>RPG.wearers(state,id).length)actions.push(button(RPG.tradeLocked(state,id)?'🔒 거래 잠금':'판매 '+RPG.salePrice(g),()=>sellItems('sell',id,count-RPG.wearers(state,id).length),RPG.tradeLocked(state,id)))
@@ -1577,17 +1628,21 @@ const BABA = (() => {
    }
   }
   const changeTab=(key,i)=>{category=key;if(i!==undefined)slot=i;render()};
-  const hasSetPart=key=>Object.keys(c.bag).some(id=>c.bag[id]>0&&RPG.baseId(id)===key);
-  const availableSetPart=key=>RPG.availablePart(state,key);
-  if(hasSetPart('electricRod')||hasSetPart('electricReel')){
-   const wearing=RPG.baseId(c.rod)==='electricRod'&&RPG.baseId(c.reel)==='electricReel';
-   const available=['electricRod','electricReel'].every(availableSetPart);
-   box.append(button(wearing?'전동 세트 해제':'전동 세트 장착 · Lv.55',()=>act(wearing?'electricOff':'electricOn'),!wearing&&(!available||level<55)));
-  }
-  if(hasSetPart('staffUpper')||hasSetPart('staffLower')){
-   const wearing=RPG.baseId(c.rod)==='staffUpper';
-   const available=['staffUpper','staffLower'].every(availableSetPart);
-   box.append(button(wearing?'푸른 지팡이 세트 해제':'푸른 지팡이 세트 장착',()=>act(wearing?'staffOff':'staffOn'),!wearing&&(!available||level<40)));
+  const sets=[
+   {op:'electric',label:'전동 세트',wearing:RPG.isElectric(c)},
+   {op:'staff',label:'푸른 지팡이 세트',wearing:RPG.isStaff(c)}
+  ];
+  const wornSet=sets.find(set=>set.wearing);
+  const releaseFirst=wornSet?wornSet.label+' 먼저 해제':'';
+  const ownedParts=new Set(Object.keys(c.bag).filter(id=>c.bag[id]>0).map(id=>RPG.baseId(id)));
+  for(const set of sets){
+   const parts=RPG.tackleSets[set.op];
+   if(!parts.some(part=>ownedParts.has(part)))continue;
+   const required=RPG.goods[parts[0]].level;
+   const missing=!set.wearing&&parts.find(part=>!RPG.availablePart(state,part));
+   set.blocked=set.wearing?'':releaseFirst||(missing?name(missing)+(ownedParts.has(missing)?' 사용 중':' 필요'):level<required?'Lv.'+required+' 필요':'');
+   const caption=set.wearing?'해제':set.blocked||'장착 · Lv.'+required;
+   box.append(button(set.label+(set.blocked?' · ':' ')+caption,()=>act(set.op+(set.wearing?'Off':'On')),!!set.blocked));
   }
   if(category==='status'){
    const permanent={...c,meal:null},stats=RPG.stats(permanent),fight=RPG.fightStats(permanent);
@@ -1664,14 +1719,14 @@ const BABA = (() => {
    }
    effects.append(element('div','abilityNote','현재 로드 버티기 한도 '+Number(RPG.rodLimit(c).toFixed(1)).toLocaleString()+' · 보스 출현 확률 배율 ×'+Number((RPG.bossChance(c,'scylla')/.01).toFixed(3))));
    box.append(effects);
-   const ready=RPG.tackleReady(c),rodMissing=!c.rod&&RPG.tackleStyle(c,'reel')==='B',reelMissing=!c.reel&&RPG.tackleStyle(c,'rod')==='B';
+   const ready=RPG.tackleReady(c);
    if(!ready)box.append(element('div','cabinAbilityPanel',RPG.tackleMessage));
-   const gear=shelf('착용 장비 · '+(ready?(RPG.tackleStyle(c,'rod')==='B'?'베이트':'스피닝'):'조합 미완성'));
+   const gear=shelf('착용 장비 · '+(ready?wornSet?.label||'스피닝':'조합 미완성'));
    for(const type of ['rod','reel']){
-    const rod=type==='rod',missing=rod?rodMissing:reelMissing,id=c[type];
+    const rod=type==='rod',id=c[type],missing=!ready&&!id;
     const label=rod?'로드':'릴',starter=rod?'starterRod':'starterReel';
-    display(gear,missing?'베이트 '+label+' 미장착':name(id)||(rod?'막대기 낚싯대':'장난감 릴'),
-     missing?null:id?itemArt(id):rod?starterRod:'toyS',missing?'베이트 '+label+' 필요':'장착 중 · 내구도 '+StandbyWear.read(c,type).text,()=>changeTab(type),missing?'':gearEffect(id||starter),id,label+' 보기');
+    display(gear,missing?label+' 미장착':name(id)||(rod?'막대기 낚싯대':'장난감 릴'),
+     missing?null:id?itemArt(id):rod?starterRod:'toyS',missing?'세트 장비 필요':'장착 중 · 내구도 '+StandbyWear.read(c,type).text,()=>changeTab(type),missing?'':gearEffect(id||starter),id,label+' 보기');
    }
    display(gear,name(c.jig),c.jig,'장착 중',()=>changeTab('jig'),gearEffect(c.jig),c.jig,'지그 보기');
    const clothes=shelf('의류 · '+clothingSlots.map(type=>labels[type]).join(' / '));
@@ -1721,27 +1776,33 @@ const BABA = (() => {
   }
   const stock=shelf('보유 '+labels[category]);
   if(category==='rod'||category==='reel'){
-   const equipped=c[category],isRod=category==='rod';
-   const otherType=isRod?'reel':'rod',baseSelected=!equipped&&RPG.tackleStyle(c,otherType)==='S';
-   display(stock,isRod?'막대기 낚싯대':'장난감 릴',isRod?starterRod:'toyS','스피닝 · '+(baseSelected?'장착 중':RPG.tackleStyle(c,otherType)==='B'?'장착 시 베이트 장비 해제':'기본 장비 장착'),baseSelected?null:()=>act('starter',category),gearEffect(isRod?'starterRod':'starterReel'))
+   const isRod=category==='rod',baseSelected=!c[category];
+   display(stock,isRod?'막대기 낚싯대':'장난감 릴',isRod?starterRod:'toyS','스피닝 · '+(baseSelected?'장착 중':releaseFirst||'기본 장비 장착'),baseSelected||wornSet?null:()=>act('starter',category),gearEffect(isRod?'starterRod':'starterReel'))
   }
   for(const [id,count] of Object.entries(c.bag)){
    const g=RPG.goods[id];if(!count||!g||g.type!==category)continue;
    const on=category==='acc'?c.slots[slot]===id:RPG.equipped(c,id);
    const targetSlot=category==='acc'?slot:null;
-   const gearType=g.style==='S'?'스피닝':g.style==='B'?'베이트':'';
-   const otherType=category==='rod'?'reel':'rod',other=RPG.goods[c[otherType]];
-   const conflict=(category==='rod'||category==='reel')&&g.style&&g.style!==RPG.tackleStyle(c,otherType);
-   const detail=(gearType?gearType+' · ':'')+(on?'장착 중':level<g.level?'Lv.'+g.level+' 필요':category==='acc'?((slot+1)+'번 슬롯')+'에 장착':conflict?'장착 시 기존 '+(otherType==='rod'?'로드':'릴')+' 해제':'장착');
+   if(g.set){
+    const set=sets.find(s=>RPG.tackleSets[s.op].includes(RPG.baseId(id)));
+    const inUse=!on&&RPG.wearers(state,id).length>=count;
+    const blocked=inUse?'다른 캐릭터가 사용 중':set.blocked;
+    const action=set.label+(on?' 해제':set.wearing?' 장비 교체':' 장착');
+    const use=on?()=>act(set.op+'Off'):()=>act(set.op+'On',id);
+    display(stock,g.name,itemArt(id),set.label+' · '+(on?'장착 중':blocked||'결합 장착 가능'),blocked?null:use,gearEffect(id),id,action);
+    continue;
+   }
+   const blocked=(category==='rod'||category==='reel')&&releaseFirst;
+   const detail=(g.style==='S'?'스피닝 · ':'')+(on?'장착 중':blocked||(level<g.level?'Lv.'+g.level+' 필요':category==='acc'?((slot+1)+'번 슬롯')+'에 장착':'장착'));
    const holders=RPG.wearers(state,id);
    const from=!on&&holders.length>=count?holders.find(holder=>holder!==c):null;
    const duplicateRelic=RPG.keeperConflict(c,id,slot)||RPG.healthTreasureConflict(c,id,slot);
    const duplicateEye=['whaleEye','blackKnightSpearTip'].includes(RPG.baseId(id))&&c.slots.some((other,i)=>i!==slot&&RPG.baseId(other)===RPG.baseId(id));
    const spareNeeded=!on&&!from&&holders.length>=count;
-   const use=g.set?()=>act((['electricRod','electricReel'].includes(RPG.baseId(id))?'electric':'staff')+(on?'Off':'On'),id):()=>from?act('transfer',id,{from:from.hero,slot:targetSlot}):act('equip',id,targetSlot);
+   const use=()=>from?act('transfer',id,{from:from.hero,slot:targetSlot}):act('equip',id,targetSlot);
    const move=from?' · '+RPG.heroes[from.hero][0]+'에게서 옮기기':'';
-   const actionText=g.set?'세트 장착':from?'옮겨 장착':category==='acc'?(slot+1)+'번에 장착':'장착';
-   const canEquip=!on&&!duplicateRelic&&!duplicateEye&&!spareNeeded&&level>=g.level;
+   const actionText=from?'옮겨 장착':category==='acc'?(slot+1)+'번에 장착':'장착';
+   const canEquip=!blocked&&!on&&!duplicateRelic&&!duplicateEye&&!spareNeeded&&level>=g.level;
    const description=duplicateRelic||duplicateEye?'캐릭터당 1개만 착용 가능':spareNeeded?'같은 장신구가 1개 더 필요해요':(!on&&!from?'미장착 · ':'')+detail+move;
    display(stock,g.name,itemArt(id),description,canEquip?use:null,gearEffect(id),id,actionText);
   }
@@ -1753,7 +1814,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=captain-wardrobe-1"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=lab-result-1"></script><script src="rpg/port/sources.js?v=captain-wardrobe-1"></script><script src="rpg/port/shops.js?v=captain-wardrobe-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=6"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=electric-pair-1"></script><script src="rpg/admin/character.js?v=3.19.1"></script><script src="rpg/island/lab.js?v=lab-result-1"></script><script src="rpg/port/sources.js?v=electric-pair-1"></script><script src="rpg/port/shops.js?v=electric-pair-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={ghostIsland:'유령섬',poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -2107,7 +2168,8 @@ function grantItemChoices(query){
   const types={part:'보석 · 강화 및 조합 재료',scrap:'녹슨 장비',rod:'로드',reel:'릴',jig:'지그',acc:'장신구',hat:'의류 · 모자',shirt:'의류 · 상의',pants:'의류 · 하의',boots:'의류 · 신발'};
   for(const [id,item] of Object.entries(RPG.goods)){
     let group=types[item.type]||'기타';
-    if(item.ordinary)group=(id.endsWith('High')?'HIGH ':'일반 ')+group+' · '+(item.style==='B'?'베이트':'스피닝');
+    if(item.ordinary)group=(id.endsWith('High')?'HIGH ':'일반 ')+group+' · 스피닝';
+    else if(item.set)group=item.style==='E'?'전동 세트':'푸른 지팡이 세트';
     add(group,id,item.name);
   }
   return groups;
@@ -3346,11 +3408,10 @@ function drawFight(){
   const aura=RPG.captainSet(angler)?CaptainAura:RPG.poseidonSet(angler)?PoseidonAura:null;
   const portrait=w<h;
   const sc=Math.min(h*.00143,w*(portrait?.00188:.00205));
-  const manualBait=gear.bait&&gear.reel!=='electricReel';
-  const gripCenter=gear.reel==='electricReel' ? .47 : manualBait ? .54 : .61;
+  const gripCenter=gear.reel==='electricReel' ? .47 : .61;
   const hubX=(portrait?w*gripCenter:Math.min(w*.70,w-262*sc))+motion.aim*sc*10+motion.reach*sc*22;
   const hubY=(portrait?Math.min(h*(hero==='chopper'?.85:.79),h-96):h*(hero==='chopper'?.90:.82))+motion.reach*sc*66+Math.sin(time*1.55)*sc*2;
-  const wrist=motion.lift+Math.sin(time*1.75)*.011+motion.roll-(manualBait ? .21 : gear.rodImage ? .15 : 0);
+  const wrist=motion.lift+Math.sin(time*1.75)*.011+motion.roll-(gear.rodImage ? .15 : 0);
   const cs=Math.cos(wrist),sn=Math.sin(wrist);
   // All solid parts use one wrist transform. Compute water contact in that same local frame.
   const xw=(lineEnd.x-hubX)/sc,yw=(lineEnd.y-hubY)/sc;
@@ -4351,8 +4412,10 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
  // one charge, shared by a double hit and preserved across pauses and stuns.
  let snapped=tension>=100;
  if(snapped&&assignedCatch.electricResetAt==null){
-   const reel=assignedCatch.castReel===undefined?c.reel:assignedCatch.castReel;
-   if(RPG.baseId(reel)==='electricReel'){
+   const {castRod,castReel}=assignedCatch;
+   // Legacy catch snapshots stored only the reel. New ones bind both parts at cast time.
+   const electric=castReel===undefined?RPG.isElectric(c):castRod===undefined?RPG.baseId(castReel)==='electricReel':RPG.isElectric({rod:castRod,reel:castReel});
+   if(electric){
      snapped=false;
      if(tension>100){
        assignedCatch.electricResetAt=fightAge;
@@ -4588,11 +4651,11 @@ function drawRod(a,hx,hy,showLine){
 }
 let equippedView;
 function gearArt(){
- const c=BABA.hero(),reel=RPG.goods[c?.reel],rod=FightRig.rodFinish(RPG.goods[c?.rod],BABA.assets),style=reel?.style||rod?.style||'S';
+ const c=BABA.hero(),reel=RPG.goods[c?.reel],rod=FightRig.rodFinish(RPG.goods[c?.rod],BABA.assets);
  if(equippedView&&equippedView.wornRod===c?.rod&&equippedView.wornReel===c?.reel&&equippedView.scene===currentLocation)return equippedView;
- const reelKey=RPG.baseId(c?.reel),artKey=reel?.art||((reelKey||'').startsWith('ancientreel')?'reelS9':reelKey)||'toy'+style;
+ const reelKey=RPG.baseId(c?.reel),artKey=reel?.art||((reelKey||'').startsWith('ancientreel')?'reelS9':reelKey)||'toyS';
  const forgeRod=rod?.forgeLevel===7||(reelKey==='staffLower'&&reel?.forgeLevel===7);
- return equippedView={wornRod:c?.rod,wornReel:c?.reel,rod:RPG.baseId(c?.rod),collar:rod?.collar,rodImage:FightRig.royalRodImage(rod?.art),sGradeRod:!forgeRod&&rod?.grade==='S',forgeRod,reel:reelKey,reelGlow:FightRig.reelGlow(reel),artKey,img:BABA.assets[reelKey]||BABA.assets[artKey]||BABA.assets['toy'+style],bait:style==='B',scene:currentLocation,color:FightRig.equipmentColor(rod?.blank||'#977148',currentLocation),trim:FightRig.equipmentColor(rod?.trim||'#c8a77e',currentLocation),length:rod?.length||.95,diameter:rod?.diameter||.86,rank:reel?.rank||0}
+ return equippedView={wornRod:c?.rod,wornReel:c?.reel,rod:RPG.baseId(c?.rod),collar:rod?.collar,rodImage:FightRig.royalRodImage(rod?.art),sGradeRod:!forgeRod&&rod?.grade==='S',forgeRod,reel:reelKey,reelGlow:FightRig.reelGlow(reel),artKey,img:BABA.assets[reelKey]||BABA.assets[artKey]||BABA.assets.toyS,bait:RPG.isElectric(c),scene:currentLocation,color:FightRig.equipmentColor(rod?.blank||'#977148',currentLocation),trim:FightRig.equipmentColor(rod?.trim||'#c8a77e',currentLocation),length:rod?.length||.95,diameter:rod?.diameter||.86,rank:reel?.rank||0}
 }
 function drawFigure(p){
  ctx.save();ctx.translate(p.x,p.ground-p.lift);
