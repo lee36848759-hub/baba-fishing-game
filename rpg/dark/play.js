@@ -27,6 +27,7 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
     <div class="ds-controls">
      <button data-input="drag">드랙<small></small></button>
      <button data-input="power">파워후킹<small></small></button>
+     <button data-part="soul" hidden aria-keyshortcuts="1" title="영혼 흡수 · 50% 확률 · 물고기마다 2회 · 단축키 1">영혼 흡수<small></small></button>
      <button data-input="reel">릴링<small></small></button>
     </div>
    </div>
@@ -45,14 +46,14 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
  const buttons=Array.from(dlg.querySelectorAll('[data-input]'));
  const calm=matchMedia('(prefers-reduced-motion: reduce)'),pressed=new Map();
  const tell=(el,value)=>{if(el.textContent!==value)el.textContent=value};
- let game,trace,clock,last,hook,mode,pending,storageKey,frame,prevStage,prevFlash,confirmed;
+ let game,trace,clock,last,hook,soul,mode,pending,storageKey,frame,prevStage,prevFlash,confirmed;
  let drawAt=-Infinity,sceneTime=0,cw=0,ch=0;
  function save(value){
   pending=value;
   try{if(value)sessionStorage.setItem(storageKey,JSON.stringify(value));else sessionStorage.removeItem(storageKey)}catch{}
  }
  function clear(){
-  hook=false;pressed.clear();
+  hook=soul=false;pressed.clear();
   for(const b of buttons)b.classList.remove('down');
  }
  function screen(state,label,title,copy,primary,action,secondary='돌아가기',cancel=close){
@@ -201,7 +202,7 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
   const down=new Set(pressed.values());
   const control=down.has('drag')?2:down.has('reel')?1:0;
   while(game.t<target){
-   const bits=control|(hook?4:0);hook=false;
+   const bits=control|(hook?4:0)|(soul?8:0);hook=soul=false;
    if(bits!==game.mode)trace.push([game.t,bits]);
    T.step(game,bits);
   }
@@ -225,8 +226,15 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
   b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{if(pressed.has(e.pointerId))input(e.pointerId)};
   b.oncontextmenu=e=>e.preventDefault();
  }
+ function castSoul(){
+  if(mode!=='running')return;
+  advance(performance.now());
+  if(mode==='running'&&T.soulReady(game))soul=true;
+ }
+ ui.soul.onclick=castSoul;
  dlg.addEventListener('keydown',e=>{
   if(mode!=='running'||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(e.code==='Digit1'){e.preventDefault();if(!e.repeat)castSoul();return}
   const control=['drag','reel','power'].find(k=>bindings[k]===e.code);
   if(control){e.preventDefault();if(!e.repeat)input(e.code,control)}
  });
@@ -247,6 +255,7 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
  }
  const signals={reel:'릴링으로 끌어당기세요',warning:'돌진 예고 · 드랙 준비!',rush:'돌진! 드랙을 누르세요',next:'다음 공격 준비',stun:'기절 · 지금 릴링!',critical:'자동 회수 중'};
  const effects={
+  soul:['영혼 흡수 성공 · MAX +500%','power'],soulMiss:['영혼 흡수 실패','miss'],
   lost:['놓침','snap'],caught:['+1','land'],snap:['로드 한도 초과 · 놓침','snap'],
   power:['파워후킹!','power'],moonMax:['MAX · 돌진 5초 봉쇄!','max'],electric:['전동릴 · 장력 0%','hook'],
   max:['MAX!','max'],doubleMax:['더블 MAX!','max'],critical:['Critical hit!','max'],stun:['기절!','hook'],
@@ -284,6 +293,14 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
   const remaining=Math.ceil((cooldown-g.charge)/T.rate);
   const status=stage==='critical'?'자동 회수':g.wait?'대기':ready?(g.kit?.maxReady?'MAX 확정':'사용 가능'):remaining+'초';
   tell(power.querySelector('small'),status+' · '+bindings.power.replace(/^Key/,''));
+  ui.soul.hidden=!g.soul;
+  if(g.soul){
+   const s=g.soul;
+   ui.soul.disabled=!T.soulReady(g);
+   ui.soul.classList.toggle('boost',s.boost);
+   const note=g.t<s.until?(s.success?'성공':'실패'):s.boost?'MAX':'1번';
+   tell(ui.soul.querySelector('small'),note+' · '+s.attempts+'/2');
+  }
   if(g.flash&&g.flash!==prevFlash){
    const {key,name}=prevFlash=g.flash;
    const [label,cue]=effects[key]||['',''];

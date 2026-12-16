@@ -21,6 +21,7 @@ test('each researched accessory has its own description and value without editin
  for(const id of keys){
   const original=RPG.goods[id],before=JSON.stringify(original);
   const enhanced=RPG.goods['lab_'+id];
+  if(original.fixedOptions){assert.equal(enhanced,undefined);continue}
   assert.equal(enhanced.type,'acc');
   assert.equal(enhanced.baseId,id);
   assert.equal(enhanced.level,original.level);

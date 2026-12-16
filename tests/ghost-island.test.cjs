@@ -1,0 +1,101 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const {runInNewContext}=require('node:vm');
+const read=path=>readFileSync(join(__dirname,'..',path),'utf8');
+const island='ghostIsland';
+const species=read('rpg/ghost/species.js'),model=read('rpg/model.js');
+const {RPG:R,waters,profiles}=runInNewContext([model,read('rpg/fish.js'),species,';({RPG,waters,profiles})'].join('\n'));
+function expedition(){
+ const s=R.fresh();
+ R.command(s,'create','nami');
+ const c=R.current(s);c.xp=R.xpForLevel(100);
+ const roll=(rand,mega=.9,boss)=>R.roll(s,island,waters,profiles,rand,false,()=>mega,boss);
+ return {s,c,roll};
+}
+function shoal(ticket,index=0,rest=.75){
+ const values=[.9,ticket,(index+.5)/40];
+ return ()=>values.shift()??rest;
+}
+
+test('the 81-entry journal, database and actual server draw agree on the full roster',()=>{
+ const names=waters[island],edge=read('supabase/functions/baba-game-rpg/index.ts');
+ assert.ok(edge.includes(species));assert.ok(edge.includes(model));
+ const sql=read('supabase/migrations/20261216082237_ghost_island.sql');
+ const roster=sql.split('roster CONSTANT text[] := ARRAY[')[1].split('];')[0];
+ assert.deepEqual(Array.from(roster.matchAll(/'([^']+)'/g),m=>m[1]),[...names]);
+ assert.equal(new Set(names).size,81);
+ const {roll}=expedition();
+ for(let i=0;i<40;i++){
+  const living=roll(shoal(.5,i)),ghost=roll(shoal(.499999,i));
+  assert.equal(living.name,names[i+1]);assert.equal(ghost.name,names[i+41]);
+  assert.equal(ghost.name,'유령 '+living.name);
+  assert.equal(ghost.kg,living.kg);assert.equal(ghost.cm,living.cm);
+  assert.equal(ghost.rushPower,3*living.rushPower);
+  assert.ok(living.price>0);assert.ok(!living.gemPouch);
+  assert.equal(ghost.price,0);assert.equal(ghost.gemPouch.gems.length,3);
+ }
+});
+
+test('mega threshold is five times the normal rate, a captain is always mega and gives at most one exclusive',()=>{
+ const {roll}=expedition();
+ assert.equal(R.ghostMegaChance,R.megaChance*5);assert.equal(R.ghostMegaChance,.025);
+ for(const ticket of [.2,.6]){
+  assert.equal(roll(shoal(ticket),.024999).mega,true);
+  assert.ok(!roll(shoal(ticket),.025).mega);
+ }
+ assert.equal(R.captainGearChance,.00001);
+ for(const [i,id] of R.captainGear.entries()){
+  const draw=(i+.5)*R.captainGearChance;
+  assert.equal(R.rollCaptainGear(1,()=>draw),id);
+  const captain=roll(()=>draw,.99,'해적선장');
+  assert.equal(captain.mega,true);assert.equal(captain.ghost,false);
+  assert.equal(captain.name,'해적선장');assert.ok(!captain.gemPouch);
+  assert.deepEqual([...captain.kingdomDrops].filter(id=>R.captainGear.includes(id)),[id]);
+ }
+ assert.equal(R.rollCaptainGear(1,()=>.00004),undefined);
+ assert.equal(R.rollCaptainGear(2,()=>.0000799),'soulNecklace');
+ assert.equal(R.rollCaptainGear(2,()=>.00008),undefined);
+});
+
+test('a 1,000 kg ghost pays 200 coins and three gems with replacement, with no sale or price bonus',()=>{
+ const key=waters[island][41],actual=profiles[key];
+ try{
+  profiles[key]=[100,200,1000,1000];
+  for(const [i,id] of Object.keys(R.gemNames).entries()){
+   const {roll,s,c}=expedition(); c.pants='blackShorts';
+   const reward=roll(shoal(.2,0,(i+.5)/5)),before=c.coins;
+   assert.equal(reward.kg,1000);assert.equal(reward.coinBonus,0);
+   assert.equal(reward.gemPouch.boneKg,200);assert.equal(reward.gemPouch.coins,200);
+   assert.deepEqual([...reward.gemPouch.gems],[id,id,id]);
+   R.land(s,reward);assert.equal(c.coins-before,200);assert.equal(c.bag[id],3);
+   assert.equal(c.fish.length,0);assert.equal(c.count,1);assert.equal(c.seen[island+'/'+key],true);
+  }
+ }finally{profiles[key]=actual}
+});
+
+test('each ghost on a lure pair pays separately, using its final mega weight and full kg only',()=>{
+ const {s,c,roll}=expedition();c.jig='lureJig';
+ const f=roll(()=>.05,.001),items=R.landedFish(f);
+ assert.equal(items.length,2);let coins=0;
+ for(const item of items){
+  assert.ok(item.mega&&item.ghost);
+  assert.equal(item.gemPouch.boneKg,Math.round(item.kg*100)/500);
+  coins+=Math.floor(item.kg/5);
+ }
+ const before=c.coins,experience=c.xp;
+ R.land(s,f);
+ assert.equal(c.coins-before,coins);assert.equal(c.bag.diamondGem,6);
+ assert.equal(c.fish.length,0);assert.equal(c.count,2);assert.equal(c.xp-experience,10);
+});
+
+test('a mixed pair keeps the ordinary fish and pays only for the ghost',()=>{
+ const {s,c,roll}=expedition();c.jig='lureJig';
+ const f=roll(shoal(.9,2,.05)),before=c.coins;
+ assert.equal(f.ghost,false);assert.ok(f.doubleHit&&f.secondFish.ghost);
+ R.land(s,f);
+ assert.equal(c.fish.length,1);assert.equal(c.fish[0].price,f.price);
+ assert.equal(c.coins-before,f.secondFish.gemPouch.coins);assert.equal(c.bag.diamondGem,3);
+});

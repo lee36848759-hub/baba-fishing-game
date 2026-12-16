@@ -15,7 +15,7 @@ const stackable=new Set([
 ]);
 
 test('all accessory rolls keep the same row order and units from stock through +7, with or without research',()=>{
- const items=Object.entries(RPG.goods).filter(([,item])=>item.type==='acc');
+ const items=Object.entries(RPG.goods).filter(([,item])=>item.type==='acc'&&!item.fixedOptions);
  assert.ok(items.length>=87);
  for(const [id,item] of items){
   const stock=rows(id),labels=Object.keys(stock);

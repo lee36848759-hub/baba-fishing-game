@@ -16,7 +16,7 @@ function renderAdminEquipment(container, data, {RPG, BABA} = {}) {
     return;
   }
 
-  const types = {rod:'로드', reel:'릴', jig:'지그', shirt:'상의', pants:'하의', acc:'장신구', part:'보석 · 재료', scrap:'녹슨 장비'};
+  const types = {rod:'로드', reel:'릴', jig:'지그', shirt:'상의', pants:'하의', boots:'신발', acc:'장신구', part:'보석 · 재료', scrap:'녹슨 장비'};
   const material = type => type === 'part' || type === 'scrap';
   const starters = {
     starterRod: {type:'rod', name:'막대기 낚싯대', style:'S'},
@@ -123,12 +123,15 @@ function renderAdminEquipment(container, data, {RPG, BABA} = {}) {
   heading.append(el('h3', '', heroName(hero) + '의 장착 장비'), el('span', '', '선택하면 옵션 표시'));
   const worn = el('div', 'ae-grid');
   const paired = item(equipped.rod)?.style !== 'B' && item(equipped.reel)?.style !== 'B';
-  for (const type of ['rod', 'reel', 'jig', 'shirt', 'pants']) {
+  const expanded = 'shirt2' in equipped || 'boots' in equipped;
+  const clothes = expanded ? ['shirt', 'shirt2', 'pants', 'boots'] : ['shirt', 'pants'];
+  for (const type of ['rod', 'reel', 'jig', ...clothes]) {
     const tackle = type === 'rod' || type === 'reel';
     const starter = type === 'rod' ? 'starterRod' : 'starterReel';
     const id = equipped[type] || (tackle && paired ? starter : null);
     const hp = tackle && id ? condition(equipped.condition?.[type]) : null;
-    worn.append(card(id, type, label(type), {hp}));
+    const slot = type === 'shirt2' ? '상의 2' : type === 'shirt' && expanded ? '상의 1' : label(type);
+    worn.append(card(id, type === 'shirt2' ? 'shirt' : type, slot, {hp}));
   }
   for (let i = 0; i < 4; i++) {
     worn.append(card(equipped.slots?.[i], 'acc', '장신구 ' + (i + 1)));

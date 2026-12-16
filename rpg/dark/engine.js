@@ -28,6 +28,7 @@ const DarkTrial=(()=>{
    g.maxHealth=g.health=cfg.maxHealth;
    g.kit=RPG.healthEquipment(cfg.angler);
    const c=cfg.angler;
+   if(RPG.hasSoulNecklace(c))g.soul={attempts:2,boost:false,readyAt:0};
    if(c.jig==='lureJig'&&r()<.10){
     fish.doubleHit=true;
     fish.secondFish=rollDarkFish(g,r).fish;
@@ -109,8 +110,8 @@ const DarkTrial=(()=>{
  function entry(c,rand,bonuses={}){
   // Freeze just the combat inputs. Neither a later gear change nor a meal
   // expiring when the cast is charged may change a server replay.
-  const {hero,xp,rod,reel,jig,shirt,pants,wing}=c;
-  const angler={hero,xp,rod,reel,jig,shirt,pants,wing,stats:[...c.stats],slots:[...c.slots],
+  const {hero,xp,rod,reel,jig,shirt,shirt2,pants,boots,wing}=c;
+  const angler={hero,xp,rod,reel,jig,shirt,shirt2,pants,boots,wing,stats:[...c.stats],slots:[...c.slots],
    breadEffects:{...c.breadEffects}};
   const meal=c.meal?.left>0?c.meal.id:null;
   const context={loc:'darkSea',meal,powerBread:!!bonuses.powerBread};
@@ -185,6 +186,22 @@ const DarkTrial=(()=>{
   g.hitUntil=Math.max(g.hitUntil,g.t+Math.round(rate*seconds));
   g.tension=0;
  }
+ function soulReady(g){
+  return !!g.soul?.attempts&&g.t>=g.soul.readyAt&&g.t<ticks&&!g.wait&&!g.critical&&g.energy>0;
+ }
+ function drain(g){
+  const s=g.soul;
+  s.attempts--;s.readyAt=g.t+rate/4;
+  s.success=random(g)<.5;
+  s.until=g.t+rate;
+  if(s.success){
+   const points=g.energy/2;
+   g.energy-=points;
+   g.health=Math.min(g.maxHealth,g.health+g.maxHealth*points/100);
+   s.boost=true;
+  }
+  signal(g,s.success?'soul':'soulMiss');
+ }
  function powerHook(g){
   const cfg=g.config,c=cfg.angler,f=g.fight,rod=RPG.goods[c.rod],r=()=>random(g);
   const blessed=g.kit.maxReady;
@@ -194,7 +211,7 @@ const DarkTrial=(()=>{
   if(glowing)g.glow=0;
   spend(g,1.25);
   if(!blessed&&r()<f.hookMiss){signal(g,'hookMiss');return}
-  const tier=blessed?15:RPG.hookTier(c,false,r,g.fish.large);
+  const tier=blessed?15:RPG.hookTier(c,false,r,g.fish.large,false,g.soul?.boost);
   const double=keeper&&tier===15&&r()<keeper.doubleChance;
   const factor=glowing?(double?keeper.combinedRecovery:keeper.chargedRecovery):double?keeper.doubleRecovery:1;
   // Retain the timed point's hook distance unit; use the ordinary range,
@@ -226,6 +243,7 @@ const DarkTrial=(()=>{
   const cfg=g.config,f=g.fight,pull=g.mode===1,drag=g.mode===2;
   if(!g.critical){
    g.glow=Math.min(12*rate,g.glow+1);
+   if((buttons&8)&&soulReady(g))drain(g);
    if((buttons&4)&&g.charge>=cfg.cooldown)powerHook(g);
   }
   if(g.critical){
@@ -280,7 +298,7 @@ const DarkTrial=(()=>{
   if(g.distance<=0)resolve(g,true);
   else if(g.t-g.arrived>=rate*24||g.distance>g.initial+21)resolve(g,false);
  }
- // Bits 0/1 select one of hold, wind and drag. Bit 2 is a one-tick power hook.
+ // Bits 0/1 select hold, wind or drag. Bits 2/3 pulse power hook and soul drain.
  function step(g,buttons=g.mode){
   if(g.t>=ticks)return;
   g.mode=buttons&3;
@@ -336,10 +354,13 @@ const DarkTrial=(()=>{
  function replay(config,trace){
   if((config?.v!==1&&config?.v!==2)||!Array.isArray(trace)||trace.length>ticks)throw Error('INVALID_DARK_INPUT');
   const g=create(config);
+  // Only newer tickets carrying the necklace unlock bit 3. Existing tickets
+  // keep their original input range and consume no additional random draws.
+  const maxButtons=g.soul?14:6;
   for(const input of trace){
    if(!Array.isArray(input)||input.length!==2)throw Error('INVALID_DARK_INPUT');
    const [t,buttons]=input;
-   if(!Number.isInteger(t)||t<g.t||t>=ticks||!Number.isInteger(buttons)||buttons<0||buttons>6||(buttons&3)===3)
+   if(!Number.isInteger(t)||t<g.t||t>=ticks||!Number.isInteger(buttons)||buttons<0||buttons>maxButtons||(buttons&3)===3)
      throw Error('INVALID_DARK_INPUT');
    while(g.t<t)step(g);
    step(g,buttons);
@@ -381,5 +402,5 @@ const DarkTrial=(()=>{
   delete state.trips[id];
   return {completed,count,target:required,catches:completed?caught.sort((a,b)=>b.score-a.score):[],xp,abandoned,moonScales,darkDrops,forgeStones};
  }
- return {rate,duration,ticks,target,cooldown,legacyCooldown,entry,create,stage,step,replay,settle,scaleCount,get loot(){return RPG.darkLoot}};
+ return {rate,duration,ticks,target,cooldown,legacyCooldown,entry,create,stage,step,soulReady,replay,settle,scaleCount,get loot(){return RPG.darkLoot}};
 })();

@@ -37,7 +37,7 @@ function crossing(rolls) {
     stopReelSounds:noop, stopKingdomBell:noop, activeLineSounds:new Set(),
     fish:{name:'황다랑어'}, assignedCatch:{boss:false}, fishingPaused:false, templeRun:null,
     time:0, fightAge:0, h:844, w:390, horizonY:300, ctx, calmMotion:{matches:true},
-    syncFightButtons:noop, updateFishingSignal:noop, syncReelSounds:noop,
+    syncGhostFight:noop, criticalReel:null, syncFightButtons:noop, updateFishingSignal:noop, syncReelSounds:noop,
     captureCameraCut:noop, drawCameraCut:noop, scenery:noop, drawFight:noop,
     drawStunStamp:noop, drawKeeperLight:noop, drawStage:noop, drawBungman:noop,
     maxHookUntil:0, landedCatch:null

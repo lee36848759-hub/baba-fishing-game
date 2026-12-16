@@ -22,6 +22,7 @@ test('every forged bag item keeps the matching original artwork, including S gra
   if(!['rod','reel','acc'].includes(RPG.goods[id].type))continue;
   const base=thumbnail(id,RPG.goods[id]);
   assert.ok(assets[base].src,id);
+  if(RPG.goods[id].fixedOptions)continue;
   for(const key of ['forge1_'+id,'forge7_lab_'+id])assert.equal(thumbnail(key,RPG.goods[key]),base,key);
  }
  for(const id of epics)for(const prefix of ['','lab_']){
@@ -128,7 +129,7 @@ test('bag tiles and the reused detail popup show a rainbow only on +7 items, inc
   slice('  function display(grid,title,imgKey', '  const starterRod=thumbnail('),
   '({display,showBagItem})'
  ].join('\n'),{
-  RPG,c,state,$,category:'acc',busy:false,canLock:()=>false,Image:Node,document:{createElement:()=>new Node()},
+  RPG,c,state,$,category:'acc',stockType:'acc',busy:false,canLock:()=>false,Image:Node,document:{createElement:()=>new Node()},
   element:(_,className)=>Object.assign(new Node(),{className}),assets:{item:{src:'item.webp'}},thumbnail:()=>'item',
   gearEffect:()=>'',setEpicItemText:e=>e,tradeLockButton:()=>new Node()
  });

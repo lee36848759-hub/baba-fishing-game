@@ -85,7 +85,7 @@ function harness({local=false,notices=false,networkFail=false,delayed=false,sale
  const setupPort=vm.runInContext(source+'\n;setupPort',ctx,{filename:'shops.js'});
  const hero={hero:'hero1',bag:{j0:1,rubyGem:3,ruby:2,rodS0:1,emeraldGem:1},slots:[],coins:10000};
  const state={active:'hero1',crew:{hero1:hero,hero2:{slots:['ruby'],rod:'rodS0'}}};
- const category=id=>id.startsWith('want_')?'gear':({rod:'gear',reel:'gear',jig:'gear',shirt:'gear',pants:'gear',acc:'acc'}[RPG.goods[id].type]||'etc');
+ const category=id=>id.startsWith('want_')?'gear':({rod:'gear',reel:'gear',jig:'gear',shirt:'gear',pants:'gear',boots:'gear',acc:'acc'}[RPG.goods[id].type]||'etc');
  const api=async (action,p)=>{
   calls.push(structuredClone(p));
   if(action==='rpg'&&forgeApi)return forgeApi(p,RPG,state);
@@ -183,11 +183,11 @@ async function expanded(){
  await requestForm(t);
 }
 async function requestForm(t){
- const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,216);assert.equal(cat.length,216);
- for(const id of ['eclipseRing','predatorNecklace','fullMoonJig','moonScale','forgeStone','cursedRod','cursedReel','cursedRing'])assert(cat.some(g=>g.id===id),id);
+ const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,220);assert.equal(cat.length,220);
+ for(const id of ['eclipseRing','predatorNecklace','fullMoonJig','moonScale','forgeStone','cursedRod','cursedReel','cursedRing','captainHat','captainJacket','captainBoots','soulNecklace'])assert(cat.some(g=>g.id===id),id);
  assert(!cat.some(g=>g.id==='j0'));
  const count=id=>cat.filter(g=>t.RPG.marketCategory(g.id)===id).length;
- assert.equal(count('gear'),109);assert.equal(count('acc'),88);assert.equal(count('etc'),19);
+ assert.equal(count('gear'),112);assert.equal(count('acc'),89);assert.equal(count('etc'),19);
  const currentRow=(match)=>t.rows().find(r=>match.test(r.textContent));
  assert(currentRow(/요청자2/).querySelector('button').disabled,'another hero equipped the second necklace');
  assert(!currentRow(/요청자1/).querySelector('button').disabled);
@@ -200,7 +200,7 @@ async function requestForm(t){
  t.click('구매 요청 등록');
  const searchResults=()=>t.controls.querySelector('.marketResults'),opts=()=>t.buttons(searchResults());
  const fields=()=>t.controls.querySelectorAll('input');
- const submit=()=>t.btn('구매 요청 등록');assert(submit().disabled);assert.equal(opts().length,216);
+ const submit=()=>t.btn('구매 요청 등록');assert(submit().disabled);assert.equal(opts().length,220);
  const [search,qty,price]=fields();assert.equal(search.type,'search');assert.equal(qty.type,'number');assert.equal(price.type,'number');
  t.write(search,'루비');assert.equal(opts().length,2);
  t.write(search,' zz_UNMATCHED_zz ');assert.equal(opts().length,0);assert.match(t.controls.textContent,/검색 결과가 없습니다/);
@@ -215,12 +215,12 @@ async function requestForm(t){
  await t.accept(cancel,true);assert.equal(t.calls.length,before);
  await t.accept(t.click(submit()));const job=t.calls.at(-1);
  assert.equal(job.op,'request');assert.equal(job.side,'request');assert.equal(job.item,'sapphireGem');assert.equal(job.qty,4);assert.equal(job.price,4900);assert(job.requestId);
- log('216 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
- t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,88);
+ log('220 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
+ t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,89);
  const searchAccessories=fields()[0];
  t.write(searchAccessories,'수호반지');assert.equal(opts().length,31);
  t.write(searchAccessories,'허리벨트');assert.equal(opts().length,6);
- t.write(searchAccessories,'');t.click('기타 물품');assert.equal(opts().length,19);t.click('장비');assert.equal(opts().length,109);
+ t.write(searchAccessories,'');t.click('기타 물품');assert.equal(opts().length,19);t.click('장비');assert.equal(opts().length,112);
  const [filter,,coin]=fields();t.write(filter,'에픽 로드 S등급');assert.equal(opts().length,2);
  t.write(filter,'집성 로드 S등급');assert.equal(opts().length,1);assert.match(opts()[0].textContent,/왕국의 집성 로드/);
  t.write(filter,'왕국기사의 로드 S등급');assert.equal(opts().length,1);t.click(opts()[0]);t.write(coin,10000);

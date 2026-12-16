@@ -149,6 +149,20 @@
    ],
    hint: "Lv.99부터 도전할 수 있습니다. 백옥빛 어종 60종은 모두 챔피언 이상입니다. 서로 다른 세 마리와 연달아 싸우는 동안 내 체력과 상태가 이어집니다. 첫 번째부터 세 번째까지 한 마리씩 낚을 때마다 포세이돈의 장비를 얻을 기회가 있습니다."
   },
+  ghostIsland: {
+   title: "유령섬, 난파선의 종소리",
+   art: "rpg/ghost/island-wide.webp",
+   story: [
+    "포세이돈이 삼지창으로 밀어낸 물살에 우리 배가 휩쓸렸다. 정신을 차리고 보니 사방이 안개였다. 별을 짚어 보던 친구가 고개를 저었다. 우리가 어디까지 떠밀려 왔는지 아무도 알 수 없었다.",
+    "뎅, 뎅. 안개 속에서 종이 울렸다. 소리를 따라 노를 젓다 보니 어느새 낯선 섬 앞이었다. 가느다란 초승달 아래 난파선 한 척이 옆으로 기울어 반쯤 물에 잠겨 있었다.",
+    "“저 배에 아직 누가 있나 봐.”",
+    "선실 창으로 불빛이 하나씩 지나갔다. 난간에 기대 손을 흔들려는데 릴에서 줄이 미친 듯이 풀려 나갔다. 간신히 수면까지 끌어올린 건 조금 전 뱃전에서 본 물고기와 꼭 닮은 녀석이었다. 다만 갈비뼈 사이로 달빛이 훤히 비쳤다.",
+    "다시 종이 울렸다. 이번엔 우리 발밑에서. 난파선의 종은 이미 물속 깊이 가라앉아 있었다.",
+    "“선원들 다 왔나?”",
+    "물에 잠긴 갑판 위로 낡은 모자를 쓴 해적선장이 모습을 드러냈다. 그의 목에 걸린 구슬 안에서 아까 그 불빛들이 빙글빙글 돌고 있었다."
+   ],
+   hint: "Lv.100부터 입장합니다. 보스를 제외하면 일반어와 유령어가 각각 50% 확률로 나타납니다. 두 무리 모두 40종이며 유령어의 돌진력은 같은 어종의 3배입니다. 메가급 출현 확률은 평소의 5배인 2.5%입니다. 보스 해적선장은 항상 메가급입니다. 유령어는 상점에 팔 수 없습니다. 한 마리마다 보석주머니가 바로 열려 다이아·에메랄드·루비·텅스텐·사파이어 중 무작위로 3개를 받습니다. 같은 보석이 여러 개 나올 수 있습니다. 뼈 무게는 잡은 무게의 20%이며 1kg당 1코인을 받습니다. 1kg 미만은 버립니다."
+  },
  };
  const spot=document.getElementById('location');
  const book=document.createElement('dialog');
@@ -168,6 +182,12 @@
    <summary>백옥빛 물고기에게서 얻는 장비 3종</summary>
    <p>백옥빛 물고기를 낚으면 세 장비 중 최대 한 개를 얻을 수 있습니다. 장비별 기본 획득 확률은 ${RPG.poseidonGearChance*100}%이며 보물 발견 효과가 적용됩니다.</p>
    <p><b>세 장비를 함께 착용하면 녹색 아우라가 나타납니다.</b><br>${RPG.poseidonBlessing}</p>
+   <div class="gearList"></div>
+  </details>
+  <details class="captainTreasures" hidden>
+   <summary>해적선장의 의상과 선원들의 목걸이</summary>
+   <p>해적선장을 잡으면 전용 장비 네 종류 중 하나를 얻을 수 있습니다. 기본 확률은 각 0.001%, 합계 0.004%입니다.</p>
+   <p>Lv.100부터 상의 두 벌과 하의 한 벌, 신발 한 켤레를 장착합니다. 선장의 모자와 자켓을 상의 두 칸에, 부츠를 신발 칸에 착용하면 파워후킹 MAX 확률이 추가로 50% 오릅니다.</p>
    <div class="gearList"></div>
   </details>
   <details class="commonControls"><summary>공통 낚시 조작</summary><p>입질에 맞춰 챔질하세요. 돌진할 때는 드랙을 풀어 장력을 낮추세요. 릴링 능력치가 높을수록 한 번에 더 많이 감고, 돌진 중 드랙을 풀었을 때 물고기가 가져가는 줄도 줄어듭니다. 물고기와 내 체력은 매 파이팅에서 100%로 시작합니다. 돌진 중에는 양쪽 모두 체력을 더 많이 소모합니다. 릴링보다 파워후킹 한 번의 체력 소모가 조금 더 큽니다. 체력 회복 장비는 실제 파이팅 시간 동안 작동합니다. 물고기가 0%가 되면 지쳐서 돌진이 약해지고 릴로 끌어오기 쉬워집니다. 내 체력이 50% 이하로 내려가면 릴링과 파워후킹의 회수 거리가 25% 줄어듭니다. 보관함에서 체력에 성장 포인트를 배분하면 1P당 기본 최대 체력이 ${RPG.healthPerPoint} HP 늘어납니다. 장력이 100%에 닿으면 줄이 끊어집니다. 장비 내구도는 동아Inc.에서 수리할 수 있습니다.</p></details>
@@ -193,8 +213,8 @@
   #voyageLog .entry p{margin:.8em 0;overflow-wrap:break-word}
   #voyageLog .pencil{color:#63533f;border-left:2px solid #917856;padding-left:12px}
   #voyageLog .keepsakes img{width:48px;height:48px;object-fit:contain;vertical-align:middle}
-  #voyageLog .islandRecipes,#voyageLog .templeTreasures{margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
-  #voyageLog .islandRecipes summary,#voyageLog .templeTreasures summary{cursor:pointer;font-weight:bold}
+  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures){margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
+  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures) summary{cursor:pointer;font-weight:bold}
   #voyageLog .gearList p{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:0 12px;font-size:14px;line-height:1.55;padding:.7em 0;border-top:1px solid #bd9e72}
   #voyageLog .gearList img{grid-row:span 2;width:64px;height:64px;object-fit:contain}
   #voyageLog .gearList strong{font-size:16px;color:#674421}
@@ -208,22 +228,24 @@
  const entry=book.querySelector('.entry'),hint=book.querySelector('.pencil');
  const keepsakes=book.querySelector('.keepsakes'),controls=book.querySelector('.commonControls');
  const recipes=book.querySelector('.islandRecipes'),treasures=book.querySelector('.templeTreasures');
+ const captain=book.querySelector('.captainTreasures');
  function showGear(section,keys){
   const list=section.querySelector('.gearList');
   if(!section.open||section.hidden||list.childElementCount)return;
   for(const key of keys){
-   const temple=section===treasures;
-   const item=temple?RPG.goods[key]:RPG.epicEquipment[key]||RPG.goods[key];
+   const gear=section!==recipes;
+   const item=gear?RPG.goods[key]:RPG.epicEquipment[key]||RPG.goods[key];
    const row=document.createElement('p'),name=document.createElement('strong'),effect=document.createElement('span');
-   const img=new Image();img.src=temple?BABA.shopImage(key):'rpg/island/'+key+'.webp';img.alt='';
-   name.textContent=item.name+(temple?' · 착용 Lv.'+item.level:'');
-   effect.textContent=item.options||item.effect;
+   const img=new Image();img.src=gear?BABA.shopImage(key):'rpg/island/'+key+'.webp';img.alt='';
+   name.textContent=item.name+(gear?' · 착용 Lv.'+item.level:'');
+   effect.textContent=key==='soulNecklace'?RPG.accessoryEffect(key):item.options||item.effect;
    row.append(img,name,effect);
    list.append(row);
   }
  }
  recipes.ontoggle=()=>showGear(recipes,['fusionRod','fusionReel','scholarJig']);
  treasures.ontoggle=()=>showGear(treasures,RPG.poseidonGear);
+ captain.ontoggle=()=>showGear(captain,RPG.captainGear);
  const nav=book.querySelector('.logNav'),prev=nav.querySelector('.prev'),next=nav.querySelector('.next');
  const playable=new Map([...spot.options].map(opt=>[opt.value,opt.textContent]));
  const currentGroup=document.createElement('optgroup'),upcomingGroup=document.createElement('optgroup');
@@ -273,6 +295,7 @@
     }).catch(()=>{delete page.art});
    }
   }
+  if(key==='ghostIsland')art.alt='초승달 아래 유령섬과 바다에 반쯤 잠긴 난파선';
   art.src=page.art||'rpg/voyage/'+key+'.webp';
   entry.replaceChildren(...page.story.map(paragraph));
   hint.textContent=page.hint||'';
@@ -282,6 +305,8 @@
   recipes.open=false;
   treasures.hidden=key!=='poseidonSea';
   treasures.open=false;
+  captain.hidden=key!=='ghostIsland';
+  captain.open=false;
   keepsakes.replaceChildren();
   const bag=BABA.hero()?.bag||{};
   function keepsake(id,name){

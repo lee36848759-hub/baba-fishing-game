@@ -25,7 +25,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
   for(const id of ids){
    const g=RPG.goods[id];
    const [name,type]=prototypes[id]||[g.name,g.type];
-   const group=({rod:'tackle',reel:'tackle',scrap:'part',shirt:'apparel',pants:'apparel'})[type]||type;
+   const group=({rod:'tackle',reel:'tackle',scrap:'part',shirt:'apparel',pants:'apparel',boots:'apparel'})[type]||type;
    entries.set(id,{id,name,group,locations,brief,source:craft||water,detail});
   }
  }
@@ -60,6 +60,10 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(['eclipseRing','predatorNecklace'],['darkSea'],{extra:'2분간 6마리 이상 낚으면 한 판당 각각 기본 '+(RPG.darkLoot.eclipseRing*100)+'% 확률로 획득'});
  add(['fullMoonJig'],['darkSea'],{extra:'한 판 완료 시 기본 '+(RPG.darkLoot.fullMoonJig*100)+'% 확률로 획득 · 보관함의 지그 탭에서 달빛 비늘 '+RPG.moonScaleCost+'개로도 교환 가능'});
  add(['moonScale'],['darkSea'],{extra:'6~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개 확정 · 보름달의 지그 교환 재료'});
+ for(const id of RPG.captainGear){
+  const item=RPG.goods[id];
+  add([id],['ghostIsland'],{boss:'해적선장',extra:'기본 '+(RPG.captainGearChance*100)+'% · 착용 Lv.'+item.level+' · '+item.effect});
+ }
  for(const id of RPG.poseidonGear){
   const item=RPG.goods[id];
   add([id],['poseidonSea'],{extra:'첫 번째부터 세 번째까지 백옥빛 물고기를 낚을 때마다 기본 '+

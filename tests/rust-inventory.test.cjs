@@ -41,7 +41,7 @@ function locker() {
     document:{createElement:tag=>new Node(tag),documentElement:{dataset:{}}},
     Image:Node,scheduleTackle(){},act:(...params)=>actions.push(params),
     BABA:{wingLocker:{mount(){}}},breadEffectsOpen:false,busy:false,
-    assets:{},labels:{rod:'로드',reel:'릴',jig:'지그',acc:'장신구'},category:'status',slot:0
+    assets:{},labels:{rod:'로드',reel:'릴',jig:'지그',acc:'장신구',shirt:'상의',shirt2:'상의 2',pants:'하의',boots:'신발'},category:'status',slot:0
   });
   const show=vm.runInContext([
     read('rpg/standby-wear.js'),
@@ -210,4 +210,30 @@ test('moon equipment has artwork and the jig tab previews and enables a 30-scale
     assert.ok(data[20]&0x10, 'Transparent reward sprite: '+id);
     assert.deepEqual([data.readUIntLE(24,3)+1,data.readUIntLE(27,3)+1],[480,480]);
   }
+});
+
+test('the locker targets each captain clothing slot and keeps accessory selection separate',()=>{
+  const {state,tiles,shelf,actions,openTile,$,context}=locker();
+  const c=RPG.current(state);
+  c.xp=RPG.xpForLevel(100);
+  context.slot=3;
+  for(const id of [...RPG.captainGear,'poseidonPants'])c.bag[id]=1;
+  for(const [category,id,index] of [['shirt','captainHat',0],['shirt2','captainJacket',1],['pants','poseidonPants'],['boots','captainBoots'],['acc','soulNecklace',3]]){
+    const [tile]=tiles(category,id);
+    assert.ok(tile,id);
+    if(id!=='poseidonPants')assert.equal(tile.children[0].children[0].src,'rpg/ghost/'+id+(id==='soulNecklace'?'.svg':'.webp'));
+    const buttons=openTile(tile);
+    assert.equal(buttons.length,2);
+    buttons[1].click();
+    const args=actions.at(-1);
+    assert.equal(args[1],id);
+    if(index!=null)assert.equal(args[2],index);
+    RPG.command(state,...args);
+    assert.equal(c[category]??c.slots[3],id);
+    assert.equal($('bagItemDialog').open,false);
+  }
+  const summary=shelf('status').text;
+  assert.match(summary,/선장 의류 3\/3 · 활성화/);
+  for(const label of ['상의 1','상의 2','하의','신발'])assert.ok(summary.includes(label+' · 장착 중'),label);
+  assert.equal(context.slot,3);
 });

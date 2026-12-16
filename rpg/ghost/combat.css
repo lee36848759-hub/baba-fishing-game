@@ -1,0 +1,100 @@
+/* The siphon occupies half the power-hook row. Keep drag and reel where
+   the player's thumbs already expect them, including after the last cast. */
+#soulDrain[hidden],#soulResult[hidden],#captainArrival[hidden],
+body:not([data-phase="fight"]) #soulDrain,
+body:not([data-phase="fight"]) #soulResult,
+body:not([data-phase="fight"]) #captainArrival{display:none!important}
+#controls .actions #soulDrain{
+ display:flex;gap:clamp(5px,1.8vw,10px);align-items:center;justify-content:center;
+ padding:4px 6px;line-height:1.18;white-space:nowrap;min-width:0;
+ color:#eefff7;border:1px solid #99f8df;
+ background:radial-gradient(ellipse at 16% 0%,#116d6d,transparent 75%),linear-gradient(#134157,#0c1d35);
+ box-shadow:inset 0 2px 1px #dcf9d51f,0 3px #041723;touch-action:manipulation
+}
+#soulDrain .soulName{font-size:clamp(13px,3.7vw,16px);font-weight:850}
+#soulCount{display:block;color:#a5fbe0;font-size:11px;letter-spacing:.02em;font-variant-numeric:tabular-nums;margin-top:2px}
+#controls .actions #soulDrain:disabled{opacity:1;color:#adc2c9;border-color:#739ba7;box-shadow:none;background:#142f40}
+#controls .actions #soulDrain[data-boost]{border-color:#ffdb88}
+#soulDrain[data-boost] #soulCount{color:#ffe29c}
+#controls .actions #soulDrain:enabled:active{transform:translateY(2px);box-shadow:none;background:#145954}
+#controls .actions #soulDrain:not([hidden])+#power{grid-column:auto;min-width:0;padding:4px 2px;line-height:1.16;font-size:clamp(13px,3.7vw,16px)}
+#controls #soulDrain:not([hidden])+#power #powerValue{display:block;margin:2px 0 0;font-size:11px}
+#controls #soulDrain:not([hidden])+#power::after{
+ content:"";margin:0;border:0;border-radius:0;padding:0;pointer-events:none
+}
+@media(hover:hover) and (min-width:480px) and (min-height:501px){
+ #soulDrain::after,#soulDrain:not([hidden])+#power::before{
+  display:inline-block;vertical-align:middle;font:600 11px/1.3 system-ui;padding:1px 5px;
+  border:1px solid currentColor;border-radius:4px
+ }
+ #soulDrain::after{content:attr(aria-keyshortcuts)}
+ #soulDrain:not([hidden])+#power::before{content:attr(data-key);margin-right:5px}
+}
+#soulOrb{flex:none;position:relative;display:block;width:32px;height:32px;overflow:hidden;border-radius:50%;
+ background:radial-gradient(ellipse at 34% 18%,#fffa,transparent 21%),
+ radial-gradient(circle at 54% 63%,#127f96 0%,#05445c 35%,#102044 63%,#218d99 72%,#104957 79%);
+ border:1px solid #f6d38d;box-shadow:0 0 0 1px #2b2617,0 0 8px #1bfad376,inset 0 -3px 3px #6bffe977
+}
+/* The glass centre in the necklace portrait is (50%,64.65%), radius 25%. */
+#soulOrb::before{content:"";position:absolute;inset:0;background:url("soulNecklace.webp") 50% 79.3% / 200% 200%;border-radius:50%}
+#soulOrb::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 -2px 2px #79f9eb8f,inset 0 2px 4px #2c1a09a1}
+#soulDrain:disabled:not([data-boost]) #soulOrb{filter:grayscale(.8);opacity:.7}
+#soulResult{
+ position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);width:max-content;max-width:96%;
+ text-align:center;pointer-events:none;padding:7px 13px;font-size:13px;line-height:1.3;font-weight:750;word-break:keep-all;
+ color:#d9ffef;background:#061c30f5;border:1px solid #55e1c0;border-radius:20px;box-shadow:0 2px 12px #01162166
+}
+#soulResult[data-fail]{color:#ffe4c4;border-color:#c89260}
+#captainArrival{
+ position:absolute;top:53%;left:50%;transform:translate(-50%,-50%);width:min(92vw,530px);height:min(31vh,270px);height:min(31dvh,270px);
+ display:grid;place-items:end center;isolation:isolate;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 54%,#80fff755,#05667c26 46%,transparent 72%)
+}
+#captainArrival img{
+ position:absolute;width:100%;height:100%;object-fit:contain;object-position:50% 50%;
+ filter:drop-shadow(0 3px 4px #011027) drop-shadow(0 0 14px #64fae978)
+}
+#captainArrival div{
+ position:relative;width:100%;padding:5px 0 8px;text-align:center;color:#ffe7ab;text-shadow:0 2px 3px #000,0 0 8px #001524;
+ background:linear-gradient(90deg,transparent,#030c1cf0 27%,#030c1cf0 73%,transparent)
+}
+#captainArrival div::before,#captainArrival div::after{
+ content:"";position:absolute;inset:0 10% auto;height:1px;background:linear-gradient(90deg,transparent,#edcc81,transparent)
+}
+#captainArrival div::after{top:auto;bottom:0}
+#captainArrival small{display:block;letter-spacing:.17em;font-size:11px;color:#94f5dd;font-weight:800}
+#captainArrival strong{font:900 clamp(23px,6.8vw,36px)/1.2 "AppleMyungjo","Batang",serif;letter-spacing:.12em;padding-left:.12em}
+@media(max-height:610px){
+ #captainArrival{top:56%;height:23vh;height:23dvh;min-height:84px;width:min(63vw,300px)}
+ #captainArrival strong{font-size:21px}
+ #captainArrival div{padding:3px 0}
+ #captainArrival small{font-size:10px}
+}
+@media(orientation:portrait) and (max-height:800px){
+ /* Don't overlap the status panel or pause button with the countdown. */
+ body[data-phase="fight"] #hud:has(#captainArrival:not([hidden]),#soulDrain:not([hidden])) #message{top:270px}
+ #captainArrival{top:calc(50% + 85px);height:min(31vh,100vh - 440px);height:min(31dvh,100dvh - 440px)}
+}
+@media(max-width:880px){
+ #hud:has(#soulResult:not([hidden])) #hint{visibility:hidden}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #captainArrival{top:55%;left:77%;height:30vh;height:30dvh;width:35vw}
+ #soulOrb{width:25px;height:25px}
+ #soulCount{font-size:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #soulOrb::before{animation:soulOrbit 5s linear infinite}
+ #soulDrain[data-boost] #soulOrb::before{animation-duration:2.8s}
+ #captainArrival img{animation:captainApproach 2.9s ease-out both}
+ #soulResult{animation:soulRise .25s ease-out}
+ body[data-paused="true"] #soulOrb::before,body[data-paused="true"] #captainArrival img,body[data-paused="true"] #soulResult{animation-play-state:paused}
+ @keyframes soulOrbit{to{transform:rotate(360deg)}}
+ @keyframes soulRise{from{opacity:0;transform:translate(-50%,8px)}}
+ @keyframes captainApproach{
+  0%{opacity:0;transform:translateY(7%) scale(.88)}
+  20%{opacity:1;transform:translateY(0) scale(1)}
+  88%{opacity:1;transform:translateY(-2%) scale(1.05)}
+  100%{opacity:0;transform:translateY(-3%) scale(1.06)}
+ }
+}

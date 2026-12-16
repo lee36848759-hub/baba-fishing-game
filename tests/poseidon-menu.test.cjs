@@ -19,13 +19,13 @@ function location(){
 }
 const menu=section('const locationNames=', 'const officialRecordsKey=');
 
-test('the last point introduces the chain of champions without spoiling the first charge',()=>{
+test('the sixteenth point introduces the chain of champions without spoiling the first charge',()=>{
  const nodes={location:location(),spotName:{},spotBoss:{}};
  vm.runInNewContext(menu+section('function updateSpot(){','let surgeClock=')+'\nupdateSpot();',{
   $:key=>nodes[key],currentLocation:'fishing',canvas:{setAttribute(){}},BABA:{hero:()=>null},
   setStatusText:(node,text)=>{node.textContent=text}
  });
- assert.equal(nodes.location.options.at(-1).value,point);
+ assert.equal(nodes.location.options[15].value,point);
  assert.equal(nodes.location.options[14].value,'darkSea');
  assert.match(nodes.location.options[15].textContent,/^16\. 포세이돈과의 조우 .*Lv\.99$/);
  assert.equal(nodes.spotName.textContent,'16. 포세이돈과의 조우');
@@ -33,7 +33,7 @@ test('the last point introduces the chain of champions without spoiling the firs
  assert.doesNotMatch(nodes.spotBoss.textContent,/장력|결말|첫 돌진|undefined/);
 });
 
-test('only the 60 ivory fish count toward the last journal badge and appear in the species rankings',()=>{
+test('only the 60 ivory fish count toward the sixteenth journal badge and appear in the species rankings',()=>{
  const ranked=new Set(),choices=[];
  const nodes={location:location(),journal:{},journalSpot:{value:point,add:opt=>choices.push(opt.value)},
   journalContent:{querySelectorAll:()=>[]},speciesRank:{appendChild:opt=>ranked.add(opt.value)}};
@@ -74,7 +74,7 @@ test('only the 60 ivory fish count toward the last journal badge and appear in t
  }
 });
 
-test('the last voyage entry stops at the encounter, even after clearing the point and reopening the log',()=>{
+test('the temple voyage entry stops at the encounter, even after clearing the point and reopening the log',()=>{
  const spot=location(),open={},hero={},calls=[];
  class Element{
   children=[];nodes=new Map();
@@ -114,7 +114,7 @@ test('the last voyage entry stops at the encounter, even after clearing the poin
  open.onclick();
  verifyEncounterOnly();
  assert.equal(book.querySelector('.commonControls').hidden,true);
- assert.equal(book.querySelector('.logNav').querySelector('.next').disabled,true);
+ assert.equal(book.querySelector('.logNav').querySelector('.next').disabled,false);
  assert.match(book.querySelector('.entry').children.map(p=>p.textContent).join(''),/붉은 불빛.*백옥/);
  assert.equal(book.querySelector('.logScene').src,'eyes1');
  const treasures=book.querySelector('.templeTreasures'),gear=treasures.querySelector('.gearList');

@@ -10,7 +10,7 @@ const RPG=runInNewContext(model+'\n;RPG');
 
 const prices={
  1:30000,10:30000,20:37500,30:45000,40:60000,45:67500,50:75000,55:82500,
- 60:90000,65:97500,70:105000,80:120000,90:135000,97:145500,99:150000
+ 60:90000,65:97500,70:105000,80:120000,90:135000,97:145500,99:150000,100:150000
 };
 
 test('Fishing Papa pays the displayed price per piece for all treasure equipment and rolls',()=>{
@@ -19,7 +19,7 @@ test('Fishing Papa pays the displayed price per piece for all treasure equipment
  const c=RPG.current(s);
  const ids=Object.keys(RPG.goods).filter(id=>{
   const g=RPG.goods[id];
-  return g.treasure&&['jig','shirt','pants','acc','rod','reel'].includes(g.type);
+  return g.treasure&&['jig','shirt','pants','boots','acc','rod','reel'].includes(g.type);
  });
  for(const kind of Object.keys(RPG.epicEquipment)){
   for(const roll of [0,.999999])ids.push(RPG.rollEpic(kind,()=>roll));
@@ -37,8 +37,8 @@ test('Fishing Papa pays the displayed price per piece for all treasure equipment
   assert.equal(c.coins-before,2*price,id);
   assert.equal(c.bag[id],0,id);
  }
- assert.equal(families.size,51);
- assert.equal([...families.values()].reduce((sum,p)=>sum+p,0),4151500);
+ assert.equal(families.size,55);
+ assert.equal([...families.values()].reduce((sum,p)=>sum+p,0),4751500);
  assert.ok(read('supabase/functions/baba-game-rpg/index.ts').includes(model.trim()));
 });
 
