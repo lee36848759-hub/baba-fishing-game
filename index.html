@@ -511,7 +511,7 @@ body:not([data-phase="menu"]) #gameTools > button{
  #rpgPanel[data-section="bag"] .roomActor.hasWings[data-hero="chopper"]{left:50%;width:68%}
 }
 #rpgTabs #wingBagOpen{background:#f8d388;color:#3b2609}
-</style><link rel="stylesheet" href="rpg/raid/raid.css?v=1"><link rel="stylesheet" href="rpg/dark/play.css?v=ghost-gear-1"><link rel="stylesheet" href="rpg/poseidon/play.css?v=poseidon-set-1"></head><body data-phase="menu"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
+</style><link rel="stylesheet" href="rpg/raid/raid.css?v=1"><link rel="stylesheet" href="rpg/dark/play.css?v=ghost-gear-1"><link rel="stylesheet" href="rpg/poseidon/play.css?v=poseidon-set-1"><link rel="stylesheet" href="rpg/points/picker.css?v=1"></head><body data-phase="menu"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
 <small>흑해로 가는 길　·　1 / 2</small>
 <h2 id="roadTitle">챔피언 대어 랜딩 성공!</h2>
 <img id="roadFish" alt="">
@@ -2248,7 +2248,7 @@ function returnToGameMain(){
   $('start').textContent='낚시 시작';
   showMenu(lobbyTitle,'');
   boardScroller.scrollTop=boardReturnTop;
-  $('location').focus({preventScroll:true});
+  ($('choosePoint')||$('location')).focus({preventScroll:true});
 }
 $('readyMain').addEventListener('click',returnToGameMain);
 $('blockedMain').addEventListener('click',returnToGameMain);
@@ -4994,7 +4994,7 @@ $('pauseGame').addEventListener('click',()=>pauseFishing());
 $('resumeFishing').addEventListener('click',resumeFishing);
 fishingPauseDialog.addEventListener('cancel',event=>event.preventDefault());
 // End fishing pause.
-function frame(t){const began=performance.now();if(document.hidden)pauseFishing('away');if(fishingPaused){last=t;requestAnimationFrame(frame);return}if(resumeFramePending){last=t;resumeFramePending=false;}if($('darkTrip')?.open){last=t;requestAnimationFrame(frame);return}if(phase==='menu'&&wingPending)offerWings();if($('blackRaid')?.open||$('wingPicker')?.open||$('roadStage').open||$('islandLab')?.open||$('tradeConfirm').open||$('catchTreasure').open||$('portShop').open){last=t;requestAnimationFrame(frame);return}const dt=Math.max(0,Math.min(.25,(t-last)/1000||0));last=t;const steps=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<steps;i++)update(dt/steps);draw();frameBudget(performance.now()-began,dt*1000);requestAnimationFrame(frame)}Object.keys(speciesData).sort().forEach(name=>{const opt=document.createElement('option');opt.value=name;opt.textContent=name;$('speciesRank').appendChild(opt)});for(const [opened,other] of [['recordDetails','rankDetails'],['rankDetails','recordDetails']]){$(opened).addEventListener('toggle',()=>{if($(opened).open)$(other).open=false;});}$('location').addEventListener('change',()=>{if(!$('menu').classList.contains('hidden'))updateSpot();});$('retrySave').addEventListener('click',flushSaves);
+function frame(t){const began=performance.now();if(document.hidden)pauseFishing('away');if(fishingPaused){last=t;requestAnimationFrame(frame);return}if(resumeFramePending){last=t;resumeFramePending=false;}if($('darkTrip')?.open){last=t;requestAnimationFrame(frame);return}if(phase==='menu'&&wingPending)offerWings();if($('pointPicker')?.open||$('blackRaid')?.open||$('wingPicker')?.open||$('roadStage').open||$('islandLab')?.open||$('tradeConfirm').open||$('catchTreasure').open||$('portShop').open){last=t;requestAnimationFrame(frame);return}const dt=Math.max(0,Math.min(.25,(t-last)/1000||0));last=t;const steps=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<steps;i++)update(dt/steps);draw();frameBudget(performance.now()-began,dt*1000);requestAnimationFrame(frame)}Object.keys(speciesData).sort().forEach(name=>{const opt=document.createElement('option');opt.value=name;opt.textContent=name;$('speciesRank').appendChild(opt)});for(const [opened,other] of [['recordDetails','rankDetails'],['rankDetails','recordDetails']]){$(opened).addEventListener('toggle',()=>{if($(opened).open)$(other).open=false;});}$('location').addEventListener('change',()=>{if(!$('menu').classList.contains('hidden'))updateSpot();});$('retrySave').addEventListener('click',flushSaves);
 $('retryQuota').addEventListener('click',initQuota);
 $('resetAllQuota').addEventListener('click',resetAllQuota);
 addEventListener('online',()=>{if(!document.hidden&&!needsLogin){if(phase==='menu')refreshOpenMenu();else flushSaves();}});
@@ -5160,4 +5160,40 @@ document.getElementById('cancelExit').addEventListener('click',()=>{overlay.clas
 document.getElementById('confirmExit').addEventListener('click',()=>{window.location.assign(home);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=ghost-1"></script></body></html>
+</script><script src="rpg/gate/logbook.js?v=ghost-1"></script>
+<dialog id="pointPicker" aria-labelledby="pointTitle">
+ <div class="pointBoard">
+  <div class="pointTop">
+   <svg class="pointCompass" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+    <circle cx="24" cy="24" r="18.6" stroke="currentColor" stroke-width="1.6"/>
+    <circle cx="24" cy="24" r="15" stroke="currentColor" stroke-dasharray="1.3 4.59"/>
+    <path d="M24 1V8M24 40V47M1 24H8M40 24H47" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    <path d="M14 34L19 19L34 14L29 29Z" fill="#462510" stroke="currentColor" stroke-width="1.5"/>
+    <path d="M34 14L19 19L29 29Z" fill="currentColor"/><circle cx="24" cy="24" r="2.5" fill="#351b0e" stroke="currentColor"/>
+   </svg>
+   <h2 id="pointTitle">낚시 포인트</h2>
+   <button id="closePoints" type="button" aria-label="닫기">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 5L19 19M5 19L19 5" stroke="currentColor" stroke-linecap="round" stroke-width="2.2"/></svg>
+   </button>
+  </div>
+  <div class="pointTabs" role="tablist" aria-label="챕터 선택">
+   <button id="chapterOne" type="button" role="tab" aria-controls="chapterOneList" aria-selected="true">챕터 1<small>Lv.1~100</small></button>
+   <button id="chapterTwo" type="button" role="tab" aria-controls="chapterTwoList" aria-selected="false" tabindex="-1">챕터 2<small>Lv.101 이상</small></button>
+  </div>
+  <div id="chapterOneList" role="tabpanel" aria-labelledby="chapterOne"></div>
+  <div id="chapterTwoList" role="tabpanel" aria-labelledby="chapterTwo" hidden></div>
+  <template id="emptyPoints">
+   <div class="pointSoon">
+    <svg viewBox="0 0 240 108" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+     <path d="M46 86Q58 81 70 86T94 86T118 86T142 86T166 86T190 86M77 95Q89 90 101 95T125 95T149 95T173 95" opacity=".7"/>
+     <path d="M79 70Q124 77 166 65L152 83M79 70L91 85M117 72V15L133 19L117 23M120 26Q134 48 160 59L121 64Q129 52 120 26ZM111 31L83 62L111 66Z" fill="currentColor" fill-opacity=".18"/>
+     <path d="M69 24L71 33L79 35L71 37L69 46L67 37L59 35L67 33ZM171 8L173 16L181 18L173 20L171 28L169 20L161 18L169 16ZM188 42H196M192 38V46M43 58H49M46 55V61"/>
+    </svg>
+    <strong>새 항로를 준비 중입니다</strong>
+    <span>Lv.101 이상 포인트가 이곳에 추가됩니다.</span>
+   </div>
+  </template>
+ </div>
+</dialog>
+<script src="rpg/points/picker.js?v=1"></script>
+</body></html>
