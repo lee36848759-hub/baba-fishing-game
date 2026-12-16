@@ -1189,6 +1189,15 @@ const RPG = (() => {
   cost:n===7?100000:n*10000,stones:n,chance,breakChance:n===7?20:0,bonus:forgeBonus(n)
  })));
  const forgeTargets=s=>upgradeTargets(s,item=>(item.forgeLevel??0)<7);
+ // Admin grants use the same stock keys as the forge. Only the base item
+ // and a separate stage are selectable, never research or stacked prefixes.
+ function grantItemKey(id,stage=0){
+  if(typeof id!=='string'||baseId(id)!==id||!Object.hasOwn(goods,id)||
+     !Number.isInteger(stage)||stage<0||stage>=forgeRules.length)return null;
+  if(!stage)return id;
+  const key='forge'+stage+'_'+id;
+  return Object.hasOwn(goods,key)?key:null;
+ }
  function replaceUpgradeTarget(s,{id,slot},key){
   const c=current(s);
   if(gearTypes.includes(slot)){
@@ -2113,7 +2122,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,megaChance,ghostMegaChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,megaChance,ghostMegaChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -3467,6 +3476,8 @@ Deno.serve(async req => {
         (input.item!=null && (typeof input.item!=='string'||RPG.baseId(input.item)!==input.item||!Object.hasOwn(RPG.goods,input.item)))||
         (input.epic!=null && (typeof input.epic!=='string'||!Object.hasOwn(RPG.epicEquipment,input.epic)||input.item!=null))||
         !(input.trips||input.coins||input.item||input.epic))return response({error:'INVALID_REQUEST'},400);
+      const {forgeLevel=0}=input;
+      if(input.item==null&&input.epic==null&&forgeLevel!==0)return response({error:'INVALID_REQUEST'},400);
       const quantity=input.quantity===undefined?1:input.quantity;
       const silent=input.item!=null&&!RPG.canAnnounceItem(input.item);
       // Grants of items require opt-in. Coins and trips alone use the RPC's neutral true flag.
@@ -3490,6 +3501,10 @@ Deno.serve(async req => {
         }
         let index=0;
         grantedItem=RPG.rollEpic(input.epic,()=>rolls[index++]);
+      }
+      if(grantedItem!=null){
+        grantedItem=RPG.grantItemKey(grantedItem,forgeLevel);
+        if(!grantedItem)return response({error:'INVALID_REQUEST'},400);
       }
       const {error}=await db.rpc('baba_rpg_member_grant_v3',{p_admin:member.id,p_request:input.requestId,
         p_member:input.target,p_day:input.day,p_trips:input.trips,p_coins:input.coins,p_item:grantedItem,

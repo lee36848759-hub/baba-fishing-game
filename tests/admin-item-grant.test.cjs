@@ -35,7 +35,7 @@ function form() {
     gameApi: async (_,p) => { requests.push(p); if(failNext) { failNext=false; throw Error('network'); } },
     Option: function(name,value){this.name=name;this.value=value;},
     document: { createElement: () => ({children:[],append(node){this.children.push(node);}}) },
-    setEpicItemText: () => ({}), renderEpicFields() {},
+    setEpicItemText(node,text){node.textContent=text;return node;}, renderEpicFields() {},
     refreshTreasureNews() {}, selectedEpicKey: () => 'knightv2_30_10_160_10_10',
   });
   vm.runInContext(rules + '\n' + section('function grantItemChoices(', 'const epicFields=') + section('function showGrantNews(', 'const boardScroller='), context);
@@ -224,5 +224,99 @@ test('grants keep administrator, registered item, enhancement and quantity check
     assert.equal((await send(id)).status,400);
   for(const quantity of [0,1.5,2147483648])
     assert.equal((await send('tranium',{quantity})).status,400);
+  assert.equal(calls.length,0);
+});
+
+test('grant level previews the final roll, survives a failed request and resets on a new choice',async()=>{
+  const f=form(), stage=f.element('grantForgeLevel'), field=f.element('grantForgeField');
+  const choose=n=>{stage.value=String(n);stage.onchange();};
+  assert.deepEqual(stage.children.map(o=>o.value),['0','1','2','3','4','5','6','7']);
+  f.select('guardianRing60',2);
+  assert.equal(field.hidden,false);
+  assert.equal(stage.value,'0');
+  choose(7);
+  assert.match(f.element('grantForgePreview').textContent,/흑기사의 수호반지 .*90%.*\[\+7강\]/);
+  f.fail();await f.send();
+  assert.match(f.confirmations[0],/\[\+7강\] 2개/);
+  f.element('gameAdmin').onclose();
+  assert.equal(stage.value,'7');
+  f.fail();await f.send();
+  assert.equal(f.requests[0].requestId,f.requests[1].requestId);
+  choose(6);await f.send();
+  assert.notEqual(f.requests[1].requestId,f.requests[2].requestId);
+  assert.equal(f.requests[2].forgeLevel,6);
+  assert.equal(stage.value,'0');
+  assert.equal(field.hidden,true);
+  f.select('rodS0',1);choose(5);f.select('reelS0',1);
+  assert.equal(stage.value,'0');
+  choose(3);f.select('forgeStone',5);
+  assert.ok(stage.disabled&&field.hidden);
+  assert.equal(f.element('grantForgePreview').textContent,'');
+  await f.send();
+  assert.equal(f.requests.at(-1).forgeLevel,0);
+});
+
+test('an epic grant keeps the chosen stats, quantity and enhancement through to the bag',async()=>{
+  const f=form(),{send,calls}=grantServer();
+  f.select('epic:knight',3);
+  f.element('grantForgeLevel').value='7';
+  f.element('grantForgeLevel').onchange();
+  f.element('grantNewsToggle').onclick();
+  await f.send();
+  const request=f.requests[0];
+  assert.equal(request.item,'knightv2_30_10_160_10_10');
+  assert.equal(request.forgeLevel,7);
+  const receipt=await send(request.item,request);
+  assert.equal(receipt.status,200);
+  const key='forge7_'+request.item;
+  assert.equal(receipt.grantedItem,key);
+  assert.equal(calls[0].p_item,key);
+  assert.equal(calls[0].p_quantity,3);
+  assert.equal(calls[0].p_publish_news,true);
+  assert.equal(RPG.goods[key].grade,RPG.goods[request.item].grade);
+  const state=RPG.fresh();
+  state.pendingBag={[calls[0].p_item]:calls[0].p_quantity};
+  RPG.command(state,'create','nami');
+  RPG.poolInventory(state);
+  const hero=RPG.current(state);
+  assert.equal(hero.bag[key],3);
+  hero.xp=RPG.xpForLevel(99);
+  RPG.command(state,'equip',key);
+  assert.equal(hero.reel,key);
+  assert.equal(RPG.goods[hero.reel].value,240);
+});
+
+test('only the workshop catalog may be granted at stages 1 through 7, including rolled epics',async()=>{
+  const {send,calls}=grantServer();
+  const ids=[...Object.keys(RPG.goods),...Object.keys(RPG.epicEquipment).map(id=>RPG.rollEpic(id,()=>.5))];
+  for(const id of ids){
+    const item=RPG.goods[id],eligible=['rod','reel','acc'].includes(item.type)&&!item.fixedOptions;
+    for(let stage=1;stage<=7;stage++){
+      const n=calls.length,result=await send(id,{forgeLevel:stage});
+      if(!eligible){
+        assert.equal(result.status,400,id);
+        assert.equal(calls.length,n);
+        continue;
+      }
+      assert.equal(result.status,200,id);
+      assert.equal(calls[n].p_item,'forge'+stage+'_'+id);
+      assert.equal(RPG.goods[result.grantedItem].forgeLevel,stage);
+      assert.equal(calls[n].p_publish_news,RPG.canAnnounceItem(id));
+    }
+  }
+  const options={epic:'royalrod',forgeLevel:6,requestId:require('node:crypto').randomUUID()};
+  const a=await send(null,options),b=await send(null,options);
+  assert.match(a.grantedItem,/^forge6_royalrodv2_/);
+  assert.equal(a.grantedItem,b.grantedItem);
+});
+
+test('malformed, researched and unauthorized upgrade grants never reach the database',async()=>{
+  const {send,calls}=grantServer();
+  for(const forgeLevel of [-1,8,1.1,null,'7',true,{},[3]])
+    assert.equal((await send('rodS0',{forgeLevel})).status,400);
+  for(const id of ['lab_ruby','forge7_rodS0','forge2_lab_ruby','soulNecklace','rodB0'])
+    assert.equal((await send(id,{forgeLevel:7})).status,400);
+  assert.equal((await send(null,{coins:5,forgeLevel:1,quantity:1,newsMessage:null})).status,400);
+  assert.equal((await send('ruby',{forgeLevel:7},false)).status,403);
   assert.equal(calls.length,0);
 });
