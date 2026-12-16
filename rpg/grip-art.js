@@ -146,10 +146,42 @@ const GripArt = (() => {
   const [,,height,direction]=marks(hero,'bait');
   return draw(ctx,hero,back?'back':'bait',at,spoolHeight/height,rightBait?axis-direction:axis+direction,rightBait?1:-1,scene,rightBait);
  }
- // Reuse the two fight layers at portrait scale. Stop at the wrist because
- // the character in the cabin already supplies the forearm and sleeve.
- function cabinRod(ctx,hero,x,y,axis,h,back){
-  ctx.save();ctx.translate(x,y);
+ // Difference between the lit grip and the matching portrait skin after
+ // .roomActor's sepia and brightness filters. Keep ink and deep shadows intact.
+ const cabinSkin={
+  robin:[-10,6,9],nami:[-10,9,18],sanji:[-13,-4,-1],
+  luffy:[-10,7,14],zoro:[-5,5,9],usopp:[-6,14,29]
+ };
+ // Render at a fixed portrait scale so resizing needs no new pixel pass.
+ const handSize=240,portraitHeight=2000;
+ let cabinCache;
+ function shadeCabinHand(ctx,hero,back){
+  const [r,g,b]=cabinSkin[hero]||cabinSkin.luffy;
+  let pixels;
+  try{pixels=ctx.getImageData(0,0,handSize,handSize)}catch{return}
+  const data=pixels.data;
+  for(let i=0;i<data.length;i+=4){
+   if(!data[i+3])continue;
+   const skin=Math.max(0,Math.min(1,(data[i]-85)/145,(data[i]-data[i+2])/55));
+   data[i]+=r*skin;data[i+1]+=g*skin;data[i+2]+=b*skin;
+   // Feather only the small overlap with the portrait at the wrist.
+   if(back){
+    const x=((i/4)%handSize-handSize/2)/portraitHeight;
+    const y=(Math.floor(i/4/handSize)-handSize/2)/portraitHeight;
+    if(x<-.025&&y>0){
+     const fade=Math.min(1,(-x-.025)/.014)*Math.min(1,y/.014);
+     data[i+3]*=1-fade;
+    }
+   }
+  }
+  ctx.putImageData(pixels,0,0);
+ }
+ // Reuse the fight layers, with the portrait supplying the forearm and sleeve.
+ function cabinLayer(hero,axis,back){
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=handSize;
+  const ctx=tile.getContext('2d'),h=portraitHeight;
+  ctx.save();ctx.translate(handSize/2,handSize/2);
   if(back){
    // The wrist stays on the portrait even when the rod tilts inward.
    ctx.save();ctx.scale(h,h);ctx.beginPath();ctx.moveTo(-.039,.014);
@@ -161,6 +193,16 @@ const GripArt = (() => {
   ctx.rotate(axis+Math.PI);ctx.scale(1,-1);
   rod(ctx,hero,[0,0],0,h*.0155,false,'cabin',back);
   ctx.restore();
+  shadeCabinHand(ctx,hero,back);
+  return tile;
+ }
+ function cabinRod(ctx,hero,x,y,axis,h,back){
+  // The aura repaints frequently, but it never changes the hand lighting.
+  if(cabinCache?.hero!==hero||cabinCache.axis!==axis)cabinCache={hero,axis};
+  const tile=cabinCache[back?'palm':'fingers']??=cabinLayer(hero,axis,back);
+  const size=handSize*h/portraitHeight;
+  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(tile,x-size/2,y-size/2,size,size);ctx.restore();
  }
  function knob(ctx,hero,at,width,mirrored,scene,roll=0,rightBait=false){
   if(hero==='chopper')return hoof(ctx,'hoofKnob',at,width*.72,(rightBait?-.64:mirrored?-1.03:.66)+roll,scene);
