@@ -22,6 +22,7 @@ test('each seahorse relic roll is a distinct treasure, exact trade request, and 
  for(const [kind,min,max] of [['guardianRing',30,60],['knightBelt',5,10]]){
   for(let n=min;n<=max;n++){
    const id=kind+n,item=RPG.goods[id];
+   if(kind==='guardianRing')assert.equal(item.name,'흑기사의 수호반지 (MAX +'+n+'%)');
    assert.equal(item.type,'acc');assert.equal(item.level,80);
    assert.ok(RPG.newsItem(id));assert.ok(!RPG.soldInShop(item));
    assert.equal(RPG.marketCategory(id),'acc');
@@ -117,7 +118,7 @@ function power({tier=15,seconds=8,draws=[.99,.99],rod=null,distance=200}={}){
 test('only MAX hits trigger instant landing first, otherwise the longer stun wins',()=>{
  const success=power({draws:[.99,.09999]});
  assert.equal(success.won,true);assert.equal(success.stunEnd,0);
- assert.match(success.assignedCatch.instantLandSource,/검은기사의 수호반지/);
+ assert.equal(success.assignedCatch.instantLandSource,'흑기사의 수호반지');
  for(let seconds=5;seconds<=10;seconds++){
   const hit=power({seconds,draws:[.99,.10,.499999]});
   assert.equal(hit.won,undefined);assert.equal(hit.stunEnd,10+seconds);

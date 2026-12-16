@@ -475,7 +475,7 @@ const RPG = (() => {
  // Fixed inventory keys carry the roll through transfers, trades and reconnects.
  const beltStunChance=.50;
  const blackSeaRelics={
-  guardianRing:{name:'검은기사의 수호반지',min:30,max:60},
+  guardianRing:{name:'흑기사의 수호반지',min:30,max:60},
   knightBelt:{name:'흑기사의 허리벨트',min:5,max:10}
  };
  for(const [art,{name,min,max}] of Object.entries(blackSeaRelics)){
