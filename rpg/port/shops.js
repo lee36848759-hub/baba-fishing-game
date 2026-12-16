@@ -167,7 +167,8 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  const mealPrice=100,mealDrafts=new Map();
  const mealArt=id=>'rpg/port/'+id+'.svg?v=1';
  let lotteryCount=null,lotteryDay='';
- let diceCount=null,diceDay='';
+ let diceCount=null,diceDay='',diceStatusRequest=0;
+ const diceFaces=['⚀','⚁','⚂','⚃','⚄','⚅'];
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
  let results=[],ranks=[],card=0;
  function make(tag,text,cls){const el=document.createElement(tag);el.textContent=text||'';if(cls)el.className=cls;return el}
@@ -196,7 +197,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  async function open(next){
   if(busy)return;clearInterval(newsTimer);view=next;count=1;status.textContent='';
   if(!dialog.open)dialog.showModal();
-  dialog.dataset.view=next;token.textContent=next==='lottery'?'777 즉석복권':'';token.hidden=next!=='lottery';
+  dialog.dataset.view=next;token.classList.remove('diceRolling');token.removeAttribute('aria-label');token.textContent=next==='lottery'?'777 즉석복권':'';token.hidden=next!=='lottery';
   picture.alt=next==='forge'?'망치와 담배를 든 대장간 주인이 외친다. “내래 고도의기술을 보여주갓어!”':'';
   picture.src=next==='donga'?'assets/newsea/donga.webp?v=staff-still-1':'rpg/port/'+next+'.webp'+(next==='forge'?'?v=smith-3':next==='market'?'?v=harbor-notices':next==='alley'?'?v=3145':next==='dice'?'?v=3144':'');
   dialog.scrollTop=controls.scrollTop=0;
@@ -211,7 +212,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   render();
   if(next==='market'&&!local)await loadBoard(0);
   if(next==='lottery'){await loadLottery();if(view==='lottery')newsTimer=setInterval(()=>{if(lotteryDay!==today()&&!busy)loadLottery()},30000)}
-  if(next==='dice'){try{const data=await api('diceStatus');if(view==='dice'){diceCount=data.diceCount;diceDay=data.diceDay;render()}}catch(e){status.textContent=e.message}}
+  if(next==='dice'){const request=++diceStatusRequest;try{const data=await api('diceStatus');if(view==='dice'&&request===diceStatusRequest&&!busy){diceCount=data.diceCount;diceDay=data.diceDay;render()}}catch(e){if(view==='dice'&&request===diceStatusRequest&&!busy)status.textContent=e.message}}
   if(next==='alley'){try{const data=await api('status');if(view==='alley'){remainingTickets=10-(data.ticketCount||0);render()}}catch(e){status.textContent=e.message}}
  }
  function amount(max,price,op){
@@ -351,7 +352,14 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   if(view==='dice'){
    const used=diceDay===today()?diceCount:null;
    controls.append(make('p',used==null?'주사위 · 하루 10판':'오늘 남은 주사위 '+(10-used)+' / 10판'));
-   const pair=make('div','','pair');for(const [id,title] of [['odd','홀 · 1 3 5'],['even','짝 · 2 4 6']]){const b=button(title,()=>{odd=id;render()});b.setAttribute('aria-pressed',id===odd);pair.append(b)}
+   const pair=make('div','','pair diceChoices');
+   const choices=[['odd','홀 · 1 3 5'],['even','짝 · 2 4 6']];
+   function syncChoice(){choices.forEach(([id,title],i)=>{
+    const selected=id===odd,b=pair.children[i];
+    b.setAttribute('aria-pressed',String(selected));b.textContent=(selected?'✓ ':'')+title;
+   })}
+   for(const [id,title] of choices)pair.append(button(title,()=>{if(!busy){odd=id;syncChoice()}}));
+   syncChoice();
    const label=make('label','베팅 금액'),input=make('input');input.type='number';input.inputMode='numeric';input.min=1;input.step=1;input.value=bet;label.append(input);
    const hint=make('p');function sync(){bet=Number(input.value);hint.textContent='적중 시 총 '+(Number.isSafeInteger(bet*2)&&bet>0?(bet*2).toLocaleString():'0')+'코인'}
    input.oninput=sync;sync();controls.append(pair,label,hint,button('주사위 굴리기',()=>trade('dice',odd,bet),'gold'))
@@ -396,10 +404,23 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    sessionStorage.setItem(key(),JSON.stringify(p))
   }
   busy=true;home.disabled=true;controls.inert=true;status.textContent='정산 중…';
+  let diceTimer,rollDelay=Promise.resolve();
+  const rolling=p.op==='dice'&&view==='dice';
+  if(rolling){
+   ++diceStatusRequest;status.textContent='주사위를 굴리는 중…';
+   token.hidden=false;token.textContent=diceFaces[0];token.setAttribute('aria-label','주사위를 굴리는 중');
+   token.classList.add('diceRolling');
+   let frame=0;
+   diceTimer=setInterval(()=>{frame=(frame+1)%diceFaces.length;token.textContent=diceFaces[frame]},110);
+   rollDelay=new Promise(resolve=>setTimeout(resolve,3000));
+  }
   try{
-   const r=await api('port',p);sessionStorage.removeItem(key());
+   const r=await api('port',p);
+   await rollDelay;
+   clearInterval(diceTimer);token.classList.remove('diceRolling');
+   sessionStorage.removeItem(key());
    if(p.op==='lottery'){lotteryDay=r.lotteryDay||'';lotteryCount=r.lotteryCount;results=r.tickets;ranks=r.ranks||[];card=0;saveCards();status.textContent=results.length+'장 구매 완료'}
-   if(p.op==='dice'){if(r.diceDay===today()){diceCount=r.diceCount;diceDay=r.diceDay}token.hidden=false;token.textContent=['','⚀','⚁','⚂','⚃','⚄','⚅'][r.face];token.setAttribute('aria-label','주사위 '+r.face)}
+   if(p.op==='dice'){if(r.diceDay===today()){diceCount=r.diceCount;diceDay=r.diceDay}token.hidden=false;token.textContent=diceFaces[r.face-1];token.setAttribute('aria-label','주사위 '+r.face)}
    if(p.op==='dice')status.textContent='주사위 '+r.face+' · '+(r.face%2?'홀':'짝')+' · '+(r.prize?'적중! 총 '+r.prize.toLocaleString()+'코인':'미적중');
    if(p.op==='chooseMeal')status.textContent=RPG.meals[p.choice][0]+' 적용 완료 · 다음 출조부터 효과를 받아요.';
    if(p.op==='pauseMeal')status.textContent=RPG.meals[p.choice][0]+' 미적용 · 남은 횟수를 보관했어요.';
@@ -409,8 +430,8 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    }
    if(p.op==='sellPass')status.textContent='사용권 '+p.qty+'장 판매 · '+(50*p.qty).toLocaleString()+'코인 받았어요.';
    if(p.op==='tickets'){remainingTickets=10-r.ticketCount;status.textContent='출조권 '+p.qty+'회 지급 완료';await refresh()}
-  }catch(e){if(e.code==='DICE_DAILY_LIMIT'){diceCount=10;diceDay=today()}if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))sessionStorage.removeItem(key());status.textContent=e.message;if(e.code==='LOTTERY_DAILY_LIMIT'||e.code==='RESET_DAY_CHANGED'&&p.op==='lottery')await loadLottery()}
-  finally{busy=false;home.disabled=false;controls.inert=false;render()}
+  }catch(e){if(rolling){token.hidden=true;token.removeAttribute('aria-label')}if(e.code==='DICE_DAILY_LIMIT'){diceCount=10;diceDay=today()}if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))sessionStorage.removeItem(key());status.textContent=e.message;if(e.code==='LOTTERY_DAILY_LIMIT'||e.code==='RESET_DAY_CHANGED'&&p.op==='lottery')await loadLottery()}
+  finally{clearInterval(diceTimer);token.classList.remove('diceRolling');busy=false;home.disabled=false;controls.inert=false;render()}
  }
  let workTab='repair',marketTab='browse',listings=[],hasMore=false,marketLoaded=false,boardRequest=0;
  let marketSide='sale',marketCategory='all';
