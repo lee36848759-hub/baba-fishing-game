@@ -356,7 +356,7 @@ body[data-road-whiteout] #exitOverlay{z-index:102}
 #catchTreasure[data-crafted] button{grid-area:ok;width:100%;min-height:44px;margin-top:.55rem;border:0;border-radius:9px;background:#f4cd80;color:#322411;font-weight:700}
 #portShop .portStatus .craftReplay,#islandLab #labStatus .craftReplay{display:block;margin-top:.6rem;min-height:44px;width:100%}
 </style><link rel="stylesheet" href="rpg/port/shops.css?v=dice-roll-1"><link rel="stylesheet" href="rpg/fight-feedback.css?v=1">
-<link rel="stylesheet" href="rpg/ghost/combat.css?v=1"><style>
+<link rel="stylesheet" href="rpg/ghost/combat.css?v=paint-2"><style>
 #saleNotice{width:min(92vw,420px);max-height:85dvh;padding:18px;border:2px solid #c19662;border-radius:14px;background:#482b18;color:#fff3da;font:inherit}
 #saleNotice::backdrop{background:#140e09ae}
 #saleNotice h2{margin:0 0 12px;color:#ffdfa5;font-size:1.25em}
@@ -593,7 +593,7 @@ body:not([data-phase="menu"]) #gameTools > button{
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=ghost-island-1"></script><script src="rpg/standby-wear.js?v=1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=ghost-gear-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=ghost-gear-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=1"></script><script src="rpg/ghost/sea.js?v=1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=ghost-1"></script><script src="rpg/grip-art.js?v=side-grip-3"></script><script src="rpg/fight-rig.js?v=cursed-art-1"></script><script>
+</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=ghost-island-1"></script><script src="rpg/standby-wear.js?v=1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=ghost-gear-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=ghost-gear-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=ghost-1"></script><script src="rpg/grip-art.js?v=side-grip-3"></script><script src="rpg/fight-rig.js?v=cursed-art-1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -678,7 +678,7 @@ const BABA = (() => {
  }
  for(const id of ['biscuitPouch','nectar','ambrosia','hebeBlessing'])registerAsset(id,'rpg/treasures/'+id+'.webp');
  for(const id of ['eclipseRing','predatorNecklace','fullMoonJig','moonScale'])registerAsset(id,'rpg/dark/'+id+'.webp');
- for(const id of RPG.captainGear)registerAsset(id,'rpg/ghost/'+id+(id==='soulNecklace'?'.svg':'.webp'));
+ for(const id of RPG.captainGear)registerAsset(id,'rpg/ghost/'+id+(id==='soulNecklace'?'.svg':'.webp')+'?v=paint-2');
  registerAsset('poseidonManica','rpg/poseidon/poseidonManica.webp');
  registerAsset('forgeStone','rpg/port/forgeStone.svg');
  for(const id of RPG.cursedGear)registerAsset(id,'rpg/treasures/'+id+'.webp');
@@ -2709,7 +2709,7 @@ function pouchResult({gems,boneKg,coins}){
   const counts=new Map();
   for(const id of gems)counts.set(id,(counts.get(id)||0)+1);
   const prizes=Array.from(counts,([id,n])=>'<span class="gemQty">'+RPG.gemNames[id]+' ×'+n+'</span>').join(' · ');
-  return `<span class="ghostPouch"><img src="rpg/ghost/gemPouch.webp" alt=""><strong>보석주머니 · 3개</strong><span>${prizes}</span><span class="bones">뼈 ${boneKg.toLocaleString('ko-KR')}kg · <b>+${coins.toLocaleString('ko-KR')}코인</b></span></span>`;
+  return `<span class="ghostPouch"><img src="rpg/ghost/gemPouch.webp?v=paint-2" alt=""><strong>보석주머니 · 3개</strong><span>${prizes}</span><span class="bones">뼈 ${boneKg.toLocaleString('ko-KR')}kg · <b>+${coins.toLocaleString('ko-KR')}코인</b></span></span>`;
 }
 function gemResult(item){
   const counts=new Map();
@@ -2872,22 +2872,15 @@ function registerFishPortraits(rows,drawPortrait){
 if(typeof darkSpecies!=='undefined')registerFishPortraits(darkSpecies,darkFishPortrait);
 if(typeof ivorySpecies!=='undefined')registerFishPortraits(ivorySpecies,ivoryFishPortrait);
 if(waters.ghostIsland){
+ // The atlas is paired just like the journal, not the encounter pool.
+ // Register URLs only. The image cache still loads a sprite on first use.
+ registerFishPortraits(ghostSpecies.flatMap(({name,ghostName,power})=>[
+  {name,power,color:'#5184a9'}, {name:ghostName,power,color:'#9affee'}
+ ]),ghostFishPortrait);
  const captain=waters.ghostIsland[0];
- // Only generate portraits that have been encountered or opened in the journal.
- function addIslandFish(name,power,color){
-  speciesData[name]={power,color,max:profiles[name][3]};
-  Object.defineProperty(catchArtSources,name,{enumerable:true,configurable:true,get(){
-   const path=GhostFishArt.src(name);
-   landingFishArt[path]=GhostFishArt.pose(name);
-   Object.defineProperty(catchArtSources,name,{value:path,enumerable:true});
-   return path;
-  }});
- }
- addIslandFish(captain,4.2,'#a89379');
- for(const {name,ghostName,power} of ghostSpecies){
-  addIslandFish(name,power,'#5184a9');
-  addIslandFish(ghostName,power,'#9affee');
- }
+ speciesData[captain]={power:4.2,max:profiles[captain][3],color:'#a89379'};
+ catchArtSources[captain]='rpg/ghost/pirateCaptain.webp';
+ landingFishArt[catchArtSources[captain]]=[.5,.095,0,1.04];
 }
 Object.assign(catchArtSources,{"대왕뱀장어": "game-art/d893ba66270b20c3.webp", "대왕돌돔": "game-art/6317feaa04720d04.webp", "대왕돗돔": "game-art/856ea8641fcef218.webp?v=full-jaw-1"});
 const islandCatchArt={"우럭": "game-art/b35d306f5e35c0e1.webp", "광어": "game-art/4d1d159ea224e15b.webp", "참돔": "game-art/5e165226c66bedf4.webp", "쥐치": "game-art/7f6f0daadcb78af6.webp", "갑오징어": "game-art/3ff4213a5d571e05.webp", "한치": "game-art/ad727c9cf64eaaf1.webp", "문어": "game-art/mystery-octopus.webp", "감성돔": "game-art/907171daf0d4e8a6.webp", "농어": "game-art/b9958088f1901136.webp", "부시리": "game-art/77a2b5673a827d59.webp", "붉바리": "game-art/85a5a6a84fb43142.webp", "능성어": "game-art/3a8b5de69c2221b3.webp", "방어": "game-art/f97e0061d5563d90.webp", "삼치": "game-art/8ffccc53e46febc5.webp", "대구": "game-art/70e2c9ec8f2854a8.webp", "민어": "game-art/adbf8b20394a6b8f.webp", "참치": "game-art/e71c61a8eaf8771d.webp", "다금바리": "game-art/ce4a061c3a805e34.webp", "자바리": "game-art/03fac7f7d2e48bcf.webp", "갈치": "game-art/fe07406ec012c934.webp"};

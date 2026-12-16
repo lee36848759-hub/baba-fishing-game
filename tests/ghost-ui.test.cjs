@@ -80,6 +80,7 @@ test('the journal pairs 40 living and 40 skeletal portraits and leaves the capta
    assert.equal(speciesData[name].power,pair.power);
   }
   const image=getCatchImage(name,point);
+  if(i<80)assert.equal(image.src,'rpg/ghost/fish/'+String(i+1).padStart(3,'0')+'.webp');
   assert.equal(image.dataset.landingArt,image.src);
   assert.equal(landingFishArt[image.src].length,4);
   assert.ok(cards[i].startsWith(image.src+'">'+name+'</div>'));

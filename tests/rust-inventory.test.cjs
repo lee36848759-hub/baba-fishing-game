@@ -221,7 +221,7 @@ test('the locker targets each captain clothing slot and keeps accessory selectio
   for(const [category,id,index] of [['shirt','captainHat',0],['shirt2','captainJacket',1],['pants','poseidonPants'],['boots','captainBoots'],['acc','soulNecklace',3]]){
     const [tile]=tiles(category,id);
     assert.ok(tile,id);
-    if(id!=='poseidonPants')assert.equal(tile.children[0].children[0].src,'rpg/ghost/'+id+(id==='soulNecklace'?'.svg':'.webp'));
+    if(id!=='poseidonPants')assert.equal(tile.children[0].children[0].src,'rpg/ghost/'+id+(id==='soulNecklace'?'.svg':'.webp')+'?v=paint-2');
     const buttons=openTile(tile);
     assert.equal(buttons.length,2);
     buttons[1].click();
