@@ -2690,7 +2690,7 @@ function showFinalResult(){
     boardScroller.scrollTop=0;
   }else showMenu('다음을 노려봐요!',resultReason);
   if(drop)setEpicItemText($('modalDesc').querySelector('[data-result-drop]'),RPG.goods[drop].name,drop);
-  if(resultWon&&landedCatch?.instantLandSource)$('modalDesc').insertAdjacentHTML('afterbegin','<strong>'+landedCatch.instantLandSource+' · 크리티컬 (MAX 즉사)</strong><br>');
+  if(resultWon&&landedCatch?.instantLandSource)$('modalDesc').insertAdjacentHTML('afterbegin','<strong>'+landedCatch.instantLandSource+' · Critical hit! (MAX 즉사)</strong><br>');
   BABA.showNextTreasure();
   $('start').textContent='다시 출조';renderSave();
 }
@@ -2963,21 +2963,61 @@ function stunFish(seconds,source){
  notice(source+' · 물고기가 기절했습니다!',1);
 }
 function drawCriticalStamp({elapsed,duration}){
- const remaining=Math.min(1.15,duration)-elapsed;
+ const lifetime=Math.min(1.30,duration),remaining=lifetime-elapsed;
  if(remaining<=0)return;
- const size=Math.min(74,w*.132,h*.126);
- ctx.save();ctx.translate(w*.5,h*(w>h ? .36 : .44));
- if(!calmMotion.matches){
-  const scale=1+.16*Math.max(0,1-elapsed/.18);
-  ctx.scale(scale,scale);ctx.rotate(-.075);
+ const calm=calmMotion.matches,t=Math.max(0,elapsed),progress=Math.min(1,t/.48);
+ let size=Math.min(88,w*.115,h*.14);
+ const label='Critical hit!';
+ ctx.save();ctx.translate(w*.5,h*(w>h?.36:.44));
+ ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineCap='round';
+ ctx.font='italic 900 '+size+'px system-ui,sans-serif';
+ size*=Math.min(1,w*.76/Math.max(1,ctx.measureText(label).width));
+ ctx.font='italic 900 '+size+'px system-ui,sans-serif';
+ const half=ctx.measureText(label).width*.5,alpha=Math.min(1,remaining*4.5);
+ const kick=calm?1:1+.24*Math.exp(-t*14);
+ ctx.scale(kick,kick);
+ if(!calm)ctx.rotate(-.08*(1-Math.min(1,t/.5)));
+ // The impact is concentrated around the lettering, not a full-screen flash.
+ const rx=half+size*.52,ry=size*.91;
+ ctx.globalAlpha=alpha*.78;
+ const glow=ctx.createRadialGradient(0,0,0,0,0,rx);
+ glow.addColorStop(0,'#ffe58bb0');glow.addColorStop(.36,'#ff9b4660');glow.addColorStop(1,'#d8311700');
+ ctx.save();ctx.scale(1,ry/rx);ctx.fillStyle=glow;ctx.fillRect(-rx,-rx,rx*2,rx*2);ctx.restore();
+ if(!calm){
+  const burst=1+.22*progress,burstAlpha=alpha*(1-.8*progress);
+  // Uneven golden impact rays and a ring of flying embers like the MAX hit.
+  for(let k=0;k<22;k++){
+   const angle=k*Math.PI*2/22+.09,dx=Math.cos(angle),dy=Math.sin(angle);
+   const inner=.70+(k%3)*.065,outer=1.04+(k%4)*.065+progress*.17;
+   ctx.globalAlpha=burstAlpha*(.75+(k%3)*.1);
+   ctx.fillStyle=k%3===0?'#fff3bb':k%3===1?'#ffce58':'#fc722d';
+   ctx.beginPath();
+   ctx.moveTo(dx*rx*inner,-dy*ry*inner);
+   ctx.lineTo(Math.cos(angle+.035)*rx*outer*burst,-Math.sin(angle+.035)*ry*outer*burst);
+   ctx.lineTo(Math.cos(angle+.075)*rx*inner,-Math.sin(angle+.075)*ry*inner);
+   ctx.closePath();ctx.fill();
+  }
+  for(let k=0;k<14;k++){
+   const angle=k*Math.PI*2/14+.18,reach=.95+progress*.43+(k%3)*.065;
+   const x=Math.cos(angle)*rx*reach,y=Math.sin(angle)*ry*reach;
+   const r=size*(k%3===0?.054:.035)*(1-progress*.5);
+   ctx.globalAlpha=alpha*(1-progress*.85);
+   ctx.fillStyle=k%2?'#ffad38':'#fff1b4';
+   ctx.beginPath();ctx.moveTo(x,y-r*2);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r*2);ctx.lineTo(x-r,y);ctx.closePath();ctx.fill();
+  }
+  ctx.globalAlpha=alpha*.6*(1-progress);
+  ctx.strokeStyle='#ffdc80';ctx.lineWidth=Math.max(1.5,size*.04);
+  ctx.beginPath();ctx.ellipse(0,0,rx*(.87+progress*.24),ry*(.79+progress*.24),0,0,Math.PI*2);ctx.stroke();
  }
- ctx.globalAlpha=Math.min(1,remaining*5);
- ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
- ctx.font='italic 900 '+size+'px system-ui,"Noto Sans CJK KR",sans-serif';
- const gold=ctx.createLinearGradient(0,-size*.48,0,size*.48);
- gold.addColorStop(0,'#fff9c2');gold.addColorStop(.45,'#ffdc61');gold.addColorStop(1,'#ff8b26');
- ctx.lineWidth=size*.15;ctx.strokeStyle='#652118';ctx.fillStyle=gold;
- ctx.strokeText('크리티컬',0,0);ctx.fillText('크리티컬',0,0);ctx.restore();
+ // Double outline and warm metallic gradient keep the text readable on every sea.
+ ctx.globalAlpha=alpha;
+ const gold=ctx.createLinearGradient(0,-size*.49,0,size*.49);
+ gold.addColorStop(0,'#fffdf0');gold.addColorStop(.36,'#fff0a3');gold.addColorStop(.55,'#ffcb4d');gold.addColorStop(1,'#ff7130');
+ ctx.shadowColor='#ff631b';ctx.shadowBlur=calm?0:size*.30;
+ ctx.strokeStyle='#40120e';ctx.lineWidth=size*.205;ctx.strokeText(label,0,0);
+ ctx.shadowBlur=0;ctx.strokeStyle='#ac3517';ctx.lineWidth=size*.105;ctx.strokeText(label,0,0);
+ ctx.fillStyle=gold;ctx.fillText(label,0,0);
+ ctx.restore();
 }
 function drawStunStamp(){
  const remaining=stunStampUntil-time;
@@ -4166,7 +4206,7 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
  $('distance').textContent=phase==='fight'?remaining+' · 회수 '+lastReelRecovery.toFixed(1)+'m':'-';
  $('stamina').textContent=Math.ceil(energy)+'%';
  $('anglerHealth').textContent=Math.ceil(playerHealth)+'/'+playerMaxHealth+' · '+Math.ceil(100*playerHealth/playerMaxHealth)+'%'+(anglerStrength()<1?' · 지침':'')+(assignedCatch?.healthKit?.maxReady?' · 다음 MAX':'');
- $('state').textContent=({menu:'대기',ready:'준비',waiting:'입질 대기',bite:'입질!',fight:criticalReel?'크리티컬 즉사':energy===0?'물고기 지침':fightAge<stunEnd?'기절 · '+Math.ceil(stunEnd-fightAge)+'초':fightAge<(assignedCatch?.rushBlockedUntil??0)?'돌진 봉쇄 · '+Math.ceil(assignedCatch.rushBlockedUntil-fightAge)+'초':assignedCatch?.mega?(runningFish?'메가급 폭주':'메가급 파이팅'):'파이팅'})[phase]||'완료';$('tensionText').textContent=Math.round(tension)+'%';$('tensionBar').style.width=Math.min(100,tension)+'%';
+ $('state').textContent=({menu:'대기',ready:'준비',waiting:'입질 대기',bite:'입질!',fight:criticalReel?'Critical hit!':energy===0?'물고기 지침':fightAge<stunEnd?'기절 · '+Math.ceil(stunEnd-fightAge)+'초':fightAge<(assignedCatch?.rushBlockedUntil??0)?'돌진 봉쇄 · '+Math.ceil(assignedCatch.rushBlockedUntil-fightAge)+'초':assignedCatch?.mega?(runningFish?'메가급 폭주':'메가급 파이팅'):'파이팅'})[phase]||'완료';$('tensionText').textContent=Math.round(tension)+'%';$('tensionBar').style.width=Math.min(100,tension)+'%';
  const progress=phase==='fight'?Math.max(0,Math.min(100,(1-dist/hookedDistance)*100)):0;
  $('progressText').textContent=Math.min(retrieving?99:100,Math.round(progress))+'%';
  $('progressBar').style.width=progress+'%';
