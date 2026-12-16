@@ -12,88 +12,71 @@ const GripArt = (() => {
  };
  const columns = {spin:0,bait:1,knob:2,back:3,knobLeft:4,spinLeft:5,hoofRod:0,hoofKnob:1};
  const cellWidth=512;
- // In the spinning poses the original handle was cut out between the thumb
- // and the curled fingers. Close the hand behind the actual blank, in the
- // same 512px cell as the foreground. The heel extends farther on open poses.
- const palms={
-  sanji:{shade:'#995435',skin:'#d9966d',outline:'#46231a',
-   back:'M307 28 Q341 65 367 110 L387 202 238 306 157 211 Z'},
-  robin:{shade:'#9e5b43',skin:'#e5a98a',outline:'#482318',
-   back:'M301 25 Q341 65 367 110 L364 194 230 289 154 200 Z'},
-  nami: {shade:'#a96146',skin:'#e5a181',outline:'#50251d',back:'M308 30 Q341 65 367 110 L362 235 306 351 217 337 164 207 Z'},
-  luffy:{shade:'#954625',skin:'#cb8052',outline:'#471b0e',back:'M308 44 Q341 65 367 110 L376 254 243 315 179 191 Z'},
-  zoro: {shade:'#8b482b',skin:'#c48154',outline:'#452013',back:'M305 28 Q341 65 367 110 L358 214 238 269 179 154 Z'},
-  usopp:{shade:'#84401c',skin:'#bd7742',outline:'#482211',back:'M313 22 Q341 65 367 110 L367 217 226 286 174 157 Z'}
+ // In this frame the handle runs vertically down the palm. Register the
+ // fingertips and thumb independently on either side of its centreline.
+ // The lower contour follows the actual nails and little finger of each cel.
+ const poses={
+  robin:{grasp:65,thumb:23,curl:0,
+   skin:'#db9673',shade:'#9e593e',ink:'#482318',
+   fingers:'L109 -150 L108 52',edge:'107 77 Q140 103 137 145 Q131 193 57 188 Q110 213 98 262 Q85 317 25 304 C-66 296 -177 283 -226 264 Q-302 239 -300 162',
+   side:'L117 -164 L120 33 Q156 107 159 157 L97 339',
+   heel:'Q-299 395 -80 427 L129 490'},
+  sanji:{grasp:69,thumb:16,curl:.02,
+   skin:'#d89369',shade:'#995435',ink:'#46231a',
+   fingers:'L122 -120 L124 30',edge:'123 42 Q161 92 133 136 Q116 167 60 166 Q124 209 93 260 Q66 303 -3 292 L-170 269 Q-290 249 -314 174',
+   side:'L140 -165 L135 18 Q169 128 150 195 L103 336',
+   heel:'Q-312 406 -73 436 L139 511'},
+  nami:{grasp:48,thumb:15,curl:0,
+   skin:'#d78d69',shade:'#a96146',ink:'#50251d',
+   fingers:'L99 -131 L111 -23 Q143 10 128 108',edge:'69 115 Q125 125 100 175 Q78 219 -66 218 Q-258 221 -282 143',
+   side:'L134 -151 L137 91 Q157 153 97 229 L44 299',
+   heel:'Q-261 293 -63 309 Q14 318 128 380'},
+  luffy:{grasp:116,thumb:26,curl:.19,
+   skin:'#c6774f',shade:'#954625',ink:'#471b0e',
+   fingers:'L129 -106 L133 11',edge:'132 12 Q204 22 199 74 Q198 110 146 124 Q199 145 159 202 Q141 233 90 239 L-97 266 Q-258 286 -290 204',
+   side:'L154 -172 L161 -12 Q261 82 193 221 L110 351',
+   heel:'Q-289 286 -109 348 L181 458'},
+  zoro:{grasp:68,thumb:18,curl:.02,
+   skin:'#c58056',shade:'#8b482b',ink:'#452013',
+   fingers:'L98 -134 L98 26',edge:'97 32 Q144 56 135 107 Q129 133 94 147 Q149 166 128 211 Q107 249 -69 278 Q-209 304 -267 250 Q-308 216 -317 157',
+   side:'L125 -108 L125 19 Q173 97 151 214 L40 343',
+   heel:'Q-245 380 -90 369 Q42 353 144 439'},
+  usopp:{grasp:67,thumb:10,curl:.04,
+   skin:'#be7a46',shade:'#84401c',ink:'#482211',
+   fingers:'L76 -110 L73 -5',edge:'78 8 Q156 22 144 63 Q136 94 78 108 Q144 113 124 157 Q111 203 -99 231 Q-259 241 -285 149',
+   side:'L118 -160 L119 -9 Q199 60 153 200 L31 297',
+   heel:'Q-249 307 -89 343 Q4 343 153 443'}
  };
- // Bend the thumb over the index knuckle in the spinning cells only.
- // Thumb base height, fingertip height, horizontal scale and cel colours.
- const thumbs={
-  robin:[115,210,1,'#fbc5a4','#d08e6c','#ffc6b2'],
-  sanji:[82,205,1.03,'#fbc298','#d89369','#fac3ac'],
-  nami:[61,212,1.01,'#fbc097','#d78d69','#fcbfa3'],
-  luffy:[56,204,1.02,'#fbb17c','#c6774f','#fbbb96'],
-  zoro:[96,204,1.02,'#f6b27f','#c58056','#f8b98c'],
-  usopp:[94,192,1.05,'#f2ac6c','#b57343','#f3b47a']
- };
- function closeGrip(p,hero,column){
-  const [top,tip,width,skin,shade,nail]=thumbs[hero],ink=palms[hero].outline;
-  p.save();
-  p.transform(0,1,-1,0,column+cellWidth,0);
-  p.save();
-  p.beginPath();p.moveTo(0,0);p.lineTo(210,0);p.lineTo(210,top+9);
-  p.lineTo(137,top+32);p.lineTo(89,146);p.lineTo(0,146);p.closePath();
-  p.clip();p.clearRect(0,0,210,180);p.restore();
-  const paint=(path,color)=>{p.fillStyle=color;p.fill(new Path2D(path))};
-  const line=(path,color,weight)=>{p.strokeStyle=color;p.lineWidth=weight;p.stroke(new Path2D(path))};
-  p.lineJoin=p.lineCap='round';
-  // Blend the pinky into the fleshy heel and taper its crease before the edge.
-  if(hero==='robin'||hero==='sanji'){
-   p.save();
-   if(hero==='sanji')p.translate(24,2);
-   const color=p.createLinearGradient(237,318,263,351);
-   color.addColorStop(0,hero==='robin'?'#ae644b':'#a45a3c');color.addColorStop(.82,shade);color.addColorStop(1,shade);
-   const edge='M190 378 C229 377 244 373 263 362 C279 352 286 338 310 330';
-   p.save();p.globalCompositeOperation='destination-over';
-   paint(edge+' L312 282 229 232 168 321 Z',color);p.restore();
-   paint(edge+' Q286 318 254 280 C251 312 245 319 220 341 L213 350 Q229 363 190 378',color);
-   paint('M255 282 Q278 315 301 327 Q283 321 255 282',ink);
-   paint('M215 345 Q224 362 232 364 L214 351 L208 351 Z',ink);
-   paint('M263 308 Q265 326 279 335 Q266 320 263 308','rgba(255,213,170,.46)');
-   line(edge,ink,4);
-   p.restore();
+ // Apply the clip in handle space, then return to the original cel coordinates
+ // for drawing. Only the upper thumb and the curled fingers cross the shaft.
+ function spinPlane(ctx,id,layer,scene){
+  const [ax,ay,width,dir]=registrations[id].spin;
+  const pose=poses[id];
+  ctx.translate(ax,ay);ctx.rotate(dir-Math.PI/2);ctx.scale(width/190,width/190);
+  ctx.translate(layer==='tips'?-pose.grasp:-pose.thumb,56);
+  if(layer==='tips'){
+   ctx.rotate(pose.curl);
+   pose.tips??=new Path2D('M-465 -670 L35 -670 '+pose.fingers+' L'+pose.edge+' L-480 121 Z');
+   pose.contour??=new Path2D('M'+pose.edge);
+   ctx.strokeStyle=pose.ink;ctx.lineWidth=12;ctx.lineCap='round';ctx.stroke(pose.contour);
+   ctx.clip(pose.tips);
+  }else if(layer==='thumb'){
+   pose.pad??=new Path2D('M41 -879 L401 -871 L370 -278 L104 -282 L51 -438 Z');
+   ctx.clip(pose.pad);
+  }else{
+   pose.palm??=new Path2D('M-315 130 '+pose.heel+' L252 263 L286 8 L187 -423 Q-81 -416 -207 -447 L-341 -21 Z');
+   // Leave room for the lengthened sleeve beyond the wrist on wide screens.
+   pose.wrist??=new Path2D('M42 -830 L46 -392 '+pose.side+' L45 438 L-500 1100 L-500 30000 L30000 30000 L30000 -830 Z');
+   const shade=ctx.createLinearGradient(-105,75,17,436);
+   shade.addColorStop(0,pose.shade);shade.addColorStop(.84,pose.skin);shade.addColorStop(1,pose.shade);
+   ctx.fillStyle=shade;ctx.fill(pose.palm);
+   const light=BabaArt.lights[scene]||BabaArt.lights.fishing;
+   ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha*=light.strength*.9;
+   ctx.fillStyle=light.ambient;ctx.fill(pose.palm);ctx.restore();
+   ctx.strokeStyle=pose.ink;ctx.lineWidth=9;ctx.stroke(pose.palm);
+   ctx.clip(pose.wrist);
   }
-  p.translate(210,top);p.scale(width,(tip-top)/110);p.translate(-210,0);
-  const outline='M211 1 C184 -10 152 -16 127 -18 Q106 -21 93 -6 Q77 12 56 48 C44 68 37 81 44 96 C51 113 75 115 92 100 Q109 85 121 68 Q136 66 152 70';
-  paint('M42 95 Q55 131 99 106 Q110 95 129 75 Q153 75 170 84 L150 57 97 36 Z','rgba(66,24,9,.42)');
-  paint(outline+' Q178 79 198 78 L222 34 210 6 Z',skin);
-  paint('M119 -17 Q163 -14 209 1 L223 13 Q200 11 181 9 Q145 7 119 -17',shade);
-  paint('M44 93 Q55 107 76 91 Q89 82 100 60 L96 51 Q107 61 125 46 L116 59 Q142 58 173 82 Q146 69 122 69 Q72 137 44 93',shade);
-  paint('M44 73 Q47 58 62 39 Q68 37 79 46 Q83 50 79 57 L60 79 Q49 85 44 73',nail);
-  line('M45 74 Q50 84 60 79 Q74 65 80 55 Q85 46 64 39','#a46144',2.7);
-  paint('M99 18 Q105 38 127 42 Q106 42 99 18 M99 34 Q106 45 119 47 Q105 48 99 34',shade);
-  line(outline,ink,4);
-  paint('M118 69 Q127 59 135 52 L125 66 Q145 63 166 76 Q148 69 139 69 Z',ink);
-  if(hero==='nami'||hero==='luffy')paint('M147 68 Q183 80 202 90 Q173 81 158 74 Z',ink);
-  p.restore();
- }
- function posePainter(hero){
-  const pose=palms[hero];
-  if(!pose)return;
-  return pose.compose??=p=>{
-   closeGrip(p,hero,0);
-   if(hero==='usopp')closeGrip(p,hero,columns.spinLeft*cellWidth);
-  };
- }
- function innerPalm(ctx,hero,scene){
-  const pose=palms[hero]||palms.luffy;
-  const path=pose.path??=new Path2D(pose.back);
-  const fill=ctx.createLinearGradient(213,112,285,308);
-  fill.addColorStop(0,pose.shade);fill.addColorStop(1,pose.skin);
-  ctx.fillStyle=fill;ctx.fill(path);
-  const light=BabaArt.lights[scene]||BabaArt.lights.fishing;
-  ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha*=light.strength*.90;
-  ctx.fillStyle=light.ambient;ctx.fill(path);ctx.restore();
-  ctx.strokeStyle=pose.outline;ctx.lineJoin='round';ctx.lineWidth=4;ctx.stroke(path);
+  ctx.scale(190/width,190/width);ctx.rotate(Math.PI/2-dir);ctx.translate(-ax,-ay);
  }
  let currentHero,currentImage;
  function prepare(hero,bait=false){
@@ -104,23 +87,32 @@ const GripArt = (() => {
   return currentImage;
  }
  function marks(hero,kind){
-  const pose=({back:'bait',knobLeft:'knob',spinLeft:'spin',spinBack:'spin'})[kind]||kind;
+  const pose=({back:'bait',knobLeft:'knob',spinLeft:'spin'})[kind]||kind;
   return (registrations[hero]||registrations.luffy)[pose];
  }
  function edgeDistance(value,direction,limit,margin){
   if(Math.abs(direction)<1e-6)return Infinity;
   return ((direction>0?limit+margin:-margin)-value)/direction;
  }
- function draw(ctx,hero,kind,at,size,rotation,flip,scene,rightBait=false){
+ function draw(ctx,hero,kind,at,size,rotation,flip,scene,rightBait=false,behindRod=false){
   const plainPalm=hero==='usopp'&&kind==='bait'&&!rightBait;
   const src=plainPalm?BabaArt.image('rpg/hands/cel/usopp-rod-palm.webp'):prepare(hero);
   if(!BabaArt.ready(src)||!Number.isFinite(size)||size<=0)return false;
   const [ax,ay,,,split,end,elbowX,drift]=marks(hero,kind);
   ctx.save();ctx.translate(...at);ctx.rotate(rotation);ctx.scale(flip*size,size);ctx.translate(-ax,-ay);
-  if(kind==='spinBack'){
-   innerPalm(ctx,hero,scene);ctx.restore();return true;
+  const spin=kind==='spin'||kind==='spinLeft';
+  const art=BabaArt.material(src,scene,.90),column=plainPalm?0:columns[kind]*cellWidth;
+  if(spin){
+   if(!behindRod){
+    for(const plane of ['tips','thumb']){
+     ctx.save();spinPlane(ctx,currentHero,plane,scene);
+     ctx.drawImage(art,column,0,cellWidth,split,0,0,cellWidth,split);
+     ctx.restore();
+    }
+    ctx.restore();return true;
+   }
+   spinPlane(ctx,currentHero,'palm',scene);
   }
-  const art=BabaArt.material(src,scene,.90,plainPalm?undefined:posePainter(currentHero)),column=plainPalm?0:columns[kind]*cellWidth;
   if(kind==='back'){
    ctx.drawImage(art,column,0,cellWidth,split,0,0,cellWidth,split);ctx.restore();return true;
   }
@@ -146,8 +138,9 @@ const GripArt = (() => {
  function rod(ctx,hero,at,axis,diameter,mirror,scene,back=false){
   if(hero==='chopper')return !back&&hoof(ctx,'hoofRod',at,diameter*2.25,axis+(mirror?0:-Math.PI/2),scene);
   const [, ,width,direction]=marks(hero,'spin'),flip=mirror?-1:1;
-  const kind=back?'spinBack':hero==='usopp'&&mirror?'spinLeft':'spin';
-  return draw(ctx,hero,kind,at,diameter/width,axis-(mirror?Math.PI-direction:direction),flip,scene);
+  const kind=hero==='usopp'&&mirror?'spinLeft':'spin';
+  // The opened grip spans a wider part of the cel than a closed fist.
+  return draw(ctx,hero,kind,at,diameter*.88/width,axis-(mirror?Math.PI-direction:direction),flip,scene,false,back);
  }
  function palm(ctx,hero,at,axis,spoolHeight,scene,back=false,rightBait=false){
   const [,,height,direction]=marks(hero,'bait');

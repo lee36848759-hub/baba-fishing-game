@@ -254,10 +254,12 @@ const FightRig = (() => {
  function rodGrip(ctx,gear){
   const royal=royalFieldArt(gear);
   if(royal){
-   const h=royalRodFit.fightHeight;
+   // Match the spinning seat's diameter at the fingers. Keep the guides,
+   // reel foot and flexible part of the rod at their original positions.
+   const h=royalRodFit.fightHeight,handleHeight=h*1.34;
    royalSpan(ctx,royal,{x:gripStart,y:0},{x:-93,y:0},royalRodFit.blank,royalRodFit.foregrip,h,.5);
-   royalSpan(ctx,royal,{x:-93,y:0},{x:0,y:0},royalRodFit.foregrip,royalRodFit.seat,h,.5);
-   royalSpan(ctx,royal,{x:0,y:0},{x:gripEnd,y:0},royalRodFit.seat,1,h);
+   royalSpan(ctx,royal,{x:-93,y:0},{x:0,y:0},royalRodFit.foregrip,royalRodFit.seat,handleHeight,.5);
+   royalSpan(ctx,royal,{x:0,y:0},{x:gripEnd,y:0},royalRodFit.seat,1,handleHeight);
    return;
   }
   stroke(ctx,gripStart,0,fallbackEnd,0,gear.color,gear.rod?11:9);
