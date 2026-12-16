@@ -151,32 +151,35 @@ test('only the chosen accessory changes, the trade lock follows it and blocks th
  assert.ok(RPG.tradeLocked(s,'a5'));
 });
 
-test('repairs scale the 3% fee by damage and combined gear bonus, with free starter gear',()=>{
+test('repairs scale the 1.4% fee by damage and combined gear bonus, with free starter gear',()=>{
  for(const id of ['deepSeaRod','rainbowReel']){
-  assert.equal(RPG.repairCost(id,0),7875);
-  for(const [stage,cost] of [7875,8190,8505,8820,9135,9450,9765,11813].entries()){
+  assert.equal(RPG.repairCost(id,0),3675);
+  for(const [stage,cost] of [3675,3822,3969,4116,4263,4410,4557,5513].entries()){
    const prefix=stage?'forge'+stage+'_':'';
    assert.equal(RPG.repairCost(prefix+id,0),cost);
-   assert.equal(RPG.repairCost(prefix+'lab_'+id,0),stage===7?14175:Math.ceil(cost*120/100));
+   assert.equal(RPG.repairCost(prefix+'lab_'+id,0),stage===7?6615:Math.ceil(cost*120/100));
    assert.equal(RPG.repairCost(prefix+'lab_'+id,100),0);
   }
  }
+ assert.equal(RPG.repairPercent,1.4);
+ assert.equal(RPG.repairCost('cursedRod',0),1050);
+ assert.equal(RPG.repairCost('cursedReel',50),525);
  assert.equal(RPG.repairCost('starterRod',0),0);
  assert.equal(RPG.repairCost('starterReel',10),0);
- assert.equal(RPG.repairCost('rodS0',-25),51);
- assert.equal(RPG.repairCost('rodS0',0),51);
- assert.equal(RPG.repairCost('rodS0',50),26);
+ assert.equal(RPG.repairCost('rodS0',-25),24);
+ assert.equal(RPG.repairCost('rodS0',0),24);
+ assert.equal(RPG.repairCost('rodS0',50),12);
  assert.equal(RPG.repairCost('rodS0',99),1);
  assert.equal(RPG.repairCost('forge1_rodS0',99),2);
- assert.equal(RPG.repairCost('forge3_deepSeaRod',43),5028);
+ assert.equal(RPG.repairCost('forge3_deepSeaRod',43),2347);
 });
 
 test('an enhanced spare charges only for the selected copy and rejects insufficient coins',()=>{
- const {s,c}=crew(7088),id='forge7_lab_deepSeaRod';
+ const {s,c}=crew(3308),id='forge7_lab_deepSeaRod';
  c.bag[id]=2;c.wornStock={[id]:[90,50]};
- assert.equal(RPG.repairRows(s).find(row=>row.id===id&&row.slot===1).cost,7089);
+ assert.equal(RPG.repairRows(s).find(row=>row.id===id&&row.slot===1).cost,3309);
  rejected(s,id,1,/수리 비용/,'repair');
- c.coins=7089;
+ c.coins=3309;
  RPG.command(s,'repair',id,1);
  assert.equal(c.coins,0);
  assert.deepEqual(c.wornStock[id],[90]);

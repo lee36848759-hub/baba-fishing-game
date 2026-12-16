@@ -49,7 +49,7 @@ test('equipment enhancements do not affect buyback, and new catalog prices drive
    assert.equal(RPG.salePrice(g),prices[RPG.goods[id].level],prefix+id);
   }
  }
- assert.equal(RPG.repairCost('forge7_lab_deepSeaRod',50),7089);
+ assert.equal(RPG.repairCost('forge7_lab_deepSeaRod',50),3309);
  assert.equal(RPG.goods.biscuitPouch.price,25000);
  for(const id of ['rustRod','rustReel','secretScroll','rodPart1','a0','a1','rodS9High','blackTee']){
   const g=RPG.goods[id];

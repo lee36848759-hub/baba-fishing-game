@@ -104,19 +104,20 @@ test('the server rejects stale repair quotes, charges the displayed price once a
  const id='forge7_lab_rainbowReel';
  const call=server(id,[],0,{reel:id,condition:{reel:50}});
  const job={...request(id),op:'repair',slot:'usopp'};
- for(const repairCost of [undefined,175,315,3938,7088,7090]){
+ for(const repairCost of [undefined,175,315,1838,3308,3310,7089]){
   const stale=await call({...job,repairCost});
   assert.equal(stale.status,400);
   assert.match(stale.error,/수리비/);
  }
- const paid={...job,repairCost:7089};
+ const paid={...job,repairCost:3309};
  const result=await call(paid);
- assert.equal(result.coins,310000-7089);assert.equal(result.revision,1);
+ assert.equal(result.coins,310000-3309);assert.equal(result.revision,1);
  assert.deepEqual(await call(paid),result);
  const plain=server('rainbowReel',[],0,{reel:'rainbowReel',condition:{reel:50}});
  assert.equal((await plain({...job,id:'rainbowReel'})).status,400);
  assert.equal((await plain({...job,id:'rainbowReel',repairCost:175})).status,400);
- assert.equal((await plain({...job,id:'rainbowReel',repairCost:3938})).coins,310000-3938);
+ assert.equal((await plain({...job,id:'rainbowReel',repairCost:3938})).status,400);
+ assert.equal((await plain({...job,id:'rainbowReel',repairCost:1838})).coins,310000-1838);
 });
 
 test('online commit and replay return the same result for success, failure and loss, including after equipment disappears',async()=>{

@@ -816,7 +816,8 @@ const RPG = (() => {
    tension:(1-(benefit(c,'cream')+benefit(c,'lanternChoux'))*.01)*(1-.2*manica)*loafRate(c,'morayRoll'),manica};
  }
  const soldInShop=g=>!g.lab&&!g.forgeLevel&&!g.papa&&g.type!=='part'&&(!g.treasure||g.shopStock===true);
- const buybackPercent=40,repairPercent=3;
+ const buybackPercent=40;
+ const repairBasisPoints=140,repairPercent=repairBasisPoints/100;
  // A drop-only treasure's level sets its buyback. Derive its catalog value
  // from the same percentage used for store equipment and rolled previews.
  function treasurePrice(level){
@@ -1065,7 +1066,7 @@ const RPG = (() => {
   const item=goods[id];
   // Extra damage during a fight can put durability below zero.
   const damage=100-Math.max(0,Math.min(100,value));
-  const baseFee=Math.ceil((item?.price||0)*repairPercent*damage/10000);
+  const baseFee=Math.ceil((item?.price||0)*repairBasisPoints*damage/(10000*100));
   if(!baseFee||!item.baseId)return baseFee;
   // Apply the combined forge and lab rate to the original whole-coin fee.
   // Integer basis points avoid a stray coin from floating-point rounding.
