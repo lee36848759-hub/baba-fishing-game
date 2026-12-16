@@ -9,7 +9,7 @@ const model=read('rpg/model.js');
 const RPG=runInNewContext(model+'\n;RPG');
 
 const prices={
- 1:20000,20:25000,30:30000,40:40000,45:45000,50:50000,55:55000,
+ 1:20000,10:20000,20:25000,30:30000,40:40000,45:45000,50:50000,55:55000,
  60:60000,65:65000,70:70000,80:80000,90:90000,97:97000,99:100000
 };
 
@@ -36,8 +36,8 @@ test('Fishing Papa pays the displayed price per piece for all treasure equipment
   assert.equal(c.coins-before,2*price,id);
   assert.equal(c.bag[id],0,id);
  }
- assert.equal(families.size,48);
- assert.equal([...families.values()].reduce((sum,p)=>sum+p,0),2721000);
+ assert.equal(families.size,51);
+ assert.equal([...families.values()].reduce((sum,p)=>sum+p,0),2781000);
  assert.ok(read('supabase/functions/baba-game-rpg/index.ts').includes(model.trim()));
 });
 

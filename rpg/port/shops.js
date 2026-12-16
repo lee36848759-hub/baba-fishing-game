@@ -71,6 +71,7 @@ function forgeAccessoryStats(id){
  const max=RPG.powerHookMax(equipped,{boss:true}).bonus;
  if(max)add(key==='strawHat'?'보스전 MAX 확률 보너스':'파워후킹 MAX 확률 보너스',max);
  if(item.find)find(item.find);
+ if(item.healthPenalty)add('최대 체력',-item.healthPenalty);
  if(health.heal10)add('10초마다 회복',health.heal10,' HP');
  if(health.heal15)add('15초마다 회복',health.heal15,' HP');
  switch(item.healthKind||item.art||key){
@@ -136,12 +137,13 @@ function forgeItemStats(id){
   add('후킹',g.hookBonus??(base==='electricRod'?30:g.rank*3),'%p','+');
  }else{
   add('1회전 회수',g.value,'cm');
-  add('릴링',g.wind??(base==='electricReel'?50:g.rank*2+g.value/12),'%p','+');
+  if(g.wind!==0)add('릴링',g.wind??(base==='electricReel'?50:g.rank*2+g.value/12),'%p','+');
   add('릴링 미스',g.miss??(base==='electricReel'?20:g.rank*1.4),'%p','−');
  }
  const max=g.maxBoost??(base==='afterglowRod'?100:0);
  if(max)add('MAX 확률 보너스',max,'%','+');
  if(g.find)add('보물 발견',g.find,'%','+');
+ if(g.healthPenalty)add('최대 체력',g.healthPenalty,'%','−');
  if(g.boss)add('보스 등장',g.boss,'%','+');
  if(g.stunSeconds){
   add('MAX 기절 확률',100*g.stunChance,'%');

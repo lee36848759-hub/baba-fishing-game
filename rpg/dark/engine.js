@@ -68,6 +68,11 @@ const DarkTrial=(()=>{
    config.find=1+jig.find/100;
    config.unseen=darkSpecies.flatMap(({name},i)=>c.seen?.['darkSea/'+name]?[]:[i]);
   }
+  const {jigFind,kingdomFind}=RPG.treasureFactors(c);
+  config.cursedFind=kingdomFind*jigFind;
+  for(const id of [c.rod,c.reel,...c.slots]){
+   if(RPG.cursedGear.includes(RPG.baseId(id)))config.find=(config.find??1)*(1+RPG.goods[id].find/100);
+  }
   if(fight.manica){
    config.hook*=1+.2*fight.manica;
    config.cooldown=cooldown-rate;
@@ -179,6 +184,9 @@ const DarkTrial=(()=>{
      darkDrops.push(key);
     }
    }
+   // One private series draw per successful timed expedition, alongside the moon rewards.
+   const piece=RPG.rollCursedGear('darkSea',ticket.dark.cursedFind??1,roll);
+   if(piece){bag[piece]=(bag[piece]||0)+1;darkDrops.push(piece)}
    const chance=RPG.forgeStoneChance('darkSea');
    for(let i=0;i<count;i++)if(roll()<chance)forgeStones++;
    if(forgeStones)bag.forgeStone=(bag.forgeStone||0)+forgeStones;

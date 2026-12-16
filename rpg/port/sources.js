@@ -46,6 +46,8 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(['guardianRing','knightBelt'],['blackSea'],{boss:waters.blackSea[0]});
 
  add(['ancientrod0','ancientreel0'],every);
+ add(RPG.cursedGear,allPoints.filter(RPG.cursedPoint),{short:'갯바위부터 · Lv.10 이상 포인트',
+  extra:'기본 드롭률 각 '+Number((RPG.cursedRate*100).toFixed(4))+'% · 암흑의 공포는 완료 시 1회 추첨 · 장비당 최대 체력 10% 감소'});
  add(['staffUpper','staffLower'],['scylla'],{boss:waters.scylla[1]});
  add(['afterglowRod'],['lighthouse'],{boss:waters.lighthouse[0]});
  add(['blackKnightRod','blackKnightReel'],common.filter(k=>k!=='dreamIsland'),{short:fromEgg+' · 몽환의 섬 제외'});

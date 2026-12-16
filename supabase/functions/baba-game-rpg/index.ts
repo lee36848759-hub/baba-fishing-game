@@ -42,7 +42,17 @@ const RPG = (() => {
  }
  // Keep the health item pool separate from the entry levels of special encounters.
  const healthPointLevels={scylla:40,egghead:55,kingdom:65,lighthouse:73,sunkenGate:80,dreamIsland:85,blackSea:90,descendantsSea:95};
- const pointLevels={...healthPointLevels,blackRoad:85,darkSea:97,poseidonSea:99};
+ const pointLevels={fishing:1,rocks:10,deep:15,windmill:25,mystery:30,...healthPointLevels,blackRoad:85,darkSea:97,poseidonSea:99};
+ const cursedGear=Object.freeze(['cursedRod','cursedReel','cursedRing']);
+ const cursedPoint=loc=>pointLevels[loc]>=10;
+ const cursedRate=.00015;
+ // One bonus item at most per catch. Each piece has the same base probability.
+ function rollCursedGear(loc,bonus,rand){
+  if(!cursedPoint(loc))return;
+  const chance=cursedRate*cappedTreasureBonus(bonus)*pointDropBonus(loc)*(loc==='dreamIsland'?2:1);
+  const draw=rand();
+  return cursedGear.find((_,i)=>draw<(i+1)*chance);
+ }
  const pointTreasureRate=loc=>pointLevels[loc]>=80?.5:1;
  const pointDropBonus=loc=>['kingdom','lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'].includes(loc)?1.1:1;
  const commonGemPool=Object.keys(gemNames).filter(id=>id!=='sapphireGem'),allGemPool=Object.keys(gemNames);
@@ -244,6 +254,7 @@ const RPG = (() => {
    const {doubleChance,doubleRecovery,combinedRecovery}=afterglowBonuses(rate);
    g.maxBoost=v(100);lines.push('MAX 확률 +'+g.maxBoost+'%','더블 MAX 확률 '+scaledValue(100,doubleChance)+'% (회수량 '+doubleRecovery+'배)','잔광 12초 충전 후 첫 파워후킹 회수량 +'+v(30)+'% · 더블 MAX와 동시 '+combinedRecovery+'배 · 미스 시 소모');
   }
+  if(item.healthPenalty)lines.push('최대 체력 −'+item.healthPenalty+'%');
   if(id.startsWith('blackKnight'))lines.push('흑기사 세트 효과 유지');
   if(id.startsWith('staff'))lines.push('세트 장착 · 파손 면역');
   if(id.startsWith('electric'))lines.push('전동 세트 장착 · 후킹 미스 +5%p');
@@ -372,6 +383,14 @@ const RPG = (() => {
  goods.ancientRoyalCrown={name:'고대왕실의 왕관',type:'acc',level:65,price:50000,treasure:true,singleEquipKind:'ancientRoyalCrown'};
  goods.bladeNecklace={name:'치명의 칼날 목걸이',type:'acc',level:55,price:50000,treasure:true};
  goods.blackKnightSpearTip={name:'흑기사의 부러진 창끝',type:'acc',level:60,price:50000,treasure:true};
+ const curse={level:10,treasure:true,price:50000,healthPenalty:10};
+ const cursedTackle={...curse,style:'S',rank:2.2,trait:0,find:10};
+ goods.cursedRod={...cursedTackle,name:'저주받은 로드',art:'cursedRod',type:'rod',value:90,
+  blank:'#222748',trim:'#ae65ff',diameter:1.2,length:1.03,rushLimit:1000,hookBonus:30,maxBoost:30,
+  effect:'스피닝 로드 · 버티기 한도 1,000 · 후킹 +30%p · 파워후킹 MAX 확률 +30% · 보물 발견 +10% · 최대 체력 −10%'};
+ goods.cursedReel={...cursedTackle,name:'저주받은 릴',art:'cursedReel',type:'reel',value:150,wind:0,miss:15,
+  effect:'스피닝 릴 · 릴 회수량 150cm/회전 · 릴링 미스 확률 −15%p · 보물 발견 +10% · 최대 체력 −10%'};
+ goods.cursedRing={...curse,name:'저주받은 반지',art:'cursedRing',type:'acc',singleEquipKind:'cursedRing',maxBoost:30,find:30};
  const blackKnightDropChance=.0003;
 
  goods.whiteHorn={name:'성문지기의 백각',type:'part',level:1,price:0,effect:'성문지기 백각일각고래 랜딩 시 마리당 1개 확정 · 왕국기사의 로드 조립 재료'};
@@ -524,6 +543,7 @@ const RPG = (() => {
   const owner=item?.owner,lab=item?.labAccessory,rate=item?.enhancementRate||1;
   const boost=n=>scaledValue(n,rate),amount=n=>boost(n*count);
   const accrued=rate>1?' (소수점은 누적 지급)':'';
+  if(id==='cursedRing')return '파워후킹 MAX 확률 +'+item.maxBoost+'% · 보물 발견 +'+item.find+'% · 최대 체력 −'+item.healthPenalty+'% · 캐릭터당 1개 착용';
   if((item?.art??id)==='guardianRing')return '보물 발견 +'+(item?.find??30)+'% · 최대 체력 +'+boost(10)+'% · 파워후킹 MAX 확률 +'+(item?.maxBoost??'30~60')+'% (획득 시 고정) · MAX 적중 시 즉사·랜딩 '+accessoryInstantLand(10,item)+'% · 캐릭터당 1개 착용';
   if((item?.art??id)==='knightBelt')return '로드 버티기 한도 +'+boost(20)+'% · 릴링 +'+boost(20)+'% · 파워후킹 MAX 확률 +'+(item?.maxBoost??100)+'% · MAX 적중 시 '+boost(beltStunChance*100)+'% 확률로 '+(item?.stunSeconds??'5~10')+'초 스턴 (획득 시 고정) · 캐릭터당 1개 착용';
   switch(item?.healthKind){
@@ -647,7 +667,7 @@ const RPG = (() => {
   const rod=set?100:c.rod==='afterglowRod'?100:(goods[c.rod]?.maxBoost||0);
   const reel=goods[c.reel]?.maxBoost||0;
   const charms=goods.ruby.maxBoost*copies(c,'ruby')+50*copies(c,'bladeNecklace')+20*copies(c,'keeperFang')+20*copies(c,'heraclesRing')
-   +(relic(c,'guardianRing')?.maxBoost||0)+(relic(c,'knightBelt')?.maxBoost||0);
+   +(relic(c,'cursedRing')?.maxBoost||0)+(relic(c,'guardianRing')?.maxBoost||0)+(relic(c,'knightBelt')?.maxBoost||0);
   const hat=boss?100*activeItem(c,'strawHat'):0;
   const jig=large&&c.jig==='poseidonShard'?50:goods[c.jig]?.maxBoost||0;
   const bonus=rod+reel+charms+hat+jig;
@@ -732,7 +752,7 @@ const RPG = (() => {
   return Math.min(combatLimits.eclipseReduction,scaledValue(.30,rate));
  }
  function reelTurnRecovery(c,reel,speed=traits[c.hero][4]){
-  return speed*(goods[baseId(c.reel)]?.wind?reel.value/180:labRate(c.reel))*(1+(benefit(c,'salt')+benefit(c,'gearBun'))*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1)*loafRate(c,'flyingBun');
+  return speed*(goods[baseId(c.reel)]?.wind!=null?reel.value/180:labRate(c.reel))*(1+(benefit(c,'salt')+benefit(c,'gearBun'))*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1)*loafRate(c,'flyingBun');
  }
  function rawReelingPower(c,reel,multiplier,energy){
   const predator=uniqueRate(c,'predatorNecklace');
@@ -793,7 +813,7 @@ const RPG = (() => {
  // Treasure buyback uses the wear level. Keep the catalog price for purchases and repair fees.
  function salePrice(g){
   if(g.treasure&&equipTypes.includes(g.type)){
-   if(g.level===1)return 20000;
+   if(g.level===1||g.level===10)return 20000;
    if(g.level===20)return 25000;
    if(g.level>=30&&g.level<=97)return g.level*1000;
    if(g.level===99)return 100000;
@@ -835,6 +855,7 @@ const RPG = (() => {
    if(!Array.isArray(source.slots))source.slots=[];
    while(source.slots.length<4)source.slots.push(null);
    clearDuplicateHealthTreasures(source.slots);
+   if(level(source)<goods.cursedRing.level)source.slots=source.slots.map(id=>baseId(id)==='cursedRing'?null:id);
    if(level(source)<goods.poseidonShirt.level){
     if(source.shirt==='poseidonShirt')source.shirt=null;
     if(source.pants==='poseidonPants')source.pants=null;
@@ -873,7 +894,7 @@ const RPG = (() => {
   const before=wearSnapshot(s);
   for(const h of Object.values(s.crew)){
    let changed=false;
-   for(const type of ['rod','reel'])if(goods[h[type]]?.ordinary&&level(h)<goods[h[type]].level){h[type]=null;changed=true;}
+   for(const type of ['rod','reel'])if((goods[h[type]]?.ordinary||goods[h[type]]?.healthPenalty)&&level(h)<goods[h[type]].level){h[type]=null;changed=true;}
    if(changed&&!tackleReady(h))for(const type of ['rod','reel'])if(goods[h[type]]?.style==='B')h[type]=null;
   }
   updateWornStock(s,before);
@@ -948,9 +969,11 @@ const RPG = (() => {
  const equipped=(c,id)=>[c.rod,c.reel,c.jig,c.shirt,c.pants,...c.slots].includes(id);
  function stats(c,fish,energy=100){
   const bonus=statMultiplier(c,fish),h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];
+  // A curse is fixed per equipped piece. Only the positive effects scale with upgrades.
+  const penalty=(r?.healthPenalty||0)+(e?.healthPenalty||0)+(relic(c,'cursedRing')?.healthPenalty||0);
   return {hook:bonus*(h[1]+2*c.stats[0]+(isElectric(c)?30*labRate(c.rod):(r?.hookBonus??(r?.rank||0)*3)))/100*(1+.1*copies(c,'a5')),
    wind:reelingPower(c,e,bonus,energy,fish),
-   maxHealth:Math.round(bonus*(c.shirt==='poseidonShirt'?1.2:1)*(1+.2*copies(c,'heraclesRing'))*(1+.1*relicRate(c,'guardianRing'))*(h[3]+healthPerPoint*(c.stats[3]??0))*(activeWing(c)==='strength'?1.5:1)*loafRate(c,'scarletMuffin','titanBun'))};
+   maxHealth:Math.round(bonus*(c.shirt==='poseidonShirt'?1.2:1)*(1+.2*copies(c,'heraclesRing'))*(1+.1*relicRate(c,'guardianRing'))*(h[3]+healthPerPoint*(c.stats[3]??0))*(activeWing(c)==='strength'?1.5:1)*loafRate(c,'scarletMuffin','titanBun')*((100-penalty)/100))};
  }
  const gearTypes=['rod','reel'];
  const equipTypes=['jig',...gearTypes,'acc','shirt','pants'];
@@ -1384,7 +1407,7 @@ const RPG = (() => {
   }
   if(op==='staffOff'){
    if(baseId(c.rod)!=='staffUpper')return;
-   [c.rod,c.reel]=(c.previousStaffGear||[null,null]).map(key=>key&&(c.bag[key]||0)>wearers(s,key).length&&(!goods[key]?.ordinary||level(c)>=goods[key].level)?key:null);
+   [c.rod,c.reel]=(c.previousStaffGear||[null,null]).map(key=>key&&(c.bag[key]||0)>wearers(s,key).length&&(!(goods[key]?.ordinary||goods[key]?.healthPenalty)||level(c)>=goods[key].level)?key:null);
    delete c.previousStaffGear;return;
   }
   if(op==='electricOff'){if(isElectric(c)){c.rod=null;c.reel=null}return;}
@@ -1705,6 +1728,16 @@ const RPG = (() => {
   }
   return result;
  }
+ function treasureFactors(c){
+  const jigFind=(c.jig==='poseidonShard'||c.jig==='rainbowJig')?1.5:1+(goods[c.jig]?.find||0)/100;
+  const ambrosiaFind=c.slots.reduce((sum,id)=>sum+(goods[id]?.healthKind==='ambrosia'?goods[id].find:0),0);
+  const guardianFind=1+(relic(c,'guardianRing')?.find||0)/100;
+  // Scale discovery once, before the usual item roll. Gems and fishing
+  // passes have separate, non-treasure draws.
+  const wingFind=activeWing(c)==='wisdom'?2:1;
+  const kingdomFind=wingFind*guardianFind*(1+ambrosiaFind/100)*(1+.5*copies(c,'keeperScale'))*(1+.5*uniqueRate(c,'whaleEye'))*(1+(goods[c.rod]?.find||0)/100)*(1+.15*copies(c,'bladeNecklace'))*(1+(goods[c.reel]?.find||0)/100)*(1+(relic(c,'cursedRing')?.find||0)/100);
+  return {jigFind,wingFind,kingdomFind};
+ }
  function rollEncounter(c,loc,pools,profiles,rand,master,megaRand,road=null,forcedBoss=null){
   const lv=level(c),pool=pools[loc],arena=road&&!road.poseidon?'blackRoad':loc;
   const strait=loc==='scylla',egghead=loc==='egghead',dreamIsland=loc==='dreamIsland',blackSea=loc==='blackSea',island=loc==='descendantsSea';
@@ -1749,13 +1782,7 @@ const RPG = (() => {
   }
   const first=rollFish(forcedBoss);
   const {name,kg,boss,coinBag}=first;
-  const jigFind=(c.jig==='poseidonShard'||c.jig==='rainbowJig')?1.5:1+(goods[c.jig]?.find||0)/100;
-  const ambrosiaFind=c.slots.reduce((sum,id)=>sum+(goods[id]?.healthKind==='ambrosia'?goods[id].find:0),0);
-  const guardianFind=1+(relic(c,'guardianRing')?.find||0)/100;
-  // Scale discovery once, before the usual item roll. Gems and fishing
-  // passes have separate, non-treasure draws.
-  const wingFind=activeWing(c)==='wisdom'?2:1;
-  const kingdomFind=wingFind*guardianFind*(1+ambrosiaFind/100)*(1+.5*copies(c,'keeperScale'))*(1+.5*uniqueRate(c,'whaleEye'))*(1+(goods[c.rod]?.find||0)/100)*(1+.15*copies(c,'bladeNecklace'))*(1+(goods[c.reel]?.find||0)/100);
+  const {jigFind,wingFind,kingdomFind}=treasureFactors(c);
   const treasureBonus=kingdomFind*jigFind*(boss?1.25:1)*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'));
   const ringBonus=1+.2*copies(c,'a2');
   const findBonus=(meal==='herring'?1.2:1)*ringBonus;
@@ -1883,6 +1910,12 @@ const RPG = (() => {
    const piece=poseidonGear.find((_,i)=>pick<(i+1)*chance);
    if(piece){extraDrop=reward;reward=piece}
   }
+  if(!road?.raid&&cursedPoint(arena)){
+   for(const item of [first,secondFish])if(item){
+    const piece=rollCursedGear(arena,bonus,rand);
+    if(piece)(item.kingdomDrops??=[]).push(piece);
+   }
+  }
   return {...first,doubleHit,...(doubleHit?{secondFish}:{}),devil,firstStun,deferredOverload,rodDamage,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',extraDrop,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,bungman,loc:arena,...(road&&!road.poseidon?{sourceLoc:loc}:{}),hero:c.hero,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
  }
  function ensureBossHorn(loc,item){
@@ -1928,7 +1961,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {economyLimits,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,repairRows,repairCost,wearSnapshot,updateWornStock,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -2438,6 +2471,11 @@ const DarkTrial=(()=>{
    config.find=1+jig.find/100;
    config.unseen=darkSpecies.flatMap(({name},i)=>c.seen?.['darkSea/'+name]?[]:[i]);
   }
+  const {jigFind,kingdomFind}=RPG.treasureFactors(c);
+  config.cursedFind=kingdomFind*jigFind;
+  for(const id of [c.rod,c.reel,...c.slots]){
+   if(RPG.cursedGear.includes(RPG.baseId(id)))config.find=(config.find??1)*(1+RPG.goods[id].find/100);
+  }
   if(fight.manica){
    config.hook*=1+.2*fight.manica;
    config.cooldown=cooldown-rate;
@@ -2549,6 +2587,9 @@ const DarkTrial=(()=>{
      darkDrops.push(key);
     }
    }
+   // One private series draw per successful timed expedition, alongside the moon rewards.
+   const piece=RPG.rollCursedGear('darkSea',ticket.dark.cursedFind??1,roll);
+   if(piece){bag[piece]=(bag[piece]||0)+1;darkDrops.push(piece)}
    const chance=RPG.forgeStoneChance('darkSea');
    for(let i=0;i<count;i++)if(roll()<chance)forgeStones++;
    if(forgeStones)bag.forgeStone=(bag.forgeStone||0)+forgeStones;
@@ -2647,6 +2688,11 @@ const PoseidonChain=(()=>{
    throw Error('INVALID_OR_EXPIRED_PLAY');
   const payload={poseidonStage:stage,landedDrop:f.drop,announce:RPG.newsItem(f.drop)};
   if(f.extraDrop)payload.landedExtraDrop=f.extraDrop;
+  const gear=f.kingdomDrops?.filter(id=>RPG.cursedGear.includes(id));
+  if(gear?.length){
+   payload.kingdomDrops=gear;
+   if(f.poseidonPlayId)payload.poseidonPlayId=f.poseidonPlayId;
+  }
   if(stage<3){
    const nextPlayId=newId();
    if(state.trips[nextPlayId]||f.nextFight.stage!==stage+1||f.nextFight.hero!==f.hero)

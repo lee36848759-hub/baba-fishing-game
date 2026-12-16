@@ -12,7 +12,7 @@ const camel = key => key.replace(/-([a-z])/g,(_,c)=>c.toUpperCase());
 class El {
  constructor(tag){
   this.tagName=tag.toUpperCase();this.children=[];this.parentElement=null;this.className='';this._text='';this._value='';this.dataset={};this.style={};this.attrs={};this.listeners={};this.disabled=this.hidden=this.open=false;this.scrollTop=0;
-  this.classList={add:(...a)=>this.className=[...new Set([...this.className.split(/\s+/),...a])].join(' ').trim(),contains:cls=>this.className.split(/\s+/).includes(cls)};
+  this.classList={add:(...a)=>this.className=[...new Set([...this.className.split(/\s+/),...a])].join(' ').trim(),remove:cls=>this.className=this.className.split(/\s+/).filter(s=>s!==cls).join(' '),contains:cls=>this.className.split(/\s+/).includes(cls)};
  }
  set textContent(s){this.replaceChildren();this._text=String(s??'')}
  get textContent(){return this._text+this.children.map(x=>x.textContent).join('')}
@@ -51,11 +51,12 @@ function buildDOM(){
  for(const block of blocks){
   let current=doc;
   for(const piece of block.match(/<[^>]+>|[^<]+/g)){
+   if(piece.startsWith('<!--'))continue;
    if(piece.startsWith('</')){current=current.parentElement;continue}
    if(piece[0]!=='<'){current._text+=piece;continue}
    const tag=piece.match(/^<(\w+)/)[1],el=new El(tag);
    for(const [,key,value] of piece.slice(tag.length+1).matchAll(/\s+([\w-]+)(?:="([^"]*)")?/g))el.setAttribute(key,value??'');
-   current.append(el);if(!['img','input','br'].includes(tag))current=el;
+   current.append(el);if(!piece.endsWith('/>')&&!['img','input','br'].includes(tag))current=el;
   }
   assert.equal(current,doc);
  }
@@ -182,11 +183,11 @@ async function expanded(){
  await requestForm(t);
 }
 async function requestForm(t){
- const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,213);assert.equal(cat.length,213);
- for(const id of ['eclipseRing','predatorNecklace','fullMoonJig','moonScale','forgeStone'])assert(cat.some(g=>g.id===id),id);
+ const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,216);assert.equal(cat.length,216);
+ for(const id of ['eclipseRing','predatorNecklace','fullMoonJig','moonScale','forgeStone','cursedRod','cursedReel','cursedRing'])assert(cat.some(g=>g.id===id),id);
  assert(!cat.some(g=>g.id==='j0'));
  const count=id=>cat.filter(g=>t.RPG.marketCategory(g.id)===id).length;
- assert.equal(count('gear'),107);assert.equal(count('acc'),87);assert.equal(count('etc'),19);
+ assert.equal(count('gear'),109);assert.equal(count('acc'),88);assert.equal(count('etc'),19);
  const currentRow=(match)=>t.rows().find(r=>match.test(r.textContent));
  assert(currentRow(/요청자2/).querySelector('button').disabled,'another hero equipped the second necklace');
  assert(!currentRow(/요청자1/).querySelector('button').disabled);
@@ -199,7 +200,7 @@ async function requestForm(t){
  t.click('구매 요청 등록');
  const searchResults=()=>t.controls.querySelector('.marketResults'),opts=()=>t.buttons(searchResults());
  const fields=()=>t.controls.querySelectorAll('input');
- const submit=()=>t.btn('구매 요청 등록');assert(submit().disabled);assert.equal(opts().length,213);
+ const submit=()=>t.btn('구매 요청 등록');assert(submit().disabled);assert.equal(opts().length,216);
  const [search,qty,price]=fields();assert.equal(search.type,'search');assert.equal(qty.type,'number');assert.equal(price.type,'number');
  t.write(search,'루비');assert.equal(opts().length,2);
  t.write(search,' zz_UNMATCHED_zz ');assert.equal(opts().length,0);assert.match(t.controls.textContent,/검색 결과가 없습니다/);
@@ -214,12 +215,12 @@ async function requestForm(t){
  await t.accept(cancel,true);assert.equal(t.calls.length,before);
  await t.accept(t.click(submit()));const job=t.calls.at(-1);
  assert.equal(job.op,'request');assert.equal(job.side,'request');assert.equal(job.item,'sapphireGem');assert.equal(job.qty,4);assert.equal(job.price,4900);assert(job.requestId);
- log('213 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
- t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,87);
+ log('216 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
+ t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,88);
  const searchAccessories=fields()[0];
  t.write(searchAccessories,'수호반지');assert.equal(opts().length,31);
  t.write(searchAccessories,'허리벨트');assert.equal(opts().length,6);
- t.write(searchAccessories,'');t.click('기타 물품');assert.equal(opts().length,19);t.click('장비');assert.equal(opts().length,107);
+ t.write(searchAccessories,'');t.click('기타 물품');assert.equal(opts().length,19);t.click('장비');assert.equal(opts().length,109);
  const [filter,,coin]=fields();t.write(filter,'에픽 로드 S등급');assert.equal(opts().length,2);
  t.write(filter,'집성 로드 S등급');assert.equal(opts().length,1);assert.match(opts()[0].textContent,/왕국의 집성 로드/);
  t.write(filter,'왕국기사의 로드 S등급');assert.equal(opts().length,1);t.click(opts()[0]);t.write(coin,10000);

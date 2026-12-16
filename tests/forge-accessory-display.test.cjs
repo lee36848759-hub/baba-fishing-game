@@ -34,7 +34,7 @@ test('all accessory rolls keep the same row order and units from stock through +
      assert.ok(parts,key+' '+label+' '+initial[label]);
      const [,sign,base,unit='']=parts;
      let scaled=Number(base)*rate;
-     if(label.endsWith('기절 시간'))scaled=Number(option.exec(stock[label])[2]);
+     if(label.endsWith('기절 시간')||(id==='cursedRing'&&label==='최대 체력'))scaled=Number(option.exec(stock[label])[2]);
      else if(id==='eclipseRing'&&['돌진 장력 증가량','드랙 방출 거리'].includes(label))scaled=Math.min(45,scaled);
      else if(label==='MAX 즉사 확률'||label==='루피 · MAX 즉사')scaled=Number(base)+Math.min(Number(base),10)*(rate-1);
      else if(label.endsWith('회복 확률')||label==='최대 체력 대비 회복'){

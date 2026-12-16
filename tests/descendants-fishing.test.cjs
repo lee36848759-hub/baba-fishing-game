@@ -84,8 +84,8 @@ test('ordinary catches persist a pair of tranium only on landing, with no treasu
   const calibration = angler().roll(() => { n++; return .25; });
   assert.deepEqual([...calibration.kingdomDrops], ['rubyGem','rubyGem','forgeStone']);
   const sequence = Array(n).fill(.25);
-  // Change only the two gem draws, keeping the final stone draw unchanged.
-  sequence.splice(-3, 2, .7, .99);
+  // Change only the two gem draws, keeping the series and stone draws unchanged.
+  sequence.splice(-4, 2, .7, .99);
   const fish = roll(() => sequence.shift() ?? .99);
   assert.equal(fish.boss, false);
   assert.deepEqual([...fish.kingdomDrops], ['tranium','tranium','forgeStone']);
