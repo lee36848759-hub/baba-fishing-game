@@ -371,7 +371,7 @@ const RPG = (() => {
  goods.rodScroll={name:'고대의 비밀조합 문서(로드)',type:'part',level:1,price:0,effect:'왕국기사의 로드 조립에 1장 필요합니다.'};
  goods.ancientRoyalCrown={name:'고대왕실의 왕관',type:'acc',level:65,price:50000,treasure:true,singleEquipKind:'ancientRoyalCrown'};
  goods.bladeNecklace={name:'치명의 칼날 목걸이',type:'acc',level:55,price:50000,treasure:true};
- goods.blackKnightSpearTip={name:'흑기사의 부러진 창끝',type:'acc',level:60,price:50000,sellPrice:50000,treasure:true};
+ goods.blackKnightSpearTip={name:'흑기사의 부러진 창끝',type:'acc',level:60,price:50000,treasure:true};
  const blackKnightDropChance=.0003;
 
  goods.whiteHorn={name:'성문지기의 백각',type:'part',level:1,price:0,effect:'성문지기 백각일각고래 랜딩 시 마리당 1개 확정 · 왕국기사의 로드 조립 재료'};
@@ -380,7 +380,7 @@ const RPG = (() => {
  goods.whaleEye={name:'백각고래의 눈',type:'acc',level:70,treasure:true,price:50000};
  for(const [id,type,title] of [['blackKnightRod','rod','로드'],['blackKnightReel','reel','릴']]){
   const ancient=goods['ancient'+type+'0'];
-  goods[id]={...ancient,name:'사라진 흑기사의 '+title,level:50,rank:13.2,value:198,trait:1.1*(.025+.004*12)/(.025+.004*13.2),rushLimit:1980,blank:'#191c22',trim:'#555963',sellPrice:50000,
+  goods[id]={...ancient,name:'사라진 흑기사의 '+title,level:50,rank:13.2,value:198,trait:1.1*(.025+.004*12)/(.025+.004*13.2),rushLimit:1980,blank:'#191c22',trim:'#555963',
    effect:(type==='rod'?'버티기 1,980 · 후킹 +39.6%p':'회수량 198cm · 릴링 +42.9%p')+' · 후킹 특화 · 흑기사 로드와 릴 동시 착용 시 파워후킹 MAX 확률 +100% · 세트 착용 시 심연의 흑해에서 후킹·릴링·최대 체력 +30%'};
  }
  goods.deepSeaRod={...goods.ancientrod0,name:'심해의낚시대',style:'S',level:70,rank:13,hookBonus:44,rushLimit:2200,maxBoost:100,blank:'#202e47',trim:'#b8a17c',effect:'몽환의 섬 어종에서 드롭 · 무지개빛 스피닝 로드 · 버티기 2,200 · 후킹 +44%p · 파워후킹 MAX 확률 +100% · MAX 적중 시 즉사 20% (섬지기의송곳니와 함께 착용 시 30%)'};
@@ -425,8 +425,7 @@ const RPG = (() => {
  for(const [kind,[name,level]] of Object.entries(healthTreasures)){
   const item={name,level,type:'acc',treasure:true,price:50000,healthKind:kind};
   if(['ambrosia','hebeBlessing','heraclesRing'].includes(kind))item.singleEquipKind=kind;
-  if(kind==='biscuitPouch')Object.assign(item,{shopStock:true,price:25000,sellPrice:20000});
-  if(kind==='heraclesRing')item.sellPrice=60000;
+  if(kind==='biscuitPouch')Object.assign(item,{shopStock:true,price:25000});
   if(kind==='ambrosia'){
    // The inventory key carries the original roll through landing, equip and trade.
    for(let find=30;find<=50;find++)goods[kind+find]={...item,name:name+' (+'+find+'%)',art:kind,find};
@@ -791,7 +790,16 @@ const RPG = (() => {
    tension:(1-(benefit(c,'cream')+benefit(c,'lanternChoux'))*.01)*(1-.2*manica)*loafRate(c,'morayRoll'),manica};
  }
  const soldInShop=g=>!g.lab&&!g.forgeLevel&&!g.papa&&g.type!=='part'&&(!g.treasure||g.shopStock===true);
- const salePrice=g=>g.sellPrice??Math.floor(g.price*.4);
+ // Treasure buyback uses the wear level. Keep the catalog price for purchases and repair fees.
+ function salePrice(g){
+  if(g.treasure&&equipTypes.includes(g.type)){
+   if(g.level===1)return 20000;
+   if(g.level===20)return 25000;
+   if(g.level>=30&&g.level<=97)return g.level*1000;
+   if(g.level===99)return 100000;
+  }
+  return g.sellPrice??Math.floor(g.price*.4);
+ }
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
  const xpCurveVersion=5;
  const fresh=()=>({xpCurveVersion,active:null,crew:{},trips:{},day:'',used:0});

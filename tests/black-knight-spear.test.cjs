@@ -32,22 +32,22 @@ function equipped(heroId = 'luffy', level = 100) {
   return result;
 }
 
-test('the necklace is a level-60 treasure and sells for exactly 50,000 coins', () => {
+test('the necklace is a level-60 treasure and sells for exactly 60,000 coins', () => {
   const item = RPG.goods[itemId];
   assert.equal(item.name, itemName);
   assert.equal(item.type, 'acc');
   assert.equal(item.level, 60);
   assert.equal(item.treasure, true);
   assert.equal(RPG.newsItem(itemId), true);
-  assert.equal(RPG.salePrice(item), 50000);
+  assert.equal(RPG.salePrice(item), 60000);
   const { state, hero } = account('nami');
   hero.coins = 127;
   RPG.command(state, 'papaSell', itemId, 1);
-  assert.equal(hero.coins, 50127);
+  assert.equal(hero.coins, 60127);
   assert.equal(hero.bag[itemId], 1);
   RPG.command(state, 'equip', itemId, 0);
   assert.throws(() => RPG.command(state, 'papaSell', itemId, 1));
-  assert.equal(hero.coins, 50127);
+  assert.equal(hero.coins, 60127);
 });
 
 test('level 59 cannot equip it; level 60 can, but a second slot cannot duplicate it', () => {

@@ -268,7 +268,7 @@ const BABA = (() => {
     if(!items.length)continue;
     const heading=document.createElement('h3');heading.textContent=title;box.append(heading);
     for(const [id,g] of items){
-     const qty=c.bag[id]||0,price=Math.floor(g.price*.4);
+     const qty=c.bag[id]||0,price=RPG.salePrice(g);
      const holders=RPG.wearers(state,id);
      const detail='매입가 '+price.toLocaleString('ko-KR')+'코인 · 보유 '+qty+'개'+(holders.length?' · '+holders.map(h=>RPG.heroes[h.hero][0]).join(', ')+' 착용 중':'');
      row(g.name,detail,[button('판매',()=>act('papaSell',id),qty<=holders.length)],thumbnail(id,g));
@@ -307,7 +307,7 @@ const BABA = (() => {
  }
  for(const [id,g] of Object.entries(RPG.goods)){if(g.type!==category||g.papa||g.treasure&&!c.bag[id]||g.style&&g.style!==style)continue;
  const count=c.bag[id]||0,on=RPG.equipped(c,id);
- const actions=[];if(!g.treasure)actions.push(button('구매',()=>act('buy',id),c.coins<g.price||g.type!=='acc'&&count>0));if(g.type!=='jig'&&count>RPG.wearers(state,id).length)actions.push(button('판매 '+Math.floor(g.price*.4),()=>act('sell',id)))
+ const actions=[];if(!g.treasure)actions.push(button('구매',()=>act('buy',id),c.coins<g.price||g.type!=='acc'&&count>0));if(g.type!=='jig'&&count>RPG.wearers(state,id).length)actions.push(button('판매 '+RPG.salePrice(g),()=>act('sell',id)))
  const effect=g.type==='acc'?['큰 개체 확률 ×1.15','보스 출현 ×1.3','보물 발견 ×1.2','미등록 어종 ×1.5','정산액 +15%','후킹 거리 +10%','5마리당 성장 +1'][Number(id.slice(1))]:g.type==='jig'?jigEffect(id):g.type==='rod'?g.value+'g · 후킹 +'+g.rank*3:g.value+'cm/회전 · 릴링 +'+Math.round(g.rank*2+g.value/12);
  row(g.name,(g.brand&&!g.name.startsWith(g.brand)?g.brand+' · ':'')+effect+' · 보유 '+count+(section==='shop'?' · '+g.price.toLocaleString()+'코인':'')+(g.level>1?' · Lv.'+g.level:''),actions,thumbnail(id,g))
  }

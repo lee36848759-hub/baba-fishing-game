@@ -326,15 +326,15 @@ test('health treasures follow point gates and retain the rolled ambrosia option 
   assert.equal(RPG.goods.ambrosia50.find,50);
 });
 
-test('a ring sells for 60,000 coins per spare copy and an equipped copy stays in stock', () => {
+test('a ring sells for 80,000 coins per spare copy and an equipped copy stays in stock', () => {
   const {state} = roll('kingdom');
   const hero = RPG.current(state);
   hero.coins = 123;
   hero.bag.heraclesRing = 3;
   RPG.command(state, 'equip', 'heraclesRing', 0);
-  assert.equal(RPG.salePrice(RPG.goods.heraclesRing), 60000);
+  assert.equal(RPG.salePrice(RPG.goods.heraclesRing), 80000);
   RPG.command(state, 'papaSell', 'heraclesRing', 2);
-  assert.equal(hero.coins, 120123);
+  assert.equal(hero.coins, 160123);
   assert.equal(hero.bag.heraclesRing, 1);
   assert.throws(() => RPG.command(state, 'papaSell', 'heraclesRing', 1));
 });
