@@ -413,6 +413,10 @@ const RPG = (() => {
  goods.whiteHorn={name:'성문지기의 백각',type:'part',level:1,price:0,effect:'성문지기 백각일각고래 랜딩 시 마리당 1개 확정 · 왕국기사의 로드 조립 재료'};
  goods.keeperFang={name:'섬지기의송곳니',type:'acc',level:70,treasure:true};
  goods.keeperScale={name:'섬지기의비늘',type:'acc',level:70,treasure:true};
+ const keeperRelics=['keeperFang','keeperScale'];
+ const keeperMaxBonus=30;
+ const keeperSetText='종류별 1개 · 송곳니와 비늘 동시 착용 시 파워후킹 MAX 회수 거리 +'+keeperMaxBonus+'% (고정)';
+ const keeperSet=c=>keeperRelics.every(kind=>c.slots.some(id=>baseId(id)===kind));
  goods.whaleEye={name:'백각고래의 눈',type:'acc',level:70,treasure:true};
  for(const [id,type,title] of [['blackKnightRod','rod','로드'],['blackKnightReel','reel','릴']]){
   const ancient=goods['ancient'+type+'0'];
@@ -590,8 +594,8 @@ const RPG = (() => {
    poseidonManica:'에픽 장신구 · 릴링 시 장력 증가량 −'+boost(20)+'% · 파워후킹 회수 거리 +'+boost(20)+'% · 파워후킹 재사용 시간 1초 감소 · 캐릭터당 1개 착용',
    eclipseRing:'에픽 장신구 · 돌진 중 장력 증가량 −'+scaledValue(100,eclipseReduction(rate))+'% · 드랙 사용 시 거리 증가량 −'+scaledValue(100,eclipseReduction(rate))+'% · 로드 버티기 한도 +'+boost(15)+'% · 캐릭터당 1개 착용',
    predatorNecklace:'에픽 장신구 · 릴링 파워 +'+boost(20)+'% · 릴링 미스 확률 −'+boost(20)+'% · 물고기 체력 30% 이하일 때 릴링 파워 추가 +'+boost(30)+'% (암흑의 공포에서는 남은 거리 30% 이하) · 캐릭터당 1개 착용',
-   keeperFang:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 파워후킹 MAX 적중 시 '+scaledValue(accessoryInstantLand(10,item),count)+'% 확률로 즉사·랜딩 · 파워후킹 MAX 확률 +'+amount(20)+'% · 보스 등장 +'+amount(50)+'%',
-   keeperScale:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 기본 능력치 +'+amount(10)+'% (우솝 +'+amount(20)+'%) · 보물 발견 +'+amount(50)+'%',
+   keeperFang:'파워후킹 MAX 적중 시 '+scaledValue(accessoryInstantLand(10,item),count)+'% 확률로 즉사·랜딩 · 파워후킹 MAX 확률 +'+amount(20)+'% · 보스 등장 +'+amount(50)+'% · '+keeperSetText,
+   keeperScale:'기본 능력치 +'+amount(10)+'% (우솝 +'+amount(20)+'%) · 보물 발견 +'+amount(50)+'% · '+keeperSetText,
    whaleEye:'보스 등장·보물 발견·미확인 어종 확률 각각 +'+boost(50)+'% · 캐릭터당 1개 착용',
    blackKnightSpearTip:'목걸이 · 파워후킹 MAX 적중 시 '+boost(10)+'% 확률로 물고기 '+spearStunSeconds+'초 기절 · 즉사·랜딩 '+accessoryInstantLand(10,item)+'% (루피 착용 시 기절 '+boost(15)+'% · 즉사 '+accessoryInstantLand(15,item)+'%) · 캐릭터당 1개 착용',
    a0:'대어 확률 +'+amount(15)+'%',
@@ -651,7 +655,6 @@ const RPG = (() => {
   return Math.floor(thousandths/1000);
  }
  const activeItem=(c,id)=>c.hero===goods[id].owner?copies(c,id):0;
- const keeperRelics=['keeperFang','keeperScale'];
  function singleAccessoryKind(id,item){
   return item?.singleEquipKind??(keeperRelics.includes(id)||id==='whaleEye'||id==='blackKnightSpearTip'?id:null);
  }
@@ -829,6 +832,8 @@ const RPG = (() => {
    holdTension:(c.jig==='j1'?.90:c.jig==='j3'?.95:1)*(1-.01*benefit(c,'eelTwist'))*loafRate(c,'grouperRoll','armorRye'),
    reelMiss:Math.max(combatLimits.reelMissFloor,reelMiss),
    hookMiss:(electric?.05:0)+cap(.40+.18*load-lv*.005-c.stats[0]*.008-quality*.007-trait+hook-benefit(c,'bean')*.01-(fish?.powerBread?.15:0)),
+   // Apply after tier selection so tiers below MAX keep their original range.
+   keeperMaxRecovery:keeperSet(c)?1+keeperMaxBonus/100:1,
    hookMin:hookLength*mealBoost*.035*range*(1+trait+(benefit(c,'cheese')+benefit(c,'coralLoaf'))*.01)*loafRate(c,'coralTart'),
    hookMax:hookLength*mealBoost*.115*range*(1+trait+benefit(c,'chocolate')*.02+benefit(c,'mistBagel')*.01)*loafRate(c,'spiralPie'),
    line:payout/reelingPower(c,e,mealBoost,energy,fish)*Math.max(.30,1+trait-.012*lv-quality*.012-benefit(c,'walnut')*.02),

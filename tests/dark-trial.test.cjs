@@ -298,6 +298,7 @@ test('an abandoned run cannot claim scales or trigger a draw even after reaching
 test('a stale client cannot spend a trip on a new ruleset',async()=>{
   const {call,writes,state}=fixture(),before=structuredClone(state());
   assert.match((await call('start',{darkRules:2})).error,/새로고침/);
+  assert.match((await call('start',{darkRules:3})).error,/새로고침/);
   assert.match((await call('start',{darkRules:undefined})).error,/새로고침/);
   assert.deepEqual(writes,[]);
   assert.deepEqual(structuredClone(state()),before);

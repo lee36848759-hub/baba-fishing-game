@@ -5,9 +5,9 @@ for(const {name,minCm,maxCm} of darkSpecies){
  profiles[name]=[minCm,maxCm,Math.max(.04,minCm**3*.000016),maxCm**3*.000022];
 }
 const DarkTrial=(()=>{
- // v2 is the saved six-catch format. Only new tickets opt into this balance
- // so an in-progress replay still consumes its original sequence of rolls.
- const rules=3,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
+ // Ticket v2 saves six catches. Rules 3 added grades and stronger rushes,
+ // rules 4 adds the keeper pair. Replay each ticket with its original rules.
+ const rules=4,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
  const rate=20, duration=120, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;
@@ -16,7 +16,7 @@ const DarkTrial=(()=>{
  // At 20 ticks per second, higher grades cut the time to the next
  // attack by 0.15s per grade and keep pulling for another 0.20s.
  function scheduleRush(g,first){
-  if(g.config.rules===rules){
+  if(g.config.rules>=3){
    const grade=g.fish.mega?2:g.fish.champion?1:0;
    g.rush=g.t+(first?28:34)+Math.floor(random(g)*(first?15:20))-3*grade;
    g.until=g.rush+24+Math.floor(random(g)*6)+4*grade;
@@ -27,7 +27,7 @@ const DarkTrial=(()=>{
  }
  function spawn(g){
   const r=()=>random(g),cfg=g.config;
-  const force=cfg.rules===rules?rushMultiplier:1;
+  const force=cfg.rules>=3?rushMultiplier:1;
   if(cfg.v===1){
    // The original random stream is part of every outstanding v1 ticket.
    const index=darkSpeciesIndex(g,r),fish=darkSpecies[index];
@@ -65,7 +65,7 @@ const DarkTrial=(()=>{
    g.critical=null;
   }
   g.power=darkSpecies[g.index].power*(g.strength??1)*force;
-  g.initial=g.distance=(cfg.rules===rules?65:45)+Math.round(8*r()+g.fish.cm*.15);
+  g.initial=g.distance=(cfg.rules>=3?65:45)+Math.round(8*r()+g.fish.cm*.15);
   g.tension=18;
   g.arrived=g.t;
   scheduleRush(g,true);
@@ -125,7 +125,7 @@ const DarkTrial=(()=>{
    Math.round(minCm+(maxCm-minCm)*(large?.78+.22*r():r()**1.6));
   const kg=Math.max(.04,Math.round(cm**3*(.000014+r()*.000009)*100)/100);
   const fish={name,kg,cm,large:large||trophy,trophy,score:Math.round(kg*100)+cm*10};
-  if(cfg.rules===rules){
+  if(cfg.rules>=3){
    // One exclusive roll per fish, including the second fish on a lure.
    const grade=r();
    if(grade<megaChance)RPG.sizeMega(fish,profiles[name],1,r);
@@ -171,7 +171,7 @@ const DarkTrial=(()=>{
   if(g.t<g.hitUntil)return 'stun';
   if(g.t<g.blockUntil)return 'reel';
   if(g.t>=g.rush&&g.t<g.until)return 'rush';
-  const warning=g.config.rules===rules?8:14;
+  const warning=g.config.rules>=3?8:14;
   if(g.t>=g.rush-warning&&g.t<g.rush)return 'warning';
   return 'reel';
  }
@@ -255,7 +255,8 @@ const DarkTrial=(()=>{
   // Retain the timed point's hook distance unit; use the ordinary range,
   // tier interpolation and equipment bonuses to scale it.
   const length=f.hookMin+(f.hookMax-f.hookMin)*tier/15;
-  const amount=Math.min(Math.max(0,g.distance-2),cfg.hook*length/.075*factor*fatigue(g));
+  const keeperRecovery=cfg.rules>=4&&tier===15?f.keeperMaxRecovery:1;
+  const amount=Math.min(Math.max(0,g.distance-2),cfg.hook*length/.075*factor*keeperRecovery*fatigue(g));
   g.distance-=amount;
   g.tension=Math.max(0,g.tension-18);
   exhaust(g,tier===15?2.75:2.5);
@@ -315,7 +316,7 @@ const DarkTrial=(()=>{
   }
   const strength=g.energy===0?.6:1;
   if(rush){
-   const pressure=(66*(cfg.rules===rules?rushMultiplier:1)+g.power*13)*(pull?1+.38*(1-.2*f.manica):1)*f.rush*f.rushTension*strength;
+   const pressure=(66*(cfg.rules>=3?rushMultiplier:1)+g.power*13)*(pull?1+.38*(1-.2*f.manica):1)*f.rush*f.rushTension*strength;
    g.tension+=(drag?-68*f.drag:pressure*(pull?1:f.holdTension))/rate;
    g.distance+=(drag?3.1*f.dragDistance*f.line:6.4)*g.power*strength/3.5/rate;
   }else if(drag){

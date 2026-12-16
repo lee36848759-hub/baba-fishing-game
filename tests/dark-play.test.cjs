@@ -41,7 +41,7 @@ function client({legacy=false}={}){
   calls.push(action);
   if(action==='start'){
    assert.equal(args.location,'darkSea');
-   assert.equal(args.darkRules,3);
+   assert.equal(args.darkRules,4);
    const fish=state.trips[args.playId]??=RPG.roll(state,'darkSea',waters,profiles,()=>.375);
    if(legacy){fish.dark.v=1;delete fish.dark.target;delete fish.dark.cooldown;delete fish.dark.rules}
    return {catch:fish};

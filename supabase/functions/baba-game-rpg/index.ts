@@ -414,6 +414,10 @@ const RPG = (() => {
  goods.whiteHorn={name:'성문지기의 백각',type:'part',level:1,price:0,effect:'성문지기 백각일각고래 랜딩 시 마리당 1개 확정 · 왕국기사의 로드 조립 재료'};
  goods.keeperFang={name:'섬지기의송곳니',type:'acc',level:70,treasure:true};
  goods.keeperScale={name:'섬지기의비늘',type:'acc',level:70,treasure:true};
+ const keeperRelics=['keeperFang','keeperScale'];
+ const keeperMaxBonus=30;
+ const keeperSetText='종류별 1개 · 송곳니와 비늘 동시 착용 시 파워후킹 MAX 회수 거리 +'+keeperMaxBonus+'% (고정)';
+ const keeperSet=c=>keeperRelics.every(kind=>c.slots.some(id=>baseId(id)===kind));
  goods.whaleEye={name:'백각고래의 눈',type:'acc',level:70,treasure:true};
  for(const [id,type,title] of [['blackKnightRod','rod','로드'],['blackKnightReel','reel','릴']]){
   const ancient=goods['ancient'+type+'0'];
@@ -591,8 +595,8 @@ const RPG = (() => {
    poseidonManica:'에픽 장신구 · 릴링 시 장력 증가량 −'+boost(20)+'% · 파워후킹 회수 거리 +'+boost(20)+'% · 파워후킹 재사용 시간 1초 감소 · 캐릭터당 1개 착용',
    eclipseRing:'에픽 장신구 · 돌진 중 장력 증가량 −'+scaledValue(100,eclipseReduction(rate))+'% · 드랙 사용 시 거리 증가량 −'+scaledValue(100,eclipseReduction(rate))+'% · 로드 버티기 한도 +'+boost(15)+'% · 캐릭터당 1개 착용',
    predatorNecklace:'에픽 장신구 · 릴링 파워 +'+boost(20)+'% · 릴링 미스 확률 −'+boost(20)+'% · 물고기 체력 30% 이하일 때 릴링 파워 추가 +'+boost(30)+'% (암흑의 공포에서는 남은 거리 30% 이하) · 캐릭터당 1개 착용',
-   keeperFang:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 파워후킹 MAX 적중 시 '+scaledValue(accessoryInstantLand(10,item),count)+'% 확률로 즉사·랜딩 · 파워후킹 MAX 확률 +'+amount(20)+'% · 보스 등장 +'+amount(50)+'%',
-   keeperScale:'송곳니와 비늘 동시 착용 가능 · 종류별 1개 · 기본 능력치 +'+amount(10)+'% (우솝 +'+amount(20)+'%) · 보물 발견 +'+amount(50)+'%',
+   keeperFang:'파워후킹 MAX 적중 시 '+scaledValue(accessoryInstantLand(10,item),count)+'% 확률로 즉사·랜딩 · 파워후킹 MAX 확률 +'+amount(20)+'% · 보스 등장 +'+amount(50)+'% · '+keeperSetText,
+   keeperScale:'기본 능력치 +'+amount(10)+'% (우솝 +'+amount(20)+'%) · 보물 발견 +'+amount(50)+'% · '+keeperSetText,
    whaleEye:'보스 등장·보물 발견·미확인 어종 확률 각각 +'+boost(50)+'% · 캐릭터당 1개 착용',
    blackKnightSpearTip:'목걸이 · 파워후킹 MAX 적중 시 '+boost(10)+'% 확률로 물고기 '+spearStunSeconds+'초 기절 · 즉사·랜딩 '+accessoryInstantLand(10,item)+'% (루피 착용 시 기절 '+boost(15)+'% · 즉사 '+accessoryInstantLand(15,item)+'%) · 캐릭터당 1개 착용',
    a0:'대어 확률 +'+amount(15)+'%',
@@ -652,7 +656,6 @@ const RPG = (() => {
   return Math.floor(thousandths/1000);
  }
  const activeItem=(c,id)=>c.hero===goods[id].owner?copies(c,id):0;
- const keeperRelics=['keeperFang','keeperScale'];
  function singleAccessoryKind(id,item){
   return item?.singleEquipKind??(keeperRelics.includes(id)||id==='whaleEye'||id==='blackKnightSpearTip'?id:null);
  }
@@ -830,6 +833,8 @@ const RPG = (() => {
    holdTension:(c.jig==='j1'?.90:c.jig==='j3'?.95:1)*(1-.01*benefit(c,'eelTwist'))*loafRate(c,'grouperRoll','armorRye'),
    reelMiss:Math.max(combatLimits.reelMissFloor,reelMiss),
    hookMiss:(electric?.05:0)+cap(.40+.18*load-lv*.005-c.stats[0]*.008-quality*.007-trait+hook-benefit(c,'bean')*.01-(fish?.powerBread?.15:0)),
+   // Apply after tier selection so tiers below MAX keep their original range.
+   keeperMaxRecovery:keeperSet(c)?1+keeperMaxBonus/100:1,
    hookMin:hookLength*mealBoost*.035*range*(1+trait+(benefit(c,'cheese')+benefit(c,'coralLoaf'))*.01)*loafRate(c,'coralTart'),
    hookMax:hookLength*mealBoost*.115*range*(1+trait+benefit(c,'chocolate')*.02+benefit(c,'mistBagel')*.01)*loafRate(c,'spiralPie'),
    line:payout/reelingPower(c,e,mealBoost,energy,fish)*Math.max(.30,1+trait-.012*lv-quality*.012-benefit(c,'walnut')*.02),
@@ -2555,9 +2560,9 @@ for(const {name,minCm,maxCm} of darkSpecies){
  profiles[name]=[minCm,maxCm,Math.max(.04,minCm**3*.000016),maxCm**3*.000022];
 }
 const DarkTrial=(()=>{
- // v2 is the saved six-catch format. Only new tickets opt into this balance
- // so an in-progress replay still consumes its original sequence of rolls.
- const rules=3,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
+ // Ticket v2 saves six catches. Rules 3 added grades and stronger rushes,
+ // rules 4 adds the keeper pair. Replay each ticket with its original rules.
+ const rules=4,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
  const rate=20, duration=120, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;
@@ -2566,7 +2571,7 @@ const DarkTrial=(()=>{
  // At 20 ticks per second, higher grades cut the time to the next
  // attack by 0.15s per grade and keep pulling for another 0.20s.
  function scheduleRush(g,first){
-  if(g.config.rules===rules){
+  if(g.config.rules>=3){
    const grade=g.fish.mega?2:g.fish.champion?1:0;
    g.rush=g.t+(first?28:34)+Math.floor(random(g)*(first?15:20))-3*grade;
    g.until=g.rush+24+Math.floor(random(g)*6)+4*grade;
@@ -2577,7 +2582,7 @@ const DarkTrial=(()=>{
  }
  function spawn(g){
   const r=()=>random(g),cfg=g.config;
-  const force=cfg.rules===rules?rushMultiplier:1;
+  const force=cfg.rules>=3?rushMultiplier:1;
   if(cfg.v===1){
    // The original random stream is part of every outstanding v1 ticket.
    const index=darkSpeciesIndex(g,r),fish=darkSpecies[index];
@@ -2615,7 +2620,7 @@ const DarkTrial=(()=>{
    g.critical=null;
   }
   g.power=darkSpecies[g.index].power*(g.strength??1)*force;
-  g.initial=g.distance=(cfg.rules===rules?65:45)+Math.round(8*r()+g.fish.cm*.15);
+  g.initial=g.distance=(cfg.rules>=3?65:45)+Math.round(8*r()+g.fish.cm*.15);
   g.tension=18;
   g.arrived=g.t;
   scheduleRush(g,true);
@@ -2675,7 +2680,7 @@ const DarkTrial=(()=>{
    Math.round(minCm+(maxCm-minCm)*(large?.78+.22*r():r()**1.6));
   const kg=Math.max(.04,Math.round(cm**3*(.000014+r()*.000009)*100)/100);
   const fish={name,kg,cm,large:large||trophy,trophy,score:Math.round(kg*100)+cm*10};
-  if(cfg.rules===rules){
+  if(cfg.rules>=3){
    // One exclusive roll per fish, including the second fish on a lure.
    const grade=r();
    if(grade<megaChance)RPG.sizeMega(fish,profiles[name],1,r);
@@ -2721,7 +2726,7 @@ const DarkTrial=(()=>{
   if(g.t<g.hitUntil)return 'stun';
   if(g.t<g.blockUntil)return 'reel';
   if(g.t>=g.rush&&g.t<g.until)return 'rush';
-  const warning=g.config.rules===rules?8:14;
+  const warning=g.config.rules>=3?8:14;
   if(g.t>=g.rush-warning&&g.t<g.rush)return 'warning';
   return 'reel';
  }
@@ -2805,7 +2810,8 @@ const DarkTrial=(()=>{
   // Retain the timed point's hook distance unit; use the ordinary range,
   // tier interpolation and equipment bonuses to scale it.
   const length=f.hookMin+(f.hookMax-f.hookMin)*tier/15;
-  const amount=Math.min(Math.max(0,g.distance-2),cfg.hook*length/.075*factor*fatigue(g));
+  const keeperRecovery=cfg.rules>=4&&tier===15?f.keeperMaxRecovery:1;
+  const amount=Math.min(Math.max(0,g.distance-2),cfg.hook*length/.075*factor*keeperRecovery*fatigue(g));
   g.distance-=amount;
   g.tension=Math.max(0,g.tension-18);
   exhaust(g,tier===15?2.75:2.5);
@@ -2865,7 +2871,7 @@ const DarkTrial=(()=>{
   }
   const strength=g.energy===0?.6:1;
   if(rush){
-   const pressure=(66*(cfg.rules===rules?rushMultiplier:1)+g.power*13)*(pull?1+.38*(1-.2*f.manica):1)*f.rush*f.rushTension*strength;
+   const pressure=(66*(cfg.rules>=3?rushMultiplier:1)+g.power*13)*(pull?1+.38*(1-.2*f.manica):1)*f.rush*f.rushTension*strength;
    g.tension+=(drag?-68*f.drag:pressure*(pull?1:f.holdTension))/rate;
    g.distance+=(drag?3.1*f.dragDistance*f.line:6.4)*g.power*strength/3.5/rate;
   }else if(drag){
