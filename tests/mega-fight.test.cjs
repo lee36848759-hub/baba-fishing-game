@@ -33,6 +33,7 @@ function battle({ pressure = 1, burst = 13, start = 190, mega = true, overload =
   math.random = () => random();
   let live;
   live = vm.createContext({
+    criticalReel: null,
     RPG, kingdomFish, BABA: { hero: () => hero }, Math: math,
     $: id => nodes[id] ||= { style: { setProperty() {} }, classList: { contains: () => false }, textContent: '' },
     phase: 'fight', fishingPaused: false, time: 3, fightAge: 3,
@@ -306,6 +307,8 @@ test('recovery gear ticks at ten and fifteen active seconds, stacks the outfit o
 
 test('nectar rolls once, Hebe rolls on a downward crossing and only its rescue readies the next guaranteed MAX', () => {
   const b=battle({mega:false}),f=b.live,h=f.BABA.hero();
+  // A zero roll should exercise the rescue and the next hook, not end the fight on the rainbow reel.
+  h.reel='reelS1';
   h.slots=['nectar','hebeBlessing'];const kit=f.assignedCatch.healthKit=RPG.healthEquipment(h);
   let calls=0;b.setRandom(()=>{calls++;return .49});
   f.playerHealth=88.5;f.spendFightHealth(25);assert.equal(f.playerHealth,80);

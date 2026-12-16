@@ -30,6 +30,7 @@ function stage() {
   const math = Object.create(Math);
   math.random = () => 0.4;
   const ctx = vm.createContext({
+    criticalReel: null,
     energy: 100, fishEndurance: 1, playerHealth: 100, playerMaxHealth: 100,
     phase: 'ready', currentLocation: 'kingdom', fishingPaused: false, vibrationFocused: true,
     time: 9, castAge: 0, fightAge: 9, powerKick: 0, charge: 7, powerPressUntil: 0,

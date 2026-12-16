@@ -31,6 +31,7 @@ function harness(phase = 'fight') {
   node('exitOverlay').classList.contains = () => false;
   const addEventListener = (name, fn) => (events[name] ||= []).push(fn);
   const live = vm.createContext({
+    criticalReel: null,
     $: node, phase, quotaBusy: false, fishingPaused: false, resumeFramePending: false,
     holdingReel: true, holdingDrag: true, vibrationFocused: true, soundOn: true,
     last: 1000, time: 17, fightAge: 10, dist: 130, tension: 65, charge: 4,
