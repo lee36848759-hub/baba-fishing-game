@@ -243,3 +243,34 @@
  .papaGuestBody{clip-path:none}
  .papaGuest .papaGuestHand{display:none}
 }
+
+/* Both outfits use the same inventory. Keep the switch visible while scrolling. */
+#rpgSub .equipmentSwitch{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;flex:0 0 100%;
+ padding:3px;border:1px solid #846746;border-radius:10px;background:#10252b
+}
+#rpgPanel .equipmentSwitch button{
+ min-width:0;min-height:36px;padding:5px 0;border-radius:6px;
+ background:#25434a;color:#f4e7cf;border:1px solid #43636a;white-space:nowrap
+}
+#rpgPanel .equipmentSwitch [aria-pressed="true"]{
+ background:linear-gradient(#ffe3a0,#e7b55f);color:#402b11;border-color:#ffe4a8;
+ font-weight:800;opacity:1
+}
+#rpgPanel .equipmentSwitch [aria-pressed="true"]::before{content:"✓";margin-right:.35em}
+#rpgPanel .equipmentSwitch button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#rpgPanel[data-section="bag"] #rpgMsg{font-size:13px;word-break:keep-all;overflow-wrap:anywhere}
+@media(orientation:landscape) and (max-height:480px){
+ #rpgPanel .equipmentSwitch button{min-height:29px;padding:3px;font-size:13px}
+ #rpgPanel[data-section="bag"] #rpgTabs{gap:3px;flex-shrink:0}
+ #rpgPanel[data-section="bag"] #rpgTabs button{white-space:nowrap;padding:5px 3px;font-size:12px;flex:1 0 auto}
+ #rpgPanel[data-section="bag"] .modal{overflow-y:auto}
+ #rpgPanel[data-section="bag"] #rpgRows{min-height:64px}
+ #rpgPanel[data-section="bag"] #rpgSub{column-gap:4px;row-gap:3px;font-size:12px}
+ #rpgPanel[data-section="bag"] .crewSwitch{padding:5px 6px;font-size:12px}
+ #rpgPanel[data-section="bag"] #rpgBack{padding:6px}
+}
+@media(orientation:landscape) and (max-height:350px){
+ #rpgPanel[data-section="bag"] .modal{width:min(56vw,455px);gap:2px;padding-block:4px}
+ #rpgPanel[data-section="bag"] #rpgRows{min-height:54px}
+}

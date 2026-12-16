@@ -972,6 +972,10 @@ const RPG = (() => {
    if(!isElectric(h))delete h.previousElectricGear;
   }
   updateWornStock(s,before);
+  pruneEquipmentPresets(s);
+  for(const h of Object.values(s.crew)){
+   if(h.equipmentPresets&&h.activePreset==null)h.activePreset=activePreset(h);
+  }
  }
  const wornIds=c=>[c.rod,c.reel,c.jig,c.hat,c.shirt,c.pants,c.boots,...c.slots];
  function wearers(s,id){return Object.values(s.crew).flatMap(h=>wornIds(h).filter(item=>item===id).map(()=>h))}
@@ -1251,6 +1255,7 @@ const RPG = (() => {
    if(tradeLocked(s,id))s.tradeLocks[key]=true;
    c.bag[key]=(c.bag[key]||0)+1;
   }
+  pruneEquipmentPresets(s,id,c.bag[id],key);
   if(!c.bag[id]&&s.tradeLocks)delete s.tradeLocks[id];
  }
  function enhanceLab(s,id,slot){
@@ -1297,14 +1302,56 @@ const RPG = (() => {
  const presetFields=['rod','reel','jig','hat','shirt','pants','boots'];
  function equipmentPreset(c){
   return {...Object.fromEntries(presetFields.map(type=>[type,c[type]??null])),
-   slots:Array.from({length:4},(_,i)=>c.slots[i]??null),grams:c.grams??0};
+   slots:Array.from({length:4},(_,i)=>c.slots?.[i]??null),grams:c.grams??0,
+   ...(isStaff(c)&&c.previousStaffGear?{previousStaffGear:[...c.previousStaffGear]}:{}),
+   ...(isElectric(c)&&c.previousElectricGear?{previousElectricGear:[...c.previousElectricGear]}:{})};
  }
  function presetMatches(c,preset){
   return !!preset&&presetFields.every(type=>(c[type]??null)===preset[type])&&
    (c.grams??0)===preset.grams&&c.slots.every((id,i)=>(id??null)===preset.slots?.[i]);
  }
- function switchEquipmentPreset(s,c,index){
-  const p=c.equipmentPresets?.[index];
+ // The worn slots are authoritative. Older saves have no preset number and
+ // start on 1, unless only their manually saved second outfit matches.
+ function activePreset(c){
+  if(c.activePreset===1||c.activePreset===2)return c.activePreset;
+  return presetMatches(c,c.equipmentPresets?.[2])&&!presetMatches(c,c.equipmentPresets?.[1])?2:1;
+ }
+ function syncActivePreset(c){
+  if(c.activePreset===1||c.activePreset===2)
+   (c.equipmentPresets??={})[c.activePreset]=equipmentPreset(c);
+ }
+ // Apply a stock reduction to references only. Each outfit has its own
+ // allowance, so an item shared by 1 and 2 is never reserved or counted twice.
+ function pruneEquipmentPresets(s,removed=null,remaining=0,replacement=null){
+  const bag=current(s)?.bag;
+  if(!bag)return;
+  for(const c of Object.values(s.crew)){
+   if(!c.equipmentPresets)continue;
+   for(const n of [1,2]){
+    const p=c.equipmentPresets[n];
+    if(!p)continue;
+    const used=new Map(),lv=level(c);
+    function keep(id,type){
+     if(!id)return null;
+     const count=used.get(id)||0;
+     if(id===removed&&count>=remaining)id=replacement;
+     if(!id||!Object.hasOwn(goods,id))return null;
+     const item=goods[id],qty=(used.get(id)||0)+1;
+     if(item.type!==type||lv<item.level||qty>(bag[id]||0))return null;
+     used.set(id,qty);return id;
+    }
+    for(const type of presetFields)p[type]=keep(p[type],type);
+    p.slots=Array.from({length:4},(_,i)=>keep(p.slots?.[i],'acc'));
+    clearDuplicateHealthTreasures(p.slots);
+    if(!tackleReady(p))p.rod=p.reel=null;
+    for(const key of ['previousStaffGear','previousElectricGear']){
+     if(!(key==='previousStaffGear'?isStaff(p):isElectric(p)))delete p[key];
+     else if(Array.isArray(p[key]))p[key]=gearTypes.map((type,i)=>keep(p[key][i],type));
+    }
+   }
+  }
+ }
+ function switchEquipmentPreset(s,c,p){
   if(!p||!Array.isArray(p.slots)||p.slots.length!==4)throw Error('저장된 장비 설정이 없습니다.');
   const next=equipmentPreset(p),counts=new Map();
   const check=(id,type)=>{
@@ -1325,21 +1372,24 @@ const RPG = (() => {
   }
   for(const [id,count] of counts){
    const other=wearers(s,id).filter(owner=>owner!==c).length;
-   if((c.bag[id]||0)<other+count)throw Error(goods[id].name+' 보유 수량이 부족하거나 다른 캐릭터가 착용 중입니다.');
+   if((c.bag[id]||0)<count)throw Error(goods[id].name+' 보유 수량이 부족합니다.');
+   if(c.bag[id]<other+count)throw Error('다른 캐릭터가 '+goods[id].name+' 장비를 착용 중입니다.');
   }
   // Preserve the ordinary gear that the paired tackles restore on removal.
   const previous=isStaff(c)?c.previousStaffGear:isElectric(c)?c.previousElectricGear:[c.rod??null,c.reel??null];
   delete c.previousStaffGear;delete c.previousElectricGear;
-  if(isStaff(next))c.previousStaffGear=previous??[null,null];
-  if(isElectric(next))c.previousElectricGear=previous??[null,null];
+  if(isStaff(next))next.previousStaffGear??=previous??[null,null];
+  if(isElectric(next))next.previousElectricGear??=previous??[null,null];
   Object.assign(c,next);
  }
  function command(s,op,id,slot,random=Math.random){
   id=canonicalAncient(id);
-  const switching=['staffOn','staffOff','electricOn','electricOff','starter','equip','transfer','unequip','applyEquipmentPreset'].includes(op);
+  const switching=['staffOn','staffOff','electricOn','electricOff','starter','equip','transfer','unequip','applyEquipmentPreset','switchPreset'].includes(op);
   const before=switching?wearSnapshot(s):null;
   const result=performCommand(s,op,id,slot,random);
   if(before)updateWornStock(s,before);
+  if(op==='transfer'){for(const h of Object.values(s.crew))syncActivePreset(h)}
+  else if(current(s)&&(switching||['clear','grams','forge','enhanceLab'].includes(op)))syncActivePreset(current(s));
   return result;
  }
  function performCommand(s,op,id,slot,random){
@@ -1351,11 +1401,26 @@ const RPG = (() => {
   }
   if(op==='select'&&Object.hasOwn(s.crew,id)){s.active=id;poolInventory(s);return}
   if(!c)fail('먼저 캐릭터를 만들어 주세요.');
+  if(op==='switchPreset'){
+   if(id!==c.hero||![1,2].includes(slot))fail('캐릭터 또는 장비 설정 번호를 확인해 주세요.');
+   const previous=activePreset(c);
+   if(previous===slot)return;
+   const worn=equipmentPreset(c);
+   // The first use of the second outfit starts with the free starter tackle.
+   const spareJig=c.jig==='j0'||(c.bag.j0||0)>wearers(s,'j0').length;
+   const next=c.equipmentPresets?.[slot]??equipmentPreset({jig:spareJig?'j0':null});
+   switchEquipmentPreset(s,c,next);
+   (c.equipmentPresets??={})[previous]=worn;
+   c.activePreset=slot;
+   return;
+  }
+  // Keep explicit saves usable for tabs opened before automatic switching.
   if(op==='saveEquipmentPreset'||op==='applyEquipmentPreset'){
    if(id!==c.hero||![1,2].includes(slot))fail('캐릭터 또는 장비 설정 번호를 확인해 주세요.');
    if(op==='saveEquipmentPreset'){
     (c.equipmentPresets??={})[slot]=equipmentPreset(c);
-   }else switchEquipmentPreset(s,c,slot);
+   }else switchEquipmentPreset(s,c,c.equipmentPresets?.[slot]);
+   delete c.activePreset;
    return;
   }
   if(op==='chooseWing'){
@@ -1580,7 +1645,7 @@ const RPG = (() => {
    const balance=c.coins+qty*salePrice(g);
    if(!Number.isSafeInteger(balance))fail('코인 정산 범위를 초과했어요.');
    if(gearTypes.includes(g.type))c.wornStock?.[id]?.splice(0,qty);
-   c.bag[id]-=qty;c.coins=balance;return
+   c.bag[id]-=qty;c.coins=balance;pruneEquipmentPresets(s,id,c.bag[id]);return
   }
   if(op==='unequip'&&['rod','reel','hat','shirt','pants','boots'].includes(g.type)&&c[g.type]===id){c[g.type]=null;return}
   if((op==='equip'||op==='transfer')&&equipTypes.includes(g.type)&&level(c)>=g.level){
@@ -2183,5 +2248,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,megaChance,ghostMegaChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {activePreset,pruneEquipmentPresets,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,megaChance,ghostMegaChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

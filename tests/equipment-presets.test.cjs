@@ -72,3 +72,118 @@ test('client and deployed server model use identical rules',()=>{
  const server=fs.readFileSync(path.join(root,'supabase/functions/baba-game-rpg/index.ts'),'utf8');
  assert.ok(server.includes(source));
 });
+
+const selectPreset=(s,n)=>RPG.command(s,'switchPreset',s.active,n);
+test('first switch keeps the entire legacy outfit and reload keeps later edits',()=>{
+ const {s,c,rod,reel,acc}=setup();
+ c.wing='harmony';c.coins=15000;
+ const outfit=[rod,reel,'j1','captainHat','captainJacket','poseidonPants','captainBoots'];
+ for(const id of outfit){c.bag[id]=1;RPG.command(s,'equip',id)}
+ for(const [i,id] of [acc,acc,'keeperFang','keeperScale'].entries()){
+  c.bag[id]??=1;RPG.command(s,'equip',id,i);
+ }
+ c.condition={rod:47,reel:68};
+ const stock=json(c.bag),first=json(c);
+ assert.equal(RPG.activePreset(c),1);
+ selectPreset(s,2);
+ assert.equal(c.rod,null);assert.equal(c.reel,null);assert.equal(c.jig,'j0');
+ assert.deepEqual(json(c.slots),[null,null,null,null]);
+ for(const type of ['hat','shirt','pants','boots'])assert.equal(c[type],null);
+ RPG.command(s,'equip',reel);RPG.command(s,'equip',acc,3);
+ c.condition.reel=61;
+ const reloaded=json(s);RPG.poolInventory(reloaded);
+ const hero=RPG.current(reloaded);
+ assert.equal(RPG.activePreset(hero),2);
+ for(let i=0;i<5;i++){
+  selectPreset(reloaded,1);
+  for(const type of ['rod','reel','jig','hat','shirt','pants','boots','slots','bag','coins','wing'])
+   assert.deepEqual(json(hero[type]),first[type]);
+  assert.deepEqual(json(hero.condition),{rod:47,reel:61});
+  selectPreset(reloaded,2);
+  assert.equal(hero.rod,null);assert.equal(hero.reel,reel);
+  assert.deepEqual(json(hero.slots),[null,null,null,acc]);
+  assert.deepEqual(json(hero.bag),stock);
+  assert.equal(RPG.wearers(reloaded,acc).length,1);
+ }
+});
+test('equal outfits have one selection, invalid or repeated commands preserve it',()=>{
+ const {s,c}=setup();
+ selectPreset(s,2);
+ assert.equal(RPG.activePreset(c),2);
+ const prev=json(s);
+ selectPreset(s,2);
+ for(const slot of [0,3,'2',null])assert.throws(()=>selectPreset(s,slot));
+ assert.throws(()=>RPG.command(s,'switchPreset','nami',1));
+ assert.deepEqual(json(s),prev);
+ selectPreset(s,1);assert.equal(RPG.activePreset(c),1);
+});
+test('saved outfits are independent per character and cannot borrow worn items silently',()=>{
+ const {s,c,rod}=setup();
+ RPG.command(s,'equip',rod);selectPreset(s,2);
+ RPG.command(s,'create','zoro');
+ const second=RPG.current(s);second.xp=c.xp;
+ assert.equal(RPG.activePreset(second),1);
+ RPG.command(s,'equip',rod);
+ RPG.command(s,'select','luffy');
+ const prev=json(s);
+ assert.throws(()=>selectPreset(s,1),/다른 캐릭터/);
+ assert.deepEqual(json(s),prev);
+ RPG.command(s,'select','zoro');selectPreset(s,2);
+ RPG.command(s,'select','luffy');selectPreset(s,1);
+ assert.equal(c.rod,rod);assert.equal(second.rod,null);
+ assert.equal(RPG.activePreset(second),2);
+});
+test('selling, listing or losing a copy clears only the affected slots',()=>{
+ const {s,c,rod,acc}=setup();
+ RPG.command(s,'equip',rod);
+ RPG.command(s,'equip',acc,0);RPG.command(s,'equip',acc,1);selectPreset(s,2);
+ RPG.command(s,'sell',acc,1);
+ assert.deepEqual(json(c.equipmentPresets[1].slots),[acc,null,null,null]);
+ RPG.pruneEquipmentPresets(s,rod,0);
+ assert.equal(c.bag[rod],1);
+ c.bag[rod]--;
+ assert.equal(c.equipmentPresets[1].rod,null);
+ selectPreset(s,1);
+ assert.equal(c.rod,null);assert.equal(c.slots[0],acc);
+ selectPreset(s,2);
+ delete c.bag[acc];RPG.poolInventory(s);selectPreset(s,1);
+ assert.equal(c.slots[0],null);
+});
+test('paired sets retain their own previous gear and cannot load a single half',()=>{
+ const {s,c,rod,reel}=setup();
+ for(const id of [rod,reel])RPG.command(s,'equip',id);
+ for(const id of [...RPG.tackleSets.staff,...RPG.tackleSets.electric])c.bag[id]=1;
+ RPG.command(s,'staffOn');selectPreset(s,2);
+ RPG.command(s,'electricOn');selectPreset(s,1);
+ assert.ok(RPG.isStaff(c));RPG.command(s,'staffOff');
+ assert.equal(c.rod,rod);assert.equal(c.reel,reel);
+ selectPreset(s,2);assert.ok(RPG.isElectric(c));RPG.command(s,'electricOff');
+ assert.equal(c.rod,null);assert.equal(c.reel,null);
+ RPG.command(s,'electricOn');selectPreset(s,1);RPG.command(s,'sell','electricRod',1);
+ selectPreset(s,2);
+ assert.equal(c.rod,null);assert.equal(c.reel,null);assert.ok(RPG.tackleReady(c));
+});
+test('forge, research and destruction follow real stock keys, never item copies',()=>{
+ const {s,c,rod}=setup();
+ c.coins=1000000;c.bag.forgeStone=100;
+ RPG.command(s,'equip',rod);c.condition.rod=53;
+ selectPreset(s,2);RPG.command(s,'equip',rod);
+ const forged=RPG.command(s,'forge',rod,'rod',()=>0).newId;
+ selectPreset(s,1);assert.equal(c.rod,forged);assert.equal(c.condition.rod,53);
+ const lab=RPG.command(s,'enhanceLab',forged,'rod');
+ selectPreset(s,2);assert.equal(c.rod,lab);assert.equal(c.condition.rod,53);
+ while(RPG.forgeLevel(c.rod)<6)RPG.command(s,'forge',c.rod,'rod',()=>0);
+ const broken=RPG.command(s,'forge',c.rod,'rod',()=>.99);
+ assert.equal(broken.outcome,'destroyed');assert.equal(c.rod,null);
+ selectPreset(s,1);assert.equal(c.rod,null);assert.equal(c.bag[broken.id],0);
+});
+test('reload identifies the previous manual selection before the first edit',()=>{
+ const {s,c,rod}=setup();
+ RPG.command(s,'saveEquipmentPreset',c.hero,1);
+ RPG.command(s,'equip',rod);RPG.command(s,'saveEquipmentPreset',c.hero,2);
+ RPG.poolInventory(s);
+ assert.equal(RPG.activePreset(c),2);
+ RPG.command(s,'grams',null,1);assert.equal(RPG.activePreset(c),2);
+ selectPreset(s,1);assert.equal(c.rod,null);assert.equal(c.grams,0);
+ selectPreset(s,2);assert.equal(c.rod,rod);assert.equal(c.grams,1);
+});

@@ -61,19 +61,27 @@ test('the bag header follows the active hero across tabs without duplicating the
   $('cabinHero').parentElement = element('div');
   const ctx = {
     document, RPG, state, $, hero: () => RPG.current(state), labels: {},
-    assets: {}, breadArt: {}, setEpicItemText() {},
+    assets: {}, breadArt: {}, setEpicItemText() {}, busy: false,
+    BABA: {canSwitchPreset: () => true},
     section: 'bag', category: 'status', scheduleTackle() {}, renderShelves() {},
   };
   const render = runInNewContext(html.slice(html.indexOf('const button=(text,fn'),
     html.indexOf('function gearEffect(')) + '\nrenderContents', ctx);
   const gauges = () => $('rpgSub').children.filter(node => node.className === 'bagXp');
+  const presets = () => $('rpgSub').children.filter(node => node.className === 'equipmentSwitch');
   RPG.command(state, 'select', 'nami');
   render();
   assert.equal(gauges()[0].children[0].textContent, '경험치 117 / 217');
+  assert.equal(presets().length, 1);
+  assert.equal(presets()[0].children[0]['aria-pressed'], 'true');
+  assert.equal(presets()[0].children[1].disabled, false);
+  RPG.command(state, 'switchPreset', 'nami', 2);
   ctx.category = 'bread';
   render();
   assert.equal(gauges().length, 1);
   assert.equal(gauges()[0].children[2].value, 117);
+  assert.equal(presets().length, 1);
+  assert.equal(presets()[0].children[1]['aria-pressed'], 'true');
   RPG.command(state, 'select', 'robin');
   ctx.category = 'rod';
   render();
@@ -88,4 +96,5 @@ test('the bag header follows the active hero across tabs without duplicating the
   ctx.picker = false;
   render();
   assert.equal(gauges().length, 0);
+  assert.equal(presets().length, 0);
 });
