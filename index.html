@@ -611,7 +611,7 @@ body:not([data-phase="menu"]) #gameTools > button{
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=captain-wardrobe-1"></script><script src="rpg/standby-wear.js?v=1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=captain-wardrobe-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=six-rank-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=ghost-1"></script><script src="rpg/grip-art.js?v=side-grip-3"></script><script src="rpg/fight-rig.js?v=cursed-art-1"></script><script>
+</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=captain-wardrobe-1"></script><script src="rpg/standby-wear.js?v=1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=captain-wardrobe-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=six-rank-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=ghost-1"></script><script src="rpg/grip-art.js?v=side-grip-3"></script><script src="rpg/fight-rig.js?v=spin-seat-1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -841,15 +841,17 @@ const BABA = (() => {
   let thumbRest;
   if(img?.naturalWidth){
    const size=h*(c.hero==='chopper'?.077:bait?.095:.084);
+   // Start the spinning stem inside the curled fingers, close to their outer edge.
+   const mountY=integrated?0:bait?-gripWidth*(rodImage ? .65 : .44):h*(c.hero==='chopper' ? .033 : .022);
    ctx.save();if(inward)ctx.scale(1,-1);
-   thumbRest=FightRig.cabinReel(ctx,{...cabinetGear,img},seat,integrated?0:side*gripWidth*(rodImage ? .65 : .44),size);
+   thumbRest=FightRig.cabinReel(ctx,{...cabinetGear,img},seat,mountY,size);
    ctx.restore();
   }
   // Lock the reel foot to the same seat as the rod. The portrait in front
   // naturally masks the section of handle inside the hand.
   const halfFoot=h*.019;
   if(!integrated&&!royal){
-   line(seat-halfFoot,side*gripWidth*.39,seat+halfFoot,side*gripWidth*.39,'#454647',gripWidth*.55);
+   if(bait)line(seat-halfFoot,side*gripWidth*.39,seat+halfFoot,side*gripWidth*.39,'#454647',gripWidth*.55);
    for(const collar of [seat-halfFoot,seat+halfFoot]){
     line(collar,-gripWidth*.48,collar,gripWidth*.58,rod?trim:'#bbab84',Math.max(1.2,h*.0036));
    }

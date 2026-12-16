@@ -91,6 +91,18 @@ const FightRig = (() => {
  }
  const rightBaitAtlas={path:'rpg/rig/grips/bait-b1.webp',cols:4,bodyView:3,rightFacing:true,views:[{foot:[.49,.70636],outlet:[.35,.42385],axle:[.49,.57376]},{foot:[.25,.65447],outlet:[.21,.48727],axle:[.59,.52187]},{foot:[.26,.65447],outlet:[.22,.45844],axle:[.61,.53916],grip:[.3,.37196]},{foot:[.305,.881],outlet:[.21,.578],axle:[.894,.648],grip:[.415,.376]}]};
  function manualBait(gear){return gear.bait&&gear.reel!=='electricReel';}
+ // The horizontal foot slides inside the rod seat. Keep a narrow, flared
+ // stem at the anchor, then expose the entire reel below the shoe.
+ // Build the path in units of reel width, without moving the hand or axle.
+ function clipSpinningFoot(ctx,x,y,w,h,tilt,depth){
+  ctx.save();ctx.translate(x,y);ctx.scale(w,h);ctx.rotate(tilt);
+  ctx.beginPath();
+  ctx.moveTo(-2,depth);ctx.lineTo(-.080,depth);
+  ctx.lineTo(-.084,-.022);ctx.lineTo(.084,-.022);
+  ctx.lineTo(.080,depth);ctx.lineTo(2,depth);
+  ctx.lineTo(2,2);ctx.lineTo(-2,2);ctx.closePath();
+  ctx.restore();ctx.clip();
+ }
  function modelView(ctx,gear,view,width,bodyOnly=false,mountOffset=gear.bait?-8:8,beforeBody,poseAngle=0,rightBait=false){
   const key=viewKey(gear),blueRight=rightBait&&angleKey(gear.artKey||gear.reel)==='reelB1';
   const meta=blueRight?rightBaitAtlas:angleSets[key],img=blueRight?BabaArt.image(rightBaitAtlas.path):prepareAngles(key);
@@ -109,6 +121,7 @@ const FightRig = (() => {
   mountReel(ctx,gear.reelGlow,width,height,()=>{
    ctx.translate(0,mountOffset);ctx.rotate(correction);ctx.scale(sgn,1);ctx.translate(-ax*width,-ay*height);
   },()=>{
+   if(!gear.bait&&key!=='electricReel')clipSpinningFoot(ctx,ax*width,ay*height,width,width,v.tilt||0,.094);
    if(bodyOnly&&v.clip){
     ctx.beginPath();v.clip.forEach(([u,y],i)=>i?ctx.lineTo(u*width,y*height):ctx.moveTo(u*width,y*height));ctx.closePath();ctx.clip();
    }
@@ -319,7 +332,7 @@ const FightRig = (() => {
    const dx=(u-u0)*width*sign,dy=(v-v0)*height;
    return [dx*c-dy*s,footY+dx*s+dy*c];
   };
-  return {span:width,height,turn,footY,u0,v0,point,sign};
+  return {span:width,height,turn,footY,u0,v0,point,sign,spinning:!gear.bait&&gear.reel!=='electricReel'};
  }
  const steadyGlow=window.matchMedia('(prefers-reduced-motion: reduce)');
  function glow(ctx){
@@ -433,6 +446,8 @@ const FightRig = (() => {
   mountReel(ctx,mode,1,1,()=>{
    ctx.translate(0,footY);ctx.rotate(turn);ctx.scale(span*sign,height);ctx.translate(-u0,-v0);
   },()=>{
+   // The single-view artwork has a shallower shoe and a crank close to the seat.
+   if(geometry.spinning)clipSpinningFoot(ctx,u0,v0,1,span/height,-turn,.074);
    if(clipCrank&&p===profiles.cursed){
     // Back the cut-out with the underside of the housing, behind the turning hub.
     const shell=ctx.createLinearGradient(0,.55,0,.65);
