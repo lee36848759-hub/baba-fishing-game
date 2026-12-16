@@ -377,7 +377,7 @@ const RPG = (() => {
  goods.poseidonManica={...templeItem,name:'포세이돈의 마니카',type:'acc',art:'poseidonManica',singleEquipKind:'poseidonManica'};
  const moonScaleCost=30;
  goods.moonScale={name:'달빛 비늘',type:'part',art:'moonScale',level:1,price:0,
-  effect:'암흑의 공포 완료 시 5~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개 · '+moonScaleCost+'개로 보름달의 지그 1개 교환'};
+  effect:'암흑의 공포 완료 시 6~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개 · '+moonScaleCost+'개로 보름달의 지그 1개 교환'};
  for(const [id,name] of [['eclipseRing','월식의 반지'],['predatorNecklace','포식자의 목걸이']]){
   goods[id]={name,type:'acc',art:id,level:97,treasure:true,epic:true,singleEquipKind:id};
  }
@@ -1581,7 +1581,7 @@ const RPG = (() => {
   const exceptional=individualLoad>=150&&rand()<.01;
   const strength=exceptional?3+4*rand():.8+.4*rand();
   const peak=base*strength*hitStrengthMultiplier(doubleHit);
-  return {overload:peak>limit*1.25,needsDrag:peak>limit&&peak<=limit*1.25};
+  return {peak,overload:peak>limit*1.25,needsDrag:peak>limit&&peak<=limit*1.25};
  }
  function rollDreamReward(treasureBonus,findBonus,jigFind,rand=Math.random){
   // Preserve every item's original unconditional weight, including fallback items.
@@ -1636,10 +1636,13 @@ const RPG = (() => {
   const draw=((hash^(hash>>>15))>>>0)/4294967296;
   return draw<0.50?bungmanLocations[Math.floor(draw/0.50*bungmanLocations.length)]:null;
  }
+ function speciesFactors(c){
+  const unseenMultiplier=(1+.2*activeItem(c,'worldMap'))*(1+.5*uniqueRate(c,'whaleEye'))*(1+(goods[c.jig]?.unseen||0)/100);
+  return {unseenMultiplier,unseenWeight:1+.5*copies(c,'a3')};
+ }
  function pickSpecies(c,loc,ordinary,rand){
-  const mapMultiplier=1+.2*activeItem(c,'worldMap');
-  const weights=ordinary.map(n=>(loc==='kingdom'?kingdomFish[n].weight:1)*(c.seen[loc+'/'+n]?1:1+.5*copies(c,'a3')));
-  const unseenMultiplier=mapMultiplier*(1+.5*uniqueRate(c,'whaleEye'))*(1+(goods[c.jig]?.unseen||0)/100);
+  const {unseenMultiplier,unseenWeight}=speciesFactors(c);
+  const weights=ordinary.map(n=>(loc==='kingdom'?kingdomFish[n].weight:1)*(c.seen[loc+'/'+n]?1:unseenWeight));
   if(unseenMultiplier>1){
    const seen=ordinary.map(n=>!!c.seen[loc+'/'+n]);
    const known=weights.reduce((sum,w,i)=>sum+(seen[i]?w:0),0),total=weights.reduce((sum,w)=>sum+w,0);
@@ -1727,7 +1730,7 @@ const RPG = (() => {
    const special=specialtyBread(c);
    result=DarkTrial.entry(c,rand,{
     powerBread:special==='power'&&buffTrips(c,'power')>0,luckyBread:special==='luck'&&buffTrips(c,'luck')>0,
-    price:fishSaleRate(c),metal:metalCoinCopies(c),book:copies(c,'a6')
+    price:fishSaleRate(c),metal:metalCoinCopies(c),book:copies(c,'a6'),master
    });
   }else if(loc==='blackRoad'){
    const champion=pickSpecies(c,loc,pool.slice(-40),rand);
@@ -1766,16 +1769,27 @@ const RPG = (() => {
   const kingdomFind=wingFind*guardianFind*(1+ambrosiaFind/100)*(1+.5*copies(c,'keeperScale'))*(1+.5*uniqueRate(c,'whaleEye'))*(1+(goods[c.rod]?.find||0)/100)*(1+.15*copies(c,'bladeNecklace'))*(1+(goods[c.reel]?.find||0)/100)*cursedRingFind;
   return {jigFind,wingFind,kingdomFind,cursedRingFind};
  }
+ // Calculate these before consuming the last meal/bread charge. The timed
+ // trial freezes the same non-boss rates for its server-side replay.
+ function encounterBonuses(c,luckyBread,master){
+  const meal=c.meal?.left>0?c.meal.id:null;
+  const mapMultiplier=1+.2*activeItem(c,'worldMap');
+  const largeBonus=(master?50:0)+(luckyBread?50:0)+(meal==='flatfish'?20:0)+15*copies(c,'a0');
+  const largeChance=12*(100+largeBonus)/10000*mapMultiplier*((c.jig==='jLarge'||c.jig==='rainbowJig')?1.5:1);
+  const {jigFind,wingFind,kingdomFind}=treasureFactors(c);
+  const ringBonus=1+.2*copies(c,'a2');
+  const findBonus=(meal==='herring'?1.2:1)*ringBonus;
+  const treasure=kingdomFind*jigFind*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'));
+  return {meal,largeChance,jigFind,wingFind,ringBonus,findBonus,treasure,bonus:cappedTreasureBonus(treasure*findBonus)};
+ }
  function rollEncounter(c,loc,pools,profiles,rand,master,megaRand,road=null,forcedBoss=null){
   const lv=level(c),pool=pools[loc],arena=road&&!road.poseidon?'blackRoad':loc;
   const strait=loc==='scylla',egghead=loc==='egghead',dreamIsland=loc==='dreamIsland',blackSea=loc==='blackSea',island=loc==='descendantsSea';
   const itemDropMultiplier=dreamIsland?2:1;
   // The crossing uses the chosen point's level even for fish from lower waters.
   const treasureRate=road?.raid?1:pointTreasureRate(arena);
-  const mapMultiplier=1+.2*activeItem(c,'worldMap');
   const special=specialtyBread(c),powerBread=special==='power'&&buffTrips(c,'power')>0,luckyBread=special==='luck'&&buffTrips(c,'luck')>0;
-  const meal=c.meal?.left>0?c.meal.id:null;
-  const largeBonus=(master?50:0)+(luckyBread?50:0)+(meal==='flatfish'?20:0)+15*copies(c,'a0');
+  const {meal,largeChance,jigFind,wingFind,ringBonus,findBonus,treasure,bonus}=encounterBonuses(c,luckyBread,master);
   const saleRate=fishSaleRate(c);
   const bungman=bungmanLocation()===arena;
   const scale=arena==='mystery'?2.09:['lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'].includes(arena)?2:1;
@@ -1789,7 +1803,7 @@ const RPG = (() => {
    const boss=road?road.boss:!!selectedBoss||rand()<bossChance(c,loc);
    const ordinary=road?null:pickSpecies(c,loc,pool.slice(island?0:strait?2:1),rand);
    const name=road?road.name:selectedBoss??(boss?pool[strait&&rand()<.5?1:0]:ordinary),[lo,hi,light,heavy]=profiles[name];
-   const large=!!road||blackSea||dreamIsland||rand()<12*(100+largeBonus)/10000*mapMultiplier*((c.jig==='jLarge'||c.jig==='rainbowJig')?1.5:1),trophy=!boss&&lv>=30&&rand()<.005;
+   const large=!!road||blackSea||dreamIsland||rand()<largeChance,trophy=!boss&&lv>=30&&rand()<.005;
    const pointLimit=pointLengthLimits[arena];
    const cap=pointLimit?1:Math.min(1,.40+lv*.021),low=strait?Math.max(101,lo):Math.min(lo,hi*cap*.85);
    const rawLength=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
@@ -1813,10 +1827,7 @@ const RPG = (() => {
   }
   const first=rollFish(forcedBoss);
   const {name,kg,boss,coinBag}=first;
-  const {jigFind,wingFind,kingdomFind}=treasureFactors(c);
-  const treasureBonus=kingdomFind*jigFind*(boss?1.25:1)*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'));
-  const ringBonus=1+.2*copies(c,'a2');
-  const findBonus=(meal==='herring'?1.2:1)*ringBonus;
+  const treasureBonus=treasure*(boss?1.25:1);
   const itemFind=cappedTreasureBonus(treasureBonus,findBonus);
   const bossLootBonus=cappedTreasureBonus(treasureBonus*ringBonus);
   let reward;
@@ -1849,13 +1860,12 @@ const RPG = (() => {
   const rodDamage=!road?.boss&&baseId(c.rod)!=='staffUpper'&&rand()<.05?10+Math.floor(rand()*21):0;
   let burstDuration=loc==='kingdom'?kingdomFish[name].burst+rand()*.7:(boss?4.1:2.6)+(boss?1.9:1.4)*rand();
   const doubleHit=!road&&c.jig==='lureJig'&&rand()<.10;
-  const rush=rushOutcome(c,name,kg,boss,rand,doubleHit);
+  const {peak,...rush}=rushOutcome(c,name,kg,boss,rand,doubleHit);
   const devil=c.jig==='devilJig',firstStun=devil&&rand()<.10;
   let deferredOverload=firstStun&&rush.overload;
   if(firstStun){rush.overload=false;rush.needsDrag=false}
   const secondFish=doubleHit?rollFish():null;
   if(loc==='lighthouse'&&secondFish?.boss&&rand()<cappedBossLootChance(.10*wingFind))extraDrop='afterglowRod';
-  const bonus=cappedTreasureBonus(kingdomFind*jigFind*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'))*findBonus);
   if(['egghead','kingdom','lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'].includes(loc))for(const item of [first,secondFish].filter(Boolean)){
    const drops=item.kingdomDrops=[];
    // Dream Island applies its point bonus to candidates before the final roll.
@@ -1988,5 +1998,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {encounterBonuses,speciesFactors,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,megaRush,accessoryEffect,breadEffects,isElectric,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

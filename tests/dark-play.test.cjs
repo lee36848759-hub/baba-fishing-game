@@ -8,8 +8,8 @@ const html=read('index.html');
 const order=Array.from(html.matchAll(/<script src="(rpg\/(?:model|fish|dark\/\w+)\.js)\?/g),m=>m[1]);
 const next=()=>new Promise(resolve=>setImmediate(resolve));
 
-function client(){
- let now=0,frame,dialog,response,settled;
+function client({legacy=false}={}){
+ let now=0,frame,dialog,response,settled,game;
  const saved=new Map(),calls=[],events={},parts={},keys={reel:'Space',drag:'KeyD',power:'KeyF'};
  const fakeContext=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(obj,key)=>obj[key]||(()=>{})});
  function element(){
@@ -31,6 +31,8 @@ function client(){
   sessionStorage:{getItem:key=>saved.get(key),setItem:(k,v)=>saved.set(k,v),removeItem:key=>saved.delete(key)}});
  for(const file of order)vm.runInContext(read(file),context,{filename:file});
  const {RPG,T,profiles,waters,setup}=vm.runInContext('({RPG,T:DarkTrial,profiles,waters,setup:setupDarkTrip})',context);
+ const create=T.create;
+ T.create=config=>(game=create(config));
  vm.runInContext('DarkSea.draw=()=>{}; DarkSea.fish=()=>{};',context);
  const state=RPG.fresh();RPG.command(state,'create','nami');
  const hero=()=>RPG.current(state);hero().xp=RPG.xpForLevel(97);
@@ -38,7 +40,9 @@ function client(){
   calls.push(action);
   if(action==='start'){
    assert.equal(args.location,'darkSea');
+   assert.equal(args.darkRules,2);
    const fish=state.trips[args.playId]??=RPG.roll(state,'darkSea',waters,profiles,()=>.375);
+   if(legacy){fish.dark.v=1;delete fish.dark.target;delete fish.dark.cooldown}
    return {catch:fish};
   }
   assert.equal(action,'darkFinish');
@@ -49,7 +53,7 @@ function client(){
   setup({member:()=>1,api,hero,bindings:keys,quota(){},onClose:result=>settled=result,tone(){},vibrate(){}}).open();
  }
  open();
- return {hero,calls,parts,buttons,saved,events,open,mode:()=>dialog.dataset.state,stage:()=>dialog.dataset.stage,
+ return {hero,calls,parts,buttons,saved,events,open,game:()=>game,mode:()=>dialog.dataset.state,stage:()=>dialog.dataset.stage,
    result:()=>response,closed:()=>settled,step(ms){now+=ms;frame(now)},
    key(name,down){events[down?'keydown':'keyup']({code:keys[name],preventDefault(){}})}};
 }
@@ -58,12 +62,41 @@ test('page wires up the dialog and defers spending until confirmation',()=>{
  assert.deepEqual(order,['rpg/model.js','rpg/fish.js','rpg/dark/species.js','rpg/dark/engine.js','rpg/dark/sea.js','rpg/dark/play.js']);
  assert.match(html,/spot==='darkSea'&&RPG.level\(hero\)<97/);
  assert.match(html,/spot==='darkSea'\)\{darkPoint.open\(\);return/);
- const c=client();c.parts.back.onclick();assert.deepEqual(c.calls,[]);
+ const c=client();
+ assert.match(c.parts.p.textContent,/2분 동안 6마리 이상.*평균 20초에 1마리/);
+ assert.match(c.parts.p.textContent,/5마리 이하.*보상/);
+ assert.match(c.parts.p.textContent,/6~7마리 1개/);
+ c.parts.back.onclick();assert.deepEqual(c.calls,[]);
+});
+test('old tickets keep their five-fish goal and do not show unavailable health stats',async()=>{
+ const c=client({legacy:true});await c.parts.go.onclick();
+ assert.equal(c.parts.goal.textContent,'목표 5마리');
+ assert.equal(c.parts.vitals.hidden,true);
+ assert.equal(c.buttons[1].child.textContent,'6초 · F');
+ c.events.blur();
+ assert.match(c.parts.label.textContent,/목표 5마리/);
+});
+test('gear, health and special action feedback update without an extra server request',async()=>{
+ const c=client();await c.parts.go.onclick();
+ const g=c.game();
+ assert.equal(c.parts.vitals.hidden,false);
+ assert.equal(c.parts.health.textContent,g.maxHealth+'/'+g.maxHealth);
+ assert.equal(c.parts.energy.textContent,'100%');
+ assert.match(c.parts.limit.textContent,/돌진 \d+\.\d{2} \/ 버티기 \d+/);
+ g.health=g.maxHealth*.4;
+ for(const [key,label] of [['max','MAX!'],['critical','Critical hit!'],['hookMiss','파워후킹 미스'],['reelMiss','릴링 미스'],['stun','기절!'],['heal','체력 회복']]){
+  g.flash={key,at:g.t};c.step(50);
+  assert.equal(c.parts['.ds-feedback'].textContent,label);
+ }
+ assert.equal(c.parts.condition.textContent,'내 체력 · 지침');
+ assert.deepEqual(c.calls,['start']);
 });
 test('active time, pause, keyboard, touch and a retry after pagehide yield one confirmed batch',async()=>{
  const c=client();await c.parts.go.onclick();
  assert.equal(c.parts.clock.textContent,'02:00');
+ assert.equal(c.parts.goal.textContent,'목표 6마리');
  c.step(1000);c.events.pagehide();assert.equal(c.mode(),'paused');
+ assert.match(c.parts.label.textContent,/목표 6마리/);
  c.step(35000);assert.equal(c.mode(),'paused');
  c.open();await c.parts.go.onclick();assert.equal(c.parts.clock.textContent,'01:59');
  c.key('reel',true);
@@ -80,6 +113,7 @@ test('active time, pause, keyboard, touch and a retry after pagehide yield one c
  await next();
  assert.ok(passedAt>0&&passedAt<120000);
  assert.equal(c.mode(),'result');assert.equal(c.result().completed,true);
+ assert.match(c.parts.label.textContent,/목표 6마리/);
  assert.equal(c.hero().fish.length,c.result().count);
  assert.equal(c.parts.score.textContent,c.result().count+'마리');
  assert.equal(c.saved.size,0);
@@ -93,6 +127,7 @@ test('no controls times out without rewards and a paused trip may be forfeited',
   else{c.step(119950);assert.equal(c.parts.clock.textContent,'00:01');assert.equal(c.calls.length,1);c.step(50)}
   await next();assert.equal(c.mode(),'result');assert.equal(c.result().abandoned,quit);
   assert.equal(c.result().completed,false);assert.equal(c.hero().fish.length,0);assert.equal(c.result().xp,0);
+  if(!quit)assert.match(c.parts.p.textContent,/6마리 이상/);
   assert.deepEqual(c.calls,['start','darkFinish']);
  }
 });

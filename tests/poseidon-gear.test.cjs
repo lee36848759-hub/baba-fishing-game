@@ -143,7 +143,10 @@ test('Dark Sea replay uses the manica hook, cooldown and reeling reduction, plus
     g.charge=DarkTrial.cooldown-DarkTrial.rate;
     DarkTrial.step(g,4);
     assert.equal(g.flash.key,'power');
-    near(g.initial-g.distance,base.hook*(1+bonus));
+    const plain=DarkTrial.create(base);
+    plain.charge=base.cooldown;DarkTrial.step(plain,4);
+    near(g.initial-g.distance,(plain.initial-plain.distance)*(1+bonus));
+    assert.equal(config.cooldown,base.cooldown-DarkTrial.rate);
     near(movement(config,1).tension,movement(base,1).tension*(1-bonus));
     const pressure=cfg=>movement(cfg,1,true).tension-movement(cfg,0,true).tension;
     near(pressure(config),pressure(base)*(1-bonus));

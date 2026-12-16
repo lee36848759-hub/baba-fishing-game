@@ -6,7 +6,9 @@ const migration = readFileSync(new URL('../supabase/migrations/20261214100203_da
 const news = readFileSync(new URL('../supabase/migrations/20261214101606_dark_sea_treasure_news.sql',import.meta.url),'utf8')
   .replace(/^(?:revoke|grant) .*;$/gmi, '')
   .replaceAll('public.', 'pg_temp.');
-const test = `begin;
+const sixFish = readFileSync(new URL('../supabase/migrations/20261216081500_dark_sea_six_fish.sql',import.meta.url),'utf8')
+  .replaceAll('public.', 'pg_temp.');
+const setup = `begin;
 set local search_path = pg_temp,pg_catalog;
 create temporary table baba_rpg_profiles (member_id text primary key,revision bigint not null,state jsonb not null);
 create temporary table baba_rpg_receipts (member_id text,action text,request_id uuid,result jsonb not null,
@@ -32,7 +34,9 @@ ${migration}
 create temporary table baba_rpg_treasure_news(
   play_id uuid primary key, nickname text, item_id text, found_at timestamptz);
 ${news}
+${sixFish}`;
 
+const cases = (version,goal) => `
 do $test$
 declare
  who text:='mock-dark-'||gen_random_uuid()::text;
@@ -40,7 +44,7 @@ declare
  lost_id uuid:=gen_random_uuid();
  quit_id uuid:=gen_random_uuid();
  names text[] := array(select species from pg_temp.baba_catalog where location='darkSea' order by species);
- pending jsonb:='{"loc":"darkSea","hero":"heroA"}';
+ pending jsonb:='{"loc":"darkSea","hero":"heroA","dark":{"v":${version}}}';
  initial jsonb:=jsonb_build_object(
    'active','heroA','crew','{"heroA":{"xp":100,"fish":[]}}'::jsonb,
    'trips',jsonb_build_object(pid::text,pending,lost_id::text,pending,quit_id::text,pending,'other','keep'));
@@ -48,7 +52,7 @@ declare
  catches jsonb;
  won jsonb;
  bad jsonb;
- lost jsonb:='{"completed":false,"abandoned":false,"count":4,"xp":0,"catches":[]}';
+ lost jsonb:='{"completed":false,"abandoned":false,"count":${goal-1},"xp":0,"catches":[]}';
  quit jsonb:='{"completed":false,"abandoned":true,"count":9,"xp":0,"catches":[]}';
  result jsonb;
 begin
@@ -64,9 +68,9 @@ begin
    from unnest(array[pid,lost_id,quit_id]) q(play);
  select jsonb_agg(jsonb_build_object('name',names[n],'kg',1,'cm',30-n,
                       'price',100,'score',100+10*(30-n)) order by n)
-   into catches from generate_series(1,5) n;
+   into catches from generate_series(1,${goal}) n;
  target:=jsonb_set(jsonb_set(initial,'{crew,heroA,xp}','600'),'{crew,heroA,fish}',catches);
- won:=jsonb_build_object('completed',true,'abandoned',false,'count',5,'xp',500,'catches',catches,
+ won:=jsonb_build_object('completed',true,'abandoned',false,'count',${goal},'xp',500,'catches',catches,
     'moonScales',1,'darkDrops','["eclipseRing","predatorNecklace","fullMoonJig"]'::jsonb);
  begin
    perform pg_temp.baba_dark_finish(who,1,target,pid,won);
@@ -98,9 +102,9 @@ begin
  end;
  update pg_temp.baba_game_plays_v3 set member_id=who where id=pid;
  foreach bad in array array[
-   won||'{"count":4}'::jsonb, won||'{"abandoned":true}'::jsonb,
+   won||jsonb_build_object('count',${goal-1},'catches',catches - (-1)), won||'{"abandoned":true}'::jsonb,
    jsonb_set(won,'{catches,4,name}','"other"'), jsonb_set(won,'{catches,1,score}','1'),
-   won||'{"count":6}'::jsonb, lost||'{"xp":1}'::jsonb, lost||'{"count":5}'::jsonb,
+   won||'{"count":${goal+1}}'::jsonb, lost||'{"xp":1}'::jsonb, lost||'{"count":${goal}}'::jsonb,
    lost||jsonb_build_object('catches',catches)
  ] loop
    begin
@@ -119,19 +123,19 @@ begin
  target:=target#-array['trips',pid::text];
  if result is distinct from won or
     pg_temp.baba_dark_finish(who,1,initial,pid,quit) is distinct from won or
-    (select count(*) from pg_temp.baba_landed_fish where id=pid)<>5 or
-    (select count(distinct species) from pg_temp.discoveries where location='darkSea')<>5 or
+    (select count(*) from pg_temp.baba_landed_fish where id=pid)<>${goal} or
+    (select count(distinct species) from pg_temp.discoveries where location='darkSea')<>${goal} or
     not exists(select from pg_temp.baba_game_plays_v3 where id=pid and species=names[1] and score=390
                and length_cm=29 and weight_kg=1 and dark_catches=catches) or
     not exists(select from pg_temp.baba_rpg_profiles where state=target and revision=2) then
-   raise exception 'win settlement, idempotence or five-fish journal failed';
+   raise exception 'v${version} win settlement, idempotence or journal failed';
  end if;
  result:=pg_temp.baba_dark_finish(who,2,'{"bad":"must be ignored"}',lost_id,lost);
  target:=target#-array['trips',lost_id::text];
  if result is distinct from lost or
     pg_temp.baba_dark_finish(who,2,initial,lost_id,won) is distinct from lost or
     not exists(select from pg_temp.baba_rpg_profiles where state=target and revision=3) then
-   raise exception 'four-fish loss leaked';
+   raise exception 'v${version} near-miss leaked';
  end if;
  result:=pg_temp.baba_dark_finish(who,3,initial,quit_id,quit);
  target:=target#-array['trips',quit_id::text];
@@ -141,12 +145,17 @@ begin
     (select count(distinct item_id) from pg_temp.baba_rpg_treasure_news)<>3 or
     exists(select from pg_temp.baba_rpg_treasure_news where item_id='moonScale') or
     (select count(*) from pg_temp.baba_game_plays_v3 where member_id=who)<>3 or
-    (select count(*) from pg_temp.baba_landed_fish where member_id=who)<>5 or
+    (select count(*) from pg_temp.baba_landed_fish where member_id=who)<>${goal} or
     exists(select from pg_temp.baba_game_plays_v3 where id in (lost_id,quit_id)
            and (caught_at is not null or dark_catches is not null)) then
    raise exception 'early abandonment leaked or quota/receipts changed';
  end if;
-end $test$;
+end $test$;`;
+const test = `${setup}
+savepoint legacy_trip;
+${cases(1,5)}
+rollback to savepoint legacy_trip;
+${cases(2,6)}
 select 'ok' as status,
  (select count(*) from pg_temp.baba_catalog where location='darkSea') as species,
  (select count(*) from pg_temp.baba_game_plays_v3 where location='darkSea') as plays,

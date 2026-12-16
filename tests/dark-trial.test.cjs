@@ -51,7 +51,7 @@ function fixture(level=97,gear={}){
     }
   };
   const call=(action,extra={},random=()=>.375)=>execute(db,{action,playId:id,location:'darkSea',expectedHero:'nami',
-    xpCurveVersion:RPG.xpCurveVersion,...extra},random);
+    xpCurveVersion:RPG.xpCurveVersion,darkRules:2,...extra},random);
   return {state:()=>state,hero:()=>RPG.current(state),call,writes};
 }
 
@@ -62,7 +62,7 @@ function play(config,limit=Infinity){
     let bits=0;
     if(g.caught.length<limit){
       bits=['warning','rush'].includes(T.stage(g))?2:1;
-      if(!g.wait&&g.charge>=T.cooldown)bits|=4;
+      if(!g.wait&&g.charge>=(config.cooldown??T.legacyCooldown))bits|=4;
     }
     if(bits!==g.mode)trace.push([g.t,bits]);
     T.step(g,bits);
@@ -78,12 +78,12 @@ test('level 96 cannot spend a trip, stamina or equipment durability at darkSea',
   assert.deepEqual(writes,[]);
 });
 
-test('level 97 spends once, keeps fishing beyond five and replays 120 seconds identically on the server',async()=>{
+test('level 97 spends once, keeps fishing beyond six and replays 120 seconds identically on the server',async()=>{
   const {call,writes,state,hero}=fixture();
   assert.equal(new Set(waters.darkSea).size,50);
   for(const name of waters.darkSea)assert.ok(profiles[name]);
   assert.equal(T.ticks,120*T.rate);
-  assert.equal(T.target,5);
+  assert.equal(T.target,6);
   const first=await call('start');
   assert.equal((await call('start')).catch.dark.seed,first.catch.dark.seed);
   assert.equal(state().stamina,0);
@@ -91,7 +91,7 @@ test('level 97 spends once, keeps fishing beyond five and replays 120 seconds id
   assert.equal(first.catch.boss,false);
   assert.equal((await call('saveCatch')).error,'INVALID_OR_EXPIRED_PLAY');
   const {trace,g}=play(first.catch.dark);
-  assert.ok(g.caught.length>5);
+  assert.ok(g.caught.length>6);
   assert.equal(T.stage(g),'end');
   const final=structuredClone(g);
   T.step(g,1);
@@ -107,7 +107,7 @@ test('level 97 spends once, keeps fishing beyond five and replays 120 seconds id
   assert.deepEqual(writes,['start','darkFinish']);
 });
 
-for(const [limit,abandoned] of [[4,false],[5,true],[5,false]]){
+for(const [limit,abandoned] of [[4,false],[5,false],[6,true],[6,false]]){
   test(`darkSea ${limit} fish, ${abandoned?'abandon':'timeout'} — all-or-nothing settlement and safe retry`,async()=>{
     const {call,state,hero,writes}=fixture(97,{pants:'blackShorts'});
     const first=await call('start');
@@ -115,13 +115,13 @@ for(const [limit,abandoned] of [[4,false],[5,true],[5,false]]){
     const {g,trace}=play(first.catch.dark,limit);
     assert.equal(g.caught.length,limit);
     const result=await call('darkFinish',{abandoned,trace,count:99,xp:999,catches:[{name:'fake'}]});
-    const success=limit===5&&!abandoned;
+    const success=limit===6&&!abandoned;
     assert.equal(result.completed,success);
-    assert.equal(result.xp,success?5:0);
+    assert.equal(result.xp,success?6:0);
     assert.deepEqual(state().trips,{});
     if(success){
-      assert.equal(hero().xp,before.xp+5);
-      assert.equal(hero().count,before.count+5);
+      assert.equal(hero().xp,before.xp+6);
+      assert.equal(hero().count,before.count+6);
       assert.equal(hero().coins,before.coins+g.caught.reduce((sum,f)=>sum+f.coinBonus,0));
       assert.deepEqual(hero().fish.map(f=>f.name),Array.from(g.caught,f=>f.name));
       assert.deepEqual(hero().seen,Object.fromEntries(g.caught.map(f=>['darkSea/'+f.name,true])));
@@ -190,6 +190,7 @@ test('electric reel saves strictly over 100% once per fish and rearms for the ne
   assert.equal(T.stage(g),'next');
   while(g.wait&&g.t<T.ticks)T.step(g);
   assert.equal(g.wave,2);
+  g.fight.reelMiss=0; // A miss adds no tension. Test the first successful turn.
   g.tension=100;
   T.step(g,1);
   assert.equal(g.tension,0);
@@ -197,7 +198,7 @@ test('electric reel saves strictly over 100% once per fish and rearms for the ne
 });
 
 test('dark rewards use actual landed count and independent private rolls, once per successful play',async()=>{
-  for(const [limit,scales] of [[4,0],[5,1],[7,1],[8,2],[11,2],[12,3]]){
+  for(const [limit,scales] of [[4,0],[5,0],[6,1],[7,1],[8,2],[11,2],[12,3]]){
     const {call,hero,state}=fixture(97,{rod:'royalrod_2200_55_100_30_6',reel:'rainbowReel',stats:[40,45,10,1],
       slots:['predatorNecklace',null,null,null]});
     const first=await call('start');
@@ -226,7 +227,7 @@ test('dark rewards use actual landed count and independent private rolls, once p
 test('gear thresholds are applied independently, including the full moon bonus, never to scales',async()=>{
   const run=async(jig,rolls)=>{
     const {call}=fixture(97,{jig});
-    const first=await call('start'),{trace}=play(first.catch.dark,5);
+    const first=await call('start'),{trace}=play(first.catch.dark,6);
     const res=await call('darkFinish',{trace,abandoned:false},()=>rolls.shift());
     assert.equal(rolls.length,0);assert.equal(res.moonScales,1);
     return [...res.darkDrops];
@@ -243,6 +244,7 @@ test('ring and necklace affect dark fights only on the matching input and at the
     return (await call('start')).catch.dark;
   }
   const base=await config([null,null,null,null]),gear=await config(['predatorNecklace','eclipseRing',null,null]);
+  const ring=await config(['eclipseRing',null,null,null]);
   const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,a+' vs '+b);
   function turn(cfg,input,rush,remaining){
     const g=T.create(cfg);
@@ -253,7 +255,7 @@ test('ring and necklace affect dark fights only on the matching input and at the
     return [g.distance-before,g.tension-tension];
   }
   near(turn(gear,1,true,1)[1],turn(base,1,true,1)[1]*.7);
-  for(const rush of [true,false])near(turn(gear,2,rush,1)[0],turn(base,2,rush,1)[0]*.7);
+  for(const rush of [true,false])near(turn(ring,2,rush,1)[0],turn(base,2,rush,1)[0]*.7);
   near(turn(gear,1,false,.31)[0],turn(base,1,false,.31)[0]*1.2);
   near(turn(gear,1,false,.30)[0],turn(base,1,false,.30)[0]*1.2*1.3);
 });
@@ -270,18 +272,130 @@ test('full moon MAX interrupts a rush for five seconds and biases first bites to
     if(g.index>=40)unknown++;
   }
   assert.ok(unknown>560&&unknown<640,unknown+' of 2000');
-  const g=T.create({...config,maxChance:1});g.t=g.rush;g.charge=T.cooldown;
+  const g=T.create(config);g.t=g.rush;g.charge=T.cooldown;g.kit.maxReady=true;
   const start=g.t;
   T.step(g,4);assert.equal(g.flash.key,'moonMax');
   while(g.t<start+100){assert.notEqual(T.stage(g),'rush');T.step(g)}
+  assert.equal(g.blockUntil,start+100);
+  while(g.t<start+200&&T.stage(g)!=='rush')T.step(g);
   assert.equal(T.stage(g),'rush');
 });
 
-test('an abandoned run cannot claim scales or trigger a draw even after reaching 5',async()=>{
+test('an abandoned run cannot claim scales or trigger a draw even after reaching 6',async()=>{
   const {call,hero}=fixture();
-  const {trace}=play((await call('start')).catch.dark,5);
+  const {trace}=play((await call('start')).catch.dark,6);
   const res=await call('darkFinish',{trace,abandoned:true},()=>{throw Error('abandoned roll')});
   assert.deepEqual([...res.darkDrops],[]);
   assert.equal(res.moonScales,0);
   assert.equal(hero().bag.moonScale,undefined);
+});
+
+test('a stale client cannot spend a trip on a new ruleset',async()=>{
+  const {call,writes,state}=fixture(),before=structuredClone(state());
+  assert.match((await call('start',{darkRules:undefined})).error,/새로고침/);
+  assert.deepEqual(writes,[]);
+  assert.deepEqual(structuredClone(state()),before);
+});
+
+test('old five-fish tickets still settle with the old cooldown and threshold',()=>{
+  const config={v:1,seed:33,price:1,metal:0,speed:7,finish:1,hook:9,drag:1,tension:1,rush:1,
+    dragDistance:1,rushTension:1};
+  const state=RPG.fresh();
+  RPG.command(state,'create','nami');
+  state.trips.old={loc:'darkSea',hero:'nami',dark:config};
+  const {trace,g}=play(config,5);
+  assert.equal(g.caught.length,5);
+  assert.deepEqual(structuredClone(replay(config,trace)),structuredClone(g));
+  const res=T.settle(state,'old',trace,false,()=>.99);
+  assert.ok(res.completed);
+  assert.equal(res.target,5);
+  assert.equal(res.moonScales,1);
+});
+
+test('finishing with a real strike build triggers Critical hit without the moon jig and replays the same landing',async()=>{
+  const {call}=fixture(100,{rod:'deepSeaRod',reel:'rainbowReel',jig:'scholarJig',wing:'strike',
+    slots:['keeperFang','bladeNecklace','ruby','guardianRing30']});
+  const cfg=JSON.parse(JSON.stringify((await call('start')).catch.dark));
+  assert.equal(cfg.blockTicks,0);
+  const {trace,g}=play(cfg);
+  const copy=T.create(cfg);
+  let i=0,critical=0,landings=0;
+  while(copy.t<T.ticks){
+    const hit=!!copy.critical;
+    if(trace[i]?.[0]===copy.t)T.step(copy,trace[i++][1]);else T.step(copy);
+    if(!hit&&copy.critical){critical++;assert.equal(copy.flash.key,'critical');assert.equal(copy.energy,0)}
+    if(hit&&!copy.critical){landings++;assert.equal(copy.flash.key,'caught');assert.equal(copy.distance,0)}
+  }
+  assert.ok(critical>0);
+  assert.equal(landings,critical);
+  assert.deepEqual(structuredClone(replay(cfg,trace)),structuredClone(g));
+});
+
+test('max health, strength, automatic recovery and guaranteed MAX use the snapshotted gear',async()=>{
+  const gear={rod:'cursedRod',reel:'cursedReel',jig:'j0',pants:'poseidonPants',
+    slots:['hebeBlessing','cursedRing','ancientRoyalCrown','poseidonManica']};
+  const {call,hero}=fixture(99,gear);
+  const cfg=(await call('start')).catch.dark;
+  const g=T.create(cfg);
+  assert.equal(g.maxHealth,Math.round(95*.7));
+  assert.equal(g.health,g.maxHealth);
+  assert.equal(g.limit,RPG.rodLimit(hero()));
+  assert.equal(cfg.cooldown,5*T.rate);
+  assert.equal(g.kit.heal10,15);
+  assert.equal(g.kit.heal15,20);
+  assert.equal(g.kit.hebeAttemptsLeft,2);
+  g.health=g.maxHealth*.3+.01;g.seed=1;T.step(g,0);
+  assert.equal(g.kit.maxReady,true);
+  assert.equal(g.kit.hebeAttemptsLeft,1);
+  assert.ok(g.health>g.maxHealth*.79);
+  g.kit.elapsed=10*T.rate-1;g.health=31;T.step(g,0);
+  assert.ok(g.health>45&&g.health<46);
+  assert.equal(g.flash.key,'heal');
+  g.charge=cfg.cooldown;T.step(g,4);
+  assert.equal(g.flash.key,'max');
+  assert.equal(g.kit.maxReady,false);
+  const tired=T.create(cfg),healthy=T.create(cfg);
+  tired.health=tired.maxHealth*.5;
+  for(const game of [tired,healthy]){game.fight.reelMiss=0;T.step(game,1)}
+  assert.ok(Math.abs(tired.initial-tired.distance-.75*(healthy.initial-healthy.distance))<1e-8);
+});
+
+test('hook and reel misses, stun, afterglow double MAX and rod overload are actual fight outcomes',async()=>{
+  const {call}=fixture(100,{rod:'afterglowRod',reel:'rainbowReel',jig:'devilJig'});
+  const cfg=(await call('start')).catch.dark;
+  const hook=T.create(cfg);
+  hook.charge=cfg.cooldown;hook.seed=1972;
+  T.step(hook,4);
+  assert.equal(hook.flash.key,'hookMiss');
+  assert.equal(hook.distance,hook.initial);
+  assert.equal(hook.charge,1);
+  const reel=T.create(cfg);
+  reel.seed=1972;T.step(reel,1);
+  assert.equal(reel.flash.key,'reelMiss');
+  assert.equal(reel.distance,reel.initial);
+  const stun=T.create(cfg);
+  stun.t=stun.rush;stun.seed=1972;T.step(stun,0);
+  assert.equal(T.stage(stun),'stun');
+  assert.equal(stun.hitUntil,stun.rush+5*T.rate);
+  const glow=T.create(cfg);
+  glow.charge=cfg.cooldown;glow.kit.maxReady=true;glow.glow=12*T.rate;glow.seed=1;
+  T.step(glow,4);
+  assert.equal(glow.flash.key,'doubleMax');
+  assert.equal(glow.glow,0);
+  const snap=T.create(cfg);
+  snap.t=snap.rush;snap.overload=true;snap.seed=1;
+  T.step(snap,2);
+  assert.equal(snap.missed,1);
+  assert.equal(snap.flash.key,'snap');
+});
+
+test('high-end gear keeps the benefit from reel upgrades and the timed point does not impose a second cap',async()=>{
+ const speeds=[];
+ for(const jig of ['j0','j2']){
+  const {call}=fixture(140,{reel:'knightv2_46_18_195_37_29',stats:[0,70,0,0],wing:'harmony',jig});
+  const {dark}= (await call('start')).catch;
+  const g=T.create(dark);
+  speeds.push(g.speed);
+ }
+ assert.ok(speeds[1]>speeds[0]&&speeds[0]>8.8);
 });
