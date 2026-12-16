@@ -68,9 +68,10 @@ const DarkTrial=(()=>{
    config.find=1+jig.find/100;
    config.unseen=darkSpecies.flatMap(({name},i)=>c.seen?.['darkSea/'+name]?[]:[i]);
   }
-  const {jigFind,kingdomFind}=RPG.treasureFactors(c);
+  const {jigFind,kingdomFind,cursedRingFind}=RPG.treasureFactors(c);
   config.cursedFind=kingdomFind*jigFind;
-  for(const id of [c.rod,c.reel,...c.slots]){
+  if(cursedRingFind>1)config.find=(config.find??1)*cursedRingFind;
+  for(const id of [c.rod,c.reel]){
    if(RPG.cursedGear.includes(RPG.baseId(id)))config.find=(config.find??1)*(1+RPG.goods[id].find/100);
   }
   if(fight.manica){

@@ -34,10 +34,11 @@ test('cursed treasures use Lv10 gates, admin grants, artwork, trading and 20k bu
  }
  c.xp=R.xpForLevel(10);
  for(const id of ids)R.command(state,'equip',id,0);
- assert.throws(()=>R.command(state,'equip','cursedRing',1),/1개/);
+ R.command(state,'equip','cursedRing',1);
+ assert.throws(()=>R.command(state,'equip','cursedRing',2),/수량|착용 중인 캐릭터/);
  c.xp=R.xpForLevel(9);
  R.poolInventory(state);
- assert.ok(!c.rod&&!c.reel&&!c.slots[0]);
+ assert.ok(!c.rod&&!c.reel&&c.slots.every(id=>!id));
  for(const id of ids)assert.equal(c.bag[id],2);
 });
 test('each piece deducts ten percent once, without reducing the other stats',()=>{
@@ -87,7 +88,7 @@ test('forge and lab enhance only positive bonuses, with the penalty shown in the
 });
 test('per-piece weights start at the rocks and respect the selected point and discovery bonuses',()=>{
  const rate=R.cursedRate;
- assert.equal(rate,.00015);
+ assert.equal(rate,.0003);
  for(const loc of Object.keys(waters)){
   assert.equal(R.cursedPoint(loc),loc!=='fishing',loc);
   if(loc==='fishing'){
@@ -132,4 +133,45 @@ test('a bonus never takes the normal reward slot and each stage credits only its
 test('the deployed server bundle embeds the client model and special encounter rules',()=>{
  const bundle=read('supabase/functions/baba-game-rpg/index.ts');
  for(const path of ['model','dark/engine','poseidon/chain'])assert.ok(bundle.includes(read('rpg/'+path+'.js').trim()),path);
+});
+
+test('stacked rings add their bonuses and health penalties across a reload, sale and removal',()=>{
+ const {state,c}=hero();
+ c.bag.cursedRing=4;
+ for(let i=1;i<=4;i++){
+  R.command(state,'equip','cursedRing',i-1);
+  assert.equal(R.powerHookMax(c).bonus,i*30);
+  near(R.treasureFactors(c).kingdomFind,1+i*.3);
+  assert.equal(R.stats(c).maxHealth,100-i*10);
+  near(T.entry(c,()=>.5,{}).dark.find,1+i*.3);
+ }
+ assert.match(R.accessoryEffect('cursedRing',4),/MAX 확률 [+]120%.*보물 발견 [+]120%.*체력 −40%/);
+ R.command(state,'equip','cursedRod');
+ R.command(state,'equip','cursedReel');
+ const saved=JSON.parse(JSON.stringify(state));
+ R.poolInventory(saved);
+ const h=R.current(saved);
+ assert.equal(R.wearers(saved,'cursedRing').length,4);
+ assert.equal(R.stats(h).maxHealth,40);
+ assert.equal(R.powerHookMax(h).bonus,150);
+ near(R.treasureFactors(h).kingdomFind,1.1*1.1*2.2);
+ assert.throws(()=>R.command(saved,'papaSell','cursedRing',1),/판매 가능/);
+ R.command(saved,'clear',null,2);
+ R.command(saved,'papaSell','cursedRing',1);
+ assert.equal(R.stats(h).maxHealth,50);
+ assert.equal(R.powerHookMax(h).bonus,120);
+ assert.equal(h.bag.cursedRing,3);
+});
+test('each upgraded ring contributes only its actual roll while each penalty stays at ten percent',()=>{
+ const {state,c}=hero();
+ const rings=['cursedRing','lab_cursedRing','forge7_cursedRing','forge7_lab_cursedRing'];
+ for(const [i,id] of rings.entries()){
+  c.bag[id]=1;
+  R.command(state,'equip',id,i);
+ }
+ const sum=30+36+37.5+45;
+ near(R.powerHookMax(c).bonus,sum);
+ near(R.treasureFactors(c).kingdomFind,1+sum/100);
+ assert.equal(R.stats(c).maxHealth,60);
+ assert.match(R.accessoryEffect('forge7_cursedRing',2),/MAX 확률 [+]75%.*보물 발견 [+]75%.*체력 −20%/);
 });

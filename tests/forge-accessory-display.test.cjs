@@ -10,7 +10,7 @@ const {RPG,forgeAccessoryStats}=runInNewContext(
 const rows=id=>Object.fromEntries(forgeAccessoryStats(id));
 const option=/^([+−]?)(\d+(?:\.\d{1,4})?)(%p?|초| HP)?$/;
 const stackable=new Set([
- 'a0','a1','a2','a3','a4','a5','a6','bladeNecklace','ruby','metalNecklace','biscuitPouch','nectar',
+ 'a0','a1','a2','a3','a4','a5','a6','bladeNecklace','ruby','cursedRing','metalNecklace','biscuitPouch','nectar',
  'worldMap','threeBelt','medicineCase','ancientBook','crewDiary','chefKnife','strawHat'
 ]);
 

@@ -45,7 +45,7 @@ const RPG = (() => {
  const pointLevels={fishing:1,rocks:10,deep:15,windmill:25,mystery:30,...healthPointLevels,blackRoad:85,darkSea:97,poseidonSea:99};
  const cursedGear=Object.freeze(['cursedRod','cursedReel','cursedRing']);
  const cursedPoint=loc=>pointLevels[loc]>=10;
- const cursedRate=.00015;
+ const cursedRate=.0003;
  // One bonus item at most per catch. Each piece has the same base probability.
  function rollCursedGear(loc,bonus,rand){
   if(!cursedPoint(loc))return;
@@ -390,7 +390,7 @@ const RPG = (() => {
   effect:'스피닝 로드 · 버티기 한도 1,000 · 후킹 +30%p · 파워후킹 MAX 확률 +30% · 보물 발견 +10% · 최대 체력 −10%'};
  goods.cursedReel={...cursedTackle,name:'저주받은 릴',art:'cursedReel',type:'reel',value:150,wind:0,miss:15,
   effect:'스피닝 릴 · 릴 회수량 150cm/회전 · 릴링 미스 확률 −15%p · 보물 발견 +10% · 최대 체력 −10%'};
- goods.cursedRing={...curse,name:'저주받은 반지',art:'cursedRing',type:'acc',singleEquipKind:'cursedRing',maxBoost:30,find:30};
+ goods.cursedRing={...curse,name:'저주받은 반지',art:'cursedRing',type:'acc',maxBoost:30,find:30};
  const blackKnightDropChance=.0003;
 
  goods.whiteHorn={name:'성문지기의 백각',type:'part',level:1,price:0,effect:'성문지기 백각일각고래 랜딩 시 마리당 1개 확정 · 왕국기사의 로드 조립 재료'};
@@ -543,7 +543,7 @@ const RPG = (() => {
   const owner=item?.owner,lab=item?.labAccessory,rate=item?.enhancementRate||1;
   const boost=n=>scaledValue(n,rate),amount=n=>boost(n*count);
   const accrued=rate>1?' (소수점은 누적 지급)':'';
-  if(id==='cursedRing')return '파워후킹 MAX 확률 +'+item.maxBoost+'% · 보물 발견 +'+item.find+'% · 최대 체력 −'+item.healthPenalty+'% · 캐릭터당 1개 착용';
+  if(id==='cursedRing')return '파워후킹 MAX 확률 +'+scaledValue(item.maxBoost,count)+'% · 보물 발견 +'+scaledValue(item.find,count)+'% · 최대 체력 −'+item.healthPenalty*count+'% · 중복 착용 시 모두 중첩';
   if((item?.art??id)==='guardianRing')return '보물 발견 +'+(item?.find??30)+'% · 최대 체력 +'+boost(10)+'% · 파워후킹 MAX 확률 +'+(item?.maxBoost??'30~60')+'% (획득 시 고정) · MAX 적중 시 즉사·랜딩 '+accessoryInstantLand(10,item)+'% · 캐릭터당 1개 착용';
   if((item?.art??id)==='knightBelt')return '로드 버티기 한도 +'+boost(20)+'% · 릴링 +'+boost(20)+'% · 파워후킹 MAX 확률 +'+(item?.maxBoost??100)+'% · MAX 적중 시 '+boost(beltStunChance*100)+'% 확률로 '+(item?.stunSeconds??'5~10')+'초 스턴 (획득 시 고정) · 캐릭터당 1개 착용';
   switch(item?.healthKind){
@@ -620,6 +620,8 @@ const RPG = (() => {
  // Weight only numeric effects. Ownership, wear and trade use each exact stock key.
  const copies=(c,id)=>c.slots.reduce((n,key)=>n+(baseId(key)===id?Math.round(1000*labRate(key)):0),0)/1000;
  const uniqueRate=(c,id)=>c.slots.reduce((best,key)=>baseId(key)===id?Math.max(best,labRate(key)):best,0);
+ // Each equipped copy contributes its own upgraded bonuses and fixed health cost.
+ const cursedRingStat=(c,field)=>c.slots.reduce((sum,id)=>baseId(id)==='cursedRing'?sum+goods[id][field]:sum,0);
  const relicRate=(c,kind)=>{const item=relic(c,kind);return item?item.enhancementRate||1:0};
  function wholeBonus(c,carry,amount){
   // Keep the saved fifths unit and accumulate half-percent forge steps exactly.
@@ -667,7 +669,7 @@ const RPG = (() => {
   const rod=set?100:c.rod==='afterglowRod'?100:(goods[c.rod]?.maxBoost||0);
   const reel=goods[c.reel]?.maxBoost||0;
   const charms=goods.ruby.maxBoost*copies(c,'ruby')+50*copies(c,'bladeNecklace')+20*copies(c,'keeperFang')+20*copies(c,'heraclesRing')
-   +(relic(c,'cursedRing')?.maxBoost||0)+(relic(c,'guardianRing')?.maxBoost||0)+(relic(c,'knightBelt')?.maxBoost||0);
+   +cursedRingStat(c,'maxBoost')+(relic(c,'guardianRing')?.maxBoost||0)+(relic(c,'knightBelt')?.maxBoost||0);
   const hat=boss?100*activeItem(c,'strawHat'):0;
   const jig=large&&c.jig==='poseidonShard'?50:goods[c.jig]?.maxBoost||0;
   const bonus=rod+reel+charms+hat+jig;
@@ -970,7 +972,7 @@ const RPG = (() => {
  function stats(c,fish,energy=100){
   const bonus=statMultiplier(c,fish),h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];
   // A curse is fixed per equipped piece. Only the positive effects scale with upgrades.
-  const penalty=(r?.healthPenalty||0)+(e?.healthPenalty||0)+(relic(c,'cursedRing')?.healthPenalty||0);
+  const penalty=(r?.healthPenalty||0)+(e?.healthPenalty||0)+cursedRingStat(c,'healthPenalty');
   return {hook:bonus*(h[1]+2*c.stats[0]+(isElectric(c)?30*labRate(c.rod):(r?.hookBonus??(r?.rank||0)*3)))/100*(1+.1*copies(c,'a5')),
    wind:reelingPower(c,e,bonus,energy,fish),
    maxHealth:Math.round(bonus*(c.shirt==='poseidonShirt'?1.2:1)*(1+.2*copies(c,'heraclesRing'))*(1+.1*relicRate(c,'guardianRing'))*(h[3]+healthPerPoint*(c.stats[3]??0))*(activeWing(c)==='strength'?1.5:1)*loafRate(c,'scarletMuffin','titanBun')*((100-penalty)/100))};
@@ -1735,8 +1737,9 @@ const RPG = (() => {
   // Scale discovery once, before the usual item roll. Gems and fishing
   // passes have separate, non-treasure draws.
   const wingFind=activeWing(c)==='wisdom'?2:1;
-  const kingdomFind=wingFind*guardianFind*(1+ambrosiaFind/100)*(1+.5*copies(c,'keeperScale'))*(1+.5*uniqueRate(c,'whaleEye'))*(1+(goods[c.rod]?.find||0)/100)*(1+.15*copies(c,'bladeNecklace'))*(1+(goods[c.reel]?.find||0)/100)*(1+(relic(c,'cursedRing')?.find||0)/100);
-  return {jigFind,wingFind,kingdomFind};
+  const cursedRingFind=1+cursedRingStat(c,'find')/100;
+  const kingdomFind=wingFind*guardianFind*(1+ambrosiaFind/100)*(1+.5*copies(c,'keeperScale'))*(1+.5*uniqueRate(c,'whaleEye'))*(1+(goods[c.rod]?.find||0)/100)*(1+.15*copies(c,'bladeNecklace'))*(1+(goods[c.reel]?.find||0)/100)*cursedRingFind;
+  return {jigFind,wingFind,kingdomFind,cursedRingFind};
  }
  function rollEncounter(c,loc,pools,profiles,rand,master,megaRand,road=null,forcedBoss=null){
   const lv=level(c),pool=pools[loc],arena=road&&!road.poseidon?'blackRoad':loc;
@@ -2471,9 +2474,10 @@ const DarkTrial=(()=>{
    config.find=1+jig.find/100;
    config.unseen=darkSpecies.flatMap(({name},i)=>c.seen?.['darkSea/'+name]?[]:[i]);
   }
-  const {jigFind,kingdomFind}=RPG.treasureFactors(c);
+  const {jigFind,kingdomFind,cursedRingFind}=RPG.treasureFactors(c);
   config.cursedFind=kingdomFind*jigFind;
-  for(const id of [c.rod,c.reel,...c.slots]){
+  if(cursedRingFind>1)config.find=(config.find??1)*cursedRingFind;
+  for(const id of [c.rod,c.reel]){
    if(RPG.cursedGear.includes(RPG.baseId(id)))config.find=(config.find??1)*(1+RPG.goods[id].find/100);
   }
   if(fight.manica){
