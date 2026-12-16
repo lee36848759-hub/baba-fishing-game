@@ -148,7 +148,7 @@ function functionSlice(startLabel, endLabel) {
   assert.ok(start >= 0 && end > start, startLabel);
   return html.slice(start, end);
 }
-const powerSource = functionSlice('function usePower(){', 'function sizeLabel(');
+const powerSource = functionSlice('let criticalReel=null;', 'function sizeLabel(');
 const stunSource = functionSlice('function stunFish(seconds,source){', 'function drawCriticalStamp(');
 
 function fightHarness({ heroId = 'nami', tier = 15, draws = [], distance = 200, rod = null, stunEnd = 0 } = {}) {
@@ -161,7 +161,7 @@ function fightHarness({ heroId = 'nami', tier = 15, draws = [], distance = 200, 
   const fields = { power: {}, exitOverlay: { classList: { contains: () => false } } };
   const live = vm.createContext({
     RPG: { ...RPG, hookTier: () => tier }, BABA: { hero: () => hero }, Math: math,
-    phase: 'fight', fishingPaused: false, charge: 8, powerCooldown: () => 8, $: id => fields[id],
+    document:{body:{setAttribute(){},removeAttribute(){}}},activePlayId:'test',queueCatch(){},missSignal:{},calmMotion:{matches:true},stopKingdomBell(){}, phase: 'fight', fishingPaused: false, charge: 8, powerCooldown: () => 8, $: id => fields[id],
     time: 5, fightAge: 10, powerPressUntil: 0, hookedDistance: 200, dist: distance,
     afterglowUntil: 0, doubleMaxUntil: 0, maxHookUntil: 0, powerKick: 0, energy: 100, fishEndurance: 1, playerHealth: 100, playerMaxHealth: 100,
     assignedCatch: { boss: false, large: false },
@@ -193,6 +193,9 @@ test('MAX instant defeat uses the correct threshold and the normal successful-la
   for (const [heroId, chance] of [['nami', 0.10], ['luffy', 0.15]]) {
     const success = fightHarness({ heroId, draws: [0.999999, chance - 1e-9] });
     success.run();
+    assert.deepEqual(success.finished, []);
+    assert.ok(success.live.dist > 0);
+    vm.runInContext('advanceCriticalReel(5.01)', success.live);
     assert.deepEqual(success.finished, [true]);
     assert.equal(success.live.energy, 0);
     assert.equal(success.live.dist, 0);

@@ -155,13 +155,13 @@ test('the actual hook applies upgraded stun chances for the original durations',
   hero.slots=slots;
   const live={
    RPG:{...RPG,hookTier:()=>15},BABA:{hero:()=>hero},Math:Object.assign(Object.create(Math),{random:()=>draws.shift()??.99}),
-   phase:'fight',fishingPaused:false,charge:10,powerCooldown:()=>8,$:()=>({classList:{contains:()=>false}}),
+   document:{body:{setAttribute(){},removeAttribute(){}}},activePlayId:'test',queueCatch(){},missSignal:{},calmMotion:{matches:true},stopKingdomBell(){}, phase:'fight',fishingPaused:false,charge:10,powerCooldown:()=>8,$:()=>({classList:{contains:()=>false}}),
    assignedCatch:{loc:'blackSea',large:true},time:1,fightAge:10,dist:200,hookedDistance:200,energy:100,fishEndurance:1.2,
    playerHealth:100,playerMaxHealth:100,stunEnd:0,fishContact:()=>({x:0,y:0}),splash(){},tone(){},vibrate(){},showMiss(){},notice(){},
    finish:won=>{live.won=won}
   };
   const block=(from,to)=>html.slice(html.indexOf('function '+from+'('),html.indexOf('function '+to+'('));
-  runInNewContext(block('stunFish','drawCriticalStamp')+'\n'+block('usePower','sizeLabel')+'\nusePower();',live);
+  runInNewContext(block('stunFish','drawCriticalStamp')+'\n'+html.slice(html.indexOf('let criticalReel=null;'),html.indexOf('function sizeLabel('))+'\nusePower(); if(criticalReel)advanceCriticalReel(5.01);',live);
   return live;
  }
  near(hook(['lab_knightBelt8'],[.99,.599999]).stunEnd,18);

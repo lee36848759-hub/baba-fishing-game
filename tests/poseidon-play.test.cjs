@@ -17,7 +17,7 @@ const logic=[
   code('function templeCaught(','function gemResult('),
   code('function openResult(){','function showFinalResult(){'),
   code('async function cast(){','function poly('),
-  code('function usePower(){','function sizeLabel(')
+  code('let criticalReel=null;','function sizeLabel(')
 ].join('\n');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 const names=['백옥참돔','물결관줄돔','진주꽃감성돔'];

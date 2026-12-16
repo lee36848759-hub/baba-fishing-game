@@ -209,7 +209,7 @@ for(const [kind,fields] of Object.entries(epicRollFields)){
     assert.equal(enhanced.baseId,id);
     assert.equal(enhanced.grade,grade);
     assert.equal(enhanced.name,recipe.name+' ['+grade+'등급] [강화 +20%]');
-    for(const field of fields)assert.equal(enhanced[field],original[field]*12/10,field);
+    for(const field of fields)assert.equal(enhanced[field],field==='stunSeconds'?original[field]:original[field]*12/10,field);
     assert.equal(RPG.requestKey(equipped),key);
     assert.equal(RPG.requestKey(enhanced.baseId),'want_'+(kind.startsWith('fusion')?kind:original.type)+'_'+grade);
    }

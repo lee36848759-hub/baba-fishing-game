@@ -16,7 +16,7 @@ async function shop({id='rodS0',coins=200000,stones=14,locked=false,stoneLocked=
  Object.assign(hero,gear);
  hero.coins=coins;hero.bag[id]=1;hero.bag.forgeStone=stones;state.tradeLocks={[id]:locked,forgeStone:stoneLocked};
  const make=tag=>({
-  tag,dataset:{},children:[],events:{},classList:{add(){}},parentElement:{},
+  tag,dataset:{},children:[],events:{},classList:{add(){},remove(){}},parentElement:{},
   get valueAsNumber(){return Number(this.value)},
   removeAttribute(k){delete this[k]},
   append(...nodes){this.children.push(...nodes)},
