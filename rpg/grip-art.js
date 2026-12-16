@@ -12,6 +12,33 @@ const GripArt = (() => {
  };
  const columns = {spin:0,bait:1,knob:2,back:3,knobLeft:4,spinLeft:5,hoofRod:0,hoofKnob:1};
  const cellWidth=512;
+ // In the spinning poses the original handle was cut out between the thumb
+ // and the curled fingers. Close the hand behind the actual blank, in the
+ // same 512px cell as the foreground. The heel extends farther on open poses.
+ const palms={
+  sanji:{shade:'#995435',skin:'#d9966d',outline:'#46231a',
+   back:'M307 28 Q356 55 409 68 L387 202 238 306 157 211 Z',
+   heel:'M151 200 Q221 210 262 252 L192 352 C175 306 140 299 137 232 Z'},
+  robin:{shade:'#9e5b43',skin:'#e5a98a',outline:'#482318',
+   back:'M301 25 Q352 58 396 77 L364 194 230 289 154 200 Z',
+   heel:'M151 187 Q210 207 263 244 L190 330 C176 283 142 266 137 211 Z'},
+  nami: {shade:'#a96146',skin:'#e5a181',outline:'#50251d',back:'M308 30 Q361 57 427 85 L362 235 306 351 217 337 164 207 Z'},
+  luffy:{shade:'#954625',skin:'#cb8052',outline:'#471b0e',back:'M308 44 Q372 72 429 92 L376 254 243 315 179 191 Z'},
+  zoro: {shade:'#8b482b',skin:'#c48154',outline:'#452013',back:'M305 28 Q364 62 411 81 L358 214 238 269 179 154 Z'},
+  usopp:{shade:'#84401c',skin:'#bd7742',outline:'#482211',back:'M313 22 Q370 54 423 75 L367 217 226 286 174 157 Z'}
+ };
+ function innerPalm(ctx,hero,scene,part){
+  const pose=palms[hero]||palms.luffy;
+  if(!pose[part])return;
+  const path=pose[part+'Path']??=new Path2D(pose[part]);
+  const fill=part==='heel'?ctx.createLinearGradient(207,231,165,302):ctx.createLinearGradient(213,112,285,308);
+  fill.addColorStop(0,pose.shade);fill.addColorStop(1,pose.skin);
+  ctx.fillStyle=fill;ctx.fill(path);
+  const light=BabaArt.lights[scene]||BabaArt.lights.fishing;
+  ctx.save();ctx.globalCompositeOperation='multiply';ctx.globalAlpha*=light.strength*.90;
+  ctx.fillStyle=light.ambient;ctx.fill(path);ctx.restore();
+  ctx.strokeStyle=pose.outline;ctx.lineJoin='round';ctx.lineWidth=4;ctx.stroke(path);
+ }
  let currentHero,currentImage;
  function prepare(hero,bait=false){
   const id=Object.hasOwn(registrations,hero)?hero:'luffy';
@@ -21,7 +48,7 @@ const GripArt = (() => {
   return currentImage;
  }
  function marks(hero,kind){
-  const pose=({back:'bait',knobLeft:'knob',spinLeft:'spin'})[kind]||kind;
+  const pose=({back:'bait',knobLeft:'knob',spinLeft:'spin',spinBack:'spin'})[kind]||kind;
   return (registrations[hero]||registrations.luffy)[pose];
  }
  function edgeDistance(value,direction,limit,margin){
@@ -33,8 +60,12 @@ const GripArt = (() => {
   const src=plainPalm?BabaArt.image('rpg/hands/cel/usopp-rod-palm.webp'):prepare(hero);
   if(!BabaArt.ready(src)||!Number.isFinite(size)||size<=0)return false;
   const [ax,ay,,,split,end,elbowX,drift]=marks(hero,kind);
-  const art=BabaArt.material(src,scene,.90),column=plainPalm?0:columns[kind]*cellWidth;
   ctx.save();ctx.translate(...at);ctx.rotate(rotation);ctx.scale(flip*size,size);ctx.translate(-ax,-ay);
+  if(kind==='spinBack'){
+   innerPalm(ctx,hero,scene,'back');ctx.restore();return true;
+  }
+  if(kind==='spin')innerPalm(ctx,hero,scene,'heel');
+  const art=BabaArt.material(src,scene,.90),column=plainPalm?0:columns[kind]*cellWidth;
   if(kind==='back'){
    ctx.drawImage(art,column,0,cellWidth,split,0,0,cellWidth,split);ctx.restore();return true;
   }
@@ -57,10 +88,11 @@ const GripArt = (() => {
  function hoof(ctx,kind,at,width,rotation,scene){
   return draw(ctx,'chopper',kind,at,width/marks('chopper',kind)[2],rotation,1,scene);
  }
- function rod(ctx,hero,at,axis,diameter,mirror,scene){
-  if(hero==='chopper')return hoof(ctx,'hoofRod',at,diameter*2.25,axis+(mirror?0:-Math.PI/2),scene);
+ function rod(ctx,hero,at,axis,diameter,mirror,scene,back=false){
+  if(hero==='chopper')return !back&&hoof(ctx,'hoofRod',at,diameter*2.25,axis+(mirror?0:-Math.PI/2),scene);
   const [, ,width,direction]=marks(hero,'spin'),flip=mirror?-1:1;
-  return draw(ctx,hero,hero==='usopp'&&mirror?'spinLeft':'spin',at,diameter/width,axis-(mirror?Math.PI-direction:direction),flip,scene);
+  const kind=back?'spinBack':hero==='usopp'&&mirror?'spinLeft':'spin';
+  return draw(ctx,hero,kind,at,diameter/width,axis-(mirror?Math.PI-direction:direction),flip,scene);
  }
  function palm(ctx,hero,at,axis,spoolHeight,scene,back=false,rightBait=false){
   const [,,height,direction]=marks(hero,'bait');

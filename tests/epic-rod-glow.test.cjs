@@ -8,7 +8,7 @@ const RPG = vm.runInNewContext(read('rpg/model.js') + '\nRPG');
 const rig = read('rpg/fight-rig.js');
 const html = read('index.html');
 const gearArt = html.slice(html.indexOf('let equippedView;'), html.indexOf('function drawFigure('));
-const drawFight = html.slice(html.indexOf('function drawFight('), html.indexOf('function powerCooldown('));
+const drawFight = html.slice(html.indexOf('function criticalLineEnd('), html.indexOf('function powerCooldown('));
 
 function render(rod, ms=0, reduced=false, loaded=true, options={}) {
   const strokes=[], halos=[], order=[], stack=[], blank=[];
@@ -21,7 +21,11 @@ function render(rod, ms=0, reduced=false, loaded=true, options={}) {
     // The last local translation and scale locate each light in rod space.
     translate(x,y) { center=[x,y]; },
     scale(x,y) { radius=Math.min(x,y); },
-    drawImage() { if(!artStarted)order.push('art'); artStarted=true; },
+    drawImage() {
+      if(!artStarted)order.push('art');
+      if(order.at(-1)==='palm')order.push('grip');
+      artStarted=true;
+    },
     fillRect() { halos.push({center,radius,alpha:this.globalAlpha,artStarted}); },
     beginPath() { points=[]; },
     moveTo(x,y) { points.push([x,y]); },
@@ -33,10 +37,10 @@ function render(rod, ms=0, reduced=false, loaded=true, options={}) {
     ctx,RPG,w:360,h:745,time:1,phase:'fight',currentLocation:'lighthouse',
     performance:{now:()=>ms},window:{matchMedia:()=>({matches:reduced})},
     BabaArt:{lights:{lighthouse:{ambient:'#7388a2',strength:.49}},reels:{},image:()=>({naturalWidth:loaded?1500:0,width:1500,height:100}),material:x=>x},
-    GripArt:{rod(){order.push('hand');},knob(){}},
+    GripArt:{rod(ctx,hero,at,angle,width,mirror,scene,back){order.push(back?'palm':'hand');},knob(){}},
     BABA:{hero:()=>({hero:'robin',rod,reel:'reelS1'}),assets:{}},
     motion:{crank:1,bend:.9,aim:0,reach:0,lift:0,roll:0,run:0,load:.8,spool:0},
-    fishContact:()=>({x:160,y:350}),splashes:[],holdingDrag:false,metalStroke(){},
+    fishContact:()=>({x:160,y:350}),criticalReel:null,splashes:[],holdingDrag:false,metalStroke(){},
   });
   const rigApi=vm.runInContext([rig,gearArt,drawFight,'FightRig'].join('\n'),scene);
   const gear=scene.gearArt();
@@ -61,7 +65,7 @@ test('S-grade rods light the entire bent blank through the rear cap underneath t
     for(const rod of [item,'lab_'+item]){
       const dim=render(rod),bright=render(rod,1300);
       const plain=render(rod,0,false,true,{disableGlow:true});
-      assert.deepEqual(bright.order,['art','hand'],rod);
+      assert.deepEqual(bright.order,['art','palm','grip','hand'],rod);
       assert.deepEqual(bright.blank[0],[206,172],rod);
       assert.equal(bright.blank.length,29,rod);
       assert.ok(plain.strokes.some(s=>s.color==='rgba(233,245,235,.82)'),rod);
@@ -90,7 +94,7 @@ test('grade gating, reduced motion and the loading fallback use the same fight r
   for (const kind of ['royalrod','fusionRod']){
     for(const roll of [.1,.5,.7]){
       const frame=render(RPG.rollEpic(kind,()=>roll));
-      assert.deepEqual(frame.order,['art','hand']);
+      assert.deepEqual(frame.order,['art','palm','grip','hand']);
       assert.deepEqual(frame.halos,[]);
     }
     const rod=RPG.rollEpic(kind,()=>.99);

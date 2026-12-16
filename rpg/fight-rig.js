@@ -535,6 +535,9 @@ const FightRig = (() => {
   const footY=gear.bait ? -10 : gear.rodImage ? 6 : 8;
   let thumb,palmSize;
   const modelWidth=(gear.bait?127:149)+(gear.bait?1.5:2.35)*Math.min(12,gear.rank||0);
+  // Paint the rod and its mounting shoe between the palm and the fingers.
+  const spinHand=back=>GripArt.rod(ctx,hero,seat,angle,19,false,gear.scene,back);
+  if(!gear.bait)spinHand(true);
   const mount=(point,ref)=>{
    if(gear.bait&&hero!=='chopper'){
     const pad=ref||baitThumb(gear);
@@ -577,7 +580,7 @@ const FightRig = (() => {
    }else GripArt.palm(ctx,hero,project(...thumb),.62,palmSize,gear.scene,false,true);
   }else{
    // Align the reel stem with the space between the loaded middle and ring finger.
-   GripArt.rod(ctx,hero,project(0,0),angle,19,false,gear.scene);
+   spinHand(false);
   }
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);
   stroke(ctx,...axle,...stub,'#303238',8);stroke(ctx,axle[0],axle[1]-2,stub[0],stub[1]-2,'#ccd0cb',3);
@@ -692,12 +695,12 @@ const FightRig = (() => {
   ctx.drawImage(equipmentImage(source,scene,.82),col*sw,0,sw,sh,-width*.5,-length,width,height);
   ctx.restore();
  }
- function staffHands(ctx,hero,x,y,axis,length,scene='fishing'){
+ function staffHands(ctx,hero,x,y,axis,length,scene='fishing',behind=false){
   const reach=Math.min(126,length*.34);
   const front=[x+reach*Math.cos(axis),y+reach*Math.sin(axis)];
   const back=[x-Math.min(50,length*.12)*Math.cos(axis),y-Math.min(50,length*.12)*Math.sin(axis)];
-  GripArt.rod(ctx,hero,front,axis+Math.PI,19,true,scene);
-  GripArt.rod(ctx,hero,back,axis+Math.PI,21,false,scene);
+  GripArt.rod(ctx,hero,front,axis+Math.PI,19,true,scene,behind);
+  GripArt.rod(ctx,hero,back,axis+Math.PI,21,false,scene,behind);
  }
  return {royalRodFit,royalGuide,royalStrippingGuide,royalRodImage,royalFieldArt,royalFlex,royalStage,reelGlow,rodAura,fightRodAura,reducedMotion:steadyGlow,rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
 })();
