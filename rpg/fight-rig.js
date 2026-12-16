@@ -246,9 +246,25 @@ const FightRig = (() => {
   ctx.drawImage(equipmentImage(atlas,gear.scene,.8),0,row*rh,atlas.naturalWidth,rh,-width*.38,-height*.5,width,height);
   return true;
  }
+ // Share the inventory gem across the three camera views without moving the grip.
+ function rodFinish(rod,assets){
+  if(rod?.art!=='cursedRod')return rod;
+  return {...rod,blank:'#373541',trim:'#ae8ec1',collar:assets.cursedRod};
+ }
+ function drawCollar(ctx,gear,width){
+  if(!gear.collar?.naturalWidth)return;
+  const art=equipmentImage(gear.collar,gear.scene,.8);
+  // The eye is centred at (29%,70.4%) on the diagonal rod icon.
+  const span=width*.26,side=span*3.54;
+  ctx.save();ctx.translate(-width*.46,0);
+  ctx.beginPath();ctx.rect(-span*.5,-span*.25,span,span*.5);ctx.clip();
+  ctx.rotate(-2.35);
+  ctx.drawImage(art,-side*.29,-side*.704,side,side);ctx.restore();
+ }
  function stageGrip(ctx,gear,x,y,axis,size,view){
   if(blueImage(gear)?.naturalWidth)return;
   ctx.save();ctx.translate(x,y);ctx.rotate(axis);ctx.scale(-1,1);
+  drawCollar(ctx,gear,size*.255);
   gripTexture(ctx,gear,size*.255,view);ctx.restore();
  }
  function rodGrip(ctx,gear){
@@ -266,6 +282,7 @@ const FightRig = (() => {
   stroke(ctx,gripStart,-2,145,-2,gear.trim,1.7);
   for(const x of [-199,-192,-157])stroke(ctx,x,-5,x,5,gear.trim,2);
   const width=gear.rod==='electricRod'?352:gear.bait?316:285;
+  drawCollar(ctx,gear,width);
   const stretch=gear.bait&&gear.reel!=='electricReel'?1.04:1.35;
   ctx.save();ctx.scale(1,stretch);
   if(!gripTexture(ctx,gear,width,2)){
@@ -277,12 +294,16 @@ const FightRig = (() => {
  // Profiles measured on the actual reel bitmaps. Exclude the baked crank from the moving assembly.
  const profiles={
   toyS:{foot:[.60,.080],axle:[.64,.77],line:[.12,.66],width:144,shear:.30,shoe:.09},
+  // Clip the stationary crank only during reeling. Preserve the spool and bail.
+  cursed:{foot:[.58,.043],axle:[.832,.554],line:[.338,.27],width:146,
+   clip:[[0,0],[1,0],[1,.61],[.923,.624],[.842,.605],[.776,.578],[.744,.567],[.69,.602],[.622,.65],[.57,.75],[0,.75]]},
   spin:{foot:[.63,.071],axle:[.81,.55],line:[.33,.27],width:146,shear:-.27,shoe:.075,clip:[[0,0],[1,0],[1,.53],[.87,.65],[.65,.76],[0,.76]]},
   toyB:{foot:[.53,.91],axle:[.22,.56],line:[.37,.51],width:134},
   low:{foot:[0.725,.665],axle:[0.3,.46],line:[0.81,.35],width:155,clip:[[1.0,0.0],[0.35,0.0],[0.31,0.2],[0.28,0.34],[0.24,0.47],[0.33,0.62],[0.46,0.78],[1.0,0.78]]},
   round:{foot:[0.765,.59],axle:[0.2,.43],line:[0.88,.39],width:153,clip:[[1.0,0.0],[0.27,0.0],[0.26,0.23],[0.15,0.34],[0.14,0.47],[0.24,0.56],[0.44,0.67],[1.0,0.71]]}
  };
  function profile(gear) {
+  if(gear.artKey==='cursedReel'||gear.reel==='cursedReel')return profiles.cursed;
   if(gear.artKey==='fusionReel')return {foot:[.58,.055],axle:[.76,.61],line:[.08,.50],width:146,shear:-.05,shoe:.07,clip:[[0,0],[1,0],[1,.61],[.82,.68],[.65,.722],[.57,.78],[0,.83]]};
   if(gear.reel==='electricReel')return {foot:[.33,.84],width:154,line:[.16,.39]};
   if(!gear.reel)return gear.bait?profiles.toyB:profiles.toyS;
@@ -412,6 +433,13 @@ const FightRig = (() => {
   mountReel(ctx,mode,1,1,()=>{
    ctx.translate(0,footY);ctx.rotate(turn);ctx.scale(span*sign,height);ctx.translate(-u0,-v0);
   },()=>{
+   if(clipCrank&&p===profiles.cursed){
+    // Back the cut-out with the underside of the housing, behind the turning hub.
+    const shell=ctx.createLinearGradient(0,.55,0,.65);
+    shell.addColorStop(0,'#17131d');shell.addColorStop(.76,'#494151');shell.addColorStop(1,'#191920');
+    ctx.fillStyle=shell;ctx.beginPath();
+    ctx.ellipse(.77,.545,.166,.103,-.09,0,2*Math.PI);ctx.fill();
+   }
    if(clipCrank&&p.clip){
     ctx.beginPath();p.clip.forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.closePath();ctx.clip();
    }
@@ -538,7 +566,7 @@ const FightRig = (() => {
   ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);
   ctx.bezierCurveTo(x+vx*.20+5,y+vy*.20,x+vx*.72-4,y+vy*.80,ex,ey);
   ctx.strokeStyle='#30343b';ctx.lineWidth=7;ctx.stroke();
-  ctx.strokeStyle=gear.artKey==='knightReel'?'#ce9d4b':'#b4bcbd';ctx.lineWidth=3.8;ctx.stroke();
+  ctx.strokeStyle=gear.artKey==='knightReel'?'#ce9d4b':gear.artKey==='cursedReel'?'#c49b63':'#b4bcbd';ctx.lineWidth=3.8;ctx.stroke();
   ctx.strokeStyle='#e1e2dd';ctx.lineWidth=1;ctx.stroke();
  }
  function paint(ctx,gear,hero,guide,phase){
@@ -596,6 +624,11 @@ const FightRig = (() => {
   }
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);
   if(!gear.bait)spinHand(false);
+  if(p===profiles.cursed){
+   const hub=ctx.createRadialGradient(axle[0]-3,axle[1]-4,0,...axle,10);
+   hub.addColorStop(0,'#fff5c7');hub.addColorStop(.65,'#94663b');hub.addColorStop(.86,'#d6b17d');hub.addColorStop(1,'#332125');
+   ctx.beginPath();ctx.arc(...axle,10,0,2*Math.PI);ctx.fillStyle=hub;ctx.fill();
+  }
   stroke(ctx,...axle,...stub,'#303238',8);stroke(ctx,axle[0],axle[1]-2,stub[0],stub[1]-2,'#ccd0cb',3);
   const cloven=hero==='chopper',roll=Math.sin(phase)*.08;
   const knobAxis=gear.bait?.015-angle:cloven?-angle+.66+roll:-angle-.13;
@@ -634,6 +667,7 @@ const FightRig = (() => {
  }
  // Reel-foot center and edge slope measured in the source art.
  const reelMounts={
+  cursedReel:[...profiles.cursed.foot,0],
   fusionReel:[.58,.055,-.01],
   electricReel:[.36,.85,.02],
   toyB:[.62,.92,-.04],toyS:[.60,.075,-.02],
@@ -721,5 +755,5 @@ const FightRig = (() => {
   GripArt.rod(ctx,hero,front,axis+Math.PI,19,true,scene,behind);
   GripArt.rod(ctx,hero,back,axis+Math.PI,21,false,scene,behind);
  }
- return {royalRodFit,royalGuide,royalStrippingGuide,royalRodImage,royalFieldArt,royalFlex,royalStage,reelGlow,rodAura,fightRodAura,reducedMotion:steadyGlow,rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
+ return {rodFinish,royalRodFit,royalGuide,royalStrippingGuide,royalRodImage,royalFieldArt,royalFlex,royalStage,reelGlow,rodAura,fightRodAura,reducedMotion:steadyGlow,rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
 })();

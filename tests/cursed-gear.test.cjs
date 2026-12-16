@@ -25,7 +25,10 @@ test('cursed treasures use Lv10 gates, admin grants, artwork, trading and 20k bu
  assert.deepEqual(Array.from(choices.values()).flat().map(row=>row[0]).sort(),[...ids].sort());
  for(const id of ids){
   const g=R.goods[id];
-  assert.ok(read('rpg/treasures/'+id+'.svg').includes('<svg'));
+  const art=readFileSync(join(__dirname,'..','rpg/treasures/'+id+'.webp'));
+  assert.equal(art.toString('ascii',0,4),'RIFF');
+  assert.equal(art.toString('ascii',8,16),'WEBPVP8X');
+  assert.ok(art[20]&0x10,id+' must have a transparent background');
   assert.ok(R.newsItem(id)&&R.canAnnounceItem(id)&&!R.soldInShop(g));
   assert.equal(g.level,10);
   assert.equal(R.requestKey(id),id);
@@ -40,6 +43,12 @@ test('cursed treasures use Lv10 gates, admin grants, artwork, trading and 20k bu
  R.poolInventory(state);
  assert.ok(!c.rod&&!c.reel&&c.slots.every(id=>!id));
  for(const id of ids)assert.equal(c.bag[id],2);
+});
+test('locker and dark sea rewards reference the same cursed artwork',()=>{
+ for(const file of ['index.html','rpg/dark/play.js']){
+  const src=read(file);
+  assert.ok(src.split('\n').some(line=>line.includes('RPG.cursedGear')&&line.includes("'rpg/treasures/'+id+'.webp'")),file);
+ }
 });
 test('each piece deducts ten percent once, without reducing the other stats',()=>{
  const {state,c}=hero();

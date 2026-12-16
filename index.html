@@ -573,7 +573,7 @@ body:not([data-phase="menu"]) #gameTools > button{
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=cursed-gear-2"></script><script src="rpg/standby-wear.js?v=1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=cursed-gear-2"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=cursed-gear-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=closed-grip-2"></script><script src="rpg/grip-art.js?v=side-grip-3"></script><script src="rpg/fight-rig.js?v=side-grip-3"></script><script>
+</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=cursed-gear-2"></script><script src="rpg/standby-wear.js?v=1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=cursed-gear-2"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=cursed-art-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=closed-grip-2"></script><script src="rpg/grip-art.js?v=side-grip-3"></script><script src="rpg/fight-rig.js?v=cursed-art-1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -660,7 +660,7 @@ const BABA = (() => {
  for(const id of ['eclipseRing','predatorNecklace','fullMoonJig','moonScale'])registerAsset(id,'rpg/dark/'+id+'.webp');
  registerAsset('poseidonManica','rpg/poseidon/poseidonManica.webp');
  registerAsset('forgeStone','rpg/port/forgeStone.svg');
- for(const id of RPG.cursedGear)registerAsset(id,'rpg/treasures/'+id+'.svg');
+ for(const id of RPG.cursedGear)registerAsset(id,'rpg/treasures/'+id+'.webp');
  registerAsset('heraclesRing','rpg/treasures/heraclesRing.webp?v=clean-edge-1');
  registerAsset('blackKnightSpearTip','rpg/gate/blackKnightSpearTip.png');
  for(const id of Object.keys(RPG.blackSeaRelics))registerAsset(id,'rpg/black/'+id+'.webp');
@@ -746,7 +746,7 @@ const BABA = (() => {
   const scale=Math.min(frame.width/portrait.naturalWidth,frame.height/portrait.naturalHeight);
   const w=portrait.naturalWidth*scale,h=portrait.naturalHeight*scale,[gx,gy]=cabinGrip[c.hero];
   const x=frame.left-area.left+(frame.width-w)/2+w*gx,y=frame.bottom-area.top-h+h*gy;
-  const rod=RPG.goods[c.rod],reel=RPG.goods[c.reel],bait=(reel?.style||rod?.style)==='B';
+  const rod=FightRig.rodFinish(RPG.goods[c.rod],assets),reel=RPG.goods[c.reel],bait=(reel?.style||rod?.style)==='B';
   const panel=$('rpgTitle').closest('.modal').getBoundingClientRect();
   const edge=panel.top>=area.bottom-12?area.width:panel.left-area.left;
   // Keep the blank aligned with the curled fingers even when the bag changes layout.
@@ -787,7 +787,7 @@ const BABA = (() => {
    line(-h*.127,-gripWidth*.19,h*.082,-gripWidth*.19,rod?'#555652':'#bc8c52',gripWidth*.30);
    line(-h*.132,0,-h*.124,0,'#382b20',gripWidth*1.10);
   }
-  const cabinetGear={rod:rodId,reel:reelId,artKey:reelId?.startsWith('ancientreel')?'reelS9':reel?.art||reelId||(bait?'toyB':'toyS'),bait,scene:'windmill',trim,reelGlow:FightRig.reelGlow(reel)};
+  const cabinetGear={rod:rodId,collar:rod?.collar,reel:reelId,artKey:reelId?.startsWith('ancientreel')?'reelS9':reel?.art||reelId||(bait?'toyB':'toyS'),bait,scene:'windmill',trim,reelGlow:FightRig.reelGlow(reel)};
   for(const image of [FightRig.prepareAngles(cabinetGear.artKey),rodImage||BabaArt.image('rpg/rig/rod-seats.webp')]){
    if(image&&!image.complete)image.addEventListener('load',scheduleTackle,{once:true});
   }
@@ -4415,11 +4415,11 @@ function drawRod(a,hx,hy,showLine){
 }
 let equippedView;
 function gearArt(){
- const c=BABA.hero(),reel=RPG.goods[c?.reel],rod=RPG.goods[c?.rod],style=reel?.style||rod?.style||'S';
+ const c=BABA.hero(),reel=RPG.goods[c?.reel],rod=FightRig.rodFinish(RPG.goods[c?.rod],BABA.assets),style=reel?.style||rod?.style||'S';
  if(equippedView&&equippedView.wornRod===c?.rod&&equippedView.wornReel===c?.reel&&equippedView.scene===currentLocation)return equippedView;
  const reelKey=RPG.baseId(c?.reel),artKey=reel?.art||((reelKey||'').startsWith('ancientreel')?'reelS9':reelKey)||'toy'+style;
  const forgeRod=rod?.forgeLevel===7||(reelKey==='staffLower'&&reel?.forgeLevel===7);
- return equippedView={wornRod:c?.rod,wornReel:c?.reel,rod:RPG.baseId(c?.rod),rodImage:FightRig.royalRodImage(rod?.art),sGradeRod:!forgeRod&&rod?.grade==='S',forgeRod,reel:reelKey,reelGlow:FightRig.reelGlow(reel),artKey,img:BABA.assets[reelKey]||BABA.assets[artKey]||BABA.assets['toy'+style],bait:style==='B',scene:currentLocation,color:FightRig.equipmentColor(rod?.blank||'#977148',currentLocation),trim:FightRig.equipmentColor(rod?.trim||'#c8a77e',currentLocation),length:rod?.length||.95,diameter:rod?.diameter||.86,rank:reel?.rank||0}
+ return equippedView={wornRod:c?.rod,wornReel:c?.reel,rod:RPG.baseId(c?.rod),collar:rod?.collar,rodImage:FightRig.royalRodImage(rod?.art),sGradeRod:!forgeRod&&rod?.grade==='S',forgeRod,reel:reelKey,reelGlow:FightRig.reelGlow(reel),artKey,img:BABA.assets[reelKey]||BABA.assets[artKey]||BABA.assets['toy'+style],bait:style==='B',scene:currentLocation,color:FightRig.equipmentColor(rod?.blank||'#977148',currentLocation),trim:FightRig.equipmentColor(rod?.trim||'#c8a77e',currentLocation),length:rod?.length||.95,diameter:rod?.diameter||.86,rank:reel?.rank||0}
 }
 function drawFigure(p){
  ctx.save();ctx.translate(p.x,p.ground-p.lift);
