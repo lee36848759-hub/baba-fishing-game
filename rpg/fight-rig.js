@@ -105,22 +105,22 @@ const FightRig = (() => {
    const dx=(u-ax)*width*sgn,dy=(y-ay)*height;
    return [dx*c-dy*s,mountOffset+dx*s+dy*c];
   };
-  ctx.save();
-  if(beforeBody)beforeBody(point,v.grip);
-  ctx.save();
-  ctx.translate(0,mountOffset);ctx.rotate(correction);ctx.scale(sgn,1);ctx.translate(-ax*width,-ay*height);
-  forgeReelAura(ctx,gear.reelGlow,0,0,width,height);
-  if(bodyOnly&&v.clip){
-   ctx.beginPath();v.clip.forEach(([u,y],i)=>i?ctx.lineTo(u*width,y*height):ctx.moveTo(u*width,y*height));ctx.closePath();ctx.clip();
-  }
-  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  drawReelImage(ctx,gear.reelGlow,equipmentImage(img,gear.scene,.80),index*tileWidth,0,tileWidth,tileHeight,0,0,width,height);
-  ctx.restore();
+  const art=equipmentImage(img,gear.scene,.80);
+  mountReel(ctx,gear.reelGlow,width,height,()=>{
+   ctx.translate(0,mountOffset);ctx.rotate(correction);ctx.scale(sgn,1);ctx.translate(-ax*width,-ay*height);
+  },()=>{
+   if(bodyOnly&&v.clip){
+    ctx.beginPath();v.clip.forEach(([u,y],i)=>i?ctx.lineTo(u*width,y*height):ctx.moveTo(u*width,y*height));ctx.closePath();ctx.clip();
+   }
+   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   ctx.drawImage(art,index*tileWidth,0,tileWidth,tileHeight,0,0,width,height);
+  },beforeBody,point,v.grip);
   if(meta.bareThird&&view===2&&!bodyOnly){
+   ctx.save();
    const hub=point(v.axle);
    doubleHandle(ctx,hub,-width*.095,width*.22,gear.scene,false,Math.PI);
+   ctx.restore();
   }
-  ctx.restore();
   return {point,outlet:v.outlet,axle:v.axle,grip:v.grip,neutral:v.neutral};
  }
  function rainbowBlank(ctx,x,y,tipX,tipY,seconds=0){
@@ -375,32 +375,46 @@ const FightRig = (() => {
   const [x,y]=project(fightRodEnd(gear),0);
   rodAura(ctx,{x,y},nodes,royalRodFit.fightHeight,gear.forgeRod);
  }
- function drawReelImage(ctx,mode,img,...bounds){
-  if(mode==='epic'){
-   const pulse=epicPulse();
-   const i=bounds.length-4,x=bounds[i],y=bounds[i+1],w=bounds[i+2],h=bounds[i+3];
-   const spread=.58+.35*pulse;
-   ctx.save();ctx.translate(x+w*.51,y+h*.52);ctx.scale(w*spread,h*spread*.88);
-   ctx.globalAlpha*=.24+.58*pulse;
-   const light=ctx.createRadialGradient(0,0,0,0,0,1);
-   light.addColorStop(0,'#fff5b8');light.addColorStop(.36,'rgba(255,214,113,.66)');
-   light.addColorStop(.70,'rgba(255,177,47,.20)');light.addColorStop(1,'rgba(255,177,47,0)');
-   ctx.fillStyle=light;ctx.fillRect(-1,-1,2,2);ctx.restore();
-   ctx.shadowColor='#ffefa8';ctx.shadowBlur=2+5*pulse;
-  }else if(mode==='rainbow')glow(ctx);
-  ctx.drawImage(img,...bounds);
+ // Both reel projections share one depth order. Put the halo behind the
+ // hand and rod, then return to the same reel transform for its body.
+ function mountReel(ctx,mode,w,h,position,drawBody,beforeBody,point,grip){
+  const rim=mode==='epic'||mode==='rainbow';
+  if(mode==='forge'||rim){
+   ctx.save();position();
+   if(mode==='forge')forgeReelAura(ctx,mode,0,0,w,h);
+   if(mode==='epic'){
+    ctx.save();
+    const pulse=epicPulse(),spread=.58+.35*pulse;
+    ctx.translate(w*.51,h*.52);ctx.scale(w*spread,h*spread*.88);
+    ctx.globalAlpha*=.24+.58*pulse;
+    const light=ctx.createRadialGradient(0,0,0,0,0,1);
+    light.addColorStop(0,'#fff5b8');light.addColorStop(.36,'rgba(255,214,113,.66)');
+    light.addColorStop(.70,'rgba(255,177,47,.20)');light.addColorStop(1,'rgba(255,177,47,0)');
+    ctx.fillStyle=light;ctx.fillRect(-1,-1,2,2);ctx.restore();
+    ctx.shadowColor='#ffefa8';ctx.shadowBlur=2+5*pulse;
+   }
+   if(mode==='rainbow')glow(ctx);
+   // The edge light is cast by the actual silhouette. Keep that pass
+   // behind the grip as well, including the reel foot on narrow rods.
+   if(rim)drawBody();
+   ctx.restore();
+   if(rim&&!beforeBody)return;
+  }
+  if(beforeBody)beforeBody(point,grip);
+  ctx.save();position();drawBody();ctx.restore();
  }
- function reelBody(ctx,img,p,geometry,clipCrank,scene,mode) {
-  if(!img?.naturalWidth)return;
+ function reelBody(ctx,img,p,geometry,clipCrank,scene,mode,beforeBody) {
+  if(!img?.naturalWidth){if(beforeBody)beforeBody(geometry.point);return;}
   const art=equipmentImage(img,scene);
   const {span,height,turn,footY,u0,v0,sign=1}=geometry;
-  ctx.save();
-  ctx.translate(0,footY);ctx.rotate(turn);ctx.scale(span*sign,height);ctx.translate(-u0,-v0);
-  forgeReelAura(ctx,mode,0,0,1,1);
-  if(clipCrank&&p.clip){
-   ctx.beginPath();p.clip.forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.closePath();ctx.clip();
-  }
-  drawReelImage(ctx,mode,art,0,0,1,1);ctx.restore();
+  mountReel(ctx,mode,1,1,()=>{
+   ctx.translate(0,footY);ctx.rotate(turn);ctx.scale(span*sign,height);ctx.translate(-u0,-v0);
+  },()=>{
+   if(clipCrank&&p.clip){
+    ctx.beginPath();p.clip.forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.closePath();ctx.clip();
+   }
+   ctx.drawImage(art,0,0,1,1);
+  },beforeBody,geometry.point);
  }
  // Spool centre and line outlet in the source image, measured for each bait reel.
  const baitFacing={
@@ -417,11 +431,11 @@ const FightRig = (() => {
   reelB5:[0.2,0.43],reelB6:[0.2,0.45],reelB7:[0.2,0.45],reelB8:[0.2,0.45],reelB9:[0.2,0.43]
  };
  function baitKey(gear){const key=String(gear.artKey||gear.reel||'toyB').replace(/High$/,'');return baitFacing[key]?key:'toyB';}
- function aimBaitReel(ctx,gear,p,geometry,guide){
+ function aimBaitReel(ctx,gear,p,geometry,beforeBody){
   const key=baitKey(gear),outlet=key==='toyB'&&geometry.sign===-1?[.82,.51]:baitFacing[key][1];
   // Preserve the original perspective and mounting-foot alignment. Positive local X
   // points toward the player; negative Y is above the rod for baitcasting.
-  reelBody(ctx,gear.img,p,geometry,true,gear.scene,gear.reelGlow);
+  reelBody(ctx,gear.img,p,geometry,true,gear.scene,gear.reelGlow,beforeBody);
   return {point:geometry.point,outlet,axle:baitAxles[key]};
  }
  let paddleImage;
@@ -503,8 +517,8 @@ const FightRig = (() => {
    // The inventory illustration has different proportions and its own shoe.
    const p=profile(gear),base=reelGeometry(gear,p,p.width,reelMount(gear),-1.35);
    point=base.point;thumb=narrow?[.26,.52]:[.36,.56];knob=[.72,.72];
-   mount(point,thumb,[.36,.21]);
-   reelBody(ctx,gear.img,{...p,clip:[[0,0],[.726,0],[.726,1],[0,1]]},base,!hoof,gear.scene,gear.reelGlow);
+   reelBody(ctx,gear.img,{...p,clip:[[0,0],[.726,0],[.726,1],[0,1]]},base,!hoof,gear.scene,gear.reelGlow,
+    point=>mount(point,thumb,[.36,.21]));
   }
   ctx.restore();
   const at=uv=>project(...point(uv));
@@ -536,10 +550,10 @@ const FightRig = (() => {
   let thumb,palmSize;
   const modelWidth=(gear.bait?127:149)+(gear.bait?1.5:2.35)*Math.min(12,gear.rank||0);
   // Paint the rod and its mounting shoe between the palm and the fingers.
-  const spinHand=back=>GripArt.rod(ctx,hero,seat,angle,19,false,gear.scene,back);
-  if(!gear.bait)spinHand(true);
+  const spinHand=back=>GripArt.rod(ctx,hero,[0,0],0,19,false,gear.scene,back);
   const mount=(point,ref)=>{
-   if(gear.bait&&hero!=='chopper'){
+   if(!gear.bait)spinHand(true);
+   else if(hero!=='chopper'){
     const pad=ref||baitThumb(gear);
     thumb=point([pad[0],pad[1]+.045]);
     // Both palm layers share a stable reel-relative size.
@@ -550,9 +564,8 @@ const FightRig = (() => {
   };
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);
   const illustrated=modelView(ctx,gear,2,modelWidth,true,footY,mount,poseAngle,rightBait);
-  if(!illustrated)mount(geometry.point);
-  const facing=illustrated||(gear.bait?aimBaitReel(ctx,gear,p,geometry,guide):null);
-  if(!facing)reelBody(ctx,gear.img,p,geometry,true,gear.scene,gear.reelGlow);
+  const facing=illustrated||(gear.bait?aimBaitReel(ctx,gear,p,geometry,mount):null);
+  if(!facing)reelBody(ctx,gear.img,p,geometry,true,gear.scene,gear.reelGlow,mount);
   const point=facing?facing.point:geometry.point;
   const axle=point(facing?.axle||p.axle),feed=project(...point(facing?.outlet||p.line));
   const c=Math.cos(phase),s=Math.sin(phase);
@@ -578,11 +591,9 @@ const FightRig = (() => {
     const pad=point(facing?.grip||baitThumb(gear));
     GripArt.hoof(ctx,'hoofRod',project(pad[0],pad[1]+12),modelWidth*.47,.68,gear.scene);
    }else GripArt.palm(ctx,hero,project(...thumb),.62,palmSize,gear.scene,false,true);
-  }else{
-   // Align the reel stem with the space between the loaded middle and ring finger.
-   spinHand(false);
   }
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);
+  if(!gear.bait)spinHand(false);
   stroke(ctx,...axle,...stub,'#303238',8);stroke(ctx,axle[0],axle[1]-2,stub[0],stub[1]-2,'#ccd0cb',3);
   const cloven=hero==='chopper',roll=Math.sin(phase)*.08;
   const knobAxis=gear.bait?.015-angle:cloven?-angle+.66+roll:-angle-.13;
@@ -685,15 +696,21 @@ const FightRig = (() => {
    return [x+sign*tx,y+ty-geometry.footY];
   }
  }
- function staff(ctx,img,x,y,axis,length,view=0,scene='fishing',forged=false){
+ function staff(ctx,img,x,y,axis,length,view=0,scene='fishing',forged=false,hero){
   const atlas=BabaArt.image('rpg/rig/staff-views.webp'),ready=!!atlas.naturalWidth;
   const source=ready?atlas:img;if(!source?.naturalWidth)return;
   const sw=source.naturalWidth/(ready?3:1),sh=source.naturalHeight;
   const height=length*1.18,width=height*sw/sh,col=ready?view:0;
+  if(forged){
+   ctx.save();ctx.translate(x,y);ctx.rotate(axis+Math.PI/2);
+   rodAura(ctx,{x:0,y:height-length},[{x:0,y:-length}],height*.036,true);
+   ctx.restore();
+  }
+  if(hero)staffHands(ctx,hero,x,y,axis,length,scene,true);
   ctx.save();ctx.translate(x,y);ctx.rotate(axis+Math.PI/2);
-  if(forged)rodAura(ctx,{x:0,y:height-length},[{x:0,y:-length}],height*.036,true);
   ctx.drawImage(equipmentImage(source,scene,.82),col*sw,0,sw,sh,-width*.5,-length,width,height);
   ctx.restore();
+  if(hero)staffHands(ctx,hero,x,y,axis,length,scene);
  }
  function staffHands(ctx,hero,x,y,axis,length,scene='fishing',behind=false){
   const reach=Math.min(126,length*.34);

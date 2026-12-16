@@ -116,3 +116,32 @@ test('the shared cabin and casting renderer adds only diffuse light, preserving 
     assert.ok(lit.strokes.some(s=>s.color==='rgba(225,236,229,.68)'));
   }
 });
+
+test('reel light stays behind the palm, grip and fingers in both fight projections',()=>{
+  for(const atlas of [true,false])for(const mode of ['forge','epic','rainbow',null]){
+    const events=[],stack=[],body={naturalWidth:960,naturalHeight:240},seat={naturalWidth:800,naturalHeight:900};
+    const view={foot:[.5,.04],outlet:[.2,.67],axle:[.7,.65]};
+    const ctx=new Proxy({
+      globalAlpha:1,shadowBlur:0,
+      save(){stack.push([this.globalAlpha,this.shadowBlur]);},
+      restore(){[this.globalAlpha,this.shadowBlur]=stack.pop();},
+      createRadialGradient(){return {addColorStop(){}};},
+      fillRect(){events.push('halo');},
+      drawImage(img){events.push(img===seat?'seat':this.shadowBlur?'rim':'reel');}
+    },{get:(obj,key)=>obj[key]??(()=>{})});
+    const hands=[];
+    const rigApi=vm.runInNewContext(rig+'\nFightRig',{
+      window:{matchMedia:()=>({matches:true})},
+      BabaArt:{reels:atlas?{knightReel:{path:'knight',cols:4,views:[view,view,view]}}:{},
+        image:path=>path==='knight'?body:seat,material:img=>img},
+      GripArt:{rod(ctx,hero,at,axis,width,mirror,scene,back){
+        events.push(back?'palm':'fingers');hands.push([...at,axis,width,mirror]);
+      },knob(){}}
+    });
+    rigApi.paint(ctx,{hero:'robin',rod:'rodS1',reel:'knightReel',img:body,scene:'blackRoad',reelGlow:mode},'robin',[182,147],.75);
+    const lights=mode==='forge'?Array(7).fill('halo'):mode==='epic'?['halo','rim']:mode==='rainbow'?['rim']:[];
+    assert.deepEqual(events,[...lights,'palm','seat','reel','fingers'],String(mode)+' atlas='+atlas);
+    assert.deepEqual(hands[0],hands[1]);
+    assert.equal(stack.length,0);
+  }
+});

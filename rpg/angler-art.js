@@ -53,17 +53,20 @@ const BabaArt = (() => {
  // Reuse a single scratch surface. The final source-atop pass can only shade
  // pixels already occupied by the original; alpha outside the sprite stays zero.
  const shading=document.createElement('canvas');
- function material(img,scene,intensity=1){
+ function material(img,scene,intensity=1,compose){
   if(!ready(img))return img;
   const light=lights[scene]||lights.fishing,key=scene+'/'+intensity;
   let variants=painted.get(img);
   if(!variants){variants=new Map();painted.set(img,variants);}
-  if(variants.has(key))return variants.get(key);
+  const cached=variants.get(key);
+  if(cached&&cached.compose===compose)return cached.canvas;
   const w=img.naturalWidth,h=img.naturalHeight,c=document.createElement('canvas');
   c.width=w;c.height=h;
   const p=c.getContext('2d');
   if(!p)return img;
   p.drawImage(img,0,0);
+  // Build an articulated pose once, before lighting the entire sprite.
+  if(compose)compose(p);
   if(shading.width!==w)shading.width=w;
   if(shading.height!==h)shading.height=h;
   const blend=shading.getContext('2d');
@@ -75,7 +78,7 @@ const BabaArt = (() => {
   const top=blend.createLinearGradient(0,0,0,h);top.addColorStop(0,light.sun);top.addColorStop(1,'rgba(0,0,0,0)');
   blend.fillStyle=top;blend.fillRect(0,0,w,h);blend.restore();
   p.globalCompositeOperation='source-atop';p.drawImage(shading,0,0);
-  variants.clear();variants.set(key,c);return c;
+  variants.clear();variants.set(key,{canvas:c,compose});return c;
  }
  const silhouettes=new WeakMap();
  function silhouette(img){

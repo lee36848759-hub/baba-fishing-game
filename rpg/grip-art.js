@@ -17,21 +17,77 @@ const GripArt = (() => {
  // same 512px cell as the foreground. The heel extends farther on open poses.
  const palms={
   sanji:{shade:'#995435',skin:'#d9966d',outline:'#46231a',
-   back:'M307 28 Q356 55 409 68 L387 202 238 306 157 211 Z',
-   heel:'M151 200 Q221 210 262 252 L192 352 C175 306 140 299 137 232 Z'},
+   back:'M307 28 Q341 65 367 110 L387 202 238 306 157 211 Z'},
   robin:{shade:'#9e5b43',skin:'#e5a98a',outline:'#482318',
-   back:'M301 25 Q352 58 396 77 L364 194 230 289 154 200 Z',
-   heel:'M151 187 Q210 207 263 244 L190 330 C176 283 142 266 137 211 Z'},
-  nami: {shade:'#a96146',skin:'#e5a181',outline:'#50251d',back:'M308 30 Q361 57 427 85 L362 235 306 351 217 337 164 207 Z'},
-  luffy:{shade:'#954625',skin:'#cb8052',outline:'#471b0e',back:'M308 44 Q372 72 429 92 L376 254 243 315 179 191 Z'},
-  zoro: {shade:'#8b482b',skin:'#c48154',outline:'#452013',back:'M305 28 Q364 62 411 81 L358 214 238 269 179 154 Z'},
-  usopp:{shade:'#84401c',skin:'#bd7742',outline:'#482211',back:'M313 22 Q370 54 423 75 L367 217 226 286 174 157 Z'}
+   back:'M301 25 Q341 65 367 110 L364 194 230 289 154 200 Z'},
+  nami: {shade:'#a96146',skin:'#e5a181',outline:'#50251d',back:'M308 30 Q341 65 367 110 L362 235 306 351 217 337 164 207 Z'},
+  luffy:{shade:'#954625',skin:'#cb8052',outline:'#471b0e',back:'M308 44 Q341 65 367 110 L376 254 243 315 179 191 Z'},
+  zoro: {shade:'#8b482b',skin:'#c48154',outline:'#452013',back:'M305 28 Q341 65 367 110 L358 214 238 269 179 154 Z'},
+  usopp:{shade:'#84401c',skin:'#bd7742',outline:'#482211',back:'M313 22 Q341 65 367 110 L367 217 226 286 174 157 Z'}
  };
- function innerPalm(ctx,hero,scene,part){
+ // Bend the thumb over the index knuckle in the spinning cells only.
+ // Thumb base height, fingertip height, horizontal scale and cel colours.
+ const thumbs={
+  robin:[115,210,1,'#fbc5a4','#d08e6c','#ffc6b2'],
+  sanji:[82,205,1.03,'#fbc298','#d89369','#fac3ac'],
+  nami:[61,212,1.01,'#fbc097','#d78d69','#fcbfa3'],
+  luffy:[56,204,1.02,'#fbb17c','#c6774f','#fbbb96'],
+  zoro:[96,204,1.02,'#f6b27f','#c58056','#f8b98c'],
+  usopp:[94,192,1.05,'#f2ac6c','#b57343','#f3b47a']
+ };
+ function closeGrip(p,hero,column){
+  const [top,tip,width,skin,shade,nail]=thumbs[hero],ink=palms[hero].outline;
+  p.save();
+  p.transform(0,1,-1,0,column+cellWidth,0);
+  p.save();
+  p.beginPath();p.moveTo(0,0);p.lineTo(210,0);p.lineTo(210,top+9);
+  p.lineTo(137,top+32);p.lineTo(89,146);p.lineTo(0,146);p.closePath();
+  p.clip();p.clearRect(0,0,210,180);p.restore();
+  const paint=(path,color)=>{p.fillStyle=color;p.fill(new Path2D(path))};
+  const line=(path,color,weight)=>{p.strokeStyle=color;p.lineWidth=weight;p.stroke(new Path2D(path))};
+  p.lineJoin=p.lineCap='round';
+  // Blend the pinky into the fleshy heel and taper its crease before the edge.
+  if(hero==='robin'||hero==='sanji'){
+   p.save();
+   if(hero==='sanji')p.translate(24,2);
+   const color=p.createLinearGradient(237,318,263,351);
+   color.addColorStop(0,hero==='robin'?'#ae644b':'#a45a3c');color.addColorStop(.82,shade);color.addColorStop(1,shade);
+   const edge='M190 378 C229 377 244 373 263 362 C279 352 286 338 310 330';
+   p.save();p.globalCompositeOperation='destination-over';
+   paint(edge+' L312 282 229 232 168 321 Z',color);p.restore();
+   paint(edge+' Q286 318 254 280 C251 312 245 319 220 341 L213 350 Q229 363 190 378',color);
+   paint('M255 282 Q278 315 301 327 Q283 321 255 282',ink);
+   paint('M215 345 Q224 362 232 364 L214 351 L208 351 Z',ink);
+   paint('M263 308 Q265 326 279 335 Q266 320 263 308','rgba(255,213,170,.46)');
+   line(edge,ink,4);
+   p.restore();
+  }
+  p.translate(210,top);p.scale(width,(tip-top)/110);p.translate(-210,0);
+  const outline='M211 1 C184 -10 152 -16 127 -18 Q106 -21 93 -6 Q77 12 56 48 C44 68 37 81 44 96 C51 113 75 115 92 100 Q109 85 121 68 Q136 66 152 70';
+  paint('M42 95 Q55 131 99 106 Q110 95 129 75 Q153 75 170 84 L150 57 97 36 Z','rgba(66,24,9,.42)');
+  paint(outline+' Q178 79 198 78 L222 34 210 6 Z',skin);
+  paint('M119 -17 Q163 -14 209 1 L223 13 Q200 11 181 9 Q145 7 119 -17',shade);
+  paint('M44 93 Q55 107 76 91 Q89 82 100 60 L96 51 Q107 61 125 46 L116 59 Q142 58 173 82 Q146 69 122 69 Q72 137 44 93',shade);
+  paint('M44 73 Q47 58 62 39 Q68 37 79 46 Q83 50 79 57 L60 79 Q49 85 44 73',nail);
+  line('M45 74 Q50 84 60 79 Q74 65 80 55 Q85 46 64 39','#a46144',2.7);
+  paint('M99 18 Q105 38 127 42 Q106 42 99 18 M99 34 Q106 45 119 47 Q105 48 99 34',shade);
+  line(outline,ink,4);
+  paint('M118 69 Q127 59 135 52 L125 66 Q145 63 166 76 Q148 69 139 69 Z',ink);
+  if(hero==='nami'||hero==='luffy')paint('M147 68 Q183 80 202 90 Q173 81 158 74 Z',ink);
+  p.restore();
+ }
+ function posePainter(hero){
+  const pose=palms[hero];
+  if(!pose)return;
+  return pose.compose??=p=>{
+   closeGrip(p,hero,0);
+   if(hero==='usopp')closeGrip(p,hero,columns.spinLeft*cellWidth);
+  };
+ }
+ function innerPalm(ctx,hero,scene){
   const pose=palms[hero]||palms.luffy;
-  if(!pose[part])return;
-  const path=pose[part+'Path']??=new Path2D(pose[part]);
-  const fill=part==='heel'?ctx.createLinearGradient(207,231,165,302):ctx.createLinearGradient(213,112,285,308);
+  const path=pose.path??=new Path2D(pose.back);
+  const fill=ctx.createLinearGradient(213,112,285,308);
   fill.addColorStop(0,pose.shade);fill.addColorStop(1,pose.skin);
   ctx.fillStyle=fill;ctx.fill(path);
   const light=BabaArt.lights[scene]||BabaArt.lights.fishing;
@@ -62,10 +118,9 @@ const GripArt = (() => {
   const [ax,ay,,,split,end,elbowX,drift]=marks(hero,kind);
   ctx.save();ctx.translate(...at);ctx.rotate(rotation);ctx.scale(flip*size,size);ctx.translate(-ax,-ay);
   if(kind==='spinBack'){
-   innerPalm(ctx,hero,scene,'back');ctx.restore();return true;
+   innerPalm(ctx,hero,scene);ctx.restore();return true;
   }
-  if(kind==='spin')innerPalm(ctx,hero,scene,'heel');
-  const art=BabaArt.material(src,scene,.90),column=plainPalm?0:columns[kind]*cellWidth;
+  const art=BabaArt.material(src,scene,.90,plainPalm?undefined:posePainter(currentHero)),column=plainPalm?0:columns[kind]*cellWidth;
   if(kind==='back'){
    ctx.drawImage(art,column,0,cellWidth,split,0,0,cellWidth,split);ctx.restore();return true;
   }
