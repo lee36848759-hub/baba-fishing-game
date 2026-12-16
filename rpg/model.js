@@ -1293,9 +1293,50 @@ const RPG = (() => {
   return Object.keys(stock.bag).filter(key=>baseId(key)===id&&Object.hasOwn(goods,key)&&stock.bag[key]>wearers(s,key).length)
    .sort((a,b)=>labRate(b)-labRate(a)||forgeLevel(b)-forgeLevel(a))[0];
  }
+ // Save exact inventory keys, not copied gear stats, counts or durability.
+ const presetFields=['rod','reel','jig','hat','shirt','pants','boots'];
+ function equipmentPreset(c){
+  return {...Object.fromEntries(presetFields.map(type=>[type,c[type]??null])),
+   slots:Array.from({length:4},(_,i)=>c.slots[i]??null),grams:c.grams??0};
+ }
+ function presetMatches(c,preset){
+  return !!preset&&presetFields.every(type=>(c[type]??null)===preset[type])&&
+   (c.grams??0)===preset.grams&&c.slots.every((id,i)=>(id??null)===preset.slots?.[i]);
+ }
+ function switchEquipmentPreset(s,c,index){
+  const p=c.equipmentPresets?.[index];
+  if(!p||!Array.isArray(p.slots)||p.slots.length!==4)throw Error('저장된 장비 설정이 없습니다.');
+  const next=equipmentPreset(p),counts=new Map();
+  const check=(id,type)=>{
+   if(id===null)return;
+   const item=typeof id==='string'&&Object.hasOwn(goods,id)?goods[id]:null;
+   if(!item||item.type!==type||level(c)<item.level)throw Error('장착할 수 없는 장비가 있습니다: '+(item?.name||'삭제된 장비'));
+   counts.set(id,(counts.get(id)||0)+1);
+  };
+  for(const type of presetFields)check(next[type],type);
+  next.slots.forEach(id=>check(id,'acc'));
+  if(![-1,0,1].includes(next.grams))throw Error('지그 중량 설정을 확인해 주세요.');
+  if(!tackleReady(next))throw Error(tackleMessage);
+  const unique=new Set();
+  for(const id of next.slots){
+   const kind=singleAccessoryKind(baseId(id),goods[id]);
+   if(kind&&unique.has(kind))throw Error('중복 착용 제한이 있는 장신구가 포함되어 있습니다.');
+   if(kind)unique.add(kind);
+  }
+  for(const [id,count] of counts){
+   const other=wearers(s,id).filter(owner=>owner!==c).length;
+   if((c.bag[id]||0)<other+count)throw Error(goods[id].name+' 보유 수량이 부족하거나 다른 캐릭터가 착용 중입니다.');
+  }
+  // Preserve the ordinary gear that the paired tackles restore on removal.
+  const previous=isStaff(c)?c.previousStaffGear:isElectric(c)?c.previousElectricGear:[c.rod??null,c.reel??null];
+  delete c.previousStaffGear;delete c.previousElectricGear;
+  if(isStaff(next))c.previousStaffGear=previous??[null,null];
+  if(isElectric(next))c.previousElectricGear=previous??[null,null];
+  Object.assign(c,next);
+ }
  function command(s,op,id,slot,random=Math.random){
   id=canonicalAncient(id);
-  const switching=['staffOn','staffOff','electricOn','electricOff','starter','equip','transfer','unequip'].includes(op);
+  const switching=['staffOn','staffOff','electricOn','electricOff','starter','equip','transfer','unequip','applyEquipmentPreset'].includes(op);
   const before=switching?wearSnapshot(s):null;
   const result=performCommand(s,op,id,slot,random);
   if(before)updateWornStock(s,before);
@@ -1310,6 +1351,13 @@ const RPG = (() => {
   }
   if(op==='select'&&Object.hasOwn(s.crew,id)){s.active=id;poolInventory(s);return}
   if(!c)fail('먼저 캐릭터를 만들어 주세요.');
+  if(op==='saveEquipmentPreset'||op==='applyEquipmentPreset'){
+   if(id!==c.hero||![1,2].includes(slot))fail('캐릭터 또는 장비 설정 번호를 확인해 주세요.');
+   if(op==='saveEquipmentPreset'){
+    (c.equipmentPresets??={})[slot]=equipmentPreset(c);
+   }else switchEquipmentPreset(s,c,slot);
+   return;
+  }
   if(op==='chooseWing'){
    if(level(c)<wingLevel)fail('날개는 Lv.100부터 선택할 수 있습니다.');
    if(c.wing!=null)fail('이 캐릭터는 이미 날개를 선택했습니다. 다른 날개로 바꿀 수 없습니다.');
@@ -2135,5 +2183,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,megaChance,ghostMegaChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,megaChance,ghostMegaChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

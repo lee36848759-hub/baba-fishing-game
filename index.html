@@ -514,7 +514,17 @@ body:not([data-phase="menu"]) #gameTools > button{
  #rpgPanel[data-section="bag"] .roomActor.hasWings[data-hero="chopper"]{left:50%;width:68%}
 }
 #rpgTabs #wingBagOpen{background:#f8d388;color:#3b2609}
-</style><link rel="stylesheet" href="rpg/raid/raid.css?v=1"><link rel="stylesheet" href="rpg/dark/play.css?v=dark-rush-3"><link rel="stylesheet" href="rpg/poseidon/play.css?v=captain-aura-1"><link rel="stylesheet" href="rpg/points/picker.css?v=1"></head><body data-phase="menu"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
+</style><link rel="stylesheet" href="rpg/raid/raid.css?v=1"><link rel="stylesheet" href="rpg/dark/play.css?v=dark-rush-3"><link rel="stylesheet" href="rpg/poseidon/play.css?v=captain-aura-1"><link rel="stylesheet" href="rpg/points/picker.css?v=1"><style>
+.cabinPresets{grid-column:1/-1;margin:6px 0;padding:8px;border:1px solid #b98a51;border-radius:10px;background:linear-gradient(145deg,#513924,#2f241b);color:#f8e7c2;text-align:left}
+.cabinPresetGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:5px}
+.cabinPreset{min-width:0;display:flex;flex-direction:column;gap:4px;padding:5px;border:1px solid #92704a;border-radius:7px;background:#261e18}
+.cabinPreset.active{border-color:#eec977;background:#54442b}
+.cabinPreset small{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.cabinPresets button{min-width:0!important;width:100%;padding:6px 3px!important;min-height:30px;font-size:13px!important}
+.cabinPreset .presetSave{font-size:11px!important;min-height:26px}
+.cabinPreset.active .presetApply{opacity:1!important;color:#ffe2a3!important;background:#584d31!important}
+</style>
+</head><body data-phase="menu"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
 <small>흑해로 가는 길　·　1 / 2</small>
 <h2 id="roadTitle">챔피언 대어 랜딩 성공!</h2>
 <img id="roadFish" alt="">
@@ -614,7 +624,7 @@ body:not([data-phase="menu"]) #gameTools > button{
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=baba-shop-90-1"></script><script src="rpg/standby-wear.js?v=electric-pair-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=keeper-max-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=dark-rush-3"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=ghost-1"></script><script src="rpg/grip-art.js?v=cabin-tone-1"></script><script src="rpg/fight-rig.js?v=spin-seat-1"></script><script>
+</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/model.js?v=equipment-presets-1"></script><script src="rpg/standby-wear.js?v=electric-pair-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=keeper-max-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=dark-rush-3"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=ghost-1"></script><script src="rpg/grip-art.js?v=cabin-tone-1"></script><script src="rpg/fight-rig.js?v=spin-seat-1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -1190,7 +1200,7 @@ const BABA = (() => {
  if(op==='exchangeMoonJig'&&result.crafted==='fullMoonJig')notifyCrafted(result.crafted);
  $('rpgMsg').textContent=op==='eatBread'
   ?(event?event[0]+' 사용 · 영구 적용: '+event[3]:bread[0]+' 사용 · 출조 5회 · '+bread[2])
-  :'';
+  :op==='saveEquipmentPreset'?where+'번 장비 설정 저장 완료':op==='applyEquipmentPreset'?where+'번 장비 장착 완료':'';
  if((op==='select'||op==='create')&&section==='crew'&&crewOrigin==='bag')open('bag')
  }catch(e){$('rpgMsg').textContent=e.message}finally{busy=false;render()}}
  const button=(text,fn,disabled=false,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.disabled=disabled;b.onclick=fn;if(cls)b.className=cls;return b};
@@ -1399,6 +1409,7 @@ const BABA = (() => {
  const groups=section==='shop'?['fish','rod','reel','jig','acc']:['status','locks','rod','reel','jig',...apparelSlots(RPG.level(c)),'acc','bread'];
  if(section==='bag'&&!groups.includes(category))category='status';
  for(const k of groups){const b=button(k==='fish'?'정산':k==='status'?'상태':k==='locks'?'거래 잠금':k==='bread'?'빵':labels[k],()=>{category=k;render()});b.classList.toggle('chosen',category===k);tabs.append(b)}
+ if(section==='bag')renderEquipmentPresets(c,box);
  if(section==='bag'&&category==='locks'){
   const hint=document.createElement('p');
   hint.textContent='같은 옵션의 아이템은 보유 수량 전체가 함께 잠깁니다. 착용과 사용은 가능합니다.';
@@ -1594,6 +1605,26 @@ const BABA = (() => {
    return onAction();
   }));
   dialog.showModal();
+ }
+ function renderEquipmentPresets(c,box){
+  const panel=document.createElement('section');panel.className='cabinPresets';
+  panel.setAttribute('aria-label','장비 설정');
+  const title=document.createElement('b');title.textContent='장비 설정';panel.append(title);
+  const grid=document.createElement('div');grid.className='cabinPresetGrid';panel.append(grid);
+  for(const index of [1,2]){
+   const preset=c.equipmentPresets?.[index],active=RPG.presetMatches(c,preset);
+   const cell=document.createElement('div');cell.className='cabinPreset'+(active?' active':'');
+   const apply=button(index+'번'+(active?' · 적용 중':''),()=>act('applyEquipmentPreset',c.hero,index),busy||!preset||active);
+   apply.className='presetApply';apply.setAttribute('aria-pressed',String(active));
+   const detail=document.createElement('small');
+   detail.textContent=preset?(RPG.goods[preset.rod]?.name||'기본 로드')+' / '+(RPG.goods[preset.reel]?.name||'기본 릴'):'미저장';
+   detail.title=detail.textContent;
+   const save=button('현재 장비 저장',()=>{
+    if(!preset||confirm(index+'번에 현재 장비 조합을 덮어쓸까요?'))return act('saveEquipmentPreset',c.hero,index);
+   },busy||active,'presetSave');
+   cell.append(apply,detail,save);grid.append(cell);
+  }
+  box.append(panel);
  }
  function renderShelves(c,box,tabs){
   const level=RPG.level(c);
