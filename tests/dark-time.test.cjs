@@ -10,7 +10,7 @@ const {RPG,DarkTrial:T}=runInNewContext(files.map(path=>readFileSync(join(__dirn
 const lure={jig:'lureJig'};
 const strike={rod:'deepSeaRod',reel:'rainbowReel',jig:'scholarJig',wing:'strike',
  slots:['keeperFang','bladeNecklace','ruby','guardianRing30']};
-const captain={shirt:'captainHat',shirt2:'captainJacket',boots:'captainBoots',slots:['soulNecklace']};
+const captain={hat:'captainHat',shirt:'captainJacket',pants:'brownShorts',boots:'captainBoots',slots:['soulNecklace']};
 const legacy={v:1,seed:33,price:1,metal:0,speed:7,finish:1,hook:9,drag:1,tension:1,rush:1,
  dragDistance:1,rushTension:1};
 

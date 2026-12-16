@@ -366,16 +366,16 @@ const RPG = (() => {
  goods.tranium={name:'트라니륨',type:'part',level:1,price:0,effect:'후손들의 섬 일반 낚시에서만 획득 · 다른 보석 한 종류의 3배 확률 · 왕국의 집성 로드·릴과 학자의 텅스텐 지그 제작 시 장비당 20개 · 상점 구매·판매 불가'};
  const captainGear=Object.freeze(['captainHat','captainJacket','captainBoots','soulNecklace']);
  const captainItem={treasure:true,epic:true,level:100};
- const captainBonus='선장 의류 3종 착용 시 파워후킹 MAX 확률 +50%';
- goods.captainHat={...captainItem,name:'선장의 모자',type:'shirt',art:'captainHat',
-  effect:'에픽 상의 · 최대 체력 +20% · 릴링 +20% · 릴링 미스 확률 −20% · '+captainBonus};
+ const captainBonus='선장 의류 3종 착용 시 파워후킹 MAX 확률 +50% · 붉은 오로라';
+ goods.captainHat={...captainItem,name:'선장의 모자',type:'hat',art:'captainHat',
+  effect:'에픽 모자 · 최대 체력 +20% · 릴링 +20% · 릴링 미스 확률 −20% · '+captainBonus};
  goods.captainJacket={...captainItem,name:'선장의 자켓',type:'shirt',art:'captainJacket',
   effect:'에픽 상의 · 로드 버티기 한도 +20% · 파워후킹 MAX 확률 +100% · MAX 적중 시 즉사 확률 20% · '+captainBonus};
  goods.captainBoots={...captainItem,name:'선장의 부츠',type:'boots',art:'captainBoots',
   effect:'에픽 신발 · 보물 발견 확률 +100% · '+captainBonus};
  goods.soulNecklace={...captainItem,name:'선원들의 목걸이',type:'acc',art:'soulNecklace',singleEquipKind:'soulNecklace',maxBoost:500,fixedOptions:true};
- const hasShirt=(c,id)=>c?.shirt===id||c?.shirt2===id;
- const captainSetCount=c=>Number(hasShirt(c,'captainHat'))+Number(hasShirt(c,'captainJacket'))+Number(c?.boots==='captainBoots');
+ const hasShirt=(c,id)=>c?.shirt===id;
+ const captainSetCount=c=>Number(c?.hat==='captainHat')+Number(hasShirt(c,'captainJacket'))+Number(c?.boots==='captainBoots');
  const captainSet=c=>captainSetCount(c)===3;
  const hasSoulNecklace=c=>!!c?.slots?.some(id=>baseId(id)==='soulNecklace');
  const poseidonGear=Object.freeze(['poseidonShirt','poseidonPants','poseidonManica']);
@@ -784,7 +784,7 @@ const RPG = (() => {
   const predator=uniqueRate(c,'predatorNecklace');
   const reelBonus=isElectric(c)?50*labRate(c.reel):(reel?.wind??(reel?reel.rank*2+reel.value/12:0));
   return multiplier*(heroes[c.hero][2]+c.stats[1]+reelBonus)/100*(1+.2*relicRate(c,'knightBelt'))*(1+.2*uniqueRate(c,'ancientRoyalCrown'))*(1+(goods[c.jig]?.wind||0)/100)*(activeWing(c)==='harmony'?1.5:1)
-   *(hasShirt(c,'captainHat')?1.2:1)*predatorWind(predator)*(energy<=30?predatorFinish(predator):1)*loafRate(c,'peachDanish','dreamChiffon');
+   *(c?.hat==='captainHat'?1.2:1)*predatorWind(predator)*(energy<=30?predatorFinish(predator):1)*loafRate(c,'peachDanish','dreamChiffon');
  }
  function reelingPower(c,reel,multiplier,energy,fish){
   const power=rawReelingPower(c,reel,multiplier,energy);
@@ -814,7 +814,7 @@ const RPG = (() => {
   const strike=activeWing(c)==='strike';
   const instantLand=(hasShirt(c,'captainJacket')?20:0)+(r?.instantKill||(c.rod==='deepSeaRod'?20:0))+(e?.instantKill||(c.reel==='rainbowReel'?10:0))+(goods[c.jig]?.instantKill||0)+fangInstant+spearInstant+(guardian?accessoryInstantLand(10,guardian):0);
   const medicineReduction=Math.min(combatLimits.medicineMissReduction,.20*activeItem(c,'medicineCase'));
-  const reelMiss=cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20*labRate(c.reel):e?.miss?e.miss/100:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-medicineReduction)*(c.jig==='j4'?.8:1)*(1-.20*predator)*(hasShirt(c,'captainHat')?.8:1);
+  const reelMiss=cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20*labRate(c.reel):e?.miss?e.miss/100:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-medicineReduction)*(c.jig==='j4'?.8:1)*(1-.20*predator)*(c?.hat==='captainHat'?.8:1);
   return {rushTension:eclipse,dragDistance:eclipse*(c.pants==='poseidonPants'?.8:1)*loafRate(c,'pistonPretzel','ivoryHorn'),rushBlockSeconds:goods[c.jig]?.rushBlockSeconds||0,
    predatorWind:predatorWind(predator),predatorFinish:predatorFinish(predator),load,trait,guardianRing,beltStunSeconds:belt?.stunSeconds||0,beltStunChance:beltStunChance*relicRate(c,'knightBelt'),
    spearStunChance:spearBaseChance*spear/100,spearStunSeconds:spear?spearStunSeconds:0,
@@ -872,6 +872,22 @@ const RPG = (() => {
   }
   for(const f of Object.values(s.trips||{}))normalizeAncientCatch(f);
  }
+ // Legacy saves used two tops. Only move equipped references: the shared
+ // bag already includes every copy, even the ones currently being worn.
+ function normalizeClothing(c){
+  const lv=level(c);
+  if(c.shirt==='captainHat'||'shirt2' in c){
+   const tops=[c.shirt,c.shirt2];
+   if(tops.includes('captainHat'))c.hat='captainHat';
+   c.shirt=tops.find(id=>goods[id]?.type==='shirt'&&lv>=goods[id].level)||null;
+   delete c.shirt2;
+  }
+  if(lv<captainItem.level){
+   if(c.hat)c.hat=null;
+   if(c.boots)c.boots=null;
+   if(c.shirt==='captainJacket')c.shirt=null;
+  }
+ }
  // Keep the single account stock on the active crew record, which is also
  // the wallet addressed by the transactional administrator grant functions.
  function poolInventory(s){
@@ -883,13 +899,9 @@ const RPG = (() => {
    if(!Array.isArray(source.slots))source.slots=[];
    while(source.slots.length<4)source.slots.push(null);
    clearDuplicateHealthTreasures(source.slots);
-   // Older saves only have shirt. Demotion frees locked clothing without removing inventory.
-   if(level(source)<captainItem.level){
-    if(source.shirt2)source.shirt2=null;
-    if(source.boots)source.boots=null;
-    if(goods[source.shirt]?.level===captainItem.level)source.shirt=null;
-    if(hasSoulNecklace(source))source.slots=source.slots.map(id=>baseId(id)==='soulNecklace'?null:id);
-   }else if(source.shirt2&&(source.shirt2===source.shirt||goods[source.shirt2]?.type!=='shirt'))source.shirt2=null;
+   normalizeClothing(source);
+   if(level(source)<captainItem.level&&hasSoulNecklace(source))
+    source.slots=source.slots.map(id=>baseId(id)==='soulNecklace'?null:id);
    if(level(source)<goods.cursedRing.level)source.slots=source.slots.map(id=>baseId(id)==='cursedRing'?null:id);
    if(level(source)<goods.poseidonShirt.level){
     if(source.shirt==='poseidonShirt')source.shirt=null;
@@ -934,7 +946,7 @@ const RPG = (() => {
   }
   updateWornStock(s,before);
  }
- const wornIds=c=>[c.rod,c.reel,c.jig,c.shirt,c.shirt2,c.pants,c.boots,...c.slots];
+ const wornIds=c=>[c.rod,c.reel,c.jig,c.hat,c.shirt,c.pants,c.boots,...c.slots];
  function wearers(s,id){return Object.values(s.crew).flatMap(h=>wornIds(h).filter(item=>item===id).map(()=>h))}
  const current=s=>s.crew[s.active];
  const tackleStyle=(c,type)=>goods[c[type]]?.style||'S';
@@ -1009,10 +1021,10 @@ const RPG = (() => {
   const penalty=(r?.healthPenalty||0)+(e?.healthPenalty||0)+cursedRingStat(c,'healthPenalty');
   return {hook:bonus*(h[1]+2*c.stats[0]+(isElectric(c)?30*labRate(c.rod):(r?.hookBonus??(r?.rank||0)*3)))/100*(1+.1*copies(c,'a5')),
    wind:reelingPower(c,e,bonus,energy,fish),
-   maxHealth:Math.round(bonus*(hasShirt(c,'poseidonShirt')?1.2:1)*(hasShirt(c,'captainHat')?1.2:1)*(1+.2*copies(c,'heraclesRing'))*(1+.1*relicRate(c,'guardianRing'))*(h[3]+healthPerPoint*(c.stats[3]??0))*(activeWing(c)==='strength'?1.5:1)*loafRate(c,'scarletMuffin','titanBun')*((100-penalty)/100))};
+   maxHealth:Math.round(bonus*(hasShirt(c,'poseidonShirt')?1.2:1)*(c?.hat==='captainHat'?1.2:1)*(1+.2*copies(c,'heraclesRing'))*(1+.1*relicRate(c,'guardianRing'))*(h[3]+healthPerPoint*(c.stats[3]??0))*(activeWing(c)==='strength'?1.5:1)*loafRate(c,'scarletMuffin','titanBun')*((100-penalty)/100))};
  }
  const gearTypes=['rod','reel'];
- const equipTypes=['jig',...gearTypes,'acc','shirt','pants','boots'];
+ const equipTypes=['jig',...gearTypes,'acc','hat','shirt','pants','boots'];
  // Keep the shop price of retail goods such as the biscuit pouch.
  for(const g of Object.values(goods)){
   if(g.treasure&&equipTypes.includes(g.type)&&!g.shopStock)g.price=treasurePrice(g.level);
@@ -1026,7 +1038,7 @@ const RPG = (() => {
   const key=canonicalAncient(id);
   if(key==='j0'||!Object.hasOwn(goods,key))return null;
   const type=goods[key].type;
-  return type==='acc'?'acc':['rod','reel','jig','shirt','pants','boots'].includes(type)?'gear':'etc';
+  return type==='acc'?'acc':['rod','reel','jig','hat','shirt','pants','boots'].includes(type)?'gear':'etc';
  }
  function requestKey(id){
   if(typeof id!=='string'||id.length>90||id==='j0'||!Object.hasOwn(goods,id))return null;
@@ -1477,21 +1489,13 @@ const RPG = (() => {
    if(gearTypes.includes(g.type))c.wornStock?.[id]?.splice(0,qty);
    c.bag[id]-=qty;c.coins=balance;return
   }
-  if(op==='unequip'&&g.type==='shirt'&&c.shirt2===id){c.shirt2=null;return}
-  if(op==='unequip'&&['rod','reel','shirt','pants','boots'].includes(g.type)&&c[g.type]===id){c[g.type]=null;return}
+  if(op==='unequip'&&['rod','reel','hat','shirt','pants','boots'].includes(g.type)&&c[g.type]===id){c[g.type]=null;return}
   if((op==='equip'||op==='transfer')&&equipTypes.includes(g.type)&&level(c)>=g.level){
    const owner=op==='transfer'?slot?.from:null;
    if(op==='transfer')slot=slot.slot;
    if(g.type==='acc'&&![0,1,2,3].includes(slot))fail('장착 위치를 선택해 주세요.');
-   let target=g.type;
-   if(g.type==='shirt'){
-    // Legacy orders omit the shirt position. Fill a free slot if possible.
-    if(slot!=null&&![0,1].includes(slot))fail('상의 착용 위치를 확인해 주세요.');
-    const second=slot===1||(slot==null&&level(c)>=100&&c.shirt&&!c.shirt2&&c.shirt!==id);
-    if(second&&level(c)<100)fail('두 번째 상의는 Lv.100부터 착용할 수 있습니다.');
-    if(second)target='shirt2';
-    if(hasShirt(c,id)&&c[target]!==id)fail('같은 상의는 한 벌만 착용할 수 있습니다.');
-   }
+   // Old clients may still send a top index. Each garment has one fixed slot.
+   if(g.type==='shirt'&&slot!=null&&![0,1].includes(slot))fail('상의 착용 위치를 확인해 주세요.');
    if(healthTreasureConflict(c,id,slot))fail((blackSeaRelics[g.singleEquipKind]?.name||healthTreasures[g.singleEquipKind]?.[0]||g.name)+' 장착 한도는 캐릭터당 1개입니다.');
    if(keeperConflict(c,id,slot))fail('같은 섬지기 장신구는 캐릭터당 1개만 착용할 수 있습니다.');
    if(baseId(id)==='whaleEye'&&c.slots.some((item,i)=>baseId(item)===baseId(id)&&i!==slot))fail('백각고래의 눈은 캐릭터당 1개만 착용할 수 있습니다.');
@@ -1502,11 +1506,10 @@ const RPG = (() => {
     if(!from||from===c||!equipped(from,id))fail('착용 중인 캐릭터를 확인하고 다시 선택해 주세요.');
     if(g.type==='acc')from.slots[from.slots.indexOf(id)]=null;
     else if(g.type==='jig')from.jig=id!=='j0'&&wearers(s,'j0').length<(c.bag.j0||0)?'j0':null;
-    else if(g.type==='shirt'&&from.shirt2===id)from.shirt2=null;
     else from[g.type]=null;
    }
    if(g.type==='acc')c.slots[slot]=id
-   else {if(g.type==='rod'||g.type==='reel'){const otherType=g.type==='rod'?'reel':'rod';const other=goods[c[otherType]];if(g.style&&other?.style&&other.style!==g.style)c[otherType]=null;}c[target]=id}
+   else {if(g.type==='rod'||g.type==='reel'){const otherType=g.type==='rod'?'reel':'rod';const other=goods[c[otherType]];if(g.style&&other?.style&&other.style!==g.style)c[otherType]=null;}c[g.type]=id}
    return
   }
   fail('장착 레벨 또는 여분 수량을 확인해 주세요.')
@@ -1605,12 +1608,12 @@ const RPG = (() => {
  }
  function shirtLimit(id){
   if(id==='poseidonShirt'||id==='captainJacket')return 1.2;
-  return id!=='captainHat'&&goods[id]?.type==='shirt'?1.1:1;
+  return goods[id]?.type==='shirt'?1.1:1;
  }
  function rawRodLimit(c){
   const rank=goods[c.rod]?.rank||0;
   const limits=[9,16,24,38,60,90,135,200,300,480,760,1000,1800,1900];
-  return (isElectric(c)?1500*labRate(c.rod):(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'))*shirtLimit(c.shirt)*shirtLimit(c.shirt2)*(1+.01*benefit(c,'knightScone'))*loafRate(c,'silverLoaf','crownBrioche')*(1+.2*relicRate(c,'knightBelt'))*(1+.1*uniqueRate(c,'ancientRoyalCrown'))*(1+.15*uniqueRate(c,'eclipseRing'));
+  return (isElectric(c)?1500*labRate(c.rod):(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'))*shirtLimit(c.shirt)*(1+.01*benefit(c,'knightScone'))*loafRate(c,'silverLoaf','crownBrioche')*(1+.2*relicRate(c,'knightBelt'))*(1+.1*uniqueRate(c,'ancientRoyalCrown'))*(1+.15*uniqueRate(c,'eclipseRing'));
  }
  function rodLimit(c){
   const limit=rawRodLimit(c);
@@ -2080,7 +2083,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,ghostMegaChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isElectric,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,megaChance,ghostMegaChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isElectric,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -2582,6 +2585,12 @@ const DarkTrial=(()=>{
   g.wave++;
  }
  function create(config){
+  // An outstanding ticket may still store the captain's hat in either top
+  // slot. Replay a migrated copy without changing the issued snapshot.
+  if(config.v===2&&('shirt2' in config.angler||config.angler.shirt==='captainHat')){
+   config={...config,angler:{...config.angler}};
+   RPG.normalizeClothing(config.angler);
+  }
   const g={config,t:0,seed:config.seed,wave:0,caught:[],missed:0,charge:0,mode:0,flash:null};
   if(config.v===2)g.glow=0;
   spawn(g);
@@ -2632,8 +2641,8 @@ const DarkTrial=(()=>{
  function entry(c,rand,bonuses={}){
   // Freeze just the combat inputs. Neither a later gear change nor a meal
   // expiring when the cast is charged may change a server replay.
-  const {hero,xp,rod,reel,jig,shirt,shirt2,pants,boots,wing}=c;
-  const angler={hero,xp,rod,reel,jig,shirt,shirt2,pants,boots,wing,stats:[...c.stats],slots:[...c.slots],
+  const {hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing}=c;
+  const angler={hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing,stats:[...c.stats],slots:[...c.slots],
    breadEffects:{...c.breadEffects}};
   const meal=c.meal?.left>0?c.meal.id:null;
   const context={loc:'darkSea',meal,powerBread:!!bonuses.powerBread};
@@ -3332,7 +3341,7 @@ Deno.serve(async req => {
       const stock=RPG.current(state)||c;
       const val=id=>typeof id==='string'?id:null;
       const equipped={rod:val(c.rod),reel:val(c.reel),jig:val(c.jig),shirt:val(c.shirt),pants:val(c.pants),
-        ...(RPG.level(c)>=100?{shirt2:val(c.shirt2),boots:val(c.boots)}:{}),
+        ...(RPG.level(c)>=100?{hat:val(c.hat),boots:val(c.boots)}:{}),
         slots:Array.from({length:4},(_,n)=>val(c.slots?.[n])),labUpgrade:val(c.labUpgrade),
         condition:{rod:c.condition?.rod??100,reel:c.condition?.reel??100}};
       const wing=RPG.activeWing(c);

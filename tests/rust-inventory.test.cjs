@@ -20,6 +20,7 @@ class Node {
   append(...items) { this.children.push(...items); }
   replaceChildren(...items) { this.children=items; }
   setAttribute(key,value) { this[key]=value; }
+  classList={toggle(){}};
   addEventListener() {}
   click() { if(!this.disabled)this.onclick(); }
   showModal() { this.open=true; }
@@ -41,7 +42,7 @@ function locker() {
     document:{createElement:tag=>new Node(tag),documentElement:{dataset:{}}},
     Image:Node,scheduleTackle(){},act:(...params)=>actions.push(params),
     BABA:{wingLocker:{mount(){}}},breadEffectsOpen:false,busy:false,
-    assets:{},labels:{rod:'로드',reel:'릴',jig:'지그',acc:'장신구',shirt:'상의',shirt2:'상의 2',pants:'하의',boots:'신발'},category:'status',slot:0
+    assets:{},labels:{rod:'로드',reel:'릴',jig:'지그',acc:'장신구',hat:'모자',shirt:'상의',pants:'하의',boots:'신발'},category:'status',slot:0
   });
   const show=vm.runInContext([
     read('rpg/standby-wear.js'),
@@ -53,10 +54,16 @@ function locker() {
     code(' function reelingPanel(', ' function open(v,origin='),
     'renderShelves'
   ].join('\n'),context);
-  function shelf(category) {
+  function clothingTabs() {
+    const renderTabs=vm.runInContext('(c,tabs,section)=>{'+code(" const groups=section==='shop'?", " if(section==='bag'&&category==='locks')")+'}',context);
+    const tabs=new Node('nav');
+    renderTabs(RPG.current(state),tabs,'bag');
+    return tabs.children.map(b=>b.textContent).filter(t=>['모자','상의','하의','신발'].includes(t));
+  }
+  function shelf(category,tabs=new Node('nav')) {
     context.category=category;
     const box=new Node('div');
-    show(RPG.current(state),box,new Node('nav'));
+    show(RPG.current(state),box,tabs);
     return box;
   }
   function tiles(category,id) {
@@ -75,7 +82,7 @@ function locker() {
     assert.ok($('bagItemDialog').open);
     return $('bagItemActions').children;
   }
-  return {state,tiles,land,shelf,actions,openTile,$,context};
+  return {state,tiles,land,shelf,actions,openTile,$,context,clothingTabs};
 }
 
 test('both rusty drops are visible on first opening, only in the matching tab, never equippable',()=>{
@@ -212,13 +219,34 @@ test('moon equipment has artwork and the jig tab previews and enables a 30-scale
   }
 });
 
+test('only level 100 unlocks hat and boots tabs, including empty slots',()=>{
+  const {state,tiles,shelf,actions,openTile,context,clothingTabs}=locker();
+  const c=RPG.current(state);
+  c.xp=RPG.xpForLevel(100);
+  assert.deepEqual(clothingTabs(),['모자','상의','하의','신발']);
+  for(const label of clothingTabs())assert.ok(shelf('status').text.includes(label+' 미착용'));
+  c.xp=RPG.xpForLevel(99);
+  c.bag.captainHat=c.bag.captainBoots=1;
+  context.category='hat';
+  assert.deepEqual(clothingTabs(),['상의','하의']);
+  assert.equal(context.category,'status');
+  for(const id of ['captainHat','captainBoots']){
+    const [tile]=tiles('status',id);
+    assert.match(tile.text,/착용 Lv\.100/);
+    const buttons=openTile(tile);
+    assert.equal(buttons.length,1);
+    buttons[0].click();
+    assert.deepEqual(actions.pop(),['setTradeLock',id,true]);
+  }
+});
+
 test('the locker targets each captain clothing slot and keeps accessory selection separate',()=>{
   const {state,tiles,shelf,actions,openTile,$,context}=locker();
   const c=RPG.current(state);
   c.xp=RPG.xpForLevel(100);
   context.slot=3;
   for(const id of [...RPG.captainGear,'poseidonPants'])c.bag[id]=1;
-  for(const [category,id,index] of [['shirt','captainHat',0],['shirt2','captainJacket',1],['pants','poseidonPants'],['boots','captainBoots'],['acc','soulNecklace',3]]){
+  for(const [category,id,index] of [['hat','captainHat'],['shirt','captainJacket'],['pants','poseidonPants'],['boots','captainBoots'],['acc','soulNecklace',3]]){
     const [tile]=tiles(category,id);
     assert.ok(tile,id);
     if(id!=='poseidonPants')assert.equal(tile.children[0].children[0].src,'rpg/ghost/'+id+(id==='soulNecklace'?'.svg':'.webp')+'?v=paint-2');
@@ -227,13 +255,22 @@ test('the locker targets each captain clothing slot and keeps accessory selectio
     buttons[1].click();
     const args=actions.at(-1);
     assert.equal(args[1],id);
-    if(index!=null)assert.equal(args[2],index);
+    assert.equal(args[2],index??null);
     RPG.command(state,...args);
     assert.equal(c[category]??c.slots[3],id);
     assert.equal($('bagItemDialog').open,false);
   }
   const summary=shelf('status').text;
   assert.match(summary,/선장 의류 3\/3 · 활성화/);
-  for(const label of ['상의 1','상의 2','하의','신발'])assert.ok(summary.includes(label+' · 장착 중'),label);
+  assert.match(summary,/파워후킹 MAX 확률 \+50% · 붉은 오로라/);
+  for(const label of ['모자','상의','하의','신발'])assert.ok(summary.includes(label+' · 장착 중'),label);
+  const nav=new Node('nav');
+  shelf('hat',nav);
+  nav.children.find(b=>b.textContent==='모자 해제').click();
+  assert.deepEqual(actions.at(-1),['unequip','captainHat']);
+  RPG.command(state,...actions.pop());
+  assert.equal(c.hat,null);
+  assert.equal(c.shirt,'captainJacket');
+  assert.equal(RPG.captainSet(c),false);
   assert.equal(context.slot,3);
 });

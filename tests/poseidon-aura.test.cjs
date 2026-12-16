@@ -14,7 +14,7 @@ function fixture(blocked=false){
    save(){stack.push(this.globalAlpha)},
    restore(){assert.ok(stack.length);this.globalAlpha=stack.pop()},
    check(){assert.equal(stack.length,0);assert.equal(this.globalAlpha,.8)},
-   createRadialGradient(){return {addColorStop(){}}},
+   createRadialGradient(){return {addColorStop(at,color){calls.push(['color',at,color])}}},
    createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},
    putImageData(img){this.rgba=img.data},
    getImageData(x,y,w,h){
@@ -38,11 +38,11 @@ function fixture(blocked=false){
   const c=context(),tile={id:layers.length,getContext:()=>c};
   c.tile=tile;layers.push(c);return tile;
  }};
- const aura=runInNewContext(source+'\nPoseidonAura',{document});
- function draw(...args){
+ const {PoseidonAura,CaptainAura}=runInNewContext(source+'\n;({PoseidonAura,CaptainAura})',{document});
+ const render=aura=>(...args)=>{
   const ctx=context();aura.draw(ctx,87,15,...args);ctx.check();return ctx.calls;
  }
- return {draw,layers,samples};
+ return {draw:render(PoseidonAura),red:render(CaptainAura),layers,samples};
 }
 
 test('the halo follows the exact pose cell, samples it once and preserves the canvas state',()=>{
@@ -97,6 +97,7 @@ test('only the visible angler wearing all three pieces glows underneath the body
   time:1.8,calmMotion:{matches:true},currentLocation:'fishing',
   WingArt:{draw(ctx,wing,scene,mode){events.push(mode)}},
   PoseidonAura:{draw(ctx,...args){events.push(args)}},
+  CaptainAura:{draw(){events.push('crimson')}},
   drawRod(){events.push('rod')},BabaArt:{material:img=>img},paintAngler(){events.push('body')},
   resultWon:false,landedCatch:null
  };
@@ -109,10 +110,60 @@ test('only the visible angler wearing all three pieces glows underneath the body
   assert.deepEqual(events[2],[0,-p.height*p.baseline,p.width,p.height,scope.time,true,1,p.img,p.frame,p.sourceWidth]);
   assert.ok(events.indexOf('body')>2);
  }
+ const seaGod={...c};
+ Object.assign(c,{hat:'captainHat',shirt:'captainJacket',boots:'captainBoots',pants:null,slots:[]});
+ events.length=0;render(p);
+ assert.deepEqual(events.slice(1),['back','crimson','body','mantle']);
+ for(const key of ['hat','shirt','boots','hero']){
+  const id=c[key];c[key]=null;
+  events.length=0;render(p);
+  assert.deepEqual(events.slice(1),['back','body','mantle']);
+  c[key]=id;
+ }
+ Object.assign(c,seaGod,{hat:null,boots:null});
  for(const change of [{hero:'other'},{shirt:null},{pants:null},{slots:[]}]){
   const original={...c};Object.assign(c,change);
   events.length=0;render(p);
   assert.deepEqual(events.slice(1),['back','body','mantle']);
   Object.assign(c,original);
+ }
+});
+
+test('Captain red and Poseidon green keep separate contours and particles on the same pose',()=>{
+ const {draw,red,layers,samples}=fixture();
+ const img={naturalWidth:160,naturalHeight:320,complete:true};
+ const pose=paint=>paint(150,300,1,false,1,img);
+ const green=pose(draw),crimson=pose(red);
+ assert.equal(samples.length,2);
+ const band=tile=>tile.rgba.slice(4*(100*tile.tile.width+43),4*(100*tile.tile.width+43)+4);
+ const [r,g,b,a]=band(samples[1]);
+ assert.ok(r>230&&g<60&&b<60&&a>128);
+ assert.equal(a,band(samples[0])[3]);
+ const count=layers.length;
+ assert.deepEqual(pose(draw),green);
+ assert.deepEqual(pose(red),crimson);
+ assert.equal(layers.length,count);
+ assert.notDeepEqual(crimson,green);
+ const still=red(225,232,1,true,.56);
+ assert.deepEqual(still,red(225,232,8,true,.56));
+ assert.ok(still.some(([op,at,color])=>op==='color'&&at===.42&&color==='#ff3325bf'));
+ assert.notDeepEqual(red(225,232,1),red(225,232,2));
+});
+
+test('captain set lights the spinning and bait wrists and the illustrated staff only while complete',()=>{
+ const RPG=runInNewContext(read('rpg/model.js')+';RPG');
+ const c={hat:'captainHat',shirt:'captainJacket',boots:'captainBoots'};
+ const gear={},highlights=[];
+ const ctx={save(){},translate(){},scale(){},rotate(){}};
+ const scope={RPG,ctx,BABA:{hero:()=>c},gearArt:()=>gear,motion:{},fishContact:()=>({x:0,y:0}),
+  criticalLineEnd:p=>p,w:390,h:844,time:1,calmMotion:{matches:false},
+  FightRig:{illustratedStaff:()=>true},CaptainAura:{draw(ctx,...args){highlights.push(args)}}};
+ const code=html.slice(html.indexOf('function drawFight('),html.indexOf("  ctx.lineCap='round'",html.indexOf('function drawFight(')));
+ const render=runInNewContext(code+'}};drawFight',scope);
+ for(const [rod,bait,alpha] of [['rodS1',false,.56],['rodB1',true,.56],['staffUpper',false,.54]]){
+  Object.assign(gear,{rod,bait});highlights.length=0;
+  render();assert.equal(highlights.length,1);
+  assert.equal(highlights[0].at(-1),alpha);
+  c.boots=null;render();assert.equal(highlights.length,1);c.boots='captainBoots';
  }
 });

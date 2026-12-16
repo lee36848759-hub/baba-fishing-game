@@ -1,9 +1,12 @@
 'use strict';
 // All coordinates follow the current sprite cell. Each pose needs just one
 // small alpha read, regardless of the camera zoom, character size or lift.
-const PoseidonAura=(()=>{
+// Each set owns its tinted pose cache and lazily built particle textures.
+function createSetAura(crimson){
  const {min,max,sin,cos,PI,floor,round,exp}=Math;
  const frames=new WeakMap(),rows=192,pad=29;
+ const glintColors=crimson?['#fff1e6','#ff9a83','#ff271582','#ff071100']:['#e6fff5','#88ffca','#03ff9d82','#00ff7900'];
+ const glowColors=crimson?['#ffd0bced','#ff3325bf','#fc0b1976','#e5001900']:['#bdffdbed','#25ffacbf','#03ef8076','#00dc7200'];
  let textures;
  function surface(w,h){
   const tile=typeof document!=='undefined'&&document.createElement?document.createElement('canvas'):
@@ -43,13 +46,14 @@ const PoseidonAura=(()=>{
    dist[i]=min(dist[i],dist[i-1]+3,dist[i-w]+3,dist[i-w-1]+4,dist[i-w+1]+4);
   for(let y=h-2;y>0;y--)for(let x=w-2,i=w*y+x;x>0;x--,i--)
    dist[i]=min(dist[i],dist[i+1]+3,dist[i+w]+3,dist[i+w+1]+4,dist[i+w-1]+4);
-  // A mint-white rim, saturated emerald just outside it and a soft falloff.
+  // A hot inner rim, a saturated band just outside it and a soft falloff.
   const ramp=new Uint8ClampedArray(3*pad*4);
   for(let i=0;i<3*pad;i++){
    const d=i/3,hot=exp(-d*d*.126);
-   ramp[i*4]=175*hot;
-   ramp[i*4+1]=205+50*exp(-d*d*.0044);
-   ramp[i*4+2]=101+122*hot+31*exp(-d*.14);
+   const bright=205+50*exp(-d*d*.0044);
+   ramp[i*4]=crimson?bright:175*hot;
+   ramp[i*4+1]=crimson?178*hot+29*exp(-d*.21):bright;
+   ramp[i*4+2]=crimson?25+140*hot:101+122*hot+31*exp(-d*.14);
    ramp[i*4+3]=150*exp(-d*d*.026)+141*exp(-d*d*.0058);
   }
   const rgb=new Uint32Array(ramp.buffer),out=new Uint32Array(data.buffer,data.byteOffset,w*h);
@@ -72,8 +76,8 @@ const PoseidonAura=(()=>{
   const a=spark?.getContext('2d'),b=stream?.getContext('2d');
   if(!a||!b?.createImageData)return {};
   const g=a.createRadialGradient(24,24,0,24,24,24);
-  g.addColorStop(0,'#ffffff');g.addColorStop(.14,'#e6fff5');
-  g.addColorStop(.2,'#88ffca');g.addColorStop(.34,'#03ff9d82');g.addColorStop(1,'#00ff7900');
+  g.addColorStop(0,'#ffffff');g.addColorStop(.14,glintColors[0]);
+  g.addColorStop(.2,glintColors[1]);g.addColorStop(.34,glintColors[2]);g.addColorStop(1,glintColors[3]);
   a.fillStyle=g;a.fillRect(0,0,48,48);
   // Taper two curling strands from one broad base towards a split tip.
   const pixels=b.createImageData(88,152),d=pixels.data;
@@ -84,7 +88,10 @@ const PoseidonAura=(()=>{
     const ribbon=exp(-dx*dx*1.9),glint=exp(-dx*dx*29);
     const curl=dx+sin(6*v)*1.05;
     const split=exp(-curl*curl*18)*fade;
-    d[k]=75*(glint+split);d[k+1]=255;d[k+2]=125+65*(glint+split);
+    const light=glint+split;
+    d[k]=crimson?255:75*light;
+    d[k+1]=crimson?13+104*light:255;
+    d[k+2]=crimson?23+53*light:125+65*light;
     d[k+3]=fade*(112*ribbon+100*glint+88*split+39*exp(-dx*dx*.8));
    }
   }
@@ -104,8 +111,8 @@ const PoseidonAura=(()=>{
   }else{
    ctx.save();ctx.translate(0,height*.5);ctx.scale(width*.76,height*.71);
    const g=ctx.createRadialGradient(0,0,0,0,0,1);
-   g.addColorStop(0,'#bdffdbed');g.addColorStop(.42,'#25ffacbf');
-   g.addColorStop(.66,'#03ef8076');g.addColorStop(1,'#00dc7200');
+   g.addColorStop(0,glowColors[0]);g.addColorStop(.42,glowColors[1]);
+   g.addColorStop(.66,glowColors[2]);g.addColorStop(1,glowColors[3]);
    ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
   }
   if(stream&&spark){
@@ -134,4 +141,6 @@ const PoseidonAura=(()=>{
   ctx.restore();
  }
  return {draw};
-})();
+}
+const PoseidonAura=createSetAura(false);
+const CaptainAura=createSetAura(true);

@@ -60,6 +60,12 @@ const DarkTrial=(()=>{
   g.wave++;
  }
  function create(config){
+  // An outstanding ticket may still store the captain's hat in either top
+  // slot. Replay a migrated copy without changing the issued snapshot.
+  if(config.v===2&&('shirt2' in config.angler||config.angler.shirt==='captainHat')){
+   config={...config,angler:{...config.angler}};
+   RPG.normalizeClothing(config.angler);
+  }
   const g={config,t:0,seed:config.seed,wave:0,caught:[],missed:0,charge:0,mode:0,flash:null};
   if(config.v===2)g.glow=0;
   spawn(g);
@@ -110,8 +116,8 @@ const DarkTrial=(()=>{
  function entry(c,rand,bonuses={}){
   // Freeze just the combat inputs. Neither a later gear change nor a meal
   // expiring when the cast is charged may change a server replay.
-  const {hero,xp,rod,reel,jig,shirt,shirt2,pants,boots,wing}=c;
-  const angler={hero,xp,rod,reel,jig,shirt,shirt2,pants,boots,wing,stats:[...c.stats],slots:[...c.slots],
+  const {hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing}=c;
+  const angler={hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing,stats:[...c.stats],slots:[...c.slots],
    breadEffects:{...c.breadEffects}};
   const meal=c.meal?.left>0?c.meal.id:null;
   const context={loc:'darkSea',meal,powerBread:!!bonuses.powerBread};

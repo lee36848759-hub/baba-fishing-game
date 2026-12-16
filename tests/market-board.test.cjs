@@ -85,7 +85,7 @@ function harness({local=false,notices=false,networkFail=false,delayed=false,sale
  const setupPort=vm.runInContext(source+'\n;setupPort',ctx,{filename:'shops.js'});
  const hero={hero:'hero1',bag:{j0:1,rubyGem:3,ruby:2,rodS0:1,emeraldGem:1},slots:[],coins:10000};
  const state={active:'hero1',crew:{hero1:hero,hero2:{slots:['ruby'],rod:'rodS0'}}};
- const category=id=>id.startsWith('want_')?'gear':({rod:'gear',reel:'gear',jig:'gear',shirt:'gear',pants:'gear',boots:'gear',acc:'acc'}[RPG.goods[id].type]||'etc');
+ const category=id=>id.startsWith('want_')?'gear':({rod:'gear',reel:'gear',jig:'gear',hat:'gear',shirt:'gear',pants:'gear',boots:'gear',acc:'acc'}[RPG.goods[id].type]||'etc');
  const api=async (action,p)=>{
   calls.push(structuredClone(p));
   if(action==='rpg'&&forgeApi)return forgeApi(p,RPG,state);
@@ -221,7 +221,11 @@ async function requestForm(t){
  t.write(searchAccessories,'수호반지');assert.equal(opts().length,31);
  t.write(searchAccessories,'허리벨트');assert.equal(opts().length,6);
  t.write(searchAccessories,'');t.click('기타 물품');assert.equal(opts().length,19);t.click('장비');assert.equal(opts().length,112);
- const [filter,,coin]=fields();t.write(filter,'에픽 로드 S등급');assert.equal(opts().length,2);
+ const [filter,,coin]=fields();
+ t.write(filter,'의류 모자');assert.equal(opts().length,1);assert.match(opts()[0].textContent,/선장의 모자/);
+ t.write(filter,'상의');assert.ok(opts().some(o=>o.textContent.includes('선장의 자켓')));
+ assert.ok(!opts().some(o=>o.textContent.includes('선장의 모자')));
+ t.write(filter,'에픽 로드 S등급');assert.equal(opts().length,2);
  t.write(filter,'집성 로드 S등급');assert.equal(opts().length,1);assert.match(opts()[0].textContent,/왕국의 집성 로드/);
  t.write(filter,'왕국기사의 로드 S등급');assert.equal(opts().length,1);t.click(opts()[0]);t.write(coin,10000);
  const epic=t.click(submit());assert.match(t.$('tradeNote').textContent,/내구도 100/);assert.match(t.$('tradeNote').textContent,/세부 옵션/);await t.accept(epic);

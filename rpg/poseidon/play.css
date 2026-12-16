@@ -12,10 +12,12 @@ body[data-divine="fight"] #message,body[data-divine="rush"] #message{top:62%;bot
 body[data-divine] #gameTools{opacity:.75}
 body[data-paused="true"] #templeVoice{visibility:hidden}
 /* Light follows the opaque portrait, leaving the wings and tackle in their own layers. */
-.roomActor.poseidonAura #cabinHero{filter:sepia(.09) brightness(.94) drop-shadow(0 0 3px #adffbc) drop-shadow(0 0 9px #20fc78) drop-shadow(0 0 16px #0ac958b5)}
-.roomActor.poseidonAura::after{content:"";position:absolute;z-index:-1;pointer-events:none;left:16%;width:68%;bottom:-3%;height:11%;background:radial-gradient(ellipse,#caffd7b8,#17ff8185 37%,#06d85b00 70%)}
+.roomActor.poseidonAura{--aura-rim:#adffbc;--aura-band:#20fc78;--aura-haze:#0ac958b5;--aura-floor:radial-gradient(ellipse,#caffd7b8,#17ff8185 37%,#06d85b00 70%)}
+.roomActor.captainAura{--aura-rim:#ffd0b7;--aura-band:#ff2519;--aura-haze:#f3081bcb;--aura-floor:radial-gradient(ellipse,#ffd9c1b8,#ff251985 37%,#ef0a1a00 70%)}
+.roomActor.poseidonAura #cabinHero,.roomActor.captainAura #cabinHero{filter:sepia(.09) brightness(.94) drop-shadow(0 0 3px var(--aura-rim)) drop-shadow(0 0 9px var(--aura-band)) drop-shadow(0 0 16px var(--aura-haze))}
+.roomActor.poseidonAura::after,.roomActor.captainAura::after{content:"";position:absolute;z-index:-1;pointer-events:none;left:16%;width:68%;bottom:-3%;height:11%;background:var(--aura-floor)}
 @media(prefers-reduced-motion:no-preference){
- .roomActor.poseidonAura::after{animation:poseidonReflection 2.6s ease-in-out infinite alternate}
+ .roomActor.poseidonAura::after,.roomActor.captainAura::after{animation:poseidonReflection 2.6s ease-in-out infinite alternate}
  @keyframes poseidonReflection{from{opacity:.62;transform:scale(.88)}to{opacity:1;transform:scale(1.08)}}
 }
 @media(orientation:landscape) and (max-height:550px){

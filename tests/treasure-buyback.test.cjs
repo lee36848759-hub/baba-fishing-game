@@ -19,7 +19,7 @@ test('Fishing Papa pays the displayed price per piece for all treasure equipment
  const c=RPG.current(s);
  const ids=Object.keys(RPG.goods).filter(id=>{
   const g=RPG.goods[id];
-  return g.treasure&&['jig','shirt','pants','boots','acc','rod','reel'].includes(g.type);
+  return g.treasure&&['jig','hat','shirt','pants','boots','acc','rod','reel'].includes(g.type);
  });
  for(const kind of Object.keys(RPG.epicEquipment)){
   for(const roll of [0,.999999])ids.push(RPG.rollEpic(kind,()=>roll));

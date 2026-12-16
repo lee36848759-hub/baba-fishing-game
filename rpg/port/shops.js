@@ -438,7 +438,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  let workTab='repair',marketTab='browse',listings=[],hasMore=false,marketLoaded=false,boardRequest=0;
  let marketSide='sale',marketCategory='all';
  const marketCategories=[['all','전체'],['gear','장비'],['acc','장신구'],['etc','기타 물품']];
- const marketTypes={rod:'로드',reel:'릴',jig:'지그',acc:'장신구',shirt:'상의',pants:'하의',boots:'신발',part:'재료',scrap:'재료'};
+ const marketTypes={rod:'로드',reel:'릴',jig:'지그',acc:'장신구',hat:'모자',shirt:'상의',pants:'하의',boots:'신발',part:'재료',scrap:'재료'};
  const matchesCategory=id=>marketCategory==='all'||RPG.marketCategory(id)===marketCategory;
  const boardFilter=()=>({side:marketSide,category:marketCategory});
  function changeBoard(side,category,tab='browse'){
@@ -845,7 +845,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    }
   }else if(workTab==='clothes'){
    for(const [id,g] of Object.entries(RPG.goods)){
-    if(!['shirt','pants'].includes(g.type)||!RPG.soldInShop(g))continue;
+    if(!['hat','shirt','pants','boots'].includes(g.type)||!RPG.soldInShop(g))continue;
     const owned=c.bag[id]>0;
     const buy=button(owned?'보유 중':'6,000코인 구매',()=>submitShop('rpg',{op:'buy',id},g.name+' 구매를 완료했습니다.',['구매',g.name,1,g.price,'개',g.effect,image(id)]),'shopBuy');
     buy.disabled=owned||c.coins<g.price;
@@ -906,7 +906,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
     info.push('내구도 '+[...(full?['100 × '+full]:[]),...damaged].join(', '));
    }
    const item=RPG.goods[row.item];
-   const requirement=item?.level&&['rod','reel','acc','jig','shirt','pants','boots'].includes(item.type)?'착용 Lv.'+item.level:'';
+   const requirement=item?.level&&['rod','reel','acc','jig','hat','shirt','pants','boots'].includes(item.type)?'착용 Lv.'+item.level:'';
    const description=[requirement,gearEffect(row.item)].filter(Boolean).join(' · ')||'등록된 설명이 없습니다.';
    itemRow(row.item,gearName(row.item)+' × '+row.qty,info.join(' · '),b,description);
   }
@@ -984,7 +984,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
     n+'개 · 총 '+formatCoins(total)+' · 등록 후 잔액 '+formatCoins(hero().coins-total);
   }
   const normalize=s=>s.toLowerCase().replace(/[\s·()[\]_-]/g,'').replace(/낚시대/g,'낚싯대');
-  const alias={rod:'로드 낚싯대',reel:'릴',shirt:'상의 티셔츠 의류',pants:'하의 반바지 의류',boots:'신발 부츠 의류',acc:'장신구',part:'재료 부품',scrap:'재료'};
+  const alias={rod:'로드 낚싯대',reel:'릴',hat:'모자 의류',shirt:'상의 티셔츠 의류',pants:'하의 반바지 의류',boots:'신발 부츠 의류',acc:'장신구',part:'재료 부품',scrap:'재료'};
   function searchItems(){
    chosen=null;preview.replaceChildren();preview.hidden=true;results.hidden=false;results.replaceChildren();
    const words=search.value.trim().split(/\s+/).map(normalize);

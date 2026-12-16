@@ -11,12 +11,16 @@ function ticket(equipped=true){
  const state=RPG.fresh();
  RPG.command(state,'create','nami');
  const c=RPG.current(state);
- Object.assign(c,{xp:RPG.xpForLevel(100),shirt:'captainHat',shirt2:'captainJacket',boots:'captainBoots'});
+ Object.assign(c,{xp:RPG.xpForLevel(100),hat:'captainHat',shirt:'captainJacket',pants:'brownShorts',boots:'captainBoots'});
  if(equipped)c.slots[0]='soulNecklace';
  return T.entry(c,()=>.375).dark;
 }
 test('dark trial freezes the complete captain set and transfers matching health percentages per attacker',()=>{
  const cfg=ticket(),g=T.create(cfg);
+ assert.deepEqual([cfg.angler.hat,cfg.angler.shirt,cfg.angler.pants,cfg.angler.boots],
+  ['captainHat','captainJacket','brownShorts','captainBoots']);
+ assert.equal(Object.hasOwn(cfg.angler,'shirt2'),false);
+ assert.equal(cfg.recoverWear,true);
  assert.equal(RPG.captainSet(cfg.angler),true);
  assert.equal(g.fight.instantLandChance,.2);
  g.energy=60;g.health=.25*g.maxHealth;g.seed=0;
@@ -38,6 +42,19 @@ test('dark trial freezes the complete captain set and transfers matching health 
  assert.ok(g.health<=g.maxHealth&&g.health>g.maxHealth-1);
  g.critical={at:g.t,start:g.distance,total:10};
  T.step(g,8);assert.equal(g.soul.attempts,1);
+});
+test('old dark tickets with the hat in either top slot replay without modifying the issued ticket',()=>{
+ const cfg=ticket(),trace=[[0,9],[16,9],[45,2],[87,1],[166,5]];
+ const expected=T.replay(cfg,trace);
+ for(const [shirt,shirt2] of [['captainHat','captainJacket'],['captainJacket','captainHat']]){
+  const legacy={...cfg,angler:{...cfg.angler,shirt,shirt2}};
+  delete legacy.angler.hat;
+  const original=JSON.stringify(legacy);
+  const g=T.replay(legacy,trace);
+  assert.equal(JSON.stringify(legacy),original);
+  assert.equal(RPG.captainSet(g.config.angler),true);
+  assert.deepEqual(structuredClone(g),structuredClone(expected));
+ }
 });
 test('soul pulses can accompany power, wind and drag and replay deterministically without adding a held action',()=>{
  const cfg=ticket(),g=T.create(cfg),trace=[];

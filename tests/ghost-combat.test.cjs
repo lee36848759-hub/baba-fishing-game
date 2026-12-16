@@ -123,9 +123,9 @@ test('the captain arrives during preparation; inaccessible states do not consume
  unarmed.v.syncGhostFight();assert.equal(unarmed.$('soulDrain').hidden,true);
 });
 
-test('a jacket in the second upper slot can deliver a named MAX critical',()=>{
+test('the jacket in the shirt slot can deliver a named MAX critical alongside the captain hat',()=>{
  const {v,f,hero}=fight({rolls:[.95,.999,.199]});
- hero.shirt='whiteTee';hero.shirt2='captainJacket';
+ hero.hat='captainHat';hero.shirt='captainJacket';
  v.usePower();
  assert.equal(f.instantLandSource,'선장의 자켓');assert.equal(v.energy,0);
 });

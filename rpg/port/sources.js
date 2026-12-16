@@ -25,7 +25,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
   for(const id of ids){
    const g=RPG.goods[id];
    const [name,type]=prototypes[id]||[g.name,g.type];
-   const group=({rod:'tackle',reel:'tackle',scrap:'part',shirt:'apparel',pants:'apparel',boots:'apparel'})[type]||type;
+   const group=({rod:'tackle',reel:'tackle',scrap:'part',hat:'apparel',shirt:'apparel',pants:'apparel',boots:'apparel'})[type]||type;
    entries.set(id,{id,name,group,locations,brief,source:craft||water,detail});
   }
  }
