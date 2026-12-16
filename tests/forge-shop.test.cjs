@@ -98,7 +98,7 @@ test('selecting a piece previews it, blocks duplicate presses and waits for the 
  assert.deepEqual(findShop('forgeRates').children.slice(1).map(tr=>tr.children[2].textContent),['1개','2개','3개','4개','5개','6개','7개']);
  find('forgeChoice').onclick();
  assert.ok(find('현재 0강')&&find('성공 시 1강')&&find('버티기'));
- assert.ok(find('20')&&find('20.8')&&find('+3%p')&&find('+3.12%p'));
+ assert.ok(find('35')&&find('36.4')&&find('+6%p')&&find('+6.24%p'));
  assert.equal(find('details'),undefined);
  assert.ok(!find('성공률')&&!find('70%')&&!find('forgeWarning')&&find('+0% → +4%')&&find('10,000코인'));
  assert.ok(find('강화석 1개 필요')&&find('보유 14개'));
@@ -113,7 +113,7 @@ test('selecting a piece previews it, blocks duplicate presses and waits for the 
  finish();await pending;
  assert.equal(banner.dataset.stage,'success');assert.equal(storage.size,0);
  assert.equal(find('forgeRing').dataset.level,'1');
- assert.ok(find('이전 0강')&&find('결과 1강')&&find('+3.12%p'));
+ assert.ok(find('이전 0강')&&find('결과 1강')&&find('+6.24%p'));
  assert.equal(hero.coins,190000);assert.equal(hero.bag.forge1_rodS0,1);
  assert.equal(hero.bag.forgeStone,13);assert.ok(find('10,000코인 · 강화석 1개 사용'));
  find('다음 강화 보기').onclick();

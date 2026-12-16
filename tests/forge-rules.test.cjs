@@ -50,7 +50,7 @@ test('seven stages charge once per attempt and keep the existing level on ordina
   assert.equal(c.bag.forgeStone,stock-stones*2);
   assert.equal(c.bag[id],0);
   assert.equal(c.bag[newId],1);
-  assert.equal(RPG.goods[newId].rushLimit,20*(100+bonus)/100);
+  assert.equal(RPG.goods[newId].rushLimit,RPG.goods.rodS0.rushLimit*(100+bonus)/100);
   id=newId;
  }
  assert.equal(c.coins,0);

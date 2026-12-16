@@ -42,8 +42,8 @@ function run(gear,seed,limit=Infinity){
 
 for(const [label,gear,seed,from,to,critical] of [
  ['ordinary catch',{...shop,shirt:'whiteTee',stats:[34,40,0,22]},.375,5,6,false],
- ['paired landing to six',lure,.003,4,6,false],
- ['paired landing past six',lure,.217,5,7,false],
+ ['paired landing to six',lure,.121,4,6,false],
+ ['paired landing past six',lure,.303,5,7,false],
  ['critical auto-reel completion',strike,.375,5,6,true],
  ['captain set with soul drain',captain,.375,5,6,false]
 ]){

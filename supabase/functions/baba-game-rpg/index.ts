@@ -275,23 +275,37 @@ const RPG = (() => {
    if(value)return {value,configurable:true,enumerable:true};
   }
  });
- const ordinaryLevels=[1,5,10,15,20,25,30,35,40,45,50,55,60,70,80];
- const ordinaryRanks=[1,1.6,2.2,2.8,3.5,4.2,5,5.8,6.6,7.4,8.2,9,9.7,10.4,11.2];
- const ordinaryLimits=[20,35,55,80,120,175,250,350,480,650,820,1000,1180,1350,1500];
- const ordinaryRecovery=[65,70,75,80,85,90,96,102,108,114,120,127,134,142,150];
- const ordinaryGrams=[60,75,90,105,120,135,150,165,180,195,210,225,240,255,270];
+ // Shop spinning gear in model-number order. The row index also determines saved IDs.
+ // [required level, rank, rod rush limit, reel recovery (cm)]
+ const ordinaryTiers=[
+  [ 1,   2,   35,  80],
+  [ 5, 2.6,   55,  85],
+  [10, 3.2,   80,  90],
+  [15, 3.8,  115,  95],
+  [20, 4.5,  160, 100],
+  [25, 5.2,  225, 105],
+  [30,   6,  315, 110],
+  [35, 6.8,  430, 116],
+  [40, 7.6,  575, 122],
+  [45, 8.4,  750, 128],
+  [50, 9.2,  930, 135],
+  [55,  10, 1120, 143],
+  [60,10.6, 1300, 151],
+  [70,11.3, 1480, 160],
+  [80,  12, 1650, 170],
+  [90,12.5, 1800, 180]
+ ];
  const ordinaryModels={rod:"SR",reel:"SP"};
- const finishes=['#445466','#334f5e','#495463','#453859','#165367','#404451','#383342','#324c66','#293b49','#181f33'];
+ const finishes=['#445466','#334f5e','#495463','#453859','#165367','#404451','#383342','#324c66','#293b49','#181f33','#163e52'];
  const threads=['#99a5a8','#4296a4','#bd9361','#8652a2','#77b8c5','#6b83a7','#b88740','#7499ac','#baa971','#d3aa5c'];
  const ordinaryPrices=[1500,2500,4000,6200,9000,12500,17000,23000,30000,39500];
- for(const type of ['rod','reel'])for(let i=0;i<15;i++){
+ for(const type of ['rod','reel'])for(const [i,[level,rank,rushLimit,recovery]] of ordinaryTiers.entries()){
   const high=i>=10,baseIndex=high?i-5:i,id=type+'S'+baseIndex+(high?'High':'');
-  const priceBase=ordinaryPrices[baseIndex]+(type==='rod'?200:0);
-  const topPrice=ordinaryPrices[9]+(type==='rod'?200:0);
-  const g={name:'BABA '+ordinaryModels[type]+' '+((i+1)*1000),type,style:'S',ordinary:true,rank:ordinaryRanks[i],level:ordinaryLevels[i],trait:0,
-   price:high?Math.round(topPrice*(108+(i-10)*8)/100):priceBase,value:type==='rod'?ordinaryGrams[i]:ordinaryRecovery[i]};
-  if(type==='rod')Object.assign(g,{rushLimit:ordinaryLimits[i],blank:finishes[baseIndex],trim:high?'#e6b966':threads[baseIndex],length:.92+baseIndex*.011+.018,diameter:.75+Math.min(350,g.value)/480});
-  else if(high)g.art=type+'S'+baseIndex;
+  const priceBase=ordinaryPrices[high?9:baseIndex]+(type==='rod'?200:0);
+  const g={name:'BABA '+ordinaryModels[type]+' '+((i+1)*1000),type,style:'S',ordinary:true,rank,level,trait:0,
+   price:high?Math.round(priceBase*(108+(i-10)*8)/100):priceBase,value:type==='rod'?75+i*15:recovery};
+  if(type==='rod')Object.assign(g,{rushLimit,blank:finishes[baseIndex],trim:high?'#e6b966':threads[baseIndex],length:.92+baseIndex*.011+.018,diameter:.75+Math.min(350,g.value)/480});
+  else if(high)g.art='reelS'+Math.min(baseIndex,9);
   goods[id]=g;
  }
  const standardJigs=[

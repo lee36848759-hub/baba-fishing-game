@@ -111,7 +111,7 @@ test('sale price, direct coins and brown shorts are fixed at entry; a failed run
 });
 
 test('an opening lure pair stays out of the ordinary second_fish column and both fish land in the timed batch',()=>{
- const run=start({rod:'rodS9High',reel:'reelS9High',jig:'lureJig',pants:'brownShorts',condition:{rod:65,reel:80}},'nami',false,.004);
+ const run=start({rod:'rodS9High',reel:'reelS9High',jig:'lureJig',pants:'brownShorts',condition:{rod:65,reel:80}},'nami',false,.020);
  const first=T.create(run.config).fish;
  assert.ok(first.doubleHit&&first.secondFish);
  assert.ok(!('secondFish' in run.state.trips.play));
