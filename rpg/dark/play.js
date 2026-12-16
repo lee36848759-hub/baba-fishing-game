@@ -153,10 +153,11 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
    const goal=result.target??pending.target??5;
    save(null);confirmed=result;
    const {count,catches,xp,completed}=result;
+   const sixth=T.sixTime(result.sixTicks);
    tone(completed?'landHigh':'lost');
    screen('result','암흑의 공포 · '+(abandoned?'출조 포기':count+'마리 / 목표 '+goal+'마리'),
     completed?'도전 완료':'도전 실패',
-    completed?'경험치 +'+xp+' · 미정산 물고기 '+count+'마리\n상점에서 물고기를 정산할 수 있습니다.':
+    completed?(sixth?'6마리 달성 시간 '+sixth+'\n':'')+'경험치 +'+xp+' · 미정산 물고기 '+count+'마리\n상점에서 물고기를 정산할 수 있습니다.':
      (abandoned?'출조를 포기했습니다.':goal+'마리 이상 잡아야 완료됩니다.')+'\n물고기와 보상, 도감 기록을 얻지 못했습니다.',
     '메인으로',close,null);
    if(completed){

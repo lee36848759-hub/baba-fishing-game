@@ -147,6 +147,9 @@ const DarkTrial=(()=>{
    g.caught.push(first,secondFish);
   }else if(success)g.caught.push(g.fish);
   else g.missed++;
+  // resolve runs before step advances the clock. A pair can cross the
+  // six-fish mark in one step, and later landings must keep that first time.
+  if(success&&g.config.v===2&&g.caught.length>=target)g.sixTicks??=g.t+1;
   signal(g,success?'caught':'lost');
   g.wait=16;
  }
@@ -372,7 +375,7 @@ const DarkTrial=(()=>{
  function settle(state,id,trace,abandoned,roll=Math.random){
   const ticket=state.trips?.[id];
   if(!ticket||ticket.loc!=='darkSea'||!state.crew[ticket.hero])throw Error('INVALID_OR_EXPIRED_PLAY');
-  const caught=abandoned?[]:replay(ticket.dark,trace).caught;
+  const {caught,sixTicks}=abandoned?{caught:[]}:replay(ticket.dark,trace);
   const required=ticket.dark.v===1?5:target;
   const count=caught.length,completed=!abandoned&&count>=required;
   const moonScales=completed?scaleCount(count,required):0,darkDrops=[];
@@ -400,7 +403,14 @@ const DarkTrial=(()=>{
    if(forgeStones)bag.forgeStone=(bag.forgeStone||0)+forgeStones;
   }
   delete state.trips[id];
-  return {completed,count,target:required,catches:completed?caught.sort((a,b)=>b.score-a.score):[],xp,abandoned,moonScales,darkDrops,forgeStones};
+  return {completed,count,target:required,...(completed&&ticket.dark.v===2?{sixTicks}:{}),
+   catches:completed?caught.sort((a,b)=>b.score-a.score):[],xp,abandoned,moonScales,darkDrops,forgeStones};
  }
- return {rate,duration,ticks,target,cooldown,legacyCooldown,entry,create,stage,step,soulReady,replay,settle,scaleCount,get loot(){return RPG.darkLoot}};
+ function sixTime(value){
+  if(!Number.isInteger(value)||value<1||value>ticks)return '';
+  const hundredths=Math.round(value*100/rate);
+  const pad=n=>String(n).padStart(2,'0');
+  return pad(Math.floor(hundredths/6000))+':'+pad(Math.floor(hundredths/100)%60)+'.'+pad(hundredths%100);
+ }
+ return {rate,duration,ticks,target,cooldown,legacyCooldown,sixTime,entry,create,stage,step,soulReady,replay,settle,scaleCount,get loot(){return RPG.darkLoot}};
 })();

@@ -8,6 +8,12 @@ const news = readFileSync(new URL('../supabase/migrations/20261214101606_dark_se
   .replaceAll('public.', 'pg_temp.');
 const sixFish = readFileSync(new URL('../supabase/migrations/20261216081500_dark_sea_six_fish.sql',import.meta.url),'utf8')
   .replaceAll('public.', 'pg_temp.');
+const fixtureSql = file => readFileSync(new URL('../supabase/migrations/'+file,import.meta.url),'utf8')
+  .replace(/^(?:revoke|grant) .*;$/gmi, '')
+  .replaceAll('public.', 'pg_temp.')
+  .replaceAll('search_path=public,pg_temp','search_path=pg_temp,pg_catalog');
+const journal = fixtureSql('20261213033000_journal_display.sql');
+const sixTime = fixtureSql('20261216085000_dark_six_time_rank.sql');
 const setup = `begin;
 set local search_path = pg_temp,pg_catalog;
 create temporary table baba_rpg_profiles (member_id text primary key,revision bigint not null,state jsonb not null);
@@ -34,9 +40,13 @@ ${migration}
 create temporary table baba_rpg_treasure_news(
   play_id uuid primary key, nickname text, item_id text, found_at timestamptz);
 ${news}
-${sixFish}`;
+${sixFish}
+create temporary table baba_rpg_member_names(member_id text primary key,nickname text);
+create temporary view baba_fish_discoveries as select * from pg_temp.discoveries;
+${journal}
+${sixTime}`;
 
-const cases = (version,goal) => `
+const cases = (version,goal,timed=false) => `
 do $test$
 declare
  who text:='mock-dark-'||gen_random_uuid()::text;
@@ -72,6 +82,7 @@ begin
  target:=jsonb_set(jsonb_set(initial,'{crew,heroA,xp}','600'),'{crew,heroA,fish}',catches);
  won:=jsonb_build_object('completed',true,'abandoned',false,'count',${goal},'xp',500,'catches',catches,
     'moonScales',1,'darkDrops','["eclipseRing","predatorNecklace","fullMoonJig"]'::jsonb);
+ ${timed ? "won:=won||'{\"sixTicks\":2400}'::jsonb;" : ''}
  begin
    perform pg_temp.baba_dark_finish(who,1,target,pid,won);
    raise exception 'early finish succeeded' using errcode='XX000';
@@ -105,7 +116,12 @@ begin
    won||jsonb_build_object('count',${goal-1},'catches',catches - (-1)), won||'{"abandoned":true}'::jsonb,
    jsonb_set(won,'{catches,4,name}','"other"'), jsonb_set(won,'{catches,1,score}','1'),
    won||'{"count":${goal+1}}'::jsonb, lost||'{"xp":1}'::jsonb, lost||'{"count":${goal}}'::jsonb,
-   lost||jsonb_build_object('catches',catches)
+   lost||jsonb_build_object('catches',catches),
+   lost||'{"sixTicks":100}'::jsonb,quit||'{"sixTicks":200}'::jsonb,
+   won||'{"sixTicks":0}'::jsonb,won||'{"sixTicks":2401}'::jsonb,
+   won||'{"sixTicks":3.5}'::jsonb,won||'{"sixTicks":"120"}'::jsonb,
+   won||'{"sixTicks":null}'::jsonb
+   ${version===1 ? ",won||'{\"sixTicks\":1200}'::jsonb" : ''}
  ] loop
    begin
      perform pg_temp.baba_dark_finish(who,1,target,pid,bad);
@@ -123,6 +139,8 @@ begin
  target:=target#-array['trips',pid::text];
  if result is distinct from won or
     pg_temp.baba_dark_finish(who,1,initial,pid,quit) is distinct from won or
+    pg_temp.baba_dark_finish(who,1,initial,pid,won||'{"sixTicks":10}'::jsonb) is distinct from won or
+    (select dark_six_ticks from pg_temp.baba_game_plays_v3 where id=pid) is distinct from ${timed?'2400':'null::smallint'} or
     (select count(*) from pg_temp.baba_landed_fish where id=pid)<>${goal} or
     (select count(distinct species) from pg_temp.discoveries where location='darkSea')<>${goal} or
     not exists(select from pg_temp.baba_game_plays_v3 where id=pid and species=names[1] and score=390
@@ -147,15 +165,61 @@ begin
     (select count(*) from pg_temp.baba_game_plays_v3 where member_id=who)<>3 or
     (select count(*) from pg_temp.baba_landed_fish where member_id=who)<>${goal} or
     exists(select from pg_temp.baba_game_plays_v3 where id in (lost_id,quit_id)
-           and (caught_at is not null or dark_catches is not null)) then
+           and (caught_at is not null or dark_catches is not null or dark_six_ticks is not null)) then
    raise exception 'early abandonment leaked or quota/receipts changed';
  end if;
+ result:=pg_temp.baba_journal_with_dark_times(who);
+ if result-'darkSix' is distinct from pg_temp.baba_journal(who)
+    or result->'darkSix' is distinct from '${timed
+      ? '{"top":[{"place":1,"ticks":2400,"nickname":"mock"}],"mine":{"place":1,"ticks":2400}}'
+      : '{"top":[],"mine":null}'}'::jsonb then
+   raise exception 'v${version} journal or old untimed run handling failed';
+ end if;
 end $test$;`;
+const rankings = `
+do $ranking$
+declare
+ sample jsonb:=(select dark_catches from pg_temp.baba_game_plays_v3 where dark_six_ticks=2400);
+ stamp timestamptz:='2026-12-16 05:00:00+00';
+ board jsonb;
+ expected jsonb;
+begin
+ -- Eleven additional members. Time ties break first by earlier settlement,
+ -- then by UUID. Member 4 has both an earlier, slower run and a later PB.
+ insert into pg_temp.baba_game_plays_v3
+   (id,member_id,nickname,location,started_at,caught_at,dark_catches,dark_six_ticks)
+ select ('00000000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid,
+        'private-id-'||i,'angler-'||i,'darkSea',stamp-interval '3 minutes',
+        stamp+case when i=1 then interval '1 second' else interval '0' end,sample,
+        case when i<=3 then 1000 else 1000+i end
+ from generate_series(1,11) i;
+ insert into pg_temp.baba_game_plays_v3
+   (id,member_id,nickname,location,started_at,caught_at,dark_catches,dark_six_ticks)
+ values(gen_random_uuid(),'private-id-4','slower','darkSea',stamp-interval '4 minutes',stamp-interval '1 minute',sample,1005),
+       (gen_random_uuid(),'private-id-4','fastest','darkSea',stamp,stamp+interval '3 minutes',sample,950);
+ insert into pg_temp.baba_rpg_member_names values('private-id-2','updated name');
+ board:=pg_temp.baba_journal_with_dark_times('private-id-11')->'darkSix';
+ select jsonb_agg(jsonb_build_object('place',n,'ticks',case when i=4 then 950 when i<4 then 1000 else 1000+i end,
+       'nickname',case i when 2 then 'updated name' when 4 then 'fastest' else 'angler-'||i end) order by n)
+ into expected from unnest(array[4,2,3,1,5,6,7,8,9,10]) with ordinality as u(i,n);
+ if board->'top' is distinct from expected
+    or board->'mine' is distinct from '{"place":11,"ticks":1011}'::jsonb
+    or board::text like '%private-id-%' or board::text like '%member_id%'
+    or pg_temp.baba_journal_with_dark_times('private-id-4')#>'{darkSix,mine}' is distinct from '{"place":1,"ticks":950}'::jsonb
+    or pg_temp.baba_journal_with_dark_times('no-record')#>'{darkSix,mine}' is distinct from 'null'::jsonb then
+   raise exception 'six-fish leaderboard, privacy, or personal best failed: %',board;
+ end if;
+end $ranking$;`;
 const test = `${setup}
 savepoint legacy_trip;
 ${cases(1,5)}
 rollback to savepoint legacy_trip;
 ${cases(2,6)}
+rollback to savepoint legacy_trip;
+${cases(2,6,true)}
+savepoint extra_competitors;
+${rankings}
+rollback to savepoint extra_competitors;
 select 'ok' as status,
  (select count(*) from pg_temp.baba_catalog where location='darkSea') as species,
  (select count(*) from pg_temp.baba_game_plays_v3 where location='darkSea') as plays,

@@ -114,6 +114,9 @@ test('active time, pause, keyboard, touch and a retry after pagehide yield one c
  assert.ok(passedAt>0&&passedAt<120000);
  assert.equal(c.mode(),'result');assert.equal(c.result().completed,true);
  assert.match(c.parts.label.textContent,/목표 6마리/);
+ assert.equal(c.result().sixTicks*50,passedAt); // the 35 s pause is not timed
+ const exact=new Date(passedAt).toISOString().slice(14,22);
+ assert.ok(c.parts.p.textContent.includes('6마리 달성 시간 '+exact));
  assert.equal(c.hero().fish.length,c.result().count);
  assert.equal(c.parts.score.textContent,c.result().count+'마리');
  assert.equal(c.saved.size,0);
@@ -126,6 +129,7 @@ test('no controls times out without rewards and a paused trip may be forfeited',
   if(quit){c.step(16000);c.events.blur();c.parts.back.onclick()}
   else{c.step(119950);assert.equal(c.parts.clock.textContent,'00:01');assert.equal(c.calls.length,1);c.step(50)}
   await next();assert.equal(c.mode(),'result');assert.equal(c.result().abandoned,quit);
+  assert.doesNotMatch(c.parts.p.textContent,/6마리 달성 시간/);
   assert.equal(c.result().completed,false);assert.equal(c.hero().fish.length,0);assert.equal(c.result().xp,0);
   if(!quit)assert.match(c.parts.p.textContent,/6마리 이상/);
   assert.deepEqual(c.calls,['start','darkFinish']);

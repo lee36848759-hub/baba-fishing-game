@@ -114,9 +114,11 @@ for(const [limit,abandoned] of [[4,false],[5,false],[6,true],[6,false]]){
     const before=structuredClone(hero());
     const {g,trace}=play(first.catch.dark,limit);
     assert.equal(g.caught.length,limit);
-    const result=await call('darkFinish',{abandoned,trace,count:99,xp:999,catches:[{name:'fake'}]});
+    const result=await call('darkFinish',{abandoned,trace,count:99,xp:999,sixTicks:1,catches:[{name:'fake'}]});
     const success=limit===6&&!abandoned;
     assert.equal(result.completed,success);
+    assert.equal(result.sixTicks,success?g.sixTicks:undefined);
+    assert.notEqual(result.sixTicks,1);
     assert.equal(result.xp,success?6:0);
     assert.deepEqual(state().trips,{});
     if(success){

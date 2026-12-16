@@ -75,3 +75,39 @@ test('all darkSea fish appear in rankings and only verified catches reveal portr
     assert.ok(content().includes(image.src));
   }
 });
+
+test('only the Dark Sea journal shows a ten-place timing table and a separate personal best',()=>{
+ const nodes={
+  location:locationMenu(),journal:{},journalSpot:{value:'darkSea',add(){}},
+  journalContent:{innerHTML:'',querySelectorAll:()=>[]}
+ };
+ const {show,format}=vm.runInNewContext([
+  read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),read('windmill/fish-art.js'),
+  section('const locationNames=', 'const officialRecordsKey='),
+  section('function escapeRank(s){','async function refreshRank(){'),
+  '({show(board){journalData={nickname:"나",badges:[],caught:[],roster:[],totals:{},myRanks:{},darkSix:board};renderJournal()},format:DarkTrial.sixTime})'
+ ].join('\n'),{$:id=>nodes[id],Option:class{}});
+ const content=()=>nodes.journalContent.innerHTML;
+ assert.equal(format(1),'00:00.05');
+ assert.equal(format(1199),'00:59.95');
+ assert.equal(format(1200),'01:00.00');
+ assert.equal(format(2400),'02:00.00');
+ for(const n of [0,1.5,2401,null,undefined,'3'])assert.equal(format(n),'');
+ show({top:[],mine:null});assert.match(content(),/아직 기록이 없어요/);
+ const top=Array.from({length:11},(_,i)=>({place:i+1,nickname:'선수'+(i+1),ticks:1200+i}));
+ top[0].nickname='<b>첫째</b>';
+ const board={top:top.reverse(),mine:{place:11,ticks:1210}};
+ show(board);
+ assert.match(content(),/6마리 최단 시간 .*TOP 10/);
+ assert.equal(content().match(/<tr(?: class="sixMine" aria-current="true")?><td>/g).length,10);
+ assert.match(content(),/1위<\/td><td>&lt;b&gt;첫째&lt;\/b&gt;<\/td><td>01:00.00/);
+ assert.match(content(),/10위<\/td><td>선수10<\/td><td>01:00.45/);
+ assert.doesNotMatch(content(),/선수11|<b>첫째/);
+ assert.match(content(),/내 최고 기록.*11위 · 01:00.50/);
+ assert.ok(content().indexOf('sixRank')<content().indexOf('journalGrid'));
+ assert.match(content(),/도감 완성자/);
+ show({...board,mine:{place:3,ticks:1202}});
+ assert.match(content(),/class="sixMine" aria-current="true"><td>3위/);
+ nodes.journalSpot.value='fishing';show(board);
+ assert.doesNotMatch(content(),/sixRank|6마리 최단 시간/);
+});
