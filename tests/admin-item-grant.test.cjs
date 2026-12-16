@@ -39,7 +39,6 @@ function form() {
     refreshTreasureNews() {}, selectedEpicKey: () => 'knightv2_30_10_160_10_10',
   });
   vm.runInContext(rules + '\n' + section('function grantItemChoices(', 'const epicFields=') + section('function showGrantNews(', 'const boardScroller='), context);
-  context.showGrantNews(true);
   function select(item, quantity) {
     element('grantItem').value = item;
     element('grantQuantity').value = String(quantity);
@@ -48,12 +47,51 @@ function form() {
   return { element, requests, confirmations, select, fail: () => { failNext=true; }, send: () => element('grantSubmit').onclick() };
 }
 
+test('news defaults off for every new item, after closing the panel, and after a successful opt-in',async()=>{
+  assert.match(page, /id="grantNewsToggle"[^>]*aria-pressed="false"[^>]*>보물소식 알림 꺼짐/);
+  assert.match(page, /id="grantMessageField" hidden/);
+  const f=form(),toggle=f.element('grantNewsToggle'),field=f.element('grantMessageField');
+  const off=()=>{
+    assert.equal(toggle.getAttribute('aria-pressed'),'false');
+    assert.equal(toggle.textContent,'보물소식 알림 꺼짐');
+    assert.equal(field.hidden,true);
+    assert.equal(f.element('grantNewsMessage').value,'');
+  };
+  f.select('cursedRing',1);
+  off();
+  await f.send();
+  assert.equal(f.requests[0].publishNews,false);
+  assert.equal(f.requests[0].newsMessage,null);
+  assert.match(f.confirmations[0],/보물소식 알림 꺼짐/);
+  f.select('rubyGem',2);
+  toggle.onclick();
+  assert.equal(field.hidden,false);
+  f.element('grantNewsMessage').value='이전 안내';
+  f.select('cursedReel',1);
+  off();
+  toggle.onclick();
+  f.element('gameAdmin').onclose();
+  off();
+  toggle.onclick();
+  await f.send();
+  assert.equal(f.requests[1].publishNews,true);
+  assert.match(f.confirmations[1],/기본 획득 문구/);
+  off();
+  f.select('epic:knight',2);
+  off();
+  await f.send();
+  assert.equal(f.requests[2].publishNews,false);
+});
+
 test('one bulk grant includes the quantity and optional news and reuses a failed request ID', async () => {
   const f = form();
   f.select('rubyGem', 5);
+  f.element('grantNewsToggle').onclick();
   f.element('grantNewsMessage').value = '  이벤트 보상  ';
   f.fail();
   await f.send();
+  f.element('gameAdmin').onclose();
+  assert.equal(f.element('grantMessageField').hidden,false);
   await f.send();
   assert.equal(f.requests.length, 2);
   assert.equal(f.requests[0].requestId, f.requests[1].requestId);
@@ -62,6 +100,7 @@ test('one bulk grant includes the quantity and optional news and reuses a failed
   assert.equal(f.requests[1].publishNews, true);
   assert.match(f.confirmations[0], /5개/);
   f.select('rubyGem', 5);
+  f.element('grantNewsToggle').onclick();
   f.element('grantNewsMessage').value = '이벤트 보상';
   await f.send();
   assert.notEqual(f.requests[1].requestId, f.requests[2].requestId);
@@ -70,6 +109,7 @@ test('one bulk grant includes the quantity and optional news and reuses a failed
 test('one silent epic grant uses the selected options for every copy and ignores a hidden comment', async () => {
   const f = form();
   f.select('epic:knight', 3);
+  f.element('grantNewsToggle').onclick();
   f.element('grantNewsMessage').value = '숨긴 멘트';
   f.element('grantNewsToggle').onclick();
   assert.equal(f.element('grantMessageField').hidden, true);
@@ -129,6 +169,7 @@ function grantServer(){
   const dispatch=vm.runInNewContext(edge.slice(edge.indexOf('const RPG ='),edge.indexOf('import { createClient }'))+
     edge.slice(edge.indexOf('const uuid ='),edge.indexOf('const encoder ='))+
     "(async (input, member, version)=>{ const action='grantMember';"+edge.slice(start,end)+"})",{
+      crypto:require('node:crypto').webcrypto,TextEncoder,
       db:{rpc(name,args){assert.equal(name,'baba_rpg_member_grant_v3');calls.push(args);return {};}},
       response:(body,status=200)=>({...body,status})
     });
@@ -154,6 +195,24 @@ test('the server accepts the full catalog, preserves quantity and only announces
   assert.equal(calls.at(-1).p_publish_news,false);
   assert.equal((await send(null,{coins:500,quantity:1,newsMessage:null})).status,200);
 });
+test('omitting the news option is silent for items and preserves coin and trip grants',async()=>{
+  const {send,calls}=grantServer();
+  const defaults={quantity:1,publishNews:undefined,newsMessage:undefined};
+  for(const item of ['cursedRod','rubyGem',RPG.rollEpic('knight',()=>.4)]){
+    assert.equal((await send(item,defaults)).status,200);
+    assert.equal(calls.at(-1).p_publish_news,false);
+    assert.equal(calls.at(-1).p_news_message,null);
+  }
+  assert.equal((await send(null,{...defaults,epic:'knight'})).status,200);
+  assert.equal(calls.at(-1).p_publish_news,false);
+  assert.ok(calls.at(-1).p_item);
+  for(const payload of [{coins:500},{trips:1}]){
+    assert.equal((await send(null,{...defaults,...payload})).status,200);
+    assert.equal(calls.at(-1).p_publish_news,true);
+    assert.equal(calls.at(-1).p_item,null);
+  }
+});
+
 test('grants keep administrator, registered item, enhancement and quantity checks',async()=>{
   const {send,calls}=grantServer();
   assert.equal((await send('forgeStone',{},false)).status,403);

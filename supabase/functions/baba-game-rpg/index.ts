@@ -3001,7 +3001,9 @@ Deno.serve(async req => {
         !(input.trips||input.coins||input.item||input.epic))return response({error:'INVALID_REQUEST'},400);
       const quantity=input.quantity===undefined?1:input.quantity;
       const silent=input.item!=null&&!RPG.canAnnounceItem(input.item);
-      const publishNews=silent?false:(input.publishNews===undefined?true:input.publishNews);
+      // Grants of items require opt-in. Coins and trips alone use the RPC's neutral true flag.
+      const {publishNews:requestedNews = !input.item && !input.epic}=input;
+      const publishNews=silent?false:requestedNews;
       if(!Number.isSafeInteger(quantity)||quantity<1||quantity>2147483647||typeof publishNews!=='boolean'||
         (input.newsMessage!=null&&(typeof input.newsMessage!=='string'||input.newsMessage.length>200)))
         return response({error:'INVALID_REQUEST'},400);
