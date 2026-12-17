@@ -12,12 +12,12 @@ function fixture(){
  const log=[];
  const ctx={save(){},restore(){},translate(...a){log.push(['move',...a])},rotate(v){log.push(['angle',v])},
   drawImage(...a){log.push(['paint',...a])}};
- const scratch={drawImage(){},scale(){},translate(){},createRadialGradient:()=>({addColorStop(){}}),fillRect(){}};
+ const scratch={drawImage(){}};
  const aura=name=>({draw(_ctx,...a){log.push([name,...a])}});
  const scope={ctx,RPG,BABA:{hero:()=>c},currentLocation:'deep',time:7.3,calmMotion:{matches:true},
   Image:class{width=768;height=512;},document:{createElement:()=>({getContext:()=>scratch})},
   BabaArt:{ready:()=>true,material:i=>i,silhouette:i=>i},landedCatch:null,resultWon:false,
-  paintAngler(){log.push(['body'])},drawRod(){},CaptainAura:aura('red'),PoseidonAura:aura('green')};
+  paintAngler(){log.push(['body'])},drawRod(){log.push(['rod'])},CaptainAura:aura('red'),PoseidonAura:aura('green')};
  const code=html.slice(html.indexOf('function drawFigure('),html.indexOf('function drawStage('));
  const {WingArt,drawFigure}=runInNewContext(read('rpg/wings/art.js')+code+';({WingArt,drawFigure})',scope);
  return {c,art:WingArt,drawFigure,ctx,log,scope};
@@ -68,7 +68,8 @@ test('the equipped set traces projected feathers and body in sync, never the sha
   if(color==='none'){assert.equal(lights.length,0);continue}
   assert.deepEqual(lights.map(e=>e[0]),[color,color]);
   const [wing,body]=lights;
-  const [kind,texture,x,y,w,h]=log[log.indexOf(wing)+1];
+  assert.ok(log.indexOf(wing)<log.findIndex(e=>e[0]==='body'));
+  const [kind,texture,x,y,w,h]=log.at(-1);
   assert.equal(kind,'paint');assert.equal(wing[8],texture);
   assert.ok(w<p.wing.span);assert.deepEqual(shadow.slice(2),[x,y,w,h]);
   close(wing[1],x+w/2);assert.deepEqual(wing.slice(2,7),[y,w,h,scope.time,true]);
@@ -80,4 +81,28 @@ test('the equipped set traces projected feathers and body in sync, never the sha
  assert.equal(art.position({...c,wing:null},p,300),undefined);
  assert.equal(art.position({...c,xp:0},p,300),undefined);
  assert.equal(art.position({...c,hero:'other'},p,300),undefined);
+});
+
+test('rear feathers cover the rod and body in every cast cell, front portraits keep the body in front',()=>{
+ const {c,art,drawFigure,log}=fixture();
+ for(const hero of Object.keys(RPG.heroes))for(const wing of Object.keys(RPG.wings)){
+  Object.assign(c,{hero,wing});
+  const p={hero,x:120,ground:380,lift:0,baseline:1,width:140,height:300,bodyHeight:300,
+   img:{naturalHeight:300},sourceWidth:140};
+  for(const cell of [-2,-1,0,1,2,3]){
+   Object.assign(p,{original:cell===-2,front:cell===-1,casting:cell>=0,frame:Math.max(0,cell)});
+   p.wing=art.position(c,p,300);
+   for(const lit of [false,true]){
+    Object.assign(c,{shirt:lit?'poseidonShirt':null,pants:'poseidonPants',slots:['poseidonManica']});
+    log.length=0;
+    drawFigure(p);
+    const order=log.map(e=>e[0]).filter(k=>['paint','rod','body'].includes(k));
+    assert.deepEqual(order,p.front?['paint','rod','body']:['rod','body','paint'],hero+' '+wing+' '+cell);
+    const [,texture,,,width,height]=log.find(e=>e[0]==='paint');
+    assert.equal(height,p.wing.height);
+    close(width/p.wing.span,texture.width/p.wing.img.width);
+    if(lit)assert.equal(texture,log.find(e=>e[0]==='green')[8]);
+   }
+  }
+ }
 });

@@ -14,7 +14,7 @@ const WingArt=(()=>{
   usopp:   [[.423,.274,-.135,.26],[.445,.265,0,0],    [.491,.298,-.008,0],[.458,.327,-.120,.10],[.448,.294,-.213,.10],[.486,.341, .145,.16]],
   chopper: [[.450,.581, .165,.32],[.506,.617,-.022,0],[.500,.601,0,0],    [.466,.601, .199,.26],[.534,.579, .105,.10],[.416,.590, .215,.26]]
  };
- const images=new Map(),roots=new WeakMap(),views=new WeakMap(),cabinTextures=new WeakMap();
+ const images=new Map(),views=new WeakMap(),cabinTextures=new WeakMap();
  function load(id){
   if(!images.has(id)){
    const img=new Image();img.decoding='async';img.src=url(id);images.set(id,img);
@@ -37,18 +37,6 @@ const WingArt=(()=>{
   cache.set(turn,c);
   return c;
  }
- // Only the inner feathers and clasp wrap onto the back. The outer plumes
- // stay behind the arms, fishing rod and long hair.
- function mantle(texture,x,y,span){
-  if(roots.has(texture))return roots.get(texture);
-  const c=document.createElement('canvas'),g=c.getContext('2d');
-  const w=c.width=texture.width,h=c.height=texture.height;
-  g.drawImage(texture,0,0);g.globalCompositeOperation='destination-in';
-  g.translate(x,y);g.scale(span*.173,h*.254);
-  const mask=g.createRadialGradient(0,0,0,0,0,1);
-  mask.addColorStop(0,'#000');mask.addColorStop(.50,'#000');mask.addColorStop(1,'transparent');
-  g.fillStyle=mask;g.fillRect(-1,-1,2,2);roots.set(texture,c);return c;
- }
  function position(c,p,limit){
   const id=RPG.activeWing(c);
   if(!id||p.hero!==c.hero)return;
@@ -60,12 +48,17 @@ const WingArt=(()=>{
   const roll=Math.atan(Math.tan(lean)*stretch);
   const dx=p.width*(u-.5),dy=p.height*(v-p.baseline);
   const small=p.hero==='chopper';
-  const span=Math.min(limit,p.bodyHeight*(small?1.29:.96)*(p.casting&&p.frame===1?.93:1));
-  const height=span*(small?.52:.58)*(cell===5?.93:1);
-  return {id,img,dx,dy,span,height,roll,turn,front:p.front,hair:['nami','robin'].includes(p.hero)};
+  const span=Math.min(limit,p.bodyHeight*(small?1.29:.96));
+  const height=span*(small?.52:.58);
+  return {id,img,dx,dy,span,height,roll,turn,front:p.front};
  }
  function draw(ctx,pose,scene,part,aura=null,time=0,reduce=false){
-  if(!pose||part==='mantle'&&(pose.front||pose.hair))return;
+  if(!pose)return;
+  // The camera sees all of each wing from behind. Cast arms and tackle
+  // pass underneath. In the front-facing portrait the order reverses.
+  const paint=part==='shadow'||part===(pose.front?'back':'mantle');
+  const glow=part==='back'&&aura;
+  if(!paint&&!glow)return;
   const {id,img,dx,dy,span,height,roll,turn}=pose;
   const [u,v]=brooch[id];
   let source;
@@ -80,14 +73,9 @@ const WingArt=(()=>{
   const width=span*texture.width/source.width;
   const x=span*(1-u)-width,y=-height*v;
   ctx.save();ctx.translate(dx,dy);ctx.rotate(roll);
-  // Trace the same projected feathers that are about to be painted. The
-  // set effect uses this cached silhouette and the same clock as the body.
-  if(part==='back'&&aura)aura.draw(ctx,x+width*.5,y,width,height,time,reduce,.96,texture);
-  if(part==='mantle'){
-   ctx.shadowColor='rgba(20,14,25,.58)';ctx.shadowBlur=Math.max(1,span*.009);ctx.shadowOffsetY=span*.007;
-   const root=mantle(texture,texture.width-(1-u)*source.width,texture.height*v,source.width);
-   ctx.drawImage(root,x,y,width,height);
-  }else ctx.drawImage(texture,x,y,width,height);
+  // Keep the halo behind both the body and the opaque feathers.
+  if(glow)aura.draw(ctx,x+width*.5,y,width,height,time,reduce,.96,texture);
+  if(paint)ctx.drawImage(texture,x,y,width,height);
   ctx.restore();
  }
  function cabin(canvas,c,portrait,frame,area,panel,dpr,repaint){
