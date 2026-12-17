@@ -15,6 +15,7 @@ const fixtureSql = file => readFileSync(new URL('../supabase/migrations/'+file,i
 const journal = fixtureSql('20261213033000_journal_display.sql');
 const sixTime = fixtureSql('20261216085000_dark_six_time_rank.sql');
 const countRank = fixtureSql('20261217045851_dark_catch_count_rank.sql');
+const countCutoff = fixtureSql('20261217050643_dark_count_from_launch.sql');
 const setup = `begin;
 set local search_path = pg_temp,pg_catalog;
 create temporary table baba_rpg_profiles (member_id text primary key,revision bigint not null,state jsonb not null);
@@ -186,12 +187,13 @@ const rankings = `
 do $ranking$
 declare
  sample jsonb:=(select dark_catches from pg_temp.baba_game_plays_v3 where dark_six_ticks=2400);
- stamp timestamptz:='2026-12-16 05:00:00+00';
+ launch timestamptz:='2026-12-17 05:02:14+00';
+ stamp timestamptz:=launch+interval '2 minutes';
  board jsonb;
  expected jsonb;
 begin
  -- Eleven additional members. Time ties break first by earlier settlement,
- -- then by UUID. Member 4 has both an earlier, slower run and a later PB.
+ -- then by UUID. Member 4's fastest run predates the new count board.
  insert into pg_temp.baba_game_plays_v3
    (id,member_id,nickname,location,started_at,caught_at,dark_catches,dark_six_ticks)
  select ('00000000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid,
@@ -203,8 +205,9 @@ begin
  insert into pg_temp.baba_game_plays_v3
    (id,member_id,nickname,location,started_at,caught_at,dark_catches,dark_six_ticks)
  values(gen_random_uuid(),'private-id-4','slower','darkSea',stamp-interval '4 minutes',stamp-interval '1 minute',sample,1005),
-       (gen_random_uuid(),'private-id-4','fastest','darkSea',stamp,stamp+interval '3 minutes',sample,950),
-       (gen_random_uuid(),'private-id-4','most','darkSea',stamp-interval '5 minutes',stamp-interval '2 minutes',sample||sample||sample,null);
+       (gen_random_uuid(),'private-id-4','fastest','darkSea',launch-interval '3 minutes',launch-interval '1 microsecond',sample||sample||sample||sample,950),
+       (gen_random_uuid(),'private-id-4','most','darkSea',launch-interval '2 minutes',launch,sample||sample||sample,null),
+       (gen_random_uuid(),'private-id-old','old record','darkSea',launch-interval '5 minutes',launch-interval '2 minutes',sample||sample||sample||sample,2300);
  insert into pg_temp.baba_rpg_member_names values('private-id-2','updated name');
  board:=pg_temp.baba_journal_with_dark_times('private-id-11')->'darkSix';
  select jsonb_agg(jsonb_build_object('place',n,'ticks',case when i=4 then 950 when i<4 then 1000 else 1000+i end,
@@ -214,11 +217,12 @@ begin
     or board->'mine' is distinct from '{"place":11,"ticks":1011}'::jsonb
     or board::text like '%private-id-%' or board::text like '%member_id%'
     or pg_temp.baba_journal_with_dark_times('private-id-4')#>'{darkSix,mine}' is distinct from '{"place":1,"ticks":950}'::jsonb
+    or pg_temp.baba_journal_with_dark_times('private-id-old')#>'{darkSix,mine}' is distinct from '{"place":12,"ticks":2300}'::jsonb
     or pg_temp.baba_journal_with_dark_times('no-record')#>'{darkSix,mine}' is distinct from 'null'::jsonb then
    raise exception 'six-fish leaderboard, privacy, or personal best failed: %',board;
  end if;
- -- Member 4's untimed 18-fish run beats three 17-fish runs. Repeated
- -- species count individually, and other trips do not add to the record.
+ -- Member 4's 18 fish settled exactly at launch qualify. The 24 fish
+ -- settled one microsecond earlier still rank by time alone.
  board:=pg_temp.baba_journal_with_dark_times('private-id-5')->'darkCount';
  select jsonb_agg(jsonb_build_object('place',n,'count',case when i=4 then 18 when i<4 then 17 else i+5 end,
        'nickname',case i when 2 then 'updated name' when 4 then 'most' else 'angler-'||i end) order by n)
@@ -227,6 +231,7 @@ begin
     or board->'mine' is distinct from '{"place":11,"count":10}'::jsonb
     or board::text like '%private-id-%' or board::text like '%member_id%'
     or pg_temp.baba_journal_with_dark_times('private-id-4')#>'{darkCount,mine}' is distinct from '{"place":1,"count":18}'::jsonb
+    or pg_temp.baba_journal_with_dark_times('private-id-old')#>'{darkCount,mine}' is distinct from 'null'::jsonb
     or pg_temp.baba_journal_with_dark_times('no-record')#>'{darkCount,mine}' is distinct from 'null'::jsonb then
    raise exception 'catch count leaderboard, privacy, or personal best failed: %',board;
  end if;
@@ -238,6 +243,7 @@ rollback to savepoint legacy_trip;
 ${cases(2,6)}
 rollback to savepoint legacy_trip;
 ${cases(2,6,true)}
+${countCutoff}
 savepoint extra_competitors;
 ${rankings}
 rollback to savepoint extra_competitors;
