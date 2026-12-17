@@ -7,7 +7,7 @@ const {runInNewContext}=require('node:vm');
 const read=p=>readFileSync(join(__dirname,'..',p),'utf8');
 const scripts=['rpg/model.js','rpg/fish.js','rpg/dark/species.js','rpg/dark/engine.js','rpg/poseidon/species.js','rpg/poseidon/chain.js'];
 const {RPG,waters,profiles,DarkTrial}=runInNewContext(scripts.map(read).join('\n')+'\n;({RPG,waters,profiles,DarkTrial})');
-const ids=['kkoko','pair','geumju','tan','bbaggu','daol','kkul'];
+const ids=['kkoko','pair','geumju','tan','bbaggu','daol','kkul','bokgil'];
 const copy=value=>JSON.parse(JSON.stringify(value));
 const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-10,actual+' != '+expected);
 function player(pet,coins=1000000){
@@ -24,10 +24,10 @@ function player(pet,coins=1000000){
  }
  return {s,c,command,roll};
 }
-test('all seven companions and their food survive reload, crew and preset changes in one account slot',()=>{
+test('all eight companions and their food survive reload, crew and preset changes in one account slot',()=>{
  const {s,c,command,roll}=player();
  assert.deepEqual(Object.keys(RPG.pets),ids);
- assert.deepEqual(Object.values(RPG.pets).map(p=>p.name),['김꼬꼬','팽이달이','금주','김탄','빡구','다올','꿀']);
+ assert.deepEqual(Object.values(RPG.pets).map(p=>p.name),['김꼬꼬','팽이달이','금주','김탄','빡구','다올','꿀','복길이']);
  assert.equal(RPG.petPrice,100000);
  assert.equal(RPG.petFoodPrice,2*RPG.breads.plain[1]);
  assert.equal(RPG.petFoodPrice,60);
@@ -53,7 +53,7 @@ test('all seven companions and their food survive reload, crew and preset change
   RPG.poolInventory(restored);
   RPG.command(restored,'select',hero);
   assert.deepEqual(RPG.petState(RPG.current(restored)),expected);
-  assert.equal(RPG.current(restored).coins,299400);
+  assert.equal(RPG.current(restored).coins,199400);
   assert.equal(Object.values(restored.crew).filter(h=>h.pets).length,1);
   assert.equal(RPG.readyPet(RPG.current(restored)),'kkul');
  }
@@ -106,7 +106,7 @@ test('independent stamina, late auto-feed and sleep do not use bread or block un
   assert.equal(f.pet,'daol');
   assert.equal(stock.owned.daol,i<20?19-i:4-i%5);
   assert.equal(stock.food,i<20?2:i<25?1:0);
-  near(RPG.fightStats(c,f).petReel,1.10);
+  near(RPG.powerHookMax(c,f).chance,.1625);
  }
  assert.equal(c.bread.power,0);assert.equal(c.bread.plain,4);
  assert.equal(RPG.readyPet(c),null);
@@ -116,15 +116,15 @@ test('independent stamina, late auto-feed and sleep do not use bread or block un
  assert.equal(sleeping.pet,null);
  command('buyPetFood','petFood',1);
  assert.equal(RPG.readyPet(c),'daol');
- assert.equal(RPG.fightStats(c,sleeping).petReel,1);
- assert.equal(RPG.fightStats(c,{loc:'fishing',hero:'nami'}).petReel,1);
+ assert.equal(RPG.powerHookMax(c,sleeping).chance,1/16);
+ assert.equal(RPG.powerHookMax(c,{loc:'fishing',hero:'nami'}).chance,1/16);
  c.condition.rod=0;
  assert.throws(()=>roll(),/내구도/);
  assert.equal(RPG.petState(c).food,1);
  c.condition.rod=100;
  const awake=roll();
  command('unequipPet','daol');
- assert.equal(RPG.fightStats(c,awake).petReel,1.10);
+ assert.equal(RPG.powerHookMax(c,awake).chance,.1625);
  assert.equal(RPG.petState(c).owned.daol,4);
  assert.equal(RPG.petState(c).food,0);
  assert.equal(roll().pet,null);
@@ -148,47 +148,56 @@ test('every encounter in one cast shares one stamina charge including doubles an
  const first=roll('poseidonSea');
  for(const f of [first,first.nextFight,first.nextFight.nextFight]){
   assert.equal(f.pet,'pair');
-  assert.equal(RPG.fightStats(c,f).petLine,.85);
+  assert.equal(RPG.powerHookMax(c,f).chance,.1625);
  }
  assert.equal(stock.owned.pair,0);
  assert.equal(RPG.readyPet(c),null);
 });
-test('treasure, large and boss odds scale only the relevant draw, retaining existing exclusions and caps',()=>{
- const plain=player(),base=RPG.encounterBonuses(plain.c,true,true);
+test('each active companion only adds ten MAX percentage points and never stacks with stored pets',()=>{
+ const {c,command}=player();
+ const bare=copy(c);
+ for(const id of ids)command('buyPet',id);
+ assert.equal(RPG.powerHookMax(c).chance,1/16);
  for(const id of ids){
-  const {c}=player(id),b=RPG.encounterBonuses(c,true,true);
-  near(b.bonus,base.bonus*(id==='kkoko'?1.2:1));
-  near(b.largeChance,base.largeChance*(id==='geumju'?1.2:1));
-  near(RPG.bossChance(c,'fishing'),RPG.bossChance(plain.c,'fishing')*(id==='tan'?1.2:1));
-  assert.equal(RPG.bossChance(c,'blackRoad'),1);
-  for(const loc of ['darkSea','descendantsSea','poseidonSea'])assert.equal(RPG.bossChance(c,loc),0);
+  command('equipPet',id);
+  assert.deepEqual(RPG.encounterBonuses(c,true,true),RPG.encounterBonuses(bare,true,true));
+  assert.equal(RPG.bossChance(c,'fishing'),RPG.bossChance(bare,'fishing'));
+  assert.deepEqual(RPG.stats(c),RPG.stats(bare));
+  assert.deepEqual(RPG.healthEquipment(c),RPG.healthEquipment(bare));
+  assert.deepEqual(RPG.fightStats(c),RPG.fightStats(bare));
+  assert.equal(RPG.powerHookMax(c).chance,.1625);
+  const gear={...c,rod:'deepSeaRod',reel:'rainbowReel',jig:'poseidonShard',hero:'luffy',slots:Array(4).fill('strawHat')};
+  for(const fish of [{},{large:true},{champion:true},{boss:true},{boss:true,large:true},{mega:true},{boss:true,mega:true}]){
+   const base=RPG.powerHookMax({...gear,pets:null},fish);
+   const actual=RPG.powerHookMax(gear,fish);
+   near(actual.chance,base.chance+.10);
+   near(actual.cap,base.cap+.10);
+  }
  }
- const {c}=player('kkoko');
- Object.assign(c,{wing:'wisdom',boots:'captainBoots',jig:'rainbowJig',meal:{id:'herring',left:1},slots:['a2','a2','a2','a2']});
- assert.equal(RPG.encounterBonuses(c).bonus,RPG.economyLimits.treasureMultiplier);
+ command('unequipPet',ids.at(-1));
+ assert.equal(RPG.powerHookMax(c).chance,1/16);
 });
-test('line, MAX, reeling and healing effects do not stack and keep their final cast bonus after a switch',()=>{
- const {c:base}=player(),b=RPG.fightStats(base);
+test('all eight pets retain a 16.25% actual MAX draw on the last charged trip even after unequipping',()=>{
  for(const id of ids){
   const {c,command,roll}=player(id);
   RPG.petState(c).owned[id]=1;
   const f=roll();
   command('unequipPet',id);
-  const fight=RPG.fightStats(c,f);
-  near(fight.line,b.line*(id==='pair'?.85:1));
-  near(fight.reel,b.reel*(id==='daol'?1.1:1));
-  near(RPG.powerHookMax(c,f).chance,1/16+(id==='bbaggu'?.10:0));
-  const draws=[0,.05];
-  assert.equal(RPG.hookTier(c,false,()=>draws.shift(),false,false,false,f.pet),id==='bbaggu'?15:0);
-  assert.equal(RPG.healthEquipment(c,f).heal10,id==='kkul'?5:0);
-  assert.equal(RPG.healthEquipment(c).heal10,0);
   assert.equal(RPG.readyPet(c),null);
+  assert.equal(RPG.powerHookMax(c).chance,1/16);
+  assert.equal(RPG.powerHookMax(c,f).chance,.1625);
+  let count=0;
+  for(let tier=0;tier<16;tier++)for(let band=0;band<150;band++){
+   const draws=[(tier+.5)/16,(band+.5)/150];
+   const actual=RPG.hookTier(c,false,()=>draws.shift(),false,false,false,f.pet);
+   if(actual===15)count++;
+   else assert.equal(actual,tier);
+  }
+  assert.equal(count,390);
  }
- const {c}=player('bbaggu');
- Object.assign(c,{rod:'deepSeaRod',reel:'rainbowReel',jig:'poseidonShard',hero:'luffy',slots:Array(4).fill('strawHat')});
- near(RPG.powerHookMax(c,{boss:true,mega:true}).chance,.40);
 });
-test('timed trial snapshots the last stamina point once for both client and server simulation',()=>{
+test('a timed trial freezes the same MAX chance for every pet on its last stamina point',()=>{
+ const plain=DarkTrial.create(copy(player().roll('darkSea').dark));
  for(const id of ids){
   const {c,roll}=player(id);
   RPG.petState(c).owned[id]=1;
@@ -197,9 +206,11 @@ test('timed trial snapshots the last stamina point once for both client and serv
   assert.equal(RPG.readyPet(c),null);
   assert.equal(f.dark.angler.tripPet,id);
   const sim=DarkTrial.create(copy(f.dark));
-  assert.equal(sim.kit.heal10,id==='kkul'?5:0);
-  assert.equal(sim.fight.petLine,id==='pair'?.85:1);
-  assert.equal(sim.fight.petReel,id==='daol'?1.1:1);
-  near(f.dark.maxChance,1/16+(id==='bbaggu'?.10:0));
+  assert.equal(sim.maxHealth,plain.maxHealth);
+  assert.equal(sim.kit.heal10,plain.kit.heal10);
+  assert.equal(sim.speed,plain.speed);
+  assert.equal(sim.fight.line,plain.fight.line);
+  assert.equal(sim.rushLine,1);
+  assert.equal(f.dark.maxChance,.1625);
  }
 });

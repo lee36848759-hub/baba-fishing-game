@@ -9,11 +9,11 @@ const model=read('rpg/model.js');
 assert.ok(source.includes(model.trim()),'Edge bundle needs synchronization with rpg/model.js');
 const code=stripTypeScriptTypes(source.replace(/^import .*$/m,''));
 const uuid=()=>crypto.randomUUID(),copy=v=>JSON.parse(JSON.stringify(v));
-const all=['kkoko','pair','geumju','tan','bbaggu','daol','kkul'];
+const all=['kkoko','pair','geumju','tan','bbaggu','daol','kkul','bokgil'];
 const expected=ids=>Object.fromEntries(ids.map(k=>[k,20]));
 const hero='sanji', alt='nami';
 const member={id:'pet-fixture',nickname:'Test',canResetQuota:false};
-function fixture({coins=1000000,level=1,bread=0}={}){
+function fixture({coins=1000000,level=1,bread=0,pets}={}){
  let record, revision=1, commits=0, count=0, conflicts=0, deny=null, api, RPG, DarkTrial;
  const receipts=new Map(), writeCalls=[];
  const db={
@@ -70,6 +70,7 @@ function fixture({coins=1000000,level=1,bread=0}={}){
  let state=RPG.fresh();RPG.command(state,'create',hero);
  const c=RPG.current(state);c.coins=coins;c.xp=RPG.xpForLevel(level);
  if(bread)c.bread={plain:bread};
+ if(pets)c.pets=pets;
  record=JSON.stringify(state);
  const profile=()=>JSON.parse(record);
  async function call(action,extra={},status=200){
@@ -115,7 +116,7 @@ test('old profile and bad purchases: permissions, malformed quantities, account 
  await f.command('buyPetFood','petFood',1,{},400);
  assert.equal(f.commits,1);
 });
-test('all 7 companions and shared food survive storage, session restarts, hero and gear-preset changes',async()=>{
+test('all 8 companions and shared food survive storage, session restarts, hero and gear-preset changes',async()=>{
  const f=fixture();
  assert.equal(f.RPG.petPrice,100000);assert.equal(f.RPG.petFoodPrice,60);
  assert.equal(f.RPG.breads.plain[1]*2,f.RPG.petFoodPrice);
@@ -129,6 +130,7 @@ test('all 7 companions and shared food survive storage, session restarts, hero a
   const stock=expected(all.slice(0,i+1));
   const fresh=await f.recheck();
   assert.deepEqual(fresh.owned,stock);assert.equal(fresh.food,15);
+  assert.equal(fresh.active,all[i-1]??null,'purchase must not replace the equipped pet');
   assert.equal(fresh.coins,expectedCoins);assert.deepEqual(f.info(result),fresh);
   const done=f.commits;await f.command('buyPet',id,1,{requestId});
   assert.equal(f.commits,done);assert.deepEqual(f.info(),fresh);
@@ -145,7 +147,7 @@ test('all 7 companions and shared food survive storage, session restarts, hero a
    assert.deepEqual(f.info(),{active:id,owned:stock,food:15,coins:expectedCoins});
   }
  }
- const full={active:'kkul',owned:expected(all),food:15,coins:299100};
+ const full={active:'bokgil',owned:expected(all),food:15,coins:199100};
  assert.deepEqual(await f.recheck(),full);
  for(const next of [hero,alt,hero]){
   await f.command('select',next);assert.equal(f.profile().active,next);
@@ -159,7 +161,7 @@ test('all 7 companions and shared food survive storage, session restarts, hero a
   await f.command('equipPet',id);
   assert.deepEqual(await f.recheck(),{...full,active:id});
  }
- await f.command('unequipPet','kkul');
+ await f.command('unequipPet','bokgil');
  assert.deepEqual(await f.recheck(),{...full,active:null});
  assert.equal(f.RPG.readyPet(f.RPG.current(f.profile()))??null,null);
 });
@@ -230,6 +232,45 @@ test('start and save retries, depletion, last-charge effect, sleep, auto-feed, a
  assert.deepEqual(await f.recheck(),unequipped);
  assert.equal(f.RPG.current(f.profile()).bread.plain,2,'player bread and pet food are separate');
 });
+for(const location of ['fishing','darkSea']){
+ test('복길이 grants +10 percentage points to MAX on the final charge and replay, sleeps until fed on '+location,async()=>{
+  const f=fixture({level:105,pets:{active:'bokgil',owned:{...expected(all),bokgil:1},food:0}});
+  const chance=fish=>f.RPG.powerHookMax(f.RPG.current(f.profile()),fish).chance;
+  const base=1/16,boosted=base+.10;
+  assert.equal(chance(),boosted);
+  const options={location,darkRules:f.DarkTrial.rules,playId:uuid()};
+  const {catch:ticket}=await f.start(options);
+  assert.equal(ticket.pet,'bokgil');
+  assert.equal(chance(ticket),boosted);
+  const saved=await f.recheck();
+  assert.deepEqual(saved.owned,{...expected(all),bokgil:0});
+  assert.equal(chance(),base);
+  const asleep=(await f.start({...options,playId:uuid()})).catch;
+  assert.equal(asleep.pet,null);
+  assert.equal(chance(asleep),base);
+  await f.command('buyPetFood','petFood',1);
+  assert.equal(chance(),boosted);
+  assert.equal(chance(asleep),base,'food must not upgrade an earlier sleeping cast');
+  const fed=(await f.start({...options,playId:uuid()})).catch;
+  assert.equal(fed.pet,'bokgil');
+  assert.equal(chance(fed),boosted);
+  assert.equal(f.info().owned.bokgil,4);
+  await f.command('unequipPet','bokgil');
+  f.reload();
+  const replay=(await f.start(options)).catch;
+  assert.deepEqual(replay,ticket);
+  assert.equal(chance(),base);
+  assert.equal(chance(replay),boosted);
+  if(location==='darkSea'){
+   for(const [fish,maximum] of [[replay,boosted],[asleep,base],[fed,boosted]]){
+    const g=f.DarkTrial.create(fish.dark);
+    assert.equal(g.config.maxChance,maximum);
+    assert.equal(f.RPG.powerHookMax(g.config.angler).chance,maximum);
+   }
+  }
+  assert.deepEqual((await f.recheck()).owned,{...expected(all),bokgil:4});
+ });
+}
 test('one companion charge for a three-stage boss chain, replay and subsequent hero switch',async()=>{
  const f=fixture({level:105});
  await f.command('buyPet','daol');
@@ -245,11 +286,14 @@ test('one companion charge for a three-stage boss chain, replay and subsequent h
  await f.command('select',hero);
  assert.deepEqual((await f.recheck()).owned,{daol:19});
 });
-test('ordinary starts freeze each of the seven companions, stale unequip is rejected and repeated starts keep the original pet',async()=>{
+test('ordinary starts freeze each companion, stale unequip is rejected and repeated starts keep the original pet',async()=>{
  const f=fixture({level:105});
  for(const id of all){
   await f.command('buyPet',id);
   await f.command('equipPet',id);
+  const active=f.RPG.current(f.profile()),bare={...active,pets:null};
+  assert.equal(f.RPG.bossChance(active,'fishing'),f.RPG.bossChance(bare,'fishing'));
+  assert.deepEqual(f.RPG.encounterBonuses(active),f.RPG.encounterBonuses(bare));
   const playId=uuid();
   const got=await f.start({playId});
   assert.equal(got.catch.pet,id);
@@ -259,12 +303,13 @@ test('ordinary starts freeze each of the seven companions, stale unequip is reje
   f.reload();
   assert.equal((await f.start({playId})).catch.pet,id);
   const saved=f.profile().trips[playId],c=f.RPG.current(f.profile());
-  const stats=f.RPG.fightStats(c,saved);
-  assert.equal(stats.petReel,id==='daol'?1.1:1);
-  assert.equal(stats.petLine,id==='pair'?.85:1);
-  assert.equal(f.RPG.healthEquipment(c,saved).heal10,id==='kkul'?5:0);
-  const chance=f.RPG.powerHookMax(c,saved).chance;
-  assert.equal(chance,id==='bbaggu'?1/16+.10:1/16);
+  const neutral={...saved,pet:null};
+  const stats=f.RPG.fightStats(c,saved),base=f.RPG.fightStats(c,neutral);
+  assert.equal(stats.reel,base.reel);
+  assert.equal(stats.line,base.line);
+  assert.equal(f.RPG.stats(c,saved).maxHealth,f.RPG.stats(c,neutral).maxHealth);
+  assert.equal(f.RPG.healthEquipment(c,saved).heal10,0);
+  assert.equal(f.RPG.powerHookMax(c,saved).chance,1/16+.10);
  }
  assert.deepEqual((await f.recheck()).owned,Object.fromEntries(all.map(id=>[id,19])));
 });
@@ -278,8 +323,7 @@ test('timed Dark Sea replay keeps cast companion with the account free to equip 
   return playId;
  };
  const old=await cast(), base=f.DarkTrial.create(f.profile().trips[old].dark);
- const ids=all.filter(key=>key!=='tan'); // This point has no boss.
- for(const id of ids){
+ for(const id of all){
   await f.command('buyPet',id);
   await f.command('equipPet',id);
   const key=await cast();
@@ -288,12 +332,13 @@ test('timed Dark Sea replay keeps cast companion with the account free to equip 
   assert.equal(fresh.owned[id],19);
   const ticket=f.profile().trips[key],g=f.DarkTrial.create(ticket.dark);
   assert.equal(g.config.angler.tripPet,id);
-  const close=(left,right)=>assert.ok(Math.abs(left-right)<1e-10,id+' '+left+' ≠ '+right);
-  close(g.speed,base.speed*(id==='daol'?1.1:1));
-  close(g.fight.line,base.fight.line*(id==='pair'?.85:1));
-  close(g.config.maxChance,base.config.maxChance+(id==='bbaggu'?.10:0));
-  close(g.kit.heal10,base.kit.heal10+(id==='kkul'?5:0));
-  close(g.config.find,base.config.find*(id==='kkoko'?1.2:1));
-  close(g.config.largeChance,base.config.largeChance*(id==='geumju'?1.2:1));
+  assert.equal(g.config.maxChance,base.config.maxChance+.10);
+  assert.equal(f.RPG.powerHookMax(g.config.angler).chance,g.config.maxChance);
+  assert.equal(g.speed,base.speed);
+  assert.equal(g.fight.line,base.fight.line);
+  assert.equal(g.maxHealth,base.maxHealth);
+  assert.equal(g.kit.heal10,base.kit.heal10);
+  assert.equal(g.config.find,base.config.find);
+  assert.equal(g.config.largeChance,base.config.largeChance);
  }
 });

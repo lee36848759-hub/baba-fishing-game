@@ -6,8 +6,8 @@ for(const {name,minCm,maxCm} of darkSpecies){
 }
 const DarkTrial=(()=>{
  // Ticket v2 saves six catches. Rules 3 added grades and stronger rushes,
- // 4 added the keeper pair and 5 adds the brooch's seeded MAX stun.
- const rules=5,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
+ // 4 added the keeper pair, 5 the brooch stun and 6 the shared pet MAX bonus.
+ const rules=6,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
  const rate=20, duration=120, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;
@@ -55,7 +55,14 @@ const DarkTrial=(()=>{
    const wind=RPG.stats(c,encounter).wind;
    // Keep the timed sea's distance scale while retaining the equipment
    // multipliers, including the predator necklace's finishing boost.
-   g.speed=4.35*g.fight.predatorWind*g.fight.petReel+1.55*wind*g.fight.reel;
+   // Only tickets issued under rules 5 must replay their original pet effects.
+   const legacyPet=cfg.rules===5?c.tripPet:null;
+   if(legacyPet==='kkul')g.kit.heal10+=5;
+   g.rushLine=legacyPet==='pair'?.85:1;
+   g.fight.line*=g.rushLine;
+   const reelFactor=legacyPet==='daol'?1.1:1;
+   g.fight.reel*=reelFactor;
+   g.speed=4.35*g.fight.predatorWind*reelFactor+1.55*wind*g.fight.reel;
    g.limit=cfg.limit;
    const rush=RPG.rushOutcome(c,fish.name,fish.kg,false,r,!!fish.doubleHit,force);
    g.rushPower=rush.peak;g.overload=rush.overload;g.needsDrag=rush.needsDrag;
@@ -250,7 +257,8 @@ const DarkTrial=(()=>{
   if(glowing)g.glow=0;
   spend(g,1.25);
   if(!blessed&&r()<f.hookMiss){signal(g,'hookMiss');return}
-  const tier=blessed?15:RPG.hookTier(c,false,r,g.fish.large,!!g.fish.mega,g.soul?.boost);
+  const maxPet=cfg.rules===5&&c.tripPet!=='bbaggu'?null:c.tripPet;
+  const tier=blessed?15:RPG.hookTier(c,false,r,g.fish.large,!!g.fish.mega,g.soul?.boost,maxPet);
   const double=keeper&&tier===15&&r()<keeper.doubleChance;
   const factor=glowing?(double?keeper.combinedRecovery:keeper.chargedRecovery):double?keeper.doubleRecovery:1;
   // Retain the timed point's hook distance unit; use the ordinary range,
@@ -319,7 +327,7 @@ const DarkTrial=(()=>{
   if(rush){
    const pressure=(66*(cfg.rules>=3?rushMultiplier:1)+g.power*13)*(pull?1+.38*(1-.2*f.manica):1)*f.rush*f.rushTension*strength;
    g.tension+=(drag?-68*f.drag:pressure*(pull?1:f.holdTension))/rate;
-   g.distance+=(drag?3.1*f.dragDistance*f.line:6.4*f.petLine)*g.power*strength/3.5/rate;
+   g.distance+=(drag?3.1*f.dragDistance*f.line:6.4*g.rushLine)*g.power*strength/3.5/rate;
   }else if(drag){
    g.tension-=45*f.drag/rate;
    g.distance+=.7*f.dragDistance/rate;

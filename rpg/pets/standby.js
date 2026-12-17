@@ -11,7 +11,8 @@ const StandbyPets=(()=>{
   tan:   {size:.39,rest:1.8,beats:[[1,.18],[2,.27],[1,.17],[0,.2],[1,.19]]},
   bbaggu:{size:.40,rest:3.1,beats:[[1,.29],[2,1.28],[1,.33]]},
   daol:  {size:.4, rest:1.9,beats:[[1,.32],[2,.50],[1,.32]]},
-  kkul:  {size:.39,rest:2.0,beats:[[1,.43],[2,.75],[1,.40]]}
+  kkul:  {size:.39,rest:2.0,beats:[[1,.43],[2,.75],[1,.40]]},
+  bokgil:{size:.40,rest:2.4,beats:[[1,.48],[2,.36],[1,.20],[2,.44],[1,.24]]}
  };
  let current;
  function pose(pet,action,time,sleep,reduce){

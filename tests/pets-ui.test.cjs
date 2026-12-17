@@ -71,19 +71,27 @@ test('Food can be bought in quantity and only after checking quantity and total 
  assert.ok(action(shop(ctx,'food').box).disabled);
 });
 
-test('All seven purchased pets remain visible across equip, switch and unequip',()=>{
+test('All eight pets including 복길이 display the same MAX boost across shop, confirmation and locker',()=>{
  const ctx=account(),{c}=ctx;
  const items=shop(ctx,'animals').box.all('article');
- assert.equal(items.length,7);
+ assert.equal(items.length,8);
+ assert.equal(RPG.pets.bokgil.name,'복길이');
  for(const item of items){
   const id=item.dataset.product,pet=RPG.pets[id];
+  assert.equal(pet.skill,'결정적 한방');
+  assert.equal(pet.effect,'파워후킹 MAX 확률 +10%p');
+  assert.ok(item.text.includes(pet.name));
   assert.ok(item.text.includes(pet.effect));
-  assert.deepEqual(PetUI.confirm(c,'buyPet',id,1).slice(0,5),['구매',pet.name,1,100000,'종']);
+  assert.equal(item.all('img')[0].src.split('?')[0],'rpg/pets/'+id+'.webp');
+  const confirm=PetUI.confirm(c,'buyPet',id,1);
+  assert.deepEqual(confirm.slice(0,5),['구매',pet.name,1,100000,'종']);
+  assert.ok(confirm[5].includes('결정적 한방 · 파워후킹 MAX 확률 +10%p'));
   action(item).click();
   assert.throws(()=>PetUI.confirm(c,'buyPet',id,1),/보유/);
  }
- assert.equal(c.coins,200000);
- assert.equal(cards(ctx).length,7);
+ assert.equal(c.coins,100000);
+ assert.equal(cards(ctx).length,8);
+ assert.match(locker(ctx).text,/보유 펫 8종/);
  assert.ok(shop(ctx,'animals').box.all('button').every(btn=>btn.disabled));
  const slot=()=>{
   const grid=node('div');
@@ -93,17 +101,23 @@ test('All seven purchased pets remain visible across equip, switch and unequip',
  assert.match(slot().text,/미동반/);
  for(const id of Object.keys(RPG.pets)){
   const tile=card(ctx,id);
+  assert.ok(tile.text.includes(RPG.pets[id].name));
+  assert.ok(tile.text.includes(RPG.pets[id].skill));
+  assert.ok(tile.text.includes(RPG.pets[id].effect));
+  const portrait=items.find(item=>item.dataset.product===id).all('img')[0].src;
+  assert.equal(tile.all('img')[0].src,portrait);
   assert.equal(tile.all('progress')[0].value,20);
   action(tile).click();
   assert.equal(c.pets.active,id);
   assert.equal(cards(ctx).filter(t=>t.dataset.active==='true').length,1);
   assert.ok(slot().text.includes(RPG.pets[id].name));
+  assert.equal(slot().all('img')[0].src,portrait);
   assert.equal(slot().click(),'pet');
  }
  action(card(ctx,c.pets.active)).click();
  assert.equal(c.pets.active,null);
- assert.equal(cards(ctx).length,7);
- assert.match(slot().text,/보유 7종/);
+ assert.equal(cards(ctx).length,8);
+ assert.match(slot().text,/보유 8종/);
 });
 
 test('Zero stamina never hides a pet, and changing it is blocked on a trip',()=>{
