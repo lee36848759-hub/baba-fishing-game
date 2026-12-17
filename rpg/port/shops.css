@@ -27,7 +27,6 @@
 #portShop[data-view=dice] .portToken{font:normal 64px/1 sans-serif;background:ivory;color:#282015;padding:3px}
 #portShop [data-port-home]{margin-top:auto;width:100%;min-height:44px}
 
-#menu .rpgNav.portExpansion{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:6px}
 #portShop .tradeTabs{display:flex;flex-wrap:wrap;gap:6px}
 #portShop .tradeTabs button{flex:1 1 auto;min-width:0}
 #portShop .tradeRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--shop-divider)}
@@ -133,7 +132,6 @@
 #rpgPanel[data-section=papa] .papaBanner{background:var(--shop-control);box-shadow:var(--shop-bevel)}
 #portShop[open] aside{container-type:inline-size}
 #portShop .tradeRow button{padding-inline:8px}
-#menu .modal .rpgNav button{padding-inline:3px;touch-action:manipulation}
 #portShop h2{color:#fff1d2;font:700 clamp(20px,2.8vw,31px) system-ui,sans-serif}
 #portShop #portControls{grid-template-columns:minmax(0,1fr);word-break:keep-all;overflow-wrap:anywhere;line-height:1.45}
 #portShop #portControls>*{min-width:0}

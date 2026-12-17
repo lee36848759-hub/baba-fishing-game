@@ -46,7 +46,12 @@ test('Port links the pet store between the alley and restaurant, and puts 777 be
  const page=read('index.html');
  assert.match(page,/data-port-open="alley"[^<]*<\/button>\s*<button id="rpgPetShop">펫 상점<\/button>\s*<button data-port-open="restaurant"/);
  assert.match(page,/data-port-open="forge"[^<]*<\/button>\s*<button data-port-open="casino">777<\/button>\s*<\/div>/);
- assert.match(read('rpg/pets/ui.css'),/\[data-port-open=casino\]\{grid-column:1\/-1/);
+ const menus=[...page.matchAll(/<div class="rpgNav[^"]*">([\s\S]*?)<\/div>/g)];
+ assert.equal(menus.length,1);
+ assert.equal(menus[0][1].match(/<button /g).length,10);
+ assert.match(menus[0][1],/id="rpgShop">상점<small id="rpgUnsettled">/);
+ assert.match(page,/#menu \.rpgNav\{[^}]*grid-auto-rows:1fr/);
+ assert.match(page,/\[data-port-open=casino\]\{grid-column:1\/-1/);
  assert.match(page,/PetUI\.slot\(c,gear,button,\(\)=>changeTab\('pet'\)\)/);
  assert.match(page,/if\(petOp\)order\.expectedHero=petHero/);
 });
