@@ -8,7 +8,8 @@ const DarkTrial=(()=>{
  // Ticket v2 saves six catches. Rules 3 added grades and stronger rushes,
  // 4 added the keeper pair, 5 the brooch stun and 6 the shared pet MAX bonus.
  // Rules 7 include pet bonuses within the normal MAX ceiling.
- const rules=8,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
+ // Rules 9 freeze the companion level for deterministic MAX rolls.
+ const rules=9,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
  const rate=20, duration=120, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;
@@ -158,6 +159,7 @@ const DarkTrial=(()=>{
   const angler={hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing,stats:[...c.stats],slots:[...c.slots],
    breadEffects:{...c.breadEffects}};
   angler.tripPet=RPG.readyPet(c);
+  if(angler.tripPet)angler.tripPetLevel=RPG.petLevel(c,angler.tripPet);
   const meal=c.meal?.left>0?c.meal.id:null;
   const context={loc:'darkSea',meal,powerBread:!!bonuses.powerBread};
   const stats=RPG.stats(angler,context),fight=RPG.fightStats(angler,context);
@@ -432,6 +434,7 @@ const DarkTrial=(()=>{
    for(const item of caught)RPG.land(state,{...item,hero:ticket.hero,loc:'darkSea',
     recoverWear:ticket.dark.recoverWear,castRod:ticket.castRod,castReel:ticket.castReel});
    state.crew[ticket.hero].xp+=xp;
+   RPG.grantPetXp(RPG.current(state),ticket.pet??ticket.dark.angler?.tripPet,xp);
    const bag=RPG.current(state).bag;
    bag.moonScale=(bag.moonScale||0)+moonScales;
    // Use private randomness supplied by the server, never the public replay seed.

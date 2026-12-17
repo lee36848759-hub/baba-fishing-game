@@ -3,6 +3,7 @@ const PetUI=(()=>{
  const art=id=>'rpg/pets/'+id+'.webp?v=1';
  const number=n=>n.toLocaleString('ko-KR');
  const coins=n=>number(n)+'코인';
+ const maxBoost='Lv.200 +20%p';
  function el(tag,cls,text){
   const node=document.createElement(tag);
   if(cls)node.className=cls;
@@ -25,7 +26,7 @@ const PetUI=(()=>{
   if(food)return confirmTrade('구매','펫 먹이',qty,qty*price,'개','스태미나가 떨어지면 출조할 때 자동으로 먹이를 사용해요.',art('petFood'));
   const pet=RPG.pets[id];
   if(Object.hasOwn(RPG.petState(c).owned,id))throw Error('이미 보유한 펫입니다.');
-  return confirmTrade('구매',pet.name,1,price,'종',['보관함에서 동반하면 장비와 합산해 어종별 상한까지만 적용됩니다.',pet.skill+' · '+pet.effect],art(id));
+  return confirmTrade('구매',pet.name,1,price,'종',['동반하면 캐릭터와 같은 경험치를 받아요. 장비와 합산해 어종별 상한까지만 적용됩니다.',pet.skill+' · '+pet.effect+' → '+maxBoost],art(id));
  }
  function message(op,id,qty){
   if(op==='buyPetFood')return '펫 먹이 '+number(qty)+'개 구매 완료';
@@ -59,13 +60,15 @@ const PetUI=(()=>{
    item.append(input,purchase);
    if(category==='food'){
     const hint=el('div','petHint');
-    hint.append(el('b','','동반 펫 스태미나'),el('p','','출조할 때마다 1씩 소모됩니다. 0이 되면 다음 출조 시 먹이 1개를 자동으로 사용합니다. 먹이도 없으면 펫은 쉬고 동반 효과가 멈춥니다.'));
+    hint.append(el('b','','동반 펫 스태미나'),el('p','','출조할 때마다 1씩 소모됩니다. 0이 되면 다음 출조 시 먹이 1개를 자동으로 사용합니다. 먹이도 없으면 펫이 쉬는 동안 효과와 경험치 획득이 멈춥니다.'));
     box.append(hint);
    }
   }
   if(category!=='food')for(const [id,pet] of Object.entries(RPG.pets)){
    const owned=Object.hasOwn(data.owned,id);
-   const item=row(id,pet.name,pet.effect,owned?stamina(data,id):coins(RPG.petPrice));
+   const progress=owned?RPG.petProgress(c,id):null;
+   const item=row(id,pet.name+' · Lv.'+(progress?.level??1),progress?.effect??pet.effect,
+    owned?stamina(data,id):coins(RPG.petPrice)+' · '+maxBoost);
    const purchase=button(owned?(data.active===id?'동반 중':'보유 중'):'구매',()=>act('buyPet',id,1),busy||owned||c.coins<RPG.petPrice,'shopBuy');
    purchase.setAttribute('aria-label',pet.name+' '+purchase.textContent);
    item.append(purchase);
@@ -76,7 +79,7 @@ const PetUI=(()=>{
   const head=el('div','petLockerHead');
   const summary=el('div','');
   summary.append(el('b','','보유 펫 '+ids.length+'종 · 먹이 '+number(data.food)+'개'),
-   el('small','',!ids.length?'펫 상점에서 펫과 먹이를 구매하세요.':data.active&&!RPG.readyPet(c)?'먹이가 없어 동반 효과가 멈췄어요.':'한 번에 한 종류만 동반할 수 있어요.'));
+   el('small','',!ids.length?'펫 상점에서 펫과 먹이를 구매하세요.':data.active&&!RPG.readyPet(c)?'먹이가 없어 동반 효과와 경험치 획득이 멈췄어요.':'동반한 펫만 캐릭터와 같은 경험치를 받아요.'));
   head.append(image('petFood'),summary,button('펫 상점',()=>open('pets'),busy));
   box.append(head);
   if(!ids.length)return;
@@ -84,6 +87,7 @@ const PetUI=(()=>{
   shelf.setAttribute('aria-label','보유 펫');
   for(const id of ids){
    const pet=RPG.pets[id],active=data.active===id;
+   const progress=RPG.petProgress(c,id);
    const tile=el('div','gearTile');
    tile.dataset.pet=id;tile.dataset.active=String(active);
    const action=active?'해제':data.active?'교체':'동반';
@@ -91,8 +95,13 @@ const PetUI=(()=>{
    use.setAttribute('aria-label',pet.name+' '+action);
    const meter=el('progress','');
    meter.max=20;meter.value=data.owned[id];meter.setAttribute('aria-label',pet.name+' 스태미나');
-   tile.append(image(id),el('b','gearName',pet.name+(active?' · 동반':'')),el('small','petSkill',pet.skill),
-    el('small','petEffect',pet.effect),meter,el('small','petEnergy',stamina(data,id)),use);
+   const xp=el('progress','petXp');
+   const xpText=progress.maxed?'최고 레벨':'경험치 '+number(progress.earned)+'/'+number(progress.required);
+   xp.max=progress.required;xp.value=progress.earned;
+   xp.setAttribute('aria-label',pet.name+' 경험치');xp.setAttribute('aria-valuetext',xpText);
+   tile.append(image(id),el('b','gearName',pet.name+' Lv.'+progress.level),el('small','petSkill',(active?'동반 · ':'')+pet.skill),
+    el('small','petEffect',progress.effect),xp,el('small','petXp',xpText),
+    meter,el('small','petEnergy',stamina(data,id)),use);
    grid.append(tile);
   }
   shelf.append(grid);box.append(shelf);
@@ -102,8 +111,9 @@ const PetUI=(()=>{
   const tile=button('',show,false,'gearTile petSlot');
   const stage=el('span','gearDisplay');
   stage.append(id?image(id):el('span','emptyHook'));
-  tile.append(stage,el('b','gearName',id?'펫 · '+RPG.pets[id].name:'펫 · 미동반'),
-   el('small','gearInfo',id?stamina(data,id):'보유 '+Object.keys(data.owned).length+'종'),
+  tile.append(stage,el('b','gearName',id?'펫 · '+RPG.pets[id].name:'펫 · 미동반'));
+  if(id)tile.append(el('small','gearInfo','Lv.'+RPG.petProgress(c,id).level));
+  tile.append(el('small','gearInfo',id?stamina(data,id):'보유 '+Object.keys(data.owned).length+'종'),
    el('small','gearInfo',id&&!RPG.readyPet(c)?'먹이 필요':'펫 관리 ›'));
   grid.classList.add('withPetSlot');
   grid.append(tile);

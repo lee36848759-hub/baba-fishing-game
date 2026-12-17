@@ -155,7 +155,7 @@ test('every encounter in one cast shares one stamina charge including doubles an
  assert.equal(stock.owned.pair,0);
  assert.equal(RPG.readyPet(c),null);
 });
-test('each active companion adds up to ten MAX percentage points within the shared equipment cap',()=>{
+test('all eight companions grow from +10 to +20 MAX points within the shared equipment cap',()=>{
  const {c,command}=player();
  const bare=copy(c);
  for(const id of ids)command('buyPet',id);
@@ -167,23 +167,27 @@ test('each active companion adds up to ten MAX percentage points within the shar
   assert.deepEqual(RPG.stats(c),RPG.stats(bare));
   assert.deepEqual(RPG.healthEquipment(c),RPG.healthEquipment(bare));
   assert.deepEqual(RPG.fightStats(c),RPG.fightStats(bare));
-  assert.equal(RPG.powerHookMax(c).chance,.1625);
   // 33.125% before the companion, 39.375% on bosses. Mega is already capped.
   const gear={...c,rod:'deepSeaRod',reel:'rainbowReel',jig:'fullMoonJig',hero:'luffy',
    shirt:'captainJacket',slots:['bladeNecklace','bladeNecklace','bladeNecklace','strawHat']};
-  for(const [fish,cap] of [[{},.35],[{large:true},.40],[{champion:true},.40],[{trophy:true},.40],
-   [{boss:true},.45],[{boss:true,large:true},.45],[{mega:true},.30],[{boss:true,mega:true},.30]]){
-   const base=RPG.powerHookMax({...gear,pets:null},fish);
-   const actual=RPG.powerHookMax(gear,fish);
-   assert.equal(base.cap,cap);
-   assert.equal(actual.cap,cap);
-   assert.equal(actual.chance,cap);
+  c.pets.xp??={};
+  for(const [level,chance] of [[1,.1625],[200,.2625]]){
+   c.pets.xp[id]=RPG.xpForLevel(level);
+   assert.equal(RPG.powerHookMax(c).chance,chance);
+   for(const [fish,cap] of [[{},.35],[{large:true},.40],[{champion:true},.40],[{trophy:true},.40],
+    [{boss:true},.45],[{boss:true,large:true},.45],[{mega:true},.30],[{boss:true,mega:true},.30]]){
+    const base=RPG.powerHookMax({...gear,pets:null},fish);
+    const actual=RPG.powerHookMax(gear,fish);
+    assert.equal(base.cap,cap);
+    assert.equal(actual.cap,cap);
+    assert.equal(actual.chance,cap);
+   }
   }
  }
  command('unequipPet',ids.at(-1));
  assert.equal(RPG.powerHookMax(c).chance,1/16);
 });
-test('all eight pets retain a 16.25% actual MAX draw on the last charged trip even after unequipping',()=>{
+test('all eight level-one pets retain a 16.25% actual MAX draw on the last charged trip even after unequipping',()=>{
  for(const id of ids){
   const {c,command,roll}=player(id);
   RPG.petState(c).owned[id]=1;
@@ -201,6 +205,116 @@ test('all eight pets retain a 16.25% actual MAX draw on the last charged trip ev
   }
   assert.equal(count,390);
  }
+});
+test('pet XP starts at zero on legacy saves and uses every character threshold without rounding the bonus',()=>{
+ const {c}=player('tan');
+ const before=copy(c);
+ assert.equal(RPG.petProgress(c,'tan').xp,0);
+ assert.deepEqual(copy(c),before);
+ for(let level=1;level<=200;level++){
+  const xp=RPG.xpForLevel(level),maxed=level===200;
+  const required=maxed?1:RPG.xpForLevel(level+1)-xp;
+  const bonus=.10+.10*(level-1)/199;
+  for(const earned of [0,maxed?100:required-1]){
+   c.pets.xp={tan:xp+earned};
+   const progress=RPG.petProgress(c,'tan');
+   assert.equal(progress.level,level);
+   assert.equal(progress.xp,xp+earned);
+   assert.equal(progress.earned,maxed?1:earned);
+   assert.equal(progress.required,required);
+   assert.equal(progress.maxed,maxed);
+   near(progress.bonus,bonus);
+   near(RPG.powerHookMax(c).chance,1/16+bonus);
+   assert.equal(progress.effect,'파워후킹 MAX 확률 +'+Number((100*bonus).toFixed(2))+'%p');
+  }
+ }
+});
+test('the cast pet earns exactly the character reward for each catch, including both hooks and book XP',()=>{
+ const {s,c,roll}=player('tan');
+ const initial=c.xp;
+ const land=(f,reward)=>{
+  const before=c.xp;
+  RPG.land(s,f);
+  assert.equal(c.xp-before,reward);
+  assert.equal(RPG.petProgress(c,'tan').xp,c.xp-initial);
+ };
+ for(const [flags,reward] of [[{},1],[{champion:true},2],[{boss:true},3],[{mega:true},5],
+  [{mega:true,boss:true},5],[{coinBag:true},1],[{gemPouch:{coins:100,gems:[]}},1]]){
+  land({...roll(),champion:false,boss:false,mega:false,...flags},reward);
+ }
+ c.slots[0]='a6';
+ c.book=3;
+ c.jig='lureJig';
+ const pair=roll('fishing',()=>.06);
+ assert.equal(pair.doubleHit,true);
+ assert.equal(pair.petLevel,RPG.petProgress(c,'tan').level);
+ assert.equal(pair.secondFish.petLevel,pair.petLevel);
+ Object.assign(pair,{champion:true,boss:false,mega:false});
+ pair.secondFish.mega=true;
+ land(pair,2+5+1);
+ assert.equal(c.book,5);
+});
+test('sleeping and absent pets earn no XP, while the pet on the ticket keeps its XP across feeding, swaps and reloads',()=>{
+ const {s,c,command,roll}=player('pair');
+ command('buyPet','tan');
+ c.pets.owned.pair=1;
+ const last=roll();
+ assert.equal(RPG.readyPet(c),null);
+ const sleeping=roll();
+ assert.equal(sleeping.pet,null);
+ command('buyPetFood','petFood',1);
+ RPG.land(s,sleeping);
+ assert.equal(RPG.petProgress(c,'pair').xp,0);
+ command('equipPet','tan');
+ const before=c.xp;
+ RPG.land(s,last);
+ assert.equal(RPG.petProgress(c,'pair').xp,c.xp-before);
+ assert.equal(RPG.petProgress(c,'tan').xp,0);
+ const tan=roll();
+ command('unequipPet','tan');
+ const alone=roll();
+ command('create','sanji');
+ const restored=copy(s);
+ RPG.poolInventory(restored);
+ const stock=RPG.current(restored);
+ RPG.command(restored,'equipPet','pair',1);
+ const previous=restored.crew.nami.xp;
+ RPG.land(restored,tan);
+ const gained=restored.crew.nami.xp-previous;
+ assert.ok(gained>0);
+ RPG.land(restored,alone);
+ assert.equal(stock.xp,0);
+ assert.equal(RPG.petProgress(stock,'tan').xp,gained);
+ assert.equal(RPG.petProgress(stock,'pair').xp,previous-before);
+});
+test('the last charge freezes its level through the entire chain, and only later casts use the new level',()=>{
+ const {s,c,command,roll}=player('pair');
+ const threshold=RPG.xpForLevel(200);
+ c.pets.xp={pair:threshold-1};
+ c.pets.owned.pair=1;
+ const first=roll('poseidonSea');
+ assert.equal(RPG.readyPet(c),null);
+ const start=c.xp;
+ for(const f of [first,first.nextFight,first.nextFight.nextFight]){
+  assert.equal(f.petLevel,199);
+  near(RPG.powerHookMax(c,f).chance,1/16+.10+.10*198/199);
+  RPG.land(s,f);
+  assert.equal(RPG.petProgress(c,'pair').level,200);
+  assert.equal(RPG.petProgress(c,'pair').xp,threshold-1+c.xp-start);
+ }
+ command('buyPetFood','petFood',1);
+ const next=roll();
+ assert.equal(next.petLevel,200);
+ assert.equal(RPG.powerHookMax(c,next).chance,.2625);
+ const old=copy(next);
+ delete old.petLevel;
+ assert.equal(RPG.powerHookMax(c,old).chance,.1625);
+ const draw=petLevel=>{
+  const draws=[0,.16];
+  return RPG.hookTier(c,false,()=>draws.shift(),false,false,false,next.pet,undefined,petLevel);
+ };
+ assert.equal(draw(1),0);
+ assert.equal(draw(next.petLevel),15);
 });
 test('a timed trial freezes the same MAX chance for every pet on its last stamina point',()=>{
  const plain=DarkTrial.create(copy(player().roll('darkSea').dark));

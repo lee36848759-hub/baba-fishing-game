@@ -13,7 +13,7 @@ const all=['kkoko','pair','geumju','tan','bbaggu','daol','kkul','bokgil'];
 const expected=ids=>Object.fromEntries(ids.map(k=>[k,20]));
 const hero='sanji', alt='nami';
 const member={id:'pet-fixture',nickname:'Test',canResetQuota:false};
-function fixture({coins=1000000,level=1,bread=0,pets,gear}={}){
+function fixture({coins=1000000,level=1,bread=0,pets,gear,draw=.5}={}){
  let record, revision=1, commits=0, count=0, conflicts=0, deny=null, api, RPG, DarkTrial;
  const receipts=new Map(), writeCalls=[];
  const db={
@@ -35,9 +35,10 @@ function fixture({coins=1000000,level=1,bread=0,pets,gear}={}){
     return {data:{revision,state:JSON.parse(record)}};
    }
    if(name==='baba_rpg_member_quota')return {data:{remaining:Math.max(0,20-count)}};
-   if(!['baba_rpg_start_with_boss','baba_rpg_commit'].includes(name))throw Error('Unexpected mock RPC '+name);
    const a=copy(args); assert.equal(a.m,member.id);
-   const action=a.op||'start', key=action+'/'+a.id;
+   const action={baba_rpg_start_with_boss:'start',baba_rpg_commit:a.op,baba_poseidon_land:'saveCatch',baba_dark_finish:'darkFinish'}[name];
+   assert.ok(action,'Unexpected mock RPC '+name);
+   const key=action+'/'+a.id;
    writeCalls.push({action,id:a.id,revision:a.rev});
    if(receipts.has(key))return {data:copy(receipts.get(key).result)};
    if(deny)return {error:{message:deny}};
@@ -58,12 +59,12 @@ function fixture({coins=1000000,level=1,bread=0,pets,gear}={}){
  function reload(){
   const context={
    Deno:{serve:f=>{api=f},env:{get:()=> 'no-network'}},createClient:()=>db,
-   member,crypto:crypto.webcrypto,TextEncoder,TextDecoder,structuredClone,Request,Response,console
+   member,draw,crypto:crypto.webcrypto,TextEncoder,TextDecoder,structuredClone,Request,Response,console
   };
   ({RPG,DarkTrial}=vm.runInNewContext(code+`
     signingKey=async()=>null;
     verifiedMember=async token=>{if(token!=='ok')throw Error('GAME_SESSION_EXPIRED');return member};
-    randomFraction=()=>.5;
+    randomFraction=()=>draw;
     ({RPG,DarkTrial})`,context));
  }
  reload();
@@ -97,6 +98,93 @@ function fixture({coins=1000000,level=1,bread=0,pets,gear}={}){
  return {get RPG(){return RPG},get DarkTrial(){return DarkTrial},get commits(){return commits},get rev(){return revision},writeCalls,call,start,status,command,info,reload,recheck,profile,
   conflict:n=>{conflicts=n},deny:reason=>{deny=reason}};
 }
+const progress=(f,id,state=f.profile())=>f.RPG.petProgress(f.RPG.current(state),id);
+test('last charge credits both hooks and book XP to the original pet once across switches and retries',async()=>{
+ const gear={jig:'lureJig',book:4,slots:['a6',null,null,null]};
+ const f=fixture({level:105,draw:.06,gear,pets:{active:'pair',owned:{pair:1,bokgil:20},food:0}});
+ const playId=uuid(),before=f.profile().crew[hero].xp;
+ const {catch:ticket}=await f.start({playId});
+ assert.equal(ticket.doubleHit,true);
+ for(const fish of [ticket,ticket.secondFish])assert.deepEqual([fish.pet,fish.petLevel],['pair',1]);
+ assert.equal(f.info().owned.pair,0);
+ assert.equal(progress(f,'pair').xp,0);
+ await f.command('create',alt);
+ await f.command('equipPet','bokgil');
+ const commits=f.commits;
+ f.conflict(1);
+ await f.call('saveCatch',{playId,pet:'bokgil',xp:9999,petLevel:200});
+ f.reload();
+ await f.call('saveCatch',{playId});
+ assert.equal(f.commits,commits+1);
+ const {rpg}=await f.status();
+ assert.equal(rpg.crew[hero].xp-before,3,'two normal fish plus a fifth-catch book reward');
+ assert.equal(rpg.crew[alt].xp,0);
+ assert.equal(progress(f,'pair',rpg).xp,3);
+ assert.equal(progress(f,'bokgil',rpg).xp,0);
+ await f.command('select',hero);
+ assert.equal(progress(f,'pair').xp,3);
+ assert.deepEqual(f.info().owned,{pair:0,bokgil:20});
+});
+test('feeding after launch only enables XP for the next cast',async()=>{
+ const f=fixture({pets:{active:'tan',owned:{tan:0},food:0}});
+ const sleeping=await f.start();
+ assert.equal(sleeping.catch.pet,null);
+ await f.command('buyPetFood','petFood',1);
+ await f.call('saveCatch',{playId:sleeping.playId});
+ assert.equal(progress(f,'tan').xp,0);
+ const fed=await f.start();
+ assert.equal(fed.catch.pet,'tan');
+ assert.equal(f.info().food,0);assert.equal(f.info().owned.tan,4);
+ await f.call('saveCatch',{playId:fed.playId});
+ assert.equal(progress(f,'tan').xp,f.RPG.catchXp(fed.catch));
+ assert.equal(progress(f,'tan').level,2);
+});
+test('Poseidon awards XP per landed stage while preserving one charge and the opening buff',async()=>{
+ const gear={rod:'deepSeaRod',reel:'rainbowReel'};
+ const f=fixture({level:105,gear,pets:{active:'daol',owned:{daol:2},food:0}});
+ const before=f.profile().crew[hero].xp;
+ let {playId,catch:ticket}=await f.start({location:'poseidonSea'});
+ for(let stage=1;stage<=3;stage++){
+  assert.deepEqual([ticket.stage,ticket.pet,ticket.petLevel],[stage,'daol',1]);
+  const landed=await f.call('saveCatch',{playId});
+  const retry=await f.call('saveCatch',{playId});
+  assert.equal(retry.nextPlayId,landed.nextPlayId);
+  const delta=f.profile().crew[hero].xp-before;
+  assert.equal(delta,stage*2);assert.equal(progress(f,'daol').xp,delta);
+  assert.equal(f.info().owned.daol,1);
+  playId=landed.nextPlayId;ticket=landed.nextFight;
+ }
+ const pet=progress(f,'daol');
+ assert.ok(pet.level>1&&pet.bonus>.1);
+ assert.equal((await f.start()).catch.petLevel,pet.level);
+});
+test('Dark Sea pays the timed XP reward once on success, never on abandonment, even at the pet level cap',async()=>{
+ const cap=fixture().RPG.xpForLevel(200);
+ const gear={rod:'deepSeaRod',reel:'rainbowReel',stats:[40,55,0,9]};
+ const f=fixture({level:105,gear,pets:{active:'kkul',owned:{kkul:2},food:0,xp:{kkul:cap-1}}});
+ const T=f.DarkTrial,options={location:'darkSea',darkRules:T.rules},before=f.profile().crew[hero].xp;
+ const abandoned=await f.start(options);
+ await f.call('darkFinish',{playId:abandoned.playId,abandoned:true,trace:[]});
+ assert.equal(progress(f,'kkul').xp,cap-1);
+ const {playId,catch:ticket}=await f.start(options);
+ const g=T.create(ticket.dark),trace=[];
+ assert.equal(g.config.angler.tripPetLevel,199);
+ while(g.t<T.ticks){
+  let bits=['warning','rush'].includes(T.stage(g))?2:1;
+  if(!g.wait&&g.charge>=ticket.dark.cooldown)bits|=4;
+  if(bits!==g.mode)trace.push([g.t,bits]);
+  T.step(g,bits);
+ }
+ assert.ok(g.caught.length>=T.target);
+ await f.command('unequipPet','kkul');
+ for(let i=0;i<2;i++){
+  const result=await f.call('darkFinish',{playId,trace,abandoned:false});
+  assert.equal(result.completed,true);assert.equal(result.xp,3);
+ }
+ assert.equal(f.profile().crew[hero].xp-before,3);
+ const pet=progress(f,'kkul');
+ assert.deepEqual([pet.xp,pet.level,pet.maxed,pet.bonus],[cap+2,200,true,.2]);
+});
 test('old profile and bad purchases: permissions, malformed quantities, account funds, stale hero, unowned pet',async()=>{
  const f=fixture({coins:99999});
  const before=f.profile();

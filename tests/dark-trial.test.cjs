@@ -110,8 +110,12 @@ test('level 97 spends once, keeps fishing beyond six and replays 120 seconds ide
 
 for(const [limit,abandoned] of [[4,false],[5,false],[6,true],[6,false]]){
   test(`darkSea ${limit} fish, ${abandoned?'abandon':'timeout'} — all-or-nothing settlement and safe retry`,async()=>{
-    const {call,state,hero,writes}=fixture(97,{...shop97,pants:'blackShorts'});
+    const {call,state,hero,writes}=fixture(97,{...shop97,pants:'blackShorts',
+      pets:{active:'tan',owned:{tan:1,daol:20},food:0}});
     const first=await call('start');
+    assert.equal(first.catch.dark.angler.tripPetLevel,1);
+    assert.equal(RPG.readyPet(hero()),null);
+    hero().pets.active='daol';
     const before=structuredClone(hero());
     const {g,trace}=play(first.catch.dark,limit);
     assert.equal(g.caught.length,limit);
@@ -121,6 +125,8 @@ for(const [limit,abandoned] of [[4,false],[5,false],[6,true],[6,false]]){
     assert.equal(result.sixTicks,success?g.sixTicks:undefined);
     assert.notEqual(result.sixTicks,1);
     assert.equal(result.xp,success?3:0);
+    assert.equal(RPG.petProgress(hero(),'tan').xp,success?3:0);
+    assert.equal(RPG.petProgress(hero(),'daol').xp,0);
     assert.deepEqual(state().trips,{});
     if(success){
       assert.equal(hero().xp,before.xp+3);
@@ -302,6 +308,7 @@ test('a stale client cannot spend a trip on a new ruleset',async()=>{
   assert.match((await call('start',{darkRules:5})).error,/새로고침/);
   assert.match((await call('start',{darkRules:6})).error,/새로고침/);
   assert.match((await call('start',{darkRules:7})).error,/새로고침/);
+  assert.match((await call('start',{darkRules:8})).error,/새로고침/);
   assert.match((await call('start',{darkRules:undefined})).error,/새로고침/);
   assert.deepEqual(writes,[]);
   assert.deepEqual(structuredClone(state()),before);
@@ -313,7 +320,7 @@ test('new casts cap the companion bonus but issued rules 5 and 6 tickets retain 
   const current=T.entry(hero(),()=>.375).dark;
   assert.equal(current.maxChance,.35);
   // Seed 94 puts the first charged roll between the new 35% and the old 40%.
-  for(const rules of [5,6,7,T.rules]){
+  for(const rules of [5,6,7,8,T.rules]){
     const cfg={...current,seed:94,rules,maxChance:rules<7?.40:.35};
     const first=T.create(cfg);
     first.charge=cfg.cooldown;
@@ -324,8 +331,34 @@ test('new casts cap the companion bonus but issued rules 5 and 6 tickets retain 
   }
 });
 
-test('rule 8 halves wing bonuses and replays issued tickets with the original wing rates',()=>{
-  assert.equal(T.rules,8);
+test('rule 9 freezes the companion level and replays rule 8 with the original fixed bonus',async()=>{
+  assert.equal(T.rules,9);
+  const {hero,call}=fixture(100,{pets:{active:'tan',owned:{tan:1},food:0,xp:{tan:RPG.xpForLevel(200)}}});
+  const ticket=(await call('start')).catch;
+  assert.equal(ticket.petLevel,200);
+  assert.equal(ticket.dark.rules,9);
+  assert.equal(ticket.dark.angler.tripPetLevel,200);
+  assert.equal(ticket.dark.maxChance,.2625);
+  assert.equal(RPG.readyPet(hero()),null);
+  assert.equal(RPG.powerHookMax(hero()).chance,1/16);
+  for(const rules of [8,9]){
+    // Seed 14 puts the first charged draw between 16.25% and 26.25%.
+    const cfg={...structuredClone(ticket.dark),seed:14,rules};
+    if(rules===8){
+      delete cfg.angler.tripPetLevel;
+      cfg.maxChance=.1625;
+    }
+    assert.equal(RPG.powerHookMax(cfg.angler,{},rules).chance,cfg.maxChance);
+    const first=T.create(cfg);
+    first.charge=cfg.cooldown;
+    T.step(first,4);
+    assert.equal(first.flash.key,rules===8?'power':'max');
+    const {trace,g}=play(cfg);
+    assert.deepEqual(structuredClone(replay(cfg,trace)),structuredClone(g));
+  }
+});
+
+test('rules 8 and newer halve wing bonuses and replay issued tickets with the original wing rates',()=>{
   assert.equal(T.megaChance,.05);
   const ticket=wing=>T.entry(fixture(100,{wing,rod:'deepSeaRod',reel:'rainbowReel'}).hero(),()=>.375).dark;
   const base=ticket(null),plain=T.create(base);
@@ -333,8 +366,8 @@ test('rule 8 halves wing bonuses and replays issued tickets with the original wi
   assert.equal(ticket('wisdom').find,base.find*1.5);
   for(const wing of ['strike','harmony']){
     const current=ticket(wing);
-    assert.equal(current.rules,8);
-    for(const rules of [5,6,7,8]){
+    assert.equal(current.rules,T.rules);
+    for(const rules of [5,6,7,8,T.rules]){
       const cfg={...current,rules};
       const start=T.create(cfg);
       if(wing==='strike'){

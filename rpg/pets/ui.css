@@ -61,6 +61,17 @@
 #rpgRows .petRack .petEffect{color:#fff0d8;flex:1}
 #rpgRows .petRack .petSkill{color:#ffcf85}
 #rpgRows .petRack progress{width:95%;height:9px;accent-color:#7ee0b4}
+#rpgRows .petRack progress.petXp{accent-color:#ffc762}
+#rpgRows .petRack .petXp,#rpgRows .petRack .petEnergy{font-variant-numeric:tabular-nums;color:#ffe095}
+#rpgRows .petRack .petEnergy{color:#aaeace}
+#rpgRows .petRack .gearName,#rpgRows .petSlot .gearInfo{word-break:keep-all}
 #rpgRows .petRack .petEquip{width:100%;min-height:36px;margin-top:2px;padding:5px;background:#f1cf88;color:#392a15}
 #rpgRows .petRack [data-active=true] .petEquip{background:#dbe6e8;color:#153747}
+@media(max-width:510px){
+ #rpgRows .petLockerHead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 6px;font-size:13px}
+ #rpgRows .petLockerHead img{display:none}
+ #rpgRows .petLockerHead>div{display:contents}
+ #rpgRows .petLockerHead button{grid-column:2;grid-row:1}
+ #rpgRows .petLockerHead small{grid-column:1/-1}
+}
 @media(max-width:360px){#rpgRows .petRack{grid-template-columns:repeat(2,minmax(0,1fr))}}

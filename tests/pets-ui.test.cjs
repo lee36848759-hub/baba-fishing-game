@@ -41,6 +41,11 @@ const locker=ctx=>{
 const cards=ctx=>locker(ctx).all('div').filter(el=>el.dataset.pet);
 const card=(ctx,id)=>cards(ctx).find(el=>el.dataset.pet===id);
 const action=el=>el.all('button')[0];
+const petSlot=c=>{
+ const grid=node('div');
+ PetUI.slot(c,grid,button,()=>'pet');
+ return action(grid);
+};
 
 test('Port links the pet store between the alley and restaurant, and puts 777 below the forge',()=>{
  const page=read('index.html');
@@ -87,10 +92,11 @@ test('All eight pets including 복길이 display the same MAX boost across shop,
   assert.equal(pet.effect,'파워후킹 MAX 확률 +10%p');
   assert.ok(item.text.includes(pet.name));
   assert.ok(item.text.includes(pet.effect));
+  assert.match(item.text,/Lv\.1 .*Lv\.200 \+20%p/);
   assert.equal(item.all('img')[0].src.split('?')[0],'rpg/pets/'+id+'.webp');
   const confirm=PetUI.confirm(c,'buyPet',id,1);
   assert.deepEqual(confirm.slice(0,5),['구매',pet.name,1,100000,'종']);
-  assert.ok(confirm[5].includes('결정적 한방 · 파워후킹 MAX 확률 +10%p'));
+  assert.equal(confirm[5][1],'결정적 한방 · 파워후킹 MAX 확률 +10%p → Lv.200 +20%p');
   assert.match(confirm[5][0],/장비와 합산해 어종별 상한/);
   action(item).click();
   assert.throws(()=>PetUI.confirm(c,'buyPet',id,1),/보유/);
@@ -99,11 +105,7 @@ test('All eight pets including 복길이 display the same MAX boost across shop,
  assert.equal(cards(ctx).length,8);
  assert.match(locker(ctx).text,/보유 펫 8종/);
  assert.ok(shop(ctx,'animals').box.all('button').every(btn=>btn.disabled));
- const slot=()=>{
-  const grid=node('div');
-  PetUI.slot(c,grid,button,()=>'pet');
-  return action(grid);
- };
+ const slot=()=>petSlot(c);
  assert.match(slot().text,/미동반/);
  for(const id of Object.keys(RPG.pets)){
   const tile=card(ctx,id);
@@ -112,7 +114,10 @@ test('All eight pets including 복길이 display the same MAX boost across shop,
   assert.ok(tile.text.includes(RPG.pets[id].effect));
   const portrait=items.find(item=>item.dataset.product===id).all('img')[0].src;
   assert.equal(tile.all('img')[0].src,portrait);
-  assert.equal(tile.all('progress')[0].value,20);
+  assert.match(tile.text,/Lv\.1 /);
+  const [xp,energy]=tile.all('progress');
+  assert.equal(xp.value,0);
+  assert.equal(energy.value,20);
   action(tile).click();
   assert.equal(c.pets.active,id);
   assert.equal(cards(ctx).filter(t=>t.dataset.active==='true').length,1);
@@ -126,12 +131,43 @@ test('All eight pets including 복길이 display the same MAX boost across shop,
  assert.match(slot().text,/보유 8종/);
 });
 
+test('Shop, locker and gear slot track each pet level separately and show a full XP meter at Lv.200',()=>{
+ const ctx=account(),{c}=ctx;
+ for(const id of ['kkoko','tan'])ctx.act('buyPet',id,1);
+ c.pets.xp={kkoko:RPG.xpForLevel(100)+12,tan:RPG.xpForLevel(200)};
+ c.pets.owned.kkoko=7;
+ const item=id=>shop(ctx,'animals').box.all('article').find(row=>row.dataset.product===id);
+ action(card(ctx,'kkoko')).click();
+ assert.match(petSlot(c).text,/김꼬꼬 Lv\.100 스태미나 7\/20/);
+ for(const view of [item('kkoko'),card(ctx,'kkoko')]){
+  assert.match(view.text,/Lv\.100 .*파워후킹 MAX 확률 \+14\.97%p/);
+ }
+ const [xp,energy]=card(ctx,'kkoko').all('progress');
+ assert.equal(xp['aria-label'],'김꼬꼬 경험치');
+ assert.equal(xp.value,12);
+ assert.equal(xp.max,RPG.xpForLevel(101)-RPG.xpForLevel(100));
+ assert.ok(card(ctx,'kkoko').text.includes('경험치 12/'+xp.max));
+ assert.equal(energy['aria-label'],'김꼬꼬 스태미나');
+ assert.equal(energy.value,7);
+ assert.equal(energy.max,20);
+ action(card(ctx,'tan')).click();
+ assert.match(petSlot(c).text,/김탄 Lv\.200/);
+ for(const view of [item('tan'),card(ctx,'tan')]){
+  assert.match(view.text,/Lv\.200 .*파워후킹 MAX 확률 \+20%p/);
+ }
+ const full=card(ctx,'tan').all('progress')[0];
+ assert.equal(full.value,full.max);
+ assert.match(card(ctx,'tan').text,/최고 레벨/);
+ assert.doesNotMatch(card(ctx,'tan').text,/경험치 1\/1/);
+ assert.match(card(ctx,'kkoko').text,/Lv\.100 /);
+});
+
 test('Zero stamina never hides a pet, and changing it is blocked on a trip',()=>{
  const ctx=account();
  ctx.act('buyPet','kkoko',1);
  ctx.act('equipPet','kkoko',1);
  ctx.c.pets.owned.kkoko=0;
- assert.match(locker(ctx).text,/동반 효과가 멈췄어요/);
+ assert.match(locker(ctx).text,/동반 효과와 경험치 획득이 멈췄어요/);
  assert.match(card(ctx,'kkoko').text,/휴식 중/);
  assert.ok(action(shop(ctx,'animals').box).disabled);
  ctx.act('buyPetFood','petFood',1);

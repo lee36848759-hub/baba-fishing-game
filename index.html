@@ -409,7 +409,7 @@ body[data-road-whiteout] #exitOverlay{z-index:102}
 #catchTreasure[data-crafted] #catchTreasureEffect{grid-area:stats;align-self:start;display:grid;gap:.22rem;margin:0;line-height:1.4;font-size:.93rem;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #catchTreasure[data-crafted] button{grid-area:ok;width:100%;min-height:44px;margin-top:.55rem;border:0;border-radius:9px;background:#f4cd80;color:#322411;font-weight:700}
 #portShop .portStatus .craftReplay,#islandLab #labStatus .craftReplay{display:block;margin-top:.6rem;min-height:44px;width:100%}
-</style><link rel="stylesheet" href="rpg/port/shops.css?v=menu-grid-1"><link rel="stylesheet" href="rpg/pets/ui.css?v=2"><link rel="stylesheet" href="rpg/fight-feedback.css?v=1">
+</style><link rel="stylesheet" href="rpg/port/shops.css?v=menu-grid-1"><link rel="stylesheet" href="rpg/pets/ui.css?v=pet-growth-1"><link rel="stylesheet" href="rpg/fight-feedback.css?v=1">
 <link rel="stylesheet" href="rpg/ghost/combat.css?v=paint-3"><style>
 #saleNotice{width:min(92vw,420px);max-height:85dvh;padding:18px;border:2px solid #c19662;border-radius:14px;background:#482b18;color:#fff3da;font:inherit}
 #saleNotice::backdrop{background:#140e09ae}
@@ -710,7 +710,7 @@ body:not([data-phase="menu"]) #gameTools > button{
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=wing-balance-1"></script><script src="rpg/standby-wear.js?v=electric-pair-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=wing-balance-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=marine-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=pet-growth-1"></script><script src="rpg/standby-wear.js?v=electric-pair-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=pet-growth-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=marine-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/crystal/fish-art.js?v=refraction-1"></script>
 <script src="rpg/crystal/sea.js?v=sail-1"></script>
@@ -1711,7 +1711,10 @@ const BABA = (() => {
   panel.append(rows,element('small','abilityNote','후킹 1P당 +'+percent(RPG.hookMaxChancePerPoint)+'p · 현재 '+points+'P로 +'+percent(growthBonus)+'p (상한 적용 전)'),
    element('small','abilityNote','기본 6.25%에 장비 증가율을 적용한 뒤 성장 보너스를 더합니다. 미스는 먼저 판정합니다.'));
   const companion=RPG.readyPet(c);
-  if(companion)panel.append(element('small','abilityNote',RPG.pets[companion].name+' 동반 · '+RPG.pets[companion].effect+' (장비와 합산해 어종별 상한 적용)'));
+  if(companion){
+   const pet=RPG.petProgress(c,companion);
+   panel.append(element('small','abilityNote',RPG.pets[companion].name+' Lv.'+pet.level+' 동반 · '+pet.effect+' (장비와 합산해 어종별 상한 적용)'));
+  }
   const instantLandCap=RPG.activeWing(c)==='strike'?RPG.combatLimits.strikeInstantLandChance:RPG.combatLimits.instantLandChance;
   const effects=['즉사·랜딩 '+percent(fight.instantLandChance)+' (상한 '+percent(instantLandCap)+')','기본 '+fight.powerStunSeconds+'초 스턴 '+percent(fight.powerHookStunChance)];
   const rod=RPG.goods[c.rod];
@@ -1877,8 +1880,8 @@ const BABA = (() => {
    effects.append(element('b','','장착 아이템 효과'));
    const companion=RPG.petState(c).active;
    if(companion){
-    const pet=RPG.pets[companion];
-    effects.append(element('div','abilityNote','동반 펫 · '+pet.name+' · '+(RPG.readyPet(c)?pet.effect:'먹이 부족으로 휴식 중')));
+    const pet=RPG.petProgress(c,companion);
+    effects.append(element('div','abilityNote','동반 펫 · '+RPG.pets[companion].name+' Lv.'+pet.level+' · '+(RPG.readyPet(c)?pet.effect:'먹이 부족으로 휴식 중')));
    }
    for(const [id,count] of Object.entries([c.rod||'starterRod',c.reel||'starterReel',c.jig,c.hat,c.shirt,c.pants,c.boots,...c.slots].filter(Boolean).reduce((items,id)=>(items[id]=(items[id]||0)+1,items),{}))){
     const item=RPG.goods[id],active=!item?.owner||item.owner===c.hero;
@@ -2006,7 +2009,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,bagBusy:()=>busy,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/raid.js?v=marine-1"></script><script src="rpg/wings/art.js?v=wing-depth-2"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=electric-pair-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=board-dialogs-1"></script><script src="rpg/port/sources.js?v=marine-1"></script><script src="rpg/port/shops.js?v=marine-1"></script><script src="rpg/pets/ui.js?v=pets-3"></script><script src="rpg/mail/panel.js?v=board-dialogs-1"></script><script src="rpg/admin/notice.js?v=board-dialogs-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/raid.js?v=marine-1"></script><script src="rpg/wings/art.js?v=wing-depth-2"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=electric-pair-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=board-dialogs-1"></script><script src="rpg/port/sources.js?v=marine-1"></script><script src="rpg/port/shops.js?v=marine-1"></script><script src="rpg/pets/ui.js?v=pet-growth-1"></script><script src="rpg/mail/panel.js?v=board-dialogs-1"></script><script src="rpg/admin/notice.js?v=board-dialogs-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={crystalGate:'크리스탈성 입구',ghostIsland:'유령섬',poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -4004,7 +4007,7 @@ function usePower(){
   if(blessed)kit.maxReady=false;
   spendFightHealth(1.25);
   if(!blessed&&Math.random()<fight.hookMiss){showMiss('파워후킹');tone('miss');notice(glowing?'파워후킹 미스 · 잔광 소모':'파워후킹 미스',.85);return;}
-  const tier=blessed?15:RPG.hookTier(hero,assignedCatch?.boss,Math.random,assignedCatch?.large||assignedCatch?.champion||assignedCatch?.trophy,assignedCatch?.mega,assignedCatch?.soulBoost,assignedCatch?.pet??null);
+  const tier=blessed?15:RPG.hookTier(hero,assignedCatch?.boss,Math.random,assignedCatch?.large||assignedCatch?.champion||assignedCatch?.trophy,assignedCatch?.mega,assignedCatch?.soulBoost,assignedCatch?.pet??null,undefined,assignedCatch?.petLevel??1);
   const doubleMax=keeper&&tier===15&&Math.random()<afterglow.doubleChance;
   spendFishHealth(tier===15?2.75:2.5);
   const recovery=anglerStrength()*hookedDistance*(fight.hookMin+(fight.hookMax-fight.hookMin)*tier/15);
