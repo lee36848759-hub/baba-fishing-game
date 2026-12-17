@@ -39,7 +39,8 @@ async function fixture(conflicts=0,{admin=false,inbox=letter}={}){
    assert.equal(name,'baba_mail_transfer');
    transfers.push(structuredClone(args));
    if(conflicts-->0){revision++;c.coins++;return {error:{code:'P0001',message:'RPG_CONFLICT'}}}
-   return {data:args.claim_id?{...inbox,claimed_at:inbox.sent_at,read_at:inbox.sent_at}:outgoing};
+   return {data:args.claim_id?{...inbox,claimed_at:inbox.sent_at,read_at:inbox.sent_at}:
+     {...outgoing,message:args.memo,coins:args.p_coins,items:args.parts}};
   },
   from(table){
    assert.equal(table,'baba_mail_letters');
@@ -165,14 +166,46 @@ test('replies bind the selected nickname to the original incoming letter',async(
  assert.equal(transfers[0].reply_id,letter.id);
 });
 
-test('only a signed version-five administrator may preview or broadcast, players cannot grant coins or flag private notices',async()=>{
+test('private gifts pass a debit amount with the verified account, independently of items and message',async()=>{
+ const {call,transfers,broadcasts}=await fixture(1);
+ const data=await call({...send,body:'',items:[],coins:1500,memberId:'other',sender:'other',
+  profile_body:{crew:{luffy:{coins:99999}}}});
+ assert.equal(data.letter.coins,1500);
+ assert.equal(data.letter.notice,false);
+ assert.equal(transfers.length,2);
+ for(const t of transfers){
+  assert.equal(t.rid,send.requestId);
+  assert.equal(t.m,member.id);
+  assert.equal(t.profile_body.crew.luffy.coins,t.rev-7);
+  assert.equal(t.p_coins,1500);
+  assert.deepEqual(t.parts,[]);
+ }
+ const mixed=await call({...send,requestId:randomUUID(),coins:2147483647,replyTo:letter.id});
+ assert.equal(mixed.letter.coins,2147483647);
+ assert.equal(transfers.at(-1).reply_id,letter.id);
+ assert.deepEqual(transfers.at(-1).parts,send.items);
+ await call({...send,requestId:randomUUID()});
+ assert.equal(transfers.at(-1).p_coins,0);
+ assert.equal(broadcasts.length,0);
+});
+
+test('invalid coin values and empty gifts are rejected before the database call',async()=>{
+ const {call,transfers}=await fixture();
+ for(const coins of [-1,0.01,2147483648,Number.MAX_SAFE_INTEGER+1,'15',null,true,{},[]]){
+  await call({...send,coins},400);
+ }
+ await call({...send,body:' ',items:[],coins:0},400);
+ assert.equal(transfers.length,0);
+});
+
+test('only a signed version-five administrator may preview or broadcast, private mail cannot flag notices',async()=>{
  const user=await fixture(),admin=await fixture(0,{admin:true});
  for(const op of [preview,broadcast]){
   await user.call({...op,sessionToken:null},401);
   await user.call({...op,canResetQuota:true,admin:true},403);
   await admin.call({...op,version:4,launchToken:admin.legacyLaunch()},403);
  }
- for(const override of [{coins:1},{coins:1500,items:[],body:''},{notice:true}]){
+ for(const override of [{notice:true,coins:1},{broadcast_id:randomUUID(),coins:1500,items:[],body:''},{notice:true}]){
   await user.call({...send,...override},400);
  }
  for(const ctx of [user,admin]){
@@ -244,6 +277,7 @@ test('notice metadata and coins come from stored mail for list, read and claim a
  }
  assert.ok(claimed.letter.claimedAt);
  assert.equal(transfers[0].claim_id,inbox.id);
+ assert.equal(transfers[0].p_coins,0);
  assert.equal(transfers[0].profile_body.crew.luffy.coins,0);
  assert.ok(!('coins' in transfers[0]));
 });

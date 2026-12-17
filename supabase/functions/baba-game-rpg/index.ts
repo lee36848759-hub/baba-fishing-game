@@ -3865,19 +3865,21 @@ async function handleMail(db,member,input,read,view){
     return response({ok:true,letter:mailView(result.data,false),hasMail:await mailPending(db,m)});
   }
   const send=op==='send',parts=[];
+  const {coins=0,items=[]}=input;
   if(!send&&(op!=='claim'||!validId(mailId)))return invalid('우편 요청을 확인해 주세요.');
   const text=typeof input.body==='string'?input.body.trim():'';
   const recipient=typeof input.recipient==='string'?input.recipient.trim():'';
   if(send){
-    if(input.notice||input.broadcast_id!=null||(input.coins!=null&&input.coins!==0))
-      return invalid('개인 우편에는 코인이나 공지를 첨부할 수 없습니다.');
+    if(input.notice||input.broadcast_id!=null)return invalid('개인 우편은 공지로 보낼 수 없습니다.');
+    if(!Number.isSafeInteger(coins)||coins<0||coins>2147483647)
+      return invalid('보낼 코인 수량을 확인해 주세요.');
     if(typeof input.requestId!=='string'||!uuid.test(input.requestId))return invalid('발송 요청 번호를 확인해 주세요.');
     if(input.replyTo!=null&&!validId(input.replyTo))return invalid('답장할 우편을 다시 확인해 주세요.');
     if(!recipient||recipient.length>200||recipient.includes('\0'))return invalid('받는 분의 닉네임을 선택해 주세요.');
-    if(!Array.isArray(input.items)||input.items.length>5)return invalid('물품은 한 통에 최대 5종까지 보낼 수 있습니다.');
-    if(!text&&!input.items.length)return invalid('메시지나 아이템을 추가해 주세요.');
+    if(!Array.isArray(items)||items.length>5)return invalid('물품은 한 통에 최대 5종까지 보낼 수 있습니다.');
+    if(!text&&!items.length&&!coins)return invalid('메시지, 코인, 아이템 중 하나를 추가해 주세요.');
     if(text.length>500||text.includes('\0'))return invalid('메시지를 500자 이내로 작성해 주세요.');
-    for(const item of input.items){
+    for(const item of items){
       const id=RPG.canonicalAncient(item?.id),qty=item?.qty;
       if(!RPG.requestKey(id)||!validId(qty)||parts.some(part=>part.id===id))
         return invalid('보낼 수 있는 아이템과 수량을 확인해 주세요.');
@@ -3897,7 +3899,7 @@ async function handleMail(db,member,input,read,view){
     const {data,error}=await db.rpc('baba_mail_transfer',{
       m,n:member.nickname,rev:revision,profile_body:state,rid:send?input.requestId:null,
       target_nick:send?recipient:null,memo:send?text:null,parts:send?parts:null,claim_id:send?null:mailId,
-      reply_id:send?input.replyTo??null:null
+      reply_id:send?input.replyTo??null:null,p_coins:send?coins:0
     });
     if(error?.message==='RPG_CONFLICT')continue;
     if(error?.code==='P0001'&&/^[가-힣]/.test(error.message))return invalid(error.message,409);

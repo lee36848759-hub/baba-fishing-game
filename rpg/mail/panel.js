@@ -116,7 +116,7 @@ function setupBabaMailbox({BABA,RPG,onIndicator,canUse}){
    const rewards=[letter.coins&&coinText(letter.coins),items.length&&'아이템 '+items.length+'종'].filter(Boolean);
    if(rewards.length)flags.append(el('small',!letter.claimedAt?'gift':'',
     rewards.join(' · ')+' · '+(letter.claimedAt?'수령 완료':incoming?'받기 가능':'미수령')));
-   const excerpt=letter.body||items.map(i=>name(i.id)).join(', ')||'코인 선물이 도착했어요.';
+   const excerpt=letter.body||items.map(i=>name(i.id)).join(', ')||(incoming?'코인 선물이 도착했어요.':'코인 선물');
    row.append(head,el('span','mailExcerpt',excerpt),flags);
    panel.append(row);
   }
@@ -138,7 +138,7 @@ function setupBabaMailbox({BABA,RPG,onIndicator,canUse}){
    if(items.length)panel.append(el('b','mailLabel','첨부 물품 '+items.length+'종'));
    for(const item of items)panel.append(itemCard(item));
    if(letter.claimedAt)panel.append(el('small','mailDone','수령 완료 · '+stamp(letter.claimedAt)));
-   else if(!incoming)panel.append(el('small','mailNote','아직 물품을 받지 않았습니다.'));
+   else if(!incoming)panel.append(el('small','mailNote','상대방이 아직 수령하지 않았습니다.'));
   }
   actions.append(button('mailBack','목록',()=>index===-1?list(box):renderList(top)));
   if(incoming){
@@ -179,14 +179,18 @@ function setupBabaMailbox({BABA,RPG,onIndicator,canUse}){
  }
  function compose(reply){
   page('compose');
-  if(!draft)draft={recipient:'',body:'',items:[]};
-  if(reply&&draft.replyTo!==reply.id)draft={recipient:reply.peer,replyTo:reply.id,body:'',items:[]};
+  if(!draft||reply&&draft.replyTo!==reply.id)
+   draft={recipient:reply?.peer||'',replyTo:reply?.id,body:'',coins:'',items:[]};
   const person=el('input'),matches=el('div','mailMatches'),hint=el('small','mailNote');
   person.autocomplete='off';person.maxLength=200;person.placeholder='닉네임을 검색하고 선택하세요';
   person.value=draft.recipient;matches.id='mailMatches';hint.setAttribute('role','status');
   const body=el('textarea'),counter=el('small','mailCount');
-  body.maxLength=500;body.rows=4;body.placeholder='물품만 보낼 때는 비워 두세요.';body.value=draft.body;
+  body.maxLength=500;body.rows=3;body.placeholder='코인이나 물품만 보낼 때는 비워 두세요.';body.value=draft.body;
   const message=field('mailBody','내용',body);message.append(counter);
+  const coins=el('input'),coinHint=el('small','mailNote');
+  coins.inputMode='numeric';coins.autocomplete='off';coins.placeholder='0';coins.value=draft.coins;
+  coinHint.id='mailCoinHint';coinHint.setAttribute('role','status');
+  coins.setAttribute('aria-describedby',coinHint.id);
   const attached=el('div','mailAttached'),label=el('b','mailLabel');
   const select=el('select'),qty=el('input'),picker=el('div','mailPicker'),preview=el('div','mailPreview');
   qty.type='number';qty.inputMode='numeric';qty.min=1;qty.step=1;qty.value='1';
@@ -196,14 +200,25 @@ function setupBabaMailbox({BABA,RPG,onIndicator,canUse}){
    draft.items.push({id:item.id,qty:n,wear:item.wear.slice(0,n)});
    refreshItems();
   });
-  const review=button('mailReview','보내기 확인',()=>reviewDraft(),'mailGold');
-  panel.append(field('mailRecipient','받는 사람',person),hint,matches,message,label,attached,picker,preview,
+  const review=button('mailReview','보내기 확인',()=>{
+   sync();
+   if(!review.disabled)reviewDraft(Number(draft.coins));
+  },'mailGold');
+  panel.append(field('mailRecipient','받는 사람',person),hint,matches,message,
+   field('mailCoins','보낼 코인',coins),coinHint,label,attached,picker,preview,
    el('small','mailNote','착용 중이거나 거래가 잠긴 물품은 제외됩니다. 같은 장비는 내구도가 줄어든 것부터 보냅니다.'));
   picker.append(field('mailItem','보관함 물품',select),field('mailQty','수량',qty),add);
   actions.append(button('mailBack','목록',()=>letters.length?renderList(top):list(box)),review);
   function sync(){
    counter.textContent=body.value.length+' / 500';
-   review.disabled=!draft.recipient||(!draft.body.trim()&&!draft.items.length)||draft.body.length>500;
+   const amount=Number(draft.coins),balance=BABA.hero()?.coins??0;
+   const error=!/^\d*$/.test(draft.coins)?'코인은 숫자만 입력하세요.':
+    amount>2147483647?'한 통에 최대 2,147,483,647코인까지 보낼 수 있습니다.':
+    amount>balance?'보유 코인이 부족합니다.':'';
+   coins.setAttribute('aria-invalid',String(!!error));
+   coinHint.className=error?'mailWear':'mailNote';
+   coinHint.textContent='보유 '+coinText(balance)+(error?' · '+error:amount?' · 발송 후 '+coinText(balance-amount):'');
+   review.disabled=!!error||!draft.recipient||(!draft.body.trim()&&!draft.items.length&&!amount)||draft.body.length>500;
   }
   let searchId=0;
   function selected(nickname){
@@ -231,6 +246,7 @@ function setupBabaMailbox({BABA,RPG,onIndicator,canUse}){
    },250);
   };
   body.oninput=()=>{draft.body=body.value;sync()};
+  coins.oninput=()=>{draft.coins=coins.value;sync()};
   let options=[];
   const chosen=()=>options.find(item=>item.id===select.value);
   const valid=(item,n)=>Number.isSafeInteger(n)&&n>=1&&n<=item.available;
@@ -263,13 +279,15 @@ function setupBabaMailbox({BABA,RPG,onIndicator,canUse}){
   select.onchange=()=>{qty.value='1';updatePreview()};
   qty.oninput=updatePreview;refreshItems();
  }
- function reviewDraft(){
+ function reviewDraft(coins){
   page('review');
   panel.append(el('strong','mailLabel',draft.recipient+' 님에게 보낼까요?'));
+  if(coins)panel.append(el('strong','mailCoins',coinText(coins)+' · 발송 즉시 차감'));
   if(draft.body.trim())panel.append(el('p','mailPaper',draft.body.trim()));
   for(const item of draft.items)panel.append(itemCard(item));
   panel.append(el('p','mailWarning','보낸 우편은 취소할 수 없습니다.'+(draft.items.length?' 첨부 물품은 보관함에서 즉시 빠집니다.':'')));
   const payload={op:'send',recipient:draft.recipient,replyTo:draft.replyTo,body:draft.body.trim(),items:draft.items.map(({id,qty})=>({id,qty}))};
+  if(coins)payload.coins=coins;
   const key=JSON.stringify(payload);
   const confirm=button('mailSend','보내기',()=>{
    // Reuse the same key after an uncertain network response, even after editing and returning.

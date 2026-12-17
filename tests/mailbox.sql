@@ -13,14 +13,14 @@ declare
   fixture_a jsonb := '{
     "active":"nami","tradeLocks":{"a2":true},
     "crew":{
-      "nami":{"rod":"rodS0","condition":{"rod":83},"slots":[null,null,null,null],
+      "nami":{"coins":1500,"rod":"rodS0","condition":{"rod":83},"slots":[null,null,null,null],
         "bag":{"rodS0":4,"forge1_lab_reelS0":1,"rubyGem":7,"forgeStone":8,
                "a0":3,"a1":1,"a2":1,"j0":1},
         "wornStock":{"rodS0":[72,0,-2],"forge1_lab_reelS0":[41]}},
       "sanji":{"slots":["a1",null,null,null]}
     }}';
   fixture_b jsonb := '{
-    "active":"robin","crew":{"robin":{"bag":{"rodS0":1,"rubyGem":1},
+    "active":"robin","crew":{"robin":{"coins":50,"bag":{"rodS0":1,"rubyGem":1},
     "wornStock":{"rodS0":[32]},"slots":[null,null,null,null]}}}';
   bundle jsonb := '[
     {"id":"rodS0","qty":2},{"id":"forge1_lab_reelS0","qty":1},
@@ -32,7 +32,7 @@ declare
   scenario record;
   role_name name;
   transfer_proc regprocedure :=
-    'public.baba_mail_transfer(text,text,bigint,jsonb,uuid,text,text,jsonb,bigint,bigint)';
+    'public.baba_mail_transfer(text,text,bigint,jsonb,uuid,text,text,jsonb,bigint,bigint,integer)';
   pending_proc regprocedure := 'public.baba_mail_pending(text)';
 begin
   if not (select relrowsecurity from pg_class where oid='public.baba_mail_letters'::regclass)
@@ -82,12 +82,27 @@ begin
   loop
     begin
       perform public.baba_mail_transfer(a,a_name,scenario.rev,fixture_a,gen_random_uuid(),
-                                        scenario.dst,'test',scenario.parts,null);
+                                        scenario.dst,'test',scenario.parts,null,null,100);
       raise exception using errcode='P0004', message='Invalid send accepted';
     exception when raise_exception then
       if position(scenario.expected in sqlerrm)=0 then raise; end if;
     end;
   end loop;
+  for scenario in
+    select * from (values (-1,'코인'),(null,'코인'),(1501,'부족')) limits(amount,expected)
+  loop
+    begin
+      perform public.baba_mail_transfer(a,a_name,10,fixture_a,gen_random_uuid(),b_name,'',bundle,null,null,scenario.amount);
+      raise exception using errcode='P0004', message='Invalid coin debit accepted';
+    exception when raise_exception then
+      if position(scenario.expected in sqlerrm)=0 then raise; end if;
+    end;
+  end loop;
+  begin
+    perform public.baba_mail_transfer(a,a_name,10,jsonb_set(fixture_a,'{crew,nami,coins}','9999'),
+      gen_random_uuid(),b_name,'','[]',null,null,3000);
+    raise exception using errcode='P0004', message='Inflated wallet accepted';
+  exception when raise_exception then if sqlerrm<>'RPG_CONFLICT' then raise; end if; end;
   if not exists (select 1 from public.baba_rpg_profiles where member_id=a and revision=10 and state=fixture_a)
      or exists (select 1 from public.baba_mail_letters where sender=a)
      or public.baba_mail_pending(b)
@@ -116,20 +131,25 @@ begin
     if position('첨부' in sqlerrm)=0 then raise; end if;
   end;
 
-  receipt := public.baba_mail_transfer(a,a_name,10,fixture_a,send_key,b_name,'',bundle,null);
+  receipt := public.baba_mail_transfer(a,a_name,10,fixture_a,send_key,b_name,'',bundle,null,null,500);
   letter_id := (receipt->>'id')::bigint;
   if receipt->>'recipient' is distinct from b or receipt->>'sender' is distinct from a
+     or receipt->>'coins' is distinct from '500' or receipt->>'broadcast_id' is not null
      or receipt->'items' is distinct from '[
        {"id":"rodS0","qty":2,"wear":[72,0]},{"id":"forge1_lab_reelS0","qty":1,"wear":[41]},
        {"id":"rubyGem","qty":4,"wear":[]},{"id":"a0","qty":2,"wear":[]},
        {"id":"forgeStone","qty":3,"wear":[]}]'::jsonb
   then raise exception 'Incorrect stock keys, quantities or durability in transit'; end if;
   -- Replay a lost reply with the original (now stale) revision.
-  if public.baba_mail_transfer(a,a_name,10,fixture_a,send_key,b_name,'',bundle,null) is distinct from receipt
+  if public.baba_mail_transfer(a,a_name,10,fixture_a,send_key,b_name,'',bundle,null,null,500) is distinct from receipt
      or (select count(*) from public.baba_mail_letters where sender=a)<>2
   then raise exception 'Send replay must return the same letter'; end if;
+  begin
+    perform public.baba_mail_transfer(a,a_name,10,fixture_a,send_key,b_name,'',bundle,null,null,501);
+    raise exception using errcode='P0004', message='Changed amount reused a send key';
+  exception when raise_exception then if sqlerrm not like '이미%' then raise; end if; end;
   select state into strict current_state from public.baba_rpg_profiles where member_id=a and revision=11;
-  if current_state#>'{crew,nami,bag}' is distinct from
+  if current_state#>>'{crew,nami,coins}' is distinct from '1000' or current_state#>'{crew,nami,bag}' is distinct from
        '{"rodS0":2,"forge1_lab_reelS0":0,"rubyGem":3,"forgeStone":5,"a0":1,"a1":1,"a2":1,"j0":1}'::jsonb
      or current_state#>'{crew,nami,wornStock}' is distinct from '{"rodS0":[-2],"forge1_lab_reelS0":[]}'::jsonb
      or current_state#>'{crew,nami,condition}' is distinct from '{"rod":83}'::jsonb
@@ -160,11 +180,31 @@ begin
      or public.baba_mail_transfer(b,b_name,20,fixture_b,null,null,null,null,letter_id) is distinct from collected
   then raise exception 'Claim status or replay incorrect'; end if;
   select state into strict current_state from public.baba_rpg_profiles where member_id=b and revision=21;
-  if current_state#>'{crew,robin,bag}' is distinct from
+  if current_state#>>'{crew,robin,coins}' is distinct from '550' or current_state#>'{crew,robin,bag}' is distinct from
        '{"rodS0":3,"forge1_lab_reelS0":1,"rubyGem":5,"a0":2,"forgeStone":3}'::jsonb
      or current_state#>'{crew,robin,wornStock}' is distinct from
        '{"rodS0":[32,72,0],"forge1_lab_reelS0":[41]}'::jsonb
   then raise exception 'Claim did not credit the exact items once'; end if;
+
+  -- A coin-only reply empties the wallet. Do not check the reduced balance
+  -- before returning a replay receipt. Reading is not a claim.
+  send_key:=gen_random_uuid();
+  receipt:=public.baba_mail_transfer(b,b_name,21,current_state,send_key,a_name,'','[]',null,letter_id,550);
+  if receipt->>'coins' is distinct from '550' or receipt->'items' is distinct from '[]'::jsonb
+     or public.baba_mail_transfer(b,b_name,21,current_state,send_key,a_name,'','[]',null,letter_id,550) is distinct from receipt
+     or not exists(select 1 from public.baba_rpg_profiles where member_id=b and revision=22 and state#>>'{crew,robin,coins}'='0')
+  then raise exception 'Coin-only send or retry incorrect'; end if;
+  letter_id:=(receipt->>'id')::bigint;
+  update public.baba_mail_letters set read_at=now() where recipient=a;
+  select state into strict current_state from public.baba_rpg_profiles where member_id=a and revision=11;
+  if not public.baba_mail_pending(a) or current_state#>>'{crew,nami,coins}' is distinct from '1000'
+  then raise exception 'Read incorrectly claimed coins or hid pending flag'; end if;
+  collected:=public.baba_mail_transfer(a,a_name,11,current_state,null,null,null,null,letter_id,null,9999);
+  if public.baba_mail_pending(a) or collected->>'claimed_at' is null
+     or public.baba_mail_transfer(a,a_name,11,current_state,null,null,null,null,letter_id) is distinct from collected
+     or not exists(select 1 from public.baba_rpg_profiles where member_id=a and revision=12
+                   and state=jsonb_set(current_state,'{crew,nami,coins}','1550'))
+  then raise exception 'Coin-only claim or replay incorrect'; end if;
 end;
 $mail_test$;
 select 'PASS' as mailbox;
