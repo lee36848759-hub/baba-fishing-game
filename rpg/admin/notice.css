@@ -1,0 +1,26 @@
+#gameAdmin #adminNotice{grid-template-columns:minmax(0,1fr)}
+#adminNotice [hidden]{display:none!important}
+#noticeToggle{cursor:pointer;font-weight:750;color:#ffdfa5;padding:9px 0}
+#noticeToggle::after{content:'✉';float:right;font-size:1.2em;line-height:1}
+#gameAdmin #noticeDraft,#noticeReview,#noticePicker,#noticeRewards{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+#gameAdmin #noticeDraft{border:0;padding:0;margin:3px 0}
+#adminNotice textarea{width:100%;resize:vertical;font:inherit;color:#342116;background:#fff2db;border:1px solid #b18a60;border-radius:6px;padding:9px;min-height:72px;line-height:1.5}
+#gameAdmin #noticeCount{float:right}
+#adminNotice small,#noticeReview{overflow-wrap:anywhere;line-height:1.48}
+#adminNotice .noticeGroup{min-width:0;font-size:14px;background:#21110a80;padding:10px;border:1px solid #a87a47;border-radius:8px}
+#noticePicker{margin-top:8px}
+#adminNotice .noticeRow,#noticeItems>div{display:flex;gap:8px;align-items:end}
+#adminNotice .noticeRow label{flex:1}
+#adminNotice .noticeRow button,#noticeItems button{flex:none}
+#noticeItems>div{align-items:center;justify-content:space-between;border-bottom:1px solid #a87a4780;padding:8px 0;overflow-wrap:anywhere}
+#noticeEpic{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(136px,100%),1fr));align-items:end;gap:6px}
+#gameAdmin #adminNotice button{width:auto;min-height:42px}
+#gameAdmin #adminNotice button:disabled{opacity:.55;cursor:default}
+#noticeReview{margin-top:8px}
+#noticeAudience{font-size:17px;color:#ffdfa5}
+#noticeText{margin:0;white-space:pre-wrap}
+#noticeText:empty{display:none}
+#noticeReview>strong{color:#ffc09c;font-size:14px}
+#noticeRewards b{color:#ffdf96}
+#gameAdmin #noticeSend{flex:1}
+#gameAdmin #noticeStatus:not(:empty){margin-top:10px;font-size:14px;color:#ffdfa5}

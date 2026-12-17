@@ -3,23 +3,34 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
-const {randomUUID,webcrypto}=require('node:crypto');
+const {createHmac,randomUUID,webcrypto}=require('node:crypto');
 const {stripTypeScriptTypes}=require('node:module');
 const vm=require('node:vm');
 const source=readFileSync(__dirname+'/../supabase/functions/baba-game-rpg/index.ts','utf8');
 const script=new vm.Script(stripTypeScriptTypes(source).replace(/^import .+$/m,'')+'\n;({RPG,openSession,signingKey})');
 const member={id:'account-a',nickname:'보낸이'};
 const letter={id:13,sender:'account-b',recipient:member.id,sender_name:'친구',recipient_name:member.nickname,
- request_id:randomUUID(),message:'선물',items:[{id:'rodS0',qty:1,wear:[49]}],
+ request_id:randomUUID(),message:'선물',items:[{id:'rodS0',qty:1,wear:[49]}],broadcast_id:null,coins:0,
  sent_at:'2026-12-17T00:00:00Z',read_at:null,claimed_at:null};
 const outgoing={...letter,sender:member.id,recipient:letter.sender,sender_name:member.nickname,recipient_name:'친구'};
 const send={op:'send',recipient:'친구',requestId:randomUUID(),body:'선물',items:[{id:'rodS0',qty:1}]};
+const audience={total:63,roster:'a'.repeat(64)};
+const preview={action:'adminMail',op:'preview'};
+const broadcast={action:'adminMail',op:'send',requestId:randomUUID(),roster:audience.roster,
+ body:'  공지  ',coins:1500,items:[{id:'rodS0',forgeLevel:7,qty:2}]};
 
-async function fixture(conflicts=0){
+async function fixture(conflicts=0,{admin=false,inbox=letter}={}){
  let handler,revision=7;
- const transfers=[],queries=[],pending=[],key=randomUUID();
+ const transfers=[],queries=[],pending=[],previews=[],broadcasts=[],key=randomUUID();
  const db={
   async rpc(name,args){
+   if(name==='baba_mail_audience'){previews.push(args);return {data:audience}}
+   if(name==='baba_mail_broadcast'){
+    const replayed=broadcasts.some(x=>x.p_request===args.p_request);
+    broadcasts.push(structuredClone(args));
+    if(args.p_roster!==audience.roster)return {error:{code:'P0001',message:'ROSTER_CHANGED'}};
+    return {data:{total:audience.total,replayed}};
+   }
    if(name==='baba_mail_pending'){pending.push(args.m);return {data:true}}
    if(name==='baba_rpg_read'){
     assert.equal(args.m,member.id);
@@ -28,16 +39,16 @@ async function fixture(conflicts=0){
    assert.equal(name,'baba_mail_transfer');
    transfers.push(structuredClone(args));
    if(conflicts-->0){revision++;c.coins++;return {error:{code:'P0001',message:'RPG_CONFLICT'}}}
-   return {data:args.claim_id?{...letter,claimed_at:letter.sent_at,read_at:letter.sent_at}:outgoing};
+   return {data:args.claim_id?{...inbox,claimed_at:inbox.sent_at,read_at:inbox.sent_at}:outgoing};
   },
   from(table){
    assert.equal(table,'baba_mail_letters');
    const filter={};queries.push(filter);
    return {
-    select(){return this},eq(k,v){filter[k]=v;return this},order(){return this},
-    limit(){return {data:[filter.sender?outgoing:letter]}},
+    select(fields){filter.fields=fields.split(',');return this},eq(k,v){filter[k]=v;return this},order(){return this},
+    limit(){return {data:[filter.sender?outgoing:inbox]}},
     update(patch){filter.patch=patch;return this},is(k,v){filter[k]=v;return this},
-    maybeSingle(){return {data:!filter.patch&&filter.id===letter.id?{...letter,read_at:letter.sent_at}:null}}
+    maybeSingle(){return {data:!filter.patch&&filter.id===inbox.id?{...inbox,read_at:inbox.sent_at}:null}}
    };
   }
  };
@@ -46,7 +57,14 @@ async function fixture(conflicts=0){
   crypto:webcrypto,Response,TextEncoder,TextDecoder,atob,btoa,console,
   Date:class extends Date{static now(){return Date.parse(letter.sent_at)}}
  });
- const {sessionToken}=await (await openSession(member,await signingKey())).json();
+ const {sessionToken}=await (await openSession({...member,canResetQuota:admin},await signingKey())).json();
+ // A valid legacy launch must still fail the version-five admin check.
+ function legacyLaunch(){
+  const iat=Date.parse(letter.sent_at)/1000;
+  const unsigned=[{alg:'HS256',typ:'JWT'},{iss:'team-baba-gas',aud:'baba-game',sub:member.id,
+   status:'active',canResetQuota:admin,iat,exp:iat+60}].map(x=>Buffer.from(JSON.stringify(x)).toString('base64url')).join('.');
+  return unsigned+'.'+createHmac('sha256',key).update(unsigned).digest('base64url');
+ }
  const state=RPG.fresh();RPG.command(state,'create','luffy');
  const c=RPG.current(state);
  Object.assign(c.bag,{rodS0:1,a0:2});
@@ -62,7 +80,7 @@ async function fixture(conflicts=0){
   assert.equal(res.status,status,JSON.stringify(data));
   return data;
  }
- return {call,queries,transfers,pending};
+ return {call,queries,transfers,pending,previews,broadcasts,legacyLaunch};
 }
 
 test('mail needs a valid session and scopes each folder and its pending flag to the caller',async()=>{
@@ -145,4 +163,87 @@ test('replies bind the selected nickname to the original incoming letter',async(
  assert.equal(transfers.length,0);
  await call({...send,replyTo:letter.id});
  assert.equal(transfers[0].reply_id,letter.id);
+});
+
+test('only a signed version-five administrator may preview or broadcast, players cannot grant coins or flag private notices',async()=>{
+ const user=await fixture(),admin=await fixture(0,{admin:true});
+ for(const op of [preview,broadcast]){
+  await user.call({...op,sessionToken:null},401);
+  await user.call({...op,canResetQuota:true,admin:true},403);
+  await admin.call({...op,version:4,launchToken:admin.legacyLaunch()},403);
+ }
+ for(const override of [{coins:1},{coins:1500,items:[],body:''},{notice:true}]){
+  await user.call({...send,...override},400);
+ }
+ for(const ctx of [user,admin]){
+  assert.equal(ctx.broadcasts.length+ctx.previews.length+ctx.transfers.length,0);
+ }
+});
+
+test('admin preview and broadcast use the game roster, signed sender and validated rewards, preserving retry receipts',async()=>{
+ const {call,previews,broadcasts,transfers}=await fixture(0,{admin:true});
+ const result=await call(preview);
+ assert.equal(result.total,audience.total);
+ assert.equal(result.roster,audience.roster);
+ assert.equal(previews.length,1);
+ assert.equal(Object.keys(previews[0]??{}).length,0);
+ assert.equal(broadcasts.length,0);
+ const payload={...broadcast,admin:'fake',target:'other',total:1,
+  items:[{...broadcast.items[0],wear:[1]},{id:'rodS0',forgeLevel:0,qty:1}]};
+ for(const replayed of [false,true]){
+  const receipt=await call(payload);
+  assert.equal(receipt.total,audience.total);
+  assert.equal(receipt.replayed,replayed);
+  assert.deepEqual(broadcasts.at(-1),{p_admin:member.id,p_request:broadcast.requestId,p_roster:audience.roster,
+   p_message:'공지',p_coins:broadcast.coins,p_items:[{id:'forge7_rodS0',qty:2,wear:[]},{id:'rodS0',qty:1,wear:[]}]});
+ }
+ assert.equal(transfers.length,0);
+ const changed=await call({...broadcast,requestId:randomUUID(),roster:'b'.repeat(64)},409);
+ assert.equal(changed.error,'ROSTER_CHANGED');
+});
+
+test('notices support text only, coins only, or five types of items without a message',async()=>{
+ const {call,broadcasts}=await fixture(0,{admin:true});
+ const items=['forgeStone','rubyGem','rodS0','reelS0','a0'].map(id=>({id,qty:1,forgeLevel:0}));
+ for(const data of [{body:'공'.repeat(500),coins:0,items:[]},{body:'',coins:2147483647,items:[]},{body:'',coins:0,items}]){
+  await call({...broadcast,...data,requestId:randomUUID()});
+  const sent=broadcasts.at(-1);
+  assert.equal(sent.p_message,data.body);
+  assert.equal(sent.p_coins,data.coins);
+  assert.deepEqual(sent.p_items,data.items.map(({id,qty})=>({id,qty,wear:[]})));
+ }
+});
+
+test('malformed or empty broadcasts never reach the grant operation',async()=>{
+ const {call,broadcasts}=await fixture(0,{admin:true});
+ const item=broadcast.items[0];
+ for(const invalid of [
+  {requestId:'bad'},{roster:''},{roster:'A'.repeat(64)},{roster:'z'.repeat(64)},
+  {body:'   ',items:[],coins:0},{body:'공'.repeat(501)},{body:'a\0b'},{items:{}},
+  {items:[item,item]},{items:Array.from({length:6},(_,i)=>({...item,forgeLevel:i}))},
+  ...[-1,0.5,'123',2147483648].map(coins=>({coins})),
+  ...[0,-1,1.2,'3',2147483648].map(qty=>({items:[{...item,qty}]})),
+  ...[-1,1.5,'2',8].map(forgeLevel=>({items:[{...item,forgeLevel}]})),
+  ...['j0','missing','constructor','lab_rodS0','forge1_rodS0'].map(id=>({items:[{...item,id,forgeLevel:0}]})),
+  {items:[{...item,id:'forgeStone'}]}
+ ])await call({...broadcast,...invalid},400);
+ assert.equal(broadcasts.length,0);
+});
+
+test('notice metadata and coins come from stored mail for list, read and claim and never expose internal identifiers',async()=>{
+ const inbox={...letter,broadcast_id:randomUUID(),coins:1500,items:[],sender_name:'관리자'};
+ const {call,queries,transfers}=await fixture(0,{inbox});
+ const list=await call({op:'list',box:'inbox'});
+ const read=await call({op:'read',mailId:inbox.id});
+ const claimed=await call({op:'claim',mailId:inbox.id,coins:9000});
+ for(const q of queries)for(const k of ['coins','broadcast_id'])assert.ok(q.fields.includes(k));
+ for(const row of [list.letters[0],read.letter,claimed.letter]){
+  assert.equal(row.notice,true);
+  assert.equal(row.coins,inbox.coins);
+  for(const k of ['sender','recipient','request_id','broadcast_id'])assert.ok(!(k in row));
+ }
+ assert.ok(claimed.letter.claimedAt);
+ assert.equal(transfers[0].claim_id,inbox.id);
+ assert.equal(transfers[0].profile_body.crew.luffy.coins,0);
+ assert.ok(!('coins' in transfers[0]));
 });

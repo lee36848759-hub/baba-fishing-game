@@ -3402,15 +3402,46 @@ async function mailPending(db,m){
   if(error)throw error;
   return data===true;
 }
+// Notice mail creates rewards. Only the signed administrator action reaches
+// this RPC. Recipients are determined from the game roster in the transaction.
+async function handleAdminMail(db,member,input){
+  const invalid=()=>response({error:'공지 내용과 보상 수량을 확인해 주세요.'},400);
+  if(input.op==='preview'){
+    const {data,error}=await db.rpc('baba_mail_audience');
+    if(error)throw error;
+    return response({ok:true,total:data.total,roster:data.roster});
+  }
+  const {requestId,roster,coins=0,items=[],body=''}=input;
+  const amount=x=>Number.isSafeInteger(x)&&x>=0&&x<=2147483647;
+  if(input.op!=='send'||typeof requestId!=='string'||!uuid.test(requestId)||
+    typeof roster!=='string'||!/^[0-9a-f]{64}$/.test(roster)||
+    typeof body!=='string'||body.trim().length>500||body.includes('\0')||
+    !amount(coins)||!Array.isArray(items)||items.length>5||
+    (!body.trim()&&!coins&&!items.length))return invalid();
+  const rewards=[];
+  for(const part of items){
+    const id=RPG.grantItemKey(part?.id,part?.forgeLevel);
+    if(!id||id==='j0'||!amount(part.qty)||!part.qty||rewards.some(x=>x.id===id))return invalid();
+    rewards.push({id,qty:part.qty,wear:[]});
+  }
+  const {data,error}=await db.rpc('baba_mail_broadcast',{
+    p_admin:member.id,p_request:requestId,p_roster:roster,p_message:body.trim(),p_coins:coins,p_items:rewards
+  });
+  if(error?.message==='ROSTER_CHANGED')return response({error:'ROSTER_CHANGED'},409);
+  if(error?.code==='P0001'&&/^[가-힣]/.test(error.message))return response({error:error.message},409);
+  if(error)throw error;
+  return response({ok:true,total:data.total,replayed:data.replayed});
+}
+
 function mailView(row,sent){
   return {id:row.id,peer:sent?row.recipient_name:row.sender_name,body:row.message,items:row.items,
-    sentAt:row.sent_at,readAt:row.read_at,claimedAt:row.claimed_at};
+    coins:row.coins??0,notice:!!row.broadcast_id,sentAt:row.sent_at,readAt:row.read_at,claimedAt:row.claimed_at};
 }
 async function handleMail(db,member,input,read,view){
   const m=member.id,{op,mailId}=input;
   const invalid=(error,status=400)=>response({error},status);
   const validId=id=>Number.isSafeInteger(id)&&id>0;
-  const fields='id,sender_name,recipient_name,message,items,sent_at,read_at,claimed_at';
+  const fields='id,sender_name,recipient_name,message,items,coins,broadcast_id,sent_at,read_at,claimed_at';
   const table=()=>db.from('baba_mail_letters');
   if(op==='badge')return response({ok:true,hasMail:await mailPending(db,m)});
   if(op==='list'){
@@ -3438,6 +3469,8 @@ async function handleMail(db,member,input,read,view){
   const text=typeof input.body==='string'?input.body.trim():'';
   const recipient=typeof input.recipient==='string'?input.recipient.trim():'';
   if(send){
+    if(input.notice||input.broadcast_id!=null||(input.coins!=null&&input.coins!==0))
+      return invalid('개인 우편에는 코인이나 공지를 첨부할 수 없습니다.');
     if(typeof input.requestId!=='string'||!uuid.test(input.requestId))return invalid('발송 요청 번호를 확인해 주세요.');
     if(input.replyTo!=null&&!validId(input.replyTo))return invalid('답장할 우편을 다시 확인해 주세요.');
     if(!recipient||recipient.length>200||recipient.includes('\0'))return invalid('받는 분의 닉네임을 선택해 주세요.');
@@ -3663,6 +3696,10 @@ Deno.serve(async req => {
         return response({ok:true,level});
       }
       return response({error:'캐릭터 정보가 변경되었습니다. 다시 시도해 주세요.'},409);
+    }
+    if(action==='adminMail'){
+      if(version!==5||!member.canResetQuota)return response({error:'ADMIN_REQUIRED'},403);
+      return await handleAdminMail(db,member,input);
     }
     if(action==='grantMembers'||action==='grantMember'){
       if(version!==5||!member.canResetQuota)return response({error:'ADMIN_REQUIRED'},403);

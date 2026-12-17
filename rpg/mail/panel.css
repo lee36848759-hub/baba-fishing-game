@@ -63,6 +63,18 @@
 #babaMailbox .mailLine{display:flex;justify-content:space-between;gap:4px 10px;align-items:baseline;flex-wrap:wrap}
 #babaMailbox .mailLine strong{font-size:16px;color:#ffdfac}
 #babaMailbox .mailLine small{font-variant-numeric:tabular-nums;font-size:12px}
+#babaMailbox .mailNotice{
+ display:inline-block;background:#ffd17e;color:#482811;padding:2px 7px;font-weight:800;
+ border-radius:5px;font-size:13px;vertical-align:1px;margin-right:7px;
+}
+#babaMailbox .mailCoins{
+ display:flex;align-items:center;gap:9px;background:#382514;border:1px solid #c08542;
+ padding:12px;border-radius:9px;color:#ffda86;font-variant-numeric:tabular-nums;
+}
+#babaMailbox .mailCoins::before{
+ content:'';width:19px;height:19px;border-radius:50%;background:linear-gradient(120deg,#f5ae34,#fff7ac 53%,#f3a627);
+ box-shadow:inset 0 0 0 2px #ffdc73,inset 0 0 0 4px #b27123,0 1px 0 1px #89521f;
+}
 #babaMailbox .mailExcerpt{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#f5fbfa;font-weight:500}
 #babaMailbox .mailFlags{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #babaMailbox .mailFlags small{font-size:12px}

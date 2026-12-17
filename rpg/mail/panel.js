@@ -55,7 +55,7 @@ function setupBabaMailbox({BABA,RPG,onIndicator,canUse}){
   dialog.setAttribute('aria-busy','true');
   const locked=dialog.querySelectorAll('button:enabled');
   for(const b of locked)b.disabled=true;
-  status.textContent=({list:'우편을 불러오는 중…',read:'우편을 여는 중…',claim:'물품을 받는 중…',send:'우편을 보내는 중…'})[payload.op];
+  status.textContent=({list:'우편을 불러오는 중…',read:'우편을 여는 중…',claim:'첨부 보상을 받는 중…',send:'우편을 보내는 중…'})[payload.op];
   try{
    const data=await BABA.api('mail',payload);
    onIndicator(data.hasMail);
@@ -80,6 +80,13 @@ function setupBabaMailbox({BABA,RPG,onIndicator,canUse}){
  }
  const stamp=iso=>new Date(iso).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
  const name=id=>RPG.goods[id]?.name||id;
+ const coinText=coins=>coins.toLocaleString('ko-KR')+'코인';
+ function senderLabel(letter,incoming){
+  const label=el('strong','',letter.peer);
+  if(letter.notice)label.prepend(el('span','mailNotice','공지'));
+  else if(incoming!=null)label.prepend(incoming?'보낸 사람  ':'받는 사람  ');
+  return label;
+ }
  function list(which,append=false){
   const query={op:'list',box:which};
   if(append)query.before=letters.at(-1).id;
@@ -103,12 +110,14 @@ function setupBabaMailbox({BABA,RPG,onIndicator,canUse}){
    row.dataset.mailId=letter.id;
    const unread=!letter.readAt,items=letter.items||[];
    const head=el('span','mailLine');
-   head.append(el('strong','',letter.peer),el('small','',stamp(letter.sentAt)));
+   head.append(senderLabel(letter),el('small','',stamp(letter.sentAt)));
    const flags=el('span','mailFlags');
    flags.append(el('small',incoming&&unread?'new':'',unread?'안 읽음':'읽음'));
-   if(items.length)flags.append(el('small',!letter.claimedAt?'gift':'',
-    items.length+'종 · '+(letter.claimedAt?'수령 완료':incoming?'받기 가능':'미수령')));
-   row.append(head,el('span','mailExcerpt',letter.body||items.map(i=>name(i.id)).join(', ')),flags);
+   const rewards=[letter.coins&&coinText(letter.coins),items.length&&'아이템 '+items.length+'종'].filter(Boolean);
+   if(rewards.length)flags.append(el('small',!letter.claimedAt?'gift':'',
+    rewards.join(' · ')+' · '+(letter.claimedAt?'수령 완료':incoming?'받기 가능':'미수령')));
+   const excerpt=letter.body||items.map(i=>name(i.id)).join(', ')||'코인 선물이 도착했어요.';
+   row.append(head,el('span','mailExcerpt',excerpt),flags);
    panel.append(row);
   }
   if(more)panel.append(button('mailMore','이전 우편 더 보기',()=>list(box,true)));
@@ -120,21 +129,23 @@ function setupBabaMailbox({BABA,RPG,onIndicator,canUse}){
   if(index!==-1)letters[index]=letter;
   const incoming=box==='inbox',items=letter.items||[];
   const info=el('div','mailLine');
-  info.append(el('strong','',(incoming?'보낸 사람  ':'받는 사람  ')+letter.peer),el('small','',stamp(letter.sentAt)));
+  info.append(senderLabel(letter,incoming),el('small','',stamp(letter.sentAt)));
   panel.append(info);
   if(letter.body)panel.append(el('p','mailPaper',letter.body));
   if(!incoming)panel.append(el('small','mailNote',letter.readAt?'읽음 · '+stamp(letter.readAt):'아직 읽지 않았습니다.'));
-  if(items.length){
-   panel.append(el('b','mailLabel','첨부 물품 '+items.length+'종'));
+  if(items.length||letter.coins){
+   if(letter.coins)panel.append(el('strong','mailCoins',coinText(letter.coins)));
+   if(items.length)panel.append(el('b','mailLabel','첨부 물품 '+items.length+'종'));
    for(const item of items)panel.append(itemCard(item));
    if(letter.claimedAt)panel.append(el('small','mailDone','수령 완료 · '+stamp(letter.claimedAt)));
    else if(!incoming)panel.append(el('small','mailNote','아직 물품을 받지 않았습니다.'));
   }
   actions.append(button('mailBack','목록',()=>index===-1?list(box):renderList(top)));
   if(incoming){
-   actions.append(button('mailReply','답장',()=>compose(letter)));
-   if(items.length&&!letter.claimedAt)actions.append(button('mailClaim','모두 받기',()=>mail({op:'claim',mailId:letter.id},data=>{
-    detail(data.letter);status.textContent='첨부 물품을 보관함에 넣었습니다.';
+   if(!letter.notice)actions.append(button('mailReply','답장',()=>compose(letter)));
+   if((items.length||letter.coins)&&!letter.claimedAt)actions.append(button('mailClaim','모두 받기',()=>mail({op:'claim',mailId:letter.id},data=>{
+    detail(data.letter);
+    status.textContent=letter.coins?coinText(letter.coins)+(items.length?'과 첨부 아이템을':'을')+' 받았습니다.':'첨부 물품을 보관함에 넣었습니다.';
    }),'mailGold'));
   }
  }
