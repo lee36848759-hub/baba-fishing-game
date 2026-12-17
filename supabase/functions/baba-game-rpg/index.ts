@@ -3459,6 +3459,127 @@ for(const {name,minCm,maxCm,family} of crystalSpecies){
  profiles[name]=[minCm,maxCm,kg(minCm),kg(maxCm)];
 }
 // END CRYSTAL GATE SPECIES
+// BEGIN AUCTION CATALOG
+// Draw a family before its options. A brooch with 51 possible rolls
+// has the same selection weight as a fixed tiara of the same level.
+const AuctionCatalog=(()=>{
+ const families=new Map(),qualityByItem=new Map(),epics=new Map();
+ const optionFields={ambrosia:'find',guardianRing:'maxBoost',knightBelt:'stunSeconds',crystalBrooch:'find'};
+ // Fishing Papa's four treasure departments. This also excludes apparel,
+ // rusty scrap, recipes, parts and regular shop accessories.
+ for(const [id,g] of Object.entries(RPG.goods)){
+  if(!g.treasure||!['rod','reel','jig','acc'].includes(g.type)||g.lab||g.forgeLevel)continue;
+  const family=g.singleEquipKind||id;
+  if(!families.has(family))families.set(family,[]);
+  families.get(family).push(id);
+ }
+ // All current option widths divide 8400. Keep full precision through the
+ // final coin rounding, even when two options display the same whole score.
+ const unit=8400;
+ for(const [family,items] of families){
+  if(items.length===1){qualityByItem.set(items[0],null);continue;}
+  const field=optionFields[family],values=items.map(id=>RPG.goods[id][field]);
+  const low=Math.min(...values),high=Math.max(...values);
+  if(!(high>low))throw Error('경매 옵션 범위가 없습니다. '+family);
+  items.forEach((id,i)=>qualityByItem.set(id,(values[i]-low)*unit/(high-low)));
+ }
+ for(const [kind,spec] of Object.entries(RPG.epicEquipment)){
+  epics.set(spec.keyPrefix||kind,spec.ranges);
+ }
+ const pool=[...families.values(),...Object.keys(RPG.epicEquipment)].map(family=>{
+  // A deterministic minimum roll reads the model's level without using RNG.
+  const sample=Array.isArray(family)?family[0]:RPG.rollEpic(family,()=>0);
+  const level=RPG.goods[sample].level;
+  return {family,weight:level<=100?111-level:11*.95**(level-100)};
+ });
+ function quote(item){
+  if(typeof item!=='string'||item.length>90)return null;
+  let score=qualityByItem.get(item),maximum=unit;
+  if(score===undefined){
+   const [prefix,...parts]=item.split('_'),ranges=epics.get(prefix);
+   // Accept only current, canonical rolls, never legacy aliases or
+   // enhanced, preview, malformed or out-of-range inventory keys.
+   if(!ranges||parts.length!==ranges.length||!Object.hasOwn(RPG.goods,item))return null;
+   score=0;
+   maximum=unit*ranges.length;
+   for(let i=0;i<ranges.length;i++){
+    const value=Number(parts[i]),[lo,hi]=ranges[i];
+    if(!Number.isSafeInteger(value)||String(value)!==parts[i]||value<lo||value>hi)return null;
+    score+=(value-lo)*unit/(hi-lo);
+   }
+  }
+  const g=RPG.goods[item],basePrice=g.price;
+  if(!Number.isSafeInteger(basePrice)||basePrice<1)return null;
+  // Match the existing epic labels, including the keeper's afterglow rod.
+  const epic=!!(g.epic||g.grade||(['rod','reel'].includes(g.type)&&/^에픽(?:\s|$)/.test(g.effect||'')));
+  const quality=score===null?null:Math.round(100*score/maximum);
+  // Both bonuses use the store price: +100% for epics plus 0–100% for rolls.
+  const startPrice=Math.round(basePrice*((epic?2:1)*maximum+(score??0))/maximum);
+  return {item,basePrice,startPrice,quality,epic};
+ }
+ function draw(count,random=Math.random){
+  if(!Number.isSafeInteger(count)||count<1||count>pool.length)throw RangeError('경매 출품 개수를 확인해 주세요.');
+  function roll(){
+   const value=random();
+   if(!Number.isFinite(value)||value<0||value>=1)throw RangeError('경매 추첨값을 확인해 주세요.');
+   return value;
+  }
+  const remaining=pool.slice();
+  return Array.from({length:count},()=>{
+   // Recompute after removal. The final interval also absorbs any floating
+   // point residue at the upper boundary for fractional post-100 weights.
+   const total=remaining.reduce((sum,entry)=>sum+entry.weight,0);
+   let ticket=roll()*total,i=0;
+   while(i+1<remaining.length&&ticket>=remaining[i].weight){
+    ticket-=remaining[i].weight;
+    i++;
+   }
+   const [{family}]=remaining.splice(i,1);
+   let item;
+   if(Array.isArray(family))item=family[Math.floor(roll()*family.length)];
+   else{
+    item=RPG.rollEpic(family,roll);
+    // Only a rolled S grade can be replaced. Accept the second roll as-is,
+    // including another S, without changing crafting or fishing drops.
+    if(RPG.goods[item].grade==='S'&&roll()<.5)item=RPG.rollEpic(family,roll);
+   }
+   const lot=quote(item);
+   if(!lot)throw Error('경매 출품 정보를 확인해 주세요.');
+   return lot;
+  });
+ }
+ return Object.freeze({draw,quote,size:pool.length});
+})();
+// END AUCTION CATALOG
+async function handleAuction(db,member,input,read,view){
+  if(input.version!==5)return response({error:'GAME_UPDATE_REQUIRED'},409);
+  if(input.op==='auctionBid'){
+    const {listing,price,requestId,expectedHero}=input;
+    if(typeof listing!=='string'||!uuid.test(listing)||typeof requestId!=='string'||!uuid.test(requestId)||
+       typeof expectedHero!=='string'||!Number.isSafeInteger(price)||price<1)
+      return response({error:'경매 물품과 입찰 금액을 확인해 주세요.'},400);
+    for(let attempt=0;attempt<3;attempt++){
+      const {state,revision}=await read();
+      // The RPC checks the receipt first, then validates the active character,
+      // deadline, amount and wallet under the lot and account locks.
+      const {error}=await db.rpc('baba_auction_bid',{p_member:member.id,p_nick:member.nickname,
+        p_lot:listing,p_request:requestId,p_price:price,p_expected:expectedHero,p_revision:revision,p_body:state});
+      if(!error)break;
+      if(error.message==='RPG_CONFLICT'&&attempt<2)continue;
+      if(error.code==='P0001')return response({error:error.message==='RPG_CONFLICT'?
+        '다른 변경이 먼저 처리되었습니다. 다시 시도해 주세요.':error.message},409);
+      throw error;
+    }
+  }
+  // No user-supplied stock, stats, opening price, time, or seller is used.
+  // A unique, server-timed database slot makes the result common to all players.
+  const [candidate]=AuctionCatalog.draw(1,randomFraction);
+  const page=await db.rpc('baba_auction_board',{p_member:member.id,p_candidate:candidate});
+  if(page.error)throw page.error;
+  // Read after settlement to include a newly won item or returned bid.
+  return response({ok:true,...page.data,...view(await read())});
+}
+
 function randomFraction() {return crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;}
 const selectableBosses=Object.fromEntries(Object.entries(waters)
   .filter(([location])=>location!=='descendantsSea'&&location!=='darkSea'&&location!=='poseidonSea')
@@ -3944,6 +4065,7 @@ Deno.serve(async req => {
         return await handleMail(db,member,input,read,view);
       }
       if(action==='market'){
+        if(input.op==='auctionList'||input.op==='auctionBid')return await handleAuction(db,member,input,read,view);
         const {op,listing,requestId}=input;const item=RPG.canonicalAncient(input.item);
         if(op==='searchBuyers'){
           const term=typeof input.term==='string'?input.term.trim():'';

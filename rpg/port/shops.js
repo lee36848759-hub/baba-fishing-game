@@ -1,13 +1,14 @@
 function confirmTrade(action,name,quantity,total,unit='개',note='',art='',maxQuantity=1,itemId=null){
  const dialog=document.getElementById('tradeConfirm');
  if(dialog.open||dialog.dataset.pending)return Promise.resolve(0);
+ dialog.toggleAttribute('data-auction',action==='입찰하기');
  const input=dialog.querySelector('input'),accept=dialog.querySelector('.tradeAccept');
  const img=dialog.querySelector('img'),noteEl=document.getElementById('tradeNote');
  const variable=maxQuantity>1;
  const listing=action==='판매 등록',sale=listing||action==='판매'||action==='일괄 판매';
  const request=action==='구매 요청 등록';
  const saleTitle=listing?'판매 등록할까요?':action==='일괄 판매'?'모두 판매할까요?':'판매할까요?';
- document.getElementById('tradeTitle').textContent=sale?saleTitle:action+' 확인';
+ document.getElementById('tradeTitle').textContent=sale?saleTitle:action==='입찰하기'?'입찰할까요?':action+' 확인';
  const count=document.getElementById('tradeQuantity'),amount=document.getElementById('tradeTotal');
  count.textContent=variable?'거래 가능 '+maxQuantity.toLocaleString('ko-KR')+unit:'수량 '+quantity.toLocaleString('ko-KR')+unit;
  const [message='',itemDetails='']=Array.isArray(note)?note:[note];
@@ -28,7 +29,7 @@ function confirmTrade(action,name,quantity,total,unit='개',note='',art='',maxQu
  noteEl.hidden=!context&&!itemDetails;
  input.parentElement.hidden=!variable;input.max=maxQuantity;input.value=quantity;
  accept.textContent=sale?(listing?'판매 등록하기':'판매하기'):action;
- const totalLabel=listing?'등록 총액':request?'보관 금액':action==='요청 취소'?'돌려받을 금액':sale?'받을 금액':'총 금액';
+ const totalLabel=listing?'등록 총액':request?'보관 금액':action==='입찰하기'?'입찰 금액':action==='요청 취소'?'돌려받을 금액':sale?'받을 금액':'총 금액';
  const label=document.createElement('span'),value=document.createElement('strong');
  amount.replaceChildren(label,value);
  function sync(){
@@ -194,7 +195,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  home.onclick=()=>{if(!busy)dialog.close()};
  dialog.querySelector('[data-back]').onclick=back;
  dialog.addEventListener('cancel',e=>{e.preventDefault();back()});
- dialog.addEventListener('close',()=>{clearInterval(newsTimer);if(forgeBanner?.open)forgeBanner.close();view=''});
+ dialog.addEventListener('close',()=>{clearInterval(newsTimer);stopAuction();if(forgeBanner?.open)forgeBanner.close();view=''});
  async function news(){
   try{const data=await api('portNews');if(view!=='casino')return;
    board.replaceChildren(...(data.news||[]).map(n=>make('div',n.nickname+' · '+(n.game==='dice'?'홀짝':'복권')+' '+Number(n.amount).toLocaleString()+'코인')));
@@ -205,7 +206,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   catch(e){if(view==='lottery')status.textContent=e.message}
  }
  async function open(next){
-  if(busy)return;clearInterval(newsTimer);view=next;count=1;status.textContent='';
+  if(busy)return;clearInterval(newsTimer);stopAuction();view=next;count=1;status.textContent='';
   if(!dialog.open)dialog.showModal();
   dialog.dataset.view=next;token.classList.remove('diceRolling');token.removeAttribute('aria-label');token.textContent=next==='lottery'?'777 즉석복권':'';token.hidden=next!=='lottery';
   picture.alt=next==='forge'?'망치와 담배를 든 대장간 주인이 외친다. “내래 고도의기술을 보여주갓어!”':'';
@@ -297,7 +298,8 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   if(view==='restaurant')controls.scrollTop=listTop;
  }
  function renderContents(){
-  controls.replaceChildren();dialog.querySelector('[data-balance]').textContent=(hero()?.coins||0).toLocaleString()+' 코인';
+  dialog.toggleAttribute('data-auction',onAuction());
+  controls.replaceChildren();dialog.querySelector('[data-balance]').textContent=(hero()?.coins||0).toLocaleString('ko-KR')+' 코인';
   if(view==='forge'){renderForge();return}
   if(view==='donga'||view==='market'){renderExpansion();return}
   if(view==='casino'){controls.append(button('🎲 주사위 홀짝',()=>open('dice')),button('🎟 즉석복권',()=>open('lottery')))}
@@ -449,8 +451,9 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  const marketCategories=[['all','전체'],['gear','장비'],['acc','장신구'],['etc','기타 물품']];
  const marketTypes={rod:'로드',reel:'릴',jig:'지그',acc:'장신구',hat:'모자',shirt:'상의',pants:'하의',boots:'신발',part:'재료',scrap:'재료'};
  const matchesCategory=id=>marketCategory==='all'||RPG.marketCategory(id)===marketCategory;
- const boardFilter=()=>({side:marketSide,category:marketCategory});
+ const boardFilter=()=>marketSide==='auction'?{}:{side:marketSide,category:marketCategory};
  function changeBoard(side,category,tab='browse'){
+  stopAuction();
   ++boardRequest;marketSide=side;marketCategory=category;marketTab=tab;
   listings=[];hasMore=false;marketLoaded=false;status.textContent='';
   if(tab==='browse')loadBoard(0);
@@ -528,6 +531,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  }
  saleNotice.addEventListener('cancel',e=>e.preventDefault());
  async function loadBoard(offset){
+  if(onAuction())return loadAuction();
   const ticket=++boardRequest;
   status.textContent='거래 목록을 불러오고 있습니다.';
   try{
@@ -545,6 +549,17 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   if(!job){
    if(!hero()){status.textContent='먼저 캐릭터를 선택해 주세요.';return}
    if(confirmation&&!await confirmTrade(...confirmation))return;
+   if(data.op==='auctionBid'){
+    // A background refresh may have started just before the confirmation.
+    // Never silently raise a confirmed bid or move it to the next lot.
+    if(auctionRequest)await auctionRequest.promise.catch(()=>{});
+    if(!onAuction())return;
+    const lot=listings[0];
+    if(!auctionSeconds()||lot?.id!==data.listing||!Number.isSafeInteger(lot.minimum)||data.price<lot.minimum||lot.mine){
+     BabaDialog.notice('입찰 정보 변경','경매가 마감되었거나 최고가가 바뀌었습니다. 물품과 금액을 다시 확인해 주세요.');
+     loadAuction(true);return;
+    }
+   }
    job={action,data:{...data,...(action==='market'?boardFilter():{}),requestId:crypto.randomUUID(),expectedHero:hero().hero},success};
    try{sessionStorage.setItem(pendingKey(view),JSON.stringify(job))}
    catch{
@@ -553,6 +568,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    }
   }
   const forging=job.data.op==='forge';
+  const bidding=job.data.op==='auctionBid';
   const registering=job.action==='market'&&['post','request'].includes(job.data.op);
   if(view==='forge'&&job.data.expectedHero!==hero()?.hero){status.textContent='거래를 요청한 캐릭터로 다시 방문해 주세요.';return}
   busy=true;home.disabled=true;controls.inert=true;++boardRequest;
@@ -569,7 +585,9 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
     showForgeResult(result.forge,job.data.slot);
     sessionStorage.removeItem(pendingKey(view));return;
    }
-   if(job.action==='market'){
+   if(bidding){
+    saveAuction(result);
+   }else if(job.action==='market'){
     marketSide=job.data.side||'sale';marketCategory=job.data.category||'all';
     savePage(result,0);marketTab='browse';
    }
@@ -588,13 +606,22 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    else if(local)sessionStorage.removeItem(pendingKey(view));
    if(forging&&forgeBanner?.open)forgeBanner.close();
    status.textContent=forging&&readPending()?'응답이 지연됐어요. 이전 강화 결과를 확인해 주세요.':e.message;
-   if(registering&&dialog.open){
+   if(bidding&&dialog.open){
+    if(readPending())BabaDialog.notice('입찰 결과 확인 필요','응답을 받지 못했습니다. 이전 요청 결과 확인을 눌러 입찰 여부를 확인해 주세요.');
+    else{BabaDialog.notice('입찰 실패',e.message);auctionRefreshAt=0}
+   }else if(registering&&dialog.open){
     if(readPending())BabaDialog.notice('등록 결과 확인 필요','응답을 받지 못했습니다. 이전 요청 결과 확인을 눌러 등록 여부를 확인해 주세요.');
     else BabaDialog.notice('등록 실패',e.message);
    }
    return;
   }finally{busy=false;home.disabled=false;controls.inert=false;render()}
   if(crafted)notifyCrafted(crafted,status);
+  if(bidding&&dialog.open){
+   const row=listings[0],price=formatCoins(job.data.price);
+   const result=row?.id!==job.data.listing?'이미 마감된 경매입니다. 내 입찰 내역에서 결과를 확인하세요.':
+     row.mine?'현재 최고가입니다. 마감까지 최고가를 유지하면 보관함에 지급됩니다.':'더 높은 입찰이 들어와 입찰금을 돌려받았습니다.';
+   BabaDialog.notice('입찰 완료',price+' 입찰\n'+result);
+  }
   if(registering&&dialog.open){
    const {op,item,price,qty,target}=job.data,posting=op==='post';
    const name=posting?gearName(item):RPG.requestCatalog().find(g=>g.id===item)?.name||gearName(item);
@@ -838,9 +865,10 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    tabs([['repair','장비 수리'],['assemble','부품 조립'],['clothes','의류 구매'],['metal','금속 물고기 매입']],workTab,id=>{workTab=id});
    renderWorkshop();return;
   }
-  tabs([['sale','판매'],['request','구매 요청']],marketSide,side=>{
+  tabs([['sale','판매'],['request','구매 요청'],['auction','경매']],marketSide,side=>{
    if(side!==marketSide||marketTab==='post')changeBoard(side,marketCategory);
   });
+  if(onAuction()){renderAuction();return}
   tabs(marketCategories,marketCategory,category=>{
    if(category!==marketCategory)changeBoard(marketSide,category,marketTab);
   });
@@ -901,6 +929,151 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
     itemRow(null,catchItem.name,catchItem.cm+'cm · '+catchItem.kg+'kg',b);
    }
   }
+ }
+ // Only the server opens a round, chooses the stock key and sets prices.
+ // The visible clock counts down from the server's time, not the phone's clock.
+ let auction=null,auctionTimer,auctionRefreshAt=0,auctionRequest=null,auctionDraft='';
+ const onAuction=()=>dialog.open&&view==='market'&&marketSide==='auction';
+ const auctionSeconds=()=>auction?Math.max(0,Math.ceil((auction.deadline-Date.now())/1000)):0;
+ function stopAuction(){
+  clearInterval(auctionTimer);
+  auction=null;auctionRequest=null;auctionDraft='';
+ }
+ function saveAuction(data){
+  if(!Number.isFinite(data.endsAt)||!Number.isFinite(data.serverNow)||!Array.isArray(data.listings))
+   throw Error('경매 정보를 받지 못했습니다. 새로고침해 주세요.');
+  if(data.listings[0]?.id!==listings[0]?.id||data.listings[0]?.mine)auctionDraft='';
+  marketSide='auction';marketTab='browse';savePage(data,0);
+  auction={history:data.history||[],endsAt:data.endsAt,deadline:Date.now()+data.endsAt-data.serverNow,coins:hero()?.coins};
+  auctionRefreshAt=Date.now()+Math.min(30,Math.max(5,auctionSeconds()-30))*1000;
+  clearInterval(auctionTimer);
+  auctionTimer=setInterval(tickAuction,1000);
+ }
+ function tickAuction(){
+  if(!onAuction()||document.hidden||busy||readPending())return;
+  const seconds=auctionSeconds(),clock=controls.querySelector('.auctionTime');
+  if(clock){
+   const pad=n=>String(n).padStart(2,'0');
+   clock.textContent=seconds?[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(pad).join(':'):'마감';
+   clock.dataset.urgent=String(seconds<=60);
+  }
+  if(!seconds){
+   for(const control of controls.querySelectorAll('.auctionBidControl'))control.disabled=true;
+  }
+  if(auctionRequest||document.getElementById('tradeConfirm').open)return;
+  if(seconds&&document.activeElement?.classList.contains('auctionAmount'))return;
+  if(Date.now()>=auctionRefreshAt||(!seconds&&!auction?.expired)){
+   if(auction)auction.expired=!seconds;
+   loadAuction(true);
+  }
+ }
+ async function loadAuction(quiet=false){
+  if(!onAuction()||auctionRequest||busy||readPending())return;
+  const ticket=++boardRequest;
+  auctionRequest={ticket};
+  const reload=controls.querySelector('.auctionRefresh');
+  if(reload)reload.disabled=true;
+  if(!quiet)status.textContent='경매 정보를 불러오고 있습니다.';
+  try{
+   auctionRequest.promise=api('market',{op:'auctionList'});
+   const data=await auctionRequest.promise;
+   if(ticket!==boardRequest||!onAuction())return;
+   const before=listings[0],after=data.listings?.[0];
+   const changed=!auction||before?.id!==after?.id||before?.price!==after?.price||
+    before?.mine!==after?.mine||auction.coins!==hero()?.coins||auction.endsAt!==data.endsAt;
+   saveAuction(data);status.textContent='';
+   if(!quiet||changed)render();
+  }catch(e){
+   if(ticket!==boardRequest||!onAuction())return;
+   status.textContent=e.message;auctionRefreshAt=Date.now()+10000;
+   if(!auction)render();
+  }finally{
+   if(ticket===auctionRequest?.ticket){
+    auctionRequest=null;
+    const current=controls.querySelector('.auctionRefresh');
+    if(current)current.disabled=false;
+   }
+  }
+ }
+ function renderAuction(){
+  const header=make('div','','auctionHead'),time=make('strong','','auctionTime');
+  const reload=button('새로고침',()=>loadAuction(),'auctionRefresh');
+  reload.disabled=!!auctionRequest;
+  const closeTime=ms=>new Date(ms).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  header.append(make('b',auction?closeTime(auction.endsAt)+' 마감':'보물 경매'),time,reload);
+  controls.append(header);
+  if(!auction)return;
+  const row=listings[0];
+  if(row)renderAuctionLot(row);
+  else controls.append(make('p','다음 경매 물품을 준비하고 있습니다.','marketEmpty'));
+  controls.append(make('p','3시간마다 보물 1개가 나옵니다. 다음 입찰은 시작가의 10% 이상 올려야 합니다. 더 높은 입찰이 들어오면 즉시 전액 환급되며, 낙찰품은 보관함에 자동 지급됩니다.','marketNote'));
+  const history=make('details','','auctionHistory');
+  history.append(make('summary','내 입찰 내역 · 최근 '+auction.history.length+'건'));
+  if(!auction.history.length)history.append(make('p','마감된 입찰 내역이 없습니다.','marketHint'));
+  for(const past of auction.history){
+   const entry=make('div'),date=new Date(past.endedAt).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'});
+   const result=make('b',past.won?'낙찰 · 지급 완료':'입찰금 환급');
+   result.dataset.won=String(past.won);
+   const recap=make('small');
+   recap.append(make('span',date+' '+closeTime(past.endedAt)),make('span','낙찰가 '+formatCoins(past.price)));
+   if(!past.won)recap.append(make('span','내 입찰 '+formatCoins(past.myBid)));
+   entry.append(itemText('strong',gearName(past.item),past.item),result,recap);
+   history.append(entry);
+  }
+  controls.append(history);
+  tickAuction();
+ }
+ function renderAuctionLot(row){
+  const g=RPG.goods[row.item],lot=make('article','','auctionLot'),art=image(row.item);
+  const name=gearName(row.item),effect=gearEffect(row.item),info=make('div','','auctionItem'),copy=make('div');
+  if(art){const img=make('img');img.src=art;img.alt='';info.append(img)}
+  const meta=[marketType(g),fullWear(g)?'내구도 100':''].filter(Boolean).join(' · ');
+  copy.append(itemText('strong',name,row.item),make('small',meta));
+  info.append(copy);lot.append(info);
+  lot.append(itemText('p',effect.replace(/^에픽 (장신구 · )?/,''),row.item,false));
+  if(row.epic||row.quality!=null){
+   const valuation=['상점 판매가 '+formatCoins(row.basePrice),row.epic?'에픽 +100%':'',row.quality!=null?'옵션 '+row.quality+'점':''];
+   lot.append(make('small',valuation.filter(Boolean).join(' · '),'auctionValue'));
+  }
+  const prices=make('div','','auctionPrices');
+  for(const [label,amount] of [['시작가',row.startPrice],['현재 최고가',row.price]]){
+   const cell=make('div');cell.append(make('small',label),make('strong',amount?formatCoins(amount):'입찰 대기'));prices.append(cell);
+  }
+  const lead=row.mine?'내가 최고 입찰자입니다':row.leader?'최고 입찰자 · '+row.leader:'첫 입찰은 시작가부터 가능합니다.';
+  const leader=make('p','','auctionLeader');leader.dataset.mine=String(row.mine);
+  leader.append(make('span',lead),make('b','입찰 '+row.bids+'회'));
+  lot.append(prices,leader);controls.append(lot);
+  if(row.mine)return;
+  if(row.myBid)controls.append(make('p','더 높은 입찰이 들어와 '+formatCoins(row.myBid)+'을 돌려받았습니다.','marketHint'));
+  const max=Math.min(Number.MAX_SAFE_INTEGER,hero().coins);
+  if(!Number.isSafeInteger(row.minimum)||row.minimum<1){controls.append(make('p','최고 입찰 한도에 도달했습니다.','marketHint'));return}
+  const form=make('div','','auctionBid'),input=make('input','','auctionAmount auctionBidControl');
+  input.type='number';input.inputMode='numeric';input.min=String(row.minimum);input.max=String(max);input.step='1';
+  input.value=auctionDraft||String(row.minimum);input.setAttribute('aria-label','입찰 금액(코인)');
+  const reset=button('최소가',()=>setPrice(row.minimum),'auctionBidControl');
+  const raise=button('+'+row.step.toLocaleString('ko-KR'),()=>setPrice(input.valueAsNumber+row.step),'auctionBidControl');
+  const bid=button('입찰하기',()=>{
+   const price=input.valueAsNumber;
+   if(!valid()||!auctionSeconds()||!onAuction())return;
+   const note=['입찰금은 바로 차감됩니다. 더 높은 입찰이 들어오면 즉시 전액 환급됩니다.',meta+' · '+effect];
+   return submitShop('market',{op:'auctionBid',listing:row.id,price},'입찰을 완료했습니다.',
+    ['입찰하기',name,1,price,'개',note,art,1,row.item]);
+  },'shopBuy auctionBidControl');
+  const hint=make('small','','auctionHint');
+  const valid=()=>Number.isSafeInteger(input.valueAsNumber)&&input.valueAsNumber>=row.minimum&&input.valueAsNumber<=max;
+  function setPrice(value){input.value=String(value);input.oninput()}
+  function sync(){
+   const value=input.valueAsNumber;
+   const error=max<row.minimum||value>max?'코인 부족':!valid()?'금액 확인':'';
+   input.disabled=max<row.minimum;
+   reset.disabled=value===row.minimum||input.disabled;
+   raise.disabled=!valid()||value+row.step>max;
+   bid.disabled=!valid()||!auctionSeconds();
+   hint.textContent='최소 입찰가 '+formatCoins(row.minimum)+' · '+(error||'입찰 후 '+formatCoins(hero().coins-value));
+   hint.dataset.error=String(!!error);
+  }
+  input.oninput=()=>{auctionDraft=input.value;sync()};sync();
+  form.append(hint,input,reset,raise,bid);controls.append(form);
  }
  function renderBoard(){
   const requested=marketSide==='request',actions=make('div','','marketActions');

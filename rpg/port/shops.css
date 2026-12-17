@@ -61,10 +61,10 @@
 #portShop .listingDetails p{margin:6px 0 0;padding:8px;border-left:2px solid #c19662;color:#fff0ce;overflow-wrap:anywhere}
 #portShop[data-view=market] aside{min-width:0;container-type:inline-size}
 #portShop[data-view=market] #portControls{grid-template-columns:minmax(0,1fr);line-height:1.45;overflow-wrap:anywhere}
-#portShop[data-view=market] .tradeTabs,#portShop .marketActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#portShop[data-view=market] .tradeTabs,#portShop .marketActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #portShop[data-view=market] .tradeTabs+.tradeTabs{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.35fr)}
 #portShop[data-view=market] .tradeTabs+.tradeTabs button{font-size:14px;padding:8px 2px;min-height:40px}
-#portShop[data-view=market] .tradeTabs:first-child button{min-height:44px}
+#portShop[data-view=market] .tradeTabs:first-child button{min-height:44px;padding-inline:3px}
 #portShop .marketActions{grid-template-columns:minmax(0,1fr) auto}
 #portShop .marketActions button,#portShop .marketReturn{font-size:15px}
 #portShop .marketReturn{justify-self:start;padding:6px 10px}
@@ -450,4 +450,84 @@
  #tradeConfirm .tradeBody{min-height:68px;padding:8px 10px}
  #tradeConfirm .tradeItem img{width:56px;height:52px}
  #tradeConfirm #tradeNote{padding-top:5px;margin-top:5px}
+}
+
+/* The auction board sells a single game-generated treasure at a time. */
+#portShop[data-auction] .portStatus:empty{display:none}
+#portShop .auctionHead,#portShop .auctionItem,#portShop .auctionLeader{display:flex;align-items:center;gap:10px}
+#portShop .auctionHead{justify-content:space-between;color:#ffe9bb;font-size:14px}
+#portShop .auctionHead strong{font:750 clamp(20px,6.4cqw,25px)/1 system-ui,sans-serif;color:#ffdb81;font-variant-numeric:tabular-nums}
+#portShop .auctionHead strong[data-urgent=true]{color:#ffab87}
+#portShop .auctionLot{
+ display:grid;gap:9px;border:1px solid #c69457;border-radius:10px;padding:12px;
+ background:linear-gradient(140deg,#974a1b44,transparent 55%),var(--shop-inset);
+ box-shadow:inset 0 0 0 3px #15050144,inset 0 1px #ffd68c7a,0 2px 5px #12050166
+}
+#portShop .auctionItem img{
+ width:clamp(58px,19cqw,86px);aspect-ratio:1;object-fit:contain;flex:none;padding:3px;
+ border-radius:10px;border:1px solid #dbaf68;
+ background:radial-gradient(ellipse at center,#936534a8,#2d1a0ffa);
+ box-shadow:inset 0 0 9px #150c07aa,0 1px 3px #100500aa
+}
+#portShop .auctionItem strong{display:block;color:#fff0cc;font-size:clamp(16px,5.1cqw,20px);text-wrap:balance;line-break:strict}
+#portShop .auctionLot small,#portShop .auctionLot p{font-size:13px;color:var(--shop-muted);line-height:1.5}
+#portShop .auctionLot .auctionValue{font-size:12px;color:#ffdc8d}
+#portShop .auctionPrices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:center;border-block:1px solid var(--shop-divider);padding:7px 0}
+#portShop .auctionPrices div+div{border-left:1px solid var(--shop-divider)}
+#portShop .auctionPrices strong{display:block;font-size:clamp(14px,4.5cqw,18px)}
+#portShop .auctionPrices div+div strong{color:#ffdc8d}
+#portShop .auctionLeader{justify-content:space-between}
+#portShop .auctionLeader b{flex:none;color:#ffdc8d}
+#portShop .auctionLeader[data-mine=true] span,#portShop .auctionHistory b[data-won=true]{color:#a9ffbe}
+#portShop .auctionBid{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px}
+#portShop .auctionHint,#portShop .auctionBid .shopBuy{grid-column:1/-1}
+#portShop .auctionHint{font-size:13px;color:#ffdf97}
+#portShop .auctionHint[data-error=true]{color:#ffb193}
+#portShop .auctionBid input{appearance:textfield;text-align:right}
+#portShop .auctionBid input::-webkit-inner-spin-button,#portShop .auctionBid input::-webkit-outer-spin-button{appearance:none;margin:0}
+#portShop .auctionHistory{font-size:13px}
+#portShop .auctionHistory summary{cursor:pointer;padding:10px;border-radius:7px;background:var(--shop-control);border:1px solid var(--shop-line);color:#ffdf97;font-weight:700}
+#portShop .auctionHistory div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:10px 3px;border-bottom:1px solid var(--shop-divider)}
+#portShop .auctionHistory small{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--shop-muted);font-size:12px}
+#portShop .auctionHistory p{padding:10px 3px}
+/* The front sign is centered on the painted brass lip at 52% of the art. */
+#portShop[data-auction] .portPicture{
+ isolation:isolate;overflow:hidden;background:var(--shop-surface);
+ box-shadow:inset 0 0 0 2px #b7844b,inset 0 0 0 4px #391c0b,inset 0 0 25px #180a05
+}
+#portShop[data-auction] .portPicture img{visibility:hidden}
+#portShop[data-auction] .portPicture::before{
+ content:"";position:absolute;z-index:1;left:0;top:50%;transform:translateY(-50%);
+ width:100%;aspect-ratio:1320/562;background:url(auction.webp) center/cover;
+ box-shadow:0 2px 0 #dfb45f,0 -2px 0 #dfb45f,0 0 22px 7px #220d06b8
+}
+#portShop[data-auction] .portPicture::after{
+ content:"보물 경매";position:absolute;z-index:2;left:50%;top:calc(50% + 1cqw);transform:translate(-50%,-50%);
+ white-space:nowrap;letter-spacing:.035em;font:400 7.05cqw/1.14 "Board Heading",system-ui,sans-serif;
+ color:#ffdf92;text-shadow:0 .06em 0 #803908,0 .10em .04em #210b02,0 -.025em #fff5cf
+}
+@media(max-aspect-ratio:4/3){
+ #portShop[data-auction] .portPicture{height:clamp(112px,min(42.6cqw,20dvh),300px);aspect-ratio:auto}
+}
+#tradeConfirm[data-auction] #tradeTitle,
+#portShop[open][data-auction] ~ dialog.bdMessage .bdHead h2{
+ position:relative;display:flex;justify-content:center;align-items:center;
+ width:100%;min-height:clamp(65px,21vw,95px);padding:4px 28%;text-align:center;
+ background:url(auction.webp) center 54%/100% auto no-repeat #401b0e;
+ border:1px solid #cb914d;border-radius:7px;box-shadow:0 2px 4px #19060099;
+ color:#ffe198;text-shadow:0 2px #5c2606,0 3px 4px #180600;word-break:keep-all;
+ font:400 clamp(16px,5.35vw,22px)/1.15 "Board Heading",system-ui,sans-serif
+}
+#tradeConfirm[data-auction] #tradeTitle::before,
+#portShop[open][data-auction] ~ dialog.bdMessage .bdHead h2::before{display:none}
+@media(max-height:490px){
+ #tradeConfirm[data-auction] #tradeTitle,#portShop[open][data-auction] ~ dialog.bdMessage .bdHead h2{min-height:50px;font-size:17px}
+}
+@container(max-width:320px){
+ #portShop .auctionHead,#portShop .auctionItem{gap:6px}
+ #portShop .auctionLot{padding:9px;gap:6px}
+ #portShop .auctionBid button{padding-inline:6px}
+ #portShop .auctionBid{gap:5px}
+ #portShop .auctionBid input{padding-inline:4px}
+ #portShop .auctionBid .auctionHint{font-size:12px}
 }

@@ -52,6 +52,7 @@ class El {
  emit(name){const e={target:this,currentTarget:this,preventDefault(){}};const stack=this.listeners[name]||[];this.listeners[name]=stack.filter(s=>!s.once);for(const item of stack)item.fn(e);return this['on'+name]?.(e)}
  showModal(){assert.equal(this.open,false);this.open=true}
  close(value=''){if(this.open){this.returnValue=value;this.open=false;this.emit('close')}}
+ getBoundingClientRect(){return {top:0,left:0,width:300,height:40}}
  scrollIntoView(){}
  focus(){}
 }
@@ -91,10 +92,10 @@ const fixtureRequests=[
  {id:randomUUID(),buyer:'요청자2',item:'ruby',price:1100,qty:2,mine:false},
  {id:randomUUID(),buyer:'나',item:'rodS0',price:8500,qty:1,mine:true}
 ];
-function harness({local=false,notices=false,networkFail=false,delayed=false,sales=fixtureSales,requests=fixtureRequests,forgeApi}={}){
+function harness({local=false,notices=false,networkFail=false,delayed=false,sales=fixtureSales,requests=fixtureRequests,forgeApi,auctionApi,timers}={}){
  const document=buildDOM(), store=new Map(), calls=[];
  const sessionStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
- const ctx=vm.createContext({document,sessionStorage,Option,crypto:{randomUUID},console,setTimeout,clearTimeout,clearInterval,setInterval});
+ const ctx=vm.createContext({document,sessionStorage,Option,crypto:{randomUUID},console,setTimeout,clearTimeout,clearInterval,setInterval,...timers});
  ctx.window=ctx;ctx.Event=Event;ctx.BABA={shopImage:id=>'mock://'+id};
  vm.runInContext(src('rpg/dialogs.js'),ctx,{filename:'rpg/dialogs.js'});
  const RPG=vm.runInContext(model+'\n;RPG',ctx,{filename:'rpg/model.js'});
@@ -109,6 +110,7 @@ function harness({local=false,notices=false,networkFail=false,delayed=false,sale
   calls.push(structuredClone(p));
   if(action==='rpg'&&forgeApi)return forgeApi(p,RPG,state);
   assert.equal(action,'market');
+  if(auctionApi&&p.op.startsWith('auction'))return auctionApi(p,hero);
   if(p.op==='ackSales'){notices=false;return {ok:true}}
   if(p.op==='searchBuyers')return {buyers:['구매자']};
   if(networkFail&&p.op!=='list'){networkFail=false;throw Object.assign(new Error('network'),{code:'NETWORK'})}
@@ -175,6 +177,7 @@ async function run(){
  await basic();
  if(process.argv.includes('--basic'))return;
  await expanded();
+ await auction();
  await lockedMarket();
  await sellerPreview();
  await labListing();
@@ -182,6 +185,71 @@ async function run(){
  await epicForgeReceipts();
 }
 run().catch(e=>{console.error(e);process.exitCode=1});
+async function auction(){
+ let now=1000,clock,delayRefresh,fail=true,session=0;
+ const timers={Date:class extends Date{static now(){return now}},
+  setInterval(fn){clock=fn;return fn},clearInterval(fn){if(clock===fn)clock=null}};
+ const lot={id:randomUUID(),item:'royalrodv2_2200_55_100_50_10',startPrice:731250,basePrice:243750,
+  quality:100,epic:true,step:73125,price:0,minimum:731250,mine:false,leader:null,bids:0};
+ const server=Date.parse('2026-12-17T15:00:00+09:00');
+ const t=harness({timers,auctionApi:async(p,hero)=>{
+  if(p.op==='auctionBid'){
+   if(fail){fail=false;throw Object.assign(Error('network'),{code:'NETWORK'})}
+   Object.assign(lot,{mine:true,bids:1,price:p.price,myBid:p.price,minimum:p.price+lot.step,leader:'나'});
+   hero.coins-=p.price;
+  }else{
+   assert.deepEqual({...p},{op:'auctionList'});
+   if(delayRefresh)await delayRefresh;
+  }
+  return {serverNow:server+now-62000,endsAt:server+session*10800000,listings:[{...lot}],
+   history:[{won:true,item:'ruby',price:150000,endedAt:server-10800000},{won:false,item:'ruby',price:190000,myBid:165000,endedAt:server-21600000}]};
+ }});
+ t.hero.coins=900000;
+ await t.enter();await t.click('경매');await tick();
+ assert.ok(t.controls.querySelector('.auctionLot'),t.$('portShop').querySelector('.portStatus').textContent);assert.equal(t.calls.at(-1).op,'auctionList');
+ assert.match(t.controls.textContent,/15:00 마감00:01:01/);
+ assert.match(t.controls.textContent,/에픽.*S등급.*2200.*에픽 \+100%.*옵션 100점/);
+ assert.match(t.controls.textContent,/낙찰 · 지급 완료.*입찰금 환급.*내 입찰 165,000코인/);
+ assert.ok(!t.buttons().some(b=>b.textContent.includes('등록')));
+ const input=()=>t.controls.querySelector('.auctionAmount');
+ assert.equal(input().valueAsNumber,lot.startPrice);
+ for(const n of [lot.startPrice-1,731250.5,900001,'',Number.MAX_SAFE_INTEGER+1]){
+  t.write(input(),n);assert(t.btn('입찰하기').disabled);
+ }
+ t.click('최소가');t.click('+73,125');assert.equal(input().valueAsNumber,804375);
+ const undo=t.click('입찰하기');t.checkTotal('입찰 금액','804,375코인');await t.accept(undo,true);
+ assert.ok(!t.calls.some(c=>c.op==='auctionBid'));
+ t.write(input(),803000);
+ const job=t.click('입찰하기');t.click(t.dlg.querySelector('.tradeAccept'));await job;
+ const dismiss=()=>t.click(t.document.querySelector('.bdPrimary'));
+ assert.equal(t.store.size,1);dismiss();
+ await t.click('이전 요청 결과 확인');await tick();dismiss();
+ const bids=t.calls.filter(c=>c.op==='auctionBid');assert.equal(bids.length,2);
+ assert.deepEqual(bids[0],bids[1]);assert.deepEqual(Object.keys(bids[0]).sort(),['expectedHero','listing','op','price','requestId']);
+ assert.equal(bids[0].listing,lot.id);assert.equal(bids[0].price,803000);assert.equal(t.hero.coins,97000);
+ assert.match(t.controls.textContent,/내가 최고 입찰자/);assert(!input());
+ Object.assign(lot,{mine:false,price:876125,minimum:949250,leader:'다른 입찰자',bids:2});
+ t.hero.coins=900000;await t.click('새로고침');
+ assert.match(t.controls.textContent,/803,000코인을 돌려받았습니다.*코인 부족/);assert(t.btn('입찰하기').disabled);
+ log('Auction stock, live price validation, confirmation, idempotent network retry, held coins, refund and history');
+
+ now=62001;session++;
+ Object.assign(lot,{id:randomUUID(),item:'ruby',minimum:150000,startPrice:150000,price:0,leader:null,step:15000,myBid:0,bids:0,quality:null,epic:false});
+ let release;
+ delayRefresh=new Promise(resolve=>release=resolve);
+ const calls=t.calls.length;clock();clock();clock();assert.equal(t.calls.length,calls+1);
+ assert(t.btn('입찰하기').disabled);
+ release();await tick();assert.equal(input().valueAsNumber,150000);
+ const late=t.click('입찰하기');now+=10800000;clock();
+ t.click(t.dlg.querySelector('.tradeAccept'));await late;await tick();
+ assert.match(t.document.querySelector('.bdMessage').textContent,/마감/);dismiss();
+ assert.equal(t.calls.filter(c=>c.op==='auctionBid').length,2);
+ t.click('구매 요청');await tick();assert.equal(clock,null);assert.match(t.controls.textContent,/요청자1/);
+ delayRefresh=new Promise(resolve=>release=resolve);
+ t.click('경매');await t.click('판매');release();await tick();
+ assert.match(t.controls.textContent,/판매자1/);assert(!input());assert.equal(clock,null);
+ log('Auction expiration redraws once, blocks late confirmation and ignores delayed data on another board');
+}
 async function expanded(){
  const t=harness({notices:true});await t.enter();
  assert.deepEqual(t.calls[0],{op:'list',offset:0,side:'sale',category:'all'});
