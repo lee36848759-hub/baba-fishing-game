@@ -14,7 +14,7 @@ const code=[
   part('const sunkenGateFootY=', 'const contactPatch='),
   part('const keeperLamp=', 'let bungmanPeriod='),
   part('function captureCameraCut()', 'function drawCameraCut()'),
-  part(" if(currentLocation==='lighthouse'&&assignedCatch.boss&&lighthouseSurgeEnd===null&&dist<=30)",' const gateBoss=')
+  part(' const blackoutStarted=',' const gateBoss=')
     .replace(/^/,'function trigger(){')+'\nreturn lastSurge;}'
 ].join('\n');
 function rig(w=390,h=844){

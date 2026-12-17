@@ -520,7 +520,7 @@ const FightRig = (() => {
   }
   return staffPortrait;
  }
- function illustratedStaff(ctx,hero,w,h,contact,pose,scene,forged=false){
+ function illustratedStaff(ctx,hero,w,h,contact,pose,scene,forged=false,discharge=null){
   const portrait=staffArt(hero);
   if(!BabaArt.ready(portrait))return false;
   const art=equipmentImage(portrait,scene,.90);
@@ -531,10 +531,20 @@ const FightRig = (() => {
   const localX=-width*.76,localY=-height;
   const sx=localX+width*.10,sy=localY+height*.013;
   const x=pivotX+sx*Math.cos(rotation)-sy*Math.sin(rotation),y=pivotY+sx*Math.sin(rotation)+sy*Math.cos(rotation);
-  ctx.save();ctx.strokeStyle='rgba(246,250,227,.82)';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo((x+contact.x)/2,(y+contact.y)/2+12*(1-(pose.load||0)),contact.x,contact.y);ctx.stroke();
+  const mid={x:(x+contact.x)/2,y:(y+contact.y)/2+12*(1-(pose.load||0))};
+  ctx.save();ctx.strokeStyle='rgba(246,250,227,.82)';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(x,y);
+  ctx.quadraticCurveTo(mid.x,mid.y,contact.x,contact.y);ctx.stroke();
   ctx.translate(pivotX,pivotY);ctx.rotate(rotation);
   if(forged)rodAura(ctx,{x:0,y:0},[{x:sx,y:sy}],width*.05,true);
-  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(art,localX,localY,width,height);ctx.restore();return true;
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(art,localX,localY,width,height);ctx.restore();
+  if(discharge){
+   const grip=(u,v)=>{
+    const dx=localX+width*u,dy=localY+height*v;
+    return {x:pivotX+dx*Math.cos(rotation)-dy*Math.sin(rotation),y:pivotY+dx*Math.sin(rotation)+dy*Math.cos(rotation)};
+   };
+   discharge([contact,mid,{x,y}],[{x,y},grip(.29,.23),grip(.46,.46),grip(.65,.72)],1);
+  }
+  return true;
  }
  function poweredRig(ctx,gear,hero,guide){
   // The first cell looks down onto the control panel. Its top points toward
@@ -770,5 +780,5 @@ const FightRig = (() => {
   GripArt.rod(ctx,hero,front,axis+Math.PI,19,true,scene,behind);
   GripArt.rod(ctx,hero,back,axis+Math.PI,21,false,scene,behind);
  }
- return {rodFinish,royalRodFit,royalGuide,royalStrippingGuide,royalRodImage,royalFieldArt,royalFlex,royalStage,reelGlow,rodAura,fightRodAura,reducedMotion:steadyGlow,rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
+ return {seat,rodFinish,royalRodFit,royalGuide,royalStrippingGuide,royalRodImage,royalFieldArt,royalFlex,royalStage,reelGlow,rodAura,fightRodAura,reducedMotion:steadyGlow,rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
 })();

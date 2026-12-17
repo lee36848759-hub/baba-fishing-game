@@ -11,14 +11,14 @@ const WhiteHorn = (() => {
   function reset(){struck=null;at=-Infinity;lead=0;raidId=null}
   reset();
   function hit(id,now){
-   if(id===struck)return;
-   at=now;struck=id;
+   if(id===struck)return false;
+   at=now;struck=id;return true;
   }
   function solo(age,cycle,burst,number,repeat,running,stunned){
    const second=repeat&&cycle>=burst+1;
    const ahead=second?burst+1.7-cycle:1-cycle;
    lead=!stunned&&!running&&ahead>0?clamp(1-ahead/(second?.7:1)):0;
-   if(running&&!stunned)hit(number*2+Number(second),age);
+   return running&&!stunned&&hit(number*2+Number(second),age);
   }
   function raid(g,now){
    if(g.stage!==2||g.boss!==species){reset();return}

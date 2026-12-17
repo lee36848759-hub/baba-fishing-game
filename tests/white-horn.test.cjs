@@ -17,7 +17,7 @@ test('only the white horn whale gets the effect, in gate and Black Road battles'
  assert.ok(html.indexOf('rpg/gate/white-horn.js')<html.indexOf('rpg/raid/raid.js'));
  const draw=html.slice(html.indexOf('function draw(){'),html.indexOf('// Fishing pause freezes'));
  assert.ok(draw.indexOf('WhiteHorn.surface')>draw.indexOf('scenery();'));
- assert.ok(draw.indexOf('WhiteHorn.surface')<draw.indexOf('drawFight();'));
+ assert.ok(draw.indexOf('WhiteHorn.surface')<draw.indexOf('drawFight('));
  assert.ok(draw.indexOf('WhiteHorn.lens')>draw.indexOf('drawCameraCut();'));
 });
 test('horn is visible before both charges, water starts on impact and expires at exactly 3 s of fight time',()=>{

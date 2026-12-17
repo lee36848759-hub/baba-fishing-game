@@ -17,8 +17,11 @@ function section(from, until) {
   return html.slice(a, b);
 }
 const combat = section('function update(dt){', 'function poly(');
+const castAndBite = section('async function cast(){', 'function update(dt){');
+const bossSkills = fs.readFileSync(path.join(root, 'rpg/boss-skills.js'), 'utf8');
+const whiteHorn = fs.readFileSync(path.join(root, 'rpg/gate/white-horn.js'), 'utf8');
 const escape = section('function escapeReason(', 'function fishContact(');
-const stun = section('function stunFish(seconds,source){', 'function drawCriticalStamp(');
+const stun = section('function controlsLocked(){', 'function drawCriticalStamp(');
 const power = section('function usePower(){', 'function sizeLabel(');
 
 function battle({ pressure = 1, burst = 13, start = 190, mega = true, overload = false } = {}) {
@@ -55,7 +58,7 @@ function battle({ pressure = 1, burst = 13, start = 190, mega = true, overload =
     tone() {}, vibrate() {}, fightVibration() {}, showMiss() {}, splash() {},
     fishContact: () => ({ x: 0, y: 0 }),
   });
-  vm.runInContext(escape + '\n' + stun + '\n' + power + '\n' + combat, live);
+  vm.runInContext([bossSkills, whiteHorn, escape, stun, power, combat].join('\n'), live);
   return { live, results, messages, setRandom(fn) { random = fn; },
     step(dt = 0.05) { live.update(dt); },
     hook() { live.usePower(); },
@@ -134,7 +137,6 @@ test('the existing ordinary rod overload rule remains in force', () => {
 });
 
 test('single and double lure-jig hits apply the proper strength from bite through an actual rush', async () => {
-  const castAndBite = section('async function cast(){', 'function update(dt){');
   async function startFight(mega, doubleHit) {
     const b = battle({ mega, burst: 5 });
     const { live } = b;
@@ -151,6 +153,7 @@ test('single and double lure-jig hits apply the proper strength from bite throug
     assert.equal(b.messages.at(-1).includes('150%'), doubleHit);
     await live.cast();
     assert.equal(live.phase, 'fight');
+    assert.ok(!live.fish.eelShock);
     return b;
   }
 
@@ -179,6 +182,130 @@ test('single and double lure-jig hits apply the proper strength from bite throug
     assert.ok(soloPressure > 0);
     assert.ok(Math.abs(rushPressure(pair) - 1.5 * soloPressure) < 1e-8);
   }
+});
+
+async function hookBoss(spot, name, { paired = false, mega = false } = {}) {
+  const b = battle({ mega, burst: mega ? 13 : 4.8 });
+  const f = b.live, boss = { name, boss: true, kg: 8, cm: 150 };
+  f.BABA.hero().stats = [35, 40, 0, 19];
+  if (paired) f.BABA.hero().jig = 'lureJig';
+  f.currentLocation = mega ? 'blackRoad' : spot;
+  Object.assign(f.assignedCatch, { loc: f.currentLocation, ...(mega ? { sourceLoc: spot } : {}) },
+    paired ? { name: '우럭', kg: 1, cm: 40, doubleHit: true, secondFish: boss } : boss);
+  Object.assign(f, {
+    speciesData: { [name]: { power: 1.22, max: 15 }, '우럭': { power: .57, max: 3 } },
+    lighthouseFish: {}, getCatchImage() {}, fishStyle() {}, fishPattern: () => ({ frequency: 2.2 }),
+  });
+  vm.runInContext(castAndBite, f);
+  f.bite();
+  await f.cast();
+  assert.equal(f.phase, 'fight');
+  f.holdingDrag = true;
+  return b;
+}
+
+async function hookEel(options) {
+  const b = await hookBoss('fishing', '대왕뱀장어', options);
+  assert.ok(b.live.fish.eelShock);
+  return b;
+}
+
+test('an eel on either hook takes exactly 20% of maximum HP over three active seconds in addition to normal effort', async () => {
+  for (const paired of [false, true]) {
+    const hit = await hookEel({ paired }), miss = await hookEel({ paired });
+    hit.setRandom(() => .29);
+    miss.setRandom(() => .31);
+    const max = hit.live.playerMaxHealth;
+    assert.notEqual(max, 100);
+    for (const b of [hit, miss]) {
+      b.live.fightAge = 3.95;
+      b.step();
+    }
+    for (let tick = 1; tick <= 70; tick++) {
+      if (tick === 24) {
+        const f = hit.live, age = f.fish.eelShock.age, hp = f.playerHealth;
+        f.fishingPaused = true;
+        hit.step(600);
+        assert.equal(f.playerHealth, hp);
+        assert.equal(f.fish.eelShock.age, age);
+        f.fishingPaused = false;
+      }
+      hit.step();
+      miss.step();
+      const damage = miss.live.playerHealth - hit.live.playerHealth;
+      assert.ok(Math.abs(damage - max * .2 * Math.min(tick / 60, 1)) < 1e-8, 'tick ' + tick);
+    }
+    assert.equal(hit.live.phase, 'fight');
+  }
+});
+
+test('a mega eel draws once per active charge and can shock on its second rush after a miss', async () => {
+  const b = await hookEel({ mega: true }), f = b.live;
+  const rolls = [.31, .29];
+  b.setRandom(() => rolls.shift() ?? assert.fail('unexpected extra roll'));
+  f.fightAge = 15.5;
+  f.stunEnd = 15.65;
+  b.step();
+  assert.equal(rolls.length, 2);
+  for (let i = 0; i < 12; i++) b.step();
+  assert.equal(rolls.length, 1);
+  assert.equal(f.fish.eelShock.age, null);
+  f.fightAge = 17.4;
+  b.step();
+  assert.equal(f.runningFish, false);
+  assert.equal(rolls.length, 1);
+  for (let i = 0; i < 10; i++) b.step();
+  assert.equal(rolls.length, 0);
+  assert.ok(f.fish.eelShock.age > 0);
+});
+
+// Use exact sixteenths of a second at charge boundaries. Deduct the ordinary
+// effort rates verified below, so a forced rush alone cannot satisfy the test.
+function expectDamage(b, seconds, fraction) {
+  const f = b.live, before = f.playerHealth;
+  let effort = 0;
+  for (let i = 0; i < seconds * 16; i++) {
+    b.step(1 / 16);
+    assert.equal(f.phase, 'fight');
+    effort += ((f.runningFish ? 3.08 : .462) + .308) / 16;
+  }
+  const extra = (before - f.playerHealth - effort) / f.playerMaxHealth;
+  assert.ok(Math.abs(extra - fraction) < 1e-8, 'at ' + f.fightAge + 's: ' + extra + ' != ' + fraction);
+}
+
+test('white horn previews and stuns do no splash damage, each actual charge costs 20% over three seconds', async () => {
+  const b = await hookBoss('sunkenGate', '성문지기 백각일각고래'), f = b.live;
+  f.fightAge = 3.5;
+  expectDamage(b, .375, 0); // Horn rising.
+  f.stunEnd = 4.25;
+  expectDamage(b, .375, 0); // First splash delayed until stun wears off.
+  assert.equal(f.runningFish, true);
+  expectDamage(b, 1.5, .10);
+  expectDamage(b, 1.5, .10);
+  expectDamage(b, 2.25, 0); // Includes warning and start of second charge at 9.5s.
+  assert.equal(f.runningFish, true);
+  expectDamage(b, 3, .20);
+  assert.equal(f.runningFish, false);
+});
+
+test('lighthouse blackout drains 20% once at 30m, pauses and cannot retrigger on another crossing', async () => {
+  const b = await hookBoss('lighthouse', '등대지기 대왕곰치'), f = b.live;
+  f.fightAge = 3.25;
+  f.dist = 30.01;
+  expectDamage(b, .5, 0);
+  f.dist = 30;
+  expectDamage(b, 1 / 16, 0);
+  assert.equal(f.runningFish, true);
+  expectDamage(b, 1.5, .10);
+  const hp = f.playerHealth;
+  f.fishingPaused = true;
+  b.step(600);
+  assert.equal(f.playerHealth, hp);
+  f.fishingPaused = false;
+  expectDamage(b, 1.5, .10);
+  assert.ok(f.dist > 30);
+  f.dist = 29;
+  expectDamage(b, 3.25, 0);
 });
 
 test('a fish at zero health stays on the line with weaker runs and a tired status', () => {
