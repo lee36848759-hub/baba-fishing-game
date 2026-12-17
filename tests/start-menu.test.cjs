@@ -45,6 +45,35 @@ function lobby() {
   return { $, ctx, calls, hero };
 }
 
+test('trip info folds independently of location and start, and remembers the last choice', () => {
+  const area = section('<select id="location"', '<button id="start">');
+  const fold = area.slice(area.indexOf('</select>') + '</select>'.length).trim();
+  assert.match(fold, /^<details id="tripDetails"[^>]*>\s*<summary>출조 정보 · 적용 효과/);
+  assert.ok(fold.endsWith('</details>'));
+  for (const id of ['spotBoss', 'babaQuota', 'menuWear', 'repairHint', 'mealNextTrip', 'breadNextTrip']) {
+    assert.ok(fold.includes('id="' + id + '"'), id);
+  }
+  const setup = section('function readStored(', 'const fromProgram=') +
+    section('const tripDetails=', '// Keep a way back');
+  const values = new Map();
+  const storage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
+  function load(localStorage = storage) {
+    const panel = { addEventListener(name, fn) { this[name] = fn; }, querySelector() { return this; } };
+    vm.runInNewContext(setup, { window: {localStorage}, $: id => id === 'tripDetails' && panel });
+    return panel;
+  }
+  const first = load();
+  assert.equal(first.open, false);
+  first.open = true; first.toggle();
+  const next = load();
+  assert.equal(next.open, true);
+  next.open = false; next.toggle();
+  assert.equal(load().open, false);
+  const privateTab = load(null);
+  privateTab.open = true; privateTab.toggle();
+  assert.equal(privateTab.open, true);
+});
+
 test('ready lobby exit costs no trip and restores the chosen spot, scroll, and original lobby', async () => {
   const { $, ctx, calls } = lobby();
   await ctx.start();
