@@ -18,6 +18,7 @@ const logic=[
   code('async function flushSaves(){','// One cast. Fish-specific timers'),
   code('function templeCaught(','function gemResult('),
   code('function openResult(){','function showFinalResult(){'),
+  code('function recordValue(r){','function updateRecords(){'),
   code('async function cast(){','function poly('),
   code('let criticalReel=null;','function sizeLabel(')
 ].join('\n');
@@ -32,7 +33,7 @@ function trip(){
   const hero={hero:'nami',stats:[20,30,10,25],slots:[null,null,null,null],xp:20000,
     rod:'electricRod',reel:'electricReel',jig:'fullMoonJig',bag:{}};
   const live=vm.createContext({
-    $:id=>nodes[id]??={style:{},hidden:true,textContent:'',classList:{contains:()=>false}},
+    $:id=>nodes[id]??={style:{},hidden:true,textContent:'',classList:{contains:()=>false,add(){}}},
     document:{body:{dataset:{}},hidden:false},boardScroller:{scrollTop:150},
     BABA:{hero:()=>hero,shopState:()=>({}),showNextTreasure(){},notifyTreasure(){}},
     openingGate:()=>false,saving:false,needsLogin:false,saveState:'',pendingSaves,memoryOnly:new Set(),memberId:'player',
@@ -44,8 +45,9 @@ function trip(){
       saves.push(playId);
       if(live.offline)throw Error('연결 실패');
       const stage=Number(playId);
+      if(stage===3)live.BABA.hero().poseidonEncountered=true;
       return stage===3?{poseidonStage:3,poseidonComplete:true}:
-        {poseidonStage:stage,nextPlayId:String(stage+1),nextFight:fish(stage+1)};
+        {poseidonStage:stage,nextPlayId:String(stage+1),nextFight:{...fish(stage+1),hero:live.BABA.hero().hero}};
     },
     currentLocation:'poseidonSea',phase:'fight',fightAge:22,time:25,holdingReel:true,holdingDrag:false,
     templeRun:{catches:[],receipt:null,carry:null,scene:null},templeDeparted:false,
@@ -160,6 +162,63 @@ for(const control of ['drag','reel','power']){
     for(const name of names)assert.ok(menus[0].copy.includes(name));
   });
 }
+
+test('only a prior clear by this hero skips the finale, after all three catches are saved',async()=>{
+  const {live:v,nodes,land,menus,saves,sounds}=trip();
+  const layers=[];
+  let treasures=0;
+  v.BABA.showNextTreasure=()=>treasures++;
+  v.$('location').value='poseidonSea';
+  Object.assign(v,{
+    phase:'menu',startNavigation:0,pendingCast:null,quotaRemaining:3,
+    FightRig:{prepareGear(){}},gearArt(){},anglerSprites(){},syncHarborMusic(){},updateSpot(){},
+    setTimeout,clearTimeout,
+    PoseidonSea:{async prepare(){layers.push('sea');return true}},
+    SeaGod:{async prepare(){layers.push('lord');return true}}
+  });
+  vm.runInContext(code('async function start(){','async function cast(){'),v);
+  async function enter(){
+    await v.start();
+    assert.equal(v.phase,'ready');
+    v.phase='fight';v.activePlayId='1';v.assignedCatch={...fish(1),hero:v.BABA.hero().hero};
+  }
+  await enter();
+  await land();await land();await land();
+  assert.equal(v.BABA.hero().poseidonEncountered,true);
+  assert.equal(v.assignedCatch.divine,true);
+  v.update(20.5);
+  assert.equal(v.phase,'menu');
+
+  await enter();
+  assert.deepEqual(layers,['sea','lord','sea']);
+  await land();await land();
+  assert.equal(v.assignedCatch.stage,3);
+  v.offline=true;await land();
+  assert.equal(v.phase,'outcome');
+  assert.equal(menus.length,1);
+  assert.equal(nodes.templeRetry.hidden,false);
+  v.offline=false;nodes.templeRetry.onclick();await tick();
+  const soundCount=sounds.length;
+  v.openResult();
+  assert.equal(sounds.length,soundCount);
+  assert.equal(v.phase,'menu');
+  assert.equal(v.templeRun,null);
+  assert.equal(v.assignedCatch,null);
+  assert.equal(v.document.body.dataset.divine,undefined);
+  assert.equal(nodes.templeStage.hidden,true);
+  assert.equal(nodes.templeVoice.hidden,true);
+  assert.equal(treasures,2);
+  assert.equal(menus.length,2);
+  assert.deepEqual(menus[1],menus[0]);
+  assert.deepEqual(saves,['1','2','3','1','2','3','3']);
+
+  const other={...v.BABA.hero(),hero:'robin',poseidonEncountered:false};
+  v.BABA.hero=()=>other;
+  await enter();
+  assert.deepEqual(layers,['sea','lord','sea','sea','lord']);
+  await land();await land();await land();
+  assert.equal(v.assignedCatch.divine,true);
+});
 
 test('the temple waits for both illustrated layers before casting and ignores stale navigation',async()=>{
   const snippet=code('async function start(){','async function cast(){');

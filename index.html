@@ -2900,7 +2900,9 @@ function templeCaught(f){
  run.receipt=null;run.catches.push(f);
  $('templeStage').hidden=false;
  $('templeTitle').textContent=f.stage+' / 3 · '+fishDisplayName(f.name)+' '+f.cm+'cm'+(f.kingdomDrops?.includes('forgeStone')?' · 강화석 1개':'');
- $('templeInfo').textContent=f.stage===3?'신전 안에서 거센 물결이 밀려옵니다.':'체력 '+Math.ceil(playerHealth)+' · 장력 '+Math.round(tension)+'% 유지';
+ $('templeInfo').textContent=f.stage===3
+  ?(run.skipFinale?'마지막 조과를 저장하고 있습니다.':'신전 안에서 거센 물결이 밀려옵니다.')
+  :'체력 '+Math.ceil(playerHealth)+' · 장력 '+Math.round(tension)+'% 유지';
  $('templeRetry').hidden=$('templeBack').hidden=true;
 }
 function templeContinue(){
@@ -2919,6 +2921,7 @@ function templeContinue(){
  landedCatch=null;resultWon=false;resultAge=0;fish=null;
  surgeStrength=0;fishMotion=0;castAge=99;
  if(r.poseidonComplete&&run.catches.length===3){
+  if(run.skipFinale)return finishTemple(run);
   // The finale has no play ID, cannot be landed and can never reach saveCatch.
   activePlayId=null;
   assignedCatch={divine:true,loc:'poseidonSea',boss:true,name:'포세이돈',healthKit:run.carry.healthKit,
@@ -2983,19 +2986,20 @@ function templeFrame(dt){
  $('stamina').textContent='∞';
  $('distance').textContent=Math.max(0,dist).toFixed(1)+'m';
  $('anglerHealth').textContent=Math.ceil(playerHealth)+'/'+playerMaxHealth+' · '+Math.ceil(100*playerHealth/playerMaxHealth)+'%';
- if(scene.done){
-  const tally=run.catches.map(f=>(f.mega?'메가급':'챔피언')+' · '+escapeRank(fishDisplayName(f.name))+' '+f.cm+'cm'+(f.kingdomDrops?.includes('forgeStone')?' · 강화석 1개':'')).join('<br>');
-  const xp=run.catches.reduce((n,f)=>n+RPG.catchXp(f),0);
-  delete document.body.dataset.divine;
-  $('templeVoice').hidden=true;document.body.dataset.result='';
-  templeDeparted=true;
-  assignedCatch=null;activePlayId=null;templeRun=null;fish=null;
-  runningFish=false;holdingReel=holdingDrag=false;tension=0;charge=0;resultWon=false;
-  stopReelSounds();vibrate(0);$('message').textContent='';
-  showMenu('포세이돈과의 조우','포세이돈이 사라지자 거센 물살에 배가 밀려났다.<br>안개 너머로 낯선 섬이 보인다. · 유령섬 Lv.100<br><br>'+tally+'<br><strong>3마리 저장 완료 · 경험치 +'+xp+'</strong>');
-  boardScroller.scrollTop=0;$('start').textContent='다시 출조';
-  renderSave();BABA.showNextTreasure();
- }
+ if(scene.done)finishTemple(run);
+}
+function finishTemple(run){
+ const tally=run.catches.map(f=>(f.mega?'메가급':'챔피언')+' · '+escapeRank(fishDisplayName(f.name))+' '+f.cm+'cm'+(f.kingdomDrops?.includes('forgeStone')?' · 강화석 1개':'')).join('<br>');
+ const xp=run.catches.reduce((n,f)=>n+RPG.catchXp(f),0);
+ delete document.body.dataset.divine;
+ $('templeVoice').hidden=true;document.body.dataset.result='';
+ templeDeparted=true;
+ assignedCatch=null;activePlayId=null;templeRun=null;fish=null;
+ runningFish=false;holdingReel=holdingDrag=false;tension=0;charge=0;resultWon=false;
+ stopReelSounds();vibrate(0);$('message').textContent='';
+ showMenu('포세이돈과의 조우','포세이돈이 사라지자 거센 물살에 배가 밀려났다.<br>안개 너머로 낯선 섬이 보인다. · 유령섬 Lv.100<br><br>'+tally+'<br><strong>3마리 저장 완료 · 경험치 +'+xp+'</strong>');
+ boardScroller.scrollTop=0;$('start').textContent='다시 출조';
+ renderSave();BABA.showNextTreasure();
 }
 
 $('templeRetry').onclick=()=>{
@@ -4538,13 +4542,17 @@ addEventListener('resize',resize);new ResizeObserver(()=>{resize();draw();}).obs
   if(!retrying&&quotaRemaining<=0&&RPG.bungmanLocation()!==spot){
     showStartProblem('이번 회차 종료','이번 회차의 출조 횟수를 모두 사용했습니다.');return;
   }
+  // The third save sets poseidonEncountered before the first finale starts.
+  const skipFinale=spot==='poseidonSea'&&BABA.hero()?.poseidonEncountered===true;
   if(spot==='poseidonSea'){
     const btn=$('start'),label=btn.textContent;
     btn.textContent='신전으로 항해 중…';
     let timer,ready=false;
     try{
+     const layers=[PoseidonSea.prepare()];
+     if(!skipFinale)layers.push(SeaGod.prepare());
      ready=await Promise.race([
-      Promise.all([PoseidonSea.prepare(),SeaGod.prepare()]).then(images=>images.every(Boolean)),
+      Promise.all(layers).then(images=>images.every(Boolean)),
       new Promise(resolve=>{timer=setTimeout(()=>resolve(false),12000)})
      ]);
     }catch{}finally{
@@ -4555,7 +4563,7 @@ addEventListener('resize',resize);new ResizeObserver(()=>{resize();draw();}).obs
     if(!ready){showStartProblem('신전을 불러오지 못했어요','잠시 후 다시 시도해 주세요.');return;}
   }
   templeDeparted=false;
-  templeRun=spot==='poseidonSea'?{catches:[],carry:null,receipt:null,scene:null}:null;
+  templeRun=spot==='poseidonSea'?{skipFinale,catches:[],carry:null,receipt:null,scene:null}:null;
   activePlayId=null;assignedCatch=null;if(!pendingSaves.size)saveState='';
   renderSave();document.body.dataset.result='';castAge=99;charge=0;updateSpot();
   $('catchArt').hidden=true;currentLocation=spot;surgeClock=0;surgeStrength=0;fishMotion=0;phase='ready';syncHarborMusic();
