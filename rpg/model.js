@@ -1321,17 +1321,28 @@ const RPG = (() => {
   return rows;
  }
  function metalPrice(f){return f?.metal?Math.round(f.price*1.1):0}
+ // Use final measured lengths. Both hooks share a single fight and its cap.
+ function championLength(f){
+  const length=item=>item?.champion&&Number.isFinite(item.cm)?Math.max(0,item.cm):0;
+  return length(f)+(f?.doubleHit?length(f.secondFish):0);
+ }
+ function championWear(f){return Math.min(10,Math.ceil(championLength(f)/100))}
  function applyFightWear(s,f){
-  if(!f||f.wearApplied||!f.rodDamage||baseId(f.castRod)==='staffUpper')return;
+  if(!f||f.wearApplied||(!f.rodDamage&&!f.reelDamage))return;
   const c=s.crew[f.hero];
-  if(c.rod===f.castRod)(c.condition??={}).rod=(c.condition.rod??100)-f.rodDamage;
-  else if(!f.castRod)(c.starterCondition??={}).rod=(c.starterCondition.rod??100)-f.rodDamage;
-  else{
-   const stock=current(s),spares=(stock.bag[f.castRod]||0)-wearers(s,f.castRod).length;
-   if(spares>0){
-    const damaged=(stock.wornStock??={})[f.castRod]??=[];
-    if(damaged.length)damaged[0]-=f.rodDamage;
-    else damaged.push(100-f.rodDamage);
+  for(const type of gearTypes){
+   const id=type==='rod'?f.castRod:f.castReel,damage=f[type+'Damage'];
+   if(!damage||f[type+'Destroyed']||baseId(id)===(type==='rod'?'staffUpper':'staffLower'))continue;
+   if(c[type]===id||!id){
+    const condition=c[type]===id?(c.condition??={}):(c.starterCondition??={});
+    condition[type]=(condition[type]??100)-damage;
+   }else{
+    const stock=current(s),spares=(stock.bag[id]||0)-wearers(s,id).length;
+    if(spares>0){
+     const damaged=(stock.wornStock??={})[id]??=[];
+     if(damaged.length)damaged[0]-=damage;
+     else damaged.push(100-damage);
+    }
    }
   }
   f.wearApplied=true;
@@ -1381,7 +1392,7 @@ const RPG = (() => {
    for(const f of Object.values(s.trips||{})){
     if(f?.hero!==c.hero||f.landed||f[cast]!==id)continue;
     if(key)f[cast]=key;
-    else if(slot==='rod')f.wearApplied=true;
+    else f[slot+'Destroyed']=true;
    }
    if(key)c[slot]=key;
    else{
@@ -2299,7 +2310,7 @@ const RPG = (() => {
   let extraDrop=reward?part:null;
   reward??=part;
   const papaPass=rand()<Math.min(1,.12*itemDropMultiplier*pointDropBonus(loc));
-  const rodDamage=!road?.boss&&baseId(c.rod)!=='staffUpper'&&rand()<.05?10+Math.floor(rand()*21):0;
+  const randomRodDamage=!road?.boss&&baseId(c.rod)!=='staffUpper'&&rand()<.05?10+Math.floor(rand()*21):0;
   let burstDuration=loc==='kingdom'?kingdomFish[name].burst+rand()*.7:(boss?4.1:2.6)+(boss?1.9:1.4)*rand();
   const doubleHit=!road&&c.jig==='lureJig'&&rand()<.10;
   const {peak,...rush}=rushOutcome(c,name,kg,boss,rand,doubleHit,first.rushPower);
@@ -2411,7 +2422,9 @@ const RPG = (() => {
   if(haunted)for(const item of [first,secondFish]){
    if(item?.ghost)item.gemPouch=ghostPouch(item.kg,rand);
   }
-  return {...first,doubleHit,...(doubleHit?{secondFish}:{}),devil,firstStun,deferredOverload,rodDamage,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',extraDrop,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,bungman,loc:arena,...(road&&!road.poseidon?{sourceLoc:loc}:{}),hero:c.hero,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
+  const catchPair={...first,doubleHit,...(doubleHit?{secondFish}:{})};
+  const extraWear=isStaff(c)?0:championWear(catchPair);
+  return {...catchPair,devil,firstStun,deferredOverload,rodDamage:randomRodDamage+extraWear,reelDamage:extraWear,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',extraDrop,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,bungman,loc:arena,...(road&&!road.poseidon?{sourceLoc:loc}:{}),hero:c.hero,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
  }
  function ensureBossHorn(loc,item){
   if(loc!=='sunkenGate'||!item.boss)return;
@@ -2425,6 +2438,7 @@ const RPG = (() => {
   if(f.recoverWear){
    c.condition??={};
    for(const [type,id] of [['rod',f.castRod],['reel',f.castReel]]){
+    if(f[type+'Destroyed'])continue;
     if(c[type]===id)c.condition[type]=Math.min(100,(c.condition[type]??100)+quantity);
     else if(!id){
      c.starterCondition??={};
@@ -2468,5 +2482,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,megaChance,ghostMegaChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadDepositPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,megaChance,ghostMegaChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadDepositPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

@@ -51,6 +51,8 @@ const DarkTrial=(()=>{
     fish.doubleHit=true;
     fish.secondFish=rollDarkFish(g,r).fish;
    }
+   // Count each fight once, including losses. Replay uses only the issued seed and controls.
+   if(cfg.championWear)g.championWear=(g.championWear||0)+RPG.championWear(fish);
    // Health and discovery are already frozen on the ticket. Rebuild the
    // other two wing bonuses with the rules in force when it was issued.
    const encounter={...cfg.context,...fish,legacyWingRates:cfg.rules<8};
@@ -163,7 +165,7 @@ const DarkTrial=(()=>{
   const meal=c.meal?.left>0?c.meal.id:null;
   const context={loc:'darkSea',meal,powerBread:!!bonuses.powerBread};
   const stats=RPG.stats(angler,context),fight=RPG.fightStats(angler,context);
-  const config={v:2,rules,target,seed:Math.floor(rand()*4294967296)>>>0,angler,context,
+  const config={v:2,rules,target,seed:Math.floor(rand()*4294967296)>>>0,angler,context,championWear:!RPG.isStaff(c),
    cooldown:RPG.powerHookCooldown(angler)*rate,limit:RPG.rodLimit(angler),maxHealth:stats.maxHealth,
    electric:RPG.isElectric(angler),lucky:!!bonuses.luckyBread,
    price:bonuses.price??1,metal:bonuses.metal??0,shorts:pants==='blackShorts',
@@ -403,8 +405,9 @@ const DarkTrial=(()=>{
   }
   g.t++;
  }
- function replay(config,trace){
-  if((config?.v!==1&&config?.v!==2)||!Array.isArray(trace)||trace.length>ticks)throw Error('INVALID_DARK_INPUT');
+ function replay(config,trace,endTick=ticks){
+  if((config?.v!==1&&config?.v!==2)||!Number.isInteger(endTick)||endTick<0||endTick>ticks||
+     !Array.isArray(trace)||trace.length>endTick)throw Error('INVALID_DARK_INPUT');
   const g=create(config);
   // Only newer tickets carrying the necklace unlock bit 3. Existing tickets
   // keep their original input range and consume no additional random draws.
@@ -412,19 +415,22 @@ const DarkTrial=(()=>{
   for(const input of trace){
    if(!Array.isArray(input)||input.length!==2)throw Error('INVALID_DARK_INPUT');
    const [t,buttons]=input;
-   if(!Number.isInteger(t)||t<g.t||t>=ticks||!Number.isInteger(buttons)||buttons<0||buttons>maxButtons||(buttons&3)===3)
+   if(!Number.isInteger(t)||t<g.t||t>=endTick||!Number.isInteger(buttons)||buttons<0||buttons>maxButtons||(buttons&3)===3)
      throw Error('INVALID_DARK_INPUT');
    while(g.t<t)step(g);
    step(g,buttons);
   }
-  while(g.t<ticks)step(g);
+  while(g.t<endTick)step(g);
   return g;
  }
  function scaleCount(count,required=target){return count>=12?3:count>=8?2:count>=required?1:0}
- function settle(state,id,trace,abandoned,roll=Math.random){
+ function settle(state,id,trace,abandoned,roll=Math.random,endTick){
   const ticket=state.trips?.[id];
   if(!ticket||ticket.loc!=='darkSea'||!state.crew[ticket.hero])throw Error('INVALID_OR_EXPIRED_PLAY');
-  const {caught,sixTicks}=abandoned?{caught:[]}:replay(ticket.dark,trace);
+  // Only a forfeit can use a shortened trace. Older forfeits did not save one.
+  const run=abandoned&&!ticket.dark.championWear?{}:replay(ticket.dark,trace,abandoned?(endTick??0):ticks);
+  const caught=abandoned?[]:run.caught,{sixTicks,championWear=0}=run;
+  if(championWear)RPG.applyFightWear(state,{...ticket,rodDamage:championWear,reelDamage:championWear});
   const required=ticket.dark.v===1?5:target;
   const count=caught.length,completed=!abandoned&&count>=required;
   const moonScales=completed?scaleCount(count,required):0,darkDrops=[];
@@ -432,7 +438,8 @@ const DarkTrial=(()=>{
   let forgeStones=0;
   if(completed){
    for(const item of caught)RPG.land(state,{...item,hero:ticket.hero,loc:'darkSea',
-    recoverWear:ticket.dark.recoverWear,castRod:ticket.castRod,castReel:ticket.castReel});
+    recoverWear:ticket.dark.recoverWear,castRod:ticket.castRod,castReel:ticket.castReel,
+    rodDestroyed:ticket.rodDestroyed,reelDestroyed:ticket.reelDestroyed});
    state.crew[ticket.hero].xp+=xp;
    RPG.grantPetXp(RPG.current(state),ticket.pet??ticket.dark.angler?.tripPet,xp);
    const bag=RPG.current(state).bag;
@@ -453,7 +460,7 @@ const DarkTrial=(()=>{
    if(forgeStones)bag.forgeStone=(bag.forgeStone||0)+forgeStones;
   }
   delete state.trips[id];
-  return {completed,count,target:required,...(completed&&ticket.dark.v===2?{sixTicks}:{}),
+  return {completed,count,target:required,...(championWear?{championWear}:{}),...(completed&&ticket.dark.v===2?{sixTicks}:{}),
    catches:completed?caught.sort((a,b)=>b.score-a.score):[],xp,abandoned,moonScales,darkDrops,forgeStones};
  }
  function sixTime(value){

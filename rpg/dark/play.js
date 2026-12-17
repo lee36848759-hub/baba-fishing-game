@@ -144,16 +144,16 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
    '계속하기',resume,'포기하기',()=>settle(true));
  }
  function settle(abandoned){
-  save({playId:pending.playId,finish:true,target:runTarget(),trace:abandoned?[]:trace,abandoned});
+  save({playId:pending.playId,finish:true,target:runTarget(),trace,abandoned,endTick:game.t});
   finish();
  }
  async function finish(){
   screen('busy','암흑의 공포','결과 확인 중','잠시만 기다려 주세요.',null,null,null);
-  const {playId,trace,abandoned}=pending;
+  const {playId,trace,abandoned,endTick}=pending;
   try{
    let result;
    for(let n=0;;n++){
-    try{result=await api('darkFinish',{playId,trace,abandoned});break}
+    try{result=await api('darkFinish',{playId,trace,abandoned,endTick});break}
     catch(e){
      if(n>=2||!['DARK_TOO_EARLY','NETWORK'].includes(e.code))throw e;
      await new Promise(resolve=>setTimeout(resolve,800));
@@ -161,13 +161,14 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
    }
    const goal=result.target??pending.target??5;
    save(null);confirmed=result;
-   const {count,catches,xp,completed}=result;
+   const {count,catches,xp,completed,championWear}=result;
    const sixth=T.sixTime(result.sixTicks);
    tone(completed?'landHigh':'lost');
    screen('result','암흑의 공포 · '+(abandoned?'출조 포기':count+'마리 / 목표 '+goal+'마리'),
     completed?'도전 완료':'도전 실패',
-    completed?(sixth?'6마리 달성 시간 '+sixth+'\n':'')+'경험치 +'+xp+' · 미정산 물고기 '+count+'마리\n상점에서 물고기를 정산할 수 있습니다.':
-     (abandoned?'출조를 포기했습니다.':goal+'마리 이상 잡아야 완료됩니다.')+'\n물고기와 보상, 도감 기록을 얻지 못했습니다.',
+    (completed?(sixth?'6마리 달성 시간 '+sixth+'\n':'')+'경험치 +'+xp+' · 미정산 물고기 '+count+'마리\n상점에서 물고기를 정산할 수 있습니다.':
+     (abandoned?'출조를 포기했습니다.':goal+'마리 이상 잡아야 완료됩니다.')+'\n물고기와 보상, 도감 기록을 얻지 못했습니다.')+
+     (championWear?'\n챔피언 파이팅 · 로드와 릴 내구도 각각 −'+championWear:''),
     '메인으로',close,null);
    if(completed){
     // Only the confirmed receipt supplies the rewards. A reconnect can
