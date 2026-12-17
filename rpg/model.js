@@ -781,7 +781,7 @@ const RPG = (() => {
  }
  // Equipment boosts scale the original 1/16 chance. Growth adds to the resulting probability.
  const hookMaxChancePerPoint=.0001;
- function powerHookMax(c,fish={}){
+ function powerHookMax(c,fish={},trialRules){
   const boss=!!fish.boss,mega=!!fish.mega;
   const large=!!(fish.large||fish.champion||fish.trophy||mega);
   const set=blackSeaSet(c);
@@ -797,18 +797,19 @@ const RPG = (() => {
   // A mega boss benefits from both conditional boosts but always uses the mega ceiling.
   const gearCap=mega ? .30 : boss ? .45 : large ? .40 : .35;
   const growthBonus=(c.stats?.[0]??0)*hookMaxChancePerPoint;
-  // A companion adds flat percentage points after the equipment cap.
-  const petBonus=Object.hasOwn(pets,fightPet(c,fish))?petMaxChance:0,cap=gearCap+petBonus;
-  const chance=Math.min(gearCap,(100+bonus)/1600+growthBonus)+petBonus;
+  // Only previously issued Dark Trial tickets used a higher cap with a pet.
+  const petBonus=Object.hasOwn(pets,fightPet(c,fish))?petMaxChance:0;
+  const cap=trialRules===5||trialRules===6?gearCap+petBonus:gearCap;
+  const chance=Math.min(cap,(100+bonus)/1600+growthBonus+petBonus);
   // The temporary soul bonus applies after the normal equipment cap.
   const soul=fish.soulBoost&&relic(c,'soulNecklace');
   if(soul)return {bonus:bonus+soul.maxBoost,growthBonus,cap:Math.min(1,cap+soul.maxBoost/1600),chance:Math.min(1,chance+soul.maxBoost/1600)};
   return {bonus,growthBonus,cap,chance};
  }
- function hookTier(c,boss,rand=Math.random,large=false,mega=false,soulBoost=false,pet){
+ function hookTier(c,boss,rand=Math.random,large=false,mega=false,soulBoost=false,pet,trialRules){
   const tier=Math.floor(rand()*16);
   if(tier===15)return tier;
-  const {chance}=powerHookMax(c,{boss,large,mega,soulBoost,pet});
+  const {chance}=powerHookMax(c,{boss,large,mega,soulBoost,pet},trialRules);
   // Preserve the original 16-tier draw; distribute the extra chance over non-MAX hits.
   return chance>1/16&&rand()<(16*chance-1)/15?15:tier;
  }

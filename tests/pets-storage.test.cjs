@@ -13,7 +13,7 @@ const all=['kkoko','pair','geumju','tan','bbaggu','daol','kkul','bokgil'];
 const expected=ids=>Object.fromEntries(ids.map(k=>[k,20]));
 const hero='sanji', alt='nami';
 const member={id:'pet-fixture',nickname:'Test',canResetQuota:false};
-function fixture({coins=1000000,level=1,bread=0,pets}={}){
+function fixture({coins=1000000,level=1,bread=0,pets,gear}={}){
  let record, revision=1, commits=0, count=0, conflicts=0, deny=null, api, RPG, DarkTrial;
  const receipts=new Map(), writeCalls=[];
  const db={
@@ -69,6 +69,7 @@ function fixture({coins=1000000,level=1,bread=0,pets}={}){
  reload();
  let state=RPG.fresh();RPG.command(state,'create',hero);
  const c=RPG.current(state);c.coins=coins;c.xp=RPG.xpForLevel(level);
+ if(gear)Object.assign(c,gear);
  if(bread)c.bread={plain:bread};
  if(pets)c.pets=pets;
  record=JSON.stringify(state);
@@ -312,6 +313,22 @@ test('ordinary starts freeze each companion, stale unequip is rejected and repea
   assert.equal(f.RPG.powerHookMax(c,saved).chance,1/16+.10);
  }
  assert.deepEqual((await f.recheck()).owned,Object.fromEntries(all.map(id=>[id,19])));
+});
+test('last-charge Dark Sea tickets freeze the capped MAX chance even after the pet sleeps',async()=>{
+ const gear={rod:'deepSeaRod',reel:'rainbowReel',jig:'fullMoonJig',slots:Array(4).fill('bladeNecklace')};
+ const f=fixture({level:105,gear,pets:{active:'bokgil',owned:{bokgil:1},food:0}});
+ const options={location:'darkSea',darkRules:f.DarkTrial.rules,playId:uuid()};
+ const ticket=(await f.start(options)).catch;
+ assert.equal(ticket.dark.maxChance,.35);
+ assert.equal(f.info().owned.bokgil,0);
+ const next=(await f.start({...options,playId:uuid()})).catch;
+ assert.equal(next.dark.maxChance,.30);
+ f.reload();
+ const replay=(await f.start(options)).catch;
+ assert.deepEqual(replay,ticket);
+ const {angler}=f.DarkTrial.create(replay.dark).config;
+ assert.equal(f.RPG.powerHookMax(angler).chance,.35);
+ assert.equal(f.RPG.powerHookMax(angler,{mega:true}).chance,.30);
 });
 test('timed Dark Sea replay keeps cast companion with the account free to equip a different one',async()=>{
  const f=fixture({level:105});

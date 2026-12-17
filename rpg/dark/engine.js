@@ -7,7 +7,8 @@ for(const {name,minCm,maxCm} of darkSpecies){
 const DarkTrial=(()=>{
  // Ticket v2 saves six catches. Rules 3 added grades and stronger rushes,
  // 4 added the keeper pair, 5 the brooch stun and 6 the shared pet MAX bonus.
- const rules=6,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
+ // Rules 7 include pet bonuses within the normal MAX ceiling.
+ const rules=7,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
  const rate=20, duration=120, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;
@@ -258,7 +259,7 @@ const DarkTrial=(()=>{
   spend(g,1.25);
   if(!blessed&&r()<f.hookMiss){signal(g,'hookMiss');return}
   const maxPet=cfg.rules===5&&c.tripPet!=='bbaggu'?null:c.tripPet;
-  const tier=blessed?15:RPG.hookTier(c,false,r,g.fish.large,!!g.fish.mega,g.soul?.boost,maxPet);
+  const tier=blessed?15:RPG.hookTier(c,false,r,g.fish.large,!!g.fish.mega,g.soul?.boost,maxPet,cfg.rules);
   const double=keeper&&tier===15&&r()<keeper.doubleChance;
   const factor=glowing?(double?keeper.combinedRecovery:keeper.chargedRecovery):double?keeper.doubleRecovery:1;
   // Retain the timed point's hook distance unit; use the ordinary range,

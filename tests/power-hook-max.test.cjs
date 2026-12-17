@@ -15,7 +15,7 @@ function hits(c, fish={}) {
   let count=0;
   for (let tier=0;tier<16;tier++) for (let band=0;band<1500;band++) {
     let draws=0;
-    const actual=RPG.hookTier(c,fish.boss,()=>draws++===0?(tier+.5)/16:(band+.5)/1500,fish.large,fish.mega);
+    const actual=RPG.hookTier(c,fish.boss,()=>draws++===0?(tier+.5)/16:(band+.5)/1500,fish.large,fish.mega,false,fish.pet);
     if(actual===15)count++;
     else assert.equal(actual,tier);
   }
@@ -84,13 +84,27 @@ test('ceilings remain effective when a future rod exceeds current roll limits',(
     }
   }finally{delete RPG.goods.futureRod}
 });
+test('a charged cast uses the same MAX ceilings in the live tier draw, even with growth and equipment',()=>{
+  const c={...gear,jig:'fullMoonJig',shirt:'captainJacket',stats:[80],slots:Array(4).fill('bladeNecklace')};
+  for(const [fish,cap] of [[{},.35],[{large:true},.40],[{boss:true},.45],[{mega:true},.30],[{boss:true,mega:true},.30]]){
+    const ticket={...fish,pet:'bokgil'};
+    assert.equal(chance(c,ticket),cap);
+    assert.equal(hits(c,ticket),24000*cap);
+  }
+});
 test('inventory distinguishes boss, large and mega results and uses actual MAX effects',()=>{
   const html=read('index.html');
   const build=vm.runInNewContext(html.slice(html.indexOf(' function maxChancePanel('),html.indexOf(' function renderShelves('))+'\nmaxChancePanel',{RPG});
   const node=(tag,cls,value)=>({tag,cls,value,children:[],append(...nodes){this.children.push(...nodes)}});
-  const panel=build({...gear,stats:[10,0,0,0]},{instantLandChance:.3,powerHookStunChance:.9,powerStunSeconds:3},node);
+  const fight={instantLandChance:.3,powerHookStunChance:.9,powerStunSeconds:3};
+  const panel=build({...gear,stats:[10,0,0,0]},fight,node);
   const grid=panel.children.find(x=>x.cls==='maxChanceGrid');
   assert.deepEqual(grid.children.map(x=>x.children[1].value),['14.475%','17.6%','39.475%','42.6%','17.6%','30%']);
   assert.match(panel.children.find(x=>x.value?.includes('후킹 1P당')).value,/현재 10P로 \+0\.1%p/);
   assert.match(panel.children.find(x=>x.cls==='maxChanceExtras').value,/30%.*3초 스턴 90%/);
+  const active=build({...gear,pets:{active:'tan',owned:{tan:1},food:0}},fight,node);
+  const cells=active.children.find(x=>x.cls==='maxChanceGrid').children;
+  assert.match(active.children.find(x=>x.value?.includes('김탄')).value,/장비와 합산해 어종별 상한 적용/);
+  assert.deepEqual(cells.map(x=>x.children[1].value),['24.375%','27.5%','45%','45%','27.5%','30%']);
+  assert.deepEqual(cells.map(x=>x.children[2].value),grid.children.map(x=>x.children[2].value));
 });

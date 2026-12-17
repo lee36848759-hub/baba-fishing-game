@@ -300,9 +300,27 @@ test('a stale client cannot spend a trip on a new ruleset',async()=>{
   assert.match((await call('start',{darkRules:2})).error,/새로고침/);
   assert.match((await call('start',{darkRules:3})).error,/새로고침/);
   assert.match((await call('start',{darkRules:5})).error,/새로고침/);
+  assert.match((await call('start',{darkRules:6})).error,/새로고침/);
   assert.match((await call('start',{darkRules:undefined})).error,/새로고침/);
   assert.deepEqual(writes,[]);
   assert.deepEqual(structuredClone(state()),before);
+});
+
+test('new casts cap the companion bonus but issued rules 5 and 6 tickets retain their original roll',()=>{
+  const {hero}=fixture(100,{rod:'deepSeaRod',reel:'rainbowReel',jig:'fullMoonJig',
+    slots:Array(4).fill('bladeNecklace'),pets:{owned:{bbaggu:20},active:'bbaggu',food:0}});
+  const current=T.entry(hero(),()=>.375).dark;
+  assert.equal(current.maxChance,.35);
+  // Seed 94 puts the first charged roll between the new 35% and the old 40%.
+  for(const rules of [5,6,T.rules]){
+    const cfg={...current,seed:94,rules,maxChance:rules<7?.40:.35};
+    const first=T.create(cfg);
+    first.charge=cfg.cooldown;
+    T.step(first,4);
+    assert.equal(first.flash.key,rules<7?'moonMax':'power');
+    const {trace,g}=play(cfg);
+    assert.deepEqual(structuredClone(replay(cfg,trace)),structuredClone(g));
+  }
 });
 
 test('old five-fish tickets still settle with the old cooldown and threshold',()=>{

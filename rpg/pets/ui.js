@@ -25,7 +25,7 @@ const PetUI=(()=>{
   if(food)return confirmTrade('구매','펫 먹이',qty,qty*price,'개','스태미나가 떨어지면 출조할 때 자동으로 먹이를 사용해요.',art('petFood'));
   const pet=RPG.pets[id];
   if(Object.hasOwn(RPG.petState(c).owned,id))throw Error('이미 보유한 펫입니다.');
-  return confirmTrade('구매',pet.name,1,price,'종',['보관함의 펫 칸에서 동반할 수 있어요.',pet.skill+' · '+pet.effect],art(id));
+  return confirmTrade('구매',pet.name,1,price,'종',['보관함에서 동반하면 장비와 합산해 어종별 상한까지만 적용됩니다.',pet.skill+' · '+pet.effect],art(id));
  }
  function message(op,id,qty){
   if(op==='buyPetFood')return '펫 먹이 '+number(qty)+'개 구매 완료';

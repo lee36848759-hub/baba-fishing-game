@@ -91,6 +91,7 @@ test('All eight pets including 복길이 display the same MAX boost across shop,
   const confirm=PetUI.confirm(c,'buyPet',id,1);
   assert.deepEqual(confirm.slice(0,5),['구매',pet.name,1,100000,'종']);
   assert.ok(confirm[5].includes('결정적 한방 · 파워후킹 MAX 확률 +10%p'));
+  assert.match(confirm[5][0],/장비와 합산해 어종별 상한/);
   action(item).click();
   assert.throws(()=>PetUI.confirm(c,'buyPet',id,1),/보유/);
  }

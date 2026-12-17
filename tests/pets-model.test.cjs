@@ -111,6 +111,8 @@ test('independent stamina, late auto-feed and sleep do not use bread or block un
  assert.equal(c.bread.power,0);assert.equal(c.bread.plain,4);
  assert.equal(RPG.readyPet(c),null);
  assert.equal(RPG.petState(c).active,'daol');
+ assert.equal(RPG.powerHookMax(c).chance,1/16);
+ assert.equal(RPG.powerHookMax(c).cap,.35);
  assert.throws(()=>command('buyPet','daol'),/이미/);
  const sleeping=roll();
  assert.equal(sleeping.pet,null);
@@ -153,7 +155,7 @@ test('every encounter in one cast shares one stamina charge including doubles an
  assert.equal(stock.owned.pair,0);
  assert.equal(RPG.readyPet(c),null);
 });
-test('each active companion only adds ten MAX percentage points and never stacks with stored pets',()=>{
+test('each active companion adds up to ten MAX percentage points within the shared equipment cap',()=>{
  const {c,command}=player();
  const bare=copy(c);
  for(const id of ids)command('buyPet',id);
@@ -166,12 +168,16 @@ test('each active companion only adds ten MAX percentage points and never stacks
   assert.deepEqual(RPG.healthEquipment(c),RPG.healthEquipment(bare));
   assert.deepEqual(RPG.fightStats(c),RPG.fightStats(bare));
   assert.equal(RPG.powerHookMax(c).chance,.1625);
-  const gear={...c,rod:'deepSeaRod',reel:'rainbowReel',jig:'poseidonShard',hero:'luffy',slots:Array(4).fill('strawHat')};
-  for(const fish of [{},{large:true},{champion:true},{boss:true},{boss:true,large:true},{mega:true},{boss:true,mega:true}]){
+  // 33.125% before the companion, 39.375% on bosses. Mega is already capped.
+  const gear={...c,rod:'deepSeaRod',reel:'rainbowReel',jig:'fullMoonJig',hero:'luffy',
+   shirt:'captainJacket',slots:['bladeNecklace','bladeNecklace','bladeNecklace','strawHat']};
+  for(const [fish,cap] of [[{},.35],[{large:true},.40],[{champion:true},.40],[{trophy:true},.40],
+   [{boss:true},.45],[{boss:true,large:true},.45],[{mega:true},.30],[{boss:true,mega:true},.30]]){
    const base=RPG.powerHookMax({...gear,pets:null},fish);
    const actual=RPG.powerHookMax(gear,fish);
-   near(actual.chance,base.chance+.10);
-   near(actual.cap,base.cap+.10);
+   assert.equal(base.cap,cap);
+   assert.equal(actual.cap,cap);
+   assert.equal(actual.chance,cap);
   }
  }
  command('unequipPet',ids.at(-1));
