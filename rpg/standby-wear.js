@@ -8,14 +8,21 @@ const StandbyWear=(()=>{
   if(RPG.baseId(id)===(rod?'staffUpper':'staffLower'))
    return {text:'무제한',tone:'unlimited',value:100};
   const value=Math.max(0,Math.min(100,c.condition?.[type]??100));
-  return {text:value+'/100',tone:value===0?'broken':value<=20?'low':'normal',value};
+  return {text:value+'/100',tone:value===0?'broken':value<=(rod?49:20)?'low':'normal',value};
  }
  function render(c){
   const pair=c&&Object.keys(parts).map(type=>({type,...read(c,type)}));
+  const equipped=c&&RPG.tackleReady(c);
+  const performance=equipped?Math.round(RPG.rodPerformance(c)*100)+'%':'—';
+  const limit=equipped?'버티기 '+RPG.rodLimit(c).toLocaleString('ko-KR',{maximumFractionDigits:1}):'세트 장비 필요';
   for(const id of ['menuWear','readyWear']){
    const panel=document.getElementById(id);
    panel.hidden=!c;
    if(!c)continue;
+   const info=panel.querySelector('.rodPerformance');
+   info.dataset.tone=pair[0].tone;
+   info.querySelector('b').textContent=performance;
+   info.querySelector('small').textContent=limit;
    for(const {type,text,tone,value} of pair){
     const cell=panel.querySelector('[data-part="'+type+'"]');
     const number=cell.querySelector('b');
@@ -23,12 +30,12 @@ const StandbyWear=(()=>{
     cell.dataset.tone=tone;
     cell.style.setProperty('--remaining',value+'%');
     number.textContent=text;
-    const warning=tone==='broken'?' · 수리 필요':tone==='low'?' · 내구도 낮음':'';
+    const warning=tone==='broken'?(type==='rod'?' · 성능 50%로 사용 가능':' · 수리 필요'):tone==='low'?' · 내구도 낮음':'';
     cell.title=parts[type]+' 내구도 '+text+warning;
    }
   }
   const help=document.getElementById('repairHint');
-  help.hidden=!pair||!pair.some(item=>item.tone==='broken');
+  help.hidden=!pair||!pair.some(item=>item.type==='reel'&&item.tone==='broken');
  }
  return {read,render};
 })();

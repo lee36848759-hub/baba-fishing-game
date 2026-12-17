@@ -9,7 +9,8 @@ const DarkTrial=(()=>{
  // 4 added the keeper pair, 5 the brooch stun and 6 the shared pet MAX bonus.
  // Rules 7 include pet bonuses within the normal MAX ceiling.
  // Rules 9 freeze the companion level for deterministic MAX rolls.
- const rules=9,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
+ // Rules 10 freeze rod durability before the casting cost. Older tickets retain full power.
+ const rules=10,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
  const rate=20, duration=120, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;
@@ -159,7 +160,7 @@ const DarkTrial=(()=>{
   // expiring when the cast is charged may change a server replay.
   const {hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing}=c;
   const angler={hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing,stats:[...c.stats],slots:[...c.slots],
-   breadEffects:{...c.breadEffects}};
+   condition:{rod:Math.max(0,c.condition?.rod??100)},breadEffects:{...c.breadEffects}};
   angler.tripPet=RPG.readyPet(c);
   if(angler.tripPet)angler.tripPetLevel=RPG.petLevel(c,angler.tripPet);
   const meal=c.meal?.left>0?c.meal.id:null;
@@ -259,7 +260,7 @@ const DarkTrial=(()=>{
   const cfg=g.config,c=cfg.angler,f=g.fight,rod=RPG.goods[c.rod],r=()=>random(g);
   const blessed=g.kit.maxReady;
   g.kit.maxReady=false;g.charge=0;
-  const keeper=RPG.baseId(c.rod)==='afterglowRod'?RPG.afterglowBonuses(RPG.labRate(c.rod)):null;
+  const keeper=RPG.baseId(c.rod)==='afterglowRod'?RPG.rodAfterglow(c):null;
   const glowing=keeper&&g.glow>=12*rate;
   if(glowing)g.glow=0;
   spend(g,1.25);
@@ -285,7 +286,7 @@ const DarkTrial=(()=>{
    g.energy=0;signal(g,'critical');return;
   }
   if(cfg.blockTicks)g.blockUntil=g.t+cfg.blockTicks;
-  const rodStun=rod?.stunSeconds&&r()<rod.stunChance?rod.stunSeconds:0;
+  const rodStun=rod?.stunSeconds&&r()<f.rodStunChance?rod.stunSeconds:0;
   const jig=c.jig==='rainbowJig'&&r()<.10?5:0;
   const spear=f.spearStunChance>0&&r()<f.spearStunChance?f.spearStunSeconds:0;
   const belt=f.beltStunChance>0&&r()<f.beltStunChance?f.beltStunSeconds:0;
@@ -430,7 +431,7 @@ const DarkTrial=(()=>{
   // Only a forfeit can use a shortened trace. Older forfeits did not save one.
   const run=abandoned&&!ticket.dark.championWear?{}:replay(ticket.dark,trace,abandoned?(endTick??0):ticks);
   const caught=abandoned?[]:run.caught,{sixTicks,championWear=0}=run;
-  if(championWear)RPG.applyFightWear(state,{...ticket,rodDamage:championWear,reelDamage:championWear});
+  const rodWear=championWear&&RPG.applyFightWear(state,{...ticket,rodDamage:championWear,reelDamage:championWear});
   const required=ticket.dark.v===1?5:target;
   const count=caught.length,completed=!abandoned&&count>=required;
   const moonScales=completed?scaleCount(count,required):0,darkDrops=[];
@@ -460,7 +461,7 @@ const DarkTrial=(()=>{
    if(forgeStones)bag.forgeStone=(bag.forgeStone||0)+forgeStones;
   }
   delete state.trips[id];
-  return {completed,count,target:required,...(championWear?{championWear}:{}),...(completed&&ticket.dark.v===2?{sixTicks}:{}),
+  return {completed,count,target:required,...(championWear?{championWear,rodWear}:{}),...(completed&&ticket.dark.v===2?{sixTicks}:{}),
    catches:completed?caught.sort((a,b)=>b.score-a.score):[],xp,abandoned,moonScales,darkDrops,forgeStones};
  }
  function sixTime(value){
