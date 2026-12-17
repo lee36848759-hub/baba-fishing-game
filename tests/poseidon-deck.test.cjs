@@ -18,6 +18,7 @@ const logic=[
 function scene(){
  const images=new Map(),draws=[],curves=[];
  function image(path){
+  path=path.split('?')[0];
   if(!images.has(path)){
    const b=read(path);
    assert.equal(b.toString('ascii',12,16),'VP8X',path);
@@ -54,6 +55,72 @@ test('the loading floor extends across the screen and the fight camera clears th
  assert.equal(img,s.deck);
  assert.ok(x<0&&x+dw>s.w&&y+dh>=s.h);
  assert.ok(y+dh*389/941>s.h*.84);
+});
+
+function deckLoader(){
+ let clock=0;
+ const requests=[],draws=[];
+ class Preview{
+  set src(value){
+   assert.ok(value.startsWith('data:image/png;base64,'));
+   const png=Buffer.from(value.split(',')[1],'base64');
+   assert.equal(png.toString('ascii',1,4),'PNG');
+   this.naturalWidth=png.readUInt32BE(16);
+   this.naturalHeight=png.readUInt32BE(20);
+   this.complete=true;
+  }
+ }
+ const art={
+  image(url){
+   const image={url,complete:true,naturalWidth:0,naturalHeight:0};
+   requests.push(image);
+   return image;
+  },
+  ready:img=>img.decoded,
+  material:img=>img
+ };
+ const ship=vm.runInNewContext(read('rpg/sail/foredeck.js')+';SailingShip',{
+  Image:Preview,Date:{now:()=>clock},BabaArt:art
+ });
+ const ctx={drawImage:(...args)=>draws.push(args)};
+ function frame(ms,point='blackRoad',fight=false){
+  clock=ms;draws.length=0;
+  ship.bow(ctx,390,350,point,fight);
+  assert.equal(draws.length,fight?1:3);
+  return draws[0][0];
+ }
+ return {requests,frame,draws};
+}
+
+test('a failed bow download shows the bundled ship and recovers at sea without a page reload',()=>{
+ const {frame,requests,draws}=deckLoader();
+ const preview=frame(0);
+ assert.equal(preview.naturalWidth,512);
+ assert.equal(preview.naturalHeight,288);
+ assert.equal(draws[2][3],preview.naturalWidth);
+ assert.equal(draws[2][2]+draws[2][4],preview.naturalHeight);
+ assert.equal(frame(240,'blackSea',true),preview);
+ for(let time=250;time<1000;time+=10)assert.equal(frame(time),preview);
+ assert.equal(requests.length,1);
+ assert.equal(frame(1000),preview);
+ assert.equal(requests.length,2);
+ assert.notEqual(requests[0].url,requests[1].url);
+ Object.assign(requests[1],{naturalWidth:1672,naturalHeight:941,decoded:true});
+ assert.equal(frame(1050),requests[1]);
+ assert.deepEqual(draws[2].slice(1,5),[0,330,1672,611]);
+ assert.equal(frame(90000,'crystalGate',true),requests[1]);
+ assert.equal(requests.length,2);
+});
+
+test('slow or stalled decoding keeps one visible ship and limits network retries',()=>{
+ const {frame,requests}=deckLoader();
+ const preview=frame(0);
+ Object.assign(requests[0],{naturalWidth:1672,naturalHeight:941,decoded:false});
+ assert.equal(frame(14999),preview);
+ assert.equal(requests.length,1);
+ for(let time=15000;time<=300000;time+=1000)assert.equal(frame(time),preview);
+ assert.equal(requests.length,5);
+ assert.equal(new Set(requests.map(r=>r.url)).size,5);
 });
 
 test('centered prow and timber floor support all seven anglers through the cast and victory hop',()=>{
