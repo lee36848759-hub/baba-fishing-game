@@ -1,0 +1,35 @@
+/* The postbox stays in the cabin, outside the scrollable shelving panel. */
+#rpgPanel #cabinMailbox{display:none}
+#rpgPanel[data-section="bag"]:not([data-hero=""]) #cabinMailbox{
+ display:flex;flex-direction:column;align-items:center;position:absolute;z-index:4;
+ left:max(env(safe-area-inset-left),clamp(9px,2vw,32px));bottom:max(12px,env(safe-area-inset-bottom),2.7vh);
+ width:clamp(76px,10vw,118px);padding:0;min-width:0;background:none;border:none;
+ cursor:pointer;color:#ffefbb;filter:drop-shadow(0 3px 4px #150b08a6)
+}
+#cabinMailbox svg{display:block;width:100%;height:auto}
+#cabinMailbox .mailboxSign{
+ margin-top:-11%;font-weight:850;letter-spacing:.12em;font-size:clamp(13px,1.5vw,17px);
+ padding:3px 9px 4px 11px;border:2px solid #dba251;border-radius:6px;
+ background:linear-gradient(#8b4a25,#4d2416);box-shadow:0 0 0 2px #462113,inset 0 1px 0 #ffdf995c;
+ text-shadow:0 1px 1px #2a0d05;white-space:nowrap
+}
+#cabinMailbox:focus-visible{outline:3px solid #fff2af;outline-offset:5px}
+#cabinMailbox:active{transform:translateY(2px)}
+#bagMailBadge,#cabinMailBadge{
+ position:absolute;display:grid;place-items:center;pointer-events:none;z-index:2;line-height:1;
+ filter:drop-shadow(0 2px 2px #3c1a0b80)
+}
+#bagMailBadge[hidden],#cabinMailBadge[hidden]{display:none}
+#bagMailBadge{left:5%;top:50%;transform:translateY(-50%);width:28px}
+#cabinMailBadge{bottom:99%;left:29%;width:42%}
+#bagMailBadge svg,#cabinMailBadge svg{width:100%;display:block;height:auto}
+@media(max-width:680px) and (orientation:portrait){
+ #rpgPanel[data-section="bag"]:not([data-hero=""]) #cabinMailbox{width:clamp(64px,19vw,90px);left:5%;bottom:max(10px,env(safe-area-inset-bottom))}
+}
+@media(max-height:440px) and (orientation:landscape){
+ #rpgPanel[data-section="bag"]:not([data-hero=""]) #cabinMailbox{width:65px;bottom:max(9px,env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:no-preference){
+ #cabinMailBadge:not([hidden]){animation:mailArrived 1.5s ease-in-out infinite}
+ @keyframes mailArrived{50%{transform:translateY(-5px) rotate(-6deg)}}
+}

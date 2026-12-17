@@ -3395,6 +3395,86 @@ async function openSession(member: Member, key: CryptoKey) {
   return response({ok: true, sessionToken: unsigned + '.' + encodePart(new Uint8Array(signature)), expiresAt});
 }
 
+// Only the verified account can address its mailbox. Database identifiers,
+// request receipts and the other member's profile are never sent to clients.
+async function mailPending(db,m){
+  const {data,error}=await db.rpc('baba_mail_pending',{m});
+  if(error)throw error;
+  return data===true;
+}
+function mailView(row,sent){
+  return {id:row.id,peer:sent?row.recipient_name:row.sender_name,body:row.message,items:row.items,
+    sentAt:row.sent_at,readAt:row.read_at,claimedAt:row.claimed_at};
+}
+async function handleMail(db,member,input,read,view){
+  const m=member.id,{op,mailId}=input;
+  const invalid=(error,status=400)=>response({error},status);
+  const validId=id=>Number.isSafeInteger(id)&&id>0;
+  const fields='id,sender_name,recipient_name,message,items,sent_at,read_at,claimed_at';
+  const table=()=>db.from('baba_mail_letters');
+  if(op==='badge')return response({ok:true,hasMail:await mailPending(db,m)});
+  if(op==='list'){
+    if(!['inbox','sent'].includes(input.box)||(input.before!=null&&!validId(input.before)))
+      return invalid('우편함 목록을 다시 확인해 주세요.');
+    const sent=input.box==='sent',size=20;
+    let query=table().select(fields).eq(sent?'sender':'recipient',m);
+    if(input.before!=null)query=query.lt('id',input.before);
+    const [{data,error},hasMail]=await Promise.all([query.order('id',{ascending:false}).limit(size+1),mailPending(db,m)]);
+    if(error)throw error;
+    return response({ok:true,hasMail,letters:data.slice(0,size).map(row=>mailView(row,sent)),more:data.length>size});
+  }
+  if(op==='read'){
+    if(!validId(mailId))return invalid('우편 번호를 확인해 주세요.');
+    let result=await table().update({read_at:new Date().toISOString()})
+      .eq('id',mailId).eq('recipient',m).is('read_at',null).select(fields).maybeSingle();
+    if(!result.error&&!result.data)
+      result=await table().select(fields).eq('id',mailId).eq('recipient',m).maybeSingle();
+    if(result.error)throw result.error;
+    if(!result.data)return invalid('받은 우편을 찾지 못했습니다.',404);
+    return response({ok:true,letter:mailView(result.data,false),hasMail:await mailPending(db,m)});
+  }
+  const send=op==='send',parts=[];
+  if(!send&&(op!=='claim'||!validId(mailId)))return invalid('우편 요청을 확인해 주세요.');
+  const text=typeof input.body==='string'?input.body.trim():'';
+  const recipient=typeof input.recipient==='string'?input.recipient.trim():'';
+  if(send){
+    if(typeof input.requestId!=='string'||!uuid.test(input.requestId))return invalid('발송 요청 번호를 확인해 주세요.');
+    if(input.replyTo!=null&&!validId(input.replyTo))return invalid('답장할 우편을 다시 확인해 주세요.');
+    if(!recipient||recipient.length>200||recipient.includes('\0'))return invalid('받는 분의 닉네임을 선택해 주세요.');
+    if(!Array.isArray(input.items)||input.items.length>5)return invalid('물품은 한 통에 최대 5종까지 보낼 수 있습니다.');
+    if(!text&&!input.items.length)return invalid('메시지나 아이템을 추가해 주세요.');
+    if(text.length>500||text.includes('\0'))return invalid('메시지를 500자 이내로 작성해 주세요.');
+    for(const item of input.items){
+      const id=RPG.canonicalAncient(item?.id),qty=item?.qty;
+      if(!RPG.requestKey(id)||!validId(qty)||parts.some(part=>part.id===id))
+        return invalid('보낼 수 있는 아이템과 수량을 확인해 주세요.');
+      // No client-supplied stats or wear. The transaction extracts those from stock.
+      parts.push({id,qty});
+    }
+  }
+  for(let attempt=0;attempt<3;attempt++){
+    const {state,revision}=await read();
+    if(!state.active||state.active!==input.expectedHero)return invalid('RPG_HERO_CHANGED',409);
+    if(send){
+      // Drop only preset references here. The RPC checks the actual bag, all worn
+      // copies and trade locks, and handles duplicate requests before any debit.
+      const bag=RPG.current(state).bag;
+      for(const part of parts)RPG.pruneEquipmentPresets(state,part.id,(bag[part.id]||0)-part.qty);
+    }
+    const {data,error}=await db.rpc('baba_mail_transfer',{
+      m,n:member.nickname,rev:revision,profile_body:state,rid:send?input.requestId:null,
+      target_nick:send?recipient:null,memo:send?text:null,parts:send?parts:null,claim_id:send?null:mailId,
+      reply_id:send?input.replyTo??null:null
+    });
+    if(error?.message==='RPG_CONFLICT')continue;
+    if(error?.code==='P0001'&&/^[가-힣]/.test(error.message))return invalid(error.message,409);
+    if(error)throw error;
+    const [profile,hasMail]=await Promise.all([read(),mailPending(db,m)]);
+    return response({ok:true,...view(profile),hasMail,letter:mailView(data,send)});
+  }
+  return invalid('보관함이 변경되었습니다. 다시 시도해 주세요.',409);
+}
+
 Deno.serve(async req => {
   if(req.headers.get('upgrade')?.toLowerCase()==='websocket')return response({error:'RAID_ENDPOINT_MOVED'},410);
   if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
@@ -3490,12 +3570,13 @@ Deno.serve(async req => {
       return response({ok:true,news:data});
     }
     if(action==='treasureNews'){
-      const {data,error}=await db.from('baba_rpg_treasure_news')
+      const [{data,error},hasMail]=await Promise.all([db.from('baba_rpg_treasure_news')
         .select('nickname,item_id,found_at,quantity,news_message')
         .not('item_id','in','('+RPG.rodMaterials.join(',')+')').order('found_at',{ascending:false})
-        .order('play_id',{ascending:false}).limit(10);
+        .order('play_id',{ascending:false}).limit(10),
+        mailPending(db,member.id).catch(()=>undefined)]);
       if(error)throw error;
-      return response({ok:true,news:data});
+      return response({ok:true,news:data,hasMail});
     }
     if(action==='adminEquipment'||action==='adminJournal'||action==='adminMarkJournal'){
       if(version!==5||!member.canResetQuota)return response({error:'ADMIN_REQUIRED'},403);
@@ -3650,7 +3731,7 @@ Deno.serve(async req => {
       if(error)throw error;
       return response({ok:true,paid:data});
     }
-    if(['status','port','market','rpg','start','saveCatch','darkFinish'].includes(action)){
+    if(['status','port','market','mail','rpg','start','saveCatch','darkFinish'].includes(action)){
       // Resolve pre-update journal entries once per request. A manual journal
       // grant is not a landing. The next normal commit persists the result.
       let previousLanding;
@@ -3681,6 +3762,10 @@ Deno.serve(async req => {
         if(error)throw error;
         return count||0;
       };
+      if(action==='mail'){
+        if(version!==5)return response({error:'GAME_UPDATE_REQUIRED'},409);
+        return await handleMail(db,member,input,read,view);
+      }
       if(action==='market'){
         const {op,listing,requestId}=input;const item=RPG.canonicalAncient(input.item);
         if(op==='searchBuyers'){

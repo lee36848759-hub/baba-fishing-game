@@ -1,0 +1,111 @@
+#babaMailbox{
+ --mailGold:#ffda92;--mailMuted:#bad2d6;--mailGap:clamp(10px,2.7vw,18px);
+ position:fixed;inset:0;margin:auto;padding:0;width:min(94vw,550px);max-width:100%;
+ height:min(90dvh,680px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 10px);
+ color:#fff8e5;background:linear-gradient(150deg,#184653,#0b2431 88%);
+ border:2px solid #bd925c;border-radius:16px;box-shadow:0 14px 65px #000b,inset 0 0 0 2px #092633;
+ overflow:hidden;text-align:left;font:15px/1.45 system-ui,'Malgun Gothic',sans-serif;
+}
+#babaMailbox[open]{display:flex;flex-direction:column}
+#babaMailbox::backdrop{background:#00121bcc}
+#babaMailbox [hidden],#babaMailbox :is(.mailActions,.mailNote,.mailMatches,.mailAttached,#mailStatus):empty{display:none}
+#babaMailbox :is(p,h2){margin:0}
+#babaMailbox :is(button,input,select,textarea){
+ min-width:0;max-width:100%;border-radius:8px;font:inherit;touch-action:manipulation;
+}
+#babaMailbox button{
+ min-height:41px;padding:7px 12px;color:#fdf2d7;border:1px solid #709596;
+ background:linear-gradient(#275668,#163945);box-shadow:inset 0 1px #e2fffc26,0 2px 2px #03141c69;
+ font-size:14px;font-weight:700;line-height:1.3;overflow-wrap:anywhere;
+}
+#babaMailbox button:active{transform:translateY(1px)}
+#babaMailbox button:disabled{opacity:.5;cursor:default}
+#babaMailbox :focus-visible{outline:2px solid #ffda92;outline-offset:1px}
+#babaMailbox :is(.mailGold,button[aria-pressed=true],#mailAttach){
+ color:#36200e;background:linear-gradient(#ffe5a7,#ecb967);border-color:#ffe8ac;box-shadow:inset 0 -2px #9f642677,0 2px 3px #03141c69;
+}
+#babaMailbox .mailBar{
+ flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px var(--mailGap);
+ background:#57331b;background-image:linear-gradient(#603217ad,#231005bd),var(--grain,none);background-size:auto,460px auto;
+ border-bottom:2px solid #a97945;box-shadow:inset 0 2px #f4c77e55;
+}
+#babaMailbox h2{
+ display:flex;align-items:center;gap:10px;color:var(--mailGold);font:normal 23px/1.3 'Board Heading',system-ui,sans-serif;
+ text-shadow:0 2px 2px #180e03;
+}
+#babaMailbox h2:before{
+ content:'';width:23px;height:16px;border-radius:3px;border:2px solid;
+ background:linear-gradient(36deg,transparent 45%,currentColor 46% 54%,transparent 55%) left top/51% 68% no-repeat,
+            linear-gradient(-36deg,transparent 45%,currentColor 46% 54%,transparent 55%) right top/51% 68% no-repeat;
+}
+#babaMailbox #mailClose{min-height:36px;padding:6px 13px;border-color:#bf915a;background:#301b11a6}
+#babaMailbox :is(.mailTabs,.mailActions){display:flex;gap:7px;padding:12px var(--mailGap);flex:none}
+#babaMailbox :is(.mailTabs,.mailActions) button{flex:1 1 0;padding-inline:4px}
+#babaMailbox .mailActions{background:#061e27aa;border-top:1px solid #72999c61}
+#babaMailbox .mailActions .mailGold{flex-grow:1.5}
+#babaMailbox #mailStatus{
+ flex:none;color:var(--mailGold);font-size:14px;padding:7px var(--mailGap);overflow-wrap:anywhere;
+ max-height:24dvh;overflow:auto;background:#071b23ba;
+}
+#babaMailbox .mailPanel{
+ flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ padding:2px var(--mailGap) var(--mailGap);display:flex;flex-direction:column;gap:10px;
+ overflow-wrap:anywhere;touch-action:pan-y;
+}
+#babaMailbox .mailPanel>*{flex:none;min-width:0}
+#babaMailbox small{display:block;color:var(--mailMuted);font-size:13px;line-height:1.45;font-weight:500}
+#babaMailbox .mailEmpty{margin:auto;text-align:center;color:#e1ece4;padding:16px 0}
+#babaMailbox .mailRow{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:6px;text-align:left;padding:12px;
+ background:#092632bb;border:1px solid #77979766;box-shadow:inset 3px 0 #416e76;
+}
+#babaMailbox .mailRow:has(.new){box-shadow:inset 3px 0 #f5c576;background:#163e49;border-color:#b99258}
+#babaMailbox .mailLine{display:flex;justify-content:space-between;gap:4px 10px;align-items:baseline;flex-wrap:wrap}
+#babaMailbox .mailLine strong{font-size:16px;color:#ffdfac}
+#babaMailbox .mailLine small{font-variant-numeric:tabular-nums;font-size:12px}
+#babaMailbox .mailExcerpt{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#f5fbfa;font-weight:500}
+#babaMailbox .mailFlags{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#babaMailbox .mailFlags small{font-size:12px}
+#babaMailbox .mailFlags .new{color:var(--mailGold);font-weight:700}
+#babaMailbox .mailFlags .gift{border-radius:5px;padding:2px 6px;background:#186057;color:#cbffdd;font-weight:700}
+#babaMailbox .mailPaper{
+ white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;color:#3a260e;background:linear-gradient(130deg,#fff3d5,#f3d9ac);
+ border:1px solid #c59b65;box-shadow:inset 0 0 10px #a4723029;border-radius:9px;padding:14px;
+}
+#babaMailbox .mailField{display:grid;gap:5px;grid-template-columns:minmax(0,1fr);min-width:0;position:relative}
+#babaMailbox :is(.mailLabel,.mailField){font-weight:700;color:var(--mailGold)}
+#babaMailbox :is(input,select,textarea){
+ width:100%;padding:9px 8px;color:#fdf6e4;background:#051e28;border:1px solid #7d9fa0;
+ min-height:43px;font-size:16px;font-weight:400;box-sizing:border-box;
+}
+#babaMailbox :is(input,textarea)::placeholder{color:#9eb7bc;font-size:14px}
+#babaMailbox textarea{resize:vertical;min-height:85px;max-height:42dvh;touch-action:pan-y}
+#babaMailbox .mailCount{position:absolute;right:0;top:0}
+#babaMailbox .mailMatches{display:flex;gap:6px;flex-wrap:wrap;overflow-y:auto;max-height:min(25dvh,168px)}
+#babaMailbox .mailPicker{display:grid;gap:6px;grid-template-columns:minmax(0,1fr) minmax(58px,18%) auto;align-items:end}
+#babaMailbox #mailAttach{min-height:43px;padding-inline:10px}
+#babaMailbox .mailItemRow{
+ display:flex;gap:9px;padding:10px;align-items:center;border-radius:9px;background:#071e28b3;
+ border:1px solid #73969b77;
+}
+#babaMailbox .mailItemRow>div{min-width:0;flex:1}
+#babaMailbox .mailItemRow button{padding-inline:8px;flex:none}
+#babaMailbox .mailItemRow img{flex:none;width:clamp(36px,10vw,54px);height:52px;object-fit:contain}
+#babaMailbox .mailItemRow small{margin-top:3px}
+#babaMailbox .mailWear,#babaMailbox .mailWarning{color:#ffce91}
+#babaMailbox .mailDone{color:#9dffcd;font-size:15px}
+#babaMailbox .mailAttached{display:grid;gap:7px;grid-template-columns:minmax(0,1fr)}
+#babaMailbox .mailAttached .mailItemRow{border-color:#cf9d61}
+#babaMailbox .mailWarning{padding:10px;border-radius:8px;border:1px solid #dcac7166;background:#44281988;font-size:14px}
+@media(max-height:510px){
+ #babaMailbox{height:96dvh;width:min(95vw,640px);--mailGap:12px}
+ #babaMailbox :is(.mailBar,.mailTabs,.mailActions){padding-block:5px}
+ #babaMailbox :is(.mailTabs,.mailActions) button,#babaMailbox #mailClose{min-height:33px;padding-block:4px}
+ #babaMailbox h2{font-size:19px}
+ #babaMailbox .mailPanel{gap:7px}
+ #babaMailbox .mailField{font-size:14px}
+}
+@media(max-height:340px){
+ #babaMailbox .mailBar{padding-block:3px}
+ #babaMailbox #mailStatus{padding-block:3px}
+}
