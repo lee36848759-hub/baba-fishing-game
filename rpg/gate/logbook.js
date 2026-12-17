@@ -270,6 +270,7 @@
  }
 
  function render(){
+  BabaDialog.picker(select);
   const key=select.value,page=pages[key];
   book.querySelector('h2').textContent=page.title;
   art.alt=page.title+' 삽화';

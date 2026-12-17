@@ -97,7 +97,7 @@
 
 /* Reuse the lobby's timber. Crop a single plank for each control. */
 #rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]),
-#portShop,#tradeConfirm,#saleNotice,#shopSources,#menu .rpgNav{
+#portShop,#tradeConfirm,#saleNotice,#shopSources,#menu .rpgNav,dialog.babaDialog{
  --shop-pin:radial-gradient(circle at 40% 32%,#ffedb3 0 9%,#d7a258 16%,#84502a 38%,#31180d 52%,transparent 60%);
  --shop-surface:
   var(--shop-pin) left 4px top 4px/9px 9px no-repeat,
@@ -118,7 +118,7 @@
  --shop-bevel:inset 0 1px #ffd79580,inset 0 -2px #2c110780,0 2px 0 #220f08,0 3px 5px #190b0666;
 }
 #rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa])>.modal,
-#portShop[open] aside,#portShop .forgeBanner[open],#tradeConfirm[open],#shopSources[open],#saleNotice[open]{
+#portShop[open] aside,#portShop .forgeBanner[open],#tradeConfirm[open],#shopSources[open],#saleNotice[open],dialog.babaDialog[open]{
  background:var(--shop-surface);color:#fff4df;border:2px solid #b7844b;border-top:3px solid #e0ae6d;
  box-shadow:inset 0 0 0 2px #391c0b,inset 0 0 0 3px #b37a426e,inset 0 0 20px #1b0c06a8,0 10px 32px #1608027a;
  text-shadow:0 1px 2px #180a05;font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:0;
@@ -149,14 +149,14 @@
 #rpgPanel[data-section=bakery] #rpgRows input{width:4em;text-align:center}
 #rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) button,
 #rpgPanel[data-section] #shopSourcesOpen,#shopSources[open] #shopSourceClose,#saleNotice[open] button,
-#portShop button,#portShop a,#menu .rpgNav button,#tradeConfirm .tradeActions button{
+#portShop button,#portShop a,#menu .rpgNav button,#tradeConfirm .tradeActions button,dialog.babaDialog button{
  background:var(--shop-control);color:#fff3d9;text-shadow:0 1px 2px #230e03;border:1px solid var(--shop-line);
  font:700 14px/1.3 system-ui,sans-serif;text-align:center;border-radius:6px;box-shadow:var(--shop-bevel);
  padding:9px 10px;min-height:40px;touch-action:manipulation;word-break:keep-all;overflow-wrap:anywhere
 }
 #portShop button,#portShop a{min-height:44px}
 #rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) :is(#rpgBack,button.chosen),
-#portShop button:is(.gold,[aria-pressed=true],[data-port-home]),#tradeConfirm[data-sale=true] .tradeAccept{
+#portShop button:is(.gold,[aria-pressed=true],[data-port-home]){
  background:var(--shop-selected);border-color:#dbab67;color:#fff5d7
 }
 #rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) #rpgTabs button.chosen,
@@ -164,7 +164,8 @@
  border-color:#ffda89;color:#ffecac;box-shadow:inset 0 2px 5px #2d100a99,inset 0 -3px #f5bf61
 }
 #rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) #rpgRows button.shopBuy,
-#portShop #portControls button.shopBuy,#portShop .forgeBanner button.shopBuy,#tradeConfirm[data-purchase=true] .tradeActions .tradeAccept{
+#portShop #portControls button.shopBuy,#portShop .forgeBanner button.shopBuy,#tradeConfirm .tradeActions button.tradeAccept,dialog.babaDialog .bdPrimary,#saleNotice[open] button,
+#portShop[data-view=market] #portControls button.gold:enabled{
  min-height:44px;min-width:0;padding:9px 12px;background:var(--shop-buy);color:#321904;text-shadow:0 1px #ffedb787;
  border:1px solid #f8ce87;border-radius:6px;font:750 15px/1.3 system-ui,sans-serif;
  box-shadow:inset 0 1px #fff1c5,inset 0 -2px #8d4a1466,0 2px #763a16,0 3px 5px #220c0580;
@@ -173,7 +174,7 @@
 #rpgPanel[data-section] #rpgRows button.shopBuy{min-width:58px}
 #portShop #portControls button:disabled,#portShop .forgeBanner button:disabled,
 #rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) #rpgRows button:disabled,
-#tradeConfirm[open][data-purchase] .tradeActions button:disabled{
+#tradeConfirm[open] .tradeActions button:disabled{
  color:#d5c2a8;background:linear-gradient(#403428db,#362820dc),var(--shop-plank) #3a3028;
  border-color:#82664d;box-shadow:inset 0 2px 5px #22100599;cursor:default;opacity:1;text-shadow:none
 }
@@ -420,3 +421,33 @@
  100%{transform:translateX(-50%) translateY(0) rotate(360deg)}
 }
 @media(prefers-reduced-motion:reduce){#portShop[data-view=dice] .portToken.diceRolling{animation:none}}
+
+#portShop .marketMatches{display:flex;flex-wrap:wrap;gap:6px}
+#portShop .marketMatches:empty,#portShop .marketMatches[hidden],#portShop[data-view=market] p:empty{display:none}
+#portShop[data-view=market] .tradeField{font-weight:700;color:#ffe3ae}
+#portShop .marketPreview{display:flow-root}
+#portShop[data-view=market] .marketPreview img{height:64px;width:60px}
+#portShop .marketHint{font-variant-numeric:tabular-nums}
+#tradeConfirm [hidden]{display:none}
+#tradeConfirm .tradeBody{padding:12px;min-height:64px}
+#tradeConfirm .tradeItem{display:flex;align-items:center;gap:14px}
+#tradeConfirm .tradeItem img{
+ flex:none;width:clamp(62px,19vw,88px);height:clamp(66px,12dvh,92px);object-fit:contain;
+ background:radial-gradient(ellipse,#9a63284f,transparent 70%)
+}
+#tradeConfirm #tradeName{margin:0;color:#fff2d4;font-size:17px;line-height:1.38;text-wrap:balance;line-break:strict}
+#tradeConfirm #tradeQuantity{display:block;margin-top:4px;color:#ffdb93;font-size:14px}
+#tradeConfirm #tradeNote{padding-top:10px;margin:10px 0 0;border-top:1px solid var(--shop-divider);color:#ffe8bc;font-size:14px;line-height:1.55}
+#tradeConfirm .tradeDetails{display:block;color:var(--shop-muted);font-size:13px;line-break:strict}
+#tradeConfirm label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;flex:none}
+#tradeConfirm input{width:7em;text-align:center}
+#tradeConfirm .tradeTotal{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;padding:0 3px;font-weight:700}
+#tradeConfirm .tradeTotal strong{font-size:clamp(18px,5vw,22px);color:#ffdb81}
+#saleNotice[open] .saleLines{padding:0 10px;margin-top:12px;border:1px solid var(--shop-line);background:var(--shop-inset);border-radius:8px;overflow-wrap:anywhere}
+#saleNotice[open] .saleLines div:last-child{border:0}
+#saleNotice[open] .saleLines span:last-child{color:#ffdb81;font-weight:700}
+@media(max-height:430px){
+ #tradeConfirm .tradeBody{min-height:68px;padding:8px 10px}
+ #tradeConfirm .tradeItem img{width:56px;height:52px}
+ #tradeConfirm #tradeNote{padding-top:5px;margin-top:5px}
+}

@@ -33,6 +33,10 @@ function setupIslandLab({BABA,RPG,canVisit,afterChange}){
   const el=document.createElement('strong');el.textContent=title;preview.append(el,document.createTextNode(detail));
  }
  function render(){
+  renderLab();
+  BabaDialog.picker(target);
+ }
+ function renderLab(){
   const c=BABA.hero(),craft=tab==='craft';
   if(!c)return;
   const balance=c.coins||0;

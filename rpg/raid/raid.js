@@ -179,7 +179,7 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
  const n=x=>Number(x||0).toLocaleString('ko-KR'),item=id=>RPG.goods[id]?.name||id||'기본 장비';
  let state=null,view='',timer=0,busy=false,frame=0,epoch=0;
  let input='hold',stamp=0,errors=0,drawFish=null,lastCue='',roomKey='',lastAward='',lastRooms='';
- let pointer=null,keyHeld=null;
+ let pointer=null,keyHeld=null,confirmingClose=false;
  const now=()=>performance.now();
  function suspendControls(){
   release(false);
@@ -435,7 +435,7 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
   b.onkeyup=e=>{if(e.code==='Enter')release()};
  }
  addEventListener('keydown',e=>{
-  if(!dlg.open||view!=='fight'||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(!dlg.open||view!=='fight'||confirmingClose||e.ctrlKey||e.metaKey||e.altKey)return;
   const k=['reel','drag','power'].find(a=>e.code===bindings[a]);if(!k)return;
   e.preventDefault();if(e.repeat)return;
   if(k==='power')power();else if(!btn(k).disabled){keyHeld=e.code;mode(k)}
@@ -450,8 +450,17 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
   }else if(view==='fight')stream.start(state.id);
   else schedule(20);
  });
- function close(){
-  if(view==='fight'&&!state.party[state.me].down&&!confirm('창을 닫아도 전투와 제한 시간은 계속됩니다. 레이드 버튼으로 복귀할 수 있습니다. 닫을까요?'))return;
+ async function close(){
+  if(!dlg.open||confirmingClose)return;
+  if(view==='fight'&&!state.party[state.me].down){
+   const gen=epoch,id=state.id;
+   confirmingClose=true;
+   try{
+    release();
+    if(!await window.BabaDialog.confirm('레이드 창 닫기','창을 닫아도 전투와 제한 시간은 계속됩니다. 레이드 버튼으로 복귀할 수 있습니다. 닫을까요?','창 닫기'))return;
+    if(!dlg.open||epoch!==gen||view!=='fight'||state?.id!==id)return;
+   }finally{confirmingClose=false}
+  }
   epoch++;busy=false;clearTimeout(timer);cancelAnimationFrame(frame);release();stream.stop();dlg.close();
   if(!local&&['fight','result'].includes(view))refresh();
  }

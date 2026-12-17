@@ -254,6 +254,7 @@ function setupBabaMailbox({BABA,RPG,onIndicator,canUse}){
     const grouped=variant>1||options[i+1]&&name(options[i+1].id)===label;
     select.add(new Option(label+(grouped?' · 옵션 '+variant:'')+' · '+available+'개',id));
    }
+   BabaDialog.picker(select,{items:true});
    picker.hidden=draft.items.length>=5||!options.length;
    qty.value='1';updatePreview();
    if(picker.hidden)preview.replaceChildren(el('small','mailNote',draft.items.length>=5?'한 번에 5종까지 첨부할 수 있습니다.':'더 첨부할 수 있는 물품이 없습니다.'));

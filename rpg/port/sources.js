@@ -156,9 +156,10 @@ function setupShopSources(options){
    find('shopSourceCount').textContent=count?'총 '+count+'종':'일치하는 아이템이 없어요.';
    list.scrollTop=0;
   }
+  BabaDialog.picker(group);
   query.oninput=group.onchange=filter;
   find('shopSourceClose').onclick=()=>dialog.close();
-  dialog.onclose=()=>{group.value='all';query.value='';filter()};
+  dialog.onclose=()=>{group.value='all';BabaDialog.picker(group);query.value='';filter()};
   filter();
  }
  function addButton(title){

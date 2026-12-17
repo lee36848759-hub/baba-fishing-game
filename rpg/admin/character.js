@@ -161,6 +161,7 @@ function setupAdminCharacter({RPG,BABA,catalog,locations,names,api,allowed,onCha
   hero.replaceChildren();
   for(const h of m.characters)hero.add(new Option(RPG.heroes[h.id][0]+' · Lv.'+h.level+(h.id===m.active?' · 사용 중':''),h.id));
   hero.value=id;spot.value=locations.includes($('location').value)?$('location').value:locations[0];
+  BabaDialog.picker(hero);BabaDialog.picker(spot);
   resetFilter();dialog.showModal();scroll.scrollTop=0;load();
  }
  $('adminCharacterClose').onclick=close;

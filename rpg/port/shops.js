@@ -1,18 +1,18 @@
 function confirmTrade(action,name,quantity,total,unit='개',note='',art='',maxQuantity=1,itemId=null){
  const dialog=document.getElementById('tradeConfirm');
- if(dialog.open)return Promise.resolve(0);
+ if(dialog.open||dialog.dataset.pending)return Promise.resolve(0);
  const input=dialog.querySelector('input'),accept=dialog.querySelector('.tradeAccept');
  const img=dialog.querySelector('img'),noteEl=document.getElementById('tradeNote');
  const variable=maxQuantity>1;
  const listing=action==='판매 등록',sale=listing||action==='판매'||action==='일괄 판매';
- dialog.dataset.sale=String(sale);
- dialog.dataset.purchase=String(action==='구매'||action==='구매 요청 등록');
+ const request=action==='구매 요청 등록';
  const saleTitle=listing?'판매 등록할까요?':action==='일괄 판매'?'모두 판매할까요?':'판매할까요?';
  document.getElementById('tradeTitle').textContent=sale?saleTitle:action+' 확인';
- const title=variable?name:name+' '+quantity+unit;
+ const count=document.getElementById('tradeQuantity'),amount=document.getElementById('tradeTotal');
+ count.textContent=variable?'거래 가능 '+maxQuantity.toLocaleString('ko-KR')+unit:'수량 '+quantity.toLocaleString('ko-KR')+unit;
  const [message='',itemDetails='']=Array.isArray(note)?note:[note];
  const context=sale&&RPG.goods[itemId]?.lab?[message,'판매해도 연구소 강화 기회는 돌아오지 않습니다.'].filter(Boolean).join(' · '):message;
- setEpicItemText(document.getElementById('tradeName'),title,itemId,!itemDetails.includes('에픽'));
+ setEpicItemText(document.getElementById('tradeName'),name,itemId,!itemDetails.includes('에픽'));
  img.hidden=true;img.removeAttribute('src');
  img.className=RPG.goods[itemId]?.forgeLevel===7?'forgeAura':'';
  if(art)Promise.resolve(art).then(src=>{
@@ -22,29 +22,33 @@ function confirmTrade(action,name,quantity,total,unit='개',note='',art='',maxQu
  if(itemDetails){
   const detail=document.createElement('span');
   setEpicItemText(detail,itemDetails,itemId,false);
-  if(context)noteEl.append(' · ');
+  detail.className='tradeDetails';
   noteEl.append(detail);
  }
  noteEl.hidden=!context&&!itemDetails;
  input.parentElement.hidden=!variable;input.max=maxQuantity;input.value=quantity;
  accept.textContent=sale?(listing?'판매 등록하기':'판매하기'):action;
- const totalLabel=listing?'등록 총액 ':sale?'받을 금액 ':'총 ';
+ const totalLabel=listing?'등록 총액':request?'보관 금액':action==='요청 취소'?'돌려받을 금액':sale?'받을 금액':'총 금액';
+ const label=document.createElement('span'),value=document.createElement('strong');
+ amount.replaceChildren(label,value);
  function sync(){
   const qty=variable?input.valueAsNumber:quantity;
   accept.disabled=!Number.isSafeInteger(qty)||qty<1||(variable&&qty>maxQuantity);
   if(action==='교환'&&itemId==='fullMoonJig'){
-   document.getElementById('tradeTotal').textContent='달빛 비늘 '+total+'개 사용';
-   return;
+   label.textContent='달빛 비늘';value.textContent=total+'개 사용';return;
   }
-  document.getElementById('tradeTotal').textContent=accept.disabled?'수량을 1~'+maxQuantity+' 사이로 입력해 주세요.':totalLabel+(variable?total*qty:total).toLocaleString('ko-KR')+'코인';
+  label.textContent=accept.disabled?'수량을 1~'+maxQuantity+' 사이로 입력해 주세요.':totalLabel;
+  value.textContent=accept.disabled?'':(variable?total*qty:total).toLocaleString('ko-KR')+'코인';
  }
  input.oninput=sync;sync();
  return new Promise(resolve=>{
   let result=0;
-  accept.onclick=()=>{if(!accept.disabled){result=variable?input.valueAsNumber:quantity;dialog.close()}};
+  accept.onclick=()=>{if(dialog.open&&!accept.disabled){result=variable?input.valueAsNumber:quantity;dialog.close()}};
   dialog.querySelector('.tradeCancel').onclick=()=>dialog.close();
-  dialog.addEventListener('close',()=>{input.oninput=null;resolve(result)},{once:true});
-  dialog.showModal();
+  dialog.addEventListener('close',()=>{
+   delete dialog.dataset.pending;input.oninput=null;accept.onclick=null;resolve(result);
+  },{once:true});
+  dialog.showModal();dialog.dataset.pending='true';dialog.querySelector('.tradeBody').scrollTop=0;
  });
 }
 // Compare a single accessory in isolation, without a player's other gear, buffs or caps.
@@ -284,6 +288,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  function render(){
   const top=dialog.scrollTop,listTop=controls.scrollTop;
   renderContents();
+  for(const select of controls.querySelectorAll('select'))BabaDialog.picker(select,{items:select.hasAttribute('data-items')});
   dialog.scrollTop=top;
   if(view==='restaurant')controls.scrollTop=listTop;
  }
@@ -544,6 +549,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    }
   }
   const forging=job.data.op==='forge';
+  const registering=job.action==='market'&&['post','request'].includes(job.data.op);
   if(view==='forge'&&job.data.expectedHero!==hero()?.hero){status.textContent='거래를 요청한 캐릭터로 다시 방문해 주세요.';return}
   busy=true;home.disabled=true;controls.inert=true;++boardRequest;
   status.textContent='처리 중입니다.';
@@ -578,8 +584,20 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    else if(local)sessionStorage.removeItem(pendingKey(view));
    if(forging&&forgeBanner?.open)forgeBanner.close();
    status.textContent=forging&&readPending()?'응답이 지연됐어요. 이전 강화 결과를 확인해 주세요.':e.message;
+   if(registering&&dialog.open){
+    if(readPending())BabaDialog.notice('등록 결과 확인 필요','응답을 받지 못했습니다. 이전 요청 결과 확인을 눌러 등록 여부를 확인해 주세요.');
+    else BabaDialog.notice('등록 실패',e.message);
+   }
+   return;
   }finally{busy=false;home.disabled=false;controls.inert=false;render()}
   if(crafted)notifyCrafted(crafted,status);
+  if(registering&&dialog.open){
+   const {op,item,price,qty,target}=job.data,posting=op==='post';
+   const name=posting?gearName(item):RPG.requestCatalog().find(g=>g.id===item)?.name||gearName(item);
+   const scope=posting?(target?'지정 구매자 · '+target:'공개 판매'):'거래 전 취소하면 보관 금액을 돌려받습니다.';
+   const total=(posting?'등록 총액 ':'보관 금액 ')+formatCoins(price);
+   BabaDialog.notice(posting?'판매 등록 완료':'구매 요청 등록 완료',name+' × '+qty+'개\n'+total+'\n'+scope);
+  }
  }
  let forgeBanner;
  const stoneCount=()=>hero()?.bag.forgeStone||0;
@@ -942,7 +960,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    action.disabled=!chosen;
    if(choose){
     variants=make('label','판매할 장비 선택','tradeField marketVariant');
-    const select=make('select'),desc=make('small');
+    const select=make('select'),desc=make('small');select.dataset.items='';
     select.add(new Option('옵션을 선택해 주세요',''));
     stock.forEach((s,i)=>select.add(new Option((i+1)+'. '+gearName(s.id)+' · '+s.qty+'개 · '+gearEffect(s.id),s.id)));
     select.onchange=()=>{
@@ -1028,16 +1046,17 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
     item.add(new Option(label.filter(Boolean).join(' · '),id));
    });
   }
-  field('판매할 아이템',item);
+  item.dataset.items='';field('판매할 아이템',item);
   const preview=make('div','','marketPreview');
   preview.setAttribute('aria-live','polite');controls.append(preview);
   const qty=numberField('판매 수량');qty.value='1';
   const price=numberField('전체 수량의 판매가 (코인)');
+  const quote=make('small','','marketHint');quote.setAttribute('role','status');controls.append(quote);
   for(const [id,name] of [['public','공개 판매'],['named','지정 판매']])audience.add(new Option(name,id));
   field('구매 대상',audience);target.type='text';target.autocomplete='off';
   target.placeholder='닉네임 일부 입력';target.maxLength=200;
   const targetLabel=field('구매자 닉네임 검색',target);
-  const matches=make('div'),hint=make('p');
+  const matches=make('div','','marketMatches'),hint=make('p');
   hint.setAttribute('role','status');controls.append(hint,matches);
   let timer,sequence=0;
   function search(){
@@ -1070,7 +1089,10 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   function sync(){
    const max=stock.find(([id])=>id===item.value)[1],n=Number(qty.value),coins=Number(price.value);
    qty.max=String(max);targetLabel.hidden=audience.value==='public';hint.hidden=matches.hidden=targetLabel.hidden;
-   b.disabled=!Number.isSafeInteger(n)||n<1||n>max||!Number.isSafeInteger(coins)||coins<1||(!targetLabel.hidden&&!target.value.trim());
+   const validQty=Number.isSafeInteger(n)&&n>=1&&n<=max,validPrice=Number.isSafeInteger(coins)&&coins>=1;
+   b.disabled=!validQty||!validPrice||(!targetLabel.hidden&&!target.value.trim());
+   quote.textContent=!validQty?'판매 수량은 1~'+max+'개 사이로 입력해 주세요.':!price.value?'판매 가능 '+max+'개 · 전체 수량의 총액을 입력해 주세요.':
+    !validPrice?'판매가는 1코인 이상의 정수로 입력해 주세요.':n+'개 · 등록 총액 '+formatCoins(coins);
   }
   function selectItem(){
    const id=item.value,src=image(id);

@@ -94,9 +94,11 @@ function setupAdminNotice({root,RPG,gameApi,grantItemChoices,epicStatLabels,read
    const label=append(epic,'label',epicStatLabels[id]?.[i]||'능력치 '+(i+1));
    const field=append(label,'select','');
    for(let n=min;n<=max;n++)field.add(new Option(String(n),String(n)));
+   BabaDialog.picker(field);
   });
   forge.value='0';qty.value='1';
   $('ForgeField').hidden=forge.disabled=!RPG.grantItemKey(selection().id,1);
+  BabaDialog.picker(select);BabaDialog.picker(forge);
   updateChoice();
  }
  function filter(){
