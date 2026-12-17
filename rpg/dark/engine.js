@@ -10,7 +10,8 @@ const DarkTrial=(()=>{
  // Rules 7 include pet bonuses within the normal MAX ceiling.
  // Rules 9 freeze the companion level for deterministic MAX rolls.
  // Rules 10 freeze rod durability before the casting cost. Older tickets retain full power.
- const rules=10,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
+ // Rules 11 add Ultra and grade-based MAX ceilings. Older rolls keep their original draw order.
+ const rules=11,successXp=3,championChance=.30,megaChance=.05,ultraChance=RPG.ultraChance*2.5,rushMultiplier=1.5;
  const rate=20, duration=120, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;
@@ -20,7 +21,7 @@ const DarkTrial=(()=>{
  // attack by 0.15s per grade and keep pulling for another 0.20s.
  function scheduleRush(g,first){
   if(g.config.rules>=3){
-   const grade=g.fish.mega?2:g.fish.champion?1:0;
+   const grade=g.fish.ultra?3:g.fish.mega?2:g.fish.champion?1:0;
    g.rush=g.t+(first?28:34)+Math.floor(random(g)*(first?15:20))-3*grade;
    g.until=g.rush+24+Math.floor(random(g)*6)+4*grade;
   }else{
@@ -79,6 +80,7 @@ const DarkTrial=(()=>{
    g.critical=null;
   }
   g.power=darkSpecies[g.index].power*(g.strength??1)*force;
+  if(g.fish.ultra)g.power*=1.10;
   g.initial=g.distance=(cfg.rules>=3?65:45)+Math.round(8*r()+g.fish.cm*.15);
   g.tension=18;
   g.arrived=g.t;
@@ -149,7 +151,7 @@ const DarkTrial=(()=>{
     fish.cm=Math.round(cm*factor);
     fish.kg=Math.round(kg*factor**3*100)/100;
     fish.score=Math.round(fish.kg*100)+fish.cm*10;
-   }
+   }else if(cfg.rules>=11&&grade<megaChance+championChance+ultraChance)RPG.sizeUltra(fish,profiles[name],1,r);
   }
   const price=fish.price=RPG.fishPrice(fish,cfg.price);
   fish.coinBonus=Math.floor(price*.05*(cfg.metal??0))+(cfg.shorts?Math.floor(price/10):0);
@@ -266,7 +268,7 @@ const DarkTrial=(()=>{
   spend(g,1.25);
   if(!blessed&&r()<f.hookMiss){signal(g,'hookMiss');return}
   const maxPet=cfg.rules===5&&c.tripPet!=='bbaggu'?null:c.tripPet;
-  const tier=blessed?15:RPG.hookTier(c,false,r,g.fish.large,!!g.fish.mega,g.soul?.boost,maxPet,cfg.rules);
+  const tier=blessed?15:RPG.hookTier(c,false,r,g.fish.large,!!g.fish.mega,g.soul?.boost,maxPet,cfg.rules,c.tripPetLevel,!!g.fish.ultra);
   const double=keeper&&tier===15&&r()<keeper.doubleChance;
   const factor=glowing?(double?keeper.combinedRecovery:keeper.chargedRecovery):double?keeper.doubleRecovery:1;
   // Retain the timed point's hook distance unit; use the ordinary range,
@@ -470,5 +472,5 @@ const DarkTrial=(()=>{
   const pad=n=>String(n).padStart(2,'0');
   return pad(Math.floor(hundredths/6000))+':'+pad(Math.floor(hundredths/100)%60)+'.'+pad(hundredths%100);
  }
- return {rules,successXp,championChance,megaChance,rushMultiplier,rate,duration,ticks,target,cooldown,legacyCooldown,sixTime,entry,create,stage,step,soulReady,replay,settle,scaleCount,get loot(){return RPG.darkLoot}};
+ return {rules,successXp,championChance,megaChance,ultraChance,rushMultiplier,rate,duration,ticks,target,cooldown,legacyCooldown,sixTime,entry,create,stage,step,soulReady,replay,settle,scaleCount,get loot(){return RPG.darkLoot}};
 })();

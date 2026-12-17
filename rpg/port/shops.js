@@ -725,9 +725,12 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   if(current!==(completed?nextId:id))return [];
   const withItem=key=>tackle?{...c,[slot]:key}:{...c,slots:c.slots.map((item,i)=>i===accessory?key:item)};
   const before=withItem(id),after=withItem(nextId);
-  const targets=[['일반어',{}],['대어·챔피언',{large:true}],['일반 보스',{boss:true}],
-   ['대어·챔피언 보스',{boss:true,large:true}],['메가급',{mega:true}],['메가급 보스',{mega:true,boss:true}]];
-  const comparisons=targets.map(([label,fish])=>[label,RPG.powerHookMax(before,fish),RPG.powerHookMax(after,fish)]);
+  const comparisons=[];
+  for(const group of RPG.hookMaxGroups){
+   const [primary,variant]=group.map(([label,fish])=>[label,RPG.powerHookMax(before,fish),RPG.powerHookMax(after,fish)]);
+   comparisons.push(primary);
+   if(primary[1].chance!==variant[1].chance||primary[2].chance!==variant[2].chance)comparisons.push(variant);
+  }
   if(!showBonus&&comparisons.every(([,a,b])=>a.bonus===b.bonus))return [];
   const percent=value=>Number((100*value).toFixed(4))+'%';
   return comparisons.map(([label,a,b])=>[label+' (상한 '+percent(b.cap)+')',percent(a.chance),percent(b.chance)]);
@@ -925,7 +928,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    controls.append(sellAll);
    if(!fish.length){controls.append(make('p','보관 중인 금속 물고기가 없습니다.'));return}
    for(const {catchItem,index,price} of fish){
-    const label=fishDisplayName(catchItem.name);
+    const label=RPG.rushGrade(catchItem,' · ')+fishDisplayName(catchItem.name);
     const b=button(formatCoins(price)+' 판매',()=>submitShop('rpg',{op:'sellMetal',id:catchItem.name,slot:index},'금속 물고기를 판매했습니다.',['판매',label,1,price,'마리','',fishImage(catchItem)]));
     itemRow(null,label,catchItem.cm+'cm · '+catchItem.kg+'kg',b);
    }

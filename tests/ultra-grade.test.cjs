@@ -1,0 +1,126 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+const waters={fishing:['boss','fish'],ghostIsland:['boss','fish','ghost']};
+const profiles={boss:[120,180,40,120],fish:[100,150,.1,.15],ghost:[100,150,.1,.15]};
+const src=['rpg/model.js','rpg/dark/species.js','rpg/dark/engine.js'].map(read).join('\n');
+const {RPG,DarkTrial}=vm.runInNewContext(src+'\n;({RPG,DarkTrial})',{waters,profiles});
+function trip(draw=.5,loc='fishing',boss=null){
+ const s=RPG.fresh();
+ RPG.command(s,'create','luffy');
+ const c=RPG.current(s);
+ c.xp=RPG.xpForLevel(110);
+ let next=0;
+ const f=s.trips.cast=RPG.roll(s,loc,waters,profiles,()=>.5,false,()=>next++===0?draw:.5,boss);
+ return {s,c,f};
+}
+
+test('one exclusive grade draw preserves Mega odds and adds 0.5% Ultra, scaled on Ghost Island',()=>{
+ assert.equal(RPG.megaChance,.02);
+ assert.equal(RPG.ultraChance,.005);
+ for(const [loc,mega,end] of [['fishing',.02,.025],['ghostIsland',.1,.125]]){
+  for(const [draw,grade] of [[0,'mega'],[mega-1e-7,'mega'],[mega,'ultra'],[end-1e-7,'ultra'],[end,'normal']]){
+   const {f}=trip(draw,loc);
+   assert.deepEqual([!!f.mega,!!f.ultra],[grade==='mega',grade==='ultra'],loc+' '+draw);
+  }
+ }
+ const {f}=trip(.11,'ghostIsland','boss');
+ assert.ok(f.boss&&f.mega&&!f.ultra);
+});
+
+test('Ultra exceeds Mega size and pressure and permits a controlled fight despite an overloaded starter rod',()=>{
+ const {f:mega}=trip(.01),{f:ultra}=trip(.022);
+ assert.ok(ultra.cm>mega.cm&&ultra.kg>mega.kg&&ultra.large);
+ assert.ok(ultra.megaPower>mega.megaPower);
+ assert.equal(ultra.overload,false);
+ assert.equal(RPG.megaRush(ultra,3).warning,'first');
+ assert.equal(RPG.megaRush(ultra,4.5).inRush,true);
+ assert.equal(RPG.megaRush(trip().f,3),null);
+});
+
+test('landing preserves Ultra in shared stock and awards 10 XP and triple price, retaining boss pricing',()=>{
+ const base=RPG.fishPrice({kg:100});
+ assert.equal(RPG.fishPrice({kg:100,ultra:true,champion:true}),3*base);
+ assert.equal(RPG.fishPrice({kg:100,ultra:true,boss:true}),4*base);
+ for(const [draw,boss,xp] of [[.022,null,10],[.022,'boss',10],[.01,null,5]]){
+  const {s,c,f}=trip(draw,'fishing',boss),before=c.xp;
+  assert.equal(f.price,RPG.fishPrice(f)*(f.bungman?2:1));
+  RPG.land(s,f);
+  assert.equal(c.xp-before,xp);
+  const item=RPG.current(s).fish.at(-1);
+  assert.deepEqual([!!item.ultra,!!item.mega,item.price],[xp===10,xp===5,f.price]);
+ }
+});
+
+test('MAX caps include pet boosts and apply inside the actual tier draw for both normal fish and bosses',()=>{
+ const {c}=trip();
+ assert.equal(RPG.powerHookMax(c,{ultra:true}).chance,1/16);
+ c.rod='forge7_lab_deepSeaRod';c.reel='forge7_lab_rainbowReel';
+ c.slots=['ruby','bladeNecklace','heraclesRing','keeperFang'];
+ for(const boss of [false,true]){
+  for(const variant of [{},{large:true},{champion:true},{mega:true},{ultra:true}]){
+   const fish={...variant,boss,pet:'kkul',petLevel:200};
+   const expected=fish.ultra ? .25 : fish.mega ? .30 : boss ? .35 : .40;
+   const {chance,cap}=RPG.powerHookMax(c,fish);
+   assert.deepEqual([cap,chance],[expected,expected]);
+   // The first draw misses the original 1/16. Probe both sides of the conditional MAX threshold.
+   function hook(delta){
+    const rolls=[0,(16*expected-1)/15+delta];
+    return RPG.hookTier(c,boss,()=>rolls.shift(),fish.large||fish.champion,fish.mega,false,fish.pet,undefined,fish.petLevel,fish.ultra);
+   }
+   assert.equal(hook(-1e-7),15);
+   assert.notEqual(hook(1e-7),15);
+  }
+ }
+});
+
+test('Dark Trial adds Ultra without changing issued rule-10 tickets or their original MAX caps',()=>{
+ const {c,f}=trip(.5,'darkSea');
+ assert.equal(DarkTrial.ultraChance,.0125);
+ // Seed 5 draws 0.36036 for the grade, just beyond the old Mega and champion ranges.
+ const config={...f.dark,seed:5};
+ const current=DarkTrial.create(config),legacy=DarkTrial.create({...config,rules:10});
+ assert.ok(current.fish.ultra&&!current.fish.mega);
+ assert.equal(RPG.powerHookMax(c,current.fish,config.rules).cap,.25);
+ assert.ok(!legacy.fish.ultra&&!legacy.fish.mega&&!legacy.fish.champion);
+ assert.equal(legacy.seed,3732498439);
+ assert.equal(RPG.powerHookMax(c,{},10).cap,.35);
+ assert.equal(RPG.powerHookMax(c,{boss:true},10).cap,.45);
+ assert.equal(RPG.powerHookMax(c,{},config.rules).cap,.40);
+});
+
+test('Dark Trial replay retains an independent Ultra on the second lure hook',()=>{
+ const {c}=trip();
+ c.jig='lureJig';
+ const config=DarkTrial.entry(c,()=>11/4294967296).dark;
+ const fish=DarkTrial.create(config).fish;
+ assert.ok(fish.doubleHit&&!fish.ultra&&fish.secondFish.ultra);
+ assert.deepEqual(DarkTrial.replay(config,[],1).fish,fish);
+ assert.equal(fish.secondFish.price,RPG.fishPrice(fish.secondFish));
+});
+
+test('soul absorption respects the new caps and retains the old effect for in-flight timed runs',()=>{
+ const {c}=trip();
+ c.slots=['soulNecklace'];
+ const soul={soulBoost:true};
+ for(const [grade,cap] of [[{},.4],[{boss:true},.35],[{mega:true},.30],[{ultra:true,boss:true},.25]]){
+  const result=RPG.powerHookMax(c,{...grade,...soul});
+  assert.equal(result.cap,cap);
+  assert.equal(result.chance,Math.min(cap,6/16));
+ }
+ assert.equal(RPG.powerHookMax(c,{...soul,mega:true},10).chance,6/16);
+});
+
+test('Ultra repeats its rush for three seconds and keeps its champion wear and rewards',()=>{
+ const {f}=trip(.021);
+ const second=3+1+f.burstDuration+.7;
+ assert.equal(RPG.megaRush(f,second+.01).inRush,true);
+ assert.equal(RPG.megaRush(f,second+2.95).inRush,true);
+ assert.equal(RPG.megaRush(f,second+3.05).inRush,false);
+ const champ={...f,champion:true};
+ assert.equal(RPG.championWear(champ),Math.min(10,Math.ceil(f.cm/100)));
+ assert.equal(RPG.catchXp(champ),10);
+});

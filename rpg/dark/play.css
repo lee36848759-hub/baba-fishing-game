@@ -22,6 +22,7 @@
 #darkTrip .ds-names>span{display:block}
 #darkTrip [data-grade="챔피언"]{color:#ffdb82;font-weight:750}
 #darkTrip [data-grade="메가급"]{color:#ff9d85;font-weight:800}
+#darkTrip [data-grade="울트라급"]{color:#f1cfff;font-weight:900;text-shadow:0 0 8px #b450ffb8}
 @media(max-width:365px){
  #darkTrip .ds-haul div{gap:7px;padding-inline:2px;font-size:13px}
  #darkTrip .ds-haul img{width:46px}

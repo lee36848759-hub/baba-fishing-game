@@ -47,7 +47,7 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
  const calm=matchMedia('(prefers-reduced-motion: reduce)'),pressed=new Map();
  const tell=(el,value)=>{if(el.textContent!==value)el.textContent=value};
  function fishLabel(el,fish,prefix=''){
-  const grade=fish.mega?'메가급':fish.champion?'챔피언':'';
+  const grade=RPG.rushGrade(fish)||(fish.champion?'챔피언':'');
   if(el.dataset.grade!==grade)el.dataset.grade=grade;
   tell(el,prefix+(grade?grade+' · ':'')+fishDisplayName(fish.name));
  }
@@ -80,8 +80,8 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
    '2분 동안 '+T.target+'마리 이상 잡으세요. 평균 '+(T.duration/T.target)+'초에 1마리꼴입니다.\n'+
    '성공 보상 · 경험치 +'+T.successXp+' (마릿수·등급 무관)\n'+
    (T.target-1)+'마리 이하이거나 포기하면 보상이 없습니다.\n\n'+
-   '챔피언 '+Math.round(T.championChance*100)+'% · 메가급 '+Math.round(T.megaChance*100)+'% · 돌진력 '+T.rushMultiplier+'배\n'+
-   '돌진 0.4초 전에 예고가 뜹니다. 즉시 드랙을 누르세요.\n물고기를 놓쳐도 도전은 계속됩니다.\n\n달빛 비늘 확정 보상\n'+T.target+'~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개',
+   '챔피언 '+Math.round(T.championChance*100)+'% · 메가급 '+Math.round(T.megaChance*100)+'% · 울트라급 '+T.ultraChance*100+'%\n'+
+   '돌진력 '+T.rushMultiplier+'배 · 돌진 0.4초 전 예고가 뜨면 드랙을 누르세요.\n물고기를 놓쳐도 도전은 계속됩니다.\n\n달빛 비늘 확정 보상\n'+T.target+'~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개',
    '출조 시작 · 1회',begin);
  }
  function open(){
