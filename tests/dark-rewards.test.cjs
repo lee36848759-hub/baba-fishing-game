@@ -32,17 +32,17 @@ function finish({state,config},limit,draw=()=>.99){
  return T.settle(state,'play',trace,false,draw);
 }
 
-test('a +37% reel improves all four private treasure draws, not the number of scales or the stone chance',()=>{
+test('a +37% reel improves all five private treasure draws, not the number of scales or the stone chance',()=>{
  for(const reel of [null,knight]){
   const run=start({reel,wing:'harmony'});
   near(run.config.find,reel?1.37:1);
   near(run.config.cursedFind,run.config.find);
   run.c.reel=null;
   const stone=R.forgeStoneChance('darkSea');
-  const draws=[.0068,.0068,.0034,.0012,stone-1e-7,stone,stone,stone,stone,stone];
+  const draws=[.0068,.0068,.0034,.0012,.0004,stone-1e-7,stone,stone,stone,stone,stone];
   const result=finish(run,6,()=>{assert.ok(draws.length);return draws.shift()});
   assert.equal(draws.length,0);
-  assert.deepEqual([...result.darkDrops],reel?['eclipseRing','predatorNecklace','fullMoonJig','cursedRing']:[]);
+  assert.deepEqual([...result.darkDrops],reel?['eclipseRing','predatorNecklace','fullMoonJig','cursedRing','christopherRing']:[]);
   assert.equal(result.moonScales,1);
   assert.equal(result.forgeStones,1);
  }

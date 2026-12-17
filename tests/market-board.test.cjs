@@ -294,12 +294,14 @@ async function expanded(){
  await requestForm(t);
 }
 async function requestForm(t){
- const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,244);assert.equal(cat.length,244);
+ const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,245);assert.equal(cat.length,245);
+ assert.equal(t.RPG.requestKey('christopherRing'),'christopherRing');
+ assert.equal(cat.find(g=>g.id==='christopherRing')?.type,'acc');
  assert.ok(!cat.some(g=>/^(rod|reel)B\d/.test(g.id)));
  for(const id of ['rodS10High','reelS10High','eclipseRing','predatorNecklace','fullMoonJig','moonScale','forgeStone','cursedRod','cursedReel','cursedRing','captainHat','captainJacket','captainBoots','soulNecklace','crystalTiara','crystalBrooch','crystalBrooch_100'])assert(cat.some(g=>g.id===id),id);
  assert(!cat.some(g=>g.id==='j0'));
  const count=id=>cat.filter(g=>t.RPG.marketCategory(g.id)===id).length;
- assert.equal(count('gear'),84);assert.equal(count('acc'),141);assert.equal(count('etc'),19);
+ assert.equal(count('gear'),84);assert.equal(count('acc'),142);assert.equal(count('etc'),19);
  const currentRow=(match)=>t.rows().find(r=>match.test(r.textContent));
  assert(currentRow(/요청자2/).querySelector('button').disabled,'another hero equipped the second necklace');
  assert(!currentRow(/요청자1/).querySelector('button').disabled);
@@ -327,9 +329,10 @@ async function requestForm(t){
  await t.accept(cancel,true);assert.equal(t.calls.length,before);
  await t.accept(t.click(submit()));const job=t.calls.at(-1);
  assert.equal(job.op,'request');assert.equal(job.side,'request');assert.equal(job.item,'sapphireGem');assert.equal(job.qty,4);assert.equal(job.price,4900);assert(job.requestId);
- log('244 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
- t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,141);
+ log('245 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
+ t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,142);
  const searchAccessories=fields()[0];
+ t.write(searchAccessories,'크리스토퍼의 반지');assert.equal(opts().length,1);
  t.write(searchAccessories,'크리스탈 브로치');assert.equal(opts().length,51);
  t.write(searchAccessories,'수호반지');assert.equal(opts().length,31);
  t.write(searchAccessories,'허리벨트');assert.equal(opts().length,6);

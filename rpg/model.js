@@ -50,10 +50,16 @@ const RPG = (() => {
  const cursedGear=Object.freeze(['cursedRod','cursedReel','cursedRing']);
  const cursedPoint=loc=>pointLevels[loc]>=10;
  const cursedRate=.0003;
+ const christopherRate=.0003;
+ const independentDropChance=(rate,loc,bonus)=>rate*cappedTreasureBonus(bonus)*pointDropBonus(loc)*(loc==='dreamIsland'?2:1);
+ function christopherRingChance(loc,bonus=1){
+  if(!pointLevels[loc])return 0;
+  return independentDropChance(christopherRate,loc,bonus);
+ }
  // One bonus item at most per catch. Each piece has the same base probability.
  function rollCursedGear(loc,bonus,rand){
   if(!cursedPoint(loc))return;
-  const chance=cursedRate*cappedTreasureBonus(bonus)*pointDropBonus(loc)*(loc==='dreamIsland'?2:1);
+  const chance=independentDropChance(cursedRate,loc,bonus);
   const draw=rand();
   return cursedGear.find((_,i)=>draw<(i+1)*chance);
  }
@@ -505,6 +511,8 @@ const RPG = (() => {
  goods.rodScroll={name:'고대의 비밀조합 문서(로드)',type:'part',level:1,price:0,effect:'왕국기사의 로드 조립에 1장 필요합니다.'};
  goods.ancientRoyalCrown={name:'고대왕실의 왕관',type:'acc',level:65,treasure:true,singleEquipKind:'ancientRoyalCrown'};
  goods.bladeNecklace={name:'치명의 칼날 목걸이',type:'acc',level:55,treasure:true};
+ goods.christopherRing={name:'크리스토퍼의 반지',type:'acc',level:1,treasure:true,buybackOnly:true,singleEquipKind:'christopherRing',
+  stunChance:.05,stunSeconds:5,instantKill:5};
  goods.blackKnightSpearTip={name:'흑기사의 부러진 창끝',type:'acc',level:60,treasure:true};
  const curse={level:10,treasure:true,healthPenalty:10};
  const cursedTackle={...curse,style:'S',rank:2.2,trait:0,find:10};
@@ -686,6 +694,7 @@ const RPG = (() => {
   if((item?.art??id)==='crystalTiara')return '에픽 장신구 · 적의 카운터 발동 시 '+boost(50)+'% 확률로 반사 무효 · 파워후킹 MAX 확률 +'+item.maxBoost+'% · 보물 발견 +'+item.find+'% · 캐릭터당 1개 착용';
   if((item?.art??id)==='crystalBrooch')return '에픽 장신구 · 파워후킹 MAX 적중 시 '+boost(10)+'% 확률로 5~10초 기절 · 즉사·랜딩 '+accessoryInstantLand(10,item)+'% · 보물 발견 +'+(item?.find??'50~100')+'% (획득 시 '+(item?.find?'+50~100% 중 하나로 ':'')+'고정) · 캐릭터당 1개 착용';
   if(id==='soulNecklace')return '에픽 장신구 · 파이팅당 영혼 흡수 2회 (실패 시에도 차감) · 성공 확률 50% · 물고기의 남은 체력을 절반으로 줄이고 줄어든 비율만큼 내 체력 회복 · 파이팅 종료까지 MAX 확률 +'+item.maxBoost+'% (등급별 상한 적용 · 중첩 불가) · 1개 착용 · 강화 불가';
+  if(id==='christopherRing')return '파워후킹 MAX 적중 시 '+boost(item.stunChance*100)+'% 확률로 '+item.stunSeconds+'초 스턴 · 즉사 확률 +'+accessoryInstantLand(item.instantKill,item)+'%p · 캐릭터당 1개 착용';
   if(id==='cursedRing')return '파워후킹 MAX 확률 +'+scaledValue(item.maxBoost,count)+'% · 보물 발견 +'+scaledValue(item.find,count)+'% · 최대 체력 −'+item.healthPenalty*count+'% · 중복 착용 시 모두 중첩';
   if((item?.art??id)==='guardianRing')return '보물 발견 +'+(item?.find??30)+'% · 최대 체력 +'+boost(10)+'% · 파워후킹 MAX 확률 +'+(item?.maxBoost??'30~60')+'% (획득 시 고정) · MAX 적중 시 즉사·랜딩 '+accessoryInstantLand(10,item)+'% · 캐릭터당 1개 착용';
   if((item?.art??id)==='knightBelt')return '로드 버티기 한도 +'+boost(20)+'% · 릴링 +'+boost(20)+'% · 파워후킹 MAX 확률 +'+(item?.maxBoost??100)+'% · MAX 적중 시 '+boost(beltStunChance*100)+'% 확률로 '+(item?.stunSeconds??'5~10')+'초 스턴 (획득 시 고정) · 캐릭터당 1개 착용';
@@ -804,7 +813,8 @@ const RPG = (() => {
   const meal=fish?fish.meal==='sashimi':c.meal?.id==='sashimi'&&c.meal.left>0;
   return statBonus(c)*(meal?1.2:1)*(fish?.loc==='blackSea'&&blackSeaSet(c)?1.3:1);
  }
- // Equipment boosts scale the original 1/16 chance. Growth adds to the resulting probability.
+ // Equipment bonuses scale the grade's base chance. Growth adds percentage points afterwards.
+ const hookMaxBase=Object.freeze({normal:.0625,boss:.05,mega:.04,ultra:.03});
  const hookMaxChancePerPoint=.0001;
  // One ceiling per grade. The second entry describes conditional jig or hat bonuses.
  const hookMaxGroups=[
@@ -828,6 +838,8 @@ const RPG = (() => {
   const bonus=rod+reel+charms+hat+jig+captain;
   // Previously issued Dark Trial tickets must replay with their original odds.
   const legacy=trialRules!=null&&trialRules<11;
+  const base=trialRules!=null&&trialRules<13?1/16:
+   ultra?hookMaxBase.ultra:mega?hookMaxBase.mega:boss?hookMaxBase.boss:hookMaxBase.normal;
   const gearCap=legacy
    ? (mega ? .30 : boss ? .45 : large ? .40 : .35)
    : (ultra ? .25 : mega ? .30 : boss ? .35 : .40);
@@ -846,19 +858,22 @@ const RPG = (() => {
     cap=(gearCap*100+petCapBonus(lv)*100)/100;
    }
   }
-  const chance=Math.min(cap,(100+bonus)/1600+growthBonus+legacyPetChance);
+  const chance=Math.min(cap,base*(100+bonus)/100+growthBonus+legacyPetChance);
   const soul=fish.soulBoost&&relic(c,'soulNecklace');
   if(soul){
-   const boost=soul.maxBoost/1600,limit=legacy?Math.min(1,cap+boost):cap;
-   return {bonus:bonus+soul.maxBoost,growthBonus,cap:limit,chance:Math.min(limit,chance+boost)};
+   const boost=base*soul.maxBoost/100,limit=legacy?Math.min(1,cap+boost):cap;
+   return {base,bonus:bonus+soul.maxBoost,growthBonus,cap:limit,chance:Math.min(limit,chance+boost)};
   }
-  return {bonus,growthBonus,cap,chance};
+  return {base,bonus,growthBonus,cap,chance};
  }
  function hookTier(c,boss,rand=Math.random,large=false,mega=false,soulBoost=false,pet,trialRules,petLevel,ultra=false){
-  const tier=Math.floor(rand()*16);
-  if(tier===15)return tier;
+  const roll=rand();
   const {chance}=powerHookMax(c,{boss,large,mega,ultra,soulBoost,pet,petLevel},trialRules);
-  // Preserve the original 16-tier draw; distribute the extra chance over non-MAX hits.
+  // Below 1/16, reserve just the final MAX interval and split the remainder evenly.
+  if(chance<1/16)return roll>=1-chance?15:Math.min(14,Math.floor(roll*15/(1-chance)));
+  // Preserve the old draw order for existing tickets and higher chances.
+  const tier=Math.floor(roll*16);
+  if(tier===15)return tier;
   return chance>1/16&&rand()<(16*chance-1)/15?15:tier;
  }
  const rodMaterials=Object.freeze(['whiteHorn','rodScroll']);
@@ -993,17 +1008,21 @@ const RPG = (() => {
   const spearInstant=c.slots.reduce((best,id)=>baseId(id)==='blackKnightSpearTip'?Math.max(best,accessoryInstantLand(spearBaseChance,goods[id])):best,0);
   const fangInstant=c.slots.reduce((total,id)=>baseId(id)==='keeperFang'?total+accessoryInstantLand(10,goods[id]):total,0);
   const guardian=relic(c,'guardianRing'),guardianRing=!!guardian;
+  const christopher=relic(c,'christopherRing');
+  const christopherInstant=christopher?accessoryInstantLand(christopher.instantKill,christopher):0;
   const ruby=Math.max(1,uniqueRate(c,'ruby')),rubyStun=10*ruby;
   const belt=relic(c,'knightBelt');
   const eclipse=1-eclipseReduction(uniqueRate(c,'eclipseRing')),predator=uniqueRate(c,'predatorNecklace');
   const strike=activeWing(c)==='strike';
   const {stunChance:broochStunChance,deathChance:broochDeathChance}=crystalStats(c);
-  const instantLand=(hasShirt(c,'captainJacket')?20:0)+(r?.instantKill||(c.rod==='deepSeaRod'?20:0))*rodRate+(e?.instantKill||(c.reel==='rainbowReel'?10:0))+(goods[c.jig]?.instantKill||0)+fangInstant+spearInstant+(guardian?accessoryInstantLand(10,guardian):0)+scaledValue(100,broochDeathChance);
+  const instantLand=(hasShirt(c,'captainJacket')?20:0)+(r?.instantKill||(c.rod==='deepSeaRod'?20:0))*rodRate+(e?.instantKill||(c.reel==='rainbowReel'?10:0))+(goods[c.jig]?.instantKill||0)+fangInstant+spearInstant+(guardian?accessoryInstantLand(10,guardian):0)+scaledValue(100,broochDeathChance)+christopherInstant;
   const medicineReduction=Math.min(combatLimits.medicineMissReduction,.20*activeItem(c,'medicineCase'));
   const reelMiss=cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20*labRate(c.reel):e?.miss?e.miss/100:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-medicineReduction)*(c.jig==='j4'?.8:1)*(1-.20*predator)*(c?.hat==='captainHat'?.8:1);
   return {rushTension:eclipse,dragDistance:eclipse*(c.pants==='poseidonPants'?.8:1)*loafRate(c,'pistonPretzel','ivoryHorn'),rushBlockSeconds:goods[c.jig]?.rushBlockSeconds||0,
    predatorWind:predatorWind(predator),predatorFinish:predatorFinish(predator),load,trait,guardianRing,beltStunSeconds:belt?.stunSeconds||0,beltStunChance:beltStunChance*relicRate(c,'knightBelt'),
    spearStunChance:spearBaseChance*spear/100,spearStunSeconds:spear?spearStunSeconds:0,broochStunChance,broochDeathChance,
+   christopherStunChance:christopher?scaledValue(christopher.stunChance,christopher.enhancementRate||1):0,
+   christopherStunSeconds:christopher?.stunSeconds||0,
    rodStunChance:(r?.stunChance||0)*rodRate,
    instantLandChance:Math.min(strike?combatLimits.strikeInstantLandChance:combatLimits.instantLandChance,instantLand*(strike?(fish?.legacyWingRates?3:2):1)/100),
    powerHookStunChance:Math.min(combatLimits.maxHookStunChance,(rubyStun+10*copies(c,'bladeNecklace')+stunBonusPoints*activeItem(c,'strawHat'))/100),
@@ -2215,9 +2234,15 @@ const RPG = (() => {
   }else result=rollEncounter(c,loc,pools,profiles,rand,master,megaRand,null,forcedBoss);
   // Roll after the entire encounter chain, then credit only the fish landed.
   // Dark Sea settles separately after validating the player's trace.
-  if(loc!=='darkSea')for(let f=result;f;f=f.nextFight){
-   const chance=forgeStoneChance(f.sourceLoc||f.loc);
-   for(const item of landedFish(f))if(rand()<chance)(item.kingdomDrops??=[]).push('forgeStone');
+  if(loc!=='darkSea'){
+   const ringChance=christopherRingChance(loc,encounterBonuses(c,result.luckyBread,master).bonus);
+   for(let f=result;f;f=f.nextFight){
+    for(const item of landedFish(f))if(rand()<ringChance)(item.kingdomDrops??=[]).push('christopherRing');
+   }
+   for(let f=result;f;f=f.nextFight){
+    const chance=forgeStoneChance(f.sourceLoc||f.loc);
+    for(const item of landedFish(f))if(rand()<chance)(item.kingdomDrops??=[]).push('forgeStone');
+   }
   }
   // Charge once only after all encounters roll successfully. The final
   // stamina point also powers the cast, including every stage or paired fish.
@@ -2548,5 +2573,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadDepositPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadDepositPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

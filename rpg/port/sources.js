@@ -36,6 +36,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(Object.keys(RPG.goods).filter(id=>RPG.goods[id].owner),every);
  add(['nectar'],common,{short:fromEgg});
  add(['ambrosia','hebeBlessing'],kingdom,{short:fromKingdom});
+ add(['christopherRing'],allPoints,{extra:'착용 Lv.1 · 기본 드롭률 '+Number((RPG.christopherRate*100).toFixed(4))+'% · 암흑의 공포는 성공 시 1회 추첨 · 상점 매입 전용'});
  add(['heraclesRing'],gate,{short:fromGate});
  add(['blackKnightSpearTip'],kingdom,{short:fromKingdom});
  add(['ruby'],['scylla'],{boss:waters.scylla[0]});

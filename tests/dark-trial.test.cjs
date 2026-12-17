@@ -220,10 +220,11 @@ test('dark rewards use actual landed count and independent private rolls, once p
     assert.equal(res.moonScales,scales);
     assert.equal(res.xp,scales?3:0);
     assert.equal(hero().xp,RPG.xpForLevel(140)+(scales?3:0));
-    assert.equal(rolls,scales?4+limit:0);
+    assert.equal(rolls,scales?5+limit:0);
     assert.equal(res.forgeStones,scales?limit:0);
     assert.equal(hero().bag.forgeStone||0,res.forgeStones);
-    assert.deepEqual([...res.darkDrops],scales?['eclipseRing','predatorNecklace','fullMoonJig','cursedRod']:[]);
+    assert.deepEqual([...res.darkDrops],scales?['eclipseRing','predatorNecklace','fullMoonJig','cursedRod','christopherRing']:[]);
+    assert.equal(hero().bag.christopherRing||0,scales?1:0);
     assert.equal(hero().bag.moonScale||0,scales);
     for(const id of Object.keys(T.loot))assert.equal(hero().bag[id]||0,scales?1:0);
     assert.equal(hero().bag.cheat,undefined);

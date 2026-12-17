@@ -109,9 +109,9 @@ test('the default RNG rolls mega after legacy loot and before cursed gear and fo
     let ordinaryCalls = 0;
     const ordinary = RPG.roll(beforeState, location, waters, profiles, () => { ordinaryCalls++; return beforeRandom(); }, false, NEVER_MEGA);
     // Measure the forced mega sequence, then splice those draws before the
-    // trailing rewards. Every landed fish rolls a stone and eligible points
+    // trailing rewards. Every landed fish rolls a ring and a stone and eligible points
     // also roll one cursed treasure per fish.
-    const trailingRolls = RPG.landedFish(ordinary).length * (1 + Number(RPG.cursedPoint(location)));
+    const trailingRolls = RPG.landedFish(ordinary).length * (2 + Number(RPG.cursedPoint(location)));
     const megaAt = ordinaryCalls - trailingRolls;
     let megaCalls = 0;
     RPG.roll(account(seed), location, waters, profiles, seeded(seed), false, () => megaCalls++ === 0 ? 0 : 0.5);

@@ -143,14 +143,16 @@ test('an equipped MAX bonus shows effective encounter chances and their ceilings
  const rows=()=>Object.fromEntries(find('forgeCompare').children[1].children.filter(tr=>tr.children.length===3)
   .map(tr=>[tr.children[0].textContent,tr.children.slice(1).map(x=>x.textContent)]));
  assert.ok(find('장착 기준 · 파워후킹 적중 시 실제 MAX 확률'));
- assert.deepEqual(rows()['일반 보스 (상한 45%)'],['44.875%','45%']);
- assert.deepEqual(rows()['메가급 보스 (상한 30%)'],['30%','30%']);
+ assert.deepEqual(rows()['보스 (상한 35%)'],['35%','35%']);
+ assert.deepEqual(rows()['일반 (상한 40%)'],['19.875%','20.25%']);
+ assert.deepEqual(rows()['메가급 보스 (상한 30%)'],['28.72%','28.96%']);
+ assert.deepEqual(rows()['울트라급 (상한 25%)'],['9.54%','9.72%']);
  assert.equal(hero.rod,id);
  assert.equal(requests.length,0);
  const attempt=find('4강 도전').onclick();
  finish();await attempt;
  assert.equal(hero.rod,'forge4_fusionRod_2400_70_150_60_60');
- assert.deepEqual(rows()['일반 보스 (상한 45%)'],['44.875%','45%']);
+ assert.deepEqual(rows()['보스 (상한 35%)'],['35%','35%']);
 });
 
 test('the rainbow only appears on the completed 7th level, including a researched accessory',async()=>{

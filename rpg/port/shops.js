@@ -103,6 +103,9 @@ function forgeAccessoryStats(id){
    limit();wind();
    if(fight.beltStunSeconds){chance('MAX 기절 확률',fight.beltStunChance);stun(fight.beltStunSeconds)}
    break;
+  case 'christopherRing':
+   chance('MAX 기절 확률',fight.christopherStunChance);stun(fight.christopherStunSeconds);
+   chance('MAX 즉사 확률',fight.instantLandChance);break;
   case 'guardianRing':
    add('최대 체력',10*rate);chance('MAX 즉사 확률',fight.instantLandChance);break;
   case 'keeperFang':chance('MAX 즉사 확률',fight.instantLandChance);break;

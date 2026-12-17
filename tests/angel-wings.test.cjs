@@ -298,9 +298,9 @@ test('wisdom boosts ordinary and boss discovery by 50% while preserving final ac
  assert.equal(parts('wisdom',.01799),'rodPart1');
  assert.equal(parts('wisdom',.01801),null);
  const {draws}=roll(null,'blackSea',[0]);
- // After the two relic rolls, cursed gear and the forge stone each draw once.
+ // After the two relic rolls, cursed gear, Christopher’s ring and the forge stone each draw once.
  // At Lv.90, .03749 misses the base 2.5% but falls within wisdom's 3.75%.
- const relics=[0,...Array(draws-5).fill(.9)];
+ const relics=[0,...Array(draws-6).fill(.9)];
  assert.deepEqual([...roll(null,'blackSea',[...relics,.03749,.03749]).fish.kingdomDrops],[]);
  assert.deepEqual([...roll('wisdom','blackSea',[...relics,.03749,0,.03749,0]).fish.kingdomDrops],['guardianRing30','knightBelt5']);
  assert.deepEqual([...roll('wisdom','blackSea',[...relics,.03751,.03751]).fish.kingdomDrops],[]);

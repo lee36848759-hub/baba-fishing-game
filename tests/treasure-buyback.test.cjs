@@ -39,13 +39,35 @@ test('Fishing Papa pays the displayed price per piece for all treasure equipment
  }
  assert.equal(families.get('crystalTiara'),150000);
  assert.equal(families.get('crystalBrooch'),150000);
- assert.equal(families.size,57);
- assert.equal([...families.values()].reduce((sum,p)=>sum+p,0),5051500);
+ assert.equal(families.get('christopherRing'),30000);
+ assert.equal(families.size,58);
+ assert.equal([...families.values()].reduce((sum,p)=>sum+p,0),5081500);
  assert.ok(read('supabase/functions/baba-game-rpg/index.ts').includes(model.trim()));
 });
 
+test('shops only buy the level 1 Christopher ring, even with enough coins and a pass',()=>{
+ const id='christopherRing',g=RPG.goods[id],s=RPG.fresh();
+ assert.equal(g.name,'크리스토퍼의 반지');
+ assert.equal(g.level,1);
+ assert.equal(g.treasure,true);
+ assert.equal(g.buybackOnly,true);
+ assert.equal(g.price,75000);
+ assert.equal(RPG.soldInShop(g),false);
+ RPG.command(s,'create','nami');
+ const c=RPG.current(s);
+ c.coins=1000000;c.papaPasses=1;
+ for(const op of ['buy','papaBuy'])assert.throws(()=>RPG.command(s,op,id));
+ assert.equal(c.coins,1000000);
+ assert.equal(c.papaPasses,1);
+ assert.equal(c.bag[id]||0,0);
+ c.bag[id]=2;
+ for(const op of ['sell','papaSell'])RPG.command(s,op,id);
+ assert.equal(c.coins,1060000);
+ assert.equal(c.bag[id],0);
+});
+
 test('equipment enhancements do not affect buyback, and new catalog prices drive repairs',()=>{
- for(const id of ['electricRod','deepSeaRod','heraclesRing','guardianRing60',RPG.rollEpic('fusionReel',()=>.8)]){
+ for(const id of ['electricRod','deepSeaRod','heraclesRing','christopherRing','guardianRing60',RPG.rollEpic('fusionReel',()=>.8)]){
   for(const prefix of ['forge1_','lab_','forge7_lab_']){
    const g=RPG.goods[prefix+id];
    assert.equal(RPG.salePrice(g),prices[RPG.goods[id].level],prefix+id);

@@ -6,7 +6,7 @@ const AuctionCatalog=(()=>{
  // Fishing Papa's four treasure departments. This also excludes apparel,
  // rusty scrap, recipes, parts and regular shop accessories.
  for(const [id,g] of Object.entries(RPG.goods)){
-  if(!g.treasure||!['rod','reel','jig','acc'].includes(g.type)||g.lab||g.forgeLevel)continue;
+  if(!g.treasure||g.buybackOnly||!['rod','reel','jig','acc'].includes(g.type)||g.lab||g.forgeLevel)continue;
   const family=g.singleEquipKind||id;
   if(!families.has(family))families.set(family,[]);
   families.get(family).push(id);

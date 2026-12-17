@@ -193,12 +193,16 @@ test('road bosses keep native loot tables but apply the level 85 reduction only 
         if(expected.kingdomDrops)expected.kingdomDrops=expected.kingdomDrops.filter(keep);
         expected.announce=RPG.newsItem(expected.drop);
       }
-      // The series uses the selected point even when the returning fish is from Lv.1.
-      if(expected.kingdomDrops)expected.kingdomDrops=expected.kingdomDrops.filter(id=>!RPG.cursedGear.includes(id));
+      // Independent treasures use the selected point even for fish from Lv.1.
+      if(expected.kingdomDrops)expected.kingdomDrops=expected.kingdomDrops.filter(id=>!RPG.cursedGear.includes(id)&&id!=='christopherRing');
       if(draw<3*RPG.cursedRate){
         const drops=expected.kingdomDrops??=[];
         const piece=RPG.cursedGear[Math.floor(draw/RPG.cursedRate)];
         drops.splice(drops.includes('forgeStone')?drops.indexOf('forgeStone'):drops.length,0,piece);
+      }
+      if(draw<RPG.christopherRate){
+        const drops=expected.kingdomDrops??=[];
+        drops.splice(drops.includes('forgeStone')?drops.indexOf('forgeStone'):drops.length,0,'christopherRing');
       }
       assert.deepEqual(loot(fish.nextFight), loot(expected), name + ' at ' + draw);
     }
@@ -225,8 +229,8 @@ test('black seahorse awards each accessory independently at 2.5% with fixed incl
   function drops(choices, ring = false) {
     const setup = hero => { if (ring) hero.slots[0] = 'guardianRing30'; };
     const { calls } = trip(90, setup).roll('blackSea', [0]);
-    // Keep the boss draw, vary the two accessory rolls, then miss both cursed gear and stone.
-    const rolls = [0, ...Array(calls - 5).fill(.9), ...choices, .9, .9];
+    // Keep the boss draw, vary the two accessory rolls, then miss cursed gear, the ring and stone.
+    const rolls = [0, ...Array(calls - 6).fill(.9), ...choices, .9, .9, .9];
     const { state, hero, roll } = trip(90, setup);
     const { fish } = roll('blackSea', rolls);
     assert.equal(fish.name, '검은 해마');

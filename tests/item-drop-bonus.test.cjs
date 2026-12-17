@@ -298,8 +298,8 @@ test('high discovery caps the guardian relic roll at 85 percent and preserves th
     hero.jig = 'rainbowJig';
     hero.slots = ['forge7_keeperScale', 'forge7_ambrosia50', 'forge7_metalNecklace', 'forge7_a2'];
   }
-  // In an empty catch the last seven draws are relic, rod, reel, spear, gems, cursed gear and stone.
-  const relicIndex=roll('dreamIsland',{boss:true,configure,fallback:.99}).calls-7;
+  // In an empty catch the last eight draws are relic, rod, reel, spear, gems, cursed gear, ring and stone.
+  const relicIndex=roll('dreamIsland',{boss:true,configure,fallback:.99}).calls-8;
   for (const [draw, expected] of [[.85 - EPSILON, 1], [.85 + EPSILON, 0]]) {
     const {fish}=roll('dreamIsland',{boss:true,configure,randomAt:(i,opening)=>
       i===relicIndex?draw:i>relicIndex?0:opening[i]??.99});

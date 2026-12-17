@@ -178,7 +178,7 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
     function addReward(id,title,description){
      const row=document.createElement('div'),img=document.createElement('img');
      const copy=document.createElement('div'),name=document.createElement('b'),effect=document.createElement('small');
-     img.src=RPG.cursedGear.includes(id)?'rpg/treasures/'+id+'.webp':id==='forgeStone'?'rpg/port/forgeStone.svg':'rpg/dark/'+id+'.webp';img.alt=RPG.goods[id].name;
+     img.src=id==='christopherRing'?BABA.shopImage(id):RPG.cursedGear.includes(id)?'rpg/treasures/'+id+'.webp':id==='forgeStone'?'rpg/port/forgeStone.svg':'rpg/dark/'+id+'.webp';img.alt=RPG.goods[id].name;
      name.textContent=title;effect.textContent=description;
      copy.append(name,effect);row.append(img,copy);rewards.append(row);rewards.hidden=false;
     }

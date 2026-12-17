@@ -122,7 +122,7 @@ test('a bonus never takes the normal reward slot and each stage credits only its
    state.trips.root=cloned;
    for(let i=1;i<=3;i++){
     const receipt=P.land(state,i===1?'root':'play'+i,()=> 'play'+(i+1));
-    assert.deepEqual([...receipt.kingdomDrops],['cursedRod']);
+    assert.deepEqual([...receipt.kingdomDrops],['cursedRod','christopherRing']);
     if(i>1)assert.equal(receipt.poseidonPlayId,'root');
     assert.equal(c.bag.cursedRod,2+i);
    }

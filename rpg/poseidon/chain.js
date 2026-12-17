@@ -13,7 +13,7 @@ const PoseidonChain=(()=>{
    throw Error('INVALID_OR_EXPIRED_PLAY');
   const payload={poseidonStage:stage,landedDrop:f.drop,announce:RPG.newsItem(f.drop)};
   if(f.extraDrop)payload.landedExtraDrop=f.extraDrop;
-  const gear=f.kingdomDrops?.filter(id=>RPG.cursedGear.includes(id));
+  const gear=f.kingdomDrops?.filter(id=>id==='christopherRing'||RPG.cursedGear.includes(id));
   if(gear?.length){
    payload.kingdomDrops=gear;
    if(f.poseidonPlayId)payload.poseidonPlayId=f.poseidonPlayId;

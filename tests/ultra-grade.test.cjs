@@ -59,9 +59,10 @@ const near=(value,expected)=>assert.ok(Math.abs(value-expected)<1e-12,`${value} 
 
 test('MAX caps with and without a pet govern actual tier draws for every grade and boss variant',()=>{
  const {c}=trip();
- assert.equal(RPG.powerHookMax(c,{ultra:true}).chance,1/16);
+ assert.equal(RPG.powerHookMax(c,{ultra:true}).chance,.03);
+ assert.equal(RPG.powerHookMax(c,{ultra:true},12).chance,1/16);
  c.rod='forge7_lab_deepSeaRod';c.reel='forge7_lab_rainbowReel';
- c.slots=['soulNecklace','bladeNecklace','heraclesRing','keeperFang'];
+ c.slots=['soulNecklace','forge7_lab_knightBelt10','heraclesRing','keeperFang'];
  for(const boss of [false,true])for(const [pet,petLevel,extra] of [[null,1,0],['kkul',1,.01],['kkul',200,.05]]){
   for(const variant of [{},{large:true},{champion:true},{mega:true},{ultra:true}]){
    const fish={...variant,boss,pet,petLevel,soulBoost:true};
@@ -158,7 +159,8 @@ test('soul absorption respects the new caps and retains the old effect for in-fl
  for(const [grade,cap] of [[{},.4],[{boss:true},.35],[{mega:true},.30],[{ultra:true,boss:true},.25]]){
   const result=RPG.powerHookMax(c,{...grade,...soul});
   assert.equal(result.cap,cap);
-  assert.equal(result.chance,Math.min(cap,6/16));
+  const base=grade.ultra?.03:grade.mega?.04:grade.boss?.05:.0625;
+  near(result.chance,Math.min(cap,base*6));
  }
  assert.equal(RPG.powerHookMax(c,{...soul,mega:true},10).chance,6/16);
 });

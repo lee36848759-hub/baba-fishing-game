@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="256" height="256">
+ <title>크리스토퍼의 반지</title>
+ <defs>
+  <linearGradient id="gold" x1="0" y1=".25" x2="1" y2=".7">
+   <stop stop-color="#894215"/><stop offset=".15" stop-color="#ffcb52"/><stop offset=".24" stop-color="#fffcc2"/>
+   <stop offset=".34" stop-color="#eba332"/><stop offset=".62" stop-color="#913917"/>
+   <stop offset=".76" stop-color="#ffca4a"/><stop offset=".85" stop-color="#fff7a2"/><stop offset="1" stop-color="#a34c16"/>
+  </linearGradient>
+  <linearGradient id="inner" x2=".1" y2="1">
+   <stop stop-color="#3d150f"/><stop offset=".4" stop-color="#833910"/><stop offset=".61" stop-color="#e69a30"/>
+   <stop offset=".78" stop-color="#ffdc69"/><stop offset="1" stop-color="#84421d"/>
+  </linearGradient>
+  <linearGradient id="edge" x1=".35" y1="0" x2=".62" y2="1">
+   <stop stop-color="#ffffdd"/><stop offset=".36" stop-color="#ffde72"/><stop offset=".65" stop-color="#dc8224"/><stop offset="1" stop-color="#763317"/>
+  </linearGradient>
+  <radialGradient id="sea" cx=".28" cy=".22" r=".8">
+   <stop stop-color="#aaffff"/><stop offset=".19" stop-color="#39f3eb"/><stop offset=".44" stop-color="#079bc9"/>
+   <stop offset=".86" stop-color="#033c79"/><stop offset="1" stop-color="#071f3b"/>
+  </radialGradient>
+  <path id="glint" d="M0-19Q2-2 14 0Q2 2 0 19Q-2 2-14 0Q-2-2 0-19" fill="#ffffe9" stroke="#ffd361" stroke-width="1.5"/>
+  <path id="point" d="M0-37L6-7 0 0-6-7Z" fill="#fff9b0" stroke="#612a16" stroke-width="2"/>
+  <g id="needle"><use xlink:href="#point"/><path d="M0-33V-1L5-7Z" fill="#d87821"/></g>
+ </defs>
+ <g transform="rotate(28 128 128)" stroke-linejoin="round">
+  <ellipse cx="128" cy="146" rx="73" ry="75" fill="none" stroke="#482014" stroke-width="41"/>
+  <ellipse cx="128" cy="146" rx="73" ry="75" fill="none" stroke="url(#inner)" stroke-width="34"/>
+  <path d="M38 132Q39 62 128 47Q217 62 218 132C211 196 170 222 128 222S45 196 38 132ZM68 143C72 187 99 204 128 204S184 187 188 143Q182 105 128 103Q74 105 68 143Z" fill="url(#gold)" fill-rule="evenodd" stroke="#6d3014" stroke-width="4"/>
+  <path d="M44 139C56 234 196 249 212 139M73 132Q93 105 135 108" fill="none" stroke="#ffec96" stroke-width="4" stroke-linecap="round"/>
+  <g id="fin" stroke="#5b2815" stroke-width="4">
+   <path d="M86 54C65 63 32 76 38 142L60 168Q58 131 90 123L105 97Z" fill="url(#gold)"/>
+   <path d="M79 77Q42 89 50 136L60 118Q65 108 91 102Z" fill="url(#sea)"/>
+   <path d="M46 114Q48 81 82 72M61 138Q68 120 89 116" fill="none" stroke="#fff8bd" stroke-width="4"/>
+  </g>
+  <use xlink:href="#fin" transform="translate(256 0) scale(-1 1)"/>
+  <g transform="translate(128 80) scale(1 .9)">
+   <path d="M-66 1L-58 36-33 65 0 73 33 65 58 36 66 1Z" stroke="#4e2415" fill="url(#gold)" stroke-width="5"/>
+   <circle r="65" fill="url(#edge)" stroke="#4e2415" stroke-width="5"/>
+   <circle r="56" fill="#7f3514" stroke="url(#gold)" stroke-width="7"/>
+   <circle r="48" fill="url(#sea)" stroke="#fff0a0" stroke-width="4"/>
+   <path d="M-43 1A43 43 0 0 1-6-42M12 41Q37 34 41 8" stroke="#92fff5" stroke-linecap="round" stroke-width="4" fill="none"/>
+   <g transform="rotate(-16)">
+    <path d="M-23-23L0-10 23-23 10 0 23 23 0 10-23 23-10 0Z" fill="#ffc33c" stroke="#5a341b" stroke-width="2"/>
+    <use xlink:href="#needle"/><use xlink:href="#needle" transform="rotate(90)"/><use xlink:href="#needle" transform="rotate(180)"/><use xlink:href="#needle" transform="rotate(270)"/>
+    <circle r="10" fill="#932c15" stroke="#ffdf67" stroke-width="4"/><circle r="6" fill="#f34427"/>
+    <circle cx="-2" cy="-3" r="2.5" fill="#fff7c9"/>
+   </g>
+   <path d="M-35-18Q-21-48 19-36C15-46-23-49-35-18" fill="#fff" opacity=".85"/>
+  </g>
+ </g>
+ <use xlink:href="#glint" x="115" y="36"/><use xlink:href="#glint" transform="translate(210 114) scale(.85)"/><use xlink:href="#glint" transform="translate(51 182) scale(.62)"/>
+</svg>

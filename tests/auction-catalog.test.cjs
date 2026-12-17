@@ -11,10 +11,10 @@ const {RPG,AuctionCatalog:auction}=runInNewContext(
 const family=item=>RPG.goods[item].art||item;
 const maximum=1-Number.EPSILON/2;
 
-test('one ticket per Fishing Papa treasure family, including every rolled epic',()=>{
+test('one ticket per auction-eligible treasure family, including every rolled epic',()=>{
  const stock=Object.keys(RPG.goods).filter(id=>{
   const g=RPG.goods[id];
-  return g.treasure&&['rod','reel','jig','acc'].includes(g.type);
+  return g.treasure&&!g.buybackOnly&&['rod','reel','jig','acc'].includes(g.type);
  });
  assert.equal(stock.length,153);
  for(const id of Object.keys(RPG.goods)){
@@ -37,8 +37,8 @@ test('one ticket per Fishing Papa treasure family, including every rolled epic',
  }
 });
 
-test('reject clothing, rusty items, ordinary shop gear, parts, enhancements, aliases and invalid rolls',()=>{
- const banned=['captainHat','captainJacket','captainBoots','poseidonShirt','poseidonPants',
+test('reject buyback-only treasures, clothing, rusty items, ordinary shop gear, parts, enhancements, aliases and invalid rolls',()=>{
+ const banned=['christopherRing','captainHat','captainJacket','captainBoots','poseidonShirt','poseidonPants',
   'rustRod','rustReel','secretScroll','rodScroll','rodPart1','reelPart3','forgeStone','a2','rodS1','j0',
   'lab_crystalTiara','forge7_deepSeaRod','forge1_lab_guardianRing60','want_rod_S',
   'ancientrod1','royalrod_2200_55_100_30_6','knight_50_20_200_20_20',

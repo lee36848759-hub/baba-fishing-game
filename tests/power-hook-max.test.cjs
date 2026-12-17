@@ -8,6 +8,7 @@ const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 const RPG = vm.runInNewContext(read('rpg/model.js') + '\nRPG');
 const plain = { hero:'nami', slots:[] };
 const gear = { hero:'luffy', slots:Array(4).fill('strawHat'), rod:'deepSeaRod', reel:'rainbowReel', jig:'poseidonShard' };
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-12,a+' vs '+b);
 const chance = (c,fish={}) => RPG.powerHookMax(c,fish).chance;
 
 // Integrate the real tier draw over all starting tiers and equal slices of the second roll.
@@ -15,7 +16,7 @@ function hits(c, fish={}) {
   let count=0;
   for (let tier=0;tier<16;tier++) for (let band=0;band<1500;band++) {
     let draws=0;
-    const actual=RPG.hookTier(c,fish.boss,()=>draws++===0?(tier+.5)/16:(band+.5)/1500,fish.large,fish.mega,false,fish.pet);
+    const actual=RPG.hookTier(c,fish.boss,()=>draws++===0?(tier+.5)/16:(band+.5)/1500,fish.large,fish.mega,false,fish.pet,undefined,fish.petLevel,fish.ultra);
     if(actual===15)count++;
     else assert.equal(actual,tier);
   }
@@ -52,7 +53,7 @@ test('allocated hooking points add percentage points once after equipment and up
   c.reel=reel;
   for(let i=1;i<99;i++)RPG.command(state,'stat',null,0);
   assert.ok(Math.abs(chance(c)-base-.0099)<1e-12);
-  assert.equal(chance({...gear,stats:c.stats},{mega:true,boss:true}),.30);
+  near(chance({...gear,stats:c.stats},{mega:true,boss:true}),.2819);
   RPG.command(state,'reset');
   assert.equal(chance(c),base);
 });
@@ -63,48 +64,71 @@ test('royal options and set bonuses count once and only with the correct equipme
   assert.equal(chance({...plain,rod:'royalrod_2000_45_63_20_4'}),.101875);
   assert.equal(chance({...plain,rod:'deepSeaRod',reel:'rainbowReel'}),.14375);
 });
-test('boss and large conditions are distinct, mega overrides both caps',()=>{
-  const boss={boss:true}, big={boss:true,large:true}, mega={...big,mega:true};
-  assert.equal(chance(gear,boss),.39375);
-  assert.equal(chance(gear,big),.425);
-  assert.equal(chance(gear,{boss:true,champion:true}),.425);
-  assert.equal(chance(gear,{boss:true,mega:true}),.30);
-  assert.equal(chance({...gear,hero:'nami'},big),.175);
-  assert.equal(chance(gear,{mega:true}),.175);
-  assert.equal(hits(gear,big),10200);
-  assert.equal(hits(gear,mega),7200);
+test('different gear bonuses scale the corresponding grade, including bosses with a higher grade',()=>{
+  const boss={boss:true},big={...boss,large:true},mega={...big,mega:true};
+  near(chance(gear,boss),.315);
+  near(chance(gear,big),.34);
+  near(chance(gear,{boss:true,champion:true}),.34);
+  near(chance(gear,{boss:true,mega:true}),.272);
+  near(chance({...gear,hero:'nami'},big),.14);
+  near(chance(gear,{mega:true}),.112);
+  near(chance(gear,{ultra:true}),.084);
+  near(chance(gear,{ultra:true,boss:true}),.204);
+  for(const fish of [big,mega,{ultra:true},{boss:true,ultra:true}]){
+    // Each of 15 starting non-MAX tiers contributes half a bin of rounding at most.
+    assert.ok(Math.abs(hits(gear,fish)-24000*chance(gear,fish))<=7.5);
+  }
   assert.equal(chance({...gear,slots:Array(4).fill('bladeNecklace')},{large:true}),.30);
 });
-test('ceilings remain effective when a future rod exceeds current roll limits',()=>{
-  const c={...gear,rod:'futureRod'};
-  RPG.goods.futureRod={maxBoost:1000};
+test('both the displayed and drawn base chances descend by grade, below the old 1/16 floor',()=>{
+  for(const [fish,rate] of [[{},.0625],[{large:true},.0625],[{champion:true},.0625],[{boss:true},.05],
+    [{mega:true},.04],[{mega:true,boss:true},.04],[{ultra:true},.03],[{ultra:true,boss:true},.03]]){
+    const {base,chance:actual}=RPG.powerHookMax(plain,fish);
+    assert.equal(base,rate);assert.equal(actual,rate);
+    const counts=Array(16).fill(0),size=12000;
+    for(let i=0;i<size;i++){
+      const tier=RPG.hookTier(plain,fish.boss,()=>(i+.5)/size,fish.large,fish.mega,false,null,undefined,1,fish.ultra);
+      counts[tier]++;
+    }
+    assert.equal(counts[15],size*rate);
+    for(const n of counts.slice(0,15))assert.ok(Math.abs(n-size*(1-rate)/15)<1);
+    const legacy=RPG.powerHookMax(plain,fish,12);
+    assert.equal(legacy.chance,1/16);
+    assert.equal(RPG.hookTier(plain,fish.boss,()=>.94,fish.large,fish.mega,false,null,12,1,fish.ultra),15);
+    assert.equal(RPG.hookTier(plain,fish.boss,()=>.94,fish.large,fish.mega,false,null,13,1,fish.ultra)===15,rate===1/16);
+  }
+});
+test('a charged pet raises the limit only and both tiers and inventory respect the new limit',()=>{
+  const c={...gear,rod:'futureRod',stats:[80]};
+  RPG.goods.futureRod={maxBoost:1500};
   try{
-    for(const [fish,cap] of [[{},.35],[{large:true},.40],[{boss:true},.45],[{boss:true,large:true},.45],[{mega:true},.30],[{boss:true,mega:true},.30]]){
-      assert.equal(chance(c,fish),cap);
+    for(const [fish,cap] of [[{},.40],[{large:true},.40],[{boss:true},.35],[{boss:true,large:true},.35],
+      [{mega:true},.30],[{boss:true,mega:true},.30],[{ultra:true},.25],[{ultra:true,boss:true},.25]]){
+      near(chance(c,fish),cap);
+      for(const [petLevel,add] of [[1,.01],[200,.05]]){
+        const ticket={...fish,pet:'bokgil',petLevel};
+        near(chance(c,ticket),cap+add);
+        assert.equal(hits(c,ticket),Math.round(24000*(cap+add)));
+      }
     }
   }finally{delete RPG.goods.futureRod}
 });
-test('a charged cast uses the same MAX ceilings in the live tier draw, even with growth and equipment',()=>{
-  const c={...gear,jig:'fullMoonJig',shirt:'captainJacket',stats:[80],slots:Array(4).fill('bladeNecklace')};
-  for(const [fish,cap] of [[{},.35],[{large:true},.40],[{boss:true},.45],[{mega:true},.30],[{boss:true,mega:true},.30]]){
-    const ticket={...fish,pet:'bokgil'};
-    assert.equal(chance(c,ticket),cap);
-    assert.equal(hits(c,ticket),24000*cap);
-  }
-});
-test('inventory distinguishes boss, large and mega results and uses actual MAX effects',()=>{
+test('inventory displays base, effective probability and ceiling per grade, with conditional gear separately',()=>{
   const html=read('index.html');
-  const build=vm.runInNewContext(html.slice(html.indexOf(' function maxChancePanel('),html.indexOf(' function renderShelves('))+'\nmaxChancePanel',{RPG});
+  const build=vm.runInNewContext(html.slice(html.indexOf(' function maxChancePanel('),html.indexOf(' function tradeLockButton('))+'\nmaxChancePanel',{RPG});
   const node=(tag,cls,value)=>({tag,cls,value,children:[],append(...nodes){this.children.push(...nodes)}});
   const fight={instantLandChance:.3,powerHookStunChance:.9,powerStunSeconds:3};
   const panel=build({...gear,stats:[10,0,0,0]},fight,node);
   const grid=panel.children.find(x=>x.cls==='maxChanceGrid');
-  assert.deepEqual(grid.children.map(x=>x.children[1].value),['14.475%','17.6%','39.475%','42.6%','17.6%','30%']);
+  assert.deepEqual(grid.children.map(x=>x.children[0].value),['일반 · 기본 6.25%','보스 · 기본 5%','메가급 · 기본 4%','울트라급 · 기본 3%']);
+  assert.deepEqual(grid.children.map(x=>x.children[1].value),['14.475%','31.6%','11.3%','8.5%']);
+  assert.deepEqual(grid.children.map(x=>x.children[2].value),['상한 40%','상한 35%','상한 30%','상한 25%']);
+  assert.match(panel.children.find(x=>x.value?.includes('조건부 장비')).value,/대어·챔피언 17.6%.*울트라급 보스 20.5%/);
   assert.match(panel.children.find(x=>x.value?.includes('후킹 1P당')).value,/현재 10P로 \+0\.1%p/);
   assert.match(panel.children.find(x=>x.cls==='maxChanceExtras').value,/30%.*3초 스턴 90%/);
   const active=build({...gear,pets:{active:'tan',owned:{tan:1},food:0}},fight,node);
   const cells=active.children.find(x=>x.cls==='maxChanceGrid').children;
-  assert.match(active.children.find(x=>x.value?.includes('김탄')).value,/장비와 합산해 어종별 상한 적용/);
-  assert.deepEqual(cells.map(x=>x.children[1].value),['24.375%','27.5%','45%','45%','27.5%','30%']);
-  assert.deepEqual(cells.map(x=>x.children[2].value),grid.children.map(x=>x.children[2].value));
+  assert.match(active.children.find(x=>x.value?.includes('김탄')).value,/상한 \+1%p/);
+  assert.deepEqual(cells.map(x=>x.children[1].value),['14.375%','31.5%','11.2%','8.4%']);
+  assert.deepEqual(cells.map(x=>x.children[2].value),['상한 41%','상한 36%','상한 31%','상한 26%']);
 });

@@ -75,9 +75,18 @@ test('forge stone uses one source label while staying searchable by every fishin
  assert.deepEqual([...entry.locations].sort(),Object.keys(sourceOptions.waters).map(k=>sourceOptions.locationNames[k]).sort());
 });
 
-test('the dark point lists its three moon treasures, cursed gear, scales and the shared forge material',()=>{
+test('Christopher ring is listed as an accessory at every fishing point, including the starting pond',()=>{
+ const ring=lookup('christopherRing');
+ assert.equal(ring.name,'크리스토퍼의 반지');
+ assert.equal(ring.group,'acc');
+ assert.equal(ring.source,'전포인트');
+ assert.deepEqual([...ring.locations].sort(),Object.keys(sourceOptions.waters).map(k=>sourceOptions.locationNames[k]).sort());
+ assert.equal(lookup('forge7_lab_christopherRing'),ring);
+});
+
+test('the dark point lists the Christopher ring, three moon treasures, cursed gear, scales and forge material',()=>{
  const dark=[...entries.keys()].filter(id=>lookup(id).locations.includes('암흑의 공포'));
- assert.deepEqual(dark.sort(),['cursedReel','cursedRing','cursedRod','eclipseRing','forgeStone','fullMoonJig','moonScale','predatorNecklace']);
+ assert.deepEqual(dark.sort(),['christopherRing','cursedReel','cursedRing','cursedRod','eclipseRing','forgeStone','fullMoonJig','moonScale','predatorNecklace']);
  for(const id of ['eclipseRing','predatorNecklace'])assert.match(lookup(id).detail,/2분간 6마리 이상.*0\.5%/);
  assert.match(lookup('fullMoonJig').detail,/0\.25%.*보관함.*지그.*30개/);
  assert.match(lookup('moonScale').detail,/6~7마리 1개.*8~11마리 2개.*12마리 이상 3개/);
