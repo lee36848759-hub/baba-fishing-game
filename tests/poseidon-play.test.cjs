@@ -12,7 +12,8 @@ function code(a,b){
   return html.slice(start,end);
 }
 const logic=[
-  read('rpg/model.js'),read('rpg/poseidon/play.js'),
+  read('rpg/model.js'),read('rpg/fish-labels.js'),read('rpg/poseidon/play.js'),
+  code('function escapeRank(s){','function kstMonth(){'),
   code('function controlsLocked(){','function counterSkill('),
   code('async function flushSaves(){','// One cast. Fish-specific timers'),
   code('function templeCaught(','function gemResult('),

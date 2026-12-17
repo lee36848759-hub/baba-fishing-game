@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const read = file => readFileSync(path.join(__dirname,'..',file),'utf8');
 const html = read('index.html');
 const RPG = vm.runInNewContext(read('rpg/model.js')+'\nRPG');
-const waters = vm.runInNewContext(read('rpg/fish.js')+'\nwaters');
+const {waters,fishDisplayName,breadDisplayName} = vm.runInNewContext(read('rpg/fish.js')+'\n'+read('rpg/fish-labels.js')+'\n;({waters,fishDisplayName,breadDisplayName})');
 const options = Array.from(html.match(/<select id="location".*?<\/select>/s)[0]
   .matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g), ([,value,textContent])=>({value,textContent}));
 
@@ -18,7 +18,7 @@ function bakery() {
   const c=RPG.current(state);
   const element=()=>({setAttribute(key,value){this[key]=value;},classList:{toggle(){}}});
   const context={
-    RPG,state,c,waters,category:'all',breadArt:{},document:{createElement:element},
+    RPG,state,c,waters,fishDisplayName,breadDisplayName,category:'all',breadArt:{},document:{createElement:element},
     $:key=>{assert.equal(key,'location');return {options};},
     tabs:{append:tab=>controls.push(tab)},
     button:(textContent,onclick,disabled=false)=>({...element(),textContent,onclick,disabled}),
@@ -37,15 +37,16 @@ test('bakery keeps purchases in the full list and separates normal and boss reci
   const {rows,controls}=bakery();
   const recipes=()=>rows.filter(r=>r.className?.includes('breadRecipe'));
   assert.equal(recipes().length,40);
-  for(const [title] of Object.values(RPG.breads))assert.ok(rows.some(r=>r.title===title));
+  assert.match(rows.find(row=>row.title==='붕장어 왕꽈배기').sub,/대왕붕장어/);
+  for(const [title] of Object.values(RPG.breads))assert.ok(rows.some(r=>r.title===breadDisplayName(title)));
   for(const [group,label,size] of [['normal','일반 영구빵',30],['boss','보스 영구빵',10]]){
     controls.find(tab=>tab.textContent===label).onclick();
     assert.equal(recipes().length,size);
     for(const [title,species,need,effect,,kind='normal'] of Object.values(RPG.events)){
-      const row=recipes().find(r=>r.title===title);
+      const row=recipes().find(r=>r.title===breadDisplayName(title));
       assert.equal(!!row,kind===group,title);
       if(!row)continue;
-      assert.ok(row.sub.includes(species+' 0/'+need+'마리'),title);
+      assert.ok(row.sub.includes(fishDisplayName(species)+' 0/'+need+'마리'),title);
       assert.ok(row.sub.includes(effect),title);
       assert.match(row.sub,/추천 지역/);
       assert.equal(row.className.includes('breadBoss'),kind==='boss');
@@ -57,7 +58,7 @@ test('boss recipe uses only the matching boss and enables claim after the last d
   const {c,rows,controls,render}=bakery();
   const [id,[title,name,need]]=Object.entries(RPG.events).find(([,entry])=>entry[5]==='boss');
   controls.find(tab=>tab.textContent==='보스 영구빵').onclick();
-  const buttons=()=>rows.find(row=>row.title===title).actions;
+  const buttons=()=>rows.find(row=>row.title===breadDisplayName(title)).actions;
   c.fish.push({name,boss:false});
   render();
   assert.ok(buttons()[0].disabled);
@@ -86,7 +87,7 @@ test('100 stored breads still allow completed recipes and bulk purchases',()=>{
   for(const id of ['coralTart','grouperRoll','kingEelTwist']){
     const [title,,,,,group='normal']=RPG.events[id];
     controls.find(tab=>tab.textContent===(group==='normal'?'일반 영구빵':'보스 영구빵')).onclick();
-    const actions=()=>rows.find(row=>row.title===title).actions;
+    const actions=()=>rows.find(row=>row.title===breadDisplayName(title)).actions;
     assert.equal(actions()[1].disabled,false);
     actions()[1].onclick();
     assert.equal(c.deposits[id],0);
@@ -125,7 +126,7 @@ test('permanent effects in the cabin show full decimal stacks and distinguish bo
   assert.ok(start>0&&end>start);
   const c={breadEffects:{peachDanish:5,armorRye:3,braid:2}};
   const panel=vm.runInNewContext(html.slice(start,end)+'\nbreadPanel',{
-    RPG,c,breadEffectsOpen:false,document:{createTextNode:text=>text},
+    RPG,c,breadDisplayName,breadEffectsOpen:false,document:{createTextNode:text=>text},
     element:(tag,css,text)=>({text,children:[],append(...items){this.children.push(...items);},addEventListener(){}})
   });
   const notes=panel.children.slice(1).map(row=>row.children[0].text+row.children[1]).join('\n');

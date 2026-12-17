@@ -40,18 +40,18 @@ test('the fifteenth point states the two-minute cut-off, the minimum catch and t
 });
 
 test('all darkSea fish appear in rankings and only verified catches reveal portraits in the journal', () => {
-  const ranked = new Set();
+  const ranked = new Map();
   const nodes = {
     location:locationMenu(), journal:{}, journalSpot:{value:'darkSea',add(){}},
-    journalContent:{querySelectorAll:()=>[]}, speciesRank:{appendChild:opt=>ranked.add(opt.value)}
+    journalContent:{querySelectorAll:()=>[]}, speciesRank:{appendChild:opt=>ranked.set(opt.value,opt.textContent)}
   };
   const {names,journalLocations,getCatchImage,landingFishArt,show} = vm.runInNewContext([
-    read('rpg/fish.js'), read('rpg/dark/species.js'), read('rpg/dark/engine.js'), read('rpg/landing-fish.js'), read('windmill/fish-art.js'),
+    read('rpg/fish-labels.js'),read('rpg/fish.js'), read('rpg/dark/species.js'), read('rpg/dark/engine.js'), read('rpg/landing-fish.js'), read('windmill/fish-art.js'),
     section('const locationNames=', 'const officialRecordsKey='),
     section('function escapeRank(s){','async function refreshRank(){'),
     'const speciesData={};',
     section('const straitArt=', 'function caughtFish('),
-    section('Object.keys(speciesData).sort()', 'for(const [opened,other]'),
+    section('const rankSpecies=Object.keys(speciesData)', 'for(const [opened,other]'),
     '({names:catalog.darkSea,journalLocations,getCatchImage,landingFishArt,show(data){journalData=data;renderJournal()}})'
   ].join('\n'), {
     $:id=>nodes[id], BabaDialog:{picker(){}}, Option:class {}, Image:class {constructor(){this.dataset={};}},
@@ -66,7 +66,9 @@ test('all darkSea fish appear in rankings and only verified catches reveal portr
   const content = ()=>nodes.journalContent.innerHTML;
   assert.match(content(),/암흑의 공포 도감 · 1 \/ 50/);
   assert.equal(content().match(/미발견/g).length,49);
-  assert.ok(content().includes(names[0]) && !content().includes(names[1]));
+  assert.equal(ranked.get(names[0]),'핏줄돌돔');
+  assert.ok(content().includes('핏줄돌돔') && !content().includes('별가루돌돔'));
+  assert.doesNotMatch(content(),/피라냐/);
   show({...data,caught:names.map(caught),badges:['darkSea']});
   assert.match(content(),/암흑의 공포 마스터 달성/);
   assert.doesNotMatch(content(),/미발견|대어 확률/);
@@ -84,7 +86,7 @@ test('only the Dark Sea journal shows a ten-place timing table and a separate pe
   journalContent:{innerHTML:'',querySelectorAll:()=>[]}
  };
  const {show,format}=vm.runInNewContext([
-  read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),read('windmill/fish-art.js'),
+  read('rpg/fish-labels.js'),read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),read('windmill/fish-art.js'),
   section('const locationNames=', 'const officialRecordsKey='),
   section('function escapeRank(s){','async function refreshRank(){'),
   '({show(board){journalData={nickname:"나",badges:[],caught:[],roster:[],totals:{},myRanks:{},darkSix:board};renderJournal()},format:DarkTrial.sixTime})'

@@ -7,7 +7,7 @@ const vm=require('node:vm');
 const read=p=>readFileSync(join(__dirname,'..',p),'utf8');
 const names=read('index.html').match(/const locationNames=\{[^;]+;/)[0];
 const {RPG,entries,lookup,sourceOptions}=vm.runInNewContext([
- read('rpg/model.js'),read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),
+ read('rpg/fish-labels.js'),read('rpg/model.js'),read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),
  read('rpg/poseidon/species.js'),read('rpg/poseidon/chain.js'),read('rpg/ghost/species.js'),read('rpg/crystal/species.js'),read('rpg/port/sources.js'),names,
  'const sourceOptions={RPG,waters,locationNames,blackRoadSources};',
  '({RPG,sourceOptions,...shopSourceCatalog(sourceOptions)})'
@@ -52,10 +52,11 @@ test('only the island laboratory makes the fusion equipment and scholar jig',()=
 });
 test('boss, ordinary catch and crossing sources follow the native fishing point',()=>{
  const at=(id,name)=>lookup(id).locations.some(loc=>loc.includes(name));
- for(const [id,boss] of [['ruby','스킬라'],['staffUpper','글라우코스'],['whaleEye','성문지기 백각일각고래'],['afterglowRod','등대지기 대왕곰치'],['bladeNecklace','왕좌의 백철갑상어'],['ancientRoyalCrown','왕좌의 백철갑상어'],['keeperFang','몽환섬지기']]){
+ for(const [id,boss] of [['ruby','스킬라'],['staffUpper','글라우코스'],['whaleEye','성문지기 백각일각고래'],['afterglowRod','등대지기 대왕곰치'],['bladeNecklace','왕좌의 백상아리'],['ancientRoyalCrown','왕좌의 백상아리'],['keeperFang','몽환섬지기']]){
   assert.ok(lookup(id).detail.includes(boss));
   assert.ok(at(id,'흑해로 가는 길'));
  }
+ assert.match(lookup('knightReel').detail,/왕좌의 백상아리/);
  assert.ok(!at('blackKnightRod','몽환의 섬'));
  assert.ok(at('blackKnightSpearTip','몽환의 섬'));
  assert.ok(!at('blackKnightSpearTip','에그헤드 해역'));
@@ -111,7 +112,7 @@ test('the source guide filters Poseidon clothing separately from the manica',()=
   showModal(){}
  }
  const document={body:new Element(),createElement:()=>new Element()},title=new Element();
- const guide=vm.runInNewContext(read('rpg/port/sources.js')+'\nsetupShopSources({...sourceOptions,image:id=>id})',
+ const guide=vm.runInNewContext(read('rpg/fish-labels.js')+'\n'+read('rpg/port/sources.js')+'\nsetupShopSources({...sourceOptions,image:id=>id})',
   {document,sourceOptions,BabaDialog:{picker(){}}});
  guide.addButton(title);title.children[0].onclick();
  const dialog=document.body.children[0],group=dialog.querySelector('#shopSourceGroup');

@@ -6,7 +6,8 @@ const {runInNewContext} = require('node:vm');
 const source = path => readFileSync(join(__dirname,'..',path),'utf8');
 const model = source('rpg/model.js'), fish = source('rpg/fish.js');
 const edge = source('supabase/functions/baba-game-rpg/index.ts');
-const actions = edge.slice(edge.indexOf("if(['status','port','market','rpg','start','saveCatch','darkFinish'].includes(action))"), edge.indexOf("if(action==='journal')"));
+const actions = edge.slice(edge.indexOf("if(['status','port','market',"), edge.indexOf("if(action==='journal')"));
+assert.ok(actions.includes("if(action==='start')"));
 const {RPG, execute} = runInNewContext(model+'\n'+fish+`
   const day = '2026-12-13', member = {id:'local-test', nickname:'바다'};
   const response = value => value;
@@ -178,4 +179,19 @@ test('a scheduled Black Road boss keeps its second-stage identity and stays hidd
   const landed=await call('saveCatch',id);
   assert.equal(landed.nextFight.name,'글라우코스');
   assert.equal(landed.nextFight.boss,true);
+});
+
+test('a renamed boss on the crossing retains its original encounter and journal keys',async()=>{
+  const species='왕좌의 백철갑상어';
+  const label=runInNewContext(source('rpg/fish-labels.js')+'\nfishDisplayName');
+  const {call,state}=setup(85,()=>.3,{blackRoad:{species,setting_id:crypto.randomUUID()}});
+  const id=crypto.randomUUID();
+  await call('start',id);
+  const stage=await call('saveCatch',id);
+  assert.equal(stage.nextFight.name,species);
+  assert.equal(label(stage.nextFight.name),'왕좌의 백상아리');
+  await call('saveCatch',stage.nextPlayId);
+  const {seen}=RPG.current(state());
+  assert.equal(seen['blackRoad/'+species],true);
+  assert.equal(seen['blackRoad/'+label(species)],undefined);
 });

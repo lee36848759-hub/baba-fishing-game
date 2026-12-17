@@ -19,7 +19,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
   const keys=crossing?[...points,'blackRoad']:points;
   const locations=keys.map(k=>locationNames[k]);
   const water=points===allPoints?'전포인트':points===every?'일반 낚시터 전체':locations.join(', ');
-  const condition=boss?'보스 '+boss:'';
+  const condition=boss?'보스 '+fishDisplayName(boss):'';
   const detail=[condition,extra].filter(Boolean).join(' · ');
   const brief=[craft||short||water,condition].filter(Boolean).join(' · ');
   for(const id of ids){
@@ -53,7 +53,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(['blackKnightRod','blackKnightReel'],common.filter(k=>k!=='dreamIsland'),{short:fromEgg+' · 몽환의 섬 제외'});
  add(['deepSeaRod','rainbowReel'],['dreamIsland']);
  add(['electricRod','electricReel'],[],{craft:'동아Inc. 조립',extra:'에그헤드 해역에서 장비별 부품 3종 수집 · Lv.55부터 붉은 릴링 낚싯대와 붉은 전동릴을 결합해 장착'});
- add(['knightReel'],[],{craft:'동아Inc. 조립',extra:'가라앉은 왕국에서 왕좌의 백철갑상어를 잡아 릴 문서 획득'});
+ add(['knightReel'],[],{craft:'동아Inc. 조립',extra:'가라앉은 왕국에서 '+fishDisplayName(waters.kingdom[0])+'를 잡아 릴 문서 획득'});
  add(['royalRod'],[],{craft:'동아Inc. 조립',extra:'백각기사의 침수 성문에서 성문지기 백각일각고래를 잡아 로드 문서와 백각 수집'});
  add(['devilJig','lureJig','poseidonShard'],['mystery','scylla',...common],{short:'미스터리 섬부터'});
  add(['rainbowJig'],['dreamIsland']);

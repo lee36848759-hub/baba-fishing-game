@@ -5,7 +5,7 @@ const {join}=require('node:path');
 const vm=require('node:vm');
 const read=file=>readFileSync(join(__dirname,'..',file),'utf8');
 const html=read('index.html');
-const order=Array.from(html.matchAll(/<script src="(rpg\/(?:model|fish|dark\/\w+)\.js)\?/g),m=>m[1]);
+const order=Array.from(html.matchAll(/<script src="(rpg\/(?:model|fish|fish-labels|dark\/\w+)\.js)\?/g),m=>m[1]);
 const next=()=>new Promise(resolve=>setImmediate(resolve));
 
 function client({legacy=false}={}){
@@ -60,7 +60,7 @@ function client({legacy=false}={}){
 }
 
 test('page wires up the dialog and defers spending until confirmation',()=>{
- assert.deepEqual(order,['rpg/model.js','rpg/fish.js','rpg/dark/species.js','rpg/dark/engine.js','rpg/dark/sea.js','rpg/dark/play.js']);
+ assert.deepEqual(order,['rpg/model.js','rpg/fish.js','rpg/fish-labels.js','rpg/dark/species.js','rpg/dark/engine.js','rpg/dark/sea.js','rpg/dark/play.js']);
  assert.match(html,/spot==='darkSea'&&RPG.level\(hero\)<97/);
  assert.match(html,/spot==='darkSea'\)\{darkPoint.open\(\);return/);
  const c=client();
@@ -83,13 +83,13 @@ test('old tickets keep their five-fish goal and do not show unavailable health s
 });
 test('the dark HUD marks each fish in a paired encounter and clears both grades for the next fish',async()=>{
  const c=client();await c.parts.go.onclick();
- const fish=c.game().fish,original=fish.name;
+ const fish=c.game().fish,original='핏줄돌돔';fish.name='핏줄피라냐';
  Object.assign(fish,{champion:true,mega:false,doubleHit:true,secondFish:{name:'별가루피라냐',mega:true}});
  c.step(50);
  assert.equal(c.parts.fish.textContent,'쌍걸이 · 챔피언 · '+original);
  assert.equal(c.parts.fish.dataset.grade,'챔피언');
  assert.equal(c.parts.second.hidden,false);
- assert.equal(c.parts.second.textContent,'+ 메가급 · 별가루피라냐');
+ assert.equal(c.parts.second.textContent,'+ 메가급 · 별가루돌돔');
  assert.equal(c.parts.second.dataset.grade,'메가급');
  Object.assign(fish,{champion:false,doubleHit:false,secondFish:null});
  c.step(50);
@@ -145,7 +145,7 @@ test('active time, pause, keyboard, touch and a retry after pagehide yield one c
   const [img,label]=rows[i].children;
   const grade=fish.mega?'메가급':fish.champion?'챔피언':'';
   assert.equal(label.dataset.grade,grade);
-  assert.equal(label.textContent,(grade?grade+' · ':'')+fish.name);
+  assert.equal(label.textContent,(grade?grade+' · ':'')+fish.name.replace(/피라냐$/,'돌돔'));
   assert.match(img.src,/rpg\/dark\/fish\/\d{3}\.webp/);
  }
  assert.equal(c.hero().fish.length,c.result().count);

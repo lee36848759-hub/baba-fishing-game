@@ -52,9 +52,10 @@ function setupAdminCharacter({RPG,BABA,catalog,locations,names,api,allowed,onCha
   const query=search.value.trim().replace(/\s/g,'');
   for(const name of catalog[spot.value]){
    const selected=record.seen.has(name),account=record.caught.has(name),complete=selected&&account;
-   if(missing.checked&&complete||query&&!name.replace(/\s/g,'').includes(query))continue;
+   const label=fishDisplayName(name);
+   if(missing.checked&&complete||query&&!label.replace(/\s/g,'').includes(query))continue;
    const item=document.createElement('li'),text=document.createElement('div'),title=document.createElement('b'),description=document.createElement('small');
-   title.textContent=name;
+   title.textContent=label;
    const accountText=account?'계정 발견':'계정 미발견';
    description.textContent=(selected?'캐릭터 발견':'캐릭터 미발견')+' · '+accountText;
    text.append(title,description);item.append(text);
@@ -63,7 +64,7 @@ function setupAdminCharacter({RPG,BABA,catalog,locations,names,api,allowed,onCha
    }else{
     const b=document.createElement('button');b.type='button';b.dataset.species=name;
     b.textContent=account?'캐릭터 등록':selected?'계정 등록':'개별 등록';
-    b.setAttribute('aria-label',name+' '+b.textContent);
+    b.setAttribute('aria-label',label+' '+b.textContent);
     b.onclick=()=>ask(name);item.append(b);
    }
    list.append(item);
@@ -114,7 +115,7 @@ function setupAdminCharacter({RPG,BABA,catalog,locations,names,api,allowed,onCha
   const add=scope.filter(n=>!record.caught.has(n)).length,seen=scope.filter(n=>!record.seen.has(n)).length;
   if(!add&&!seen)return;
   pending={...subject(),location,mode:all?'point':'species',species:name,requestId:crypto.randomUUID()};
-  $('adminMarkTitle').textContent=all?names[location]+' 도감 완료':name+' 등록';
+  $('adminMarkTitle').textContent=all?names[location]+' 도감 완료':fishDisplayName(name)+' 등록';
   $('adminMarkWho').textContent=member.nickname+' · '+heroName()+' · '+names[location];
   $('adminMarkEffect').textContent='계정 도감에 '+add+'종, '+heroName()+'의 발견 기록과 누적 조과에 '+seen+'마리를 추가합니다. 이미 등록된 기록은 유지됩니다.';
   $('adminMarkStatus').textContent='';submit.textContent=all?'완료 확정':'등록 확정';cancel.textContent='취소';
@@ -143,7 +144,7 @@ function setupAdminCharacter({RPG,BABA,catalog,locations,names,api,allowed,onCha
   }finally{busy=submit.disabled=cancel.disabled=false}
   if(pending!==job||!openNow())return;
   pending=null;delete submit.dataset.retry;apply.close();
-  const note=(job.species||names[job.location])+' 등록 완료 · 계정 +'+result.added+'종 · '+heroName()+' +'+result.seenAdded+'마리';
+  const note=(fishDisplayName(job.species)||names[job.location])+' 등록 완료 · 계정 +'+result.added+'종 · '+heroName()+' +'+result.seenAdded+'마리';
   onChange(job.target);
   await load(note,job.mode==='point'?0:top);
  }

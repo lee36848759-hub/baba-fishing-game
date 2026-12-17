@@ -229,10 +229,12 @@ test('journal shows the selected point’s verified master, ignores unknown fish
     catchArtSources: {}, straitArt: {}, islandCatchArt: {}, memberId: 'example',
     gameApi: async action => { assert.equal(action, 'journal'); return reply; },
   });
-  vm.runInContext(species + '\n' + read('windmill/fish-art.js') + '\n' + section('function escapeRank(s){', 'async function refreshRank(){'), context);
+  vm.runInContext(species + '\n' + read('rpg/fish-labels.js') + '\n' + read('windmill/fish-art.js') + '\n' + section('function escapeRank(s){', 'async function refreshRank(){'), context);
   await context.refreshJournal();
   const content = () => nodes.journalContent.innerHTML;
   assert.match(content(), /44 \/ 45/);
+  assert.match(content(), /왕좌의 백상아리/);
+  assert.doesNotMatch(content(), /철갑상어/);
   assert.match(content(), /미발견/);
   assert.doesNotMatch(content(), /마스터 달성/);
   assert.match(content(), /내 순위<\/strong> · 미달성/);

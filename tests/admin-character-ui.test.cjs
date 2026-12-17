@@ -5,9 +5,10 @@ const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 const {runInNewContext}=require('node:vm');
 
+const labels=readFileSync(join(__dirname,'../rpg/fish-labels.js'),'utf8');
 const source=readFileSync(join(__dirname,'../rpg/admin/character.js'),'utf8');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-function harness(){
+function harness(last='돌돔'){
  const nodes=new Map();
  function el(){
   return {
@@ -22,9 +23,9 @@ function harness(){
  nodes.set('gameAdmin',{...el(),open:true});
  nodes.set('location',{...el(),value:'rocks'});
  const events=[],saved=[],writes=[],document={createElement:el,getElementById:get,body:el()};
- const setup=runInNewContext(source+'\nsetupAdminCharacter',{document,Option:function(){},crypto:require('node:crypto').webcrypto});
+ const setup=runInNewContext(labels+'\n'+source+'\nsetupAdminCharacter',{document,BabaDialog:{picker(){}},Option:function(){},crypto:require('node:crypto').webcrypto});
  const roster={member_id:'account',nickname:'테스트',active:'nami',characters:[{id:'nami',level:62},{id:'sanji',level:52}]};
- const catalog={rocks:['우럭','광어','돌돔']};
+ const catalog={rocks:['우럭','광어',last]};
  let fail=false;
  const desk=setup({RPG:{heroes:{nami:['나미'],sanji:['상디']}},catalog,names:{rocks:'갯바위'},locations:['rocks'],
   allowed:()=>true,onChange:t=>events.push(t),
@@ -37,7 +38,7 @@ function harness(){
    }
    assert.equal(action,'adminJournal');
    return {...args,seen:['우럭',...saved],caught:['우럭','광어',...saved],count:129,
-    registered:saved,real:['우럭','광어'],master:saved.includes('돌돔')};
+    registered:saved,real:['우럭','광어'],master:saved.includes(last)};
   }});
  desk.open(roster,'sanji','journal');
  return {get,writes,events,failOnce:()=>{fail=true}};
@@ -59,18 +60,20 @@ test('point completion asks first, supports cancellation and updates only the ch
  assert.match(get('adminMeterLabel').textContent,/마스터 달성/);
 });
 test('a filtered single-species action never expands to a point and reuses its request on retry',async()=>{
- const {get,writes,failOnce}=harness();
+ const {get,writes,failOnce}=harness('핏줄피라냐');
  await tick();
  get('adminSpeciesToggle').onclick();
- const search=get('adminSpeciesSearch');search.value='돌돔';search.oninput();
+ const search=get('adminSpeciesSearch');search.value='핏줄돌돔';search.oninput();
  const results=get('adminSpeciesList').children;
  assert.equal(results.length,1);
+ assert.equal(results[0].children[0].children[0].textContent,'핏줄돌돔');
  results[0].children[1].onclick();failOnce();
+ assert.equal(get('adminMarkTitle').textContent,'핏줄돌돔 등록');
  await get('adminMarkConfirm').onclick();
  assert.ok(get('adminMarkDialog').open);
  await get('adminMarkConfirm').onclick();
  assert.equal(writes.length,2);assert.deepEqual(writes[0],writes[1]);
- assert.ok(writes[0].requestId);assert.equal(writes[0].mode,'species');assert.equal(writes[0].species,'돌돔');
+ assert.ok(writes[0].requestId);assert.equal(writes[0].mode,'species');assert.equal(writes[0].species,'핏줄피라냐');
  assert.ok(!get('adminComplete').disabled);
 });
 

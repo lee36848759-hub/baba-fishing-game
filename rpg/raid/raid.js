@@ -268,7 +268,7 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
     if(game.history.length)ui.history.append(line('h3','내 레이드 기록'));
     for(const h of game.history){
      const won=h.result==='win';
-     row(ui.history,h.day+' · '+h.attempt+'회차 · '+h.boss+' · '+(won?h.place+'위  +'+n(h.coins)+'코인 / 경험치 +'+h.xp:'실패')+(h.prize?.length?' · '+h.prize.map(item).join(', '):''));
+     row(ui.history,h.day+' · '+h.attempt+'회차 · '+fishDisplayName(h.boss)+' · '+(won?h.place+'위  +'+n(h.coins)+'코인 / 경험치 +'+h.xp:'실패')+(h.prize?.length?' · '+h.prize.map(item).join(', '):''));
     }
    }
   }else if(view==='wait'){
@@ -299,7 +299,7 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
   }else if(view==='result'){
    const mine=game.party[game.me],won=game.phase==='win'&&mine.rank;
    write(ui.net,'전투 종료');ui.report.replaceChildren();
-   ui.report.append(line('small','흑해로 가는 길  /  '+(game.stage===2?game.boss:game.fish)),line('h2',won?'토벌 성공 · '+mine.rank+'위':mine.down?'개인 실패':game.reason==='time'?'시간 초과':game.phase==='win'?'기여도 없음':'전원 탈락'));
+   ui.report.append(line('small','흑해로 가는 길  /  '+fishDisplayName(game.stage===2?game.boss:game.fish)),line('h2',won?'토벌 성공 · '+mine.rank+'위':mine.down?'개인 실패':game.reason==='time'?'시간 초과':game.phase==='win'?'기여도 없음':'전원 탈락'));
    if(won)ui.report.append(line('p','+'+n(mine.coins)+'코인　·　경험치 +'+mine.xp,'rr-gold'));
    if(mine.down)ui.report.append(line('p','내 전투는 종료되었습니다. 파티는 '+(game.phase==='win'?'토벌에 성공했습니다.':'토벌에 실패했습니다.')));
    const sorted=[...game.party].sort((a,b)=>(a.rank??9)-(b.rank??9)||b.score-a.score);
@@ -333,7 +333,7 @@ function setupBlackRoadRaid({api,session,endpoint,hero,local,refresh,fishImage,t
   const preparing=g.t<g.go,hit=g.t<g.stun,health=g.hp/g.max;
   const elapsed=Math.max(0,g.t-g.go),ready=me.cycle<Math.floor(elapsed/60),max=elapsed%60>=44;
   const count=g.party.filter(p=>!p.down).length;
-  write(ui.prey,(g.stage===1?'1 / 2　':'2 / 2　')+(g.stage===1?g.fish:g.boss));
+  write(ui.prey,(g.stage===1?'1 / 2　':'2 / 2　')+fishDisplayName(g.stage===1?g.fish:g.boss));
   write(ui.pattern,health<=.1?'광폭화':health<=.4?'연속 돌진':health<=.7?'집중 돌진':g.stage===1?'챔피언 대어':'챔피언 보스');
   width(ui.life,health);write(ui.hp,'공동 체력 '+n(g.hp)+' / '+n(g.max));
   const seconds=Math.min(300,Math.max(0,Math.ceil((g.end-g.t)/4)));

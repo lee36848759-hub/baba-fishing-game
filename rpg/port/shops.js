@@ -925,8 +925,9 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    controls.append(sellAll);
    if(!fish.length){controls.append(make('p','보관 중인 금속 물고기가 없습니다.'));return}
    for(const {catchItem,index,price} of fish){
-    const b=button(formatCoins(price)+' 판매',()=>submitShop('rpg',{op:'sellMetal',id:catchItem.name,slot:index},'금속 물고기를 판매했습니다.',['판매',catchItem.name,1,price,'마리','',fishImage(catchItem)]));
-    itemRow(null,catchItem.name,catchItem.cm+'cm · '+catchItem.kg+'kg',b);
+    const label=fishDisplayName(catchItem.name);
+    const b=button(formatCoins(price)+' 판매',()=>submitShop('rpg',{op:'sellMetal',id:catchItem.name,slot:index},'금속 물고기를 판매했습니다.',['판매',label,1,price,'마리','',fishImage(catchItem)]));
+    itemRow(null,label,catchItem.cm+'cm · '+catchItem.kg+'kg',b);
    }
   }
  }

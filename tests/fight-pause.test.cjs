@@ -11,7 +11,7 @@ function section(start, end) {
   return html.slice(from, to);
 }
 const pauseCode = section('// Fishing pause freezes simulation time;', '// End fishing pause.');
-const frameCode = section('function frame(t){', 'Object.keys(speciesData).sort()');
+const frameCode = section('function frame(t){', 'const rankSpecies=Object.keys(speciesData)');
 const escapeCode = section('function escapeReason(', 'function fishContact(');
 const eventsCode = section("addEventListener('blur',()=>{vibrationFocused=false;", "$('exitGame').addEventListener('click',()=>vibrate(0));");
 const keyCode = section("addEventListener('keydown',e=>{\n if(fishingPaused", "addEventListener('keyup',e=>{");

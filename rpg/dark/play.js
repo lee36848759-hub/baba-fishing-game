@@ -49,7 +49,7 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
  function fishLabel(el,fish,prefix=''){
   const grade=fish.mega?'메가급':fish.champion?'챔피언':'';
   if(el.dataset.grade!==grade)el.dataset.grade=grade;
-  tell(el,prefix+(grade?grade+' · ':'')+fish.name);
+  tell(el,prefix+(grade?grade+' · ':'')+fishDisplayName(fish.name));
  }
  let game,trace,clock,last,hook,soul,mode,pending,storageKey,frame,prevStage,prevFlash,confirmed;
  let drawAt=-Infinity,sceneTime=0,cw=0,ch=0;
@@ -319,7 +319,7 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
    const {key,name}=prevFlash=g.flash;
    const [label,cue]=effects[key]||['',''];
    feedback.dataset.effect=key;
-   tell(feedback,key==='caught'&&g.fish.doubleHit?'쌍걸이 +2':key==='lost'||key==='caught'?name+' '+label:label);
+   tell(feedback,key==='caught'&&g.fish.doubleHit?'쌍걸이 +2':key==='lost'||key==='caught'?fishDisplayName(name)+' '+label:label);
    if(cue)tone(cue);
    if(cue==='max')vibrate([65,40,90]);
    if(key==='caught')vibrate(42);

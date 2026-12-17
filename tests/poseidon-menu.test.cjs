@@ -41,13 +41,13 @@ test('only the 60 ivory fish count toward the sixteenth journal badge and appear
   BabaDialog:{picker(){}},$:key=>nodes[key],Image:class{dataset={}},Option:class{constructor(label,value){this.value=value}},
   document:{createElement:()=>({})}
  });
- for(const file of ['rpg/model.js','rpg/fish.js','rpg/dark/species.js','rpg/dark/engine.js',
+ for(const file of ['rpg/model.js','rpg/fish-labels.js','rpg/fish.js','rpg/dark/species.js','rpg/dark/engine.js',
   'rpg/poseidon/species.js','rpg/poseidon/chain.js','rpg/landing-fish.js','windmill/fish-art.js']){
   vm.runInContext(read(file),ctx,{filename:file});
  }
  const {names,show,getCatchImage,landingFishArt}=vm.runInContext([
   menu,section('function escapeRank(s){','async function refreshRank(){'),'const speciesData={};',
-  section('const straitArt=', 'function caughtFish('),section('Object.keys(speciesData).sort()', 'for(const [opened,other]'),
+  section('const straitArt=', 'function caughtFish('),section('const rankSpecies=Object.keys(speciesData)', 'for(const [opened,other]'),
   '({names:catalog.poseidonSea,getCatchImage,landingFishArt,show(data){journalData=data;renderJournal()}})'
  ].join('\n'),ctx);
  assert.equal(choices.at(-1),point);
@@ -63,7 +63,8 @@ test('only the 60 ivory fish count toward the sixteenth journal badge and appear
  assert.ok(!content().includes(names[1]));
  show({...data,caught:names.map(catchAt),badges:[point]});
  assert.match(content(),/🔱 16\. 포세이돈과의 조우 마스터 달성/);
- assert.doesNotMatch(content(),/미발견|대어 확률|undefined/);
+ assert.doesNotMatch(content(),/미발견|대어 확률|undefined|잉어|철갑상어/);
+ assert.match(content(),/별빛비단참돔/);
  assert.equal((content().match(/src="rpg\/poseidon\/fish\/\d{3}\.webp"/g)||[]).length,60);
  for(const name of names){
   const image=getCatchImage(name,point);

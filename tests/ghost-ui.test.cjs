@@ -48,15 +48,15 @@ test('the journal pairs 40 living and 40 skeletal portraits and leaves the capta
   BabaDialog:{picker(){}},$:key=>nodes[key],Image:class{dataset={}},Option:class{constructor(label,value){this.value=value}},
   document:{createElement:()=>({})},btoa
  });
- for(const file of ['rpg/model.js','rpg/fish.js','rpg/dark/species.js','rpg/dark/engine.js',
+ for(const file of ['rpg/model.js','rpg/fish-labels.js','rpg/fish.js','rpg/dark/species.js','rpg/dark/engine.js',
   'rpg/poseidon/species.js','rpg/poseidon/chain.js','rpg/ghost/species.js','rpg/ghost/fish-art.js',
   'rpg/landing-fish.js','windmill/fish-art.js']){
   vm.runInContext(read(file),ctx,{filename:file});
  }
- const {names,getCatchImage,landingFishArt,ghostSpecies,speciesData,show}=vm.runInContext([
+ const {names,getCatchImage,landingFishArt,ghostSpecies,speciesData,show,fishDisplayName}=vm.runInContext([
   menu,section('function escapeRank(s){','async function refreshRank(){'),'const speciesData={};',
-  section('const straitArt=', 'function caughtFish('),section('Object.keys(speciesData).sort()', 'for(const [opened,other]'),
-  '({names:catalog.ghostIsland,getCatchImage,landingFishArt,ghostSpecies,speciesData,show(data){journalData=data;renderJournal()}})'
+  section('const straitArt=', 'function caughtFish('),section('const rankSpecies=Object.keys(speciesData)', 'for(const [opened,other]'),
+  '({names:catalog.ghostIsland,fishDisplayName,getCatchImage,landingFishArt,ghostSpecies,speciesData,show(data){journalData=data;renderJournal()}})'
  ].join('\n'),ctx);
  assert.equal(choices[16],point);assert.equal(new Set(names).size,81);assert.equal(names[80],'해적선장');
  assert.ok(names.every(n=>ranks.has(n)));
@@ -83,9 +83,11 @@ test('the journal pairs 40 living and 40 skeletal portraits and leaves the capta
   if(i<80)assert.equal(image.src,'rpg/ghost/fish/'+String(i+1).padStart(3,'0')+'.webp');
   assert.equal(image.dataset.landingArt,image.src);
   assert.equal(landingFishArt[image.src].length,4);
-  assert.ok(cards[i].startsWith(image.src+'">'+name+'</div>'));
+  assert.ok(cards[i].startsWith(image.src+'">'+fishDisplayName(name)+'</div>'));
   paths.add(image.src);
  }
+ assert.match(content(),/유령 보물함톱상어/);
+ assert.doesNotMatch(content(),/철갑어/);
  assert.equal(paths.size,81);
  assert.ok(paths.has('rpg/ghost/pirateCaptain.webp'));
 });
