@@ -6,8 +6,7 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
   if(text)node.textContent=text;
   return node;
  };
- const eligible=c=>!!c&&RPG.level(c)>=RPG.wingLevel&&!c.wing;
- const current=hero=>BABA.hero()?.hero===hero&&eligible(BABA.hero());
+ const eligible=c=>!!c&&RPG.level(c)>=RPG.wingLevel&&(!c.wing||RPG.canReselectWing(c));
  function picture(id){
   const img=make('img','wingPicture');
   img.alt='';img.draggable=false;img.src=art.url(id);
@@ -24,14 +23,14 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
    section.append(picture(c.wing));
    copy.append(make('b','',wing.name),
     make('small','',active?wing.effect:'Lv.100부터 효과가 적용돼요.'),
-    make('small','wingBound',(active?'영구 장착':'캐릭터 귀속')+' · 교환·거래 불가'));
+    make('small','wingBound',unlocked?'무료 재선택 1회 · 거래 불가':(active?'영구 장착':'캐릭터 귀속')+' · 교환·거래 불가'));
   }else{
    section.append(picture('harmony'));
    copy.append(make('b','','천사의 날개'),make('small','',unlocked?'4종 중 하나를 영구 장착':'Lv.100에 4종 중 하나 선택'));
   }
   section.append(copy);
   if(unlocked){
-   const open=make('button','','날개 선택');
+   const open=make('button','',wing?'날개 재선택':'날개 선택');
    open.id='wingChooseOpen';open.type='button';
    open.setAttribute('aria-haspopup','dialog');open.setAttribute('aria-controls','wingPicker');
    open.onclick=()=>prompt(c);
@@ -45,7 +44,7 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
  dialog.innerHTML=`
   <div id="wingOwner"></div>
   <h2 id="wingTitle" tabindex="-1" autofocus></h2>
-  <p id="wingRule">캐릭터당 한 번만 선택할 수 있어요. <strong>변경·교환·거래 불가</strong></p>
+  <p id="wingRule"></p>
   <div id="wingChoices"></div>
   <div id="wingPreview" hidden></div>
   <p id="wingStatus" role="status" aria-live="polite"></p>
@@ -56,22 +55,30 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
   </div>`;
  document.body.append(dialog);
  const find=id=>dialog.querySelector('#'+id);
- const title=find('wingTitle'),choices=find('wingChoices'),preview=find('wingPreview'),status=find('wingStatus');
+ const title=find('wingTitle'),rule=find('wingRule'),choices=find('wingChoices'),preview=find('wingPreview'),status=find('wingStatus');
  const later=find('wingLater'),back=find('wingBack'),confirm=find('wingConfirm');
- let owner=null,job=null,busy=false;
+ let owner=null,equipped=null,job=null,busy=false;
+ function current(){
+  const c=BABA.hero();
+  return eligible(c)&&c.hero===owner&&(c.wing||null)===equipped;
+ }
  function card(id,selectable){
   const wing=RPG.wings[id],node=make(selectable?'button':'div','wingCard');
   node.dataset.wing=id;
-  const effect=selectable&&id==='strike'?'MAX 적중 시 기존 즉사 확률 +200%':wing.effect;
   const name=make('b','',wing.name);
   name.setAttribute('aria-label',wing.name+' · '+wing.color);
-  node.append(picture(id),name,make('span','',effect));
+  node.append(picture(id),name,make('span','',wing.effect));
   if(selectable){
    node.type='button';node.dataset.wingChoice=id;
+   if(id===equipped){
+    node.disabled=true;
+    node.append(make('small','wingCurrent','장착 중'));
+    return node;
+   }
    node.onclick=()=>{
-    if(!dialog.open||busy||job)return;
-    if(!current(owner)){status.textContent='캐릭터가 바뀌었어요. 보관함에서 다시 확인해 주세요.';return}
-    job={op:'chooseWing',id,requestId:crypto.randomUUID()};
+    if(!dialog.open||busy||job||id===equipped)return;
+    if(!current()){status.textContent='캐릭터나 장착 상태가 바뀌었어요. 보관함에서 다시 확인해 주세요.';return}
+    job={op:equipped?'reselectWing':'chooseWing',id,requestId:crypto.randomUUID()};
     update();
     back.focus({preventScroll:true});
    };
@@ -79,15 +86,24 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
   return node;
  }
  function update(){
-  title.textContent=job?'이 날개를 영구 장착할까요?':'천사의 날개 선택';
+  if(equipped){
+   title.textContent=job?'날개를 교체할까요?':'천사의 날개 재선택';
+   if(job)rule.replaceChildren('무료 재선택 기회를 사용합니다. ',make('strong','','확정 후에는 다시 바꿀 수 없어요.'));
+   else rule.replaceChildren(make('strong','','무료 재선택 1회'), ' · 나중에 보관함에서도 바꿀 수 있어요.');
+  }else{
+   title.textContent=job?'이 날개를 영구 장착할까요?':'천사의 날개 선택';
+   rule.replaceChildren('캐릭터당 한 번만 선택할 수 있어요. ',make('strong','','변경·교환·거래 불가'));
+  }
+  later.textContent=equipped?'현재 날개 유지':'나중에 선택';
+  confirm.textContent=equipped?'교체 확정':'영구 장착 확정';
   status.textContent='';
   choices.hidden=later.hidden=!!job;
   back.hidden=confirm.hidden=preview.hidden=!job;
   preview.replaceChildren();
   if(job)preview.append(card(job.id,false));
-  if(job?.id==='strike'){
+  if(job&&(job.id==='strike'||equipped==='strike')){
    const c=BABA.hero(),chance=hero=>Number((RPG.fightStats(hero).instantLandChance*100).toFixed(2));
-   const before=chance(c),after=chance({...c,wing:'strike'});
+   const before=chance(c),after=chance({...c,wing:job.id});
    const text=before?'현재 장비의 MAX 즉사 확률 '+before+'% → '+after+'%':
     '현재 장비의 즉사 확률은 0%예요. MAX 즉사 효과가 있는 장비를 착용해야 확률이 올라요.';
    preview.append(make('small','wingRate',text));
@@ -95,10 +111,11 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
   dialog.scrollTop=0;
  }
  function prompt(c=BABA.hero()){
-  if(!c||busy||!current(c.hero)||document.querySelector('dialog[open]'))return false;
-  owner=c.hero;job=null;
-  find('wingOwner').textContent=RPG.heroes[owner][0]+' · Lv.'+RPG.level(BABA.hero());
-  if(!choices.children.length)for(const id of Object.keys(RPG.wings))choices.append(card(id,true));
+  const live=BABA.hero();
+  if(!c||busy||!eligible(live)||live.hero!==c.hero||document.querySelector('dialog[open]'))return false;
+  owner=live.hero;equipped=live.wing||null;job=null;
+  find('wingOwner').textContent=RPG.heroes[owner][0]+' · Lv.'+RPG.level(live)+(equipped?' · '+RPG.wings[equipped].name+' 장착 중':'');
+  choices.replaceChildren(...Object.keys(RPG.wings).map(id=>card(id,true)));
   update();dialog.showModal();
   return true;
  }
@@ -114,7 +131,7 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
  });
  confirm.onclick=async()=>{
   if(!dialog.open||busy||!job)return;
-  if(!current(owner)){
+  if(!current()){
    status.textContent='캐릭터나 장착 상태가 바뀌었어요. 보관함에서 다시 확인해 주세요.';
    return;
   }
@@ -129,9 +146,9 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
   }finally{
    busy=back.disabled=confirm.disabled=false;
   }
-  job=owner=null;
+  job=owner=equipped=null;
   dialog.close();
   afterChange();
  };
- return {mount,prompt};
+ return {mount,prompt,eligible};
 }

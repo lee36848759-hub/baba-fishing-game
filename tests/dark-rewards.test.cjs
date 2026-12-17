@@ -56,7 +56,10 @@ test('meal, character gear, jig, wing and accessory rates stack once, with the o
  near(run.config.cursedFind,run.config.find);
  const withoutOwner=start({...gear,meal:{id:'herring',left:1}},'nami');
  near(withoutOwner.config.find,run.config.find/1.5);
- const capped=start({...gear,meal:{id:'herring',left:1},wing:'wisdom',reel:knight,rod:'cursedRod'},'robin');
+ const boosted=start({...gear,meal:{id:'herring',left:1},wing:'wisdom',reel:knight,rod:'cursedRod'},'robin');
+ near(boosted.config.find,run.config.find*1.5*1.37*1.1);
+ near(boosted.config.cursedFind,boosted.config.find);
+ const capped=start({...gear,meal:{id:'herring',left:1},wing:'wisdom',reel:knight,rod:'cursedRod',boots:'captainBoots'},'robin');
  assert.equal(capped.config.find,R.economyLimits.treasureMultiplier);
  assert.equal(capped.config.cursedFind,capped.config.find);
 });

@@ -21,7 +21,7 @@ const menu=section('const locationNames=', 'const officialRecordsKey=');
 
 test('the sixteenth point introduces the chain of champions without spoiling the first charge',()=>{
  const nodes={location:location(),spotName:{},spotBoss:{}};
- vm.runInNewContext(menu+section('function updateSpot(){','let surgeClock=')+'\nupdateSpot();',{
+ vm.runInNewContext(read('rpg/model.js')+'\n'+menu+section('function updateSpot(){','let surgeClock=')+'\nupdateSpot();',{
   $:key=>nodes[key],currentLocation:'fishing',canvas:{setAttribute(){}},BABA:{hero:()=>null},
   setStatusText:(node,text)=>{node.textContent=text}
  });
@@ -29,7 +29,7 @@ test('the sixteenth point introduces the chain of champions without spoiling the
  assert.equal(nodes.location.options[14].value,'darkSea');
  assert.match(nodes.location.options[15].textContent,/^16\. 포세이돈과의 조우 .*Lv\.99$/);
  assert.equal(nodes.spotName.textContent,'16. 포세이돈과의 조우');
- assert.match(nodes.spotBoss.textContent,/백옥빛.*60종.*챔피언 이상.*체력과 상태.*3마리.*연속/);
+ assert.match(nodes.spotBoss.textContent,/백옥빛.*60종.*챔피언 이상.*메가급 2%.*체력과 상태.*3마리.*연속/);
  assert.doesNotMatch(nodes.spotBoss.textContent,/장력|결말|첫 돌진|undefined/);
 });
 

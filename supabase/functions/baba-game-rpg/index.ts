@@ -14,13 +14,18 @@ const RPG = (() => {
  // Wings belong to one hero, never to the shared inventory or market.
  const wingLevel=100,maxLevel=200;
  const wings={
-  strike:{name:'일격의 날개',color:'검은색',effect:'파워후킹 MAX 적중 시 기존 즉사 확률 +200% (3배, 최대 100%)'},
-  harmony:{name:'조화의 날개',color:'흰색',effect:'릴링 +50%'},
-  strength:{name:'강함의 날개',color:'녹색',effect:'최대 체력 +50%'},
-  wisdom:{name:'지혜의 날개',color:'보라색',effect:'보물 발견 확률 +100% (2배)'}
+  strike:{name:'일격의 날개',color:'검은색',effect:'파워후킹 MAX 적중 시 기존 즉사 확률 +100% (2배, 최대 100%)'},
+  harmony:{name:'조화의 날개',color:'흰색',effect:'릴링 +25%'},
+  strength:{name:'강함의 날개',color:'녹색',effect:'최대 체력 +25%'},
+  wisdom:{name:'지혜의 날개',color:'보라색',effect:'보물 발견 확률 +50% (1.5배)'}
  };
  function activeWing(c){
   return c?.xp>=levelXp[wingLevel]&&typeof c.wing==='string'&&Object.hasOwn(wings,c.wing)?c.wing:null;
+ }
+ // Older characters retain their wing until they confirm one free exchange.
+ const wingChoiceVersion=2;
+ function canReselectWing(c){
+  return !!activeWing(c)&&(c.wingChoiceVersion??1)<wingChoiceVersion;
  }
  const healthPerPoint=2;
  // Slot 2 was the old hold stat. Keep its saved value out of the point budget.
@@ -885,17 +890,17 @@ const RPG = (() => {
  function reelTurnRecovery(c,reel,speed=traits[c.hero][4]){
   return speed*(goods[baseId(c.reel)]?.wind!=null?reel.value/180:labRate(c.reel))*(1+(benefit(c,'salt')+benefit(c,'gearBun'))*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1)*loafRate(c,'flyingBun');
  }
- function rawReelingPower(c,reel,multiplier,energy){
+ function rawReelingPower(c,reel,multiplier,energy,fish){
   const predator=uniqueRate(c,'predatorNecklace');
   const reelBonus=isElectric(c)?50*labRate(c.reel):(reel?.wind??(reel?reel.rank*2+reel.value/12:0));
-  return multiplier*(heroes[c.hero][2]+c.stats[1]+reelBonus)/100*(1+.2*relicRate(c,'knightBelt'))*(1+.2*uniqueRate(c,'ancientRoyalCrown'))*(1+(goods[c.jig]?.wind||0)/100)*(activeWing(c)==='harmony'?1.5:1)
+  return multiplier*(heroes[c.hero][2]+c.stats[1]+reelBonus)/100*(1+.2*relicRate(c,'knightBelt'))*(1+.2*uniqueRate(c,'ancientRoyalCrown'))*(1+(goods[c.jig]?.wind||0)/100)*(activeWing(c)==='harmony'?(fish?.legacyWingRates?1.5:1.25):1)
    *(c?.hat==='captainHat'?1.2:1)*predatorWind(predator)*(energy<=30?predatorFinish(predator):1)*loafRate(c,'peachDanish','dreamChiffon');
  }
  function reelingPower(c,reel,multiplier,energy,fish){
-  const power=rawReelingPower(c,reel,multiplier,energy);
+  const power=rawReelingPower(c,reel,multiplier,energy,fish);
   if(!forgeLevel(c.reel)&&!c.slots.some(forgeLevel))return power;
   const original=withoutForge(c),originalReel=goods[original.reel];
-  const originalPower=rawReelingPower(original,originalReel,statMultiplier(original,fish),energy);
+  const originalPower=rawReelingPower(original,originalReel,statMultiplier(original,fish),energy,fish);
   const originalRecovery=originalPower*reelTurnRecovery(original,originalReel);
   return Math.min(power,originalRecovery*combatLimits.reelRecoveryMultiplier/reelTurnRecovery(c,reel));
  }
@@ -924,7 +929,7 @@ const RPG = (() => {
   return {rushTension:eclipse,dragDistance:eclipse*(c.pants==='poseidonPants'?.8:1)*loafRate(c,'pistonPretzel','ivoryHorn'),rushBlockSeconds:goods[c.jig]?.rushBlockSeconds||0,
    predatorWind:predatorWind(predator),predatorFinish:predatorFinish(predator),load,trait,guardianRing,beltStunSeconds:belt?.stunSeconds||0,beltStunChance:beltStunChance*relicRate(c,'knightBelt'),
    spearStunChance:spearBaseChance*spear/100,spearStunSeconds:spear?spearStunSeconds:0,broochStunChance,broochDeathChance,
-   instantLandChance:Math.min(strike?combatLimits.strikeInstantLandChance:combatLimits.instantLandChance,instantLand*(strike?3:1)/100),
+   instantLandChance:Math.min(strike?combatLimits.strikeInstantLandChance:combatLimits.instantLandChance,instantLand*(strike?(fish?.legacyWingRates?3:2):1)/100),
    powerHookStunChance:Math.min(combatLimits.maxHookStunChance,(rubyStun+10*copies(c,'bladeNecklace')+stunBonusPoints*activeItem(c,'strawHat'))/100),
    powerStunSeconds:basicStunSeconds,
    holdStunChance:Math.min(combatLimits.holdStunChance,stunBonusPoints*activeItem(c,'threeBelt')/100),
@@ -1150,7 +1155,7 @@ const RPG = (() => {
   const penalty=(r?.healthPenalty||0)+(e?.healthPenalty||0)+cursedRingStat(c,'healthPenalty');
   return {hook:bonus*(h[1]+2*c.stats[0]+(isElectric(c)?30*labRate(c.rod):(r?.hookBonus??(r?.rank||0)*3)))/100*(1+.1*copies(c,'a5')),
    wind:reelingPower(c,e,bonus,energy,fish),
-   maxHealth:Math.round(bonus*(hasShirt(c,'poseidonShirt')?1.2:1)*(c?.hat==='captainHat'?1.2:1)*(1+.2*copies(c,'heraclesRing'))*(1+.1*relicRate(c,'guardianRing'))*(h[3]+healthPerPoint*(c.stats[3]??0))*(activeWing(c)==='strength'?1.5:1)*loafRate(c,'scarletMuffin','titanBun')*((100-penalty)/100))};
+   maxHealth:Math.round(bonus*(hasShirt(c,'poseidonShirt')?1.2:1)*(c?.hat==='captainHat'?1.2:1)*(1+.2*copies(c,'heraclesRing'))*(1+.1*relicRate(c,'guardianRing'))*(h[3]+healthPerPoint*(c.stats[3]??0))*(activeWing(c)==='strength'?1.25:1)*loafRate(c,'scarletMuffin','titanBun')*((100-penalty)/100))};
  }
  const gearTypes=['rod','reel'];
  const equipTypes=['jig',...gearTypes,'acc','hat','shirt','pants','boots'];
@@ -1518,11 +1523,14 @@ const RPG = (() => {
    delete c.activePreset;
    return;
   }
-  if(op==='chooseWing'){
+  if(op==='chooseWing'||op==='reselectWing'){
    if(level(c)<wingLevel)fail('날개는 Lv.100부터 선택할 수 있습니다.');
-   if(c.wing!=null)fail('이 캐릭터는 이미 날개를 선택했습니다. 다른 날개로 바꿀 수 없습니다.');
+   if(op==='reselectWing'){
+    if(!canReselectWing(c))fail('날개 재선택 기회가 없습니다.');
+    if(c.wing===id)fail('현재 장착한 날개입니다. 다른 날개를 선택해 주세요.');
+   }else if(c.wing!=null)fail('이 캐릭터는 이미 날개를 선택했습니다.');
    if(typeof id!=='string'||!Object.hasOwn(wings,id))fail('선택할 날개를 확인해 주세요.');
-   c.wing=id;return;
+   c.wing=id;c.wingChoiceVersion=wingChoiceVersion;return;
   }
   if(op==='enhanceLab')return enhanceLab(s,id,slot);
   if(op==='forge')return forge(s,id,slot,random);
@@ -1915,7 +1923,7 @@ const RPG = (() => {
   return null;
  }
  const pointLengthLimits={fishing:60,rocks:100,deep:100};
- const megaChance=.005;
+ const megaChance=.02;
  const ghostMegaChance=megaChance*5,captainGearChance=.00001;
  // Final per-piece probability on a successful captain catch. Discovery
  // applies once. One ticket can grant at most one of the four pieces.
@@ -1937,9 +1945,10 @@ const RPG = (() => {
   const gems=Array.from({length:3},()=>allGemPool[Math.floor(rand()*allGemPool.length)]);
   return {boneKg,coins:Math.floor(boneKg),gems};
  }
+ const poseidonRushMultiplier=1.25,megaSecondBurst=2.5;
  function megaRush(f,age){
   if(!f?.mega)return null;
-  const burst=f.burstDuration??10,firstEnd=1+burst,secondStart=firstEnd+.7,secondEnd=secondStart+2.5;
+  const burst=f.burstDuration??10,firstEnd=1+burst,secondStart=firstEnd+.7,secondEnd=secondStart+(f.secondBurstDuration??megaSecondBurst);
   const period=secondEnd+2.8,elapsed=Math.max(0,age-3),cycle=elapsed%period;
   return {cycle,rushNumber:Math.floor(elapsed/period),
    inRush:cycle>=1&&cycle<firstEnd||cycle>=secondStart&&cycle<secondEnd,
@@ -2052,6 +2061,10 @@ const RPG = (() => {
     const name=pickSpecies(c,loc,remaining,rand);
     remaining.splice(remaining.indexOf(name),1);
     const next=rollEncounter(c,loc,pools,profiles,rand,master,megaRand,{name,boss:false,poseidon:true});
+    // Scale the active fight after the initial rod overload roll.
+    next.rushPower=poseidonRushMultiplier;
+    next.burstDuration*=poseidonRushMultiplier;
+    if(next.mega)next.secondBurstDuration=megaSecondBurst*poseidonRushMultiplier;
     next.stage=stage;
     if(tail)tail.nextFight=next;else result=next;
     tail=next;
@@ -2103,7 +2116,7 @@ const RPG = (() => {
   // Scale discovery once, before the usual item roll. Gems and fishing
   // passes have separate, non-treasure draws.
   const bootFind=c.boots==='captainBoots'?2:1;
-  const wingFind=activeWing(c)==='wisdom'?2:1;
+  const wingFind=activeWing(c)==='wisdom'?1.5:1;
   const cursedRingFind=1+cursedRingStat(c,'find')/100;
   const kingdomFind=wingFind*bootFind*guardianFind*crystalFind*(1+ambrosiaFind/100)*(1+.5*copies(c,'keeperScale'))*(1+.5*uniqueRate(c,'whaleEye'))*(1+(goods[c.rod]?.find||0)/100)*(1+.15*copies(c,'bladeNecklace'))*(1+(goods[c.reel]?.find||0)/100)*cursedRingFind;
   return {jigFind,wingFind,kingdomFind,cursedRingFind,bootFind};
@@ -2376,7 +2389,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {pets,petPrice,petFoodPrice,petState,readyPet,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,megaChance,ghostMegaChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {pets,petPrice,petFoodPrice,petState,readyPet,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,megaChance,ghostMegaChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -2826,7 +2839,7 @@ const DarkTrial=(()=>{
  // Ticket v2 saves six catches. Rules 3 added grades and stronger rushes,
  // 4 added the keeper pair, 5 the brooch stun and 6 the shared pet MAX bonus.
  // Rules 7 include pet bonuses within the normal MAX ceiling.
- const rules=7,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
+ const rules=8,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
  const rate=20, duration=120, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;
@@ -2868,7 +2881,9 @@ const DarkTrial=(()=>{
     fish.doubleHit=true;
     fish.secondFish=rollDarkFish(g,r).fish;
    }
-   const encounter={...cfg.context,...fish};
+   // Health and discovery are already frozen on the ticket. Rebuild the
+   // other two wing bonuses with the rules in force when it was issued.
+   const encounter={...cfg.context,...fish,legacyWingRates:cfg.rules<8};
    g.fight=RPG.fightStats(c,encounter);
    g.afterMiss=RPG.fightStats(c,encounter,true).reelMiss;
    const wind=RPG.stats(c,encounter).wind;

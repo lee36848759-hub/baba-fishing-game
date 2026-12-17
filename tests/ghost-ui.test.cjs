@@ -23,7 +23,7 @@ test('point 17 follows Poseidon and only opens from level 100',async()=>{
  const ctx=vm.createContext({
   $:key=>nodes[key]??={classList:{add(){}}},currentLocation:'fishing',canvas:{setAttribute(){}},
   BABA:{shopState:()=>({}),hero:()=>({hero:'nami'})},setStatusText:(node,text)=>{node.textContent=text},
-  phase:'menu',needsLogin:false,startNavigation:0,boardScroller:{scrollTop:0},RPG:{crystalGateLock:()=>'',level:()=>level},
+  phase:'menu',needsLogin:false,startNavigation:0,boardScroller:{scrollTop:0},RPG:{crystalGateLock:()=>'',level:()=>level,ghostMegaChance:.10},
   notice:text=>notice=text,showStartProblem:(_,text)=>warning=text,
   FightRig:{prepareGear(){}},gearArt(){},anglerSprites(){},victorySprite(){},saving:false,pendingCast:null,
   quotaRemaining:1,pendingSaves:new Set(),renderSave(){},document:{body:{dataset:{}}},syncHarborMusic(){}
@@ -32,7 +32,7 @@ test('point 17 follows Poseidon and only opens from level 100',async()=>{
  assert.equal(nodes.location.options[15].value,'poseidonSea');
  assert.match(nodes.location.options[16].textContent,/^17\. 유령섬 .*Lv\.100$/);
  assert.equal(nodes.spotName.textContent,'17. 유령섬');
- assert.match(nodes.spotBoss.textContent,/일반어 40종.*유령어 40종.*50%.*돌진력 3배.*2\.5%.*해적선장.*메가급/);
+ assert.match(nodes.spotBoss.textContent,/일반어 40종.*유령어 40종.*50%.*돌진력 3배.*메가급 10(?:\.0)?%.*해적선장.*메가급/);
  await ctx.start();
  assert.match(warning,/Lv\.100/);assert.equal(ctx.phase,'menu');
  level=100;

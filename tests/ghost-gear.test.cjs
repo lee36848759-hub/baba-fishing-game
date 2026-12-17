@@ -74,7 +74,7 @@ test('level 100 unlocks hat and boots alongside one top and pants, in either equ
   assert.deepEqual([c.hat,c.shirt,c.pants,c.boots],[hat,jacket,'brownShorts',boots]);
   assert.equal(R.treasureFactors(c).kingdomFind,2);
   c.wing='wisdom';
-  assert.equal(R.treasureFactors(c).kingdomFind,4);
+  assert.equal(R.treasureFactors(c).kingdomFind,3);
   for(const id of [hat,jacket,boots]){
    cmd('unequip',id);
    assert.equal(R.captainSet(c),false);

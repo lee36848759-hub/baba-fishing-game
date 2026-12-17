@@ -83,6 +83,11 @@
 #wingPicker #wingLater{max-width:220px}
 #wingPicker button:not(:disabled):active,#rpgPanel #rpgRows #wingChooseOpen:active{filter:brightness(1.2)}
 #wingPicker button:disabled{opacity:.62;cursor:wait}
+#wingChoices .wingCard:disabled{opacity:1;cursor:default;border-color:#ffdb91}
+#wingChoices .wingCurrent{
+ position:absolute;top:5px;left:5px;padding:2px 6px;border-radius:6px;
+ color:#32200b;background:#ffdb91;font:700 11px/1.35 system-ui,sans-serif
+}
 #wingPicker button:focus-visible,#rpgPanel #rpgRows #wingChooseOpen:focus-visible{outline:2px solid #fff2b3;outline-offset:2px}
 @media(hover:hover){
  #wingPicker button:not(:disabled):hover,#rpgPanel #rpgRows #wingChooseOpen:hover{border-color:#ffe6a8;filter:brightness(1.13)}
@@ -91,7 +96,7 @@
  #wingSlot[data-equipped]{display:grid;grid-template-columns:58px 1fr;gap:4px 7px}
  #rpgPanel #rpgRows #wingSlot[data-equipped] .wingPicture{width:58px}
  #wingSlot[data-equipped] .wingSlotInfo{display:contents}
- #wingSlot[data-equipped] small{grid-column:1/-1}
+ #wingSlot[data-equipped] small,#wingSlot[data-equipped] #wingChooseOpen{grid-column:1/-1}
 }
 @media(max-width:360px){
  #wingSlot{padding:7px;gap:6px}

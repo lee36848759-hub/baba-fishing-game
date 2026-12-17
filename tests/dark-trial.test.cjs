@@ -202,7 +202,7 @@ test('electric reel saves strictly over 100% once per fish and rearms for the ne
 
 test('dark rewards use actual landed count and independent private rolls, once per successful play',async()=>{
   for(const [limit,scales] of [[4,0],[5,0],[6,1],[7,1],[8,2],[11,2],[12,3]]){
-    const {call,hero,state}=fixture(140,{rod:'royalrod_2200_55_100_30_6',reel:'rainbowReel',stats:[30,100,0,9],wing:'harmony',
+    const {call,hero,state}=fixture(140,{rod:'royalrod_2200_55_100_30_6',reel:'rainbowReel',hat:'captainHat',stats:[30,100,0,9],wing:'harmony',
       slots:['predatorNecklace',null,null,null]});
     const first=await call('start');
     assert.ok(!('darkDrops' in first.catch));
@@ -301,6 +301,7 @@ test('a stale client cannot spend a trip on a new ruleset',async()=>{
   assert.match((await call('start',{darkRules:3})).error,/새로고침/);
   assert.match((await call('start',{darkRules:5})).error,/새로고침/);
   assert.match((await call('start',{darkRules:6})).error,/새로고침/);
+  assert.match((await call('start',{darkRules:7})).error,/새로고침/);
   assert.match((await call('start',{darkRules:undefined})).error,/새로고침/);
   assert.deepEqual(writes,[]);
   assert.deepEqual(structuredClone(state()),before);
@@ -312,7 +313,7 @@ test('new casts cap the companion bonus but issued rules 5 and 6 tickets retain 
   const current=T.entry(hero(),()=>.375).dark;
   assert.equal(current.maxChance,.35);
   // Seed 94 puts the first charged roll between the new 35% and the old 40%.
-  for(const rules of [5,6,T.rules]){
+  for(const rules of [5,6,7,T.rules]){
     const cfg={...current,seed:94,rules,maxChance:rules<7?.40:.35};
     const first=T.create(cfg);
     first.charge=cfg.cooldown;
@@ -320,6 +321,32 @@ test('new casts cap the companion bonus but issued rules 5 and 6 tickets retain 
     assert.equal(first.flash.key,rules<7?'moonMax':'power');
     const {trace,g}=play(cfg);
     assert.deepEqual(structuredClone(replay(cfg,trace)),structuredClone(g));
+  }
+});
+
+test('rule 8 halves wing bonuses and replays issued tickets with the original wing rates',()=>{
+  assert.equal(T.rules,8);
+  assert.equal(T.megaChance,.05);
+  const ticket=wing=>T.entry(fixture(100,{wing,rod:'deepSeaRod',reel:'rainbowReel'}).hero(),()=>.375).dark;
+  const base=ticket(null),plain=T.create(base);
+  assert.equal(ticket('strength').maxHealth,Math.round(base.maxHealth*1.25));
+  assert.equal(ticket('wisdom').find,base.find*1.5);
+  for(const wing of ['strike','harmony']){
+    const current=ticket(wing);
+    assert.equal(current.rules,8);
+    for(const rules of [5,6,7,8]){
+      const cfg={...current,rules};
+      const start=T.create(cfg);
+      if(wing==='strike'){
+        assert.equal(start.fight.instantLandChance,rules<8?.9:.6);
+      }else{
+        const multiplier=rules<8?1.5:1.25;
+        assert.ok(Math.abs(start.fight.line*multiplier-plain.fight.line)<1e-10);
+        assert.ok(Math.abs((start.speed-4.35)-(plain.speed-4.35)*multiplier)<1e-10);
+      }
+      const {trace,g}=play(cfg);
+      assert.deepEqual(structuredClone(replay(cfg,trace)),structuredClone(g));
+    }
   }
 });
 
@@ -418,7 +445,7 @@ test('hook and reel misses, stun, afterglow double MAX and rod overload are actu
 test('high-end gear keeps the benefit from reel upgrades and the timed point does not impose a second cap',async()=>{
  const speeds=[];
  for(const jig of ['j0','j2']){
-  const {call}=fixture(140,{reel:'knightv2_46_18_195_37_29',stats:[0,70,0,0],wing:'harmony',jig});
+  const {call}=fixture(140,{reel:'knightv2_46_18_195_37_29',stats:[0,80,0,0],wing:'harmony',jig});
   const {dark}= (await call('start')).catch;
   const g=T.create(dark);
   speeds.push(g.speed);

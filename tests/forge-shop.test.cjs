@@ -19,9 +19,11 @@ async function shop({id='rodS0',coins=200000,stones=14,locked=false,stoneLocked=
   tag,dataset:{},children:[],events:{},classList:{add(){},remove(){}},parentElement:{},
   get valueAsNumber(){return Number(this.value)},
   removeAttribute(k){delete this[k]},
+  toggleAttribute(k,on){if(on)this.setAttribute(k,"");else this.removeAttribute(k);return on},
   append(...nodes){this.children.push(...nodes)},
   replaceChildren(...nodes){this.children=nodes},
   setAttribute(k,v){this[k]=v},
+  querySelectorAll(){return []},
   querySelector(k){return this[k]??=make(k)},
   addEventListener(k,fn){this.events[k]=fn},
   showModal(){this.open=true},
@@ -170,12 +172,13 @@ test('the rainbow only appears on the completed 7th level, including a researche
 test('reusing the trade dialog clears the aura when switching to a lower level item',async()=>{
  const img={removeAttribute(k){delete this[k]}},els={input:{parentElement:{}},img};
  const dialog={
+  toggleAttribute(k,on){if(on)this[k]="";else delete this[k];return on},
   dataset:{},querySelector:k=>els[k]??={},
   addEventListener(k,listener){this.onclose=listener},
   showModal(){this.open=true},close(){this.open=false;this.onclose()}
  };
  const confirm=runInNewContext(read('rpg/port/shops.js')+';confirmTrade',{
-  RPG,document:{getElementById:id=>id==='tradeConfirm'?dialog:{}},setEpicItemText(){}
+  RPG,document:{createElement:()=>({}),getElementById:id=>id==='tradeConfirm'?dialog:{replaceChildren(){}}},setEpicItemText(){}
  });
  for(const id of ['forge7_lab_poseidonManica','forge6_lab_poseidonManica','forge7_reelS0','rodS0']){
   const pending=confirm('판매',id,1,100,'개','',id+'.webp',1,id);
@@ -240,12 +243,12 @@ test('the smith pays for a confirmed quantity, validating stock and keeping one 
  assert.ok(findShop('보유 10개 · 개당 500코인 매입'));
  const cancel=findShop('강화석 판매').onclick();
  const {tradeConfirm:dialog,tradeTotal:total}=nodes;
- assert.equal(dialog.input.max,10);assert.equal(total.textContent,'받을 금액 500코인');
+ assert.equal(dialog.input.max,10);assert.equal(total.children.map(node=>node.textContent).join(' '),'받을 금액 500코인');
  dialog['.tradeCancel'].onclick();await cancel;assert.equal(requests.length,0);
  const sale=findShop('강화석 판매').onclick(),accept=dialog['.tradeAccept'];
  for(const value of [0,-1,2.5,11]){dialog.input.value=value;dialog.input.oninput();assert.ok(accept.disabled)}
  dialog.input.value=3;dialog.input.oninput();assert.ok(!accept.disabled);
- assert.equal(total.textContent,'받을 금액 1,500코인');
+ assert.equal(total.children.map(node=>node.textContent).join(' '),'받을 금액 1,500코인');
  accept.onclick();await sale;
  assert.equal(requests.length,1);
  const {op,id,slot,expectedHero}=requests[0];

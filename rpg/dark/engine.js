@@ -8,7 +8,7 @@ const DarkTrial=(()=>{
  // Ticket v2 saves six catches. Rules 3 added grades and stronger rushes,
  // 4 added the keeper pair, 5 the brooch stun and 6 the shared pet MAX bonus.
  // Rules 7 include pet bonuses within the normal MAX ceiling.
- const rules=7,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
+ const rules=8,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
  const rate=20, duration=120, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;
@@ -50,7 +50,9 @@ const DarkTrial=(()=>{
     fish.doubleHit=true;
     fish.secondFish=rollDarkFish(g,r).fish;
    }
-   const encounter={...cfg.context,...fish};
+   // Health and discovery are already frozen on the ticket. Rebuild the
+   // other two wing bonuses with the rules in force when it was issued.
+   const encounter={...cfg.context,...fish,legacyWingRates:cfg.rules<8};
    g.fight=RPG.fightStats(c,encounter);
    g.afterMiss=RPG.fightStats(c,encounter,true).reelMiss;
    const wind=RPG.stats(c,encounter).wind;

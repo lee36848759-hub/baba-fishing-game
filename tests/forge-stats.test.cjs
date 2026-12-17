@@ -184,7 +184,7 @@ test('instant landing caps each forged source before summing and applying the st
  hero.wing='strike';
  hero.reel='forge7_lab_rainbowReel';
  hero.slots=['forge7_keeperFang'];
- near(RPG.fightStats(hero).instantLandChance,.96);
+ near(RPG.fightStats(hero).instantLandChance,(.17+.15)*2);
  hero.jig='scholarJig';
  assert.equal(RPG.fightStats(hero).instantLandChance,1);
 });

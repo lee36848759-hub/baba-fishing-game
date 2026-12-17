@@ -14,7 +14,7 @@ function slice(a,b){
 }
 const logic=[
  slice('function escapeReason(', 'function fishContact('),
- slice('function stunFish(seconds,source){','function drawCriticalStamp('),
+ slice('function controlsLocked(){','function drawCriticalStamp('),
  slice('function useSoulDrain(){','function syncFightButtons(){'),
  slice('let criticalReel=null;', 'function sizeLabel('),
  slice('async function cast(){','function poly(')

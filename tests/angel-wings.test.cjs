@@ -143,6 +143,9 @@ test('choice is per hero, permanent and absent from the shared bag, market and u
  }
  choose(state,'harmony');
  assert.equal(RPG.activeWing(c),'harmony');
+ assert.equal(c.wingChoiceVersion,2);
+ assert.equal(RPG.canReselectWing(c),false);
+ assert.throws(()=>RPG.command(state,'reselectWing','strike'));
  assert.equal(c.bag.harmony,undefined);
  for(const id of Object.keys(RPG.wings)){
   assert.throws(()=>choose(state,id),/이미/);
@@ -169,6 +172,59 @@ test('choice is per hero, permanent and absent from the shared bag, market and u
  assert.throws(()=>choose(saved,'wisdom'),/이미/);
 });
 
+test('legacy wings stay active until a free one-time reselection, independently per hero and across saves',()=>{
+ const source=read('supabase/functions/baba-game-rpg/index.ts');
+ const server=runInNewContext(source.slice(0,source.indexOf('import { createClient }'))+'\nRPG');
+ for(const model of [RPG,server]){
+  const {state,c}=account();
+  assert.equal(model.canReselectWing(c),false);
+  assert.throws(()=>model.command(state,'reselectWing','strength'));
+  model.command(state,'chooseWing','wisdom');
+  assert.equal(c.wingChoiceVersion,2);
+  assert.equal(model.canReselectWing(c),false);
+  assert.throws(()=>model.command(state,'reselectWing','strength'));
+  // Pre-update saves contain the equipped wing only.
+  delete c.wingChoiceVersion;
+  c.coins=0;
+  model.command(state,'create','sanji');
+  const other=model.current(state);
+  other.xp=model.xpForLevel(100);
+  other.wing='strike';
+  delete other.wingChoiceVersion;
+  model.command(state,'select','nami');
+  model.poolInventory(state);
+  assert.equal(model.canReselectWing(c),true);
+  assert.equal(model.activeWing(c),'wisdom');
+  assert.equal(model.treasureFactors(c).wingFind,1.5);
+  assert.throws(()=>model.command(state,'chooseWing','strength'));
+  for(const bad of ['wisdom','constructor','__proto__','j0',null,['strength']]){
+   assert.throws(()=>model.command(state,'reselectWing',bad));
+   assert.equal(model.canReselectWing(c),true);
+   assert.equal(c.wing,'wisdom');
+  }
+  c.xp=model.xpForLevel(99);
+  assert.equal(model.canReselectWing(c),false);
+  assert.throws(()=>model.command(state,'reselectWing','strength'));
+  c.xp=model.xpForLevel(100);
+  model.command(state,'reselectWing','strength');
+  assert.equal(c.wingChoiceVersion,2);
+  assert.equal(c.coins,0);
+  assert.equal(model.treasureFactors(c).wingFind,1);
+  const saved=JSON.parse(JSON.stringify(state));
+  model.poolInventory(saved);
+  assert.equal(model.activeWing(model.current(saved)),'strength');
+  assert.equal(model.canReselectWing(model.current(saved)),false);
+  assert.throws(()=>model.command(saved,'reselectWing','wisdom'));
+  assert.throws(()=>model.command(saved,'chooseWing','wisdom'));
+  model.command(saved,'select','sanji');
+  assert.equal(model.activeWing(model.current(saved)),'strike');
+  assert.equal(model.canReselectWing(model.current(saved)),true);
+  model.command(saved,'reselectWing','harmony');
+  assert.equal(model.activeWing(model.current(saved)),'harmony');
+  assert.equal(saved.crew.nami.wing,'strength');
+ }
+});
+
 test('level adjustment suspends the effect without clearing or replacing the permanent choice',()=>{
  const {state,c}=account(100);
  const old=RPG.stats(c).wind;
@@ -180,22 +236,24 @@ test('level adjustment suspends the effect without clearing or replacing the per
  assert.equal(RPG.stats(c).wind,old);
  c.xp=RPG.xpForLevel(100);
  assert.equal(RPG.activeWing(c),'harmony');
- close(RPG.stats(c).wind,old*1.5);
+ close(RPG.stats(c).wind,old*1.25);
  assert.throws(()=>choose(state,'strike'),/이미/);
 });
 
-test('strike triples the combined MAX landing rate, capped at 100%, without creating a MAX roll',()=>{
+test('strike doubles the combined MAX landing rate, capped at 100%, without creating a MAX roll',()=>{
  const {state,c}=account();
  c.slots[0]='guardianRing30';
  const max=RPG.powerHookMax(c).chance;
  choose(state,'strike');
  assert.equal(RPG.powerHookMax(c).chance,max);
- assert.equal(RPG.fightStats(c).instantLandChance,.3);
+ assert.equal(RPG.fightStats(c).instantLandChance,.2);
  c.jig='scholarJig';
- assert.equal(RPG.fightStats(c).instantLandChance,.9);
+ assert.equal(RPG.fightStats(c).instantLandChance,.6);
  c.slots[1]='keeperFang';
+ assert.equal(RPG.fightStats(c).instantLandChance,.8);
+ c.rod='deepSeaRod';
  assert.equal(RPG.fightStats(c).instantLandChance,1);
- c.slots=[];c.jig='j0';
+ c.slots=[];c.jig='j0';c.rod=null;
  assert.equal(RPG.fightStats(c).instantLandChance,0);
 });
 
@@ -205,14 +263,14 @@ test('harmony and strength separately multiply reeling or health after gear and 
  Object.assign(c,{rod:'blackKnightRod',reel:'blackKnightReel',jig:'scholarJig',slots:['knightBelt8','heraclesRing']});
  const before=RPG.stats(c,fish),fight=RPG.fightStats(c,fish);
  choose(state,'harmony');
- close(RPG.stats(c,fish).wind,before.wind*1.5);
- close(RPG.fightStats(c,fish).line,fight.line/1.5);
+ close(RPG.stats(c,fish).wind,before.wind*1.25);
+ close(RPG.fightStats(c,fish).line,fight.line/1.25);
  assert.equal(RPG.stats(c,fish).maxHealth,before.maxHealth);
  const strong=account(100,'usopp');
  Object.assign(strong.c,{rod:c.rod,reel:c.reel,jig:c.jig,slots:c.slots});
  choose(strong.state,'strength');
  const stats=RPG.stats(strong.c,fish);
- assert.equal(stats.maxHealth,Math.round(100*1.2*1.3*1.2*1.5));
+ assert.equal(stats.maxHealth,Math.round(100*1.2*1.3*1.2*1.25));
  assert.equal(stats.wind,before.wind);
  assert.equal(stats.hook,before.hook);
 });
@@ -224,36 +282,38 @@ function roll(wing,loc,draws,fallback=.9){
  const fish=RPG.roll(state,loc,waters,profiles,()=>draws[i++]??fallback,false,()=>.99);
  return {fish,draws:i};
 }
-test('wisdom doubles discovery for ordinary and boss treasures without doubling final acceptance',()=>{
+test('wisdom boosts ordinary and boss discovery by 50% while preserving final acceptance',()=>{
  const ordinary=[.99,.5,.5,.5,.5],boss=[0,.5,.5,.5,.5];
  const common=(wing,pick,accept)=>roll(wing,'fishing',[...ordinary,pick,.9],accept).fish.drop;
- assert.equal(common(null,.00399,.49),'a5');
- assert.equal(common('wisdom',.00399,.49),'a0');
- assert.equal(common('wisdom',.00399,.50),null);
- assert.notEqual(common('wisdom',.004,.49),'a0');
+ assert.equal(common(null,.00299,.49),'a2');
+ assert.equal(common('wisdom',.00299,.49),'a0');
+ assert.equal(common('wisdom',.00299,.50),null);
+ assert.notEqual(common('wisdom',.003,.49),'a0');
  const light=(wing,draw)=>roll(wing,'lighthouse',[...boss,.9,.9,draw],.49).fish.drop;
- assert.equal(light(null,.15),null);
- assert.equal(light('wisdom',.15),'afterglowRod');
- assert.equal(light('wisdom',.2),null);
+ assert.equal(light(null,.1499),null);
+ assert.equal(light('wisdom',.1499),'afterglowRod');
+ assert.equal(light('wisdom',.1501),null);
  const parts=(wing,draw)=>roll(wing,'egghead',[...ordinary,.9,.9,.9,draw,0],.49).fish.drop;
- assert.equal(parts(null,.02),null);
- assert.equal(parts('wisdom',.02),'rodPart1');
- assert.equal(parts('wisdom',.024),null);
+ assert.equal(parts(null,.01799),null);
+ assert.equal(parts('wisdom',.01799),'rodPart1');
+ assert.equal(parts('wisdom',.01801),null);
  const {draws}=roll(null,'blackSea',[0]);
  // After the two relic rolls, cursed gear and the forge stone each draw once.
- // At Lv.90, .0499 misses the base 2.5% but falls within wisdom's 5%.
+ // At Lv.90, .03749 misses the base 2.5% but falls within wisdom's 3.75%.
  const relics=[0,...Array(draws-5).fill(.9)];
- assert.deepEqual([...roll(null,'blackSea',[...relics,.0499,.0499]).fish.kingdomDrops],[]);
- assert.deepEqual([...roll('wisdom','blackSea',[...relics,.0499,0,.0499,0]).fish.kingdomDrops],['guardianRing30','knightBelt5']);
+ assert.deepEqual([...roll(null,'blackSea',[...relics,.03749,.03749]).fish.kingdomDrops],[]);
+ assert.deepEqual([...roll('wisdom','blackSea',[...relics,.03749,0,.03749,0]).fish.kingdomDrops],['guardianRing30','knightBelt5']);
+ assert.deepEqual([...roll('wisdom','blackSea',[...relics,.03751,.03751]).fish.kingdomDrops],[]);
 });
 
 test('wisdom applies to kingdom treasures and dream loot but leaves gems and passes alone',()=>{
  for(const loc of ['kingdom','dreamIsland']){
-  const before=roll(null,loc,[.99],.0005).fish;
-  const after=roll('wisdom',loc,[.99],.0005).fish;
+  const before=roll(null,loc,[.99],.0004).fish;
+  const after=roll('wisdom',loc,[.99],.0004).fish;
   const key=loc==='kingdom'?'blackKnightRod':'deepSeaRod';
   assert.ok(!before.kingdomDrops.includes(key));
   assert.ok(after.kingdomDrops.includes(key));
+  assert.ok(!roll('wisdom',loc,[.99],.0005).fish.kingdomDrops.includes(key));
  }
  for(const wing of [null,'wisdom']){
   const fish=roll(wing,'kingdom',[.99],.3).fish;

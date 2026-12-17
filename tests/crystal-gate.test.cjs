@@ -38,6 +38,17 @@ test('chapter 2 starts at 105 with sixty distinct champions and one whale',()=>{
  const sql=read('supabase/migrations/20261217014409_crystal_gate.sql');
  assert.deepEqual([...sql.split('ARRAY[')[1].split('];')[0].matchAll(/'([^']+)'/g)].map(m=>m[1]),[...names]);
 });
+test('crystal champions and the glass whale use the same 2% mega threshold',()=>{
+ for(const boss of [null,whale]){
+  for(const draw of [.019999,.02]){
+   const {s}=setup();
+   const f=RPG.roll(s,gate,waters,profiles,()=>.6,false,()=>draw,boss);
+   assert.equal(f.boss,!!boss);
+   assert.equal(!!f.mega,draw<.02);
+   assert.equal(f.counterChance,boss?.5:.3);
+  }
+ }
+});
 test('every glass portrait, jewel and gate layer has a painted game asset',()=>{
  const art=Array.from({length:61},(_,i)=>crystalFishPortrait(i).split('?')[0]);
  assert.equal(new Set(art).size,61);

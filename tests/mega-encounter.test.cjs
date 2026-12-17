@@ -58,11 +58,11 @@ function encounter(location, { boss = false, tail = 0.5, jig = 'j0', megaDraw = 
   return { state, hero, fish, ordinaryCalls, megaCalls };
 }
 
-test('every non-scripted point uses one unboosted 0.5 percent mega decision after its ordinary catch', () => {
+test('every non-scripted point uses one unboosted 2 percent mega decision after its ordinary catch', () => {
   assert.equal(locations.length, 13);
-  assert.equal(RPG.megaChance, 0.005);
+  assert.equal(RPG.megaChance, 0.02);
   for (const location of locations) {
-    for (const [draw, expected] of [[0, true], [0.005 - 1e-12, true], [0.005, false], [0.005 + 1e-12, false], [0.999999, false]]) {
+    for (const [draw, expected] of [[0, true], [0.02 - 1e-12, true], [0.02, false], [0.02 + 1e-12, false], [0.999999, false]]) {
       const result = encounter(location, { megaDraw: draw });
       assert.equal(result.fish.mega === true, expected, `${location}: ${draw}`);
       if (!expected) assert.equal(result.megaCalls, 1, 'a failed encounter roll has no extra size or rush rolls');
@@ -259,21 +259,21 @@ test('mega rushes last ten to sixteen seconds and include a second two-and-a-hal
   }
 });
 
-// Baseline from 0d9384b5 before the weight pricing change. Each hash retains
+// Non-mega baseline from c235b2e3 before the 2% change. Each hash retains
 // all 64 account states, fish stats, coin bonuses, drops and RNG counts.
 // Check only the quoted price separately, including the second lure catch.
 const originalResults = {
-  fishing: '390397660b93d39c0c85912eecf6ffb59b99b01dbb9a0aba0b78518104136021',
-  rocks: '04678e084780ad78526cebddb2fd2664c6e6359bc2b0edbfff5aeca75850867c',
-  deep: '4462ee6ed4af1766f0d2de5f63487992df392d93de1d672b56aa74a9d91cbe4a',
-  mystery: 'efc566f75143404ce098adbf263f30c54322686cfc9965795e52e6a93684f7db',
-  windmill: 'fe6dfb78ba48aa3d4031cfdb2274379fd22446770cad05525abdb6852d67e257',
-  scylla: '0bdd8976ea3b009d0a3bb8fc9368c6e584a0534b79b7afd60b21974720b6a859',
-  egghead: '1d58b30a7140dade654a3245e4c12cba0161e5bacf3e32a1b92643ac41040c41',
-  kingdom: '9e127831a7e47eeda95b4ab4714cfd4a04b889db82cea0ff242f4aee21733ea3',
-  lighthouse: '2c341699cfa329a48da444fedfd462572ec3aa8708639653f5a51d4001b2e9a4',
-  sunkenGate: 'e80b480468c6db0ad9ece9b22b770705fdf6c9497fc0a2874de0974c95664a7c',
-  dreamIsland: 'a4c5be742e941d7bbbb1c4e93d218c37b5dd12c0d55950077c5cb08450e5129d',
+  fishing: '6e6bf644324e08638f2e01d96686b4050e20f97c9f55551f73771fc77444f827',
+  rocks: 'bbe0bffc73caf19eb982978f0f86d1e75f1540bb7218378283c447ddc1f6dfd7',
+  deep: 'e830f08b0fca8ec1ec66a0ed90c5d003787e9adc81586b0e43737fe939fa5733',
+  mystery: 'f63a6a61414cb742117449af1e8e93c684b4f319114b6e55c1ee8f470496ae7d',
+  windmill: '3e1b4cbeaa6afccd0b5f35c90894d8ae24713e7b5b895e48bc3c05f4ee29049d',
+  scylla: 'f8b32d86e2d2f84969bb9c1310a1304532d5a2dd5aa125907f933c7f359572b7',
+  egghead: '86e10fcd65e971ab9eabccff10d82af5187ff0479291c98e6e5550ac1b7dd8b8',
+  kingdom: 'dbacbabfa5024069de1f761e2fd6c7599470bc2ada9687933644ad9eaf1fbbbe',
+  lighthouse: '75f588c0a4c077ba08df7172e350e92f944705498334b556de9b404d76427b44',
+  sunkenGate: '694cb8ec3b1c74d16c31337220ecfe870fa565d0a897419bfffe7e1e7d617130',
+  dreamIsland: '96ec6fee6eae6c125a965c6f1d4f4859871863ee398b3078a30c043d21e6b2aa',
 };
 
 // Property order can change when attaching bonuses without changing the reward.
