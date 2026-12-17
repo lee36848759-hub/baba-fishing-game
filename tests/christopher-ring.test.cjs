@@ -19,9 +19,15 @@ test('the first logbook page introduces the fishing hero before the original dis
  assert.ok(log.includes(name)&&log.includes(id));
  assert.ok(log.indexOf('고대 왕국')>log.indexOf('반지'));
  assert.ok(log.includes('갯바위'));
- const src='rpg/treasures/'+id+'.svg';
+});
+test('the shared Christopher ring icon is a transparent WebP',()=>{
+ const src='rpg/treasures/'+id+'.webp';
  assert.ok(read('index.html').includes("registerAsset('"+id+"','"+src+"')"));
- assert.ok(read(src).includes('<title>'+name+'</title>'));
+ const icon=readFileSync(join(__dirname,'..',src));
+ assert.equal(icon.toString('ascii',0,4),'RIFF');
+ assert.equal(icon.readUInt32LE(4)+8,icon.length);
+ assert.equal(icon.toString('ascii',8,16),'WEBPVP8X');
+ assert.ok(icon[20]&0x10,'WebP alpha channel');
 });
 test('a separate 0.03% roll on all waters leaves existing common and chained rewards intact',()=>{
  assert.ok(waters.fishing&&waters.darkSea&&waters.ghostIsland&&waters.crystalGate);
