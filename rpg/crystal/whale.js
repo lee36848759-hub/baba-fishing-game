@@ -47,7 +47,7 @@ const GlassWhale=(()=>{
   c.translate(x,water+height*(.38-.67*lift));c.rotate(calm?0:(p-.55)*.49);
   c.globalAlpha=.91;
   c.drawImage(sprite,-width/2,-height/2,width,height);c.globalAlpha=1;
-  const stars=[[-.35,-.35],[-.43,-.12],[-.13,-.215],[.05,-.30],[.26,-.155],[.40,-.27],[.03,.115]];
+  const stars=[[-.365,-.28],[-.412,-.15],[-.114,-.17],[.035,-.22],[.154,-.285],[.317,-.285],[-.039,.16]];
   stars.forEach(([a,b],i)=>{
    const intensity=calm?.5:Math.pow(Math.sin(p*7-1.3*i),4);
    flare(c,width*a,height*b,width*(.019+.049*intensity));
