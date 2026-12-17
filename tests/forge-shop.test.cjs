@@ -145,8 +145,8 @@ test('an equipped MAX bonus shows effective encounter chances and their ceilings
  assert.ok(find('장착 기준 · 파워후킹 적중 시 실제 MAX 확률'));
  assert.deepEqual(rows()['보스 (상한 35%)'],['35%','35%']);
  assert.deepEqual(rows()['일반 (상한 40%)'],['19.875%','20.25%']);
- assert.deepEqual(rows()['메가급 보스 (상한 30%)'],['28.72%','28.96%']);
- assert.deepEqual(rows()['울트라급 (상한 25%)'],['9.54%','9.72%']);
+ assert.deepEqual(rows()['메가급 보스 (상한 30%)'],['26.925%','27.15%']);
+ assert.deepEqual(rows()['울트라급 (상한 25%)'],['7.95%','8.1%']);
  assert.equal(hero.rod,id);
  assert.equal(requests.length,0);
  const attempt=find('4강 도전').onclick();

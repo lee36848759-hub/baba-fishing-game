@@ -59,10 +59,14 @@ const near=(value,expected)=>assert.ok(Math.abs(value-expected)<1e-12,`${value} 
 
 test('MAX caps with and without a pet govern actual tier draws for every grade and boss variant',()=>{
  const {c}=trip();
- assert.equal(RPG.powerHookMax(c,{ultra:true}).chance,.03);
+ assert.equal(RPG.powerHookMax(c,{ultra:true}).chance,.025);
+ assert.equal(RPG.powerHookMax(c,{mega:true}).chance,.0375);
+ assert.equal(RPG.powerHookMax(c,{ultra:true},13).chance,.03);
+ assert.equal(RPG.powerHookMax(c,{mega:true},13).chance,.04);
  assert.equal(RPG.powerHookMax(c,{ultra:true},12).chance,1/16);
  c.rod='forge7_lab_deepSeaRod';c.reel='forge7_lab_rainbowReel';
  c.slots=['soulNecklace','forge7_lab_knightBelt10','heraclesRing','keeperFang'];
+ Object.assign(c,{hat:'captainHat',shirt:'captainJacket',boots:'captainBoots',jig:'scholarJig'});
  for(const boss of [false,true])for(const [pet,petLevel,extra] of [[null,1,0],['kkul',1,.01],['kkul',200,.05]]){
   for(const variant of [{},{large:true},{champion:true},{mega:true},{ultra:true}]){
    const fish={...variant,boss,pet,petLevel,soulBoost:true};
@@ -118,7 +122,7 @@ test('Dark Trial preserves rule-11 direct pet boosts and uses frozen pet levels 
  const {c}=trip();
  c.pets={active:'kkul',owned:{kkul:20},food:0,xp:{kkul:RPG.xpForLevel(200)}};
  const {angler,rules}=DarkTrial.entry(c,()=>.5).dark;
- assert.ok(rules>=12);
+ assert.equal(rules,14);
  c.pets.active=null;
  const legacy=RPG.powerHookMax(angler,{},11),current=RPG.powerHookMax(angler,{},rules);
  near(legacy.cap,.40);
@@ -159,7 +163,7 @@ test('soul absorption respects the new caps and retains the old effect for in-fl
  for(const [grade,cap] of [[{},.4],[{boss:true},.35],[{mega:true},.30],[{ultra:true,boss:true},.25]]){
   const result=RPG.powerHookMax(c,{...grade,...soul});
   assert.equal(result.cap,cap);
-  const base=grade.ultra?.03:grade.mega?.04:grade.boss?.05:.0625;
+  const base=grade.ultra?.025:grade.mega?.0375:grade.boss?.05:.0625;
   near(result.chance,Math.min(cap,base*6));
  }
  assert.equal(RPG.powerHookMax(c,{...soul,mega:true},10).chance,6/16);

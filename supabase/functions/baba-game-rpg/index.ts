@@ -815,7 +815,8 @@ const RPG = (() => {
   return statBonus(c)*(meal?1.2:1)*(fish?.loc==='blackSea'&&blackSeaSet(c)?1.3:1);
  }
  // Equipment bonuses scale the grade's base chance. Growth adds percentage points afterwards.
- const hookMaxBase=Object.freeze({normal:.0625,boss:.05,mega:.04,ultra:.03});
+ const hookMaxBase=Object.freeze({normal:.0625,boss:.05,mega:.0375,ultra:.025});
+ const hookMaxBaseV13=Object.freeze({normal:.0625,boss:.05,mega:.04,ultra:.03});
  const hookMaxChancePerPoint=.0001;
  // One ceiling per grade. The second entry describes conditional jig or hat bonuses.
  const hookMaxGroups=[
@@ -839,8 +840,9 @@ const RPG = (() => {
   const bonus=rod+reel+charms+hat+jig+captain;
   // Previously issued Dark Trial tickets must replay with their original odds.
   const legacy=trialRules!=null&&trialRules<11;
+  const rates=trialRules===13?hookMaxBaseV13:hookMaxBase;
   const base=trialRules!=null&&trialRules<13?1/16:
-   ultra?hookMaxBase.ultra:mega?hookMaxBase.mega:boss?hookMaxBase.boss:hookMaxBase.normal;
+   ultra?rates.ultra:mega?rates.mega:boss?rates.boss:rates.normal;
   const gearCap=legacy
    ? (mega ? .30 : boss ? .45 : large ? .40 : .35)
    : (ultra ? .25 : mega ? .30 : boss ? .35 : .40);
@@ -3029,7 +3031,8 @@ const DarkTrial=(()=>{
  // Rules 11 add Ultra and grade-based MAX ceilings. Older rolls keep their original draw order.
  // Rules 12 raise only the MAX ceiling for an active pet.
  // Rules 13 use grade-specific MAX odds and Christopher's ring stun.
- const rules=13,successXp=3,championChance=.30,megaChance=.05,ultraChance=RPG.ultraChance*2.5,rushMultiplier=1.5;
+ // Rules 14 lower Mega and Ultra base MAX chances. Replay older tickets at their issued rates.
+ const rules=14,successXp=3,championChance=.30,megaChance=.05,ultraChance=RPG.ultraChance*2.5,rushMultiplier=1.5;
  const rate=20, duration=120, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;
