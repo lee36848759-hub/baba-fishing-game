@@ -710,7 +710,7 @@ body:not([data-phase="menu"]) #gameTools > button{
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=pet-growth-1"></script><script src="rpg/standby-wear.js?v=electric-pair-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=pet-growth-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=marine-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=bakery-bulk-1"></script><script src="rpg/standby-wear.js?v=electric-pair-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=pet-growth-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=marine-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/crystal/fish-art.js?v=refraction-1"></script>
 <script src="rpg/crystal/sea.js?v=sail-1"></script>
@@ -1276,6 +1276,18 @@ const BABA = (() => {
  }
  function confirmShopAction(op,id,where){
   if(op==='buyPet'||op==='buyPetFood')return PetUI.confirm(hero(),op,id,where);
+  if(op==='depositAll'){
+   const plan=RPG.breadDepositPlan(state,id);
+   if(!plan.total||plan.token!==where)throw Error('적립할 물고기가 바뀌었어요. 목록을 다시 확인해 주세요.');
+   const lines=Object.entries(plan.counts).map(([key,count])=>{
+    const [title,name,need,,,kind]=RPG.events[key];
+    const after=(hero().deposits?.[key]||0)+count;
+    return (kind==='boss'?'[보스] ':'')+fishDisplayName(name)+' '+count+'마리 · '+breadDisplayName(title)+' '+after+'/'+need;
+   });
+   const summary=lines.length+'종 '+plan.total+'마리 · 정산가 '+plan.price.toLocaleString('ko-KR')+'코인';
+   const message=[summary,'같은 어종은 정산가가 낮은 순으로 적립합니다. 적립한 물고기는 보관함에서 빠지며 코인으로 정산할 수 없습니다.','',...lines].join('\n');
+   return window.BabaDialog.confirm('물고기 일괄 적립',message,plan.total+'마리 적립').then(ok=>ok&&plan);
+  }
   const item=RPG.goods[id];
   if(op==='exchangeMoonJig')return confirmTrade('교환',item.name,1,RPG.moonScaleCost,'개',
    ['착용 Lv.'+item.level,gearEffect(id)],BABA.shopImage(id),1,id);
@@ -1310,7 +1322,7 @@ const BABA = (() => {
   render();
  }
  const petHero=petOp?hero()?.hero:null;
- if(petOp){
+ if(petOp||op==='depositAll'){
   if((op==='equipPet'||op==='unequipPet')&&!BABA.canSwitchPreset())throw Error('출조 중에는 펫을 바꿀 수 없습니다.');
   $('rpgBack').disabled=true;
   $('rpgMsg').textContent='';
@@ -1325,11 +1337,13 @@ const BABA = (() => {
  const result=await BABA.api('rpg',order);if(['select','create','buyBread'].includes(op))await BABA.api('status');picker=false;
  const event=RPG.events[id],bread=RPG.breads[id];
  if(op==='exchangeMoonJig'&&result.crafted==='fullMoonJig')notifyCrafted(result.crafted);
- $('rpgMsg').textContent=op==='eatBread'
+ $('rpgMsg').textContent=op==='depositAll'
+  ?confirmed.total+'마리 적립 완료'+(confirmed.ready?' · 빵 '+confirmed.ready+'종을 받을 수 있어요.':'')
+  :op==='eatBread'
   ?(event?breadDisplayName(event[0])+' 사용 · 영구 적용: '+event[3]:bread[0]+' 사용 · 출조 5회 · '+bread[2])
   :switching?where+'번 착용 중 · 변경 시 자동 저장':petOp?PetUI.message(op,id,where):'';
  if((op==='select'||op==='create')&&section==='crew'&&crewOrigin==='bag')open('bag')
- }catch(e){$('rpgMsg').textContent=e.message}finally{if(switching||petOp)$('rpgBack').disabled=false;busy=false;render()}}
+ }catch(e){$('rpgMsg').textContent=e.message}finally{if(switching||petOp||op==='depositAll')$('rpgBack').disabled=false;busy=false;render()}}
  const button=(text,fn,disabled=false,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.disabled=disabled;b.onclick=fn;if(cls)b.className=cls;return b};
  const apparelSlots=level=>level>=100?['hat','shirt','pants','boots']:['shirt','pants'];
  let renderedList='';
@@ -1422,11 +1436,15 @@ const BABA = (() => {
  }
  if(section==='bakery'){
   for(const [key,label] of [['all','전체'],['normal','일반 영구빵'],['boss','보스 영구빵']]){
-   const tab=button(label,()=>{category=key;render()});
+   const tab=button(label,()=>{category=key;$('rpgMsg').textContent='';render()});
    tab.classList.toggle('chosen',category===key);
    tab.setAttribute('aria-pressed',String(category===key));
    tabs.append(tab);
   }
+  const group=category,plan=RPG.breadDepositPlan(state,group);
+  const bulk=button('물고기 일괄 적립',()=>act('depositAll',group,plan.token),!plan.total||busy,'shopBuy');
+  const scope=group==='all'?'전체':group==='boss'?'보스':'일반';
+  row(scope+' 영구빵 재료',plan.total?Object.keys(plan.counts).length+'종 · '+plan.total+'마리 적립 가능':'적립할 물고기가 없어요.',[bulk]);
   if(category==='all'){
    row('보유한 빵 '+RPG.breadCount(c).toLocaleString()+'개','일반 빵은 스태미나가 떨어지면 자동 사용');
    for(const [id,[title,price,effect]] of Object.entries(RPG.breads)){

@@ -129,6 +129,72 @@ test('boss deposits cannot be pooled across species or forged with a non-boss, w
   }
 });
 
+test('bulk deposit fills each outstanding recipe once, keeps the most valuable fish and waits for claim', () => {
+  const state = account(), hero = RPG.current(state);
+  hero.coins = 99;
+  hero.deposits = {braid:1, bean:4};
+  hero.fish = [
+    {name:'우럭', price:900}, {name:'참돔', price:20}, {name:'우럭', price:120},
+    {name:'검은 해마', price:300, boss:true}, {name:'비재료', price:1},
+    {name:'우럭', price:70}, {name:'광어', price:10}
+  ];
+  const before = roundTrip(state);
+  const plan = RPG.breadDepositPlan(state, 'all');
+  assert.deepEqual(roundTrip(state), before);
+  assert.deepEqual({...plan.counts}, {braid:2, abyssChoux:1, salt:1});
+  assert.equal(plan.total, 4);
+  assert.equal(plan.ready, 1);
+  assert.equal(plan.price, 500);
+  RPG.command(state, 'depositAll', 'all', plan.token);
+  assert.deepEqual(roundTrip(hero.fish), before.crew.nami.fish.filter((_, i) => [0,1,4].includes(i)));
+  assert.deepEqual({...hero.deposits}, {braid:3, bean:4, abyssChoux:1, salt:1});
+  assert.equal(hero.coins, 99);
+  assert.equal(RPG.breadStock(hero, 'braid'), 0);
+  assert.equal(RPG.breadDepositPlan(state, 'all').total, 0);
+  RPG.command(state, 'claimBread', 'braid');
+  assert.equal(RPG.breadStock(hero, 'braid'), 1);
+  assert.equal(RPG.breadDepositPlan(state, 'all').total, 1);
+});
+
+test('bulk deposit respects the active tab, legacy bosses and the shared craft cap', () => {
+  const state = account();
+  RPG.current(state).breadEffects = {braid:4};
+  RPG.command(state, 'create', 'robin');
+  const hero = RPG.current(state);
+  hero.bread = {braid:1};
+  hero.fish = [{name:'우럭'}, {name:'광어'}, {name:'참돔', boss:true},
+    {name:'검은 해마', boss:false}, {name:'검은 해마'}, {name:'검은 해마', boss:true}];
+  for (const [group, counts] of [['normal', {salt:1}], ['boss', {abyssChoux:2}]]) {
+    const plan = RPG.breadDepositPlan(state, group);
+    assert.deepEqual({...plan.counts}, counts);
+    RPG.command(state, 'depositAll', group, plan.token);
+  }
+  assert.deepEqual({...hero.deposits}, {salt:1, abyssChoux:2});
+  assert.deepEqual(roundTrip(hero.fish), [{name:'우럭'}, {name:'참돔', boss:true}, {name:'검은 해마', boss:false}]);
+});
+
+test('empty, changed and replayed bulk previews cannot consume stock', () => {
+  const state = account(), hero = RPG.current(state);
+  const preview = () => RPG.breadDepositPlan(state, 'all').token;
+  const reject = token => {
+    const before = roundTrip(state);
+    assert.throws(() => RPG.command(state, 'depositAll', 'all', token));
+    assert.deepEqual(roundTrip(state), before);
+  };
+  reject(preview());
+  hero.fish.push({name:'참돔', price:300});
+  const stale = preview();
+  hero.fish.push({name:'우럭', price:50});
+  reject(stale);
+  const oldPrice = preview();
+  hero.fish[0].price++;
+  reject(oldPrice);
+  reject('invalid');
+  const current = preview();
+  RPG.command(state, 'depositAll', 'all', current);
+  reject(current);
+});
+
 test('five crafts per recipe are shared across the crew, while eaten effects stay with the eater', () => {
   const [id, [, name, need]] = bosses[0];
   const state = account();

@@ -17,21 +17,70 @@ function bakery() {
   RPG.command(state,'create','nami');
   const c=RPG.current(state);
   const element=()=>({setAttribute(key,value){this[key]=value;},classList:{toggle(){}}});
+  const ui={location:{options},rpgBack:{},rpgMsg:{}},orders=[],prompts=[];
   const context={
     RPG,state,c,waters,fishDisplayName,breadDisplayName,category:'all',breadArt:{},document:{createElement:element},
-    $:key=>{assert.equal(key,'location');return {options};},
+    $:key=>ui[key],busy:false,picker:false,section:'bakery',hero:()=>c,crypto:require('node:crypto'),
+    window:{BabaDialog:{confirm:async(...args)=>{prompts.push(args);return context.accept;}}},
+    BABA:{api:async(action,order)=>{
+      assert.equal(action,'rpg');
+      orders.push(order);
+      RPG.command(state,order.op,order.id,order.slot);
+      return {};
+    }},
     tabs:{append:tab=>controls.push(tab)},
     button:(textContent,onclick,disabled=false)=>({...element(),textContent,onclick,disabled}),
     row(title,sub,actions){const entry={title,sub,actions};rows.push(entry);return entry;},
-    act:(...args)=>{RPG.command(state,...args);context.render();}
+    act:(...args)=>{
+      if(args[0]==='depositAll')return bulkAction(...args);
+      RPG.command(state,...args);context.render();
+    }
   };
+  const bulkAction=vm.runInNewContext('(()=>{'+html.slice(html.indexOf(' function confirmShopAction('),
+    html.indexOf(' const button=(text,fn,disabled='))+'\nreturn act;})()',context);
   const start=html.indexOf(" if(section==='bakery'){"),end=html.indexOf(" if(section==='papa'){",start);
   assert.ok(start>0&&end>start);
   const draw=vm.runInNewContext("()=>{const section='bakery';"+html.slice(start,end)+"}",context);
   context.render=()=>{rows.length=controls.length=0;draw();};
   context.render();
-  return {c,rows,controls,render:context.render};
+  return {c,rows,controls,render:context.render,context,ui,orders,prompts};
 }
+
+test('bulk action previews the selected tab, allows cancel, and submits once even on a double tap',async()=>{
+  const {c,rows,controls,render,context,ui,orders,prompts}=bakery();
+  const bulk=()=>rows[0].actions[0];
+  assert.equal(bulk().textContent,'물고기 일괄 적립');
+  assert.ok(bulk().disabled);
+  c.deposits={braid:2};
+  c.fish.push({name:'우럭',price:900},{name:'우럭',price:100},{name:'대왕뱀장어',boss:true,price:500});
+  render();
+  assert.match(rows[0].sub,/2종.*2마리/);
+  context.accept=false;
+  await bulk().onclick();
+  assert.match(prompts[0][1],/600코인/);
+  assert.match(prompts[0][1],/대왕붕장어/);
+  assert.equal(c.fish.length,3);
+  assert.equal(orders.length,0);
+  assert.equal(ui.rpgBack.disabled,false);
+  controls.find(tab=>tab.textContent==='일반 영구빵').onclick();
+  context.accept=true;
+  const button=bulk();
+  await Promise.all([button.onclick(),button.onclick()]);
+  assert.equal(orders.length,1);
+  assert.equal(orders[0].id,'normal');
+  assert.ok(orders[0].requestId);
+  assert.doesNotMatch(prompts[1][1],/대왕붕장어/);
+  assert.match(prompts[1][1],/우럭 1마리.*3\/3/);
+  assert.match(ui.rpgMsg.textContent,/1마리 적립 완료.*1종/);
+  assert.equal(c.deposits.braid,3);
+  assert.equal(c.fish.length,2);
+  assert.ok(bulk().disabled);
+  controls.find(tab=>tab.textContent==='보스 영구빵').onclick();
+  await bulk().onclick();
+  assert.equal(orders[1].id,'boss');
+  assert.equal(c.deposits.kingEelTwist,1);
+  assert.equal(c.fish[0].price,900);
+});
 
 test('bakery keeps purchases in the full list and separates normal and boss recipes',()=>{
   const {rows,controls}=bakery();
