@@ -240,8 +240,9 @@ test('wisdom doubles discovery for ordinary and boss treasures without doubling 
  assert.equal(parts('wisdom',.02),'rodPart1');
  assert.equal(parts('wisdom',.024),null);
  const {draws}=roll(null,'blackSea',[0]);
- // The two relic rolls are now followed by one independent forge stone roll.
- const relics=[0,...Array(draws-4).fill(.9)];
+ // After the two relic rolls, cursed gear and the forge stone each draw once.
+ // At Lv.90, .0499 misses the base 2.5% but falls within wisdom's 5%.
+ const relics=[0,...Array(draws-5).fill(.9)];
  assert.deepEqual([...roll(null,'blackSea',[...relics,.0499,.0499]).fish.kingdomDrops],[]);
  assert.deepEqual([...roll('wisdom','blackSea',[...relics,.0499,0,.0499,0]).fish.kingdomDrops],['guardianRing30','knightBelt5']);
 });

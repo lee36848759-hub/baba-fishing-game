@@ -508,7 +508,7 @@ body:not([data-phase="menu"]) #gameTools > button{
  #rpgPanel[data-section="bag"] .roomActor.hasWings[data-hero="chopper"]{left:50%;width:68%}
 }
 #rpgTabs #wingBagOpen{background:#f8d388;color:#3b2609}
-</style><link rel="stylesheet" href="rpg/raid/raid.css?v=1"><link rel="stylesheet" href="rpg/dark/play.css?v=dark-rush-3"><link rel="stylesheet" href="rpg/poseidon/play.css?v=captain-aura-1"><link rel="stylesheet" href="rpg/points/picker.css?v=sail-1"><link rel="stylesheet" href="rpg/mail/entry.css?v=1"><link rel="stylesheet" href="rpg/mail/panel.css?v=2"><link rel="stylesheet" href="rpg/admin/notice.css?v=1"><link rel="stylesheet" href="rpg/dialogs.css?v=1"><link rel="stylesheet" href="rpg/crystal/combat.css?v=1">
+</style><link rel="stylesheet" href="rpg/raid/raid.css?v=1"><link rel="stylesheet" href="rpg/dark/play.css?v=dark-rush-3"><link rel="stylesheet" href="rpg/poseidon/play.css?v=wing-aura-1"><link rel="stylesheet" href="rpg/points/picker.css?v=sail-1"><link rel="stylesheet" href="rpg/mail/entry.css?v=1"><link rel="stylesheet" href="rpg/mail/panel.css?v=2"><link rel="stylesheet" href="rpg/admin/notice.css?v=1"><link rel="stylesheet" href="rpg/dialogs.css?v=1"><link rel="stylesheet" href="rpg/crystal/combat.css?v=1">
 </head><body data-phase="menu"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
 <small>흑해로 가는 길　·　1 / 2</small>
 <h2 id="roadTitle">챔피언 대어 랜딩 성공!</h2>
@@ -1303,8 +1303,12 @@ const BABA = (() => {
  }
  const actor=$('cabinHero');actor.parentElement.hidden=section!=='bag'||!c;
  actor.parentElement.classList.toggle('hasWings',section==='bag'&&!!c&&!!RPG.activeWing(c));
- actor.parentElement.classList.toggle('poseidonAura',section==='bag'&&!!c&&RPG.poseidonSet(c));
- actor.parentElement.classList.toggle('captainAura',section==='bag'&&!!c&&RPG.captainSet(c));
+ const captain=section==='bag'&&!!c&&RPG.captainSet(c);
+ const poseidon=section==='bag'&&!!c&&RPG.poseidonSet(c);
+ for(const layer of [actor.parentElement,$('cabinWings')]){
+  layer.classList.toggle('captainAura',captain);
+  layer.classList.toggle('poseidonAura',poseidon);
+ }
  $('rpgPanel').dataset.hero=c?.hero||'';
  if(section==='bag'&&c){if(actor.parentElement.dataset.hero!==c.hero){actor.src='rpg/front/'+c.hero+'.webp?v=grip2';actor.parentElement.dataset.hero=c.hero}}
  scheduleTackle();box.replaceChildren();tabs.replaceChildren();box.classList.toggle('displayCase',section==='bag'&&!!c);box.classList.toggle('heroPicker',section==='crew'&&(!c||picker));
@@ -1899,7 +1903,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,bagBusy:()=>busy,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=7"></script><script src="rpg/wings/art.js?v=3.20.0"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=electric-pair-1"></script><script src="rpg/admin/character.js?v=board-dialogs-1"></script><script src="rpg/island/lab.js?v=board-dialogs-1"></script><script src="rpg/port/sources.js?v=crystal-gate-1"></script><script src="rpg/port/shops.js?v=crystal-gate-1"></script><script src="rpg/mail/panel.js?v=board-dialogs-1"></script><script src="rpg/admin/notice.js?v=board-dialogs-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=1"></script><script src="rpg/raid/raid.js?v=7"></script><script src="rpg/wings/art.js?v=wing-pose-1"></script><script src="rpg/wings/locker.js?v=3.20.0"></script><script src="rpg/admin/equipment.js?v=electric-pair-1"></script><script src="rpg/admin/character.js?v=board-dialogs-1"></script><script src="rpg/island/lab.js?v=board-dialogs-1"></script><script src="rpg/port/sources.js?v=crystal-gate-1"></script><script src="rpg/port/shops.js?v=crystal-gate-1"></script><script src="rpg/mail/panel.js?v=board-dialogs-1"></script><script src="rpg/admin/notice.js?v=board-dialogs-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={crystalGate:'크리스탈성 입구',ghostIsland:'유령섬',poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -4869,10 +4873,10 @@ function gearArt(){
 }
 function drawFigure(p){
  ctx.save();ctx.translate(p.x,p.ground-p.lift);
- WingArt.draw(ctx,p.wing,currentLocation,'back');
  const angler=BABA.hero();
- const aura=RPG.captainSet(angler)?CaptainAura:RPG.poseidonSet(angler)?PoseidonAura:null;
- if(angler?.hero===p.hero&&aura){
+ const aura=angler?.hero!==p.hero?null:RPG.captainSet(angler)?CaptainAura:RPG.poseidonSet(angler)?PoseidonAura:null;
+ WingArt.draw(ctx,p.wing,currentLocation,'back',aura,time,calmMotion.matches);
+ if(aura){
   aura.draw(ctx,0,-p.height*p.baseline,p.width,p.height,time,calmMotion.matches,1,p.img,p.frame,p.sourceWidth);
  }
  if(!p.finished||!resultWon)drawRod(p,p.hx,p.hy,!p.finished);
