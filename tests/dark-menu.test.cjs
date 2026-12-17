@@ -54,7 +54,7 @@ test('all darkSea fish appear in rankings and only verified catches reveal portr
     section('Object.keys(speciesData).sort()', 'for(const [opened,other]'),
     '({names:catalog.darkSea,journalLocations,getCatchImage,landingFishArt,show(data){journalData=data;renderJournal()}})'
   ].join('\n'), {
-    $:id=>nodes[id], Option:class {}, Image:class {constructor(){this.dataset={};}},
+    $:id=>nodes[id], BabaDialog:{picker(){}}, Option:class {}, Image:class {constructor(){this.dataset={};}},
     document:{createElement:()=>({})}
   });
   assert.ok(journalLocations.includes('darkSea'));
@@ -88,7 +88,7 @@ test('only the Dark Sea journal shows a ten-place timing table and a separate pe
   section('const locationNames=', 'const officialRecordsKey='),
   section('function escapeRank(s){','async function refreshRank(){'),
   '({show(board){journalData={nickname:"나",badges:[],caught:[],roster:[],totals:{},myRanks:{},darkSix:board};renderJournal()},format:DarkTrial.sixTime})'
- ].join('\n'),{$:id=>nodes[id],Option:class{}});
+ ].join('\n'),{$:id=>nodes[id],BabaDialog:{picker(){}},Option:class{}});
  const content=()=>nodes.journalContent.innerHTML;
  assert.equal(format(1),'00:00.05');
  assert.equal(format(1199),'00:59.95');
@@ -112,4 +112,49 @@ test('only the Dark Sea journal shows a ten-place timing table and a separate pe
  assert.match(content(),/class="sixMine" aria-current="true"><td>3위/);
  nodes.journalSpot.value='fishing';show(board);
  assert.doesNotMatch(content(),/sixRank|6마리 최단 시간/);
+});
+
+test('count and time have separate top tens, personal records and fold states on refresh',()=>{
+ const closed=new Set();
+ const journalContent={querySelectorAll:selector=>selector==='.sixRank:not([open])'?
+  Array.from(closed,board=>({dataset:{board}})):[]};
+ const render=vm.runInNewContext([
+  section('function escapeRank(s){','function kstMonth()'),
+  section('function darkRankBoards(data){','function renderJournal(){'),
+  'darkRankBoards'
+ ].join('\n'),{$:id=>{assert.equal(id,'journalContent');return journalContent},
+  DarkTrial:{sixTime:t=>t===500?'00:25.00':''}});
+ const top=Array.from({length:11},(_,i)=>({place:i+1,nickname:'선수'+(i+1),count:30-i}));
+ top[0].nickname='<첫째>';
+ const data={darkSix:{top:[],mine:{place:3,ticks:500}},darkCount:{top:top.reverse(),mine:{place:11,count:20}}};
+ let html=render(data);
+ assert.match(html,/최다 마릿수 <span>TOP 10/);
+ assert.match(html,/1위<\/td><td>&lt;첫째&gt;<\/td><td>30마리/);
+ assert.match(html,/10위<\/td><td>선수10<\/td><td>21마리/);
+ assert.equal(html.match(/<tbody>.*?<\/tbody>/g).length,1);
+ assert.doesNotMatch(html,/선수11|<첫째>/);
+ assert.match(html,/3위 · 00:25.00/);
+ assert.match(html,/11위 · 20마리/);
+ for(const [fold,visible] of [['darkSix','darkCount'],['darkCount','darkSix']]){
+  closed.clear();closed.add(fold);
+  html=render(data);
+  assert.ok(html.includes('data-board="'+fold+'">'));
+  assert.ok(html.includes('data-board="'+visible+'" open>'));
+ }
+ data.darkCount.mine={place:2,count:29};
+ assert.match(render(data),/class="sixMine" aria-current="true"><td>2위<\/td><td>선수2<\/td><td>29마리/);
+ data.darkCount={top:[{place:1,nickname:'bad',count:'<img>'}],mine:null};
+ assert.doesNotMatch(render(data),/<img>|bad|undefined/);
+});
+
+test('standalone catch count uses the best single run per hero and breaks ties by settlement',()=>{
+ const crew=Object.fromEntries(['a','b','c'].map((hero,i)=>[hero,{hero,darkCountBest:{count:i===2?8:15,at:3-i}}]));
+ crew.c.darkSixBest={ticks:400,at:3};
+ const local=vm.runInNewContext(section('function medals(c){','function localOp(action,p){')+'\nlocalJournal',
+  {RPG:{current:s=>s.crew.a,heroes:{a:['A'],b:['B'],c:['C']}},waters:{}});
+ const {darkSix,darkCount}=local({crew});
+ assert.equal(darkSix.top[0].nickname,'C');
+ assert.equal(darkSix.mine,null);
+ assert.deepEqual(Array.from(darkCount.top,r=>r.nickname),['B','A','C']);
+ assert.deepEqual({...darkCount.mine},{place:2,count:15});
 });

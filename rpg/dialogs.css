@@ -33,7 +33,12 @@ dialog.babaDialog::backdrop,#tradeConfirm[open]::backdrop,#saleNotice[open]::bac
  content:"";width:9px;height:9px;flex:none;margin-left:4px;transform:rotate(45deg);
  background:linear-gradient(145deg,#ffefac,#c37f2f);border:1px solid #ffdc8a;box-shadow:0 0 0 2px #44210d,0 0 0 3px #ad7947
 }
-.babaDialog button.bdClose{min-width:42px;padding:0;min-height:42px;font:24px/1 system-ui;color:#ffe4ac}
+.bdPicker .bdHead{position:sticky;top:0;z-index:1}
+.bdPicker h2{min-width:0}
+.babaDialog button.bdClose{
+ flex:none;min-width:68px;min-height:44px;padding:8px 14px;white-space:nowrap;
+ font:700 15px/1.2 system-ui,sans-serif;color:#ffe4ac;touch-action:manipulation;transform:none
+}
 .babaDialog .bdSearch{
  width:100%;min-width:0;min-height:43px;border:1px solid #d7a363;padding:7px 12px;border-radius:7px;
  font:16px system-ui;background:#ffebc8;color:#38200c;box-shadow:inset 0 2px 6px #6a360942
@@ -72,5 +77,5 @@ dialog.babaDialog::backdrop,#tradeConfirm[open]::backdrop,#saleNotice[open]::bac
 @media(hover:hover){.babaDialog button.bdRow:enabled:hover{background-color:#9c571f69}button.babaPicker:enabled:hover{filter:brightness(1.15)}}
 @media(max-height:440px){
  dialog.babaDialog[open],#tradeConfirm[open]{padding:10px 13px;gap:7px;max-height:96dvh}
- .babaDialog .bdSearch,.babaDialog button.bdClose{min-height:36px}
+ .babaDialog .bdSearch{min-height:36px}
 }

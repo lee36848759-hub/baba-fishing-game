@@ -26,7 +26,7 @@ function client({legacy=false}={}){
   el.querySelectorAll=selector=>selector==='[data-input]'?buttons:Object.values(parts);
   el.querySelector=selector=>parts[selector.match(/data-part="(\w+)"/)?.[1]]??(parts[selector]??=element());
  }},createElement:element,addEventListener:(key,fn)=>events[key]=fn};
- const context=vm.createContext({document,window:document,performance:{now:()=>now},crypto:globalThis.crypto,
+ const context=vm.createContext({document,window:document,SailingShip:{bow(){}},performance:{now:()=>now},crypto:globalThis.crypto,
   devicePixelRatio:1,matchMedia:()=>({matches:false}),requestAnimationFrame:cb=>frame=cb,cancelAnimationFrame(){},
   sessionStorage:{getItem:key=>saved.get(key),setItem:(k,v)=>saved.set(k,v),removeItem:key=>saved.delete(key)}});
  for(const file of order)vm.runInContext(read(file),context,{filename:file});
@@ -41,7 +41,7 @@ function client({legacy=false}={}){
   calls.push(action);
   if(action==='start'){
    assert.equal(args.location,'darkSea');
-   assert.equal(args.darkRules,4);
+   assert.equal(args.darkRules,T.rules);
    const fish=state.trips[args.playId]??=RPG.roll(state,'darkSea',waters,profiles,()=>.375);
    if(legacy){fish.dark.v=1;delete fish.dark.target;delete fish.dark.cooldown;delete fish.dark.rules}
    return {catch:fish};

@@ -334,6 +334,13 @@ body[data-phase="menu"] #vibrationToggle{top:6px;right:191px}
 </style><style>
 body[data-phase="menu"] #game{touch-action:pinch-zoom}
 #menu .baba-fold,#menu .baba-fold[open]{overflow:clip}
+#menu .baba-fold[open]>summary{
+ position:sticky;top:0;z-index:2;background-color:#452610;min-height:44px;
+ display:flex;align-items:center;gap:6px;line-height:1.35
+}
+#menu .baba-fold[open]>summary::after{content:"접기 －";margin-left:auto;white-space:nowrap;color:#ffdc97}
+#menu .modal .foldClose{display:block;margin:8px 12px 12px;width:calc(100% - 24px);min-height:44px;padding:10px;font-size:14px}
+#menu .baba-fold :is(button,select,input,details){scroll-margin-top:52px}
 #menu #boardTop{margin-top:10px}
 #gameAdmin header,#gameAdmin .adminDismiss,#gameAdmin #closeGameAdmin{pointer-events:auto}
 #gameAdmin .adminDismiss{margin:0}
@@ -520,7 +527,7 @@ body:not([data-phase="menu"]) #gameTools > button{
  #rpgPanel[data-section="bag"] .roomActor.hasWings[data-hero="chopper"]{left:50%;width:68%}
 }
 #rpgTabs #wingBagOpen{background:#f8d388;color:#3b2609}
-</style><link rel="stylesheet" href="rpg/raid/raid.css?v=1"><link rel="stylesheet" href="rpg/dark/play.css?v=dark-rush-3"><link rel="stylesheet" href="rpg/poseidon/play.css?v=wing-aura-1"><link rel="stylesheet" href="rpg/points/picker.css?v=sail-1"><link rel="stylesheet" href="rpg/mail/entry.css?v=1"><link rel="stylesheet" href="rpg/mail/panel.css?v=2"><link rel="stylesheet" href="rpg/admin/notice.css?v=1"><link rel="stylesheet" href="rpg/dialogs.css?v=1"><link rel="stylesheet" href="rpg/crystal/combat.css?v=1">
+</style><link rel="stylesheet" href="rpg/raid/raid.css?v=1"><link rel="stylesheet" href="rpg/dark/play.css?v=dark-rush-3"><link rel="stylesheet" href="rpg/poseidon/play.css?v=wing-aura-1"><link rel="stylesheet" href="rpg/points/picker.css?v=sail-1"><link rel="stylesheet" href="rpg/mail/entry.css?v=1"><link rel="stylesheet" href="rpg/mail/panel.css?v=2"><link rel="stylesheet" href="rpg/admin/notice.css?v=1"><link rel="stylesheet" href="rpg/dialogs.css?v=picker-close-2"><link rel="stylesheet" href="rpg/crystal/combat.css?v=1">
 </head><body data-phase="menu"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
 <small>흑해로 가는 길　·　1 / 2</small>
 <h2 id="roadTitle">챔피언 대어 랜딩 성공!</h2>
@@ -657,7 +664,7 @@ body:not([data-phase="menu"]) #gameTools > button{
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=1"></script><script src="rpg/model.js?v=crystal-gate-1"></script><script src="rpg/standby-wear.js?v=electric-pair-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=crystal-gate-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=sail-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=crystal-gate-1"></script><script src="rpg/standby-wear.js?v=electric-pair-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=crystal-gate-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=sail-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/crystal/fish-art.js?v=refraction-1"></script>
 <script src="rpg/crystal/sea.js?v=sail-1"></script>
@@ -995,10 +1002,14 @@ const BABA = (() => {
    const [location,species]=key.split('/');return {location,species};
   });
   // Standalone saves use a crew roster instead of the online member list.
-  const runs=crew.filter(h=>h.darkSixBest).sort((a,b)=>a.darkSixBest.ticks-b.darkSixBest.ticks||a.darkSixBest.at-b.darkSixBest.at);
-  const top=runs.slice(0,10).map((h,i)=>({place:i+1,nickname:RPG.heroes[h.hero][0],ticks:h.darkSixBest.ticks}));
-  const mine=c?.darkSixBest?{place:runs.indexOf(c)+1,ticks:c.darkSixBest.ticks}:null;
-  return {nickname:c?RPG.heroes[c.hero][0]:'',caught,badges:c?medals(c):[],roster,myRanks,totals,darkSix:{top,mine}};
+  function personalBests(key,field,direction){
+   const runs=crew.filter(h=>h[key]).sort((a,b)=>direction*(a[key][field]-b[key][field])||a[key].at-b[key].at);
+   const top=runs.slice(0,10).map((h,i)=>({place:i+1,nickname:RPG.heroes[h.hero][0],[field]:h[key][field]}));
+   const mine=c?.[key]?{place:runs.indexOf(c)+1,[field]:c[key][field]}:null;
+   return {top,mine};
+  }
+  return {nickname:c?RPG.heroes[c.hero][0]:'',caught,badges:c?medals(c):[],roster,myRanks,totals,
+   darkSix:personalBests('darkSixBest','ticks',1),darkCount:personalBests('darkCountBest','count',-1)};
  }
  function localOp(action,p){
   let s=JSON.parse(localStorage.getItem(store)||'null')||RPG.fresh();
@@ -1072,6 +1083,7 @@ const BABA = (() => {
     if(out.completed){
      const c=s.crew[id];c.masteredAt??={};
      if(out.sixTicks&&(!c.darkSixBest||out.sixTicks<c.darkSixBest.ticks))c.darkSixBest={ticks:out.sixTicks,at:Date.now()};
+     if(!c.darkCountBest||out.count>c.darkCountBest.count)c.darkCountBest={count:out.count,at:Date.now()};
      if(waters.darkSea.every(name=>c.seen?.['darkSea/'+name]))c.masteredAt.darkSea??=Date.now();
      s.history??={};const month=s.history[day().slice(0,7)]??={},records=month[id]??={};
      for(const item of out.catches){
@@ -2465,6 +2477,19 @@ function returnToGameMain(){
 $('readyMain').addEventListener('click',returnToGameMain);
 $('blockedMain').addEventListener('click',returnToGameMain);
 $('boardTop').onclick=()=>{boardScroller.scrollTop=0};
+// Keep a way back to the heading even at the end of a long result list.
+for(const [id,title] of [['rankDetails','랭킹'],['journal','도감'],['recordDetails','기록']]){
+ const fold=$(id),heading=fold.querySelector('summary');
+ const close=document.createElement('button');
+ close.type='button';close.className='foldClose';close.textContent=title+' 접기';
+ close.setAttribute('aria-controls',id);
+ close.onclick=()=>{
+  fold.open=false;
+  heading.focus({preventScroll:true});
+  heading.scrollIntoView({block:'nearest'});
+ };
+ fold.append(close);
+}
 const deckSurface=$('game');
 let deckSwipe=null;
 deckSurface.addEventListener('pointerdown',e=>{
@@ -2629,18 +2654,25 @@ function badgeRow(earned=[]){
 let journalData=null,journalSerial=0,journalOwner='';
 for(const k of journalLocations)$('journalSpot').add(new Option(locationNames[k],k));
 BabaDialog.picker($('journalSpot'));
-function darkTimeBoard(board){
- const valid=r=>r&&Number.isInteger(r.place)&&r.place>0&&DarkTrial.sixTime(r.ticks);
- const rows=(Array.isArray(board?.top)?board.top:[]).filter(r=>valid(r)&&r.place<=10)
-  .sort((a,b)=>a.place-b.place).slice(0,10);
- const mine=valid(board?.mine)?board.mine:null;
- const body=rows.map(r=>'<tr'+(r.place===mine?.place?' class="sixMine" aria-current="true"':'')+
-  '><td>'+r.place+'위</td><td>'+escapeRank(r.nickname||'회원')+'</td><td>'+DarkTrial.sixTime(r.ticks)+'</td></tr>').join('');
- const table=body?'<table aria-label="암흑의 공포 6마리 최단 시간 순위"><thead><tr><th>순위</th><th>닉네임</th><th>달성 시간</th></tr></thead><tbody>'+
-  body+'</tbody></table>':'<div class="sixInfo">'+(board?'아직 기록이 없어요. 6마리 이상 잡고 도전을 완료해 보세요.':'기록을 불러오지 못했어요.')+'</div>';
- return '<details class="sixRank" open><summary>6마리 최단 시간 <span>TOP 10</span></summary>'+table+
-  '<div class="sixPersonal"><span>내 최고 기록</span><span>'+(mine?mine.place+'위 · '+DarkTrial.sixTime(mine.ticks):'기록 없음')+'</span></div>'+
-  '<div class="sixInfo">회원별 최고 기록 1개 · 동률은 먼저 정산한 순서</div></details>';
+function darkRankBoards(data){
+ // Cached results can be replaced while the player is reading either board.
+ const closed=new Set(Array.from($('journalContent').querySelectorAll('.sixRank:not([open])'),d=>d.dataset.board));
+ function board(key,title,column,format,rule){
+  const result=data[key];
+  const valid=r=>r&&Number.isInteger(r.place)&&r.place>0&&format(r);
+  const rows=(Array.isArray(result?.top)?result.top:[]).filter(r=>valid(r)&&r.place<=10)
+   .sort((a,b)=>a.place-b.place).slice(0,10);
+  const mine=valid(result?.mine)?result.mine:null;
+  const body=rows.map(r=>'<tr'+(r.place===mine?.place?' class="sixMine" aria-current="true"':'')+
+   '><td>'+r.place+'위</td><td>'+escapeRank(r.nickname||'회원')+'</td><td>'+format(r)+'</td></tr>').join('');
+  const table=body?'<table aria-label="암흑의 공포 '+title+' 순위"><thead><tr><th>순위</th><th>닉네임</th><th>'+column+'</th></tr></thead><tbody>'+
+   body+'</tbody></table>':'<div class="sixInfo">'+(result?'아직 기록이 없어요. 6마리 이상 잡고 도전을 완료해 보세요.':'기록을 불러오지 못했어요.')+'</div>';
+  return '<details class="sixRank" data-board="'+key+'"'+(closed.has(key)?'':' open')+'><summary>'+title+' <span>TOP 10</span></summary>'+table+
+   '<div class="sixPersonal"><span>내 최고 기록</span><span>'+(mine?mine.place+'위 · '+format(mine):'기록 없음')+'</span></div>'+
+   '<div class="sixInfo">'+rule+' · 동률은 먼저 정산한 순서</div></details>';
+ }
+ return board('darkSix','6마리 최단 시간','달성 시간',r=>DarkTrial.sixTime(r.ticks),'회원별 최고 기록 1개')+
+  board('darkCount','최다 마릿수','마릿수',r=>Number.isSafeInteger(r.count)&&r.count>0?r.count+'마리':'','2분 도전 한 판 기준 · 회원별 최고 기록 1개');
 }
 function renderJournal(){
  if(!journalData)return;
@@ -2660,7 +2692,7 @@ function renderJournal(){
  const myRank=data.myRanks[k];
  const standings='<h4>'+badges[k]+' '+locationNames[k]+' 도감 완성자 · '+(data.totals[k]||0)+'명</h4>'+
   (names||'아직 완성한 회원이 없습니다.')+'<p><strong>내 순위</strong> · '+(myRank?myRank+'위':'미달성')+'</p>';
- $('journalContent').innerHTML='<p>'+escapeRank(data.nickname)+' '+badgeRow(data.badges)+'</p><b>'+locationNames[k]+' 도감 · '+count+' / '+catalog[k].length+'</b>'+(data.badges.includes(k)?'<p><strong>'+badges[k]+' '+locationNames[k]+' 마스터 달성</strong>'+(['blackRoad','blackSea','dreamIsland','darkSea','poseidonSea','crystalGate'].includes(k)?'':' · 이 포인트 대어 확률 +50%')+'</p>':'')+(k==='darkSea'?darkTimeBoard(data.darkSix):'')+grid+cards+'</div>'+standings;
+ $('journalContent').innerHTML='<p>'+escapeRank(data.nickname)+' '+badgeRow(data.badges)+'</p><b>'+locationNames[k]+' 도감 · '+count+' / '+catalog[k].length+'</b>'+(data.badges.includes(k)?'<p><strong>'+badges[k]+' '+locationNames[k]+' 마스터 달성</strong>'+(['blackRoad','blackSea','dreamIsland','darkSea','poseidonSea','crystalGate'].includes(k)?'':' · 이 포인트 대어 확률 +50%')+'</p>':'')+(k==='darkSea'?darkRankBoards(data):'')+grid+cards+'</div>'+standings;
  for(const img of $('journalContent').querySelectorAll('[data-journal-clip]')){
   displayFishArt(img,img.dataset.journalClip);
  }

@@ -47,8 +47,14 @@ window.BabaDialog=(()=>{
  function choose(select,trigger,title,items){
   if(select.matches(':disabled')||!select.length||document.querySelector('.babaDialog'))return;
   const {dialog,head}=panel(title,'bdPicker');
-  const close=button('bdClose','×',()=>dialog.close());
-  close.setAttribute('aria-label','닫기');head.append(close);
+  let choice;
+  function dismiss(option){
+   if(!dialog.open)return;
+   choice=option;
+   dialog.close(option?'accept':'');
+  }
+  head.append(button('bdClose','닫기',()=>dismiss()));
+  dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
   const list=el('div','bdList'),search=el('input','bdSearch');
   const options=[...select.options].filter(o=>!o.hidden&&!o.parentElement.hidden);
   const numeric=options.every(o=>/^\d+(회|장)?$/.test(o.label));
@@ -60,7 +66,6 @@ window.BabaDialog=(()=>{
    search.setAttribute('aria-label',search.placeholder);dialog.append(search);
   }
   dialog.append(list);
-  let choice;
   function render(){
    const query=normalize(search.value),frag=document.createDocumentFragment();
    let group;
@@ -71,7 +76,7 @@ window.BabaDialog=(()=>{
     if(query&&!normalize(category+' '+option.label).includes(query))continue;
     if(category&&parent!==group)frag.append(el('h3','',category));
     group=parent;
-    const row=button('bdRow','',()=>{choice=option;dialog.close('accept')});
+    const row=button('bdRow','',()=>dismiss(option));
     row.disabled=option.matches(':disabled');
     if(option.selected)row.setAttribute('aria-current','true');
     const id=option.value;
@@ -95,7 +100,9 @@ window.BabaDialog=(()=>{
   }
   search.oninput=render;
   dialog.addEventListener('keydown',e=>{
-   if(e.isComposing)return;
+   if(e.isComposing||e.keyCode===229)return;
+   // Escape in a search input otherwise just clears the query.
+   if(e.key==='Escape'){e.preventDefault();dismiss();return}
    const fromSearch=e.target===search;
    if(!['ArrowDown','ArrowUp','ArrowRight','ArrowLeft','Home','End'].includes(e.key)||
      (fromSearch&&!['ArrowDown','ArrowUp'].includes(e.key)))return;
@@ -108,7 +115,7 @@ window.BabaDialog=(()=>{
   dialog.onclick=e=>{
    if(e.target!==dialog)return;
    const r=dialog.getBoundingClientRect();
-   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss();
   };
   render();trigger.setAttribute('aria-expanded','true');
   show(dialog,trigger,accepted=>{
@@ -120,8 +127,11 @@ window.BabaDialog=(()=>{
    select.dispatchEvent(new Event('change',{bubbles:true}));
   });
   const selected=list.querySelector('[aria-current]:enabled')||list.querySelector('button:enabled');
-  selected?.focus({preventScroll:true});
-  selected?.scrollIntoView({block:'center'});
+  if(selected){
+   selected.focus({preventScroll:true});
+   const row=selected.getBoundingClientRect(),box=list.getBoundingClientRect();
+   list.scrollTop+=row.top-box.top-(box.height-row.height)/2;
+  }
  }
  function picker(select,{items=false}={}){
   let sync=openers.get(select);

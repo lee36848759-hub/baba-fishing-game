@@ -14,6 +14,7 @@ const fixtureSql = file => readFileSync(new URL('../supabase/migrations/'+file,i
   .replaceAll('search_path=public,pg_temp','search_path=pg_temp,pg_catalog');
 const journal = fixtureSql('20261213033000_journal_display.sql');
 const sixTime = fixtureSql('20261216085000_dark_six_time_rank.sql');
+const countRank = fixtureSql('20261217045851_dark_catch_count_rank.sql');
 const setup = `begin;
 set local search_path = pg_temp,pg_catalog;
 create temporary table baba_rpg_profiles (member_id text primary key,revision bigint not null,state jsonb not null);
@@ -44,7 +45,8 @@ ${sixFish}
 create temporary table baba_rpg_member_names(member_id text primary key,nickname text);
 create temporary view baba_fish_discoveries as select * from pg_temp.discoveries;
 ${journal}
-${sixTime}`;
+${sixTime}
+${countRank}`;
 
 const cases = (version,goal,timed=false) => `
 do $test$
@@ -76,6 +78,9 @@ begin
    (id,member_id,nickname,location,species,weight_kg,length_cm,score,started_at)
    select play,who,'mock','darkSea',names[1],1,20,300,clock_timestamp()
    from unnest(array[pid,lost_id,quit_id]) q(play);
+ if pg_temp.baba_journal_with_dark_times(who)->'darkCount' is distinct from '{"top":[],"mine":null}'::jsonb then
+   raise exception 'unsettled trips or catches from other locations entered the count board';
+ end if;
  select jsonb_agg(jsonb_build_object('name',names[n],'kg',1,'cm',30-n,
                       'price',100,'score',100+10*(30-n)) order by n)
    into catches from generate_series(1,${goal}) n;
@@ -169,7 +174,8 @@ begin
    raise exception 'early abandonment leaked or quota/receipts changed';
  end if;
  result:=pg_temp.baba_journal_with_dark_times(who);
- if result-'darkSix' is distinct from pg_temp.baba_journal(who)
+ if result-'darkSix'-'darkCount' is distinct from pg_temp.baba_journal(who)
+    or result->'darkCount' is distinct from '{"top":[{"place":1,"count":${goal},"nickname":"mock"}],"mine":{"place":1,"count":${goal}}}'::jsonb
     or result->'darkSix' is distinct from '${timed
       ? '{"top":[{"place":1,"ticks":2400,"nickname":"mock"}],"mine":{"place":1,"ticks":2400}}'
       : '{"top":[],"mine":null}'}'::jsonb then
@@ -190,13 +196,15 @@ begin
    (id,member_id,nickname,location,started_at,caught_at,dark_catches,dark_six_ticks)
  select ('00000000-0000-0000-0000-'||lpad(i::text,12,'0'))::uuid,
         'private-id-'||i,'angler-'||i,'darkSea',stamp-interval '3 minutes',
-        stamp+case when i=1 then interval '1 second' else interval '0' end,sample,
+        stamp+case when i=1 then interval '1 second' else interval '0' end,
+        sample || (select jsonb_agg(sample->0) from generate_series(1,case when i<=3 then 11 else i-1 end)),
         case when i<=3 then 1000 else 1000+i end
  from generate_series(1,11) i;
  insert into pg_temp.baba_game_plays_v3
    (id,member_id,nickname,location,started_at,caught_at,dark_catches,dark_six_ticks)
  values(gen_random_uuid(),'private-id-4','slower','darkSea',stamp-interval '4 minutes',stamp-interval '1 minute',sample,1005),
-       (gen_random_uuid(),'private-id-4','fastest','darkSea',stamp,stamp+interval '3 minutes',sample,950);
+       (gen_random_uuid(),'private-id-4','fastest','darkSea',stamp,stamp+interval '3 minutes',sample,950),
+       (gen_random_uuid(),'private-id-4','most','darkSea',stamp-interval '5 minutes',stamp-interval '2 minutes',sample||sample||sample,null);
  insert into pg_temp.baba_rpg_member_names values('private-id-2','updated name');
  board:=pg_temp.baba_journal_with_dark_times('private-id-11')->'darkSix';
  select jsonb_agg(jsonb_build_object('place',n,'ticks',case when i=4 then 950 when i<4 then 1000 else 1000+i end,
@@ -208,6 +216,19 @@ begin
     or pg_temp.baba_journal_with_dark_times('private-id-4')#>'{darkSix,mine}' is distinct from '{"place":1,"ticks":950}'::jsonb
     or pg_temp.baba_journal_with_dark_times('no-record')#>'{darkSix,mine}' is distinct from 'null'::jsonb then
    raise exception 'six-fish leaderboard, privacy, or personal best failed: %',board;
+ end if;
+ -- Member 4's untimed 18-fish run beats three 17-fish runs. Repeated
+ -- species count individually, and other trips do not add to the record.
+ board:=pg_temp.baba_journal_with_dark_times('private-id-5')->'darkCount';
+ select jsonb_agg(jsonb_build_object('place',n,'count',case when i=4 then 18 when i<4 then 17 else i+5 end,
+       'nickname',case i when 2 then 'updated name' when 4 then 'most' else 'angler-'||i end) order by n)
+ into expected from unnest(array[4,2,3,1,11,10,9,8,7,6]) with ordinality as u(i,n);
+ if board->'top' is distinct from expected
+    or board->'mine' is distinct from '{"place":11,"count":10}'::jsonb
+    or board::text like '%private-id-%' or board::text like '%member_id%'
+    or pg_temp.baba_journal_with_dark_times('private-id-4')#>'{darkCount,mine}' is distinct from '{"place":1,"count":18}'::jsonb
+    or pg_temp.baba_journal_with_dark_times('no-record')#>'{darkCount,mine}' is distinct from 'null'::jsonb then
+   raise exception 'catch count leaderboard, privacy, or personal best failed: %',board;
  end if;
 end $ranking$;`;
 const test = `${setup}
