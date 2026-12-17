@@ -96,7 +96,7 @@
 }
 
 /* Reuse the lobby's timber. Crop a single plank for each control. */
-#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]),
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa],[data-section=pets]),
 #portShop,#tradeConfirm,#saleNotice,#shopSources,#menu .rpgNav,dialog.babaDialog{
  --shop-pin:radial-gradient(circle at 40% 32%,#ffedb3 0 9%,#d7a258 16%,#84502a 38%,#31180d 52%,transparent 60%);
  --shop-surface:
@@ -117,7 +117,7 @@
  --shop-line:#b08251;
  --shop-bevel:inset 0 1px #ffd79580,inset 0 -2px #2c110780,0 2px 0 #220f08,0 3px 5px #190b0666;
 }
-#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa])>.modal,
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa],[data-section=pets])>.modal,
 #portShop[open] aside,#portShop .forgeBanner[open],#tradeConfirm[open],#shopSources[open],#saleNotice[open],dialog.babaDialog[open]{
  background:var(--shop-surface);color:#fff4df;border:2px solid #b7844b;border-top:3px solid #e0ae6d;
  box-shadow:inset 0 0 0 2px #391c0b,inset 0 0 0 3px #b37a426e,inset 0 0 20px #1b0c06a8,0 10px 32px #1608027a;
@@ -127,7 +127,7 @@
 #shopSources[open]::backdrop,#tradeConfirm[open]::backdrop,#portShop .forgeBanner::backdrop{background:#1b0b06b8}
 #shopSources[open] #shopSourceList,#shopSources[open] #shopSourceList li{border-color:var(--shop-divider)}
 #shopSources[open] #shopSourceList span,#shopSources[open] p,
-#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) :is(#rpgSub,#rpgRows small:not(.shopSourceLine)){
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa],[data-section=pets]) :is(#rpgSub,#rpgRows small:not(.shopSourceLine)){
  color:var(--shop-muted)
 }
 #rpgPanel[data-section=papa] .papaBanner{background:var(--shop-control);box-shadow:var(--shop-bevel)}
@@ -137,17 +137,17 @@
 #portShop h2{color:#fff1d2;font:700 clamp(20px,2.8vw,31px) system-ui,sans-serif}
 #portShop #portControls{grid-template-columns:minmax(0,1fr);word-break:keep-all;overflow-wrap:anywhere;line-height:1.45}
 #portShop #portControls>*{min-width:0}
-#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) #rpgRows article,
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa],[data-section=pets]) #rpgRows article,
 #portShop .mealOrder{border-bottom:1px solid var(--shop-divider)}
 #portShop .tradeRow small:not(.shopSourceLine){color:var(--shop-muted);font-size:13px}
 #portShop .tradeRow>div{min-width:0}
-#portShop :is(input,select),#shopSources[open] :is(input,select),#rpgPanel[data-section=bakery] #rpgRows input,#tradeConfirm input{
+#portShop :is(input,select),#shopSources[open] :is(input,select),#rpgPanel:is([data-section=bakery],[data-section=pets]) #rpgRows input,#tradeConfirm input{
  min-width:0;max-width:100%;min-height:42px;border-radius:6px;border:1px solid #d3a266;background:#ffebc8;
  color:#39210e;font:600 16px system-ui,sans-serif;padding:7px;box-shadow:inset 0 2px 5px #6a360935,0 1px #ffdc9e70;
  text-shadow:none
 }
-#rpgPanel[data-section=bakery] #rpgRows input{width:4em;text-align:center}
-#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) button,
+#rpgPanel:is([data-section=bakery],[data-section=pets]) #rpgRows input{width:4em;text-align:center}
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa],[data-section=pets]) button,
 #rpgPanel[data-section] #shopSourcesOpen,#shopSources[open] #shopSourceClose,#saleNotice[open] button,
 #portShop button,#portShop a,#menu .rpgNav button,#tradeConfirm .tradeActions button,dialog.babaDialog button{
  background:var(--shop-control);color:#fff3d9;text-shadow:0 1px 2px #230e03;border:1px solid var(--shop-line);
@@ -155,15 +155,15 @@
  padding:9px 10px;min-height:40px;touch-action:manipulation;word-break:keep-all;overflow-wrap:anywhere
 }
 #portShop button,#portShop a{min-height:44px}
-#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) :is(#rpgBack,button.chosen),
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa],[data-section=pets]) :is(#rpgBack,button.chosen),
 #portShop button:is(.gold,[aria-pressed=true],[data-port-home]){
  background:var(--shop-selected);border-color:#dbab67;color:#fff5d7
 }
-#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) #rpgTabs button.chosen,
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa],[data-section=pets]) #rpgTabs button.chosen,
 #portShop .tradeTabs button[aria-pressed=true]{
  border-color:#ffda89;color:#ffecac;box-shadow:inset 0 2px 5px #2d100a99,inset 0 -3px #f5bf61
 }
-#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) #rpgRows button.shopBuy,
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa],[data-section=pets]) #rpgRows button.shopBuy,
 #portShop #portControls button.shopBuy,#portShop .forgeBanner button.shopBuy,#tradeConfirm .tradeActions button.tradeAccept,dialog.babaDialog .bdPrimary,#saleNotice[open] button,
 #portShop[data-view=market] #portControls button.gold:enabled{
  min-height:44px;min-width:0;padding:9px 12px;background:var(--shop-buy);color:#321904;text-shadow:0 1px #ffedb787;
@@ -173,17 +173,17 @@
 }
 #rpgPanel[data-section] #rpgRows button.shopBuy{min-width:58px}
 #portShop #portControls button:disabled,#portShop .forgeBanner button:disabled,
-#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) #rpgRows button:disabled,
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa],[data-section=pets]) #rpgRows button:disabled,
 #tradeConfirm[open] .tradeActions button:disabled{
  color:#d5c2a8;background:linear-gradient(#403428db,#362820dc),var(--shop-plank) #3a3028;
  border-color:#82664d;box-shadow:inset 0 2px 5px #22100599;cursor:default;opacity:1;text-shadow:none
 }
 :is(#portShop,#tradeConfirm,#shopSources,#saleNotice,#menu .rpgNav) button:enabled:active,
-#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) button:enabled:active{
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa],[data-section=pets]) button:enabled:active{
  filter:brightness(.9);transform:translateY(2px)
 }
 :is(#portShop,#tradeConfirm,#shopSources,#menu .rpgNav) :is(button,input,select):focus-visible,
-#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa]) :is(button,input):focus-visible{
+#rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa],[data-section=pets]) :is(button,input):focus-visible{
  outline:2px solid #fff1b2;outline-offset:2px
 }
 #rpgPanel[data-section=shop] #rpgRows article:has(>.shopBuy+button){

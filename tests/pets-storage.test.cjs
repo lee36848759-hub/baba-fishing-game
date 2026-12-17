@@ -1,0 +1,299 @@
+'use strict';
+// Run the Edge handler with disposable profiles, simulated RPCs and no network.
+const fs=require('node:fs'), vm=require('node:vm'), crypto=require('node:crypto');
+const {stripTypeScriptTypes}=require('node:module');
+const assert=require('node:assert/strict'),test=require('node:test');
+const read=path=>fs.readFileSync(__dirname+'/../'+path,'utf8');
+let source=read('supabase/functions/baba-game-rpg/index.ts');
+const model=read('rpg/model.js');
+assert.ok(source.includes(model.trim()),'Edge bundle needs synchronization with rpg/model.js');
+const code=stripTypeScriptTypes(source.replace(/^import .*$/m,''));
+const uuid=()=>crypto.randomUUID(),copy=v=>JSON.parse(JSON.stringify(v));
+const all=['kkoko','pair','geumju','tan','bbaggu','daol','kkul'];
+const expected=ids=>Object.fromEntries(ids.map(k=>[k,20]));
+const hero='sanji', alt='nami';
+const member={id:'pet-fixture',nickname:'Test',canResetQuota:false};
+function fixture({coins=1000000,level=1,bread=0}={}){
+ let record, revision=1, commits=0, count=0, conflicts=0, deny=null, api, RPG, DarkTrial;
+ const receipts=new Map(), writeCalls=[];
+ const db={
+  from(table){
+   const filters={};
+   return {
+    count:0, select(){return this},gte(){return this},lt(){return this},eq(k,v){filters[k]=v;return this},
+    maybeSingle(){
+     assert.equal(filters.member_id,member.id);
+     if(table==='baba_rpg_receipts')return {data:receipts.get(filters.action+'/'+filters.request_id)||null};
+     if(table==='baba_admin_boss_encounters'||table==='baba_masters')return {data:null};
+     throw Error('Unexpected mock table '+table);
+    },
+   };
+  },
+  async rpc(name,args){
+   if(name==='baba_rpg_read'){
+    assert.equal(args.m,member.id);
+    return {data:{revision,state:JSON.parse(record)}};
+   }
+   if(name==='baba_rpg_member_quota')return {data:{remaining:Math.max(0,20-count)}};
+   if(!['baba_rpg_start_with_boss','baba_rpg_commit'].includes(name))throw Error('Unexpected mock RPC '+name);
+   const a=copy(args); assert.equal(a.m,member.id);
+   const action=a.op||'start', key=action+'/'+a.id;
+   writeCalls.push({action,id:a.id,revision:a.rev});
+   if(receipts.has(key))return {data:copy(receipts.get(key).result)};
+   if(deny)return {error:{message:deny}};
+   if(conflicts>0){
+    --conflicts;
+    // A successful other action touched a different field. Retries must preserve this.
+    const state=JSON.parse(record);state.pendingCoins=(state.pendingCoins||0)+13;
+    record=JSON.stringify(state); revision++;
+   }
+   if(a.rev!==revision)return {error:{message:'RPG_CONFLICT'}};
+   if(action==='start')count++;
+   const result=(action==='rpg'&&!a.payload.crafted)?{}:a.payload;
+   record=JSON.stringify(a.body);revision++;commits++;
+   receipts.set(key,{result:copy(result)});
+   return {data:copy(result)};
+  }
+ };
+ function reload(){
+  const context={
+   Deno:{serve:f=>{api=f},env:{get:()=> 'no-network'}},createClient:()=>db,
+   member,crypto:crypto.webcrypto,TextEncoder,TextDecoder,structuredClone,Request,Response,console
+  };
+  ({RPG,DarkTrial}=vm.runInNewContext(code+`
+    signingKey=async()=>null;
+    verifiedMember=async token=>{if(token!=='ok')throw Error('GAME_SESSION_EXPIRED');return member};
+    randomFraction=()=>.5;
+    ({RPG,DarkTrial})`,context));
+ }
+ reload();
+ let state=RPG.fresh();RPG.command(state,'create',hero);
+ const c=RPG.current(state);c.coins=coins;c.xp=RPG.xpForLevel(level);
+ if(bread)c.bread={plain:bread};
+ record=JSON.stringify(state);
+ const profile=()=>JSON.parse(record);
+ async function call(action,extra={},status=200){
+  const payload={action,version:5,xpCurveVersion:RPG.xpCurveVersion,sessionToken:'ok',expectedHero:profile().active,...extra};
+  const resp=await api(new Request('https://offline.invalid',{method:'POST',body:JSON.stringify(payload)}));
+  const body=await resp.json();
+  assert.equal(resp.status,status,action+' '+(extra.op||'')+' '+(extra.id||'')+' '+JSON.stringify(body).slice(0,255));
+  return body;
+ }
+ const command=(op,id,slot=1,extra={},status=200)=>call('rpg',{requestId:uuid(),op,id,slot,...extra},status);
+ const start=(extra={},status=200)=>call('start',{playId:uuid(),location:'fishing',...extra},status);
+ const status=()=>call('status');
+ const info=result=>{
+  const who=RPG.current(result?.rpg||profile());
+  const {active,owned,food}=RPG.petState(who);
+  return {active:active??null,owned:copy(owned),food,coins:who.coins};
+ };
+ const recheck=async()=>{
+  reload();const s=await status();
+  assert.deepEqual(info(s), info(), 'fresh session and saved profile diverged');
+  return info(s);
+ };
+ return {get RPG(){return RPG},get DarkTrial(){return DarkTrial},get commits(){return commits},get rev(){return revision},writeCalls,call,start,status,command,info,reload,recheck,profile,
+  conflict:n=>{conflicts=n},deny:reason=>{deny=reason}};
+}
+test('old profile and bad purchases: permissions, malformed quantities, account funds, stale hero, unowned pet',async()=>{
+ const f=fixture({coins:99999});
+ const before=f.profile();
+ assert.equal((await f.status()).rpg.active,hero);
+ assert.equal(typeof f.RPG.petState,'function','awaiting integrated pet model');
+ assert.deepEqual(f.info(),{owned:{},active:null,food:0,coins:99999});
+ await f.command('buyPet','kkoko',1,{sessionToken:'invalid'},401);
+ await f.command('buyPet','kkoko',1,{requestId:'invalid'},400);
+ await f.command('buyPet','kkoko',1,{expectedHero:alt},409);
+ await f.command('buyPet','kkoko',1,{price:0,coins:9999999,state:{crew:{sanji:{coins:9999999}}}},400);
+ await f.command('equipPet','kkoko',1,{},400);
+ await f.command('buyPetFood','petFood',100000,{},400);
+ for(const amount of [0,-3,3.5,'4',null,2**53,{},[]])await f.command('buyPetFood','petFood',amount,{},400);
+ for(const key of ['unknown','constructor','__proto__',null,['kkoko']])await f.command('buyPet',key,1,{},400);
+ assert.equal(f.commits,0);assert.deepEqual(f.profile(),before);
+ await f.command('buyPetFood','petFood',1666);
+ assert.deepEqual(await f.recheck(),{owned:{},active:null,food:1666,coins:39});
+ await f.command('buyPetFood','petFood',1,{},400);
+ assert.equal(f.commits,1);
+});
+test('all 7 companions and shared food survive storage, session restarts, hero and gear-preset changes',async()=>{
+ const f=fixture();
+ assert.equal(f.RPG.petPrice,100000);assert.equal(f.RPG.petFoodPrice,60);
+ assert.equal(f.RPG.breads.plain[1]*2,f.RPG.petFoodPrice);
+ assert.deepEqual(Object.keys(f.RPG.pets).sort(),[...all].sort());
+ const receipt=uuid();
+ const food=await f.command('buyPetFood','petFood',15,{requestId:receipt,price:1});
+ assert.equal(f.info(food).coins,999100);assert.equal(f.info(food).food,15);
+ for(const [i,id] of all.entries()){
+  const requestId=uuid(),result=await f.command('buyPet',id,1,{requestId,price:1});
+  const expectedCoins=999100-(i+1)*100000;
+  const stock=expected(all.slice(0,i+1));
+  const fresh=await f.recheck();
+  assert.deepEqual(fresh.owned,stock);assert.equal(fresh.food,15);
+  assert.equal(fresh.coins,expectedCoins);assert.deepEqual(f.info(result),fresh);
+  const done=f.commits;await f.command('buyPet',id,1,{requestId});
+  assert.equal(f.commits,done);assert.deepEqual(f.info(),fresh);
+  await f.command('buyPet',id,1,{},400);
+  assert.equal(f.commits,done);assert.deepEqual(f.info(),fresh);
+  if(fresh.active!==id)await f.command('equipPet',id);
+  assert.deepEqual(await f.recheck(),{active:id,owned:stock,food:15,coins:expectedCoins});
+  if(i===2){
+   await f.command('create',alt);
+   assert.equal(f.profile().active,alt);
+   assert.deepEqual(await f.recheck(),{active:id,owned:stock,food:15,coins:expectedCoins});
+   await f.command('buyPet','tan',1,{expectedHero:hero},409);
+   await f.command('buyPetFood','petFood',15,{expectedHero:hero,requestId:receipt});
+   assert.deepEqual(f.info(),{active:id,owned:stock,food:15,coins:expectedCoins});
+  }
+ }
+ const full={active:'kkul',owned:expected(all),food:15,coins:299100};
+ assert.deepEqual(await f.recheck(),full);
+ for(const next of [hero,alt,hero]){
+  await f.command('select',next);assert.equal(f.profile().active,next);
+  assert.deepEqual(await f.recheck(),full);
+  for(const slot of [2,1]){
+   await f.command('switchPreset',next,slot);
+   assert.deepEqual(await f.recheck(),full);
+  }
+ }
+ for(const id of all){
+  await f.command('equipPet',id);
+  assert.deepEqual(await f.recheck(),{...full,active:id});
+ }
+ await f.command('unequipPet','kkul');
+ assert.deepEqual(await f.recheck(),{...full,active:null});
+ assert.equal(f.RPG.readyPet(f.RPG.current(f.profile()))??null,null);
+});
+test('optimistic conflict/retry, concurrent purchases and exactly-once receipt for food',async()=>{
+ const f=fixture();
+ f.conflict(1);
+ const petReq=uuid();
+ await f.command('buyPet','tan',1,{requestId:petReq});
+ assert.deepEqual(f.writeCalls.map(o=>[o.revision,o.id]),[[1,petReq],[2,petReq]]);
+ assert.equal(f.info().coins,900013);assert.equal(f.commits,1);
+ const requestId=uuid();
+ await Promise.all([f.command('buyPetFood','petFood',10,{requestId}),f.command('buyPetFood','petFood',10,{requestId})]);
+ assert.equal(f.commits,2);assert.equal(f.info().food,10);assert.equal(f.info().coins,899413);
+ await Promise.all([f.command('buyPet','daol'),f.command('buyPet','kkul')]);
+ assert.equal(f.commits,4);
+ const snapshot=await f.recheck();
+ assert.deepEqual(snapshot.owned,expected(['tan','daol','kkul']));
+ assert.equal(snapshot.coins,699413);assert.equal(snapshot.food,10);
+ f.conflict(3);
+ const id=uuid();
+ await f.command('buyPet','geumju',1,{requestId:id},409);
+ assert.equal(f.commits,4);
+ assert.equal(f.info(await f.status()).coins,699452);
+ await f.command('buyPet','geumju',1,{requestId:id});
+ assert.equal(f.commits,5);
+ const after=await f.recheck();
+ assert.equal(after.coins,599452);assert.equal(after.food,10);
+ assert.deepEqual(after.owned,expected(['tan','daol','kkul','geumju']));
+});
+test('start and save retries, depletion, last-charge effect, sleep, auto-feed, and only the equipped companion spends energy',async()=>{
+ const f=fixture({bread:3});
+ await f.command('buyPet','pair');await f.command('buyPet','bbaggu');
+ if(f.info().active!=='pair')await f.command('equipPet','pair');
+ const initial=await f.recheck();
+ f.deny('DAILY_LIMIT_REACHED');
+ await f.start({},409);f.deny(null);
+ await f.start({location:'nope'},400);
+ assert.deepEqual(await f.recheck(),initial);
+ const playId=uuid();
+ f.conflict(1);
+ const launch=await f.start({playId});
+ assert.equal(launch.catch.pet,'pair');assert.equal(f.info().owned.pair,19);
+ const after=f.info(), done=f.commits;
+ const retry=await f.start({playId});assert.deepEqual(launch.catch,retry.catch);
+ assert.deepEqual(f.info(),after);assert.equal(f.commits,done);
+ await f.call('saveCatch',{playId});await f.call('saveCatch',{playId});
+ assert.deepEqual(await f.recheck(),after);assert.equal(f.commits,done+1);
+ for(let i=2;i<=20;i++){
+  const result=await f.start();
+  assert.equal(result.catch.pet,'pair','last usable stamina also grants the bonus');
+  assert.deepEqual(f.info().owned,{pair:20-i,bbaggu:20});
+ }
+ assert.equal(f.RPG.readyPet(f.RPG.current(f.profile()))??null,null);
+ assert.equal((await f.start()).catch.pet??null,null);
+ assert.equal(f.info().active,'pair');assert.equal(f.info().owned.pair,0);
+ await f.command('buyPetFood','petFood',2);
+ assert.equal(f.RPG.readyPet(f.RPG.current(f.profile())),'pair');
+ const foodCast=uuid();
+ const fed=await f.start({playId:foodCast});
+ assert.equal(fed.catch.pet,'pair');await f.start({playId:foodCast});
+ assert.equal(f.info().food,1);assert.equal(f.info().owned.pair,4);
+ await f.command('equipPet','bbaggu');
+ assert.equal((await f.start()).catch.pet,'bbaggu');
+ assert.deepEqual(f.info().owned,{pair:4,bbaggu:19});assert.equal(f.info().food,1);
+ await f.command('unequipPet','bbaggu');
+ const unequipped=f.info();
+ assert.equal((await f.start()).catch.pet??null,null);
+ assert.deepEqual(await f.recheck(),unequipped);
+ assert.equal(f.RPG.current(f.profile()).bread.plain,2,'player bread and pet food are separate');
+});
+test('one companion charge for a three-stage boss chain, replay and subsequent hero switch',async()=>{
+ const f=fixture({level:105});
+ await f.command('buyPet','daol');
+ if(f.info().active!=='daol')await f.command('equipPet','daol');
+ const playId=uuid();
+ await f.start({location:'poseidonSea',playId});
+ await f.start({location:'poseidonSea',playId});
+ const first=f.profile().trips[playId];
+ assert.deepEqual([first.pet,first.nextFight.pet,first.nextFight.nextFight.pet],Array(3).fill('daol'));
+ assert.equal(f.info().owned.daol,19);
+ await f.command('create',alt);
+ assert.deepEqual((await f.recheck()).owned,{daol:19});
+ await f.command('select',hero);
+ assert.deepEqual((await f.recheck()).owned,{daol:19});
+});
+test('ordinary starts freeze each of the seven companions, stale unequip is rejected and repeated starts keep the original pet',async()=>{
+ const f=fixture({level:105});
+ for(const id of all){
+  await f.command('buyPet',id);
+  await f.command('equipPet',id);
+  const playId=uuid();
+  const got=await f.start({playId});
+  assert.equal(got.catch.pet,id);
+  assert.equal(f.profile().trips[playId].pet,id);
+  await f.command('unequipPet',id);
+  await f.command('unequipPet',id,1,{},400);
+  f.reload();
+  assert.equal((await f.start({playId})).catch.pet,id);
+  const saved=f.profile().trips[playId],c=f.RPG.current(f.profile());
+  const stats=f.RPG.fightStats(c,saved);
+  assert.equal(stats.petReel,id==='daol'?1.1:1);
+  assert.equal(stats.petLine,id==='pair'?.85:1);
+  assert.equal(f.RPG.healthEquipment(c,saved).heal10,id==='kkul'?5:0);
+  const chance=f.RPG.powerHookMax(c,saved).chance;
+  assert.equal(chance,id==='bbaggu'?1/16+.10:1/16);
+ }
+ assert.deepEqual((await f.recheck()).owned,Object.fromEntries(all.map(id=>[id,19])));
+});
+test('timed Dark Sea replay keeps cast companion with the account free to equip a different one',async()=>{
+ const f=fixture({level:105});
+ const cast=async()=>{
+  const playId=uuid();
+  const started=await f.start({location:'darkSea',darkRules:f.DarkTrial.rules,playId});
+  const again=await f.start({location:'darkSea',darkRules:f.DarkTrial.rules,playId});
+  assert.deepEqual(started.catch,again.catch);
+  return playId;
+ };
+ const old=await cast(), base=f.DarkTrial.create(f.profile().trips[old].dark);
+ const ids=all.filter(key=>key!=='tan'); // This point has no boss.
+ for(const id of ids){
+  await f.command('buyPet',id);
+  await f.command('equipPet',id);
+  const key=await cast();
+  await f.command('unequipPet',id);
+  const fresh=await f.recheck();
+  assert.equal(fresh.owned[id],19);
+  const ticket=f.profile().trips[key],g=f.DarkTrial.create(ticket.dark);
+  assert.equal(g.config.angler.tripPet,id);
+  const close=(left,right)=>assert.ok(Math.abs(left-right)<1e-10,id+' '+left+' ≠ '+right);
+  close(g.speed,base.speed*(id==='daol'?1.1:1));
+  close(g.fight.line,base.fight.line*(id==='pair'?.85:1));
+  close(g.config.maxChance,base.config.maxChance+(id==='bbaggu'?.10:0));
+  close(g.kit.heal10,base.kit.heal10+(id==='kkul'?5:0));
+  close(g.config.find,base.config.find*(id==='kkoko'?1.2:1));
+  close(g.config.largeChance,base.config.largeChance*(id==='geumju'?1.2:1));
+ }
+});

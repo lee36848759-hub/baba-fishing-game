@@ -1,0 +1,122 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const {runInNewContext}=require('node:vm');
+const read=path=>readFileSync(join(__dirname,'..',path),'utf8');
+class Element{
+ constructor(tag){
+  this.tag=tag;this.children=[];this.dataset={};this.classList=new Set();
+ }
+ append(...items){this.children.push(...items)}
+ setAttribute(key,value){this[key]=value}
+ get text(){return (this.textContent||'')+this.children.map(item=>item.text).join(' ')}
+ all(tag){return [this,...this.children.flatMap(item=>item.all(tag))].filter(item=>item.tag===tag)}
+}
+const node=tag=>new Element(tag);
+function button(textContent,click,disabled,className){
+ return Object.assign(node('button'),{textContent,click,disabled,className});
+}
+const BABA={canSwitchPreset:()=>true};
+const {RPG,PetUI}=runInNewContext(read('rpg/model.js')+'\n'+read('rpg/pets/ui.js')+'\n;({RPG,PetUI})',
+ {BABA,document:{createElement:node},confirmTrade:(...args)=>args});
+function account(){
+ const s=RPG.fresh();
+ RPG.command(s,'create','sanji');
+ const c=RPG.current(s);
+ c.coins=900000;
+ return {c,button,act:(...args)=>RPG.command(s,...args),open:(...args)=>args,busy:false};
+}
+const shop=(ctx,category='all')=>{
+ const box=node('div'),tabs=node('nav');
+ PetUI.shop({...ctx,box,tabs,category,setTab:key=>key});
+ return {box,tabs};
+};
+const locker=ctx=>{
+ const box=node('div');
+ PetUI.locker({...ctx,box});
+ return box;
+};
+const cards=ctx=>locker(ctx).all('div').filter(el=>el.dataset.pet);
+const card=(ctx,id)=>cards(ctx).find(el=>el.dataset.pet===id);
+const action=el=>el.all('button')[0];
+
+test('Port links the pet store between the alley and restaurant, and puts 777 below the forge',()=>{
+ const page=read('index.html');
+ assert.match(page,/data-port-open="alley"[^<]*<\/button>\s*<button id="rpgPetShop">펫 상점<\/button>\s*<button data-port-open="restaurant"/);
+ assert.match(page,/data-port-open="forge"[^<]*<\/button>\s*<button data-port-open="casino">777<\/button>\s*<\/div>/);
+ assert.match(read('rpg/pets/ui.css'),/\[data-port-open=casino\]\{grid-column:1\/-1/);
+ assert.match(page,/PetUI\.slot\(c,gear,button,\(\)=>changeTab\('pet'\)\)/);
+ assert.match(page,/if\(petOp\)order\.expectedHero=petHero/);
+});
+
+test('Food can be bought in quantity and only after checking quantity and total cost',()=>{
+ const ctx=account(),{c}=ctx;
+ const {box,tabs}=shop(ctx,'food');
+ assert.equal(box.all('article').length,1);
+ assert.deepEqual(tabs.children[3].click(),['bag','pets']);
+ const input=box.all('input')[0];
+ assert.equal(input.min,1);
+ assert.equal(input.max,15000);
+ const confirm=qty=>PetUI.confirm(c,'buyPetFood','petFood',qty);
+ for(const qty of [0,-1,NaN,1.25,15001])assert.throws(()=>confirm(qty));
+ assert.deepEqual(confirm(10).slice(0,5),['구매','펫 먹이',10,600,'개']);
+ assert.equal(c.coins,900000);
+ input.valueAsNumber=10;
+ action(box).click();
+ assert.equal(c.coins,899400);
+ assert.match(locker(ctx).text,/보유 펫 0종 · 먹이 10개/);
+ c.coins=59;
+ assert.ok(action(shop(ctx,'food').box).disabled);
+});
+
+test('All seven purchased pets remain visible across equip, switch and unequip',()=>{
+ const ctx=account(),{c}=ctx;
+ const items=shop(ctx,'animals').box.all('article');
+ assert.equal(items.length,7);
+ for(const item of items){
+  const id=item.dataset.product,pet=RPG.pets[id];
+  assert.ok(item.text.includes(pet.effect));
+  assert.deepEqual(PetUI.confirm(c,'buyPet',id,1).slice(0,5),['구매',pet.name,1,100000,'종']);
+  action(item).click();
+  assert.throws(()=>PetUI.confirm(c,'buyPet',id,1),/보유/);
+ }
+ assert.equal(c.coins,200000);
+ assert.equal(cards(ctx).length,7);
+ assert.ok(shop(ctx,'animals').box.all('button').every(btn=>btn.disabled));
+ const slot=()=>{
+  const grid=node('div');
+  PetUI.slot(c,grid,button,()=>'pet');
+  return action(grid);
+ };
+ assert.match(slot().text,/미동반/);
+ for(const id of Object.keys(RPG.pets)){
+  const tile=card(ctx,id);
+  assert.equal(tile.all('progress')[0].value,20);
+  action(tile).click();
+  assert.equal(c.pets.active,id);
+  assert.equal(cards(ctx).filter(t=>t.dataset.active==='true').length,1);
+  assert.ok(slot().text.includes(RPG.pets[id].name));
+  assert.equal(slot().click(),'pet');
+ }
+ action(card(ctx,c.pets.active)).click();
+ assert.equal(c.pets.active,null);
+ assert.equal(cards(ctx).length,7);
+ assert.match(slot().text,/보유 7종/);
+});
+
+test('Zero stamina never hides a pet, and changing it is blocked on a trip',()=>{
+ const ctx=account();
+ ctx.act('buyPet','kkoko',1);
+ ctx.act('equipPet','kkoko',1);
+ ctx.c.pets.owned.kkoko=0;
+ assert.match(locker(ctx).text,/동반 효과가 멈췄어요/);
+ assert.match(card(ctx,'kkoko').text,/휴식 중/);
+ assert.ok(action(shop(ctx,'animals').box).disabled);
+ ctx.act('buyPetFood','petFood',1);
+ assert.match(card(ctx,'kkoko').text,/먹이 대기/);
+ BABA.canSwitchPreset=()=>false;
+ try{assert.ok(action(card(ctx,'kkoko')).disabled)}
+ finally{BABA.canSwitchPreset=()=>true}
+});

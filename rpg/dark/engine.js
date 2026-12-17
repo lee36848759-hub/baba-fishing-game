@@ -55,7 +55,7 @@ const DarkTrial=(()=>{
    const wind=RPG.stats(c,encounter).wind;
    // Keep the timed sea's distance scale while retaining the equipment
    // multipliers, including the predator necklace's finishing boost.
-   g.speed=4.35*g.fight.predatorWind+1.55*wind*g.fight.reel;
+   g.speed=4.35*g.fight.predatorWind*g.fight.petReel+1.55*wind*g.fight.reel;
    g.limit=cfg.limit;
    const rush=RPG.rushOutcome(c,fish.name,fish.kg,false,r,!!fish.doubleHit,force);
    g.rushPower=rush.peak;g.overload=rush.overload;g.needsDrag=rush.needsDrag;
@@ -147,6 +147,7 @@ const DarkTrial=(()=>{
   const {hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing}=c;
   const angler={hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing,stats:[...c.stats],slots:[...c.slots],
    breadEffects:{...c.breadEffects}};
+  angler.tripPet=RPG.readyPet(c);
   const meal=c.meal?.left>0?c.meal.id:null;
   const context={loc:'darkSea',meal,powerBread:!!bonuses.powerBread};
   const stats=RPG.stats(angler,context),fight=RPG.fightStats(angler,context);
@@ -318,7 +319,7 @@ const DarkTrial=(()=>{
   if(rush){
    const pressure=(66*(cfg.rules>=3?rushMultiplier:1)+g.power*13)*(pull?1+.38*(1-.2*f.manica):1)*f.rush*f.rushTension*strength;
    g.tension+=(drag?-68*f.drag:pressure*(pull?1:f.holdTension))/rate;
-   g.distance+=(drag?3.1*f.dragDistance*f.line:6.4)*g.power*strength/3.5/rate;
+   g.distance+=(drag?3.1*f.dragDistance*f.line:6.4*f.petLine)*g.power*strength/3.5/rate;
   }else if(drag){
    g.tension-=45*f.drag/rate;
    g.distance+=.7*f.dragDistance/rate;

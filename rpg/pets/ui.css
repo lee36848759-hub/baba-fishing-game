@@ -1,0 +1,67 @@
+#menu .portExpansion [data-port-open=casino]{grid-column:1/-1}
+
+/* Pet shop keeps the bakery's timber buttons, illustration and scrollable stock. */
+#rpgPanel[data-section=pets]{
+ isolation:isolate;grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(360px,42%);
+ padding:0;place-items:stretch;background:#331f11
+}
+#rpgPanel[data-section=pets] .roomView{
+ position:relative;display:block;overflow:hidden;min-width:0;min-height:0;
+ background:var(--shop-surface)
+}
+#rpgPanel[data-section=pets] .roomView #storeIllustration{object-fit:contain}
+#rpgPanel[data-section=pets]>.modal{
+ min-width:0;min-height:0;max-height:none;width:100%;border-radius:0;padding:12px 14px max(12px,env(safe-area-inset-bottom))
+}
+#rpgPanel[data-section=pets] #rpgTitle{text-align:left;color:#fff1d2;font-size:clamp(20px,2.8vw,30px)}
+#rpgPanel[data-section=pets] #rpgSub{text-align:left;font-size:14px}
+#rpgPanel[data-section=pets] #rpgTabs button{flex:1 1 auto;padding:8px 4px;font-size:14px;white-space:nowrap}
+#rpgPanel[data-section=pets] #rpgTabs .petBagLink{color:#ffe59b}
+#rpgPanel[data-section=pets] #rpgRows{flex:1;overflow-y:auto;min-height:0}
+#rpgPanel[data-section=pets] #rpgMsg:empty{display:none}
+#rpgPanel[data-section=pets] #rpgMsg{font-size:13px}
+#rpgPanel[data-section=pets] .petProduct{gap:8px}
+#rpgRows .petPortrait{display:block;object-fit:contain;width:54px;height:54px;border-radius:8px}
+#rpgRows .petProduct .petCost{color:#ffe095;font-weight:600}
+#rpgRows .petProduct .rpgDetail small{line-height:1.55;word-break:keep-all}
+#rpgPanel[data-section=pets] .petProduct .shopBuy{min-width:72px;padding-inline:8px}
+#rpgRows .petHint{text-align:left;line-height:1.6;word-break:keep-all;font-size:14px;color:#f5daba;padding:14px 4px}
+#rpgRows .petHint p{margin:4px 0}
+@media(orientation:portrait),(max-width:680px){
+ #rpgPanel[data-section=pets]{grid-template:min(38dvh,67vw) minmax(0,1fr) / minmax(0,1fr)}
+ #rpgPanel[data-section=pets] .roomView #storeIllustration{object-fit:cover;object-position:50% 57%}
+ #rpgPanel[data-section=pets]>.modal{margin-top:-6px;border-radius:14px 14px 0 0}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #rpgPanel[data-section=pets]{grid-template:100% / minmax(0,1fr) minmax(320px,49%)}
+ #rpgPanel[data-section=pets]>.modal{margin:0;gap:4px;padding:6px 10px;border-radius:0}
+ #rpgPanel[data-section=pets] .roomView #storeIllustration{object-fit:contain}
+}
+@media(max-width:376px),(orientation:landscape) and (max-height:500px){
+ #rpgPanel[data-section=pets] .petProduct{gap:4px}
+ #rpgRows .petProduct .petPortrait{width:44px;height:44px}
+ #rpgPanel[data-section=pets] .petProduct .shopBuy{min-width:62px;font-size:14px;padding-inline:4px}
+ #rpgPanel[data-section=pets] #rpgRows input{width:3.2em;padding:5px}
+}
+
+/* Keep the four equipped slots together in the same rack. */
+.rackGrid.withPetSlot{grid-template-columns:repeat(4,minmax(0,1fr))}
+#rpgRows .petSlot>.gearInfo:last-child{color:#ffe7a6}
+#rpgRows .petLockerHead{
+ display:flex;flex-direction:row;align-items:center;gap:8px;text-align:left;padding:6px 8px;
+ grid-column:1/-1;min-width:0;word-break:keep-all;overflow-wrap:anywhere
+}
+#rpgRows .petLockerHead>div{flex:1}
+#rpgRows .petLockerHead img{width:40px;height:40px}
+#rpgRows .petLockerHead{margin:0 0 6px;font-size:14px;border:1px solid #a8804e;border-radius:8px;background:#0c2129}
+#rpgRows .petLockerHead button{background:#f1cf88;color:#392a15}
+#rpgRows .petRack .gearTile{padding:5px;align-items:center;gap:3px}
+#rpgRows .petRack [data-active=true]{border-color:#f3d283;background:#784d225e}
+#rpgRows .petRack .petPortrait{height:clamp(46px,8vh,80px);width:100%}
+#rpgRows .petRack small{font-size:11px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+#rpgRows .petRack .petEffect{color:#fff0d8;flex:1}
+#rpgRows .petRack .petSkill{color:#ffcf85}
+#rpgRows .petRack progress{width:95%;height:9px;accent-color:#7ee0b4}
+#rpgRows .petRack .petEquip{width:100%;min-height:36px;margin-top:2px;padding:5px;background:#f1cf88;color:#392a15}
+#rpgRows .petRack [data-active=true] .petEquip{background:#dbe6e8;color:#153747}
+@media(max-width:360px){#rpgRows .petRack{grid-template-columns:repeat(2,minmax(0,1fr))}}

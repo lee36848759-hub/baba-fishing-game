@@ -320,6 +320,67 @@ const RPG = (() => {
  charms.forEach((name,i)=>goods['a'+i]={name,type:'acc',price:[8000,25000,12000,20000,16000,15000,18000][i],level:1});
  const breadEffects={power:'파워후킹 미스 확률 −15%p',luck:'대어 확률 +50%'};
  const breads={plain:['일반 빵',30,'스태미나 +5'],power:['파워빵',120,breadEffects.power+' · 자동 사용 · 파워 스태미나 우선'],luck:['행운의 빵',150,breadEffects.luck+' · 자동 사용']};
+ // A pet is an account companion. Separate it from the marketable gear,
+ // crafting ingredients and bread, with one stamina meter per companion.
+ const pets=Object.freeze({
+  kkoko:{name:'김꼬꼬',skill:'행운의 울음',effect:'보물 획득 확률 +20%'},
+  pair:{name:'팽이달이',skill:'끈질긴 버티기',effect:'돌진 중 줄 방출량 −15%'},
+  geumju:{name:'금주',skill:'사냥 본능',effect:'대어 출현 확률 +20%'},
+  tan:{name:'김탄',skill:'뛰어난 후각',effect:'보스 출현 확률 +20%'},
+  bbaggu:{name:'빡구',skill:'결정적 한방',effect:'파워후킹 MAX 확률 +10%p'},
+  daol:{name:'다올',skill:'공 물어오기',effect:'릴링 회수 거리 +10%'},
+  kkul:{name:'꿀',skill:'달콤한 응원',effect:'파이팅 중 10초마다 체력 5 회복'}
+ });
+ const petPrice=100000,petFoodPrice=breads.plain[1]*2;
+ const petState=c=>c?.pets??{owned:{},active:null,food:0};
+ function readyPet(c){
+  const stock=c?.pets,id=stock?.active;
+  return id&&Object.hasOwn(pets,id)&&Object.hasOwn(stock.owned,id)&&
+   (stock.owned[id]>0||stock.food>0)?id:null;
+ }
+ function petCommand(c,op,id,slot){
+  const stock=petState(c);
+  if(op==='buyPetFood'){
+   if(id!=='petFood'||!Number.isSafeInteger(slot)||slot<1||!Number.isSafeInteger(stock.food+slot))
+    throw Error('펫 먹이 수량을 확인해 주세요.');
+   const amount=petFoodPrice*slot;
+   if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(c.coins)||amount>c.coins)throw Error('코인이 부족해요.');
+   c.coins-=amount;
+   stock.food+=slot;
+  }else{
+   if(typeof id!=='string'||!Object.hasOwn(pets,id)||slot!==1)throw Error('펫을 확인해 주세요.');
+   const owned=Object.hasOwn(stock.owned,id);
+   if(op==='buyPet'){
+    if(owned)throw Error('이미 보유한 펫입니다.');
+    if(!Number.isSafeInteger(c.coins)||c.coins<petPrice)throw Error('코인이 부족해요.');
+    c.coins-=petPrice;
+    stock.owned[id]=20;
+   }else{
+    if(!owned)throw Error('보유하지 않은 펫입니다.');
+    if(op==='unequipPet'&&stock.active!==id)throw Error('동반 중인 펫을 확인해 주세요.');
+    stock.active=op==='equipPet'?id:null;
+   }
+  }
+  c.pets=stock;
+ }
+ function spendPetStamina(c,id){
+  if(!id)return;
+  const stock=c.pets;
+  if(stock.owned[id]===0){
+   stock.food--;
+   stock.owned[id]=5;
+  }
+  stock.owned[id]--;
+ }
+ // Ordinary catches freeze the selected companion on the ticket; the timed
+ // trial stores it in its angler snapshot. A sleeping pet gives no bonus.
+ function fightPet(c,fish){
+  if(fish?.pet!==undefined)return fish.pet;
+  if(c?.tripPet!==undefined)return c.tripPet;
+  // A previously issued ticket without a pet cannot inherit today's slot.
+  if(fish?.hero&&fish.loc)return null;
+  return readyPet(c);
+ }
  // One signed percentage supplies both the bakery label and the combat multiplier.
  const loaf=(title,species,need,area,stat,percent,kind='normal')=>
   [title,species,need,stat+' '+(percent<0?'−':'+')+Math.abs(percent)+'%',area,kind,percent/100];
@@ -576,7 +637,7 @@ const RPG = (() => {
   if(c.pants==='poseidonPants')heal10+=10;
   return {heal10,heal15};
  }
- function healthEquipment(c){
+ function healthEquipment(c,fish){
   let {heal10,heal15}=periodicHealing(c);
   const recovery=heal10/10+heal15/15;
   if(recovery>combatLimits.periodicHealPerSecond&&c.slots.some(forgeLevel)){
@@ -587,6 +648,7 @@ const RPG = (() => {
     heal10=scaledValue(heal10,reduction);heal15=scaledValue(heal15,reduction);
    }
   }
+  if(fightPet(c,fish)==='kkul')heal10+=5;
   const nectar=equippedRecovery(c,'nectar',30),hebe=equippedRecovery(c,'hebeBlessing',50);
   return {heal10,heal15,poseidonGuard:poseidonSet(c),nectar:!!nectar.chance,hebeAttemptsLeft:hebe.chance?hebeAttemptLimit:0,
    nectarChance:nectar.chance/100,nectarHeal:nectar.heal,hebeChance:hebe.chance/100,hebeHeal:hebe.heal,
@@ -738,18 +800,20 @@ const RPG = (() => {
   const captain=(hasShirt(c,'captainJacket')?100:0)+(captainSet(c)?50:0);
   const bonus=rod+reel+charms+hat+jig+captain;
   // A mega boss benefits from both conditional boosts but always uses the mega ceiling.
-  const cap=mega ? .30 : boss ? .45 : large ? .40 : .35;
+  const gearCap=mega ? .30 : boss ? .45 : large ? .40 : .35;
   const growthBonus=(c.stats?.[0]??0)*hookMaxChancePerPoint;
-  const chance=Math.min(cap,(100+bonus)/1600+growthBonus);
+  // A companion adds flat percentage points after the equipment cap.
+  const petBonus=fightPet(c,fish)==='bbaggu'?.10:0,cap=gearCap+petBonus;
+  const chance=Math.min(gearCap,(100+bonus)/1600+growthBonus)+petBonus;
   // The temporary soul bonus applies after the normal equipment cap.
   const soul=fish.soulBoost&&relic(c,'soulNecklace');
   if(soul)return {bonus:bonus+soul.maxBoost,growthBonus,cap:Math.min(1,cap+soul.maxBoost/1600),chance:Math.min(1,chance+soul.maxBoost/1600)};
   return {bonus,growthBonus,cap,chance};
  }
- function hookTier(c,boss,rand=Math.random,large=false,mega=false,soulBoost=false){
+ function hookTier(c,boss,rand=Math.random,large=false,mega=false,soulBoost=false,pet){
   const tier=Math.floor(rand()*16);
   if(tier===15)return tier;
-  const {chance}=powerHookMax(c,{boss,large,mega,soulBoost});
+  const {chance}=powerHookMax(c,{boss,large,mega,soulBoost,pet});
   // Preserve the original 16-tier draw; distribute the extra chance over non-MAX hits.
   return chance>1/16&&rand()<(16*chance-1)/15?15:tier;
  }
@@ -763,7 +827,7 @@ const RPG = (() => {
   const base=loc==='scylla'?.01:Math.min(.01,.001+level(c)*.00034);
   const matching=c.slots.reduce((n,id)=>n+(goods[id]?.owner===c.hero?labRate(id):0),0);
   const chance=base*(1+.5*copies(c,'keeperFang'))*(1+.5*uniqueRate(c,'whaleEye'))*(1+(goods[c.reel]?.boss||0)/100)*(1+.5*matching)*(1+.5*copies(c,'ruby')+.3*copies(c,'a1'))*(c.jig==='jBoss'?1.3:1);
-  return Math.min(chance,economyLimits.bossChance);
+  return Math.min(chance*(readyPet(c)==='tan'?1.2:1),economyLimits.bossChance);
  }
  const breadEffectTrips=5;
  const buffTrips=(c,id)=>c.buffs?.[id]===true?1:Number(c.buffs?.[id])||0;
@@ -839,6 +903,7 @@ const RPG = (() => {
   return Math.min(power,originalRecovery*combatLimits.reelRecoveryMultiplier/reelTurnRecovery(c,reel));
  }
  function fightStats(c,fish,afterRush=false,energy=100){
+  const pet=fightPet(c,fish),petLine=pet==='pair'?.85:1,petReel=pet==='daol'?1.10:1;
   const r=goods[c.rod],e=goods[c.reel],lv=level(c),[wind,hook,range,payout,speed,drag]=traits[c.hero];
   const quality=(r?.rank||0)+(e?.rank||0),reel=e?.rank||0;
   const trait=[r,e].reduce((sum,g)=>sum+(g?(g.trait??(g.rank%2?1:-1))*(.025+.004*g.rank):0),0);
@@ -876,8 +941,9 @@ const RPG = (() => {
    keeperMaxRecovery:keeperSet(c)?1+keeperMaxBonus/100:1,
    hookMin:hookLength*mealBoost*.035*range*(1+trait+(benefit(c,'cheese')+benefit(c,'coralLoaf'))*.01)*loafRate(c,'coralTart'),
    hookMax:hookLength*mealBoost*.115*range*(1+trait+benefit(c,'chocolate')*.02+benefit(c,'mistBagel')*.01)*loafRate(c,'spiralPie'),
-   line:payout/reelingPower(c,e,mealBoost,energy,fish)*Math.max(.30,1+trait-.012*lv-quality*.012-benefit(c,'walnut')*.02),
-   reel:reelTurnRecovery(c,e,speed),
+   petLine,petReel,
+   line:payout/reelingPower(c,e,mealBoost,energy,fish)*Math.max(.30,1+trait-.012*lv-quality*.012-benefit(c,'walnut')*.02)*petLine,
+   reel:reelTurnRecovery(c,e,speed)*petReel,
    drag:drag*(1+(benefit(c,'roll')+benefit(c,'rayPita'))*.01)*loafRate(c,'inkBun','krakenBraid'),
    rush:(1-(benefit(c,'baguette')+benefit(c,'beaconBrioche'))*.01)*loafRate(c,'moonRibbon','abyssChoux'),
    tension:(1-(benefit(c,'cream')+benefit(c,'lanternChoux'))*.01)*(1-.2*manica)*loafRate(c,'morayRoll'),manica};
@@ -965,6 +1031,12 @@ const RPG = (() => {
     source.slots=source.slots.map(id=>baseId(id)==='ruby'?null:id);
    }
    if(source===target)continue;
+   if(source.pets){
+    // The entire account collection follows the wallet, including zero
+    // stamina companions and an optional active slot independent of presets.
+    target.pets=source.pets;
+    delete source.pets;
+   }
    for(const key of ['coins','papaPasses']){
     if(source[key])target[key]=(target[key]||0)+source[key];
     delete source[key];
@@ -1428,6 +1500,7 @@ const RPG = (() => {
   }
   if(op==='select'&&Object.hasOwn(s.crew,id)){s.active=id;poolInventory(s);return}
   if(!c)fail('먼저 캐릭터를 만들어 주세요.');
+  if(['buyPet','buyPetFood','equipPet','unequipPet'].includes(op))return petCommand(c,op,id,slot);
   if(op==='switchPreset'){
    if(id!==c.hero||![1,2].includes(slot))fail('캐릭터 또는 장비 설정 번호를 확인해 주세요.');
    const previous=activePreset(c);
@@ -1975,6 +2048,7 @@ const RPG = (() => {
   if(loc==='scylla'&&lv<40)throw Error('스킬라의 해협은 Lv.40부터 입장할 수 있어요.');
   // A crossing is one trip. Both independent catches use the same starting
   // equipment, meal and bread, and each keeps its native point's loot table.
+  const pet=readyPet(c);
   let result;
   if(loc==='poseidonSea'){
    const remaining=pool.slice();
@@ -2005,6 +2079,13 @@ const RPG = (() => {
    const chance=forgeStoneChance(f.sourceLoc||f.loc);
    for(const item of landedFish(f))if(rand()<chance)(item.kingdomDrops??=[]).push('forgeStone');
   }
+  // Charge once only after all encounters roll successfully. The final
+  // stamina point also powers the cast, including every stage or paired fish.
+  for(let f=result;f;f=f.nextFight){
+   f.pet=pet;
+   if(f.secondFish)f.secondFish.pet=pet;
+  }
+  spendPetStamina(c,pet);
   c.condition??={};
   for(const type of wearTypes)c.condition[type]=(c.condition[type]??100)-1;
   if(result.powerBread||result.luckyBread){
@@ -2038,12 +2119,14 @@ const RPG = (() => {
   const meal=c.meal?.left>0?c.meal.id:null;
   const mapMultiplier=1+.2*activeItem(c,'worldMap');
   const largeBonus=(master?50:0)+(luckyBread?50:0)+(meal==='flatfish'?20:0)+15*copies(c,'a0');
-  const largeChance=12*(100+largeBonus)/10000*mapMultiplier*((c.jig==='jLarge'||c.jig==='rainbowJig')?1.5:1);
+  const pet=readyPet(c);
+  const largeChance=12*(100+largeBonus)/10000*mapMultiplier*((c.jig==='jLarge'||c.jig==='rainbowJig')?1.5:1)*(pet==='geumju'?1.2:1);
   const {jigFind,wingFind,kingdomFind,bootFind}=treasureFactors(c);
   const ringBonus=1+.2*copies(c,'a2');
   const findBonus=(meal==='herring'?1.2:1)*ringBonus;
-  const treasure=kingdomFind*jigFind*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'));
-  return {meal,largeChance,jigFind,wingFind,bootFind,ringBonus,findBonus,treasure,bonus:cappedTreasureBonus(treasure*findBonus)};
+  const petFind=pet==='kkoko'?1.2:1;
+  const treasure=kingdomFind*jigFind*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'))*petFind;
+  return {meal,largeChance,jigFind,wingFind,bootFind,ringBonus,findBonus,treasure,petFind,bonus:cappedTreasureBonus(treasure*findBonus)};
  }
  function sizeMega(item,profile,scale,rand){
   const factor=3+2*rand(),[,hi,,heavy]=profile;
@@ -2060,7 +2143,7 @@ const RPG = (() => {
   // The crossing uses the chosen point's level even for fish from lower waters.
   const treasureRate=road?.raid?1:pointTreasureRate(arena);
   const special=specialtyBread(c),powerBread=special==='power'&&buffTrips(c,'power')>0,luckyBread=special==='luck'&&buffTrips(c,'luck')>0;
-  const {meal,largeChance,jigFind,wingFind,bootFind,ringBonus,findBonus,treasure,bonus}=encounterBonuses(c,luckyBread,master);
+  const {meal,largeChance,jigFind,wingFind,bootFind,ringBonus,findBonus,treasure,petFind,bonus}=encounterBonuses(c,luckyBread,master);
   const saleRate=fishSaleRate(c);
   const bungman=bungmanLocation()===arena;
   const scale=arena==='mystery'?2.09:['lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'].includes(arena)?2:1;
@@ -2123,7 +2206,7 @@ const RPG = (() => {
   if(coinBag){
    reward=name==='스킬라'?(rand()<cappedBossLootChance(.25*bossLootBonus)?'ruby':null):(rand()<cappedBossLootChance(.5*bossLootBonus)?(rand()<.5?'staffUpper':'staffLower'):null);
   }
-  if(loc==='lighthouse'&&boss&&rand()<cappedBossLootChance(.10*wingFind*bootFind))reward='afterglowRod';
+  if(loc==='lighthouse'&&boss&&rand()<cappedBossLootChance(.10*wingFind*bootFind*petFind))reward='afterglowRod';
   if(egghead&&boss&&rand()<cappedBossLootChance(.25*bossLootBonus))reward='metalNecklace';
   const parts=Object.values(recipes).flat();
   const jigPool=loc==='dreamIsland'?dreamTreasureJigs:treasureJigs;
@@ -2143,7 +2226,7 @@ const RPG = (() => {
   let deferredOverload=firstStun&&rush.overload;
   if(firstStun&&!crystal){rush.overload=false;rush.needsDrag=false}
   const secondFish=doubleHit?rollFish():null;
-  if(loc==='lighthouse'&&secondFish?.boss&&rand()<cappedBossLootChance(.10*wingFind*bootFind))extraDrop='afterglowRod';
+  if(loc==='lighthouse'&&secondFish?.boss&&rand()<cappedBossLootChance(.10*wingFind*bootFind*petFind))extraDrop='afterglowRod';
   if(['egghead','kingdom','lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'].includes(loc))for(const item of [first,secondFish].filter(Boolean)){
    const drops=item.kingdomDrops=[];
    // Dream Island applies its point bonus to candidates before the final roll.
@@ -2300,7 +2383,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,megaChance,ghostMegaChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {pets,petPrice,petFoodPrice,petState,readyPet,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,megaChance,ghostMegaChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -2797,7 +2880,7 @@ const DarkTrial=(()=>{
    const wind=RPG.stats(c,encounter).wind;
    // Keep the timed sea's distance scale while retaining the equipment
    // multipliers, including the predator necklace's finishing boost.
-   g.speed=4.35*g.fight.predatorWind+1.55*wind*g.fight.reel;
+   g.speed=4.35*g.fight.predatorWind*g.fight.petReel+1.55*wind*g.fight.reel;
    g.limit=cfg.limit;
    const rush=RPG.rushOutcome(c,fish.name,fish.kg,false,r,!!fish.doubleHit,force);
    g.rushPower=rush.peak;g.overload=rush.overload;g.needsDrag=rush.needsDrag;
@@ -2889,6 +2972,7 @@ const DarkTrial=(()=>{
   const {hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing}=c;
   const angler={hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing,stats:[...c.stats],slots:[...c.slots],
    breadEffects:{...c.breadEffects}};
+  angler.tripPet=RPG.readyPet(c);
   const meal=c.meal?.left>0?c.meal.id:null;
   const context={loc:'darkSea',meal,powerBread:!!bonuses.powerBread};
   const stats=RPG.stats(angler,context),fight=RPG.fightStats(angler,context);
@@ -3060,7 +3144,7 @@ const DarkTrial=(()=>{
   if(rush){
    const pressure=(66*(cfg.rules>=3?rushMultiplier:1)+g.power*13)*(pull?1+.38*(1-.2*f.manica):1)*f.rush*f.rushTension*strength;
    g.tension+=(drag?-68*f.drag:pressure*(pull?1:f.holdTension))/rate;
-   g.distance+=(drag?3.1*f.dragDistance*f.line:6.4)*g.power*strength/3.5/rate;
+   g.distance+=(drag?3.1*f.dragDistance*f.line:6.4*f.petLine)*g.power*strength/3.5/rate;
   }else if(drag){
    g.tension-=45*f.drag/rate;
    g.distance+=.7*f.dragDistance/rate;
