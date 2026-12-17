@@ -430,7 +430,29 @@ body[data-road-whiteout] #exitOverlay{z-index:102}
 .jigPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:5px 0}.jigFish{display:grid;align-content:start;padding:6px;background:#352213;border:1px solid #996e43;border-radius:8px;color:#fff1d0;font-size:13px}.jigFish canvas{width:100%;height:52px;object-fit:contain}.jigFish b{color:#ffdc94}
 .ghostPouch{display:grid;justify-items:center;gap:3px;margin:5px 0 2px;padding:6px 3px;border-radius:7px;background:linear-gradient(150deg,#113741,#0e2229);border:1px solid #528882;color:#c1ffed;line-height:1.35;word-break:keep-all}
 .ghostPouch img{width:46px;height:46px;object-fit:contain}.ghostPouch strong{color:#ffde8d}.ghostPouch .gemQty{display:inline-block}.ghostPouch .bones{color:#fff4cf}
-.jigFish:only-child,.jigFish.whaleTrophy{grid-column:1/-1}.jigFish:only-child canvas{height:70px}.jigFish.whaleTrophy canvas{height:104px}
+.jigFish.whaleTrophy{grid-column:1/-1}.jigFish.whaleTrophy canvas{height:104px}
+/* A single catch shares one row with its details. Keep the two-hook cards stacked internally. */
+.jigFish:only-child{
+ grid-column:1/-1;grid-template-columns:36% minmax(0,1fr);column-gap:9px;align-content:center;
+ padding:6px 8px;line-height:1.32;
+}
+.jigFish:only-child>canvas{grid-column:1;grid-row:1/4;align-self:center;min-width:0;height:54px}
+.jigFish:only-child>:is(b,span){grid-column:2;min-width:0}
+.jigFish:only-child>b{font-size:14px;margin-bottom:2px}
+.jigFish:only-child .ghostPouch{grid-template-columns:auto 1fr;align-items:center;padding:4px;gap:2px 5px}
+.jigFish:only-child .ghostPouch img{grid-row:1/4;width:28px;height:28px}
+.jigFish:only-child .ghostPouch>:is(strong,span){justify-self:start;min-width:0}
+#menu .modal #modalDesc:has(.jigFish:only-child){margin:2px 0 0;line-height:1.32}
+#modalDesc:has(.jigFish:only-child) .jigPair+br{display:none}
+#menu #modalDesc:has(.jigFish:only-child)~.spotHeading{margin-top:6px}
+@media(max-height:800px), (max-width:389px){
+ #menu .modal:has(.jigFish:only-child){padding-top:7px}
+ #menu .modal:has(.jigFish:only-child) #modalTitle{margin:0 0 3px}
+ #menu .modal:has(.jigFish:only-child) #choosePoint{margin-block:4px 6px}
+ #menu .modal:has(.jigFish:only-child) #start{min-height:46px;padding-block:10px;margin-top:0}
+ #menu .modal:has(.jigFish:only-child) .spotHeading{column-gap:4px;font-size:14px}
+ #menu .modal:has(.jigFish:only-child) #tripResetTime{font-size:11px}
+}
 img[src$="#s-grade"],#rpgPanel #rpgRows img[src$="#s-grade"]{
  filter:brightness(1.11) drop-shadow(0 0 2px #fff0ae) drop-shadow(0 0 6px #eda83bc9);
  animation:epicArtPulse 2.6s ease-in-out infinite;
@@ -3109,7 +3131,12 @@ function showFinalResult(){
         const width=sprite.naturalWidth*scale,height=sprite.naturalHeight*scale;
         canvas.getContext('2d').drawImage(sprite,(canvas.width-width)/2,(canvas.height-height)/2,width,height);
       }
-      if(sprite?.naturalWidth)paint();else sprite?.addEventListener('load',paint,{once:true});
+      // Asynchronous WebKit images can have dimensions before their pixels are ready.
+      function drawWhenReady(){
+        if(sprite.decode)sprite.decode().then(paint,paint);
+        else paint();
+      }
+      if(sprite?.naturalWidth)drawWhenReady();else sprite?.addEventListener('load',drawWhenReady,{once:true});
     });
     boardScroller.scrollTop=0;
   }else showMenu(resultReason===CrystalCombat.failure?'미션 실패':'다음을 노려봐요!',resultReason);
