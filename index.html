@@ -563,7 +563,7 @@ body:not([data-phase="menu"]) #gameTools > button{
  #rpgPanel[data-section="bag"] .roomActor.hasWings[data-hero="chopper"]{left:50%;width:68%}
 }
 #rpgTabs #wingBagOpen{background:#f8d388;color:#3b2609}
-</style><link rel="stylesheet" href="rpg/raid/raid.css?v=1"><link rel="stylesheet" href="rpg/dark/play.css?v=dark-rush-3"><link rel="stylesheet" href="rpg/poseidon/play.css?v=wing-aura-1"><link rel="stylesheet" href="rpg/points/picker.css?v=sail-1"><link rel="stylesheet" href="rpg/mail/entry.css?v=1"><link rel="stylesheet" href="rpg/mail/panel.css?v=2"><link rel="stylesheet" href="rpg/admin/notice.css?v=1"><link rel="stylesheet" href="rpg/dialogs.css?v=picker-close-2"><link rel="stylesheet" href="rpg/crystal/combat.css?v=1">
+</style><link rel="stylesheet" href="rpg/raid/raid.css?v=1"><link rel="stylesheet" href="rpg/dark/play.css?v=dark-rush-3"><link rel="stylesheet" href="rpg/poseidon/play.css?v=wing-aura-1"><link rel="stylesheet" href="rpg/points/picker.css?v=bungman-1"><link rel="stylesheet" href="rpg/mail/entry.css?v=1"><link rel="stylesheet" href="rpg/mail/panel.css?v=2"><link rel="stylesheet" href="rpg/admin/notice.css?v=1"><link rel="stylesheet" href="rpg/dialogs.css?v=picker-close-2"><link rel="stylesheet" href="rpg/crystal/combat.css?v=1">
 </head><body data-phase="menu"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
 <small>흑해로 가는 길　·　1 / 2</small>
 <h2 id="roadTitle">챔피언 대어 랜딩 성공!</h2>
@@ -5320,13 +5320,18 @@ function sceneryBackground(){
 
 
 let bungmanPeriod=-1,bungmanSpot=null;
-function drawBungman(){
+// The picker pauses canvas drawing, but its event banner still follows the game clock.
+function syncBungman(){
  const now=Date.now(),period=Math.floor(now/600000);
- if(period!==bungmanPeriod){
-  bungmanPeriod=period;
-  bungmanSpot=RPG.bungmanLocation(now);
-  $('bungmanNews').textContent=bungmanSpot?'벙맨 등장 · '+locationNames[bungmanSpot]+' · 출조 횟수 차감 없음 · 물고기 판매가 2배':'';
- }
+ if(period===bungmanPeriod)return;
+ bungmanPeriod=period;
+ const spot=RPG.bungmanLocation(now);
+ if(spot===bungmanSpot)return;
+ bungmanSpot=spot;
+ if(BABA.showBungman)BABA.showBungman(spot);
+ else $('bungmanNews').textContent=spot?'벙맨 등장 · '+locationNames[spot]+' · 출조 횟수 차감 없음 · 물고기 판매가 2배':'';
+}
+function drawBungman(){
  // Bungman is the timed event host, separate from the background fishing crew.
  if(currentLocation!==bungmanSpot||phase==='fight')return;
  SailingShip.guests(ctx,w,h,currentLocation,shoreView,calmMotion.matches?0:time);
@@ -5438,7 +5443,7 @@ $('pauseGame').addEventListener('click',()=>pauseFishing());
 $('resumeFishing').addEventListener('click',resumeFishing);
 fishingPauseDialog.addEventListener('cancel',event=>event.preventDefault());
 // End fishing pause.
-function frame(t){const began=performance.now();if(document.hidden)pauseFishing('away');if(fishingPaused){last=t;requestAnimationFrame(frame);return}if(resumeFramePending){last=t;resumeFramePending=false;}if($('darkTrip')?.open){last=t;requestAnimationFrame(frame);return}if(phase==='menu'&&wingPending)offerWings();if($('pointPicker')?.open||$('blackRaid')?.open||$('wingPicker')?.open||$('roadStage').open||$('islandLab')?.open||$('tradeConfirm').open||$('catchTreasure').open||$('portShop').open){last=t;requestAnimationFrame(frame);return}const dt=Math.max(0,Math.min(.25,(t-last)/1000||0));last=t;const steps=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<steps;i++)update(dt/steps);draw();frameBudget(performance.now()-began,dt*1000);requestAnimationFrame(frame)}
+function frame(t){const began=performance.now();if(document.hidden)pauseFishing('away');if(fishingPaused){last=t;requestAnimationFrame(frame);return}if(resumeFramePending){last=t;resumeFramePending=false;}if($('darkTrip')?.open){last=t;requestAnimationFrame(frame);return}if(phase==='menu'&&wingPending)offerWings();syncBungman();if($('pointPicker')?.open||$('blackRaid')?.open||$('wingPicker')?.open||$('roadStage').open||$('islandLab')?.open||$('tradeConfirm').open||$('catchTreasure').open||$('portShop').open){last=t;requestAnimationFrame(frame);return}const dt=Math.max(0,Math.min(.25,(t-last)/1000||0));last=t;const steps=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<steps;i++)update(dt/steps);draw();frameBudget(performance.now()-began,dt*1000);requestAnimationFrame(frame)}
 const rankSpecies=Object.keys(speciesData).map(id=>({id,label:fishDisplayName(id)}));
 rankSpecies.sort((a,b)=>a.label.localeCompare(b.label,'ko'));
 for(const {id,label} of rankSpecies){
@@ -5683,5 +5688,5 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.re
   </template>
  </div>
 </dialog>
-<script src="rpg/points/picker.js?v=sail-1"></script>
+<script src="rpg/points/picker.js?v=bungman-1"></script>
 </body></html>

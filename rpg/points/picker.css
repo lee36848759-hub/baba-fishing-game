@@ -113,3 +113,70 @@
  #pointPicker .pointRow:nth-child(odd){border-right:1px solid #b98f5557}
  #pointPicker .pointSoon{padding-block:8px}
 }
+
+/* Share the event banner between the main board and the chapter picker. */
+#menu #bungmanNews:empty{display:none}
+#menu #bungmanNews{flex:1 0 100%;min-width:0}
+#pointPicker .pointTop{flex-wrap:wrap}
+#menu .modal .bungmanBanner,#pointPicker .bungmanBanner{
+ --portrait:clamp(68px,22vw,92px);
+ position:relative;display:flex;align-items:center;justify-content:space-between;
+ width:100%;min-height:66px;margin:5px 0 0;padding:7px 10px 7px var(--portrait);
+ overflow:hidden;border:1px solid #ffdb71;border-radius:9px;color:#fff3d8;
+ text-align:left;text-shadow:0 1px 2px #340400;touch-action:manipulation;
+ background:radial-gradient(ellipse var(--portrait) 150% at 25px 100%,#ffcf50,#f66616ad 52%,transparent 90%),
+  repeating-conic-gradient(from 10deg at 38px 80%,#ffb63022 0deg 6deg,transparent 7deg 17deg),
+  linear-gradient(108deg,#df4312,#94210f 47%,#5b0e0a 88%,#bc3215);
+ box-shadow:inset 0 0 0 2px #711c09,inset 0 0 0 3px #ffae49ac,0 2px 5px #1d0905
+}
+#pointPicker .bungmanBanner{margin-top:9px}
+#menu .bungmanBanner:focus-visible{outline:2px solid #ffdf84;outline-offset:1px}
+.bungmanBanner::before{
+ content:"";position:absolute;inset:2px auto 0 3px;width:calc(var(--portrait) - 6px);
+ background:url("../../game-art/bungman-couple.webp") center 2px/100% auto no-repeat;
+ filter:drop-shadow(1px 0 2px #651709)
+}
+.bungmanCopy{display:block;min-width:0;word-break:keep-all}
+.bungmanHeadline{display:flex;align-items:center;gap:1px 8px;flex-wrap:wrap;font:400 16px/1.25 "Board Heading",system-ui,sans-serif}
+.bungmanCall{display:inline-block;transform:skewX(-9deg);font-size:20px;color:#ffea69;text-shadow:1px 2px #691400,0 0 8px #ff963666}
+.bungmanPerks{display:block;margin-top:3px;font:400 12px/1.3 "Board Body",system-ui,sans-serif;color:#ffe6b5}
+.bungmanBanner::after{
+ content:"";flex:none;width:9px;height:9px;margin:0 3px 0 5px;transform:rotate(45deg);
+ border:solid #ffdf83;border-width:3px 3px 0 0
+}
+#pointPicker .pointRow.hasBungman,#menu .modal #choosePoint.hasBungman{
+ background:linear-gradient(108deg,#d84314d9,#87170add 55%,#531108c9),var(--grain) center/390px auto;
+ border-color:#ffcb5c;box-shadow:inset 0 0 0 2px #ffcb5c,inset 0 0 14px #ff711e9e
+}
+.hasBungman .pointView::before{
+ content:"벙맨";position:absolute;left:-4px;top:-5px;padding:1px 6px;
+ border:1px solid #fff6b0;border-radius:4px;background:linear-gradient(#fff29a,#ffb734);
+ font:400 12px/1.2 "Board Heading",system-ui,sans-serif;color:#681906;text-shadow:none;
+ box-shadow:0 1px 3px #361501;transform:rotate(-6deg)
+}
+@media(max-width:365px),(max-height:500px),(min-width:790px) and (max-width:980px){
+ #menu .modal .bungmanBanner,#pointPicker .bungmanBanner{--portrait:62px;min-height:53px;padding-block:5px;margin-top:4px}
+ .bungmanHeadline{font-size:14px;column-gap:6px}
+ .bungmanCall{font-size:17px}
+ .bungmanPerks{font-size:11px;letter-spacing:-.02em}
+}
+/* Keep the start button in reach on short screens while the banner is up. */
+@media(max-height:740px){
+ body[data-phase="menu"] #menu .modal:has(.bungmanBanner){
+  padding:7px 10px 12px;
+ }
+ #menu .modal:has(.bungmanBanner) #modalTitle{font-size:19px;margin:0}
+ #menu .modal:has(.bungmanBanner) .spotHeading{margin-top:4px}
+ #menu .modal:has(.bungmanBanner) #choosePoint{margin:4px 0 6px;padding-block:4px}
+ #menu .modal:has(.bungmanBanner) #start{min-height:44px;margin:0;padding-block:9px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .bungmanBanner:not([hidden]){animation:bungmanEntry .36s ease-out}
+ .bungmanBanner .bungmanCopy::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(113deg,transparent 41%,#ffedaf66 47%,#fff5c299 49%,transparent 53%) 0 0/250% 100% no-repeat;
+  animation:bungmanGleam 4s ease-in-out 3 both
+ }
+}
+@keyframes bungmanEntry{from{opacity:.4;transform:scale(.94)}65%{transform:scale(1.018)}to{opacity:1;transform:scale(1)}}
+@keyframes bungmanGleam{0%,8%{background-position:100% 0}34%,100%{background-position:0 0}}

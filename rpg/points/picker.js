@@ -26,11 +26,56 @@ const PointPicker=(()=>{
   opener.setAttribute('aria-haspopup','dialog');
   opener.setAttribute('aria-controls',dialog.id);
   opener.setAttribute('aria-expanded','false');
-  opener.setAttribute('aria-describedby','tripResetTime');
   function span(cls,text=''){
    const el=document.createElement('span');
    el.className=cls;el.textContent=text;return el;
   }
+  const perks='출조 횟수 차감 없음 · 물고기 판매가 2배';
+  let eventPoint=null;
+  function eventBanner(){
+   const banner=document.createElement('button');
+   banner.type='button';banner.className='bungmanBanner';banner.hidden=true;
+   const copy=span('bungmanCopy'),headline=span('bungmanHeadline');
+   headline.append(span('bungmanCall','벙맨 등장!'),span('bungmanPlace'));
+   copy.append(headline,span('bungmanPerks',perks));
+   banner.append(copy);
+   banner.addEventListener('click',()=>{
+    const spot=RPG.bungmanLocation();
+    if(!spot||spot!==eventPoint?.key||select.disabled)return;
+    if(!dialog.open)openPicker(eventPoint);
+    else focusPoint(eventPoint);
+   });
+   return banner;
+  }
+  const news=byId('bungmanNews'),mainBanner=eventBanner(),shortcut=eventBanner();
+  mainBanner.setAttribute('aria-haspopup','dialog');
+  mainBanner.setAttribute('aria-controls',dialog.id);
+  shortcut.id='bungmanShortcut';
+  dialog.querySelector('.pointTop').append(shortcut);
+  function markPoint(button,key){
+   const active=key===eventPoint?.key;
+   button.classList.toggle('hasBungman',active);
+   if(button===opener)button.setAttribute('aria-describedby',active?'tripResetTime bungmanNews':'tripResetTime');
+   else if(active)button.setAttribute('aria-describedby',shortcut.id);
+   else button.removeAttribute('aria-describedby');
+  }
+  function showBungman(spot){
+   const option=spot&&Array.from(select.options).find(o=>o.value===spot);
+   eventPoint=option?describe(option):null;
+   for(const banner of [mainBanner,shortcut]){
+    if(!eventPoint&&document.activeElement===banner){
+     (dialog.open?tabs.find(tab=>tab.tabIndex===0):opener).focus({preventScroll:true});
+    }
+    banner.hidden=!eventPoint;
+    banner.querySelector('.bungmanPlace').textContent=eventPoint?.title||'';
+    if(eventPoint)banner.setAttribute('aria-label','벙맨 등장! '+eventPoint.title+' · '+perks+' · 포인트 찾기');
+   }
+   if(eventPoint)news.replaceChildren(mainBanner);
+   else news.replaceChildren();
+   markPoint(opener,select.value);
+   for(const button of dialog.querySelectorAll('.pointRow'))markPoint(button,button.value);
+  }
+  BABA.showBungman=showBungman;
   function picture(key){
    const thumb=span('pointView');
    thumb.setAttribute('aria-hidden','true');
@@ -54,6 +99,7 @@ const PointPicker=(()=>{
    body.append(span('pointName',point.title),info);
    opener.setAttribute('aria-label','낚시 장소 선택, 챕터 '+point.chapter+', '+point.label);
    opener.replaceChildren(picture(point.key),body,span('pointArrow'));
+   markPoint(opener,point.key);
   }
   function row(option,point){
    const button=document.createElement('button');
@@ -71,6 +117,7 @@ const PointPicker=(()=>{
    level.append('Lv.'+point.level);
    body.append(span('pointName',point.title),meta);
    button.append(picture(point.key),body,level);
+   markPoint(button,point.key);
    return button;
   }
   function populate(){
@@ -85,26 +132,31 @@ const PointPicker=(()=>{
     if(!groups[i].length)panel.append(byId('emptyPoints').content.cloneNode(true));
    });
   }
-  function activate(index,focusTab){
+  function activate(index,focusTab,target){
    tabs.forEach((tab,i)=>{
     tab.setAttribute('aria-selected',String(index===i));
     tab.tabIndex=i===index?0:-1;
     panels[i].hidden=i!==index;
    });
    if(focusTab)tabs[index].focus({preventScroll:true});
-   const panel=panels[index],chosen=panel.querySelector('[aria-current]');
+   const panel=panels[index],chosen=target||panel.querySelector('[aria-current]');
    panel.scrollTop=chosen?chosen.offsetTop-(panel.clientHeight-chosen.offsetHeight)/2:0;
    return chosen;
   }
-  opener.addEventListener('click',()=>{
+  function focusPoint(point){
+   const index=point.chapter-1;
+   const target=Array.from(panels[index].querySelectorAll('.pointRow')).find(row=>row.value===point.key);
+   const chosen=activate(index,false,target);
+   (chosen&&!chosen.disabled?chosen:tabs[index]).focus({preventScroll:true});
+  }
+  function openPicker(point){
    if(dialog.open||select.disabled)return;
    populate();
-   const index=describe(select.options[select.selectedIndex]).chapter-1;
    dialog.showModal();
    opener.setAttribute('aria-expanded','true');
-   const chosen=activate(index,false);
-   (chosen||tabs[index]).focus({preventScroll:true});
-  });
+   focusPoint(point);
+  }
+  opener.addEventListener('click',()=>openPicker(describe(select.options[select.selectedIndex])));
   tabs.forEach((tab,index)=>{
    tab.addEventListener('click',()=>activate(index,true));
    tab.addEventListener('keydown',event=>{
@@ -148,6 +200,7 @@ const PointPicker=(()=>{
    sync();
    if(dialog.open)populate();
   });
+  showBungman(RPG.bungmanLocation());
   sync();
   select.after(opener);
   document.querySelector('label[for="location"]').htmlFor=opener.id;
