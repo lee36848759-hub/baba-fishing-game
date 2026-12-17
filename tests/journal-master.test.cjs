@@ -225,7 +225,7 @@ test('journal shows the selected point’s verified master, ignores unknown fish
   const partial = { nickname: '테스트', caught: [...required.slice(0, -1).map(caught), caught(required[0]), caught('은퇴한 어종'), { location: 'rocks', species: required.at(-1) }], badges: [], roster: [], totals: {}, myRanks: {} };
   let reply = partial;
   const context = vm.createContext({
-    $: id => nodes[id], Option: class {}, locationNames: { rocks: '갯바위', kingdom: '가라앉은 왕국' },
+    BabaDialog: { picker() {} }, $: id => nodes[id], Option: class {}, locationNames: { rocks: '갯바위', kingdom: '가라앉은 왕국' },
     catchArtSources: {}, straitArt: {}, islandCatchArt: {}, memberId: 'example',
     gameApi: async action => { assert.equal(action, 'journal'); return reply; },
   });

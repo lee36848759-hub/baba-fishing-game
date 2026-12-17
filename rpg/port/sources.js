@@ -24,7 +24,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
   const brief=[craft||short||water,condition].filter(Boolean).join(' · ');
   for(const id of ids){
    const g=RPG.goods[id];
-   const [name,type]=prototypes[id]||[g.name,g.type];
+   const [name,type]=prototypes[id]||[g.previewName||g.name,g.type];
    const group=({rod:'tackle',reel:'tackle',scrap:'part',hat:'apparel',shirt:'apparel',pants:'apparel',boots:'apparel'})[type]||type;
    entries.set(id,{id,name,group,locations,brief,source:craft||water,detail});
   }
@@ -63,6 +63,10 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  for(const id of RPG.captainGear){
   const item=RPG.goods[id];
   add([id],['ghostIsland'],{boss:'해적선장',extra:'기본 '+(RPG.captainGearChance*100)+'% · 착용 Lv.'+item.level+' · '+item.effect});
+ }
+ for(const id of RPG.crystalGear){
+  const item=RPG.goods[id];
+  add([id],['crystalGate'],{boss:waters.crystalGate[0],extra:'기본 '+(RPG.crystalGearChance*100)+'% · 착용 Lv.'+item.level+' · '+(item.previewEffect||item.effect)});
  }
  for(const id of RPG.poseidonGear){
   const item=RPG.goods[id];

@@ -6,8 +6,8 @@ for(const {name,minCm,maxCm} of darkSpecies){
 }
 const DarkTrial=(()=>{
  // Ticket v2 saves six catches. Rules 3 added grades and stronger rushes,
- // rules 4 adds the keeper pair. Replay each ticket with its original rules.
- const rules=4,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
+ // 4 added the keeper pair and 5 adds the brooch's seeded MAX stun.
+ const rules=5,successXp=3,championChance=.30,megaChance=.05,rushMultiplier=1.5;
  const rate=20, duration=120, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;
@@ -273,8 +273,8 @@ const DarkTrial=(()=>{
   const jig=c.jig==='rainbowJig'&&r()<.10?5:0;
   const spear=f.spearStunChance>0&&r()<f.spearStunChance?f.spearStunSeconds:0;
   const belt=f.beltStunChance>0&&r()<f.beltStunChance?f.beltStunSeconds:0;
-  const seconds=belt&&belt>=spear&&belt>=rodStun?belt:spear&&spear>=rodStun?spear:
-   jig&&jig>=rodStun?jig:rodStun||(r()<f.powerHookStunChance?f.powerStunSeconds:0);
+  const brooch=cfg.rules>=5&&f.broochStunChance>0&&r()<f.broochStunChance?5+Math.floor(6*r()):0;
+  const seconds=Math.max(rodStun,jig,spear,belt,brooch)||(r()<f.powerHookStunChance?f.powerStunSeconds:0);
   if(seconds)stun(g,seconds);
   signal(g,double?'doubleMax':cfg.blockTicks?'moonMax':'max');
  }

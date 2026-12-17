@@ -163,6 +163,20 @@
    ],
    hint: "Lv.100부터 입장합니다. 보스를 제외하면 일반어와 유령어가 각각 50% 확률로 나타납니다. 두 무리 모두 40종이며 유령어의 돌진력은 같은 어종의 3배입니다. 메가급 출현 확률은 평소의 5배인 2.5%입니다. 보스 해적선장은 항상 메가급입니다. 유령어는 상점에 팔 수 없습니다. 한 마리마다 보석주머니가 바로 열려 다이아·에메랄드·루비·텅스텐·사파이어 중 무작위로 3개를 받습니다. 같은 보석이 여러 개 나올 수 있습니다. 뼈 무게는 잡은 무게의 20%이며 1kg당 1코인을 받습니다. 1kg 미만은 버립니다."
   },
+  crystalGate: {
+   title: "크리스탈성 입구, 바다가 멈춘 아침",
+   story: [
+    "유령섬을 떠난 지 며칠째. 항해일지에 날짜만 적고 목적지는 오늘도 비워 두었다. 우리 배가 어디로 가고 있는지 아는 사람이 아무도 없었다.",
+    "아침부터 바람이 좋았다. 돛은 터질 듯 부풀었는데, 아까 뱃머리에서 떨어뜨린 귤 껍질이 아직도 바로 그 자리에 둥둥 떠 있었다.",
+    "“이상하다. 배가 한 뼘도 안 나가.”",
+    "뱃전에 몸을 기울여 손을 뻗었다. 손끝이 차갑고 매끈한 무언가에 닿았다. 그때 구름 사이로 해가 나왔다. 눈앞에서 시작된 한 줄기 빛이 수평선 양 끝까지 번쩍이며 달려갔다. 바다를 통째로 가로막은 투명한 크리스탈 성벽이었다.",
+    "벽을 따라 노를 저으니 두 탑 사이에 배 한 척이 넉넉히 지날 만한 아치가 보였다. 드디어 입구다! 그런데 안쪽 바다가 훤히 보이는 그 문도 한가운데가 빈틈없이 맞물려 있었다.",
+    "문 아래를 들여다보던 친구가 다급하게 내 어깨를 쳤다. 햇살이 비늘에 닿을 때만 모습이 드러나는 물고기들. 그 아래로 거대한 고래가 몸을 돌리자 성문의 두 빗장이 덜컥 울렸다.",
+    "“들었지? 저 녀석이 움직일 때마다 문이 흔들려.”",
+    "우리는 닫힌 성문 앞에 닻을 내렸다. 지그가 물속으로 사라지자마자 낚싯대 끝이 뱃전 아래로 곤두박질쳤다. 두 손으로 로드를 움켜쥐었다. 첫 파이팅이 시작됐다."
+   ],
+   hint: "Lv.105부터 입장합니다. 투명한 어종 60종은 모두 챔피언 이상입니다. 스턴이나 즉사가 발동하면 일반 어종은 30%, 유리 고래는 50% 확률로 되돌려 줍니다. chaos!가 뜨면 스턴은 같은 시간 동안 조작 불가, 즉사는 미션 실패입니다. 유리 고래가 수면에서 반짝이면 3초 동안 시야가 어두워집니다. 이때도 릴과 드랙은 작동합니다."
+  },
  };
  const spot=document.getElementById('location');
  const book=document.createElement('dialog');
@@ -190,6 +204,11 @@
    <p>Lv.100부터 모자, 상의, 하의, 신발을 하나씩 착용할 수 있습니다. 선장의 모자와 자켓, 부츠를 모두 착용하면 파워후킹 MAX 확률이 추가로 50% 오르고 <b>붉은 오로라가 나타납니다.</b></p>
    <div class="gearList"></div>
   </details>
+  <details class="crystalTreasures" hidden>
+   <summary>유리 고래의 보물 · Lv.100 장신구</summary>
+   <p>유리 고래를 낚으면 티아라와 브로치 중 하나를 얻을 수 있습니다. 기본 획득 확률은 각각 0.001%입니다. 브로치의 보물 발견 수치는 획득할 때 정해집니다.</p>
+   <div class="gearList"></div>
+  </details>
   <details class="commonControls"><summary>공통 낚시 조작</summary><p>입질에 맞춰 챔질하세요. 돌진할 때는 드랙을 풀어 장력을 낮추세요. 릴링 능력치가 높을수록 한 번에 더 많이 감고, 돌진 중 드랙을 풀었을 때 물고기가 가져가는 줄도 줄어듭니다. 물고기와 내 체력은 매 파이팅에서 100%로 시작합니다. 돌진 중에는 양쪽 모두 체력을 더 많이 소모합니다. 릴링보다 파워후킹 한 번의 체력 소모가 조금 더 큽니다. 체력 회복 장비는 실제 파이팅 시간 동안 작동합니다. 물고기가 0%가 되면 지쳐서 돌진이 약해지고 릴로 끌어오기 쉬워집니다. 내 체력이 50% 이하로 내려가면 릴링과 파워후킹의 회수 거리가 25% 줄어듭니다. 보관함에서 체력에 성장 포인트를 배분하면 1P당 기본 최대 체력이 ${RPG.healthPerPoint} HP 늘어납니다. 장력이 100%에 닿으면 줄이 끊어집니다. 장비 내구도는 동아Inc.에서 수리할 수 있습니다.</p></details>
   <details class="islandRecipes" hidden>
    <summary>과학자의 연구 노트 · 강화와 제작</summary>
@@ -213,8 +232,8 @@
   #voyageLog .entry p{margin:.8em 0;overflow-wrap:break-word}
   #voyageLog .pencil{color:#63533f;border-left:2px solid #917856;padding-left:12px}
   #voyageLog .keepsakes img{width:48px;height:48px;object-fit:contain;vertical-align:middle}
-  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures){margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
-  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures) summary{cursor:pointer;font-weight:bold}
+  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures){margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
+  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures) summary{cursor:pointer;font-weight:bold}
   #voyageLog .gearList p{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:0 12px;font-size:14px;line-height:1.55;padding:.7em 0;border-top:1px solid #bd9e72}
   #voyageLog .gearList img{grid-row:span 2;width:64px;height:64px;object-fit:contain}
   #voyageLog .gearList strong{font-size:16px;color:#674421}
@@ -229,6 +248,8 @@
  const keepsakes=book.querySelector('.keepsakes'),controls=book.querySelector('.commonControls');
  const recipes=book.querySelector('.islandRecipes'),treasures=book.querySelector('.templeTreasures');
  const captain=book.querySelector('.captainTreasures');
+ const crystal=book.querySelector('.crystalTreasures');
+ crystal.ontoggle=()=>showGear(crystal,RPG.crystalGear);
  function showGear(section,keys){
   const list=section.querySelector('.gearList');
   if(!section.open||section.hidden||list.childElementCount)return;
@@ -237,8 +258,8 @@
    const item=gear?RPG.goods[key]:RPG.epicEquipment[key]||RPG.goods[key];
    const row=document.createElement('p'),name=document.createElement('strong'),effect=document.createElement('span');
    const img=new Image();img.src=gear?BABA.shopImage(key):'rpg/island/'+key+'.webp';img.alt='';
-   name.textContent=item.name+(gear?' · 착용 Lv.'+item.level:'');
-   effect.textContent=key==='soulNecklace'?RPG.accessoryEffect(key):item.options||item.effect;
+   name.textContent=(section===crystal&&item.previewName||item.name)+(gear?' · 착용 Lv.'+item.level:'');
+   effect.textContent=section===crystal?(item.previewEffect||RPG.accessoryEffect(key)):key==='soulNecklace'?RPG.accessoryEffect(key):item.options||item.effect;
    row.append(img,name,effect);
    list.append(row);
   }
@@ -297,9 +318,19 @@
    }
   }
   if(key==='ghostIsland')art.alt='초승달 아래 유령섬과 바다에 반쯤 잠긴 난파선';
+  const gateOpen=!!BABA.shopState().crystalGateUnlocked;
+  crystal.hidden=key!=='crystalGate';crystal.open=false;
+  if(key==='crystalGate'){
+   art.alt=gateOpen?'유리 고래가 떠난 뒤 활짝 열린 성문':'햇빛에 반짝이는 크리스탈 성벽과 굳게 닫힌 성문';
+   page.art='rpg/crystal/'+(gateOpen?'gate':'gate-closed')+'.webp';
+  }
   art.src=page.art||'rpg/voyage/'+key+'.webp';
   entry.replaceChildren(...page.story.map(paragraph));
   hint.textContent=page.hint||'';
+  if(key==='crystalGate'){
+   if(gateOpen)entry.append(paragraph('추신. 유리 고래를 낚은 순간 두 빗장이 풀렸다. 성문이 양옆으로 미끄러지고, 며칠 만에 처음으로 뱃머리에서 하얀 물살이 갈라졌다.'));
+   hint.textContent+=gateOpen?' 성문이 열렸습니다. 다음 포인트의 성문 통과 조건을 달성했습니다.':' 유리 고래를 낚아야 성문이 열리고 다음 포인트로 갈 수 있습니다.';
+  }
   hint.hidden=!page.hint;
   controls.hidden=key==='darkSea'||key==='poseidonSea'||!playable.has(key);
   recipes.hidden=key!=='descendantsSea';

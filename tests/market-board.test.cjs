@@ -17,35 +17,52 @@ class El {
  set textContent(s){this.replaceChildren();this._text=String(s??'')}
  get textContent(){return this._text+this.children.map(x=>x.textContent).join('')}
  get isConnected(){return this.tagName==='DOCUMENT'||!!this.parentElement?.isConnected}
+ get firstChild(){return this._text?{textContent:this._text}:this.children[0]}
+ get childElementCount(){return this.children.length}
+ get labels(){const label=this.closest('label');return label?[label]:[]}
+ get selectedOptions(){return this.options.filter(o=>o.selected)}
+ get length(){return this.options.length}
  get options(){return this.querySelectorAll('option')}
  get valueAsNumber(){return this.value===''?NaN:Number(this.value)}
  set value(v){this._value=String(v??'');if(this.tagName==='SELECT')this._index=this.options.findIndex(o=>o.value===this._value)}
  get value(){return this.tagName==='SELECT'?(this.options[this.selectedIndex]?.value??''):this._value}
  get selectedIndex(){return this._index??(this.options.length?0:-1)}
  set selectedIndex(i){this._index=Number(i)}
- append(...nodes){for(let n of nodes){if(typeof n!=='object'){const t=new El('text');t.textContent=n;n=t}n.remove();this.children.push(n);n.parentElement=this}}
+ append(...nodes){for(let n of nodes){if(typeof n!=='object'){const t=new El('text');t.textContent=n;n=t}if(n.tagName==='FRAGMENT'){this.append(...n.children);continue}n.remove();this.children.push(n);n.parentElement=this}}
+ before(node){const p=this.parentElement;p.children.splice(p.children.indexOf(this),0,node);node.parentElement=p}
  appendChild(n){this.append(n);return n}
  add(n){this.append(n)}
  remove(){if(this.parentElement){this.parentElement.children=this.parentElement.children.filter(x=>x!==this);this.parentElement=null}}
  replaceChildren(...nodes){for(const c of this.children)c.parentElement=null;this.children=[];this._text='';this._index=undefined;this.append(...nodes)}
  setAttribute(k,v){this.attrs[k]=String(v);if(k.startsWith('data-'))this.dataset[camel(k.slice(5))]=String(v);else if(k==='class')this.className=v;else if(k==='hidden'||k==='disabled')this[k]=true;else if(!k.startsWith('aria-'))this[k]=String(v)}
  removeAttribute(k){delete this.attrs[k];delete this[k]}
+ hasAttribute(k){return k in this.attrs||k.startsWith('data-')&&camel(k.slice(5)) in this.dataset}
  getAttribute(k){return this.attrs[k]??null}
  toggleAttribute(k,on){if(on)this.setAttribute(k,'');else this.removeAttribute(k)}
- matches(sel){if(sel.startsWith('#'))return this.id===sel.slice(1);if(sel.startsWith('.'))return this.classList.contains(sel.slice(1));if(sel.startsWith('['))return sel.slice(1,-1) in this.attrs;return this.tagName===sel.toUpperCase()}
+ closest(sel){return this.matches(sel)?this:this.parentElement?.closest(sel)}
+ matches(sel){if(sel===':disabled')return this.disabled;if(sel.endsWith(':enabled'))return !this.disabled&&this.matches(sel.slice(0,-8));if(sel.startsWith('#'))return this.id===sel.slice(1);if(sel.startsWith('.'))return this.classList.contains(sel.slice(1));if(sel.startsWith('['))return sel.slice(1,-1) in this.attrs;return this.tagName===sel.toUpperCase()}
  querySelectorAll(sel){return this.children.flatMap(n=>[...(n.matches(sel)?[n]:[]),...n.querySelectorAll(sel)])}
  querySelector(sel){return this.querySelectorAll(sel)[0]??null}
  getElementById(id){return this.querySelector('#'+id)}
  createElement(tag){return new El(tag)}
+ createDocumentFragment(){return new El('fragment')}
+ removeEventListener(name,fn){this.listeners[name]=(this.listeners[name]||[]).filter(s=>s.fn!==fn)}
+ dispatchEvent(event){this.emit(event.type);return true}
  addEventListener(name,fn,opts){(this.listeners[name]??=[]).push({fn,once:opts?.once})}
  emit(name){const e={target:this,currentTarget:this,preventDefault(){}};const stack=this.listeners[name]||[];this.listeners[name]=stack.filter(s=>!s.once);for(const item of stack)item.fn(e);return this['on'+name]?.(e)}
  showModal(){assert.equal(this.open,false);this.open=true}
- close(){if(this.open){this.open=false;this.emit('close')}}
+ close(value=''){if(this.open){this.returnValue=value;this.open=false;this.emit('close')}}
+ scrollIntoView(){}
  focus(){}
 }
-class Option extends El{constructor(name,v){super('option');this.textContent=name;this.value=v}}
+class Option extends El{
+ constructor(name,v){super('option');this.textContent=name;this.value=v}
+ get label(){return this.textContent}
+ get index(){return this.closest('select').options.indexOf(this)}
+ get selected(){return this.closest('select').selectedIndex===this.index}
+}
 function buildDOM(){
- const doc=new El('document');
+ const doc=new El('document');doc.body=new El('body');doc.append(doc.body);
  const blocks=html.match(/<dialog id="(?:saleNotice|portShop|tradeConfirm|catchTreasure)"[\s\S]*?<\/dialog>|<button [^>]*data-port-open="(?:market|donga)"[^>]*>[\s\S]*?<\/button>/g);
  assert.equal(blocks.length,6);
  for(const block of blocks){
@@ -78,6 +95,8 @@ function harness({local=false,notices=false,networkFail=false,delayed=false,sale
  const document=buildDOM(), store=new Map(), calls=[];
  const sessionStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
  const ctx=vm.createContext({document,sessionStorage,Option,crypto:{randomUUID},console,setTimeout,clearTimeout,clearInterval,setInterval});
+ ctx.window=ctx;ctx.Event=Event;ctx.BABA={shopImage:id=>'mock://'+id};
+ vm.runInContext(src('rpg/dialogs.js'),ctx,{filename:'rpg/dialogs.js'});
  const RPG=vm.runInContext(model+'\n;RPG',ctx,{filename:'rpg/model.js'});
  const labelStart=html.indexOf('function formatTripQuota('),labelEnd=html.indexOf('const BABA =',labelStart);
  assert.ok(labelStart>=0&&labelEnd>labelStart);
@@ -116,15 +135,34 @@ function harness({local=false,notices=false,networkFail=false,delayed=false,sale
  const write=(el,v)=>{el.value=v;return el.emit(el.tagName==='SELECT'?'change':'input')};
  const rows=()=>controls.querySelectorAll('.tradeRow');
  const list=()=>rows().map(r=>r.textContent).join('\n');
- const accept=async (pending,cancel=false)=>{assert.equal(dlg.open,true);await click(dlg.querySelector(cancel?'.tradeCancel':'.tradeAccept'));await pending;await tick();assert.equal(dlg.open,false)};
- return {document,RPG,state,calls,store,controls,hero,btn,buttons,click,enter,write,rows,list,accept,dlg,$,saleNotice,notifyTreasure,notifyCrafted};
+ function checkTotal(label,amount){
+  const total=$('tradeTotal');
+  assert.equal(total.querySelector('span').textContent,label);
+  assert.equal(total.querySelector('strong').textContent,amount);
+ }
+ const accept=async (pending,cancel=false)=>{
+  assert.equal(dlg.open,true);
+  const registering=['판매 등록할까요?','구매 요청 등록 확인'].includes($('tradeTitle').textContent);
+  await click(dlg.querySelector(cancel?'.tradeCancel':'.tradeAccept'));await pending;await tick();assert.equal(dlg.open,false);
+  const notice=document.querySelector('.bdMessage');
+  if(registering&&!cancel){
+   const {op,qty,price,target}=calls.at(-1);
+   assert.ok(notice?.open);
+   assert.equal(notice.querySelector('h2').textContent,op==='post'?'판매 등록 완료':'구매 요청 등록 완료');
+   assert.ok(notice.textContent.includes('× '+qty+'개'));
+   assert.ok(notice.textContent.includes((op==='post'?'등록 총액 ':'보관 금액 ')+price.toLocaleString('ko-KR')+'코인'));
+   if(op==='post')assert.ok(notice.textContent.includes(target?'지정 구매자 · '+target:'공개 판매'));
+   click(notice.querySelector('.bdPrimary'));assert(!notice.isConnected);
+  }else assert.equal(notice,null);
+ };
+ return {document,RPG,state,calls,store,controls,hero,btn,buttons,click,enter,write,rows,list,accept,checkTotal,dlg,$,saleNotice,notifyTreasure,notifyCrafted};
 }
 async function basic(){
  const t=harness();await t.enter();
  assert.equal(t.calls[0].op,'list');assert.match(t.list(),/판매자1/);assert.match(t.list(),/47/);assert.match(t.list(),/100/);
  assert(t.rows()[1].querySelector('button').disabled);
  log('Initial sale data, durability, disabled unaffordable purchase');
- const pending=t.click('구매하기');assert.equal(t.$('tradeTotal').textContent,'총 2,100코인');await t.accept(pending,true);assert.equal(t.calls.length,1);
+ const pending=t.click('구매하기');t.checkTotal('총 금액','2,100코인');assert.equal(t.$('tradeQuantity').textContent,'수량 2개');await t.accept(pending,true);assert.equal(t.calls.length,1);
  await t.accept(t.click('구매하기'));const buy=t.calls.find(c=>c.op==='buy');assert.equal(buy.listing,saleId);assert(buy.requestId);assert.equal(buy.expectedHero,'hero1');
  log('Purchase cancellation sends no request, confirmed purchase sends UUID and listing ID');
  const local=harness({local:true});await local.enter();assert.match(local.controls.textContent,/회원 계정/);assert.equal(local.calls.length,0);
@@ -167,7 +205,12 @@ async function expanded(){
  const [item,person]=t.controls.querySelectorAll('select');
  assert(item);assert(!item.options.some(o=>['j0','rodS0'].includes(o.value)));
  assert.match(item.options.find(o=>o.value==='ruby').textContent,/1개/);
- t.write(item,'rubyGem');t.write(person,'named');
+ const [items,scope]=t.controls.querySelectorAll('.babaPicker');
+ t.click(items);const picker=t.document.querySelector('.bdPicker');assert.ok(picker.open);
+ const gem=picker.querySelectorAll('.bdRow').find(row=>row.querySelector('img')?.src==='mock://rubyGem');
+ t.click(gem);assert.equal(item.value,'rubyGem');assert(!picker.isConnected);
+ t.click(scope);t.click(t.document.querySelectorAll('.bdRow')[person.options.findIndex(o=>o.value==='named')]);
+ assert.equal(person.value,'named');
  const [qty,price,target]=t.controls.querySelectorAll('input');
  t.write(qty,3);t.write(price,2150);assert(t.btn('판매 등록').disabled);
  t.write(target,'구');await sleep(300);t.click('구매자');assert(!t.btn('판매 등록').disabled);
@@ -183,17 +226,17 @@ async function expanded(){
  await requestForm(t);
 }
 async function requestForm(t){
- const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,192);assert.equal(cat.length,192);
+ const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,244);assert.equal(cat.length,244);
  assert.ok(!cat.some(g=>/^(rod|reel)B\d/.test(g.id)));
- for(const id of ['rodS10High','reelS10High','eclipseRing','predatorNecklace','fullMoonJig','moonScale','forgeStone','cursedRod','cursedReel','cursedRing','captainHat','captainJacket','captainBoots','soulNecklace'])assert(cat.some(g=>g.id===id),id);
+ for(const id of ['rodS10High','reelS10High','eclipseRing','predatorNecklace','fullMoonJig','moonScale','forgeStone','cursedRod','cursedReel','cursedRing','captainHat','captainJacket','captainBoots','soulNecklace','crystalTiara','crystalBrooch','crystalBrooch_100'])assert(cat.some(g=>g.id===id),id);
  assert(!cat.some(g=>g.id==='j0'));
  const count=id=>cat.filter(g=>t.RPG.marketCategory(g.id)===id).length;
- assert.equal(count('gear'),84);assert.equal(count('acc'),89);assert.equal(count('etc'),19);
+ assert.equal(count('gear'),84);assert.equal(count('acc'),141);assert.equal(count('etc'),19);
  const currentRow=(match)=>t.rows().find(r=>match.test(r.textContent));
  assert(currentRow(/요청자2/).querySelector('button').disabled,'another hero equipped the second necklace');
  assert(!currentRow(/요청자1/).querySelector('button').disabled);
  const fulfilled=t.click(currentRow(/요청자1/).querySelector('button'));assert.match(t.$('tradeNote').textContent,/요청자1/);
- assert.equal(t.$('tradeTitle').textContent,'판매할까요?');assert.equal(t.$('tradeTotal').textContent,'받을 금액 3,177코인');await t.accept(fulfilled);
+ assert.equal(t.$('tradeTitle').textContent,'판매할까요?');t.checkTotal('받을 금액','3,177코인');await t.accept(fulfilled);
  const sell=t.calls.at(-1);assert.equal(sell.op,'fulfill');assert.equal(sell.listing,reqId);assert.equal(sell.item,'rubyGem');assert.equal(sell.side,'request');
  const withdraw=t.click('요청 취소');assert.match(t.$('tradeNote').textContent,/전액/);await t.accept(withdraw);
  assert.equal(t.calls.at(-1).op,'withdraw');assert.equal(t.calls.at(-1).listing,fixtureRequests[2].id);
@@ -212,13 +255,14 @@ async function requestForm(t){
  t.write(qty,4);
  for(const p of [0,-2,5.5,t.hero.coins+1]){t.write(price,p);assert(submit().disabled)}
  t.write(price,4900);assert(!submit().disabled);assert.match(t.controls.textContent,/등록 후 잔액 5,100코인/);
- const before=t.calls.length, cancel=t.click(submit());assert.equal(t.$('tradeName').textContent,'사파이어 4개');assert.equal(t.$('tradeTotal').textContent,'총 4,900코인');assert.match(t.$('tradeNote').textContent,/전액/);
+ const before=t.calls.length, cancel=t.click(submit());assert.equal(t.$('tradeName').textContent,'사파이어');assert.equal(t.$('tradeQuantity').textContent,'수량 4개');t.checkTotal('보관 금액','4,900코인');assert.match(t.$('tradeNote').textContent,/전액/);
  await t.accept(cancel,true);assert.equal(t.calls.length,before);
  await t.accept(t.click(submit()));const job=t.calls.at(-1);
  assert.equal(job.op,'request');assert.equal(job.side,'request');assert.equal(job.item,'sapphireGem');assert.equal(job.qty,4);assert.equal(job.price,4900);assert(job.requestId);
- log('192 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
- t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,89);
+ log('244 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
+ t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,141);
  const searchAccessories=fields()[0];
+ t.write(searchAccessories,'크리스탈 브로치');assert.equal(opts().length,51);
  t.write(searchAccessories,'수호반지');assert.equal(opts().length,31);
  t.write(searchAccessories,'허리벨트');assert.equal(opts().length,6);
  t.write(searchAccessories,'');t.click('기타 물품');assert.equal(opts().length,19);t.click('장비');assert.equal(opts().length,84);
@@ -300,7 +344,7 @@ async function sellerPreview(){
  const note=()=>t.$('tradeNote').textContent;
  checkStats(note(),newer);
  assert.match(note(),/지정 구매자 구매자/);
- assert.equal(t.$('tradeTitle').textContent,'판매 등록할까요?');assert.equal(t.$('tradeTotal').textContent,'등록 총액 6,500코인');
+ assert.equal(t.$('tradeTitle').textContent,'판매 등록할까요?');t.checkTotal('등록 총액','6,500코인');
  await t.accept(named,true);
  assert.ok(!t.calls.some(p=>p.op==='post'));
  await t.accept(t.click('판매 등록'));
@@ -312,7 +356,7 @@ async function sellerPreview(){
  checkStats(preview(),older);
  const publicSale=t.click('판매 등록');checkStats(note(),older);
  assert.match(note(),/공개 판매/);
- assert.ok(t.$('tradeName').textContent.includes(t.RPG.goods[older].name+' 2개'));
+ assert.ok(t.$('tradeName').textContent.includes(t.RPG.goods[older].name));assert.equal(t.$('tradeQuantity').textContent,'수량 2개');
  await t.accept(publicSale);
  const posted=t.calls.filter(p=>p.op==='post');assert.equal(posted.length,2);
  assert.deepEqual([posted[1].item,posted[1].qty,posted[1].price,posted[1].target],[older,2,6500,'']);

@@ -31,7 +31,7 @@ function lobby() {
   $('location').value = 'fishing'; $('blockedMain').hidden = true;
   const ctx = vm.createContext({
     $, phase: 'menu', boardScroller: { scrollTop: 91 }, document: { body: { dataset: {} }, hidden: false },
-    BABA: { hero: () => hero }, RPG: { level: () => 1, tackleReady: () => true, breadStock: () => 0, bungmanLocation: () => null },
+    BABA: { shopState: () => ({}), hero: () => hero }, RPG: { crystalGateLock: () => '', level: () => 1, tackleReady: () => true, breadStock: () => 0, bungmanLocation: () => null },
     needsLogin: false, currentLocation: 'fishing', locationNames: { fishing: '앞바다', rocks: '갯바위' }, saving: false,
     FightRig: { prepareGear: noop }, gearArt: noop, anglerSprites: noop, victorySprite: noop, updateSpot: noop,
     syncHarborMusic: noop, updateRecords: noop, refreshTreasureNews: noop, renderSave: noop, displayQuota: noop,

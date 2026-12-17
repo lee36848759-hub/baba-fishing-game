@@ -8,7 +8,7 @@ const read=p=>readFileSync(join(__dirname,'..',p),'utf8');
 const names=read('index.html').match(/const locationNames=\{[^;]+;/)[0];
 const {RPG,entries,lookup,sourceOptions}=vm.runInNewContext([
  read('rpg/model.js'),read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),
- read('rpg/poseidon/species.js'),read('rpg/poseidon/chain.js'),read('rpg/port/sources.js'),names,
+ read('rpg/poseidon/species.js'),read('rpg/poseidon/chain.js'),read('rpg/ghost/species.js'),read('rpg/crystal/species.js'),read('rpg/port/sources.js'),names,
  'const sourceOptions={RPG,waters,locationNames,blackRoadSources};',
  '({RPG,sourceOptions,...shopSourceCatalog(sourceOptions)})'
 ].join('\n'));
@@ -112,7 +112,7 @@ test('the source guide filters Poseidon clothing separately from the manica',()=
  }
  const document={body:new Element(),createElement:()=>new Element()},title=new Element();
  const guide=vm.runInNewContext(read('rpg/port/sources.js')+'\nsetupShopSources({...sourceOptions,image:id=>id})',
-  {document,sourceOptions});
+  {document,sourceOptions,BabaDialog:{picker(){}}});
  guide.addButton(title);title.children[0].onclick();
  const dialog=document.body.children[0],group=dialog.querySelector('#shopSourceGroup');
  const query=dialog.querySelector('#shopSourceQuery'),list=dialog.querySelector('#shopSourceList');

@@ -17,7 +17,7 @@ function angler(slots){
 function ordinary(hero,tier,distance=200){
  const ctx={
   RPG:{...RPG,hookTier:()=>tier},BABA:{hero:()=>hero},Math:Object.assign(Object.create(Math),{random:()=>.99}),
-  criticalReel:null,phase:'fight',fishingPaused:false,charge:10,powerCooldown:()=>8,
+  criticalReel:null,phase:'fight',fishingPaused:false,controlsLocked:()=>false,charge:10,powerCooldown:()=>8,
   $:()=>({classList:{contains:()=>false}}),assignedCatch:{loc:'blackSea'},time:1,
   dist:distance,hookedDistance:200,energy:100,fishEndurance:1,playerHealth:100,playerMaxHealth:100,
   fishContact:()=>({x:0,y:0}),splash(){},tone(){},vibrate(){},notice(){}

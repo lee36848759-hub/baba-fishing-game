@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="256" height="256" viewBox="0 0 256 256" stroke-linejoin="round" stroke-linecap="round">
+ <title>크리스탈 티아라</title>
+ <defs>
+  <linearGradient id="silver" x1=".08" y1=".4" x2=".83" y2=".6">
+   <stop stop-color="#4461a0"/><stop offset=".16" stop-color="#bcefff"/><stop offset=".27" stop-color="#fff"/><stop offset=".37" stop-color="#75a9e5"/><stop offset=".52" stop-color="#224974"/><stop offset=".68" stop-color="#c6eeff"/><stop offset=".76" stop-color="#fff"/><stop offset=".9" stop-color="#6e9eda"/><stop offset="1" stop-color="#f5eaff"/>
+  </linearGradient>
+  <linearGradient id="gold" x1=".12" y1="0" x2=".52" y2="1">
+   <stop stop-color="#fffaaf"/><stop offset=".17" stop-color="#da862e"/><stop offset=".32" stop-color="#fff9bc"/><stop offset=".43" stop-color="#ffd469"/><stop offset=".6" stop-color="#a75525"/><stop offset=".75" stop-color="#f5af32"/><stop offset=".88" stop-color="#fffed4"/><stop offset="1" stop-color="#af6415"/>
+  </linearGradient>
+  <linearGradient id="ice" x1=".36" y1="0" x2=".65" y2=".96">
+   <stop stop-color="#efffff"/><stop offset=".26" stop-color="#68fff4"/><stop offset=".58" stop-color="#17cef7"/><stop offset=".82" stop-color="#085cdd"/><stop offset="1" stop-color="#6a3dd8"/>
+  </linearGradient>
+  <linearGradient id="deep" x1=".3" y1="0" x2=".88" y2="1">
+   <stop stop-color="#64ffff"/><stop offset=".4" stop-color="#0093ee"/><stop offset=".72" stop-color="#124cbc"/><stop offset="1" stop-color="#412471"/>
+  </linearGradient>
+  <radialGradient id="pearl" cx=".35" cy=".22" r=".84">
+   <stop stop-color="#fff"/><stop offset=".3" stop-color="#efffff"/><stop offset=".6" stop-color="#84e9fe"/><stop offset=".87" stop-color="#3475c9"/><stop offset="1" stop-color="#dbebff"/>
+  </radialGradient>
+  <path id="shine" d="M0-18Q2-2 14 0Q2 2 0 18Q-2 2-14 0Q-2-2 0-18" fill="#fff" stroke="#9afaff" stroke-width="1"/>
+  <g id="cut">
+   <path d="M0-55 30-9 27 14 0 52-27 14-30-9Z" fill="url(#ice)" stroke="#173e87" stroke-width="3"/>
+   <path fill="#eaffff" d="M0-54-6-24-29-9Z"/>
+   <path fill="#88fff6" d="M0-54 29-9 9-22Z"/>
+   <path fill="#16b5f2" d="M0-54-6-24 9-22Z"/>
+   <path fill="#47e8fc" d="M-29-9-6-24-16 7Z"/>
+   <path fill="#fcffff" d="M-29-9-16 7-26 14Z"/>
+   <path fill="#0c74e1" d="M-26 14-16 7 0 51Z"/>
+   <path fill="#50fff9" d="M-16 7 0 51-1 24Z"/>
+   <path fill="url(#deep)" d="M9-22 29-9 26 14 0 51-1 24 15 4Z"/>
+   <path fill="#37dcff" d="M29-9 15 4 26 14Z"/>
+   <path fill="#958eff" d="M26 14 0 51 13 16Z"/>
+   <path fill="#beffff" d="M15 4 13 16-1 24Z"/>
+   <path fill="url(#ice)" stroke="#ebffff" stroke-opacity=".72" d="M-6-24 9-22 15 4-1 24-16 7Z"/>
+   <path fill="#fff" opacity=".74" d="M-6-24 9-22 11-17-15 3Z"/>
+  </g>
+  <g id="wing">
+   <path fill="url(#silver)" stroke="#21345f" stroke-width="3" d="M125 158C99 139 75 142 61 96L50 55C42 91 59 125 84 146C52 140 28 110 12 83Q10 166 76 177L113 178Z"/>
+   <path fill="url(#deep)" d="M21 111Q49 153 93 156C68 134 58 113 58 95Q75 143 119 157L89 168Q35 168 21 111"/>
+   <path fill="url(#gold)" stroke="#613f4a" stroke-width="2" d="M45 82L49 49 77 75Q90 112 113 129Q64 124 45 82Z"/>
+   <use xlink:href="#cut" transform="translate(67 88) rotate(-27) scale(.49 .70)"/>
+   <path fill="url(#silver)" stroke="#213661" stroke-width="2" d="M75 78C110 118 103 126 132 139L113 165Q76 129 75 78Z"/>
+   <path fill="url(#ice)" stroke="#efffff" d="M80 90 95 108 106 140 87 118Z"/>
+   <path fill="#fafaff" d="M80 90 89 110 106 140 87 118Z"/>
+   <path fill="url(#gold)" stroke="#814c2e" stroke-width="1.8" d="M15 90C24 141 65 118 74 143C79 154 69 166 57 157C68 161 72 148 59 143C45 138 9 137 15 90Z"/>
+   <path fill="url(#silver)" stroke="#273e64" stroke-width="3" d="M17 122Q38 154 81 155Q98 155 114 139L128 168Q95 196 48 171Q20 157 17 122Z"/>
+   <path fill="url(#deep)" d="M24 140Q60 174 100 157L121 166Q93 187 50 167Q31 155 24 140"/>
+   <path fill="none" stroke="url(#gold)" stroke-width="5" d="M26 148Q56 193 116 173"/>
+   <g fill="url(#pearl)" stroke="#f5d374" stroke-width="2">
+    <circle cx="13" cy="88" r="6"/><circle cx="77" cy="80" r="5"/>
+    <circle cx="39" cy="155" r="3"/><circle cx="52" cy="162" r="4"/><circle cx="66" cy="167" r="5"/><circle cx="81" cy="168" r="6"/>
+   </g>
+   <path fill="url(#gold)" stroke="#614050" stroke-width="2" d="M67 126Q84 134 99 91Q95 124 119 162L99 185Q92 136 67 126Z"/>
+   <use xlink:href="#cut" transform="translate(94 143) rotate(-17) scale(.40 .49)"/>
+  </g>
+ </defs>
+ <path fill="url(#silver)" stroke="#182f56" stroke-width="3" d="M18 132C25 90 231 90 238 132L227 153C215 109 41 109 29 153Z"/>
+ <path fill="none" stroke="#fff2c0" stroke-width="3" d="M28 125C63 96 193 96 228 125"/>
+ <use xlink:href="#wing"/>
+ <use xlink:href="#wing" transform="translate(256 0) scale(-1 1)"/>
+ <path fill="url(#gold)" stroke="#623949" stroke-width="3" d="M128 20C133 64 158 84 180 78Q163 112 174 139L128 200 82 139Q93 112 76 78C98 84 123 64 128 20Z"/>
+ <path fill="url(#silver)" stroke="#3b416d" stroke-width="2.5" d="M128 35 166 103 163 135 128 187 93 135 90 103Z"/>
+ <use xlink:href="#cut" transform="translate(128 111) scale(1.11 1.25)"/>
+ <path fill="url(#gold)" stroke="#653e3f" stroke-width="2" d="M128 172Q150 143 171 136Q143 167 128 194Q113 167 85 136Q106 143 128 172Z"/>
+ <circle cx="128" cy="183" r="9" fill="url(#pearl)" stroke="#bc7a2e" stroke-width="2"/>
+ <use xlink:href="#cut" transform="translate(128 210) scale(.38 .40)"/>
+ <g fill="url(#pearl)" stroke="#eed195" stroke-width="2">
+  <circle cx="128" cy="26" r="6"/><circle cx="76" cy="79" r="5"/><circle cx="180" cy="79" r="5"/>
+ </g>
+ <use xlink:href="#shine" transform="translate(117 85) scale(1.3)"/>
+ <use xlink:href="#shine" transform="translate(198 73) scale(.85)"/>
+ <use xlink:href="#shine" transform="translate(66 164) scale(.64)"/>
+ <use xlink:href="#shine" transform="translate(128 24) scale(.78)"/>
+</svg>

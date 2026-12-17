@@ -85,6 +85,10 @@ function forgeAccessoryStats(id){
   case 'a4':case 'chefKnife':add('물고기 판매가',15*rate);break;
   case 'a5':change('후킹',RPG.stats(equipped).hook/RPG.stats(bare).hook);break;
   case 'a6':add('5마리당 경험치',rate,'');break;
+  case 'crystalTiara':chance('카운터 무효 확률',RPG.crystalStats(equipped).reflectGuard);break;
+  case 'crystalBrooch':
+   chance('MAX 기절 확률',fight.broochStunChance);rows.push(['기절 시간','5~10초']);
+   chance('MAX 즉사 확률',fight.broochDeathChance);break;
   case 'poseidonManica':
    change('릴링 장력 증가량',fight.tension);
    change('파워후킹 거리',fight.hookMax/RPG.fightStats(bare).hookMax);break;

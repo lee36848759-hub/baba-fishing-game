@@ -22,8 +22,8 @@ test('point 17 follows Poseidon and only opens from level 100',async()=>{
  const nodes={location:location(),spotName:{},spotBoss:{}};
  const ctx=vm.createContext({
   $:key=>nodes[key]??={classList:{add(){}}},currentLocation:'fishing',canvas:{setAttribute(){}},
-  BABA:{hero:()=>({hero:'nami'})},setStatusText:(node,text)=>{node.textContent=text},
-  phase:'menu',needsLogin:false,startNavigation:0,boardScroller:{scrollTop:0},RPG:{level:()=>level},
+  BABA:{shopState:()=>({}),hero:()=>({hero:'nami'})},setStatusText:(node,text)=>{node.textContent=text},
+  phase:'menu',needsLogin:false,startNavigation:0,boardScroller:{scrollTop:0},RPG:{crystalGateLock:()=>'',level:()=>level},
   notice:text=>notice=text,showStartProblem:(_,text)=>warning=text,
   FightRig:{prepareGear(){}},gearArt(){},anglerSprites(){},victorySprite(){},saving:false,pendingCast:null,
   quotaRemaining:1,pendingSaves:new Set(),renderSave(){},document:{body:{dataset:{}}},syncHarborMusic(){}
@@ -45,7 +45,7 @@ test('the journal pairs 40 living and 40 skeletal portraits and leaves the capta
  const nodes={location:location(),journal:{},journalSpot:{value:point,add:opt=>choices.push(opt.value)},
   journalContent:{querySelectorAll:()=>[]},speciesRank:{appendChild:opt=>ranks.add(opt.value)}};
  const ctx=vm.createContext({
-  $:key=>nodes[key],Image:class{dataset={}},Option:class{constructor(label,value){this.value=value}},
+  BabaDialog:{picker(){}},$:key=>nodes[key],Image:class{dataset={}},Option:class{constructor(label,value){this.value=value}},
   document:{createElement:()=>({})},btoa
  });
  for(const file of ['rpg/model.js','rpg/fish.js','rpg/dark/species.js','rpg/dark/engine.js',

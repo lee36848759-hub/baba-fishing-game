@@ -34,6 +34,11 @@ const PointPicker=(()=>{
   function picture(key){
    const thumb=span('pointView');
    thumb.setAttribute('aria-hidden','true');
+   if(key==='crystalGate'){
+    const image=BABA.shopState().crystalGateUnlocked?'gate':'gate-closed';
+    thumb.style.background='url("rpg/crystal/'+image+'.webp") center / cover no-repeat';
+    return thumb;
+   }
    const index=scenes.indexOf(key);
    if(index>=0)thumb.style.setProperty('--point-y',100*index/(scenes.length-1)+'%');
    else thumb.classList.add('newSea');
@@ -53,8 +58,11 @@ const PointPicker=(()=>{
   function row(option,point){
    const button=document.createElement('button');
    button.type='button';button.className='pointRow';button.value=option.value;
-   button.disabled=option.disabled;
-   button.setAttribute('aria-label',point.label);
+   const state=BABA.shopState(),lock=RPG.crystalGateLock(state,point.key);
+   button.disabled=option.disabled||!!lock;
+   if(lock)point.detail=lock;
+   if(point.key==='crystalGate')point.detail='챔피언 이상 · '+(state.crystalGateUnlocked?'성문 열림':'성문 닫힘');
+   button.setAttribute('aria-label',point.title+' · Lv.'+point.level+' · '+point.detail);
    if(option.selected)button.setAttribute('aria-current','true');
    const body=span('pointText'),meta=span('pointMeta'),level=span('pointLevel');
    meta.append(span('pointStars',point.stars));
@@ -136,6 +144,10 @@ const PointPicker=(()=>{
   });
   select.addEventListener('change',sync);
   window.addEventListener('pageshow',sync);
+  window.addEventListener('crystalGateChange',()=>{
+   sync();
+   if(dialog.open)populate();
+  });
   sync();
   select.after(opener);
   document.querySelector('label[for="location"]').htmlFor=opener.id;

@@ -37,8 +37,10 @@ test('Fishing Papa pays the displayed price per piece for all treasure equipment
   assert.equal(c.coins-before,2*price,id);
   assert.equal(c.bag[id],0,id);
  }
- assert.equal(families.size,55);
- assert.equal([...families.values()].reduce((sum,p)=>sum+p,0),4751500);
+ assert.equal(families.get('crystalTiara'),150000);
+ assert.equal(families.get('crystalBrooch'),150000);
+ assert.equal(families.size,57);
+ assert.equal([...families.values()].reduce((sum,p)=>sum+p,0),5051500);
  assert.ok(read('supabase/functions/baba-game-rpg/index.ts').includes(model.trim()));
 });
 
