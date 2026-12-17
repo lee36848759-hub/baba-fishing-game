@@ -3,7 +3,7 @@ const PetUI=(()=>{
  const art=id=>'rpg/pets/'+id+'.webp?v=1';
  const number=n=>n.toLocaleString('ko-KR');
  const coins=n=>number(n)+'코인';
- const maxBoost='Lv.200 +20%p';
+ const maxBoost='Lv.'+RPG.maxLevel+' +'+(RPG.petCapBonus(RPG.maxLevel)*100)+'%p';
  function el(tag,cls,text){
   const node=document.createElement(tag);
   if(cls)node.className=cls;
@@ -26,7 +26,7 @@ const PetUI=(()=>{
   if(food)return confirmTrade('구매','펫 먹이',qty,qty*price,'개','스태미나가 떨어지면 출조할 때 자동으로 먹이를 사용해요.',art('petFood'));
   const pet=RPG.pets[id];
   if(Object.hasOwn(RPG.petState(c).owned,id))throw Error('이미 보유한 펫입니다.');
-  return confirmTrade('구매',pet.name,1,price,'종',['동반하면 캐릭터와 같은 경험치를 받아요. 장비와 합산해 어종별 상한까지만 적용됩니다.',pet.skill+' · '+pet.effect+' → '+maxBoost],art(id));
+  return confirmTrade('구매',pet.name,1,price,'종',['동반하면 캐릭터와 같은 경험치를 받아요. 레벨에 따라 모든 등급의 MAX 확률 상한이 올라갑니다. 현재 확률이 상한보다 낮으면 그대로 유지됩니다.',pet.skill+' · '+pet.effect+' → '+maxBoost],art(id));
  }
  function message(op,id,qty){
   if(op==='buyPetFood')return '펫 먹이 '+number(qty)+'개 구매 완료';
@@ -79,7 +79,7 @@ const PetUI=(()=>{
   const head=el('div','petLockerHead');
   const summary=el('div','');
   summary.append(el('b','','보유 펫 '+ids.length+'종 · 먹이 '+number(data.food)+'개'),
-   el('small','',!ids.length?'펫 상점에서 펫과 먹이를 구매하세요.':data.active&&!RPG.readyPet(c)?'먹이가 없어 동반 효과와 경험치 획득이 멈췄어요.':'동반한 펫만 캐릭터와 같은 경험치를 받아요.'));
+   el('small','',!ids.length?'펫 상점에서 펫과 먹이를 구매하세요.':data.active&&!RPG.readyPet(c)?'먹이가 없어 동반 효과와 경험치 획득이 멈췄어요.':'동반 펫은 캐릭터와 같은 경험치를 받아요. MAX 상한 +1%p → '+maxBoost));
   head.append(image('petFood'),summary,button('펫 상점',()=>open('pets'),busy));
   box.append(head);
   if(!ids.length)return;

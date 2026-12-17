@@ -519,6 +519,7 @@ body[data-phase="fight"] #info{max-width:calc(100vw - 132px)}
 .maxChanceCell.ultraGrade>span{color:#e5c3ff;font-weight:800}
 .maxChanceCell.ultraGrade>strong{color:#f7d9ff}
 .maxChanceCell.ultraGrade>small{color:#decfee}
+#rpgRows .cabinMaxPanel .petCapNote{display:block;font-weight:750;color:#96ebce;margin-top:7px;word-break:keep-all}
 .maxChanceExtras{font-size:12px;color:#ffe9ba;border-top:1px solid #45616a;padding-top:6px;margin-top:7px}
 @media(max-width:420px){.maxChanceCell{grid-template-columns:1fr;padding:5px 6px}.maxChanceCell>span{font-size:11px}.maxChanceCell>strong{font-size:14px}}
 
@@ -742,7 +743,7 @@ body:not([data-phase="menu"]) #gameTools > button{
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=ultra-1"></script><script src="rpg/standby-wear.js?v=rod-condition-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=ultra-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=ultra-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=pet-ceiling-1"></script><script src="rpg/standby-wear.js?v=rod-condition-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=pet-ceiling-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=ultra-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/crystal/fish-art.js?v=refraction-1"></script>
 <script src="rpg/crystal/sea.js?v=sail-1"></script>
@@ -1750,22 +1751,24 @@ const BABA = (() => {
    const {chance,cap}=RPG.powerHookMax(c,fish);
    const variant=RPG.powerHookMax(c,other).chance;
    const cell=element('div','maxChanceCell'+(fish.ultra?' ultraGrade':fish.mega?' megaGrade':''));
-   cell.append(element('span','',label),element('strong','',percent(chance)),element('small','','상한 '+percent(cap)));
+   const limit=Number((cap*100).toFixed(2))+'%';
+   cell.append(element('span','',label),element('strong','',chance===cap?limit:percent(chance)),element('small','','상한 '+limit));
    rows.append(cell);
-   if(variant!==chance)conditional.push(otherLabel+' '+percent(variant));
+   if(variant!==chance)conditional.push(otherLabel+' '+(variant===cap?limit:percent(variant)));
   }
   panel.append(rows);
-  if(conditional.length)panel.append(element('small','abilityNote','조건부 장비 적용 · '+conditional.join(' · ')));
-  const points=c.stats?.[0]??0;
-  const {growthBonus}=RPG.powerHookMax(c);
-  panel.append(element('small','abilityNote','대어·챔피언도 일반 상한을 따릅니다. 메가급과 울트라급은 보스여도 해당 등급이 우선입니다.'),
-   element('small','abilityNote','후킹 1P당 +'+percent(RPG.hookMaxChancePerPoint)+'p · 현재 '+points+'P로 +'+percent(growthBonus)+'p (상한 적용 전)'),
-   element('small','abilityNote','미스 판정 후 기본 6.25%에 장비 증가율과 성장 보너스를 적용합니다. 영혼 흡수도 상한에 포함됩니다.'));
   const companion=RPG.readyPet(c);
   if(companion){
    const pet=RPG.petProgress(c,companion);
-   panel.append(element('small','abilityNote',RPG.pets[companion].name+' Lv.'+pet.level+' 동반 · '+pet.effect+' (장비와 합산해 어종별 상한 적용)'));
+   panel.append(element('small','abilityNote petCapNote',RPG.pets[companion].name+' Lv.'+pet.level+' · '+pet.effect),
+    element('small','abilityNote','펫 효과를 반영한 상한입니다. 기본 상한을 넘는 확률만 추가로 적용됩니다.'));
   }
+  if(conditional.length)panel.append(element('small','abilityNote','조건부 장비 적용 · '+conditional.join(' · ')));
+  const points=c.stats?.[0]??0;
+  const {growthBonus}=RPG.powerHookMax(c);
+  panel.append(element('small','abilityNote','대어·챔피언은 일반과 상한이 같습니다. 보스도 메가급·울트라급이면 그 등급을 따릅니다.'),
+   element('small','abilityNote','후킹 1P당 +'+percent(RPG.hookMaxChancePerPoint)+'p · 현재 '+points+'P로 +'+percent(growthBonus)+'p (상한 적용 전)'),
+   element('small','abilityNote','미스 판정 후 기본 6.25%에 장비 증가율과 성장 보너스를 적용합니다. 영혼 흡수도 상한에 포함됩니다.'));
   const instantLandCap=RPG.activeWing(c)==='strike'?RPG.combatLimits.strikeInstantLandChance:RPG.combatLimits.instantLandChance;
   const effects=['즉사·랜딩 '+percent(fight.instantLandChance)+' (상한 '+percent(instantLandCap)+')','기본 '+fight.powerStunSeconds+'초 스턴 '+percent(fight.powerHookStunChance)];
   const rod=RPG.goods[c.rod];
@@ -2060,7 +2063,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,bagBusy:()=>busy,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/raid.js?v=marine-1"></script><script src="rpg/wings/art.js?v=wing-depth-2"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=electric-pair-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=scholar-once-1"></script><script src="rpg/port/sources.js?v=marine-1"></script><script src="rpg/port/shops.js?v=ultra-1"></script><script src="rpg/pets/ui.js?v=pet-growth-1"></script><script src="rpg/mail/panel.js?v=coin-transfer-1"></script><script src="rpg/admin/notice.js?v=board-dialogs-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/raid.js?v=marine-1"></script><script src="rpg/wings/art.js?v=wing-depth-2"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=electric-pair-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=scholar-once-1"></script><script src="rpg/port/sources.js?v=marine-1"></script><script src="rpg/port/shops.js?v=pet-ceiling-1"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=coin-transfer-1"></script><script src="rpg/admin/notice.js?v=board-dialogs-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={crystalGate:'크리스탈성 입구',ghostIsland:'유령섬',poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -5713,7 +5716,7 @@ document.getElementById('cancelExit').addEventListener('click',()=>{overlay.clas
 document.getElementById('confirmExit').addEventListener('click',()=>{window.location.assign(home);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=ultra-1"></script>
+</script><script src="rpg/gate/logbook.js?v=pet-ceiling-1"></script>
 <dialog id="pointPicker" aria-labelledby="pointTitle">
  <div class="pointBoard">
   <div class="pointTop">

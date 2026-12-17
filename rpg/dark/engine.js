@@ -11,7 +11,8 @@ const DarkTrial=(()=>{
  // Rules 9 freeze the companion level for deterministic MAX rolls.
  // Rules 10 freeze rod durability before the casting cost. Older tickets retain full power.
  // Rules 11 add Ultra and grade-based MAX ceilings. Older rolls keep their original draw order.
- const rules=11,successXp=3,championChance=.30,megaChance=.05,ultraChance=RPG.ultraChance*2.5,rushMultiplier=1.5;
+ // Rules 12 raise only the MAX ceiling for an active pet.
+ const rules=12,successXp=3,championChance=.30,megaChance=.05,ultraChance=RPG.ultraChance*2.5,rushMultiplier=1.5;
  const rate=20, duration=120, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;

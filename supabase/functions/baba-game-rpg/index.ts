@@ -328,9 +328,10 @@ const RPG = (() => {
  // A pet is an account companion. Separate it from the marketable gear,
  // crafting ingredients and bread, with one stamina meter per companion.
  // Same thresholds as the crew. Only round the label, never the roll.
- const petMaxBonus=lv=>.10+.10*(Math.min(maxLevel,Math.max(1,lv))-1)/(maxLevel-1);
- const petEffect=bonus=>'파워후킹 MAX 확률 +'+Number((bonus*100).toFixed(2))+'%p';
- const companion=name=>Object.freeze({name,skill:'결정적 한방',effect:petEffect(petMaxBonus(1))});
+ const petLevelSteps=lv=>Math.min(maxLevel,Math.max(1,lv))-1;
+ const petCapBonus=lv=>(1+4*petLevelSteps(lv)/(maxLevel-1))/100;
+ const petEffect=bonus=>'파워후킹 MAX 상한 +'+Number((bonus*100).toFixed(2))+'%p';
+ const companion=name=>Object.freeze({name,skill:'결정적 한방',effect:petEffect(petCapBonus(1))});
  const pets=Object.freeze({
   kkoko:companion('김꼬꼬'),pair:companion('팽이달이'),geumju:companion('금주'),tan:companion('김탄'),
   bbaggu:companion('빡구'),daol:companion('다올'),kkul:companion('꿀'),bokgil:companion('복길이')
@@ -345,7 +346,7 @@ const RPG = (() => {
  function petLevel(c,id){return levelAtXp(petXp(c,id),levelXp)}
  function petProgress(c,id){
   const xp=petXp(c,id),lv=levelAtXp(xp,levelXp),maxed=lv===maxLevel;
-  const from=xpForLevel(lv),bonus=petMaxBonus(lv);
+  const from=xpForLevel(lv),bonus=petCapBonus(lv);
   return {level:lv,xp,maxed,earned:maxed?1:xp-from,required:maxed?1:xpForLevel(lv+1)-from,
    bonus,effect:petEffect(bonus)};
  }
@@ -833,18 +834,20 @@ const RPG = (() => {
    : (ultra ? .25 : mega ? .30 : boss ? .35 : .40);
   const growthBonus=(c.stats?.[0]??0)*hookMaxChancePerPoint;
   const pet=fightPet(c,fish);
-  // Existing tickets used a fixed 10%p. A fresh cast snapshots its level
-  // so another catch, feeding or a later pet swap cannot change this roll.
-  let petBonus=0;
+  // Use the level at casting during combat, and the current saved XP in previews.
+  let cap=gearCap,legacyPetChance=0;
   if(Object.hasOwn(pets,pet)){
-   const legacyTrial=trialRules!=null&&trialRules<9;
    const frozen=fish.petLevel??c.tripPetLevel;
    const lv=frozen??(fish.hero&&fish.loc?1:petLevel(c,pet));
-   petBonus=petMaxBonus(legacyTrial?1:lv);
+   if(trialRules!=null&&trialRules<12){
+    // Preserve the old direct chance boost only when replaying a prior ticket.
+    legacyPetChance=.10+.10*petLevelSteps(trialRules<9?1:lv)/(maxLevel-1);
+    if(trialRules===5||trialRules===6)cap+=legacyPetChance;
+   }else{
+    cap=(gearCap*100+petCapBonus(lv)*100)/100;
+   }
   }
-  // Only previously issued Dark Trial tickets used a higher cap with a pet.
-  const cap=trialRules===5||trialRules===6?gearCap+petBonus:gearCap;
-  const chance=Math.min(cap,(100+bonus)/1600+growthBonus+petBonus);
+  const chance=Math.min(cap,(100+bonus)/1600+growthBonus+legacyPetChance);
   const soul=fish.soulBoost&&relic(c,'soulNecklace');
   if(soul){
    const boost=soul.maxBoost/1600,limit=legacy?Math.min(1,cap+boost):cap;
@@ -2546,7 +2549,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadDepositPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadDepositPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -2999,7 +3002,8 @@ const DarkTrial=(()=>{
  // Rules 9 freeze the companion level for deterministic MAX rolls.
  // Rules 10 freeze rod durability before the casting cost. Older tickets retain full power.
  // Rules 11 add Ultra and grade-based MAX ceilings. Older rolls keep their original draw order.
- const rules=11,successXp=3,championChance=.30,megaChance=.05,ultraChance=RPG.ultraChance*2.5,rushMultiplier=1.5;
+ // Rules 12 raise only the MAX ceiling for an active pet.
+ const rules=12,successXp=3,championChance=.30,megaChance=.05,ultraChance=RPG.ultraChance*2.5,rushMultiplier=1.5;
  const rate=20, duration=120, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;

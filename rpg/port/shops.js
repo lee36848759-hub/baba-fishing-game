@@ -732,8 +732,9 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    if(primary[1].chance!==variant[1].chance||primary[2].chance!==variant[2].chance)comparisons.push(variant);
   }
   if(!showBonus&&comparisons.every(([,a,b])=>a.bonus===b.bonus))return [];
-  const percent=value=>Number((100*value).toFixed(4))+'%';
-  return comparisons.map(([label,a,b])=>[label+' (상한 '+percent(b.cap)+')',percent(a.chance),percent(b.chance)]);
+  const percent=(value,places=4)=>Number((100*value).toFixed(places))+'%';
+  const chance=row=>percent(row.chance,row.chance===row.cap?2:4);
+  return comparisons.map(([label,a,b])=>[label+' (상한 '+percent(b.cap,2)+')',chance(a),chance(b)]);
  }
  function forgeComparison(id,nextId,slot,completed=false){
   const table=make('table','','forgeCompare');

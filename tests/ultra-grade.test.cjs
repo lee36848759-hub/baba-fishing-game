@@ -55,26 +55,75 @@ test('landing preserves Ultra in shared stock and awards 10 XP and triple price,
  }
 });
 
-test('MAX caps include pet boosts and apply inside the actual tier draw for both normal fish and bosses',()=>{
+const near=(value,expected)=>assert.ok(Math.abs(value-expected)<1e-12,`${value} != ${expected}`);
+
+test('MAX caps with and without a pet govern actual tier draws for every grade and boss variant',()=>{
  const {c}=trip();
  assert.equal(RPG.powerHookMax(c,{ultra:true}).chance,1/16);
  c.rod='forge7_lab_deepSeaRod';c.reel='forge7_lab_rainbowReel';
- c.slots=['ruby','bladeNecklace','heraclesRing','keeperFang'];
- for(const boss of [false,true]){
+ c.slots=['soulNecklace','bladeNecklace','heraclesRing','keeperFang'];
+ for(const boss of [false,true])for(const [pet,petLevel,extra] of [[null,1,0],['kkul',1,.01],['kkul',200,.05]]){
   for(const variant of [{},{large:true},{champion:true},{mega:true},{ultra:true}]){
-   const fish={...variant,boss,pet:'kkul',petLevel:200};
-   const expected=fish.ultra ? .25 : fish.mega ? .30 : boss ? .35 : .40;
+   const fish={...variant,boss,pet,petLevel,soulBoost:true};
+   const expected=(fish.ultra ? .25 : fish.mega ? .30 : boss ? .35 : .40)+extra;
    const {chance,cap}=RPG.powerHookMax(c,fish);
-   assert.deepEqual([cap,chance],[expected,expected]);
+   near(cap,expected);
+   near(chance,expected);
    // The first draw misses the original 1/16. Probe both sides of the conditional MAX threshold.
    function hook(delta){
     const rolls=[0,(16*expected-1)/15+delta];
-    return RPG.hookTier(c,boss,()=>rolls.shift(),fish.large||fish.champion,fish.mega,false,fish.pet,undefined,fish.petLevel,fish.ultra);
+    return RPG.hookTier(c,boss,()=>rolls.shift(),fish.large||fish.champion,fish.mega,fish.soulBoost,pet,undefined,petLevel,fish.ultra);
    }
    assert.equal(hook(-1e-7),15);
    assert.notEqual(hook(1e-7),15);
   }
  }
+});
+
+test('stored companion XP raises only the ceiling, linearly from +1 to +5 points over 199 steps',()=>{
+ const {c}=trip();
+ c.pets={active:'kkul',owned:{kkul:20},food:0,xp:{}};
+ c.stats[0]=24;
+ for(let lv=1;lv<=200;lv++){
+  const xp=c.pets.xp.kkul=RPG.xpForLevel(lv);
+  const progress=RPG.petProgress(c,'kkul'),{cap,chance}=RPG.powerHookMax(c);
+  const bonus=.01+.04*(lv-1)/199;
+  assert.equal(progress.level,lv);
+  assert.equal(progress.xp,xp);
+  near(progress.bonus,bonus);
+  near(cap,.4+bonus);
+  near(chance,1/16+.0024);
+ }
+});
+
+test('the last stamina point freezes the pet level for a cast and later XP changes affect only future casts',()=>{
+ const {s,c}=trip();
+ const xp=RPG.xpForLevel(100)-1;
+ c.pets={active:'kkul',owned:{kkul:1},food:0,xp:{kkul:xp}};
+ const f=RPG.roll(s,'fishing',waters,profiles,()=>.5);
+ assert.equal(f.petLevel,99);
+ assert.equal(RPG.readyPet(c),null);
+ near(RPG.powerHookMax(c).cap,.40);
+ const asleep=RPG.roll(s,'fishing',waters,profiles,()=>.5);
+ RPG.land(s,f);
+ assert.equal(c.pets.xp.kkul,xp+1);
+ c.pets.food=1;
+ near(RPG.powerHookMax(c).cap,.41+.04*99/199);
+ near(RPG.powerHookMax(c,f).cap,.41+.04*98/199);
+ near(RPG.powerHookMax(c,asleep).cap,.40);
+});
+
+test('Dark Trial preserves rule-11 direct pet boosts and uses frozen pet levels for new ceilings',()=>{
+ const {c}=trip();
+ c.pets={active:'kkul',owned:{kkul:20},food:0,xp:{kkul:RPG.xpForLevel(200)}};
+ const {angler,rules}=DarkTrial.entry(c,()=>.5).dark;
+ assert.ok(rules>=12);
+ c.pets.active=null;
+ const legacy=RPG.powerHookMax(angler,{},11),current=RPG.powerHookMax(angler,{},rules);
+ near(legacy.cap,.40);
+ near(legacy.chance,1/16+.20);
+ near(current.cap,.45);
+ near(current.chance,1/16);
 });
 
 test('Dark Trial adds Ultra without changing issued rule-10 tickets or their original MAX caps',()=>{
