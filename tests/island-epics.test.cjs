@@ -140,6 +140,49 @@ test('scholar jig uses the same six materials and fee, restricted to Lv95 crafti
  assert.equal(hero.jig,'scholarJig');
 });
 
+test('only successful scholar crafting spends a personal use, even with shared stock or a separate lab upgrade',()=>{
+ const {state,hero}=setup(95);
+ hero.labUpgrade='lab_rodS0';
+ hero.bag.scholarJig=1; // An item received from another player does not count.
+ hero.coins--;
+ assert.throws(()=>RPG.command(state,'forgeLab','scholarJig'),/50,000/);
+ assert.equal(hero.scholarJigCrafted,undefined);
+ hero.coins++;
+ assert.equal(RPG.command(state,'forgeLab','scholarJig'),'scholarJig');
+ assert.equal(hero.scholarJigCrafted,true);
+ assert.equal(hero.labUpgrade,'lab_rodS0');
+ assert.equal(hero.bag.scholarJig,2);
+ RPG.command(state,'papaSell','scholarJig',2);
+ assert.equal(hero.bag.scholarJig,0);
+ const restored=JSON.parse(JSON.stringify(state));
+ RPG.poolInventory(restored);
+ const first=RPG.current(restored);
+ const restock=c=>{c.coins=50000;Object.assign(c.bag,materials)};
+ const reject=()=>{
+  const before=JSON.stringify(restored);
+  assert.throws(()=>RPG.command(restored,'forgeLab','scholarJig'),/캐릭터당 한 번/);
+  assert.equal(JSON.stringify(restored),before);
+ };
+ restock(first);
+ reject();
+ for(const [kind] of families){
+  restock(first);
+  assert.ok(RPG.command(restored,'forgeLab',kind).startsWith(kind+'_'));
+ }
+ RPG.command(restored,'create','robin');
+ const second=RPG.current(restored);
+ second.xp=RPG.xpForLevel(95);
+ restock(second);
+ assert.equal(RPG.command(restored,'forgeLab','scholarJig'),'scholarJig');
+ assert.equal(second.scholarJigCrafted,true);
+ assert.equal(second.labUpgrade,undefined);
+ restock(second);
+ reject();
+ RPG.command(restored,'select','nami');
+ assert.equal(first.bag.scholarJig,1);
+ reject();
+});
+
 test('administrator option order matches the five actual stock rolls',()=>{
  const page=read('index.html');
  const from=page.indexOf('const epicStatLabels='),to=page.indexOf('function renderEpicFields()',from);

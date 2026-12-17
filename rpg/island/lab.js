@@ -62,7 +62,13 @@ function setupIslandLab({BABA,RPG,canVisit,afterChange}){
     if(have<qty){cell.className='short';action.disabled=true}
     cell.append(icon,name,count);gems.append(cell);
    }
-   info.textContent='보석 6종 각 20개 · 조립 문서 불필요. 트라니륨은 이 섬에서 낚시로 얻어요.';
+   if(kind==='scholarJig'&&c.scholarJigCrafted===true){
+    info.textContent='이 캐릭터는 학자의 텅스텐 지그를 이미 제작했어요. 팔거나 다른 사람에게 보내도 다시 제작할 수 없어요.';
+    action.disabled=true;
+    action.textContent='제작 완료 · 캐릭터당 1회';
+    return;
+   }
+   info.textContent=(kind==='scholarJig'?'캐릭터당 평생 1회 제작 · ':'')+'보석 6종 각 20개 · 조립 문서 불필요. 트라니륨은 이 섬에서 낚시로 얻어요.';
    action.textContent=money(cost)+'으로 제작하기';
   }else{
    info.textContent='캐릭터당 평생 한 번만 강화할 수 있어요. 선택한 장비 한 개의 능력치가 20% 올라요. 장비를 팔거나 옮겨도 강화 기회는 돌아오지 않아요.';
@@ -136,7 +142,7 @@ function setupIslandLab({BABA,RPG,canVisit,afterChange}){
   const job=craft?{op:'forgeLab',id:kind}:{op:'enhanceLab',id:t.id,slot:t.slot};
   pending={job:{...job,requestId:crypto.randomUUID()},hero:c.hero,craft,sent:false};
   ask.querySelector('h3').textContent=name+(craft?' 제작':' 강화');
-  ask.querySelector('p').textContent=craft?'보석 6종을 각각 20개씩, 총 120개와 50,000코인을 사용합니다.\n'+(kind==='scholarJig'?'착용 레벨은 90입니다.':'다섯 옵션과 등급은 제작 시 결정됩니다. 강화해도 처음 받은 등급은 유지됩니다.'):
+  ask.querySelector('p').textContent=craft?'보석 6종을 각각 20개씩, 총 120개와 50,000코인을 사용합니다.\n'+(kind==='scholarJig'?'착용 Lv.90 · 캐릭터당 평생 1회 제작\n'+RPG.heroes[c.hero][0]+' 캐릭터로 제작하면 팔거나 옮겨도 다시 제작할 수 없습니다.':'다섯 옵션과 등급은 제작 시 결정됩니다. 강화해도 처음 받은 등급은 유지됩니다.'):
     RPG.heroes[c.hero][0]+' · '+t.where+'\n'+RPG.goods[RPG.labKey(t.id)].effect+'\n\n50,000코인을 사용합니다. 이 캐릭터의 평생 한 번뿐인 강화이며 취소하거나 대상을 바꿀 수 없습니다.';
   $('labConfirm').textContent=craft?'제작 확정':'강화 확정';$('labDismiss').textContent='취소';
   render();dialog.scrollTop=0;$('labDismiss').focus();
