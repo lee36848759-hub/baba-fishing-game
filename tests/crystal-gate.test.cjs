@@ -38,6 +38,36 @@ test('chapter 2 starts at 105 with sixty distinct champions and one whale',()=>{
  const sql=read('supabase/migrations/20261217014409_crystal_gate.sql');
  assert.deepEqual([...sql.split('ARRAY[')[1].split('];')[0].matchAll(/'([^']+)'/g)].map(m=>m[1]),[...names]);
 });
+test('every glass portrait, jewel and gate layer has a painted game asset',()=>{
+ const art=Array.from({length:61},(_,i)=>crystalFishPortrait(i).split('?')[0]);
+ assert.equal(new Set(art).size,61);
+ for(const id of [...RPG.crystalGear,'gate','gate-closed','whale-seal'])art.push('rpg/crystal/'+id+'.webp');
+ for(const file of art){
+  const bytes=fs.readFileSync(path.join(__dirname,'..',file));
+  assert.equal(bytes.toString('ascii',8,12),'WEBP',file);
+ }
+});
+test('sunlight crosses the open walls cyclically and stops in reduced motion',()=>{
+ const noop=()=>{}, gradient=()=>({addColorStop:noop});
+ const surface=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient},{get:(obj,key)=>obj[key]??noop});
+ const sea=vm.runInNewContext(read('rpg/crystal/sea.js')+';CrystalGateSea',{
+  document:{createElement:()=>({getContext:()=>surface})},Path2D:class{rect(){}},
+  BabaArt:{image:()=>({}),ready:()=>true}
+ });
+ function render(time,reduced=false){
+  const positions=[];
+  const ctx=Object.create(surface);
+  ctx.transform=()=>{};
+  ctx.translate=(x,y)=>positions.push([x,y]);
+  sea.draw(ctx,960,540,time,{fight:true,reduced},1);
+  return positions;
+ }
+ const first=render(1),later=render(2);
+ assert.ok(first.at(-1)[0]<later.at(-1)[0]);
+ assert.deepEqual(first,render(1+sea.sunPeriod));
+ assert.deepEqual(render(1,true),render(2,true));
+ assert.ok(render(1,true).length<first.length);
+});
 test('only landing the whale opens the gate, including the second hook',()=>{
  // Exercise the next point without adding a made-up destination to the game.
  const gateRules=vm.runInNewContext(model.replace('crystalGate:105','crystalGate:105,afterGate:110')+';RPG');

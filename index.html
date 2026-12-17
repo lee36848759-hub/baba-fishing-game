@@ -647,10 +647,10 @@ body:not([data-phase="menu"]) #gameTools > button{
 </button>
 <div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=1"></script><script src="rpg/model.js?v=crystal-gate-1"></script><script src="rpg/standby-wear.js?v=electric-pair-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=crystal-gate-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=dark-rush-3"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=cursed-gear-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
-<script src="rpg/crystal/fish-art.js?v=1"></script>
-<script src="rpg/crystal/sea.js?v=1"></script>
-<script src="rpg/crystal/whale.js?v=1"></script>
-<script src="rpg/crystal/combat.js?v=1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=crystal-gate-1"></script><script src="rpg/grip-art.js?v=cabin-tone-1"></script><script src="rpg/fight-rig.js?v=spin-seat-1"></script><script>
+<script src="rpg/crystal/fish-art.js?v=glass-2"></script>
+<script src="rpg/crystal/sea.js?v=glass-2"></script>
+<script src="rpg/crystal/whale.js?v=glass-2"></script>
+<script src="rpg/crystal/combat.js?v=1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=poseidon-deck-1"></script><script src="rpg/angler-art.js?v=glass-2"></script><script src="rpg/grip-art.js?v=cabin-tone-1"></script><script src="rpg/fight-rig.js?v=spin-seat-1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -736,7 +736,7 @@ const BABA = (() => {
  for(const id of ['biscuitPouch','nectar','ambrosia','hebeBlessing'])registerAsset(id,'rpg/treasures/'+id+'.webp');
  for(const id of ['eclipseRing','predatorNecklace','fullMoonJig','moonScale'])registerAsset(id,'rpg/dark/'+id+'.webp');
  for(const id of RPG.captainGear)registerAsset(id,'rpg/ghost/'+id+(id==='soulNecklace'?'.svg':'.webp')+'?v=paint-2');
- for(const id of RPG.crystalGear)registerAsset(id,'rpg/crystal/'+id+'.svg?v=1');
+ for(const id of RPG.crystalGear)registerAsset(id,'rpg/crystal/'+id+'.webp?v=paint-1');
  registerAsset('poseidonManica','rpg/poseidon/poseidonManica.webp');
  registerAsset('forgeStone','rpg/port/forgeStone.svg');
  for(const id of RPG.cursedGear)registerAsset(id,'rpg/treasures/'+id+'.webp');
@@ -3119,21 +3119,14 @@ function registerFishPortraits(rows,drawPortrait){
   speciesData[name]={power,color,max:profiles[name][3]};
   const path=drawPortrait(i);
   catchArtSources[name]=path;
-  landingFishArt[path]=drawPortrait.poses[i];
+  // getCatchImage stores the canonical path, without the cache key.
+  landingFishArt[path.split('?')[0]]=drawPortrait.poses[i];
  });
 }
 if(typeof darkSpecies!=='undefined')registerFishPortraits(darkSpecies,darkFishPortrait);
 if(typeof ivorySpecies!=='undefined')registerFishPortraits(ivorySpecies,ivoryFishPortrait);
-// Register the journal names now and build each glass sprite on its first use.
-if(waters.crystalGate)[...crystalSpecies,{name:waters.crystalGate[0],power:4.7}].forEach(({name,power},i)=>{
- speciesData[name]={power,color:'#b6f4ff',max:profiles[name][3]};
- Object.defineProperty(catchArtSources,name,{enumerable:true,configurable:true,get(){
-  const path=crystalFishPortrait(i);
-  landingFishArt[path]=crystalFishPortrait.poses[i];
-  Object.defineProperty(catchArtSources,name,{value:path,enumerable:true});
-  return path;
- }});
-});
+// Like all other painted portraits, decode only when a fish is encountered.
+if(waters.crystalGate)registerFishPortraits([...crystalSpecies,{name:waters.crystalGate[0],power:4.7,color:'#b6f4ff'}],crystalFishPortrait);
 if(waters.ghostIsland){
  // The atlas is paired just like the journal, not the encounter pool.
  // Register URLs only. The image cache still loads a sprite on first use.
@@ -5481,7 +5474,7 @@ document.getElementById('cancelExit').addEventListener('click',()=>{overlay.clas
 document.getElementById('confirmExit').addEventListener('click',()=>{window.location.assign(home);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=crystal-gate-1"></script>
+</script><script src="rpg/gate/logbook.js?v=glass-2"></script>
 <dialog id="pointPicker" aria-labelledby="pointTitle">
  <div class="pointBoard">
   <div class="pointTop">
@@ -5516,5 +5509,5 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.re
   </template>
  </div>
 </dialog>
-<script src="rpg/points/picker.js?v=crystal-gate-1"></script>
+<script src="rpg/points/picker.js?v=glass-2"></script>
 </body></html>

@@ -36,7 +36,7 @@ const PointPicker=(()=>{
    thumb.setAttribute('aria-hidden','true');
    if(key==='crystalGate'){
     const image=BABA.shopState().crystalGateUnlocked?'gate':'gate-closed';
-    thumb.style.background='url("rpg/crystal/'+image+'.webp") center / cover no-repeat';
+    thumb.style.background='url("rpg/crystal/'+image+'.webp?v=glass-2") center / cover no-repeat';
     return thumb;
    }
    const index=scenes.indexOf(key);

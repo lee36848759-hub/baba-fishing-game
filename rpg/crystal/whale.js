@@ -37,28 +37,38 @@ const GlassWhale=(()=>{
   const x=w*(calm?.5:.43+.14*p),water=h*.61;
   const lift=calm?.67:Math.sin(Math.PI*(.04+.9*p));
   c.save();
-  c.lineWidth=Math.max(1.3,width/180);
-  for(let i=0;i<3;i++){
-   c.beginPath();
-   c.ellipse(x,water,width*(.27+i*.095+p*.05),width*(.016+i*.017),0,0,2*Math.PI);
-   c.strokeStyle=['#76fdff','#e0ffff','#baffff80'][i];c.stroke();
-  }
+  // A broken wake and a shadow keep the whale in the painted sea.
+  const shadow=c.createRadialGradient(x,water,0,x,water,width*.49);
+  shadow.addColorStop(0,'#05223f93');shadow.addColorStop(1,'#10345300');
+  c.save();c.translate(x,water);c.scale(1,.14);c.translate(-x,-water);
+  c.fillStyle=shadow;c.fillRect(x-width*.5,water-width*.5,width,width);
+  c.restore();
   c.save();c.beginPath();c.rect(0,0,w,water);c.clip();
   c.translate(x,water+height*(.38-.67*lift));c.rotate(calm?0:(p-.55)*.49);
-  c.drawImage(sprite,-width/2,-height/2,width,height);
-  const stars=[[-.31,-.04],[-.05,-.27],[.09,-.08],[.22,-.24],[.34,-.07],[.25,.1],[-.15,.04]];
+  c.globalAlpha=.91;
+  c.drawImage(sprite,-width/2,-height/2,width,height);c.globalAlpha=1;
+  const stars=[[-.35,-.35],[-.43,-.12],[-.13,-.215],[.05,-.30],[.26,-.155],[.40,-.27],[.03,.115]];
   stars.forEach(([a,b],i)=>{
    const intensity=calm?.5:Math.pow(Math.sin(p*7-1.3*i),4);
-   flare(c,width*a,height*b,width*(.028+.068*intensity));
+   flare(c,width*a,height*b,width*(.019+.049*intensity));
   });
   c.restore();
-  if(!calm)for(let i=0;i<44;i++){
+  for(let i=0;i<86;i++){
+   const u=(i*.61803)%1-.5;
+   const ripple=calm?0:p;
+   const dx=width*u*(.72+.28*lift),y=water+width*((i%5)*.007+.007*Math.sin(u*24+ripple*6));
+   const length=width*(.009+(i%9)*.004);
+   c.lineWidth=(i%4+1)*width*.0014;
+   c.strokeStyle=['#306fa884','#83c8e6af','#cfedffbf','#fff5dcba'][i%4];
+   c.beginPath();c.moveTo(x+dx,y);c.quadraticCurveTo(x+dx+length*.43,y-width*.007,x+dx+length,y-width*.002);c.stroke();
+  }
+  if(!calm)for(let i=0;i<56;i++){
    const q=(p*1.8+i*.38)%1,side=i%2?1:-1;
    const dx=width*side*(.08+(i%13)*.024+q*.12),dy=height*q*(1-q)*(.16+(i%7)*.11);
-   c.fillStyle=i%3?'#efffffcb':'#8eefff';
-   c.beginPath();c.arc(x+dx,water-dy,Math.max(.8,width*(.002+i%4*.0015)),0,Math.PI*2);c.fill();
+   c.fillStyle=i%3?'#fffbefc9':'#91cdedbc';
+   c.beginPath();c.arc(x+dx,water-dy,Math.max(.8,width*(.001+i%4*.00085)),0,Math.PI*2);c.fill();
   }
-  if(p>.72)flare(c,x+width*.19,water-height*.1,width*(calm?.07:.5*(p-.72)));
+  if(p>.72)flare(c,x+width*.19,water-height*.1,width*(calm?.035:.32*(p-.72)));
   c.restore();
  }
  function eclipse(c,w,h,{left},locked=false){

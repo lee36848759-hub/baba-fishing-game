@@ -3,7 +3,7 @@ const BabaArt = (() => {
  const lights = {
   blackRoad: {ambient:'#94aecb',sun:'#ffca8f',shadow:'#162335',strength:.51,dx:.50,dy:.11,opacity:.45},
   blackSea: {ambient:'#859db6',sun:'#bfd9e7',shadow:'#141c2f',strength:.62,dx:-.41,dy:.11,opacity:.46},
-  crystalGate: {ambient:'#d6f3ff',sun:'#fff6dc',shadow:'#2f4e70',strength:.18,dx:.40,dy:.11,opacity:.34},
+  crystalGate: {ambient:'#c5dcef',sun:'#ffe3ad',shadow:'#293e5b',strength:.22,dx:.44,dy:.13,opacity:.37},
   ghostIsland: {ambient:'#6d89bb',sun:'#82f9ed',shadow:'#091332',strength:.64,dx:-.27,dy:.12,opacity:.57},
   poseidonSea: {ambient:'#849eb5',sun:'#ffc474',shadow:'#142433',strength:.51,dx:.43,dy:.12,opacity:.45},
   descendantsSea: {ambient:'#e4f3ee',sun:'#ffe2ac',shadow:'#474459',strength:.15,dx:.36,dy:.10,opacity:.32},
