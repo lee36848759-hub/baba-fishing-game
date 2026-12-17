@@ -10,7 +10,8 @@ function part(from,to){
   return html.slice(start,end);
 }
 const code=[
-  part('const scyllaFootY=', 'const contactPatch='),
+  fs.readFileSync(path.join(__dirname,'../rpg/sail/foredeck.js'),'utf8'),
+  part('const sunkenGateFootY=', 'const contactPatch='),
   part('const keeperLamp=', 'let bungmanPeriod='),
   part('function captureCameraCut()', 'function drawCameraCut()'),
   part(" if(currentLocation==='lighthouse'&&assignedCatch.boss&&lighthouseSurgeEnd===null&&dist<=30)",' const gateBoss=')
@@ -28,7 +29,7 @@ function rig(w=390,h=844){
     ctx,w,h,time:0,calmMotion:{matches:false},phase:'fight',assignedCatch:{boss:true},
     currentLocation:'lighthouse',lighthouseSurgeEnd:null,fightAge:10,dist:31,notice(){},
     canvas:{width:w,height:h},cameraDissolve:{phase:'fight',left:0,duration:.22},
-    sceneImage:()=>bg
+    sceneImage:()=>bg,BabaArt:{image:()=>bg,ready:()=>true,material:img=>img}
   });
   vm.runInContext(code+"\nkeeperOptics={fan:'fan',glow:'glow'};keeperNights.set(sceneImage(),sceneImage());",g);
   function frame(age){

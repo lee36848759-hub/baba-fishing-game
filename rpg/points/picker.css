@@ -75,7 +75,7 @@
 }
 #pointPicker .pointView,#choosePoint .pointView{
  width:66px;height:44px;margin-right:12px;position:relative;flex:none;border-radius:5px;
- background:#362017 url("ports.webp?v=1") center var(--point-y,0%) / 100% 1700% no-repeat;
+ background:#362017 url("ports.webp?v=sail-1") center var(--point-y,0%) / 100% 1700% no-repeat;
  box-shadow:0 0 0 1px #bf955e,0 2px 4px #190c0999,inset 0 0 5px #19120c8f
 }
 #choosePoint .pointView{width:54px;height:36px;margin-right:10px}

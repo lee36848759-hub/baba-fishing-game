@@ -13,6 +13,7 @@ function code(a,b){
 }
 const logic=[
   read('rpg/model.js'),read('rpg/poseidon/play.js'),
+  code('function controlsLocked(){','function counterSkill('),
   code('async function flushSaves(){','// One cast. Fish-specific timers'),
   code('function templeCaught(','function gemResult('),
   code('function openResult(){','function showFinalResult(){'),
@@ -32,8 +33,8 @@ function trip(){
   const live=vm.createContext({
     $:id=>nodes[id]??={style:{},hidden:true,textContent:'',classList:{contains:()=>false}},
     document:{body:{dataset:{}},hidden:false},boardScroller:{scrollTop:150},
-    BABA:{hero:()=>hero,showNextTreasure(){},notifyTreasure(){}},
-    saving:false,needsLogin:false,saveState:'',pendingSaves,memoryOnly:new Set(),memberId:'player',
+    BABA:{hero:()=>hero,shopState:()=>({}),showNextTreasure(){},notifyTreasure(){}},
+    openingGate:()=>false,saving:false,needsLogin:false,saveState:'',pendingSaves,memoryOnly:new Set(),memberId:'player',
     records:{},localStorage:{setItem(){}},officialRecordsKey:'test',roadStage:{open:false},
     loadPending(){},renderSave(){},refreshTreasureNews(){},refreshRank(){},victorySprite(){},
     queueCatch:id=>pendingSaves.add(id),forgetPending:id=>pendingSaves.delete(id),
@@ -165,8 +166,8 @@ test('the temple waits for both illustrated layers before casting and ignores st
   const hero={hero:'angler'};
   let ready=false;
   const api=vm.runInNewContext(snippet+'\n;({start,phase:()=>phase})',{
-    $:id=>nodes[id]??={classList:{add(){}},textContent:''},BABA:{hero:()=>hero},
-    RPG:{level:()=>99},phase:'menu',startNavigation:0,boardScroller:{scrollTop:31},
+    $:id=>nodes[id]??={classList:{add(){}},textContent:''},BABA:{hero:()=>hero,shopState:()=>({})},
+    RPG:{level:()=>99,crystalGateLock:()=>''},phase:'menu',startNavigation:0,boardScroller:{scrollTop:31},
     needsLogin:false,FightRig:{prepareGear(){}},gearArt(){},anglerSprites(){},victorySprite(){},
     saving:false,pendingCast:null,pendingSaves:new Set(),quotaRemaining:1,notice(){},syncHarborMusic(){},
     renderSave(){},updateSpot(){},document:{body:{dataset:{}}},

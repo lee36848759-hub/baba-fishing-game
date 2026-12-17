@@ -1,8 +1,8 @@
 // Crystal, caustics and the seal share the painted gate's source coordinates.
 const CrystalGateSea=(()=>{
  const W=1672,H=941,water=598,axis=836,top=231,half=122,height=water-top;
- const sunPeriod=6;
- let scene,deck,leaf,seal,flare,passage,facets;
+ const sunPeriod=6,sealY=311;
+ let scene,leaf,seal,flare,passage,facets;
  function layout(w,h){
   // Include the clear side walls on a phone, and keep open water for casting.
   const width=Math.max(w,Math.min(w*2.02,h*1.55));
@@ -73,11 +73,11 @@ const CrystalGateSea=(()=>{
   }
   if(BabaArt.ready(seal)){
    // The two engraved whales separate with their respective doors.
-   const r=Math.min(79,87/aspect),ry=r*aspect;
+   const r=Math.min(57,57/aspect),ry=r*aspect;
    for(const side of [-1,1]){
     const right=side>0;
     c.drawImage(seal,right?seal.width/2:0,0,seal.width/2,seal.height,
-     axis+side*shift-(right?0:r),top+183-ry,r,2*ry);
+     axis+side*shift-(right?0:r),sealY-ry,r,2*ry);
    }
   }
   c.restore();
@@ -152,7 +152,7 @@ const CrystalGateSea=(()=>{
   }
   if(open<1){
    for(const side of [-1,1]){
-    const x=axis+side*(half*open+8),y=404,hit=reduced?0:sun(x,y);
+    const x=axis+side*(half*open+8),y=sealY,hit=reduced?0:sun(x,y);
     glint(x,sy*y,unit*(.023+.055*hit),(.32+.16*Math.sin(t*2.3)+hit)*(1-open));
    }
   }
@@ -173,29 +173,11 @@ const CrystalGateSea=(()=>{
   }
   c.restore();
  }
- function bow(c,w,h){
-  deck??=BabaArt.image('assets/newsea/boat-deck.webp');
-  const width=Math.max(w*1.02,h*.60),height=Math.min(width*724/1120,h*.66),rim=h*.73;
-  if(BabaArt.ready(deck)){
-   c.drawImage(BabaArt.material(deck,'crystalGate',1.15),(w-width)/2,rim-height*185/724,width,height);return;
-  }
-  // Keep the bow under the angler while its shared deck texture decodes.
-  c.save();
-  c.beginPath();c.moveTo(0,rim+.07*h);c.quadraticCurveTo(w*.5,rim-.07*h,w,rim+.07*h);
-  c.lineTo(w,h);c.lineTo(0,h);c.closePath();
-  const wood=c.createLinearGradient(0,rim,0,h);
-  wood.addColorStop(0,'#edc38c');wood.addColorStop(.25,'#94653f');wood.addColorStop(1,'#603f34');
-  c.fillStyle=wood;c.fill();c.clip();
-  c.lineWidth=4;c.strokeStyle='#ffd598';c.stroke();
-  c.fillStyle='#3a223f80';
-  for(let i=0;i<6;i++)c.fillRect(0,rim+h*(.075+.027*i+.002*i*i),w,1.5);
-  c.restore();
- }
  function draw(c,w,h,time,options={},opening=0){
-  const {fight=false,reduced=false}=typeof options==='boolean'?{reduced:options}:options;
+  const {reduced=false}=typeof options==='boolean'?{reduced:options}:options;
   const view=layout(w,h),{x,width,horizon}=view;
   const open=Math.max(0,Math.min(1,opening)),t=reduced?0:time;
-  scene??=BabaArt.image('rpg/crystal/gate.webp?v=glass-2');
+  scene??=BabaArt.image('rpg/crystal/gate.webp?v=distant-1');
   if(open<1)seal??=BabaArt.image('rpg/crystal/whale-seal.webp?v=1');
   if(BabaArt.ready(scene)){
    c.drawImage(scene,0,0,W,water,x,0,width,horizon+1);
@@ -210,7 +192,6 @@ const CrystalGateSea=(()=>{
    c.fillStyle='#82bceb';c.fillRect(0,0,w,h);
    c.fillStyle='#195783';c.fillRect(0,horizon,w,h-horizon);
   }
-  if(!fight)bow(c,w,h);
   return horizon;
  }
  return {draw,layout,sunPeriod};

@@ -383,6 +383,7 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
   }
   sceneTime+=Math.min(100,now-drawAt)/1000;drawAt=now;
   DarkSea.draw(ctx,w,h,sceneTime,{reduced,intensity:active?1:.7});
+  SailingShip.bow(ctx,w,h,'darkSea',active);
   if(active){drawFight(w,h,game.t/T.rate,reduced);paintHUD()}
  }
  return {open};

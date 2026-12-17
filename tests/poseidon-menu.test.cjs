@@ -38,7 +38,7 @@ test('only the 60 ivory fish count toward the sixteenth journal badge and appear
  const nodes={location:location(),journal:{},journalSpot:{value:point,add:opt=>choices.push(opt.value)},
   journalContent:{querySelectorAll:()=>[]},speciesRank:{appendChild:opt=>ranked.add(opt.value)}};
  const ctx=vm.createContext({
-  $:key=>nodes[key],Image:class{dataset={}},Option:class{constructor(label,value){this.value=value}},
+  BabaDialog:{picker(){}},$:key=>nodes[key],Image:class{dataset={}},Option:class{constructor(label,value){this.value=value}},
   document:{createElement:()=>({})}
  });
  for(const file of ['rpg/model.js','rpg/fish.js','rpg/dark/species.js','rpg/dark/engine.js',
@@ -98,7 +98,7 @@ test('the temple voyage entry stops at the encounter, even after clearing the po
  const RPG=vm.runInNewContext(read('rpg/model.js')+'\nRPG');
  const PoseidonStory=vm.runInNewContext(read('rpg/poseidon/play.js')+'\nPoseidonStory');
  vm.runInNewContext(read('rpg/gate/logbook.js'),{
-  document,Image:class{},Option:class{},RPG,BABA:{hero:()=>hero,shopImage:id=>'art/'+id},
+  document,BabaDialog:{picker(){}},Image:class{},Option:class{},RPG,BABA:{hero:()=>hero,shopState:()=>({}),shopImage:id=>'art/'+id},
   PoseidonSea:{draw:(_ctx,_w,_h,_t,o)=>calls.push('eyes'+o.eyes)},
   SeaGod:{draw:()=>calls.push('god')},DarkSea:{draw:()=>calls.push('dark')}
  });

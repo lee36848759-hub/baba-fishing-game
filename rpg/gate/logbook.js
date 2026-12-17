@@ -322,7 +322,7 @@
   crystal.hidden=key!=='crystalGate';crystal.open=false;
   if(key==='crystalGate'){
    art.alt=gateOpen?'유리 고래가 떠난 뒤 활짝 열린 성문':'수평선과 파도가 비치는 투명한 크리스탈 성벽과 굳게 닫힌 성문';
-   page.art='rpg/crystal/'+(gateOpen?'gate':'gate-closed')+'.webp?v=glass-2';
+   page.art='rpg/crystal/'+(gateOpen?'gate':'gate-closed')+'.webp?v=distant-1';
   }
   art.src=page.art||'rpg/voyage/'+key+'.webp';
   entry.replaceChildren(...page.story.map(paragraph));

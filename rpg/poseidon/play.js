@@ -54,33 +54,5 @@ const PoseidonStory=(()=>{
    c.restore();
   }
  }
- let deck;
- function bow(c,w,h){
-  const railY=h*.73;
-  deck??=BabaArt.image('assets/newsea/boat-deck.webp');
-  if(BabaArt.ready(deck)){
-   // Pin the middle of the gunwale (row 185 of 724), excluding transparent sky.
-   // Tall screens crop the sides. Cap its height in landscape to keep the floor under both feet.
-   const width=Math.max(w*1.02,h*.60);
-   const height=Math.min(width*724/1120,h*.66);
-   c.drawImage(BabaArt.material(deck,'poseidonSea',1.45),(w-width)/2,railY-height*185/724,width,height);
-   return;
-  }
-  // Keep a continuous floor under the cast during image decoding or on a slow connection.
-  c.save();
-  function layer(y,fill){
-   c.beginPath();c.moveTo(0,y+h*.075);
-   c.bezierCurveTo(w*.18,y-h*.025,w*.82,y-h*.025,w,y+h*.075);
-   c.lineTo(w,h);c.lineTo(0,h);c.closePath();c.fillStyle=fill;c.fill();
-  }
-  layer(railY,'#a5937a');
-  layer(railY+h*.01,'#1d4147');
-  const timber=c.createLinearGradient(0,railY,0,h);
-  timber.addColorStop(0,'#372923');timber.addColorStop(1,'#976643');
-  layer(railY+h*.052,timber);
-  c.clip();c.fillStyle='#28191688';
-  for(let i=1;i<8;i++)c.fillRect(0,railY+(.052+i*.028)*h,w,1);
-  c.restore();
- }
- return {frame,chargeAt,snapAt,endAt,speech,draw,bow};
+ return {frame,chargeAt,snapAt,endAt,speech,draw};
 })();

@@ -1,6 +1,6 @@
 // Keep the wreck and the moon together even when the menu changes aspect ratio.
 const GhostIslandSea=(()=>{
- let portrait,landscape,deck;
+ let portrait,landscape;
  function layout(w,h){
   if(w/h>=1){
    const width=Math.max(h*2,w),height=Math.min(width*.5,h*1.28);
@@ -57,25 +57,7 @@ const GhostIslandSea=(()=>{
   }
   c.restore();
  }
- function bow(c,w,h){
-  deck??=BabaArt.image('assets/newsea/boat-deck.webp');
-  const width=Math.max(w*1.02,h*.60),height=Math.min(width*724/1120,h*.66),rim=h*.73;
-  if(BabaArt.ready(deck)){
-   c.drawImage(BabaArt.material(deck,'ghostIsland',1.5),(w-width)/2,rim-height*185/724,width,height);
-   return;
-  }
-  // A floor is present even before the deck has decoded.
-  c.save();
-  c.beginPath();c.moveTo(0,rim+.07*h);c.quadraticCurveTo(w*.5,rim-.07*h,w,rim+.07*h);
-  c.lineTo(w,h);c.lineTo(0,h);c.closePath();c.clip();
-  const wood=c.createLinearGradient(0,rim,0,h);
-  wood.addColorStop(0,'#6583a0');wood.addColorStop(.06,'#152a40');
-  wood.addColorStop(.2,'#253042');wood.addColorStop(1,'#10142a');
-  c.fillStyle=wood;c.fillRect(0,rim,w,h-rim);
-  c.fillStyle='#0c192b';for(let i=0;i<9;i++)c.fillRect(0,rim+(.07+i*.032)*h,w,1.4);
-  c.restore();
- }
- function draw(c,w,h,time,{fight=false,reduced=false}={}){
+ function draw(c,w,h,time,{reduced=false}={}){
   const view=layout(w,h);
   const island=view.wide?(landscape??=BabaArt.image('rpg/ghost/island-wide.webp')):(portrait??=BabaArt.image('rpg/ghost/island.webp'));
   if(BabaArt.ready(island)){
@@ -85,7 +67,6 @@ const GhostIslandSea=(()=>{
    c.fillStyle='#101839';c.fillRect(0,0,w,h);
    c.fillStyle='#092347';c.fillRect(0,view.horizon,w,h-view.horizon);
   }
-  if(!fight)bow(c,w,h);
   return view.horizon;
  }
  return {draw,layout};

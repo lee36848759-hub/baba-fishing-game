@@ -59,6 +59,7 @@ test('both captains fit on the deck in narrow and landscape canvases',()=>{
 
 test('only captain victories extend the result timer, and reduced motion keeps the usual timing',()=>{
  const scope={GhostCaptain:G,currentLocation:loc,calmMotion:{matches:false},landedCatch:boss,phase:'outcome',
+  gateOpen:false,saving:false,openingGate:()=>false,
   resultWon:true,resultAge:0,dt:0,openResult(){scope.open=true}};
  const start=page.indexOf("if(phase==='outcome'){",page.indexOf('function cameraUpdate('));
  const step=runInNewContext('()=>{'+page.slice(start,page.indexOf("if(phase==='fight'",start))+'}',scope);
