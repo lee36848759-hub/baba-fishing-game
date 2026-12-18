@@ -15,7 +15,7 @@ test('the only competition button opens BABA Cup, with no legacy raid entry',()=
  assert.equal(buttons.length,1);
  assert.match(buttons[0],/id="contestOpen"[^>]*>🏆 바바컵/);
  assert.match(html,/entry:\$\('contestOpen'\)/);
- assert.doesNotMatch(html,/raidOpen|레이드|rpg\/raid\/raid\.(js|css)/);
+ assert.doesNotMatch(html,/cupHome|raidOpen|레이드|rpg\/raid\/raid\.(js|css)/);
  assert.doesNotMatch(load('raid/contest-view'),/레이드/);
 });
 
@@ -77,18 +77,21 @@ test('reading the two Cup boards does not join a match or poll',async()=>{
 test('duplicate joins coalesce, a queued leave waits for the running poll, and the dialog reopens cleanly',async()=>{
  const c=client();
  assert.ok(!c.entry.hidden&&!c.entry.disabled);
- c.entry.onclick();c.callbacks.join('bingo');c.callbacks.join('bingo');
+ c.entry.onclick();
+ const options={id:'a',mode:'bingo',password:'1234'};
+ const joined=c.callbacks.join(options);assert.equal(joined,c.callbacks.join(options));
  assert.deepEqual(c.calls.map(x=>x.payload),[{op:'resume'}]);
  await c.answer(null);
- assert.deepEqual(c.calls[1].payload,{op:'join',mode:'bingo',batch:1,cupRules:2});
+ assert.deepEqual(c.calls[1].payload,{op:'join',...options,batch:1,cupRules:2});
  const waiting=match({state:'waiting',mode:'bingo',config:null,start:null,end:null});
- await c.answer(waiting);
+ await c.answer(waiting);await joined;
+ assert.equal(c.storage.size,0);
  assert.equal(c.screen,'waiting');
  assert.deepEqual(c.poll(),{op:'sync',id:'a'});
  c.callbacks.leave();
  assert.equal(c.calls.length,3);
  await c.answer(waiting);
- assert.deepEqual(c.calls[3].payload,{op:'leave',id:'a'});
+ assert.deepEqual(c.calls[3].payload,{op:'leave',id:'a',waiting:true});
  await c.answer(null);
  assert.equal(c.screen,'menu');assert.equal(c.timers.size,0);
  c.callbacks.close();c.entry.onclick();
@@ -97,12 +100,113 @@ test('duplicate joins coalesce, a queued leave waits for the running poll, and t
 });
 test('when a join response is lost the client recovers the seat without another debit request',async()=>{
  const c=client();
- c.entry.onclick();await c.answer(null);c.callbacks.join('count');
+ c.entry.onclick();await c.answer(null);c.callbacks.join({id:'a',mode:'count'});
  c.calls.at(-1).reject(Error('응답 지연'));await flush();
  assert.deepEqual(c.calls.map(x=>x.payload.op),['resume','join','resume']);
  await c.answer(match());
  assert.equal(c.screen,'playing');assert.equal(c.seat,2);
  assert.equal(c.calls.length,3);
+});
+
+function lobby(size=4,extra={}){
+ return {id:'a',state:'waiting',title:'바바컵 첫 대전',locked:true,mode:'count',config:null,seat:0,hostSeat:0,messages:[],
+  players:Array.from({length:size},(_,seat)=>({seat,name:'멤버'+seat})),...extra};
+}
+test('creating a full room still waits for a host start and never persists a password',async()=>{
+ const c=client();
+ c.entry.onclick();await c.answer(null);
+ const options={mode:'count',title:'바바컵 첫 대전',password:'우리방'};
+ const created=c.callbacks.create(options);
+ assert.equal(c.callbacks.create(options),created);
+ assert.deepEqual(c.calls.at(-1).payload,{op:'create',...options,batch:1,cupRules:2});
+ await c.answer(lobby(1));await created;
+ await assert.rejects(c.callbacks.start(),/4명/);
+ assert.equal(c.calls.length,2);
+ assert.deepEqual(c.poll(),{op:'sync',id:'a'});
+ await c.answer(lobby());
+ assert.equal(c.screen,'waiting');assert.equal(c.game,null);
+ assert.equal(c.storage.size,0);
+ const started=c.callbacks.start();assert.equal(c.callbacks.start(),started);
+ assert.deepEqual(c.calls.at(-1).payload,{op:'start',id:'a'});
+ await c.answer(match());await started;
+ assert.equal(c.screen,'playing');
+ assert.equal(c.calls.length,4);
+ await assert.rejects(c.callbacks.chat('안녕하세요'),/대기/);
+ assert.equal(c.calls.length,4);
+});
+test('a known bad password is surfaced immediately without an extra admission or a saved seat',async()=>{
+ const c=client();
+ c.entry.onclick();await c.answer(null);
+ const join=c.callbacks.join({mode:'count',id:'a',password:'비밀'});
+ c.calls.at(-1).reject(Object.assign(Error('비밀번호가 다릅니다.'),{code:'비밀번호가 다릅니다.'}));
+ await assert.rejects(join,/비밀번호/);
+ assert.match(c.message,/비밀번호/);
+ assert.equal(c.screen,'menu');assert.equal(c.calls.length,2);assert.equal(c.storage.size,0);
+ const retry=c.callbacks.join({mode:'count',id:'a',password:'다시'});
+ await c.answer(lobby());await retry;
+ assert.equal(c.screen,'waiting');
+});
+test('waiting chat queues behind a heartbeat, checks host succession and never retries messages',async()=>{
+ const c=client();
+ c.entry.onclick();await c.answer(lobby(4,{hostSeat:2}));
+ await assert.rejects(c.callbacks.start(),/방장/);
+ c.poll();
+ const chat=c.callbacks.chat('반갑습니다!');
+ assert.equal(c.calls.length,2);
+ await c.answer(lobby());
+ assert.deepEqual(c.calls.at(-1).payload,{op:'chat',id:'a',text:'반갑습니다!'});
+ c.calls.at(-1).reject(Error('메시지 전송 실패'));
+ await assert.rejects(chat,/전송 실패/);
+ assert.equal(c.storage.size,0);
+ assert.deepEqual(c.poll(),{op:'sync',id:'a'});
+ const start=c.callbacks.start();
+ const rejected=assert.rejects(start,/4명/);
+ await c.answer(lobby(3));await rejected;
+ assert.equal(c.calls.length,4);
+ const greeting=c.callbacks.chat('안녕!');
+ await c.answer(lobby(4,{messages:[{id:1,seat:0,name:'멤버0',text:'안녕!',mine:true}]}));
+ await greeting;
+ assert.equal(c.screen,'waiting');
+ const again=c.callbacks.start();
+ assert.deepEqual(c.calls.at(-1).payload,{op:'start',id:'a'});
+ const failure=assert.rejects(again,/참가 조건/);
+ await c.answer(lobby(3),{message:'참가 조건을 다시 확인해 주세요.'});await failure;
+ assert.match(c.message,/참가 조건/);
+ assert.equal(c.screen,'waiting');
+});
+test('returning to a waiting seat asks immediately whether the host has started',async()=>{
+ const c=client();
+ c.entry.onclick();await c.answer(lobby());
+ c.visible(false);
+ assert.equal(c.timers.size,0);
+ c.frame(8000);c.visible(true);
+ assert.deepEqual(c.calls.at(-1).payload,{op:'sync',id:'a'});
+ await c.answer(match({seat:0}));
+ assert.equal(c.screen,'playing');
+ assert.equal(c.game.t,160);
+});
+
+test('a lost start response recovers via resume, with no second start request',async()=>{
+ const c=client();
+ c.entry.onclick();await c.answer(lobby());
+ const started=c.callbacks.start();
+ c.calls.at(-1).reject(Object.assign(Error('일시 오류'),{code:'NETWORK'}));await flush();
+ assert.deepEqual(c.calls.map(x=>x.payload.op),['resume','start','resume']);
+ await c.answer(match({seat:0}));await started;
+ assert.equal(c.screen,'playing');assert.equal(c.calls.length,3);
+});
+test('waiting cancellation cannot forfeit a match racing a sync or a leave',async()=>{
+ for(const poll of [false,true]){
+  const c=client();
+  c.entry.onclick();await c.answer(lobby());
+  if(poll)c.poll();
+  const left=c.callbacks.leave();
+  if(!poll)assert.deepEqual(c.calls.at(-1).payload,{op:'leave',id:'a',waiting:true});
+  await c.answer(match({seat:0}));await left;
+  assert.equal(c.screen,'playing');assert.equal(c.calls.length,2);
+  c.callbacks.control('reel',true);c.frame(100);
+  assert.equal(c.game.mode,1);
+ }
 });
 
 test('countdown blocks controls and 120 seconds of fishing send no progress before a single trace',async()=>{

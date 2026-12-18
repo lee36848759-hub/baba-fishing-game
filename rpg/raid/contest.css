@@ -99,7 +99,7 @@
 #blackRaid [data-cv=menu] .cv-intro p+p{color:var(--foam);font-size:13px;margin-top:3px}
 #blackRaid .cv-modes{display:grid;gap:14px}
 #blackRaid .cv-modes button{
- display:grid;grid-template-columns:52px 1fr;align-items:center;gap:12px 14px;text-align:left;
+ display:grid;grid-template-columns:46px 1fr;align-items:center;gap:12px 14px;text-align:left;
  padding:clamp(15px,2.5dvh,25px);border-radius:16px;border:1px solid #d7bf8a;
  background:linear-gradient(103deg,#062f37da,#073340c9 55%,#192c32b8),url(baba-cup.webp) center 26%/cover;
  box-shadow:inset 0 0 0 4px #fff4bf12,0 5px 12px #00122280
@@ -376,20 +376,18 @@
  #blackRaid .cv-caption{padding-bottom:1px}
  #blackRaid [data-cv=board] span{font-size:10px}
 }
-/* A single panel moves between the two waiting screens. */
-#menu .modal #cupEntry{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;margin:8px 0 2px}
-#menu .modal #cupHome{display:contents}
-#menu .modal #cupEntry #contestOpen{min-width:0;margin:0;padding:6px 10px;flex-direction:column;gap:2px;justify-content:center;line-height:1.25;box-shadow:0 2px #00182099}
-#menu .modal #cupEntry #contestOpen small{white-space:nowrap;font-size:11px}
-#menu .modal #cupEntry .cm-toggle,#blackRaid .cm-toggle{
+/* The room browser lives inside the Cup, never on the fishing menu. */
+#menu .modal #cupEntry{margin:8px 0 2px}
+#menu .modal #cupEntry #contestOpen{min-width:0;margin:0;padding:8px 13px;flex-wrap:wrap;justify-content:space-between;line-height:1.25;box-shadow:0 2px #00182099}
+#blackRaid .cm-toggle{
  display:flex;justify-content:space-between;align-items:center;margin:0;border-radius:9px;
  background:linear-gradient(#174960,#0c2b3c);border:1px solid #71b1bc;color:#e6faff;
  font-size:15px;line-height:1.25;white-space:nowrap;min-height:44px;padding:9px 12px;box-shadow:inset 0 1px #fff2,0 2px #00182099
 }
 #blackRaid .cm-toggle{width:100%;margin-bottom:9px;padding-inline:15px}
-#menu .modal #cupEntry .cm-toggle[aria-expanded=true],#blackRaid .cm-toggle[aria-expanded=true]{background:#0e494f;border-color:#85e4d8;color:#a1ffed}
-.cm-toggle::after{content:"";margin-left:10px;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
-.cm-toggle[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+#blackRaid .cm-toggle[aria-expanded=true]{background:#0e494f;border-color:#85e4d8;color:#a1ffed}
+#blackRaid .cm-toggle::after{content:"";margin-left:10px;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+#blackRaid .cm-toggle[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
 #blackRaid .cm-toggle::after{margin-right:2px}
 #cupMatches{
  grid-column:1/-1;min-width:0;margin:7px 0 3px;padding:8px;border-radius:10px;
@@ -399,7 +397,7 @@
 #blackRaid #cupMatches{margin:0 0 10px}
 #cupMatches .cm-bar,#cupMatches .cm-header{display:flex;align-items:center;gap:4px;justify-content:space-between}
 #cupMatches .cm-bar{color:#c1e2ef;font-size:13px;padding-left:4px}
-#menu .modal #cupMatches button,#blackRaid #cupMatches button{
+#blackRaid #cupMatches button{
  width:auto;flex:none;min-height:38px;padding:6px 10px;font-size:13px;border-radius:8px;margin:0;
  color:#9ef0dd;background:#113e48;border:1px solid #47828a;box-shadow:none
 }
@@ -417,6 +415,77 @@
 #cupMatches [data-state=waiting] small,#cupMatches [data-state=waiting] b{color:#ffdb95}
 #cupMatches [data-state=settling] small,#cupMatches [data-state=settling] b{color:#bfd5ea}
 @media(max-width:370px),(orientation:landscape) and (max-width:950px){
- #menu .modal #cupEntry .cm-toggle{padding-inline:9px}
  #cupMatches .cm-seats li{padding:6px;font-size:13px}
+}
+#blackRaid .cv-scroll{min-height:0}
+#blackRaid input{
+ width:100%;min-width:0;min-height:44px;padding:8px 11px;
+ font:500 16px/1.4 system-ui,'Malgun Gothic',sans-serif;color:#fff9ef;background:#041c2d;
+ border:1px solid #6296a6;border-radius:8px;touch-action:manipulation;scroll-margin-block:14px
+}
+#blackRaid input::placeholder{font-size:14px;color:#aac4cd;opacity:1}
+#blackRaid input:focus-visible,#blackRaid [data-cv=chatLog]:focus-visible{outline:2px solid var(--foam);outline-offset:1px}
+#blackRaid [data-cv=createForm]{
+ display:grid;gap:18px;margin:auto;width:min(100%,455px);background:#062639ed;
+ padding:clamp(15px,4vw,26px);border:1px solid #779fae;border-radius:16px;box-shadow:inset 0 1px #fffa
+}
+#blackRaid [data-cv=createForm] .cv-intro{padding:0}
+#blackRaid [data-cv=createForm] label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px;font-size:16px;color:var(--gold)}
+#blackRaid [data-cv=createForm] small{font-size:12px;color:#bfe0ec}
+#blackRaid [data-cv=createForm] input{grid-column:1/-1}
+#blackRaid [data-cv=createForm] p{font-size:13px;text-align:center;color:#c9e6f0;line-height:1.65}
+#blackRaid [data-cv=createSubmit],#blackRaid [data-cv=start],#blackRaid #cupMatches .cm-join{
+ background:linear-gradient(#ffe6a1,#ecb152);color:#44270a;border-color:#fff2bd;
+ box-shadow:inset 0 1px #fff9,0 2px #6b421a;font-size:17px
+}
+#blackRaid #cupMatches .cm-join{flex:1 0 auto;min-height:44px;padding:7px 21px;font-size:15px}
+#blackRaid [data-cv=start]{width:100%;margin-top:10px}
+#blackRaid [data-cv=start]:disabled{background:#123849;opacity:1;color:#aac6d2;border-color:#516e7a;box-shadow:none}
+#blackRaid .cm-search{margin-top:8px}
+#blackRaid .cm-list{max-height:clamp(210px,49dvh,490px);overflow-y:auto;scrollbar-width:thin}
+#blackRaid .cm-count{margin-left:6px;color:#def9ff;font:700 12px/1.4 system-ui,sans-serif}
+#blackRaid .cm-title{padding:0 10px 9px;font-size:18px;color:#ffefcf;overflow-wrap:anywhere}
+#blackRaid .cm-entry{display:flex;align-items:center;padding:8px 8px 11px}
+#blackRaid .cm-password{flex:1 1 auto;margin-right:7px}
+#cupMatches .cm-seats li:last-child:nth-child(odd){grid-column:1/-1}
+#blackRaid .cm-error:not(:empty){color:#ffcfaa;padding:6px 8px;overflow-wrap:anywhere}
+#blackRaid[data-screen=waiting] .cv-intro{padding:4px 0 12px}
+#blackRaid[data-screen=waiting] .cv-intro h3{font-size:22px;overflow-wrap:anywhere;line-height:1.25}
+#blackRaid[data-screen=waiting] .cv-intro p{font-size:13px}
+#blackRaid[data-screen=waiting] .cv-roster{grid-template-columns:repeat(2,minmax(0,1fr))}
+#blackRaid[data-screen=waiting] .cv-roster li{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px;min-height:43px;padding:7px 9px;font-size:14px
+}
+#blackRaid[data-screen=waiting] .cv-roster b{min-width:0;color:#a4c7d8;font-size:11px}
+#blackRaid[data-screen=waiting] .cv-roster strong{font-size:12px}
+#blackRaid[data-screen=waiting] .cv-roster [data-type=open] span{grid-column:2/-1;font-size:12px}
+#blackRaid[data-screen=waiting] .cv-roster [data-type=open] strong{display:none}
+#blackRaid[data-screen=waiting] .cv-note{margin:12px 2px 0;font-size:12px;line-height:1.5}
+#blackRaid .cv-chat{
+ margin:14px 0 0;padding:10px;background:#0c3346ed;border:1px solid #56899a;border-radius:12px
+}
+#blackRaid .cv-chat h3{font-size:15px;color:var(--gold);margin-bottom:7px}
+#blackRaid [data-cv=chatLog]{
+ height:clamp(108px,21dvh,210px);padding:8px 10px;background:#041b2ae6;border-radius:7px;
+ overflow:auto;word-break:normal;overflow-wrap:anywhere;scrollbar-width:thin;font:500 14px/1.55 system-ui,sans-serif
+}
+#blackRaid [data-cv=chatLog]:empty::before{content:'함께 낚시할 분들에게 인사해 보세요.';color:#aac7d5;font-size:13px}
+#blackRaid [data-cv=chatLog] li+li{margin-top:6px}
+#blackRaid [data-cv=chatLog] b{margin-right:7px;color:var(--gold)}
+#blackRaid [data-cv=chatLog] [data-mine] b{color:var(--foam)}
+#blackRaid [data-cv=chatForm]{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin-top:8px}
+#blackRaid [data-cv=chatSend]{padding:6px 14px;color:#cbfff0;border-color:#71b4ad;background:linear-gradient(#186968,#10454d);box-shadow:0 2px #041e26}
+@media(max-width:365px){
+ #blackRaid[data-screen=waiting] .cv-roster li{padding:6px;font-size:13px;gap:3px}
+ #blackRaid [data-cv=chatSend]{padding-inline:10px}
+ #blackRaid .cv-chat{padding:8px}
+}
+@media(orientation:landscape) and (min-width:560px) and (max-height:500px){
+ #blackRaid[data-screen=waiting] [data-cv=lobby]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);column-gap:12px;align-items:start}
+ #blackRaid[data-screen=waiting] [data-cv=waiting]{grid-column:2;grid-row:1/5}
+ #blackRaid [data-cv=start]{margin-top:0}
+ #blackRaid .cv-chat{margin-top:8px}
+ #blackRaid[data-screen=waiting] .cv-roster{grid-template-columns:1fr;gap:4px}
+ #blackRaid[data-screen=waiting] .cv-roster li{min-height:34px;padding-block:3px}
+ #blackRaid [data-cv=createForm]{gap:10px}
 }

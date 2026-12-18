@@ -1,7 +1,7 @@
 'use strict';
 // The server decides starts, standings and results. Local score is only used
 // for immediate feedback on the player's own tackle and bingo card.
-function createContestView({join,leave,close,control,rankings,matches,fishImage,drawFishing,bindings={},tone=()=>{},vibrate=()=>{}}){
+function createContestView({join,create:createRoom,start,chat,leave,close,control,rankings,matches,fishImage,drawFishing,bindings={},tone=()=>{},vibrate=()=>{}}){
  const dlg=document.createElement('dialog');
  dlg.id='blackRaid';
  dlg.setAttribute('aria-labelledby','cvTitle');
@@ -31,24 +31,36 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
   <div class="cv-scroll" data-cv="scroll">
    <div data-cv="matches"></div>
    <section data-cv="menu">
-    <div class="cv-intro"><small>4인 낚시 대전 · 일반 낚시와 같은 버튼 배치</small><h3>어떤 경기에 참가할까요?</h3><p>24시간 · 전 레벨 · 내 장비와 능력치 적용</p><p>상대 기록은 경기 종료 후 공개됩니다.</p></div>
+    <div class="cv-intro"><small>4인 낚시 대전 · 24시간 · 전 레벨</small><h3>새 방 만들기</h3><p>참가할 방은 위의 대전 현황에서 찾으세요.</p></div>
     <div class="cv-modes">
      <button data-join="bingo" type="button">
       <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="50" height="50" rx="5"/><path opacity=".6" d="M17 7v50M27 7v50M37 7v50M47 7v50M7 17h50M7 27h50M7 37h50M7 47h50"/><path stroke="#ffdb80" stroke-linecap="round" stroke-width="5" d="m12 12 40 40M12 32h40M32 12v40"/></svg>
-      <span><small>5 × 5 · 최대 10분</small><strong>빙고전</strong><span>같은 25종을 각자 다른 순서로 배치합니다. 직접 잡은 어종으로 가로·세로·대각선 3줄을 먼저 완성하세요. 서버가 3줄 완성을 확인하면 모두의 경기가 끝납니다.</span></span>
-      <b>참가하기 <i aria-hidden="true">›</i></b>
+      <span><small>5 × 5 · 최대 10분</small><strong>빙고전</strong><span>같은 25종을 각자 섞은 판에 직접 잡은 어종만 표시합니다. 가로·세로·대각선 3줄을 먼저 완성하세요.</span></span>
+      <b>빙고전 방 만들기 <i aria-hidden="true">›</i></b>
      </button>
      <button data-join="count" type="button">
       <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="32" cy="36" r="22"/><path d="M26 6h12m-6 0v7m18-2 5 5m-3-2-5 5M32 19v3m0 28v3m-17-17h3m28 0h3"/><path stroke="#ffdb80" stroke-width="4" d="m32 36 10-10m-12 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>
       <span><small>제한 시간 2분</small><strong>마릿수전</strong><span>2분 동안 가장 많이 낚으면 승리합니다. 놓쳐도 바로 다음 물고기가 찾아옵니다.</span></span>
-      <b>참가하기 <i aria-hidden="true">›</i></b>
+      <b>마릿수전 방 만들기 <i aria-hidden="true">›</i></b>
      </button>
     </div>
-    <div class="cv-policy"><strong>4명 매칭 완료 시 1인당 출조권 1장 사용</strong>
+    <div class="cv-policy"><strong>4명이 모여 방장이 시작할 때 각자 출조권 1장 사용</strong>
+     <p>내 장비와 능력치 적용 · 일반 낚시와 같은 버튼 배치<br>상대 기록은 경기 종료 후 공개됩니다.</p>
      <p>일반부터 울트라까지 · 보물 없음<br>잡은 물고기의 상점 판매가를 코인으로 자동 정산합니다.</p>
      <p>경험치 · 1위 +3 · 2위 +2 · 3위 +1 · 4위 +0<br>기권하거나 한 번도 조작하지 않으면 보상이 없습니다.</p>
     </div>
    </section>
+   <form data-cv="createForm" hidden autocomplete="off">
+    <div class="cv-intro"><small data-cv="createMode"></small><h3>새 방 만들기</h3></div>
+    <label>방 이름 <small>필수 · 1~24자</small>
+     <input data-cv="roomTitle" placeholder="방 이름을 입력하세요" required maxlength="24" enterkeyhint="next">
+    </label>
+    <label>비밀번호 <small>선택 · 최대 16자</small>
+     <input data-cv="roomPassword" placeholder="비워 두면 공개방이 됩니다" type="password" maxlength="16" autocomplete="new-password" enterkeyhint="done">
+    </label>
+    <p>4명이 모이면 방장이 경기를 시작할 수 있습니다.<br>시작할 때 1인당 출조권 1장을 사용합니다.</p>
+    <button type="submit" data-cv="createSubmit">방 만들기</button>
+   </form>
    <section data-cv="rankPanel" hidden>
     <div class="cv-rank-tabs" role="group" aria-label="랭킹 종목">
      <button type="button" data-ranking="bingo">빙고전<small>3줄 최단 시간</small></button>
@@ -66,9 +78,21 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
    <section data-cv="lobby" hidden>
     <div class="cv-intro"><small data-cv="mode"></small><h3 data-cv="heading"></h3><p data-cv="detail"></p></div>
     <ol class="cv-roster" data-cv="roster"></ol>
+    <section data-cv="waiting" hidden>
+     <button type="button" data-cv="start">경기 시작</button>
+     <div class="cv-chat">
+      <h3>대기방 채팅</h3>
+      <ol data-cv="chatLog" role="log" aria-label="대기방 채팅" tabindex="0"></ol>
+      <form data-cv="chatForm" autocomplete="off">
+       <input data-cv="chatInput" type="text" placeholder="메시지 입력 (최대 120자)" maxlength="120" aria-label="채팅 메시지" enterkeyhint="send" required>
+       <button data-cv="chatSend" type="submit">전송</button>
+      </form>
+     </div>
+     <p class="cv-note">방장이 나가면 다음 참가자가 방장을 맡습니다.<br>연결이 60초간 끊기면 자리가 비워집니다.</p>
+    </section>
     <p data-cv="tip" class="cv-note"></p>
     <div class="cv-bottom">
-     <button data-cv="back" type="button">대기 취소</button>
+     <button data-cv="back" type="button">종목 선택</button>
      <button data-cv="again" type="button" hidden>다시 참가</button>
     </div>
    </section>
@@ -122,6 +146,8 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
  });
  let room=null,phase='menu',interactive=false,pending=false,confirming=false;
  let rankRequest=0,records=null,category='bingo';
+ let creation='',chatRoom=null;
+ const history=new Map();
  let boardKey='',markKey='',playerKey='',lastTick=-1,lastFlash='',lastStage='',localScore=null;
  function status(message){
   text(ui.status,message||'');
@@ -211,9 +237,10 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
   buttons[key].classList.add('cv-held');
  }
  function switchScreen(next){
-  // A delayed resume with no match must not close the standings.
-  if(!ui.rankPanel.hidden&&dlg.open&&phase===next&&next==='menu')return;
-  matches?.place(!dlg.open?undefined:next==='menu'||next==='waiting'?ui.matches:null);
+  if(dlg.open&&phase===next&&next==='menu'&&(!ui.rankPanel.hidden||creation))return;
+  creation='';ui.createForm.hidden=true;ui.roomTitle.value=ui.roomPassword.value='';
+  if(next!=='waiting'){chatRoom=null;history.clear();ui.chatLog.textContent=ui.chatInput.value=''}
+  matches?.place(dlg.open&&(next==='menu'||next==='waiting')?ui.matches:null,next==='menu'?enterRoom:undefined);
   rankRequest++;records=null;ui.rankPanel.hidden=true;
   ui.rankOpen.hidden=next!=='menu'&&next!=='done';
   if(phase!==next){
@@ -235,24 +262,77 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
   }
   ui.play.hidden=!playing;ui.scroll.hidden=playing;
   ui.menu.hidden=next!=='menu';ui.lobby.hidden=playing||next==='menu';
-  ui.clock.hidden=!playing;
+  ui.clock.hidden=!playing;ui.waiting.hidden=next!=='waiting';
   ui.exit.disabled=false;
-  text(ui.exit,playing?'기권':next==='waiting'?'대기 취소':'닫기');
+  text(ui.exit,playing?'기권':next==='waiting'?'방 나가기':'닫기');
   text(ui.title,next==='menu'?'바바컵':(playing?'바바컵 · ':'')+label(room.mode));
  }
  function choose(){room=null;status('');switchScreen('menu')}
- function open(){if(!dlg.open){choose();dlg.showModal();matches?.place(ui.matches)}}
+ function open(){if(!dlg.open){choose();dlg.showModal();matches?.place(ui.matches,enterRoom)}}
  function hide(){interactive=false;releaseAll();if(dlg.open)dlg.close();choose()}
- async function run(action){
-  if(pending)return;
-  matches?.close();pending=true;
-  const locked=[...Object.values(modes),ui.again,ui.back,ui.rankOpen];
-  for(const b of locked)b.disabled=true;
-  try{await action()}catch(e){status(e.message||'연결을 확인한 뒤 다시 시도해 주세요.')}
-  finally{pending=false;for(const b of locked)b.disabled=false}
+ function updateStart(){
+  const host=phase==='waiting'&&room?.hostSeat!=null&&room.hostSeat===room.seat;
+  ui.start.hidden=!host;
+  ui.start.disabled=!host||pending||room.players.filter(Boolean).length!==4;
  }
+ async function run(action,propagate=false){
+  if(pending)return;
+  pending=true;status('');
+  const locked=[...Object.values(modes),ui.again,ui.back,ui.rankOpen,ui.createSubmit,ui.chatSend];
+  for(const b of locked)b.disabled=true;
+  updateStart();
+  try{await action()}catch(e){
+   if(propagate)throw e;
+   status(e.message||'연결을 확인한 뒤 다시 시도해 주세요.');
+  }finally{
+   pending=false;for(const b of locked)b.disabled=false;
+   updateStart();
+  }
+ }
+ function enterRoom(data){
+  if(phase==='menu'&&!creation&&!pending)return run(()=>join(data),true);
+ }
+ function newRoom(mode){
+  if(pending||phase!=='menu')return;
+  creation=mode;status('');matches?.place(null);
+  ui.menu.hidden=ui.rankOpen.hidden=true;
+  ui.createForm.hidden=false;ui.scroll.scrollTop=0;
+  text(ui.createMode,label(mode)+' · 4인 대전');text(ui.exit,'돌아가기');
+  ui.roomTitle.focus();
+ }
+ const clean=value=>value.normalize('NFC').trim();
+ ui.createForm.onsubmit=e=>{
+  e.preventDefault();
+  if(!creation||pending||phase!=='menu')return;
+  const mode=creation,title=clean(ui.roomTitle.value),password=clean(ui.roomPassword.value);
+  if(!title||[...title].length>24){
+   status('방 이름을 1~24자로 입력하세요.');ui.roomTitle.focus();return;
+  }
+  if([...password].length>16){
+   status('비밀번호는 최대 16자입니다.');ui.roomPassword.focus();return;
+  }
+  return run(()=>createRoom({mode,title,password}));
+ };
+ ui.start.onclick=()=>{
+  if(phase==='waiting'&&!ui.start.disabled&&!ui.start.hidden)return run(start);
+ };
+ ui.chatForm.onsubmit=e=>{
+  e.preventDefault();
+  if(phase!=='waiting'||pending)return;
+  const id=room.id,raw=ui.chatInput.value,message=clean(raw);
+  if(!message||[...message].length>120){
+   status('메시지를 1~120자로 입력하세요.');ui.chatInput.focus();return;
+  }
+  return run(async()=>{
+   await chat(message);
+   if(room?.id===id&&phase==='waiting'&&ui.chatInput.value===raw)ui.chatInput.value='';
+  });
+ };
  async function exit(){
   if(confirming||pending||ui.exit.disabled)return;
+  if(creation){
+   const mode=creation;creation='';choose();modes[mode].focus();return;
+  }
   if(!ui.rankPanel.hidden){
    ui.rankPanel.hidden=true;switchScreen(phase);ui.scroll.scrollTop=0;ui.rankOpen.focus();return;
   }
@@ -262,13 +342,16 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
    try{accepted=await BabaDialog.confirm('경기를 기권할까요?','기권하면 출조권이 반환되지 않고 코인과 경험치도 받을 수 없습니다. 이 경기에 다시 참가할 수 없습니다.','기권하기')}
    finally{confirming=false}
    if(accepted&&phase==='playing'&&id===room?.id&&!ui.exit.disabled)run(leave);
-  }else if(phase==='waiting')run(leave);
+  }else if(phase==='waiting')return run(leave);
   else close();
  }
  ui.exit.onclick=exit;
- for(const key of Object.keys(modes))modes[key].onclick=()=>run(()=>join(key));
+ for(const key of Object.keys(modes))modes[key].onclick=()=>newRoom(key);
  ui.back.onclick=()=>run(leave);
- ui.again.onclick=()=>run(()=>join(room.mode));
+ ui.again.onclick=()=>run(async()=>{
+  await leave();
+  if(phase==='menu')matches?.open();
+ });
  dlg.addEventListener('cancel',e=>{
   e.preventDefault();
   if(!ui.card.hidden){showBoard(false);ui.bingoToggle.focus();return}
@@ -342,12 +425,33 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
    cell.setAttribute('aria-label',cell.title+(state==='line'?' 완성':state==='hit'?' 획득':'')+(focus?' 입질':''));
   });
  }
+ function updateChat(r){
+  const log=ui.chatLog,messages=r.messages||[];
+  if(chatRoom!==r.id){
+   chatRoom=r.id;history.clear();log.textContent='';ui.chatInput.value='';
+  }
+  const follow=log.scrollHeight-log.clientHeight-log.scrollTop<24;
+  const ids=new Set(messages.map(m=>m.id));
+  for(const [id,item] of history){
+   if(!ids.has(id)){item.remove();history.delete(id)}
+  }
+  let added=false;
+  for(const m of messages){
+   if(history.has(m.id))continue;
+   const item=create('li'),author=create('b'),body=create('span');
+   if(m.mine)item.dataset.mine='yes';
+   text(author,m.mine?'나':m.name);text(body,m.text);
+   item.append(author,body);log.append(item);history.set(m.id,item);added=true;
+  }
+  if(added&&follow)log.scrollTop=log.scrollHeight;
+ }
  function players(r,local,settling=false){
   const bingo=r.mode==='bingo',finished=phase==='done',waiting=phase==='waiting';
   // Before verification, only names and seats belong in the UI. This also
   // keeps the hidden roster and tooltips free of other players' records.
   const people=r.players.filter(Boolean).map(p=>finished?p:{seat:p.seat,name:p.name});
-  const key=JSON.stringify([r.seat,phase,settling,local?.count,local?.lines,people]);
+  if(waiting)updateChat(r);
+  const key=JSON.stringify([r.id,r.seat,r.hostSeat,phase,settling,local?.count,local?.lines,people]);
   if(playerKey===key)return;
   playerKey=key;
   const sorted=finished?people.slice().sort((a,b)=>(a.rank||99)-(b.rank||99)||a.seat-b.seat):people;
@@ -360,7 +464,7 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
    set(row,'type',!p?'open':p.forfeit?'out':me?'me':'rival');
    text(rank,finished?(p?.forfeit?'–':p?.rank?p.rank+'위':'–'):String(seat+1).padStart(2,'0'));
    text(person,p?(me?'나 · ':'')+p.name:'참가자 대기 중');
-   text(stat,waiting?(p?'참가':'…'):finished&&bingo&&p&&!p.forfeit?short+' · '+(p.count||0)+'마리':short);
+   text(stat,waiting?(p?p.seat===r.hostSeat?'방장':'참가':'…'):finished&&bingo&&p&&!p.forfeit?short+' · '+(p.count||0)+'마리':short);
    reward.hidden=!finished||!p||!!p.forfeit;
    text(reward,reward.hidden?'':Number(p.coins??0).toLocaleString('ko-KR')+'코인 · 경험치 +'+(p.xp??0));
    set(tile,'type',row.dataset.type);
@@ -368,10 +472,13 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
    tile.title=p?((p.rank?p.rank+'위 · ':'')+p.name+' · '+short):'';
   });
   if(waiting){
-   text(ui.mode,'바바컵 · '+label(r.mode));
-   text(ui.heading,'참가 대기 중  '+people.length+' / 4');
-   text(ui.detail,'4명이 모이면 출조권 1장을 사용하고 자동으로 시작합니다.');
-   text(ui.tip,(bingo?'서버가 3줄 완성을 확인하면 경기가 끝납니다.\n남은 순위는 완성한 줄, 채운 칸 순입니다.':'마릿수가 같으면 그 기록을 먼저 달성한 사람이 앞섭니다.')+'\n상대 기록은 경기 종료 후 공개됩니다.\n돌진 예고가 뜨면 왼쪽 아래 드랙 풀기를 길게 누르고, 돌진이 끝나면 오른쪽 아래 릴 감기를 누르세요.\n매칭 후 기권하면 출조권은 반환되지 않습니다.');
+   const host=r.seat===r.hostSeat;
+   text(ui.mode,label(r.mode)+' · '+people.length+' / 4명');
+   text(ui.heading,(r.locked?'🔒 ':'')+(r.title||'바바컵 대기방'));
+   text(ui.detail,people.length<4?'4명이 모이면 방장이 시작할 수 있습니다.':
+    host?'참가자가 모두 모였습니다. 경기를 시작하세요.':'방장이 경기를 시작하기를 기다리고 있습니다.');
+   updateStart();
+   text(ui.tip,(bingo?'서버가 3줄 완성을 확인하면 경기가 끝납니다.':'동점이면 먼저 기록한 사람이 앞섭니다.')+' 경기 시작 시 출조권 1장을 사용하며 기권해도 돌려받을 수 없습니다.');
    ui.back.hidden=ui.again.hidden=true;ui.tip.hidden=false;
   }
   if(finished){

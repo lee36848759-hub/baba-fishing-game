@@ -8,24 +8,32 @@ declare
  args jsonb:='{"name":"test","batch":1,"mode":"count","hero":"nami","revision":1,"kit":{"mode":"count"}}';
  original jsonb:='{"active":"nami","crew":{"nami":{"coins":100,"xp":10}},"xpCurveVersion":5}';
 begin
- if exists(select 1 from baba_raid.contests c join baba_raid.contest_players p on p.room_id=c.id where c.start_ms is null) then
-  raise exception 'Only run the contest fixture with empty queues';
- end if;
  foreach m in array team loop
   insert into public.baba_rpg_profiles(member_id,revision,state) values(m,1,original);
  end loop;
  data:=public.baba_contest(team[1],'join',null,args);
+ assert data->>'error'='CONTEST_UPDATE_REQUIRED','old client cannot auto-match';
+ data:=public.baba_contest(team[1],'create',null,args||'{"title":"빈 방"}');
  rid:=(data->>'id')::uuid;
- data:=public.baba_contest(team[1],'join',null,args);
- assert jsonb_array_length(data->'players')=1,'duplicate join';
+ assert data->>'state'='waiting' and data->>'locked'='false','open room';
+ assert public.baba_contest(team[1],'create',null,args||'{"title":"두 번째 방"}')->>'error'='CONTEST_ALREADY_JOINED','double room';
  perform public.baba_contest(team[1],'leave',rid,'{}');
+ assert not exists(select 1 from baba_raid.contests where id=rid),'empty room closed';
  assert (select used from public.baba_v335_quota(team[1],clock_timestamp()))=0,'queue costs a trip';
- for i in 1..4 loop
-  data:=public.baba_contest(team[i],'join',null,args);
-  assert jsonb_array_length(data->'players')=i,'waiting list';
-  if i<4 then assert data->>'state'='waiting','early start';end if;
- end loop;
+ data:=public.baba_contest(team[1],'create',null,args||'{"title":"돔 낚시"}');
  rid:=(data->>'id')::uuid;
+ for i in 2..4 loop
+  data:=public.baba_contest(team[i],'join',rid,args);
+  assert jsonb_array_length(data->'players')=i,'waiting list';
+  assert data->>'state'='waiting','fourth player must not auto-start';
+ end loop;
+ assert public.baba_contest(team[4],'start',rid,'{}')->>'error'='CONTEST_HOST','host only';
+ foreach m in array team loop
+  assert (select used from public.baba_v335_quota(m,clock_timestamp()))=0,'unstarted room charged';
+ end loop;
+ data:=public.baba_contest(team[1],'start',rid,'{}');
+ assert data->>'start'=public.baba_contest(team[1],'start',rid,'{}')->>'start','duplicate start';
+ assert public.baba_contest(team[4],'leave',rid,'{"waiting":true}')->>'state'='playing','start/leave race';
  assert data->>'state'='playing' and (data->>'end')::bigint-(data->>'start')::bigint=120000,'timer';
  assert public.baba_contest(gen_random_uuid()::text,'read',rid,'{}')->>'id' is null,'another member';
  foreach m in array team loop
@@ -53,8 +61,11 @@ begin
   assert (data->'players'->(i-1)->>'rank')::int=i,'rank';
  end loop;
  args:=args||'{"mode":"bingo","revision":2}'::jsonb;
- foreach m in array team loop data:=public.baba_contest(m,'join',null,args);end loop;
+ data:=public.baba_contest(team[1],'create',null,args||'{"title":"빙고 방"}');
  rid:=(data->>'id')::uuid;
+ for i in 2..4 loop perform public.baba_contest(team[i],'join',rid,args);end loop;
+ data:=public.baba_contest(team[1],'start',rid,'{}');
+ assert data->>'state'='playing' and (data->>'end')::bigint-(data->>'start')::bigint=600000,'bingo timer';
  update baba_raid.contests set start_ms=start_ms-11000 where id=rid;
  assert not (public.baba_cup_finish_signal(team[1],rid)->>'ended')::boolean,'no early stop';
  assert public.baba_cup_finish_signal(gen_random_uuid()::text,rid) is null,'no spectator';

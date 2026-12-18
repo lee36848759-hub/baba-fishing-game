@@ -1,9 +1,30 @@
-// Only integer tick/button transitions cross the trust boundary. Neither
-// fish, loadouts, ranks nor currencies are ever read from a client's packet.
+// Lobby fields and final controls are accepted separately. Never accept a
+// client's seat, host status, loadout, score or currency.
+const roomErrors=new Map(Object.entries({
+ CONTEST_PASSWORD:'방 비밀번호가 맞지 않습니다.',
+ CONTEST_FULL:'이미 네 명이 모두 참가한 방입니다.',
+ CONTEST_CLOSED:'이미 시작했거나 종료된 방입니다. 대전 현황을 다시 확인해 주세요.',
+ CONTEST_HOST:'방장만 경기를 시작할 수 있습니다.',
+ CONTEST_NEED_FOUR:'네 명이 모두 모이면 경기를 시작할 수 있습니다.',
+ CONTEST_INVALID:'방 정보와 입력 내용을 확인해 주세요.',
+ CONTEST_RATE:'잠시 후 다시 시도해 주세요.',
+ CONTEST_CHAT_RATE:'메시지를 너무 자주 보냈습니다. 잠시 후 다시 보내 주세요.',
+ CONTEST_TICKETS:'남은 출조권이 없습니다.',
+ CONTEST_PROFILE_CHANGED:'장비나 캐릭터가 바뀌었습니다. 다시 참가해 주세요.',
+ CONTEST_UPDATE_REQUIRED:'바바컵이 업데이트되었습니다. 새로고침 후 다시 참가해 주세요.',
+ CONTEST_ALREADY_JOINED:'이미 다른 방에 참가하고 있습니다. 먼저 참가한 방을 나가 주세요.'
+}));
+function lobbyText(raw,label,limit,optional=false){
+ if(optional&&raw===undefined)return '';
+ if(typeof raw!=='string'||/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u.test(raw))throw Error(label+' 입력을 확인해 주세요.');
+ const value=raw.normalize('NFC').trim();
+ if((!optional&&!value)||[...value].length>limit)throw Error(label+' 길이를 확인해 주세요. (최대 '+limit+'자)');
+ return value;
+}
+const finalFields=new Set(['seat','name','forfeit','count','lines','marked','completedAt','lastCatch','coins','rank','xp','winner']);
 export function contestWorker(RPG,E,announce=()=>{}){
  const bad=()=>{throw Error('경기 조작 기록을 확인할 수 없습니다.')};
  function entry(profile,mode,who){
-  if(!['bingo','count'].includes(mode))bad();
   const s=profile?.state;
   if(!s?.crew?.[s.active])throw Error('먼저 캐릭터를 선택해 주세요.');
   const upgrade=!(s.xpCurveVersion>=RPG.xpCurveVersion);
@@ -51,9 +72,13 @@ export function contestWorker(RPG,E,announce=()=>{}){
  }
  function visible(r,message){
   if(!r.id)return {ok:true,now:r.now,room:null,message};
-  const {id,mode,state,start,end,seat}=r;
-  const players=state==='done'?r.players:r.players.map(({seat,name})=>({seat,name}));
-  const room={id,mode,state,start,end,seat,players,config:null};
+  const {id,mode,title,locked,hostSeat,state,start,end,seat}=r;
+  const players=state==='done'?r.players.map(p=>Object.fromEntries(Object.entries(p).filter(([k])=>finalFields.has(k))))
+   :r.players.map(({seat,name})=>({seat,name}));
+  const room={id,mode,title,locked,hostSeat,state,start,end,seat,players,config:null};
+  if(state==='waiting'){
+   room.messages=(r.messages??[]).map(({id,seat,name,text,mine})=>({id,seat,name,text,mine}));
+  }
   if(state==='playing'){
    room.config=E.reseed(r.kit,r.seed,seat);
    room.submitted=!!r.submitted;
@@ -66,8 +91,8 @@ export function contestWorker(RPG,E,announce=()=>{}){
    const {data,error}=await db.rpc('baba_cup_matches',{p_member:member.id});
    if(error||!Array.isArray(data?.rooms)||!Number.isFinite(data.now))throw Error('CONTEST_MATCHES');
    // Keep this separate from admission, including when the viewer is queued.
-   return {ok:true,now:data.now,rooms:data.rooms.map(({mode,state,start,end,players})=>({
-    mode,state,start,end,players:players.map(({seat,name,mine,state})=>({seat,name,mine,state}))
+   return {ok:true,now:data.now,rooms:data.rooms.map(({id,mode,title,locked,hostSeat,state,start,end,players})=>({
+    id,mode,title,locked,hostSeat,state,start,end,players:players.map(({seat,name,mine,state})=>({seat,name,mine,state}))
    }))};
   }
   if(input.op==='ranks'){
@@ -77,22 +102,27 @@ export function contestWorker(RPG,E,announce=()=>{}){
   }
   const call=async(op,args={})=>{
    const {data,error}=await db.rpc('baba_contest',{p_member:member.id,p_op:op,
-    p_room:op==='join'||op==='resume'?null:input.id,p_args:args});
-   if(error){
-    if(error.message.includes('CONTEST_TICKETS'))throw Error('남은 출조권이 없습니다.');
-    if(error.message.includes('CONTEST_PROFILE_CHANGED'))throw Error('장비나 캐릭터가 바뀌었습니다. 다시 참가해 주세요.');
-    throw Error('CONTEST_STORAGE');
-   }
+    p_room:op==='create'||op==='resume'?null:input.id,p_args:args});
+   if(error||!data||data.error)throw Error(roomErrors.get(error?.message??data?.error)??'CONTEST_STORAGE');
    return data;
   };
-  if(input.op==='join'){
-   if(input.batch!==1||input.cupRules!==E.cupRules)throw Error('바바컵이 업데이트되었습니다. 새로고침 후 다시 참가해 주세요.');
+  if(input.op==='create'||input.op==='join'){
+   if(input.batch!==1||input.cupRules!==E.cupRules||(input.op==='join'&&!input.id))throw Error(roomErrors.get('CONTEST_UPDATE_REQUIRED'));
+   if(!['bingo','count'].includes(input.mode))throw Error(roomErrors.get('CONTEST_INVALID'));
+   const lobby={password:lobbyText(input.password,'비밀번호',16,true)};
+   if(input.op==='create')lobby.title=lobbyText(input.title,'방 제목',24);
    const {data,error}=await db.from('baba_rpg_profiles').select('state,revision').eq('member_id',member.id).maybeSingle();
    if(error)throw Error('CONTEST_PROFILE');
-   const r=await call('join',entry(data,input.mode,member));
+   const r=await call(input.op,{...entry(data,input.mode,member),...lobby});
    return visible(r,'참가 조건이 변경됐습니다. 다시 시도해 주세요.');
   }
-  if(input.op==='leave')return visible(await call('leave'));
+  if(input.op==='start'||input.op==='chat'){
+   const r=await call(input.op,input.op==='chat'?{text:lobbyText(input.text,'메시지',120)}:{});
+   const reply=visible(r,'참가 시간이 만료되었습니다. 대전 현황을 다시 확인해 주세요.');
+   if(input.op==='start'&&r.state==='waiting')reply.message='참가 조건이 변경된 분이 있어 시작되지 않았습니다. 참가자를 다시 확인해 주세요.';
+   return reply;
+  }
+  if(input.op==='leave')return visible(await call('leave',input.waiting===true?{waiting:true}:{}));
   const r=await call(input.op==='resume'?'resume':'read');
   if(input.op==='submit'&&r.state==='playing'&&!r.submitted&&r.now>=r.start){
    const update=replay(r,input.trace);

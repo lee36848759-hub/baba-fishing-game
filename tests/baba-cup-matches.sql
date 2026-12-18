@@ -34,7 +34,7 @@ begin
    seen_ms,forfeited,tick,kit,score,checkpoint)
  select rooms[n],case when n=3 and s=2 then viewer else gen_random_uuid()::text end,
    s,tag||n||s,'nami',1,
-   ts-case when n in (3,7) or (n=1 and s=2) then 45000 else 1500 end,
+   ts-case when n in (3,7) or (n=1 and s=2) then 75000 else 1500 end,
    n in (1,3) and s=3,case when n=4 and s=1 then 2400 else 0 end,
    '{"rod":"private-kit"}','{"count":11,"coins":700,"marked":["private-catch"]}',
    '{"secret":"private-checkpoint"}'
@@ -55,8 +55,8 @@ begin
   expected := (array['waiting','starting','playing','settling'])[i];
   assert room->>'state'=expected,'wrong room status or missing room';
   assert room->>'mode'=(array['bingo','count','bingo','count'])[i];
-  assert room - array['mode','state','start','end','players']='{}'::jsonb,'private match fields';
-  assert position(rooms[i]::text in room::text)=0 and position('private-' in room::text)=0,'private match values';
+  assert room - array['id','title','locked','hostSeat','mode','state','start','end','players']='{}'::jsonb,'private match fields';
+  assert (room->>'id')::uuid=rooms[i] and position('private-' in room::text)=0,'private match values';
   assert jsonb_array_length(room->'players')=case when i=1 then 2 else 4 end,
     'waiting filters must not remove players after countdown';
   if i=1 then

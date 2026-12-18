@@ -1,11 +1,11 @@
 'use strict';
 // A room uses a server start time and a deterministic 20 Hz local simulation.
 // Only the final list of button changes goes to the scoring service.
-function setupContest({entry,request,home,homeVisible,hero,fishImage,drawFishing,bindings,tone,vibrate,watch}){
- const matches=home&&typeof createCupMatches==='function'?createCupMatches({home,request,homeVisible}):null;
+function setupContest({entry,request,hero,fishImage,drawFishing,bindings,tone,vibrate,watch}){
+ const matches=typeof createCupMatches==='function'?createCupMatches({request}):null;
  const rankings=async()=> (await request({op:'ranks'})).rankings;
- const E=ContestEngine,view=createContestView({join,leave,close,control,rankings,matches,fishImage,drawFishing,bindings,tone,vibrate});
- let room=null,game=null,trace=[],shown=false,leaving=false,busy='',queued='';
+ const E=ContestEngine;
+ let room=null,game=null,trace=[],shown=false,leaving=false,busy='',inFlight=null,pending=null;
  let timer=0,frame=0,offset=0,failures=0,epoch=0,stopWatch=null,final=false;
  let key='',savedAt=0,hiddenAt=null,pulse=0;
  const held=new Set();
@@ -47,25 +47,54 @@ function setupContest({entry,request,home,homeVisible,hero,fishImage,drawFishing
   cancelAnimationFrame(frame);clearTimeout(timer);
   unwatch();forget();release();
   frame=timer=savedAt=0;hiddenAt=null;
-  room=game=null;trace=[];failures=0;leaving=final=false;queued='';
+  room=game=null;trace=[];failures=0;leaving=final=false;
  }
  function close(){
-  if(live()||leaving||busy==='join')return;
+  if(live()||pending)return;
   epoch++;shown=false;clear();view.hide();
  }
- function leave(){
-  if(!live()){clear();view.choose();return}
-  if(room.submitted||final){view.status('최종 순위를 확인하고 있어요.');return}
-  leaving=true;release();clearTimeout(timer);
-  view.status(room.state==='waiting'?'매칭 취소 중…':'경기에서 나가는 중…');
-  if(!busy)return send('leave');
+ const create=({mode,title,password=''})=>command('create',{mode,title,password});
+ const join=({id,mode,password=''})=>command('join',{id,mode,password});
+ const start=()=>command('start');
+ const chat=text=>command('chat',{text});
+ const leave=()=>command('leave');
+ const view=createContestView({create,join,start,chat,leave,close,control,rankings,matches,fishImage,drawFishing,bindings,tone,vibrate});
+ // Wait for a heartbeat or reconnect in progress, then re-check this seat.
+ // Duplicate taps share one promise. Never retry a write with a saved payload.
+ function command(op,fields={}){
+  if(pending){
+   if(pending.op===op)return pending.promise;
+   return Promise.reject(Error('이전 요청을 처리하고 있어요.'));
+  }
+  const item={op};
+  pending=item;
+  item.promise=perform(op,fields).finally(()=>{pending=null});
+  return item.promise;
  }
- function join(mode){
-  if(!shown||live())return;
-  if(busy){if(busy==='resume'&&!queued)queued=mode;return}
-  if(!hero()){view.status('먼저 캐릭터를 선택해 주세요.');return}
-  clear();view.status('함께 낚시할 참가자를 찾고 있어요.');
-  return send('join',mode);
+ async function perform(op,fields){
+  const waiting=room?.state==='waiting',id=room?.id;
+  if(busy==='resume'||busy==='sync')await inFlight;
+  if(!shown||busy)throw Error('경기 상태를 확인하고 있어요.');
+  if(op==='create'||op==='join'){
+   if(live())return; // Resume found an existing seat.
+   if(!hero())throw Error('먼저 캐릭터를 선택해 주세요.');
+   if(op==='join'&&!fields.id)throw Error('참가할 방을 선택해 주세요.');
+   clear();view.status(op==='create'?'방을 만드는 중…':'입장 중…');
+   return send(op,{...fields,batch:1,cupRules:E.cupRules});
+  }
+  if(op==='leave'){
+   if(!live()){clear();view.choose();return}
+   if(id!==room.id||waiting&&room.state!=='waiting')return;
+   if(room.submitted||final){view.status('최종 순위를 확인하고 있어요.');return}
+   leaving=true;release();view.status(waiting?'방에서 나가는 중…':'경기에서 나가는 중…');
+   return send('leave',waiting?{waiting:true}:{});
+  }
+  if(!waiting||room?.id!==id||room.state!=='waiting')throw Error('대기 중인 방에서만 사용할 수 있습니다.');
+  if(op==='start'){
+   if(room.hostSeat!==room.seat)throw Error('방장만 경기를 시작할 수 있습니다.');
+   if(room.players.length!==4)throw Error('4명이 모여야 시작할 수 있습니다.');
+  }
+  return send(op,fields);
  }
  function schedule(){
   clearTimeout(timer);
@@ -157,41 +186,50 @@ function setupContest({entry,request,home,homeVisible,hero,fishImage,drawFishing
   view.status('');
   cancelAnimationFrame(frame);draw();
  }
- async function send(op,mode){
+ function send(op,fields={}){
   if(!shown||busy)return;
-  const token=epoch;
   clearTimeout(timer);busy=op;
+  return inFlight=exchange(op,fields);
+ }
+ async function exchange(op,fields){
+  const token=epoch,admission=op==='join'||op==='create';
+  const manual=admission||op==='start'||op==='chat'||op==='leave';
   let sentAt=performance.now();
   try{
-   const payload=op==='join'?{op,mode,batch:1,cupRules:E.cupRules}:op==='resume'?{op}:
-    op==='submit'?{op,id:room.id,trace:trace.slice()}:{op,id:room.id};
+   const payload=admission||op==='resume'?{op,...fields}:
+    op==='submit'?{op,id:room.id,trace:trace.slice()}:{op,id:room.id,...fields};
    let reply;
    try{reply=await request(payload)}
    catch(error){
-    // Recover a paid seat without ever retrying admission.
-    if(op!=='join'||token!==epoch)throw error;
-    view.status('경기 참가 여부를 확인하고 있어요.');
+    // A lost reply might hide a successful admission or start. Read back
+    // the seat instead of attempting a second write. Surface rejections as-is.
+    if((!admission&&op!=='start')||token!==epoch||
+       (error.code&&!['NETWORK','SERVER_ERROR'].includes(error.code)))throw error;
+    view.status('참가 상태를 확인하고 있어요.');
     sentAt=performance.now();reply=await request({op:'resume'});
-    if(!reply.room)throw error;
+    if(!reply.room||op==='start'&&reply.room.state==='waiting')throw error;
    }
    if(token!==epoch)return;
    failures=0;
-   if(op==='leave'||!reply.room&&leaving){clear();view.choose();return}
-   const selected=queued;queued='';
+   if(op==='resume'&&!reply.room){view.status(reply.message||'');return}
+   if(admission&&!reply.room)throw Error(reply.message||'방에 입장할 수 없습니다.');
+   if(op==='leave')leaving=false;
    adopt(reply,sentAt);
-   if(!reply.room&&!reply.message&&selected)queued=selected;
+   if(op==='start'&&room?.state==='waiting')throw Error(reply.message||'참가자와 출조권을 다시 확인해 주세요.');
+   if((op==='chat'||op==='start')&&!room)throw Error(reply.message||'대기 시간이 지났거나 방이 닫혔습니다.');
   }catch(error){
    if(token!==epoch)return;
-   failures++;
    if(op==='leave')leaving=false;
    const message=error?.message||'서버 연결을 확인해 주세요.';
-   if(!live()){clear();view.choose();view.status(message)}
-   else view.status(message+' · 다시 연결 중…');
+   if(manual){
+    view.status(message);
+    throw error;
+   }
+   failures++;
+   view.status(live()?message+' · 다시 연결 중…':message);
   }finally{
-   busy='';
+   busy='';inFlight=null;
    if(token!==epoch){if(shown)send('resume');return}
-   if(leaving)return void send('leave');
-   if(queued)return void join(queued);
    schedule();
   }
  }
@@ -208,6 +246,8 @@ function setupContest({entry,request,home,homeVisible,hero,fishImage,drawFishing
    if(missing>1000)offset+=missing;
    hiddenAt=null;
   }
+  // The host may have started while a member was on another screen.
+  if(room?.state==='waiting'&&!busy)return send('sync');
   if(!frame)draw();
   schedule();
  }

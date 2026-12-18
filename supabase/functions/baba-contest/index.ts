@@ -15,9 +15,10 @@ Deno.serve(async req=>{
   if(body.length>160000)return response({error:'INVALID_REQUEST'},400);
   const input=JSON.parse(body);
   const member=await verifiedMember(input?.sessionToken,'session',await signingKey());
-  if(input.version!==5||!['join','resume','leave','sync','ranks','matches','submit','watch'].includes(input.op)||
+  if(input.op==='join'&&input.id==null)return response({error:'바바컵이 업데이트되었습니다. 새로고침 후 다시 참가해 주세요.'},409);
+  if(input.version!==5||!['create','join','start','chat','resume','leave','sync','ranks','matches','submit','watch'].includes(input.op)||
     (input.op!=='submit'&&body.length>9000)||
-    (['sync','leave','submit','watch'].includes(input.op)&&(typeof input.id!=='string'||!uuid.test(input.id))))return response({error:'INVALID_REQUEST'},400);
+    (['join','start','chat','sync','leave','submit','watch'].includes(input.op)&&(typeof input.id!=='string'||!uuid.test(input.id))))return response({error:'INVALID_REQUEST'},400);
   if(!db){
    const url=Deno.env.get('SUPABASE_URL'),secret=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
    db=createClient(url,secret,
