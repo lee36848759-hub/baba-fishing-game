@@ -2,7 +2,7 @@
 // Browser prediction and server replay use exactly the same controls and clock.
 // A contest never spends a trip, applies wear or calls the solo reward path.
 const ContestEngine=(()=>{
- const rate=DarkTrial.rate;
+ const rate=DarkTrial.rate,cupRules=2;
  const cells=Array.from({length:5},(_,i)=>i);
  const lines=[
   ...cells.map(row=>cells.map(col=>row*5+col)),
@@ -48,7 +48,7 @@ const ContestEngine=(()=>{
   // Omit journal discoveries, rewards and unrelated personal state.
   for(const key of ['unseen','discovery','unseenWeight','find','cursedFind','recoverWear','target'])delete config[key];
   config.championWear=false;
-  config.mode=mode;config.rate=rate;config.board=[];
+  config.cupRules=cupRules;config.mode=mode;config.rate=rate;config.board=[];
   config.ticks=mode==='bingo'?bingo.ticks:DarkTrial.ticks;
   return reseed(JSON.parse(JSON.stringify(config)),seed,seat);
  }
@@ -70,6 +70,18 @@ const ContestEngine=(()=>{
   const scale=g.config.mode==='bingo'?.30:.40;
   g.initial=g.distance=Math.round(g.initial*scale);
   if(g.fight.line>.22)g.fight.line=.22+.08*(g.fight.line-.22);
+  if(g.config.cupRules>=2){
+   // A fast reel used to land every fish before its first warning. Keep the
+   // equipped speed, leaving at least 0.85s until the rush (0.4s warning).
+   // The predator bonus acts only over the last 30% of a clean retrieve.
+   const travel=.70+.30/g.fight.predatorFinish,span=g.until-g.rush;
+   const earliest=17,margin=3;
+   const windTicks=Math.floor(g.distance*travel*rate/g.speed);
+   g.rush=Math.min(g.rush,g.t+Math.max(earliest,windTicks-margin));
+   g.until=g.rush+span;
+   const minimum=Math.ceil(g.speed*(earliest+margin)/(rate*travel));
+   g.initial=g.distance=Math.max(g.distance,minimum);
+  }
  }
  function create(config){
   const g=(config.mode==='bingo'?bingo:DarkTrial).create(config);
@@ -101,5 +113,5 @@ const ContestEngine=(()=>{
    if(g.config.mode==='bingo'&&score(g).lines>=3)g.completedAt=g.t;
   }
  }
- return {rate,make,reseed,create,step,stage,soulReady,score,coins,lineCells};
+ return {rate,cupRules,make,reseed,create,step,stage,soulReady,score,coins,lineCells};
 })();

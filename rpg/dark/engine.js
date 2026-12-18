@@ -287,9 +287,12 @@ function createFishingTrial({duration=120,drawIndex}={}){
   exhaust(g,tier===15?2.75:2.5);
   if(tier!==15||amount<=0){signal(g,'power');return}
   if(f.instantLandChance>0&&r()<f.instantLandChance){
-   // A MAX kill has already secured the catch; trim only the presentation
-   // if the 120-second clock is about to expire.
-   const total=Math.min(ticks-g.t,Math.round(rate*(2+3*Math.min(1,g.distance/162))));
+   // A Cup MAX kill must not take longer than winding the remaining line.
+   // Keep the original animation and replay timing for solo and older seats.
+   const duration=cfg.cupRules>=2
+    ?Math.min(rate/2,Math.max(1,Math.floor(rate*g.distance/(1.5*g.speed*f.predatorFinish))))
+    :Math.round(rate*(2+3*Math.min(1,g.distance/162)));
+   const total=Math.min(ticks-g.t,duration);
    g.critical={start:g.distance,at:g.t,total};
    g.energy=0;signal(g,'critical');return;
   }
@@ -313,9 +316,12 @@ function createFishingTrial({duration=120,drawIndex}={}){
   }
   if(g.critical){
    const {at,start,total}=g.critical,elapsed=g.t-at+1;
-   const part=Math.min(1,elapsed/Math.max(1,total-3));
+   const part=Math.min(1,elapsed/(cfg.cupRules>=2?total:Math.max(1,total-3)));
    g.distance=start*(1-part)*(1-.35*part);
-   if(elapsed>=total){g.critical=null;resolve(g,true)}
+   if(elapsed>=total){
+    g.critical=null;resolve(g,true);
+    if(cfg.cupRules>=2)signal(g,'criticalCatch');
+   }
    return;
   }
   if(g.t===g.rush&&cfg.angler.jig==='devilJig'&&random(g)<.10){
@@ -343,7 +349,10 @@ function createFishingTrial({duration=120,drawIndex}={}){
   const strength=g.energy===0?.6:1;
   if(rush){
    const pressure=(66*(cfg.rules>=3?rushMultiplier:1)+g.power*13)*(pull?1+.38*(1-.2*f.manica):1)*f.rush*f.rushTension*strength;
-   g.tension+=(drag?-68*f.drag:pressure*(pull?1:f.holdTension))/rate;
+   // Preserve the electric reel's reset and give the player time to switch.
+   // Winding against the rush after its first half-second adds pressure.
+   const windingLoad=cfg.cupRules>=2&&g.t-g.rush>=rate/2?1.25:1;
+   g.tension+=(drag?-68*f.drag:pressure*(pull?windingLoad:f.holdTension))/rate;
    g.distance+=(drag?3.1*f.dragDistance*f.line:6.4*g.rushLine)*g.power*strength/3.5/rate;
   }else if(drag){
    g.tension-=45*f.drag/rate;
@@ -351,7 +360,8 @@ function createFishingTrial({duration=120,drawIndex}={}){
   }else if(!pull)g.tension-=12/rate;
   if(pull&&!g.reelMiss){
    const finish=(g.energy<=30||g.distance<=g.initial*.3)?f.predatorFinish:1;
-   g.distance-=g.speed*finish*fatigue(g)*(g.energy===0?1.27:1)*(rush?.25:stunned?1.32:1)*(g.tension>83?.46:1)/rate;
+   const recovery=rush?(cfg.cupRules>=2?0:.25):stunned?1.32:1;
+   g.distance-=g.speed*finish*fatigue(g)*(g.energy===0?1.27:1)*recovery*(g.tension>83?.46:1)/rate;
    if(!rush)g.tension+=5.3*f.tension/rate;
   }
   tickKit(g);

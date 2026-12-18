@@ -86,7 +86,7 @@ export function contestWorker(RPG,E,announce=()=>{}){
    return data;
   };
   if(input.op==='join'){
-   if(input.batch!==1)throw Error('바바컵이 업데이트되었습니다. 새로고침 후 다시 참가해 주세요.');
+   if(input.batch!==1||input.cupRules!==E.cupRules)throw Error('바바컵이 업데이트되었습니다. 새로고침 후 다시 참가해 주세요.');
    const {data,error}=await db.from('baba_rpg_profiles').select('state,revision').eq('member_id',member.id).maybeSingle();
    if(error)throw Error('CONTEST_PROFILE');
    const r=await call('join',entry(data,input.mode,member));

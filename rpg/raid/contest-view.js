@@ -135,6 +135,12 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
   }
  }
  function releaseAll(){for(const id of [...held.keys()])release(id)}
+ // Called by the simulation on clock gaps and shutdown. Never feed a
+ // synthetic up event back through control() while it is advancing.
+ function resetHeld(){
+  held.clear();
+  for(const button of Object.values(buttons))button.classList.remove('cv-held');
+ }
  function showBoard(open){
   ui.card.hidden=!open;
   ui.bingoToggle.setAttribute('aria-expanded',String(open));
@@ -196,8 +202,10 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
  function press(id,key){
   if(!interactive||confirming||held.has(id)||buttons[key].hidden||buttons[key].disabled)return;
   const same=[...held.values()].includes(key);
+  // First catch up the clock. A gap can release the previous gesture.
+  if(!same&&control(key,true)===false)return;
   held.set(id,key);
-  if(!same){buttons[key].classList.add('cv-held');control(key,true)}
+  buttons[key].classList.add('cv-held');
  }
  function switchScreen(next){
   // A delayed resume with no match must not close the standings.
@@ -254,12 +262,27 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
   if(!ui.card.hidden){showBoard(false);ui.bingoToggle.focus();return}
   exit();
  });
+ // An interrupted WebView gesture can omit the button's up event.
+ // Listen above the buttons even if the platform rejects pointer capture.
+ const pointerEnd=e=>release(e.pointerId);
+ window.addEventListener('pointerup',pointerEnd,true);
+ window.addEventListener('pointercancel',pointerEnd,true);
+ window.addEventListener('pointermove',e=>{if(e.buttons===0&&held.has(e.pointerId))pointerEnd(e)},true);
  for(const [key,b] of Object.entries(buttons)){
   b.onpointerdown=e=>{
    if(e.button!==0)return;
-   e.preventDefault();b.setPointerCapture(e.pointerId);press(e.pointerId,key);
+   e.preventDefault();
+   // A fresh primary touch cannot coexist with an earlier touch.
+   // Secondary fingers can still drag or hook while the reel is held.
+   if(e.pointerType==='touch'&&e.isPrimary){
+    for(const id of [...held.keys()])if(typeof id==='number')release(id);
+   }else release(e.pointerId);
+   try{b.setPointerCapture(e.pointerId)}catch{}
+   press(e.pointerId,key);
   };
-  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>release(e.pointerId);
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
+   if(held.get(e.pointerId)===key)release(e.pointerId);
+  };
   b.oncontextmenu=e=>e.preventDefault();
   b.onclick=e=>{if(e.detail===0){press('activate',key);release('activate')}};
  }
@@ -336,7 +359,7 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
    text(ui.mode,'바바컵 · '+label(r.mode));
    text(ui.heading,'참가 대기 중  '+people.length+' / 4');
    text(ui.detail,'4명이 모이면 출조권 1장을 사용하고 자동으로 시작합니다.');
-   text(ui.tip,(bingo?'서버가 3줄 완성을 확인하면 경기가 끝납니다.\n남은 순위는 완성한 줄, 채운 칸 순입니다.':'마릿수가 같으면 그 기록을 먼저 달성한 사람이 앞섭니다.')+'\n상대 기록은 경기 종료 후 공개됩니다.\n릴을 감다가 돌진 예고가 뜨면 드랙을 길게 누르세요.\n매칭 후 기권하면 출조권은 반환되지 않습니다.');
+   text(ui.tip,(bingo?'서버가 3줄 완성을 확인하면 경기가 끝납니다.\n남은 순위는 완성한 줄, 채운 칸 순입니다.':'마릿수가 같으면 그 기록을 먼저 달성한 사람이 앞섭니다.')+'\n상대 기록은 경기 종료 후 공개됩니다.\n돌진 예고가 뜨면 드랙을 길게 누르고, 돌진이 끝나면 릴을 감으세요.\n매칭 후 기권하면 출조권은 반환되지 않습니다.');
    ui.back.hidden=ui.again.hidden=true;ui.tip.hidden=false;
   }
   if(finished){
@@ -351,7 +374,7 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
   }
  }
  const signals={reel:'릴을 길게 감으세요',rush:'돌진! 드랙을 누르세요',warning:'돌진 예고 · 드랙 준비!',critical:'자동 회수 중',next:'다음 입질 대기 중',stun:'기절! 지금 릴 감기',end:'집계 중'};
- const effects={caught:['랜딩 성공','land'],lost:['놓쳤습니다','snap'],snap:['로드 한도 초과','snap'],critical:['즉사!','max'],max:['MAX!','max'],doubleMax:['더블 MAX!','max'],moonMax:['MAX! 돌진 봉쇄','max'],power:['파워후킹!','power'],soul:['영혼 흡수 성공','power'],soulMiss:['영혼 흡수 실패','miss'],hookMiss:['파워후킹 미스','miss'],reelMiss:['릴링 미스','reelMiss'],heal:['체력 회복','hook'],electric:['장력 초기화','hook'],stun:['기절!','hook']};
+ const effects={caught:['랜딩 성공','land'],lost:['놓쳤습니다','snap'],snap:['로드 한도 초과','snap'],critical:['즉사!','max'],criticalCatch:['즉사! · 회수 완료','max'],max:['MAX!','max'],doubleMax:['더블 MAX!','max'],moonMax:['MAX! 돌진 봉쇄','max'],power:['파워후킹!','power'],soul:['영혼 흡수 성공','power'],soulMiss:['영혼 흡수 실패','miss'],hookMiss:['파워후킹 미스','miss'],reelMiss:['릴링 미스','reelMiss'],heal:['체력 회복','hook'],electric:['장력 초기화','hook'],stun:['기절!','hook']};
  function meter(el,value){el.style.transform='scaleX('+Math.min(1,Math.max(0,value))+')'}
  function fight(g){
   const stage=ContestEngine.stage(g),f=g.fish,flash=g.flash,cooldown=g.config.cooldown;
@@ -362,10 +385,11 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
   }
   const id=flash?flash.at+':'+flash.key:'';
   if(id&&id!==lastFlash){
+   const alreadyHeard=flash.key==='criticalCatch'&&lastFlash.startsWith('critical:');
    lastFlash=id;
    const [message,cue]=effects[flash.key]||['',''];
    text(ui.effect,flash.key==='caught'&&f.doubleHit?'쌍걸이 +2':message);
-   if(cue&&interactive&&g.t-flash.at<5){tone(cue);if(cue==='land'||cue==='max')vibrate(45)}
+   if(!alreadyHeard&&cue&&interactive&&g.t-flash.at<5){tone(cue);if(cue==='land'||cue==='max')vibrate(45)}
   }
   ui.effect.hidden=!flash||g.t-flash.at>15||!ui.effect.textContent;
   image(ui.fish,f.name);image(ui.second,f.secondFish?.name||'');
@@ -432,5 +456,5 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
    text(ui.numeral,verifying?'빙고!':!settling&&countdown?String(countdown):'');
   }
  }
- return {open,choose,render,status,hide};
+ return {open,choose,render,status,hide,resetHeld};
 }

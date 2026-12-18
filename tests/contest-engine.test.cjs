@@ -148,3 +148,66 @@ test('illegal modes and impossible button masks cannot advance a race',()=>{
  for(const mask of [-1,1.1,3,7,8,16,'1'])assert.throws(()=>E.step(g,mask),/INVALID_CONTEST_INPUT/);
  assert.equal(g.t,0);
 });
+
+function fastAngler(){
+ const s=RPG.fresh();RPG.command(s,'create','sanji');
+ return Object.assign(RPG.current(s),{xp:RPG.xpForLevel(125),stats:[34,78,0,12],
+  rod:RPG.rollEpic('fusionRod',()=>.8),reel:RPG.rollEpic('fusionReel',()=>.8),
+  wing:'harmony',hat:'captainHat',shirt:'captainJacket',boots:'captainBoots',jig:'scholarJig',
+  slots:['predatorNecklace','eclipseRing','ancientRoyalCrown','knightBelt5']});
+}
+test('a fast Cup reel has time to respond to a warning, but cannot skip all rushes',()=>{
+ for(const mode of ['bingo','count']){
+  const config=E.make(mode,7,0,fastAngler());
+  assert.equal(config.cupRules,2);
+  const old=clone(config);delete old.cupRules;
+  const current=E.create(config),prior=E.create(old);
+  assert.equal(current.speed,prior.speed);
+  assert.ok(current.rush>=17&&current.rush<prior.rush);
+  assert.equal(current.until-current.rush,prior.until-prior.rush);
+  for(let i=0;i<1200;i++){E.step(current,1);E.step(prior,1)}
+  assert.ok(prior.caught.length>=10);
+  assert.equal(current.caught.length,0);
+  assert.ok(current.missed>0);
+  const active=play(config);
+  if(mode==='count')assert.ok(active.caught.length>=15);
+  else assert.ok(active.completedAt>0);
+ }
+});
+test('Cup pressure rises only on late winding during a rush, with the electric reset intact',()=>{
+ const g=E.create(E.make('count',18,0,fastAngler()));
+ g.t=g.rush+10;g.tension=15;g.fight.reelMiss=0;
+ const old=clone(g),drag=clone(g),electric=clone(g);
+ delete old.config.cupRules;
+ E.step(g,1);E.step(old,1);E.step(drag,2);
+ assert.ok(Math.abs((g.tension-15)/(old.tension-15)-1.25)<1e-9);
+ assert.ok(g.distance>old.distance&&drag.tension<15);
+ electric.config.electric=true;electric.tension=99.9;E.step(electric,1);
+ assert.equal(electric.reset,true);assert.equal(electric.tension,0);
+ electric.tension=99.9;E.step(electric,1);assert.equal(electric.missed,1);
+});
+test('MAX kills recover in 1–10 ticks and pay one catch even at the Cup deadline',()=>{
+ for(const mode of ['count','bingo']){
+  const config=E.make(mode,23,0,fastAngler());
+  function kill(config,remaining,last=false){
+   const g=E.create(config);
+   if(last)g.t=config.ticks-1;
+   g.kit.maxReady=true;g.charge=config.cooldown;g.fight.instantLandChance=1;
+   g.distance=remaining+1;g.config.hook=remaining===2?100:1;
+   const at=g.t;
+   E.step(g,4);
+   const time=g.t-at+(g.critical?g.critical.total-1:0);
+   while(g.critical&&g.t<config.ticks)E.step(g,1);
+   assert.equal(g.t-at,time);assert.equal(g.caught.length,1);
+   assert.equal(g.distance,0);assert.equal(g.missed,0);
+   assert.equal(g.lastCatch,g.t);
+   assert.equal(E.coins(g),g.fish.price);
+   return time;
+  }
+  assert.equal(kill(clone(config),2),1);
+  assert.equal(kill(clone(config),80),10);
+  assert.equal(kill(clone(config),80,true),1);
+  const old=clone(config);delete old.cupRules;
+  assert.ok(kill(old,2)>=40);
+ }
+});

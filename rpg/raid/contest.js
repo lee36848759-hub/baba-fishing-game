@@ -12,7 +12,7 @@ function setupContest({entry,request,home,homeVisible,hero,fishImage,drawFishing
  const now=()=>performance.now()+offset;
  const playing=()=>room?.state==='playing';
  const live=()=>room&&room.state!=='done';
- function release(){held.clear();pulse=0}
+ function release(){held.clear();pulse=0;view.resetHeld?.()}
  function unwatch(){
   const stop=stopWatch;stopWatch=null;
   if(typeof stop==='function')stop();
@@ -104,11 +104,11 @@ function setupContest({entry,request,home,homeVisible,hero,fishImage,drawFishing
   else if(before!==trace.length||(game.mode&&game.t-savedAt>=E.rate))save();
  }
  function control(op,down){
-  if(!shown||!game||leaving||final||room.submitted||document.hidden)return;
+  if(!shown||!game||leaving||final||room.submitted||document.hidden)return false;
   const time=now();
   advance(time);
   if(!down){held.delete(op);return}
-  if(time<room.start||final)return;
+  if(time<room.start||final)return false;
   if(op==='power'){
    if(game.charge>=game.config.cooldown&&!game.wait&&E.stage(game)!=='critical')pulse|=4;
   }else if(op==='soul'){
@@ -120,8 +120,9 @@ function setupContest({entry,request,home,homeVisible,hero,fishImage,drawFishing
   if(!shown||!room||document.hidden)return;
   const time=now();
   advance(time);
-  view.render(room,game,time);
+  // A failed frame must not stop the clock or freeze later input.
   if(playing())frame=requestAnimationFrame(draw);
+  view.render(room,game,time);
  }
  function listen(){
   if(!watch||room.mode!=='bingo'||stopWatch||final||room.submitted)return;
@@ -162,7 +163,7 @@ function setupContest({entry,request,home,homeVisible,hero,fishImage,drawFishing
   clearTimeout(timer);busy=op;
   let sentAt=performance.now();
   try{
-   const payload=op==='join'?{op,mode,batch:1}:op==='resume'?{op}:
+   const payload=op==='join'?{op,mode,batch:1,cupRules:E.cupRules}:op==='resume'?{op}:
     op==='submit'?{op,id:room.id,trace:trace.slice()}:{op,id:room.id};
    let reply;
    try{reply=await request(payload)}

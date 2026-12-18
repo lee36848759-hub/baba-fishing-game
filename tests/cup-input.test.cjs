@@ -1,0 +1,124 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {join}=require('node:path');
+const vm=require('node:vm');
+
+// Keep the actual view, transport and 20 Hz engine together. Stubbing control()
+// would hide a mismatch between the view's touch owners and the simulated grip.
+const source=['model','fish','dark/species','dark/engine','raid/contest-engine','raid/contest-view','raid/contest']
+ .map(file=>readFileSync(join(__dirname,'..','rpg',file+'.js'),'utf8')).join('\n');
+
+class Element{
+ constructor(){
+  this.dataset={};this.style={};this.children=[];this.listeners={};this.hidden=false;
+  this.classList={add(){},remove(){},toggle(){}};
+ }
+ addEventListener(type,fn){(this.listeners[type]??=[]).push(fn)}
+ dispatch(type,e){
+  e.currentTarget=this;
+  this['on'+type]?.(e);
+  for(const fn of this.listeners[type]||[])fn(e);
+ }
+ set innerHTML(html){
+  this.nodes={};
+  for(const [,kind,key,tail] of html.matchAll(/data-(cv|key|join|ranking)="([^"]+)"([^>]*)/g)){
+   const node=new Element();
+   node.dataset[kind]=key;node.hidden=tail.includes('hidden');
+   (this.nodes['[data-'+kind+']']??=[]).push(node);
+  }
+ }
+ querySelectorAll(selector){return this.nodes[selector]||[]}
+ setAttribute(k,v){this[k]=v}
+ removeAttribute(k){delete this[k]}
+ toggleAttribute(k,v){this[k]=v}
+ append(...items){this.children.push(...items)}
+ setPointerCapture(){}
+ showModal(){this.open=true}
+ focus(){}
+}
+
+async function match(mode){
+ const window=new Element(),document=new Element(),entry=new Element();
+ document.body=new Element();document.createElement=()=>new Element();
+ let time=0,nextFrame,game;
+ const {engine,setup}=vm.runInNewContext(source+';({engine:ContestEngine,setup:setupContest})',{
+  window,document,performance:{now:()=>time},sessionStorage:{getItem(){},setItem(){},removeItem(){}},
+  requestAnimationFrame(fn){nextFrame=fn;return 1},cancelAnimationFrame(){nextFrame=null},
+  setTimeout(){},clearTimeout(){}
+ });
+ const config=engine.make(mode,10,0);
+ const room={id:'match',state:'playing',seat:0,mode,start:0,end:config.ticks*1000/engine.rate,config,
+  players:['A','B','C','D'].map((name,seat)=>({name,seat}))};
+ setup({entry,hero:()=>config.angler,fishImage:()=>'',drawFishing(canvas,g){game=g},
+  request:async()=>({ok:true,now:0,room})});
+ entry.onclick();await new Promise(resolve=>setImmediate(resolve));
+ const dialog=document.body.children[0];
+ const nodes=kind=>Object.fromEntries(dialog.querySelectorAll('[data-'+kind+']').map(el=>[el.dataset[kind],el]));
+ const buttons=nodes('key'),ui=nodes('cv');
+ function frame(ms=1000/engine.rate){
+  time+=ms;
+  const fn=nextFrame;nextFrame=null;
+  assert.ok(fn,'animation loop is still running');
+  fn(time);
+ }
+ function touch(type,key,pointerId,isPrimary=true,outside=false){
+  const target=outside?document.body:buttons[key];
+  const event={type,target,pointerId,isPrimary,button:0,pointerType:'touch',
+   buttons:type==='pointerdown'?1:0,preventDefault(){},stopPropagation(){}};
+  for(const el of [window,document,target])el.dispatch(type,event);
+ }
+ return {engine,game,ui,buttons,frame,touch};
+}
+
+test('after the first bingo line a lost multitouch release and a long frame do not lock reel or drag',async()=>{
+ const {engine,game,ui,buttons,frame,touch}=await match('bingo');
+ let active='',id=0;
+ // Play to a real line rather than injecting a score or depending on its time.
+ while(game.t<game.config.ticks&&game.completedAt==null){
+  if(engine.score(game).lines===1&&engine.stage(game)==='reel'&&!buttons.power.disabled)break;
+  const next=['rush','warning'].includes(engine.stage(game))?'drag':'reel';
+  if(next!==active){
+   if(active)touch('pointerup',active,id);
+   active=next;touch('pointerdown',active,++id);
+  }
+  frame();
+ }
+ assert.equal(engine.score(game).lines,1);
+ touch('pointerup',active,id);
+ ui.bingoToggle.onclick();
+ assert.equal(ui.card.hidden,false);
+ touch('pointerdown','drag',++id);frame();assert.equal(game.mode,2);
+ touch('pointerdown','reel',++id,false);frame();
+ // Both fingers lifted, but the webview delivered no end events.
+ frame(1250);
+ assert.equal(game.mode,0);
+ for(const [key,mode] of [['drag',2],['reel',1]]){
+  touch('pointerdown',key,++id);frame();
+  assert.equal(game.mode,mode,key+' responds to a new finger');
+  touch('pointerup',key,id);frame();assert.equal(game.mode,0);
+ }
+ assert.equal(buttons.power.disabled,false);
+ touch('pointerdown','power',++id);touch('pointerup','power',id);frame();
+ assert.ok(game.charge<game.config.cooldown,'a quick hook tap consumes its charge');
+ ui.bingoToggle.onclick();assert.equal(ui.card.hidden,true);
+});
+
+test('touch controls survive failed capture and release outside the originating button',async()=>{
+ const {game,buttons,frame,touch}=await match('count');
+ for(const [key,mode,end] of [['reel',1,'pointerup'],['drag',2,'pointercancel']]){
+  buttons[key].setPointerCapture=()=>{throw Error('pointer capture unavailable')};
+  touch('pointerdown',key,9);frame();assert.equal(game.mode,mode);
+  touch(end,key,9,true,true);frame();
+  assert.equal(game.mode,0,'global '+end+' releases '+key);
+ }
+});
+
+test('a cancelled hold can immediately reuse its pointer ID for the other control',async()=>{
+ const {game,frame,touch}=await match('bingo');
+ touch('pointerdown','drag',3);frame();assert.equal(game.mode,2);
+ touch('pointercancel','drag',3);frame();assert.equal(game.mode,0);
+ touch('pointerdown','reel',3);frame();assert.equal(game.mode,1);
+ touch('lostpointercapture','reel',3);frame();assert.equal(game.mode,0);
+});

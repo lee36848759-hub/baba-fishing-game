@@ -80,7 +80,7 @@ test('duplicate joins coalesce, a queued leave waits for the running poll, and t
  c.entry.onclick();c.callbacks.join('bingo');c.callbacks.join('bingo');
  assert.deepEqual(c.calls.map(x=>x.payload),[{op:'resume'}]);
  await c.answer(null);
- assert.deepEqual(c.calls[1].payload,{op:'join',mode:'bingo',batch:1});
+ assert.deepEqual(c.calls[1].payload,{op:'join',mode:'bingo',batch:1,cupRules:2});
  const waiting=match({state:'waiting',mode:'bingo',config:null,start:null,end:null});
  await c.answer(waiting);
  assert.equal(c.screen,'waiting');
