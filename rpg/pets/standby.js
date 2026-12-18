@@ -42,12 +42,15 @@ const StandbyPets=(()=>{
   const sw=img.naturalWidth/4,sh=img.naturalHeight;
   // During an event at sea the couple stands on the right. A landed
   // fish also hangs from the right hand on the returned point selector.
-  const left=hero.victory||(guests&&SailingShip.aboard(scene));
+  // Reserve the rod-hand side from the first landing frame, before the turn.
+  const left=hero.finished||hero.victory||(guests&&SailingShip.aboard(scene));
   const sign=left?-1:1;
   const small=hero.hero==='chopper',unit=hero.bodyHeight/(small?.56:1);
   const margin=Math.min(w*.039,unit*.09);
   const extent=Math.max(hero.width/2,small&&hero.wing?hero.wing.span*.54:0);
-  const edge=hero.x+sign*extent;
+  // On a captain landing the angler moves to the far left. Keep a small
+  // foreground spot for the pet even when a wing reaches the screen edge.
+  const edge=left&&hero.finished&&scene==='ghostIsland'?Math.max(w*.18,hero.x-extent):hero.x+sign*extent;
   const room=(left?edge:w-edge)-margin;
   if(room<=0)return;
   const limit=Math.min(unit*action.size,h*.23,w*.218);

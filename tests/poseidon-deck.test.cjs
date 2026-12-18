@@ -200,3 +200,51 @@ test('Bungman stands on the player ship at sea and moves together with the moore
   }
  }
 });
+
+test('all seven anglers stand above the controls on every deck, with the scholar only on the island',()=>{
+ const s=scene(),stage={toggleAttribute(key,on){this[key]=on}};
+ const shore={fishing:[1777,885],rocks:[1782,882],sunkenGate:[1536,1024],descendantsSea:[1536,1024]};
+ const locations=vm.runInNewContext(['model','fish','dark/species','dark/engine','poseidon/species','poseidon/chain','ghost/species','crystal/species'].map(id=>read('rpg/'+id+'.js')).join('\n')+';Object.keys(waters)');
+ assert.equal(locations.length,18);
+ const sea={draw:(_ctx,_w,h)=>h*.40};
+ let bar=120,space=0;
+ s.document.body.style={setProperty(name,value){assert.equal(name,'--cast-actions');space=parseFloat(value)}};
+ Object.assign(s.ctx,{translate(){},scale(){},quadraticCurveTo(){},createRadialGradient:s.ctx.createLinearGradient});
+ Object.assign(s,{
+  $:id=>id==='islandStage'?stage:null,gameActions:{getBoundingClientRect:()=>({height:bar})},resize(){},
+  sceneImage(loc){const [width,height]=shore[loc]||[1672,941];return {complete:true,width,height,naturalWidth:width}},
+  CrystalGateSea:sea,GhostIslandSea:sea,DarkSea:sea,gateOpen:false,openingStart:0,
+  openingGate:()=>false,isKeeperFight:()=>false
+ });
+ vm.runInContext(code('function syncCastSpace(){','// Font scaling'),s);
+ assert.match(html,/body:is\(\[data-phase="ready"\],\[data-phase="waiting"\],\[data-phase="bite"\]\) :is\(#game,#islandStage\)\{[^}]*100dvh - var\(--cast-space\)/);
+ assert.match(html,/--cast-space:calc\(var\(--cast-actions,124px\) \+ var\(--cast-bottom\) \+ 6px\)/);
+ const css=read('rpg/island/lab.css').toString();
+ assert.ok(css.includes('body[data-phase=outcome][data-island] #islandStage[data-landing] #islandScholar'));
+ assert.match(css,/\[data-landing\] #islandScholar\{[^}]+pointer-events:none/);
+ for(const [w,viewport,controls,bottom] of [[320,568,134,13],[412,758,121.5,13],[390,844,148,34],[844,390,65,20],[1280,720,123,13]]){
+  bar=controls;
+  for(const currentLocation of locations){
+   for(const [phase,castAge] of [['ready',0],['waiting',.4],['waiting',.72],['bite',2],['outcome',0],['menu',0]]){
+    const casting=['ready','waiting','bite'].includes(phase);
+    Object.assign(s,{w,currentLocation,phase,castAge,resultAge:1,resultWon:!casting});
+    s.syncDeckLayout();
+    assert.equal(stage.inert,phase==='outcome');
+    assert.equal(stage['data-landing'],phase==='outcome'&&currentLocation==='descendantsSea');
+    if(casting)assert.equal(space,Math.ceil(bar));
+    s.h=casting?viewport-space-bottom-6:phase==='menu'&&w<790&&w<viewport?viewport*.49:viewport;
+    s.document.body.dataset.result=casting?'':'yes';
+    s.draws.length=0;s.scenery();
+    for(const hero of s.heroes){
+     s.hero=hero;
+     const p=s.anglerPose();
+     const label=[currentLocation,hero,w,phase].join('/');
+     assert.ok(p.ground-p.lift-p.height*p.baseline>0,label);
+     assert.ok(p.ground<s.h,label);
+     if(casting)assert.ok(p.ground<viewport-bar-bottom,label);
+     if(currentLocation==='descendantsSea'&&phase==='ready')assert.ok(p.x+p.width/2<w*.69,label);
+    }
+   }
+  }
+ }
+});

@@ -37,7 +37,7 @@ function fixture(){
  }
  return {env,p,c,calls,loads,labels,draw};
 }
-test('only the point selector draws an equipped pet, never the cast, combat or result animation',()=>{
+test('no pet during the cast, combat or a failed trip, and no duplicate image after return',()=>{
  assert.match(html,/src="rpg\/pets\/standby\.js/);
  const {c,env,draw,calls,loads}=fixture();
  draw(0);
@@ -57,6 +57,24 @@ test('only the point selector draws an equipped pet, never the cast, combat or r
  assert.equal(loads.length,1);
  c.pets.active=null;
  assert.equal(draw(3.1),undefined);
+});
+test('all equipped pets stay on the left from the first landing frame through the result',()=>{
+ const {p,c,env,draw,loads}=fixture();
+ Object.assign(env,{currentLocation:'descendantsSea',resultWon:true,landedCatch:{name:'연꽃제비활치'}});
+ p.finished=true;
+ for(const id of Object.keys(RPG.pets)){
+  c.pets={owned:{[id]:1},active:id,food:0};
+  for(const [phase,age] of [['outcome',0],['outcome',.22],['outcome',2],['menu',2.26]]){
+   env.phase=phase;p.victory=age>=.22;
+   const pet=draw(age);
+   assert.equal(pet.path,'rpg/pets/'+id+'-idle.webp');
+   assert.ok(pet.left>=0&&pet.right<p.x-p.width/2);
+   assert.equal(c.pets.owned[id],1);
+  }
+ }
+ assert.equal(loads.length,Object.keys(RPG.pets).length);
+ c.pets.active=null;env.phase='outcome';
+ assert.equal(draw(0),undefined);
 });
 test('all companions use their own three poses, sleep when exhausted and wake without spending the food in the lobby',()=>{
  const {c,env,draw,labels}=fixture();
@@ -106,6 +124,22 @@ test('the pet stays on the same platform clear of feet, onboard guests and the r
      else assert.ok(left>p.x+p.width/2);
     }
    }
+  }
+ }
+});
+
+test('a winged angler squeezed left by one or two ghost captains still has room for a pet',()=>{
+ const {p,c,env,draw}=fixture();
+ const captain=vm.runInNewContext(read('rpg/ghost/captain.js')+';GhostCaptain');
+ Object.assign(env,{GhostCaptain:{...captain,draw(){}},phase:'outcome',resultWon:true,currentLocation:'ghostIsland',
+  w:412,h:758,resultAge:1});
+ c.pets={owned:{bokgil:5},active:'bokgil',food:0};
+ for(const [hero,width,span] of [['chopper',116,190],['zoro',142,235],['usopp',140,240]]){
+  Object.assign(p,{hero,width,bodyHeight:hero==='chopper'?145:260,finished:true,victory:true,ground:689,mockWing:{span}});
+  for(const doubleHit of [true,false]){
+   env.landedCatch={loc:'ghostIsland',boss:true,doubleHit,secondFish:{boss:true}};
+   const pet=draw(1);
+   assert.ok(pet&&pet.left>=0&&pet.right<p.x&&pet.right-pet.left>40,hero);
   }
  }
 });

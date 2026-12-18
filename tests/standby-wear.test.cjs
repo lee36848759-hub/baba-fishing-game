@@ -29,7 +29,7 @@ test('starter condition defaults to full and warns independently for each piece 
   expectWear(state,'rod','100/100');
   expectWear(state,'reel','100/100');
   hero.condition = {rod:21,reel:20};
-  expectWear(state,'rod','21/100');
+  expectWear(state,'rod','21/100','low');
   expectWear(state,'reel','20/100','low');
   hero.condition = {rod:1,reel:0};
   expectWear(state,'rod','1/100','low');
@@ -48,8 +48,9 @@ test('cast wear, extra rod damage, recovery and repairs use the equipped conditi
     RPG.command(state,'equip',id);
   }
   hero.condition = {rod:27,reel:74};
-  const fish = RPG.roll(state,'fishing',waters,profiles,()=>0.0001,false,()=>0.9);
-  expectWear(state,'rod','26/100');
+  // Ordinary fish with a 10-point rod hit, without additional champion wear.
+  const fish = RPG.roll(state,'fishing',waters,profiles,()=>0.04,false,()=>0.9);
+  expectWear(state,'rod','26/100','low');
   expectWear(state,'reel','73/100');
   assert.equal(fish.rodDamage,10);
   state.trips.cast = fish;
@@ -78,13 +79,13 @@ test('the combined electric set keeps its wear separate from the starter pair ac
   expectWear(state,'reel','100/100');
   state = JSON.parse(JSON.stringify(state));
   RPG.command(state,'select','nami');
-  expectWear(state,'rod','45/100');
+  expectWear(state,'rod','45/100','low');
   expectWear(state,'reel','19/100','low');
   RPG.command(state,'electricOff');
   expectWear(state,'rod','12/100','low');
   expectWear(state,'reel','53/100');
   RPG.command(state,'electricOn');
-  expectWear(state,'rod','45/100');
+  expectWear(state,'rod','45/100','low');
   expectWear(state,'reel','19/100','low');
 });
 
@@ -111,24 +112,25 @@ test('the main lobby and casting display follow the same active hero and hide wh
   const html=readFileSync(join(__dirname,'..','index.html'),'utf8');
   assert.match(html,/<script src="rpg\/standby-wear\.js\?v=[^"]+"><\/script>/);
   function panel(id){
-    const markup=html.match(new RegExp('<div id="'+id+'"[^>]*hidden>(.*?)</div>'))[1];
+    const markup=html.match(new RegExp('<div id="'+id+'"[^>]*hidden>(.*?)</div>','s'))[1];
     const parts={};
     for(const key of ['rod','reel']){
       assert.ok(markup.includes('data-part="'+key+'"'));
       const b={};
       parts[key]={dataset:{},style:{setProperty(k,v){this[k]=v}},querySelector:s=>s==='b'?b:null,b};
     }
-    return {parts,querySelector:s=>parts[s.match(/"(.*?)"/)[1]]};
+    const performance={dataset:{},b:{},small:{},querySelector(key){return this[key]}};
+    return {parts,performance,querySelector:s=>s==='.rodPerformance'?performance:parts[s.match(/"(.*?)"/)[1]]};
   }
   assert.ok(html.indexOf('id="babaQuota"')<html.indexOf('id="menuWear"'));
   assert.ok(html.indexOf('id="menuWear"')<html.indexOf('id="start"'));
-  assert.match(html,/body:not\(\[data-phase="ready"\]\):not\(\[data-phase="waiting"\]\) #readyWear\{display:none\}/);
+  assert.match(html,/body:not\(\[data-phase="ready"\]\):not\(\[data-phase="waiting"\]\):not\(\[data-phase="bite"\]\) #readyWear\{display:none\}/);
   const nodes={menuWear:panel('menuWear'),readyWear:panel('readyWear'),repairHint:{},rpgPanel:{hidden:true},rpgShop:{}};
   const $=id=>nodes[id];
   const state=profile();
   const refresh=html.slice(html.indexOf(' function refresh(){'),html.indexOf(' function sellItems('));
   const update=runInNewContext(scripts[2]+'\n'+refresh+'\nrefresh',{
-    RPG,$,document:{getElementById:$},hero:()=>RPG.current(state),renderBreadQuota(){}
+    RPG,$,document:{getElementById:$},hero:()=>RPG.current(state),renderBreadQuota(){},setStatusText(){}
   });
   const c=RPG.current(state);
   c.condition={rod:18,reel:-2};
@@ -136,6 +138,7 @@ test('the main lobby and casting display follow the same active hero and hide wh
   assert.equal(nodes.repairHint.hidden,false);
   for(const display of [nodes.menuWear,nodes.readyWear]){
     assert.equal(display.hidden,false);
+    assert.equal(display.performance.b.textContent,'68%');
     assert.equal(display.parts.rod.b.textContent,'18/100');
     assert.equal(display.parts.rod.dataset.tone,'low');
     assert.equal(display.parts.rod.style['--remaining'],'18%');
