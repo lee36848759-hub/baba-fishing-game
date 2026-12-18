@@ -805,7 +805,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
 <script src="rpg/crystal/fish-art.js?v=refraction-1"></script>
 <script src="rpg/crystal/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/whale.js?v=refraction-1"></script>
-<script src="rpg/crystal/combat.js?v=1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=sail-1"></script><script src="rpg/angler-art.js?v=sail-1"></script><script src="rpg/sail/foredeck.js?v=2"></script><script src="rpg/pets/standby.js?v=landing-1"></script><script src="rpg/grip-art.js?v=cabin-tone-1"></script><script src="rpg/fight-rig.js?v=shock-1"></script><script src="rpg/boss-skills.js?v=1"></script><script>
+<script src="rpg/crystal/combat.js?v=1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=sail-1"></script><script src="rpg/spool-line.js?v=braid-1"></script><script src="rpg/angler-art.js?v=braid-1"></script><script src="rpg/sail/foredeck.js?v=2"></script><script src="rpg/pets/standby.js?v=landing-1"></script><script src="rpg/grip-art.js?v=cabin-tone-1"></script><script src="rpg/fight-rig.js?v=shock-1"></script><script src="rpg/boss-skills.js?v=1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -1057,8 +1057,10 @@ const BABA = (() => {
    line(-h*.132,0,-h*.124,0,'#382b20',gripWidth*1.10);
   }
   const cabinetGear={rod:rodId,collar:rod?.collar,reel:reelId,artKey:reelId?.startsWith('ancientreel')?'reelS9':reel?.art||reelId||'toyS',bait,scene:'windmill',trim,reelGlow:FightRig.reelGlow(reel)};
-  for(const image of [FightRig.prepareAngles(cabinetGear.artKey),rodImage||BabaArt.image('rpg/rig/rod-seats.webp')]){
+  const img=assets[reelId]||assets[cabinetGear.artKey]||assets.toyS;
+  for(const image of [img,FightRig.prepareAngles(cabinetGear.artKey),rodImage||BabaArt.image('rpg/rig/rod-seats.webp')]){
    if(image&&!image.complete)image.addEventListener('load',scheduleTackle,{once:true});
+   else if(image?.naturalWidth&&image.decode&&!BabaArt.ready(image))image.decode().then(scheduleTackle,()=>{});
   }
   if(!royal)FightRig.stageGrip(ctx,cabinetGear,0,0,0,h,0);
   const side=bait?-1:1;
@@ -1066,7 +1068,6 @@ const BABA = (() => {
    const r=Math.max(1,h*.007*(1-ratio*.65));
    ctx.beginPath();ctx.ellipse(len*ratio,side*r,r*.65,r,0,0,Math.PI*2);ctx.strokeStyle=trim;ctx.lineWidth=1;ctx.stroke()
   }
-  const img=assets[reelId]||assets[cabinetGear.artKey]||assets.toyS;
   let thumbRest;
   if(img?.naturalWidth){
    const size=h*(c.hero==='chopper'?.077:bait?.095:.084);

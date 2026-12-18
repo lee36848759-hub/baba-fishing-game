@@ -68,6 +68,7 @@ const BabaArt = (() => {
   const p=c.getContext('2d');
   if(!p)return img;
   p.drawImage(img,0,0);
+  if(typeof ReelLine!=='undefined')ReelLine.paint(p,img);
   // Build an articulated pose once, before lighting the entire sprite.
   if(compose)compose(p);
   if(shading.width!==w)shading.width=w;

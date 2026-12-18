@@ -20,7 +20,7 @@ class Node {
   append(...items) { this.children.push(...items); }
   replaceChildren(...items) { this.children=items; }
   setAttribute(key,value) { this[key]=value; }
-  classList={toggle(){}};
+  classList={toggle(){},add(){}};
   addEventListener() {}
   click() { if(!this.disabled)this.onclick(); }
   showModal() { this.open=true; }
@@ -46,6 +46,7 @@ function locker() {
   });
   const show=vm.runInContext([
     read('rpg/standby-wear.js'),
+    read('rpg/pets/ui.js'),
     code('function setEpicItemText(', 'const BABA ='),
     code(' function lazyAsset(', ' const breadArt='),
     code(' const name=id=>RPG.goods', ' // Grip positions'),
