@@ -1,7 +1,7 @@
 'use strict';
 // The server decides starts, standings and results. Local score is only used
 // for immediate feedback on the player's own tackle and bingo card.
-function createContestView({join,leave,close,control,rankings,fishImage,drawFishing,bindings={},tone=()=>{},vibrate=()=>{}}){
+function createContestView({join,leave,close,control,rankings,matches,fishImage,drawFishing,bindings={},tone=()=>{},vibrate=()=>{}}){
  const dlg=document.createElement('dialog');
  dlg.id='blackRaid';
  dlg.setAttribute('aria-labelledby','cvTitle');
@@ -15,6 +15,7 @@ function createContestView({join,leave,close,control,rankings,fishImage,drawFish
   </div>
   <div data-cv="status" role="status" hidden></div>
   <div class="cv-scroll" data-cv="scroll">
+   <div data-cv="matches"></div>
    <section data-cv="menu">
     <div class="cv-intro"><small>4인 낚시 대전</small><h3>어떤 경기에 참가할까요?</h3><p>24시간 · 전 레벨 · 내 장비와 능력치 적용</p><p>상대 기록은 경기 종료 후 공개됩니다.</p></div>
     <div class="cv-modes">
@@ -182,6 +183,7 @@ function createContestView({join,leave,close,control,rankings,fishImage,drawFish
  }
  ui.rankOpen.onclick=()=>{
   if(pending||!['menu','done'].includes(phase))return;
+  matches?.place(null);
   ui.menu.hidden=ui.lobby.hidden=ui.rankOpen.hidden=true;
   ui.rankPanel.hidden=false;ui.scroll.scrollTop=0;
   text(ui.title,'바바컵 랭킹');text(ui.exit,'돌아가기');
@@ -200,6 +202,7 @@ function createContestView({join,leave,close,control,rankings,fishImage,drawFish
  function switchScreen(next){
   // A delayed resume with no match must not close the standings.
   if(!ui.rankPanel.hidden&&dlg.open&&phase===next&&next==='menu')return;
+  matches?.place(!dlg.open?undefined:next==='menu'||next==='waiting'?ui.matches:null);
   rankRequest++;records=null;ui.rankPanel.hidden=true;
   ui.rankOpen.hidden=next!=='menu'&&next!=='done';
   if(phase!==next){
@@ -218,11 +221,11 @@ function createContestView({join,leave,close,control,rankings,fishImage,drawFish
   text(ui.title,next==='menu'?'바바컵':label(room.mode));
  }
  function choose(){room=null;status('');switchScreen('menu')}
- function open(){if(!dlg.open){choose();dlg.showModal()}}
+ function open(){if(!dlg.open){choose();dlg.showModal();matches?.place(ui.matches)}}
  function hide(){interactive=false;releaseAll();if(dlg.open)dlg.close();choose()}
  async function run(action){
   if(pending)return;
-  pending=true;
+  matches?.close();pending=true;
   const locked=[...Object.values(modes),ui.again,ui.back,ui.rankOpen];
   for(const b of locked)b.disabled=true;
   try{await action()}catch(e){status(e.message||'연결을 확인한 뒤 다시 시도해 주세요.')}

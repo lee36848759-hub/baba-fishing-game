@@ -15,7 +15,7 @@ Deno.serve(async req=>{
   if(body.length>160000)return response({error:'INVALID_REQUEST'},400);
   const input=JSON.parse(body);
   const member=await verifiedMember(input?.sessionToken,'session',await signingKey());
-  if(input.version!==5||!['join','resume','leave','sync','ranks','submit','watch'].includes(input.op)||
+  if(input.version!==5||!['join','resume','leave','sync','ranks','matches','submit','watch'].includes(input.op)||
     (input.op!=='submit'&&body.length>9000)||
     (['sync','leave','submit','watch'].includes(input.op)&&(typeof input.id!=='string'||!uuid.test(input.id))))return response({error:'INVALID_REQUEST'},400);
   if(!db){

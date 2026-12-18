@@ -1,9 +1,10 @@
 'use strict';
 // A room uses a server start time and a deterministic 20 Hz local simulation.
 // Only the final list of button changes goes to the scoring service.
-function setupContest({entry,request,hero,fishImage,drawFishing,bindings,tone,vibrate,watch}){
+function setupContest({entry,request,home,homeVisible,hero,fishImage,drawFishing,bindings,tone,vibrate,watch}){
+ const matches=home&&typeof createCupMatches==='function'?createCupMatches({home,request,homeVisible}):null;
  const rankings=async()=> (await request({op:'ranks'})).rankings;
- const E=ContestEngine,view=createContestView({join,leave,close,control,rankings,fishImage,drawFishing,bindings,tone,vibrate});
+ const E=ContestEngine,view=createContestView({join,leave,close,control,rankings,matches,fishImage,drawFishing,bindings,tone,vibrate});
  let room=null,game=null,trace=[],shown=false,leaving=false,busy='',queued='';
  let timer=0,frame=0,offset=0,failures=0,epoch=0,stopWatch=null,final=false;
  let key='',savedAt=0,hiddenAt=null,pulse=0;

@@ -21,6 +21,17 @@ test('rankings use only the signed member and do not accept a score or join a ro
  assert.deepEqual(calls,[['baba_cup_rankings',{p_member:'verified'}]]);
  await assert.rejects(request({rpc:async()=>({error:{}})},member,input),/CONTEST_RANKINGS/);
 });
+test('lobby snapshots only expose seats and states, never touch a member profile or join a match',async()=>{
+ const member={id:'verified'},input={op:'matches',member_id:'other',id:'room',mode:'bingo'};
+ const seat={name:'청새치',seat:0,mine:true,state:'playing'};
+ const game={mode:'count',state:'playing',start:8000,end:128000};
+ const data={now:9000,rooms:[{...game,seed:31,id:'private',players:[{...seat,member_id:'secret',kit:{},rank:1,count:2}]}]};
+ const calls=[];
+ const db={async rpc(name,args){calls.push([name,args]);return {data}}};
+ assert.deepEqual(await request(db,member,input),{ok:true,now:9000,rooms:[{...game,players:[seat]}]});
+ assert.deepEqual(calls,[['baba_cup_matches',{p_member:'verified'}]]);
+ await assert.rejects(request({rpc:async()=>({error:{}})},member,input),/CONTEST_MATCHES/);
+});
 const copy=value=>JSON.parse(JSON.stringify(value));
 function client(mode,seat){
  const member={id:'test-'+seat,nickname:'조사'+seat};

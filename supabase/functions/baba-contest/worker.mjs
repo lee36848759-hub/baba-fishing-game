@@ -62,6 +62,14 @@ export function contestWorker(RPG,E,announce=()=>{}){
   return {ok:true,now:r.now,room};
  }
  return async function play(db,member,input){
+  if(input.op==='matches'){
+   const {data,error}=await db.rpc('baba_cup_matches',{p_member:member.id});
+   if(error||!Array.isArray(data?.rooms)||!Number.isFinite(data.now))throw Error('CONTEST_MATCHES');
+   // Keep this separate from admission, including when the viewer is queued.
+   return {ok:true,now:data.now,rooms:data.rooms.map(({mode,state,start,end,players})=>({
+    mode,state,start,end,players:players.map(({seat,name,mine,state})=>({seat,name,mine,state}))
+   }))};
+  }
   if(input.op==='ranks'){
    const {data,error}=await db.rpc('baba_cup_rankings',{p_member:member.id});
    if(error||!data?.bingo||!data?.count)throw Error('CONTEST_RANKINGS');
