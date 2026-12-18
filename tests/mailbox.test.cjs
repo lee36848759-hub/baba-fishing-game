@@ -281,3 +281,121 @@ test('notice metadata and coins come from stored mail for list, read and claim a
  assert.equal(transfers[0].profile_body.crew.luffy.coins,0);
  assert.ok(!('coins' in transfers[0]));
 });
+
+// Exercise the real panel's controls and transitions with a scripted mail transport.
+async function mailboxPanel(letters,more=false){
+ class Element{
+  constructor(tag){this.tag=tag;this.children=[];this.dataset={};this.scrollTop=0;this.disabled=false}
+  setAttribute(key,value){this[key]=value}
+  removeAttribute(key){delete this[key]}
+  addEventListener(){}
+  showModal(){this.open=true}
+  append(...items){for(const item of items){if(typeof item!=='string')item.parent=this;this.children.push(item)}}
+  prepend(item){if(typeof item!=='string')item.parent=this;this.children.unshift(item)}
+  replaceChildren(...items){for(const item of this.children)if(item.parent)delete item.parent;this.children=[];this.append(...items)}
+  get isConnected(){return this.tag==='body'||!!this.parent?.isConnected}
+  nodes(){return [this,...this.children.flatMap(item=>typeof item==='string'?[]:item.nodes())]}
+  querySelectorAll(selector){
+   assert.equal(selector,'button:enabled');
+   return this.nodes().filter(item=>item.tag==='button'&&!item.disabled);
+  }
+  click(){return this.onclick()}
+ }
+ const document={body:new Element('body'),createElement:tag=>new Element(tag)};
+ const requests=[],prompts=[],badges=[],answers=[],responses=[{letters,more,hasMail:true}];
+ const BabaDialog={picker(){},confirm(...args){prompts.push(args);return answers.shift()}};
+ const BABA={shopImage:()=>'',gearEffect:()=>'',shopState:()=>({}),hero:()=>({bag:{}}),
+  async api(action,payload){
+   assert.equal(action,'mail');requests.push(structuredClone(payload));
+   const response=responses.shift();
+   if(response instanceof Error)throw response;
+   return structuredClone(response);
+  }};
+ const setup=vm.runInNewContext(readFileSync(__dirname+'/../rpg/mail/panel.js','utf8')+'\n;setupBabaMailbox',
+  {document,BabaDialog,clearTimeout,setTimeout:fn=>fn(),crypto:webcrypto});
+ const panel=setup({BABA,RPG:{goods:{}},canUse:()=>true,onIndicator:flag=>badges.push(flag)});
+ await panel.open();
+ const find=predicate=>document.body.nodes().find(predicate);
+ const get=id=>find(node=>node.id===id),row=id=>find(node=>Number(node.dataset.mailId)===id);
+ const region=find(node=>node.className==='mailPanel');
+ return {get,row,region,requests,prompts,badges,answers,responses};
+}
+const uiLetter=(id,fields={})=>({id,peer:'친구',body:'안녕하세요',sentAt:letter.sent_at,readAt:letter.sent_at,
+ items:[],coins:0,claimedAt:null,...fields});
+
+test('Mailbox confirms one deletion, preserves detail on cancel or error, and updates badge and empty state on retry',async()=>{
+ const {get,row,region,requests,prompts,badges,answers,responses}=await mailboxPanel([uiLetter(8,{readAt:null})]);
+ responses.push({letter:uiLetter(8),hasMail:true},new Error('삭제 실패'),{ok:true,hasMail:false});
+ answers.push(false,true,true);
+ await row(8).click();
+ const remove=get('mailDelete');
+ await remove.click();
+ assert.deepEqual(requests.map(r=>r.op),['list','read']);
+ assert.equal(get('mailDelete'),remove);
+ await remove.click();
+ assert.equal(get('mailStatus').textContent,'삭제 실패');
+ assert.equal(remove.disabled,false);
+ assert.equal(get('babaMailbox').dataset.view,'detail');
+ await Promise.all([remove.click(),remove.click()]);
+ await remove.click();
+ assert.equal(prompts.length,3);
+ assert.equal(prompts[0][2],'삭제');
+ assert.equal(requests.length,4);
+ assert.deepEqual(requests.at(-1),{op:'delete',mailId:8,box:'inbox'});
+ assert.equal(badges.at(-1),false);
+ assert.equal(get('babaMailbox').dataset.view,'list');
+ assert.equal(region.children[0].textContent,'받은 우편이 없습니다.');
+});
+
+test('Inbox deletion waits for claim, including coin-only notices and equipment-only mail',async()=>{
+ for(const gift of [{coins:750,notice:true},{items:letter.items}]){
+  const mail=uiLetter(7,gift);
+  const {get,row,requests,prompts,answers,responses}=await mailboxPanel([mail]);
+  await row(7).click();
+  assert.equal(get('mailDelete').disabled,true);
+  assert.match(get(get('mailDelete')['aria-describedby']).textContent,/모두 받은 뒤/);
+  await get('mailDelete').click();
+  assert.equal(prompts.length,0);
+  responses.push({letter:{...mail,claimedAt:mail.sentAt},hasMail:false},{ok:true,hasMail:false});
+  await get('mailClaim').click();
+  assert.equal(get('mailDelete').disabled,false);
+  assert.equal(get('mailDeleteNote'),undefined);
+  answers.push(true);
+  await get('mailDelete').click();
+  assert.deepEqual(requests.slice(1),[{op:'claim',mailId:7},{op:'delete',mailId:7,box:'inbox'}]);
+ }
+});
+
+test('Sent deletion permits unclaimed gifts, keeps loaded rows and updates the pagination cursor',async()=>{
+ const {get,row,region,requests,prompts,answers,responses}=await mailboxPanel([]);
+ responses.push({letters:[uiLetter(9),uiLetter(8,{coins:3,items:letter.items,readAt:null})],more:true,hasMail:true},
+  {ok:true,hasMail:true},{letters:[uiLetter(7)],more:false,hasMail:true});
+ await get('mailSent').click();
+ region.scrollTop=42;
+ await row(8).click();
+ assert.equal(get('mailClaim'),undefined);
+ answers.push(true);
+ await get('mailDelete').click();
+ assert.match(prompts[0][1],/상대방.*첨부 보상.*유지/);
+ assert.deepEqual(requests.at(-1),{op:'delete',mailId:8,box:'sent'});
+ assert.equal(region.scrollTop,42);
+ assert.ok(row(9));assert.equal(row(8),undefined);
+ await get('mailMore').click();
+ assert.deepEqual(requests.at(-1),{op:'list',box:'sent',before:9});
+ assert.ok(row(9)&&row(7));assert.equal(get('mailMore'),undefined);
+});
+
+test('Deleting the only visible row loads older mail and deleting a fresh reply reloads the sent folder',async()=>{
+ const {get,row,requests,answers,responses}=await mailboxPanel([uiLetter(9)],true);
+ answers.push(true,true);
+ responses.push({ok:true,hasMail:false},{letters:[uiLetter(5)],hasMail:false},
+  {letter:uiLetter(10),hasMail:false},{ok:true,hasMail:false},{letters:[uiLetter(6)],hasMail:false});
+ await row(9).click();await get('mailDelete').click();
+ assert.deepEqual(requests.at(-1),{op:'list',box:'inbox'});
+ await row(5).click();await get('mailReply').click();
+ const body=get('mailBody');body.value='반갑습니다';body.oninput();
+ await get('mailReview').click();await get('mailSend').click();
+ await get('mailDelete').click();
+ assert.deepEqual(requests.slice(-2),[{op:'delete',mailId:10,box:'sent'},{op:'list',box:'sent'}]);
+ assert.ok(row(6));assert.equal(row(10),undefined);
+});

@@ -9,7 +9,7 @@ const RPG=runInNewContext(read('rpg/model.js')+';RPG');
 
 // Exercise the real shop and model with a deterministic clock and a local receipt store.
 async function shop({id='rodS0',coins=200000,stones=14,locked=false,stoneLocked=false,rolls=[0],drop=false,
- heroName='usopp',gear={},view='forge'}={}){
+ heroName='usopp',gear={},view='forge',cues=[]}={}){
  const state=RPG.fresh();
  RPG.command(state,'create',heroName);
  const hero=RPG.current(state);
@@ -39,6 +39,7 @@ async function shop({id='rodS0',coins=200000,stones=14,locked=false,stoneLocked=
   setEpicItemText(el,text){el.textContent=text;return el}
  });
  setup({
+  forgeSound:cue=>cues.push(cue),
   state:()=>state,hero:()=>hero,member:()=>'user1',image:id=>id+'.webp',gearEffect:id=>RPG.goods[id].effect||id,
   api:async(action,data)=>{
    assert.equal(action,'rpg');assert.ok(['forge','sellForgeStone','repair'].includes(data.op));requests.push({...data});
@@ -192,14 +193,18 @@ test('reusing the trade dialog clears the aura when switching to a lower level i
 });
 
 test('7th stage needs a separate acknowledgement for each try, including after a safe failure',async()=>{
- const {banner,find,hero,requests,finish}=await shop({id:'forge6_lab_ruby',rolls:[.79999,.8]});
+ const cues=[];
+ const {banner,find,hero,requests,finish}=await shop({id:'forge6_lab_ruby',rolls:[.79999,.8],cues});
  find('forgeChoice').onclick();find('7강 도전').onclick();
  const check=()=>{const box=find('input');box.checked=true;box.onchange()};
  assert.ok(find('7강 도전 확정').disabled);check();find('취소').onclick();
  find('7강 도전').onclick();assert.ok(find('7강 도전 확정').disabled);
  assert.equal(requests.length,0);
  check();
- const first=find('7강 도전 확정').onclick();finish();await first;
+ assert.deepEqual(cues,[]);
+ const first=find('7강 도전 확정').onclick();
+ assert.deepEqual(cues,['hammer']);finish();await first;
+ assert.deepEqual(cues,['hammer','fail']);
  assert.equal(requests[0].acceptLoss,true);assert.equal(banner.dataset.stage,'fail');
  assert.equal(find('forgeRing').dataset.level,'6');
  assert.ok(find('이전 6강')&&find('유지 6강'));assert.equal(find('결과 7강'),undefined);
@@ -208,6 +213,7 @@ test('7th stage needs a separate acknowledgement for each try, including after a
  find('다시 도전').onclick();find('7강 도전').onclick();
  assert.ok(find('7강 도전 확정').disabled);check();
  const second=find('7강 도전 확정').onclick();finish();await second;
+ assert.deepEqual(cues,['hammer','fail','hammer','destroyed']);
  assert.equal(banner.dataset.stage,'destroyed');assert.equal(hero.bag.forge6_lab_ruby,0);
  assert.equal(find('forgeRing').dataset.level,'6');
  assert.equal(find('forgeCompare'),undefined);
@@ -280,12 +286,15 @@ test('stone sale is disabled without stock or on trade lock and rechecks before 
 });
 
 test('lost response preserves the confirmed request ID and returns the same receipt without charging twice',async()=>{
- const {find,banner,hero,requests,storage,start}=await shop({id:'forge6_rodS0',drop:true});
+ const cues=[];
+ const {find,banner,hero,requests,storage,start}=await shop({id:'forge6_rodS0',drop:true,cues});
  find('forgeChoice').onclick();find('7강 도전').onclick();
  const box=find('input');box.checked=true;box.onchange();
  await find('7강 도전 확정').onclick();
  assert.ok(!banner.open);assert.equal(storage.size,1);
+ assert.deepEqual(cues,['hammer','stop']);
  await start();
+ assert.deepEqual(cues,['hammer','stop','success']);
  assert.ok(banner.open);assert.equal(banner.dataset.stage,'success');
  assert.equal(requests.length,2);assert.deepEqual(requests[0],requests[1]);
  assert.equal(storage.size,0);assert.equal(hero.coins,100000);assert.equal(hero.bag.forge7_rodS0,1);

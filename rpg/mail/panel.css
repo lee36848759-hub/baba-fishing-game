@@ -43,6 +43,7 @@
 #babaMailbox :is(.mailTabs,.mailActions) button{flex:1 1 0;padding-inline:4px}
 #babaMailbox .mailActions{background:#061e27aa;border-top:1px solid #72999c61}
 #babaMailbox .mailActions .mailGold{flex-grow:1.5}
+#babaMailbox #mailDelete{border-color:#d58d7f;color:#ffe2d7;background:linear-gradient(#883e36,#5a2624)}
 #babaMailbox #mailStatus{
  flex:none;color:var(--mailGold);font-size:14px;padding:7px var(--mailGap);overflow-wrap:anywhere;
  max-height:24dvh;overflow:auto;background:#071b23ba;

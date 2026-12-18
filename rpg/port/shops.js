@@ -172,7 +172,7 @@ function forgeItemStats(id){
  }
  return rows;
 }
-function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,image,gearEffect,notifyCrafted,local}){
+function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,image,gearEffect,notifyCrafted,local,forgeSound=()=>{}}){
  const dialog=document.getElementById('portShop'),controls=document.getElementById('portControls');
  const token=dialog.querySelector('.portToken');
  const picture=dialog.querySelector('img'),status=dialog.querySelector('.portStatus'),board=dialog.querySelector('.portNews');
@@ -686,6 +686,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   if(!forgeBanner){
    forgeBanner=make('dialog','','forgeBanner');dialog.append(forgeBanner);
    forgeBanner.setAttribute('aria-labelledby','forgeTitle');
+   forgeBanner.addEventListener('close',()=>{if(!forgeBanner.open)forgeSound('stop')});
    forgeBanner.addEventListener('cancel',e=>{e.preventDefault();if(!busy)forgeBanner.close()});
   }
   const head=make('div','','forgeHead'),label=make('h3',title);
@@ -839,6 +840,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   const wait=()=>{note.textContent='강화 결과를 확인하고 있어요.'};
   if(!animate){wait();return}
   forgeBanner.append(make('div','','forgeTimer'));
+  forgeSound('hammer');
   return new Promise(resolve=>setTimeout(()=>{wait();resolve()},3000));
  }
  function showForgeResult({outcome,id,newId,level,targetLevel,cost,stones},slot){
@@ -861,6 +863,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   actions.append(next?button(success?'다음 강화 보기':'다시 도전',()=>previewForge(next,'all'),'shopBuy'):
    button('확인',()=>forgeBanner.close(),'shopBuy'));
   forgeBanner.append(actions);
+  forgeSound(outcome);
  }
  function renderExpansion(){
   if(!hero()){controls.append(make('p','먼저 캐릭터를 선택해 주세요.'));return}

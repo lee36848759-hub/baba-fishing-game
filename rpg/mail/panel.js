@@ -55,7 +55,7 @@ function setupBabaMailbox({BABA,RPG,onIndicator,canUse}){
   dialog.setAttribute('aria-busy','true');
   const locked=dialog.querySelectorAll('button:enabled');
   for(const b of locked)b.disabled=true;
-  status.textContent=({list:'우편을 불러오는 중…',read:'우편을 여는 중…',claim:'첨부 보상을 받는 중…',send:'우편을 보내는 중…'})[payload.op];
+  status.textContent=({list:'우편을 불러오는 중…',read:'우편을 여는 중…',claim:'첨부 보상을 받는 중…',send:'우편을 보내는 중…',delete:'우편을 삭제하는 중…'})[payload.op];
   try{
    const data=await BABA.api('mail',payload);
    onIndicator(data.hasMail);
@@ -123,14 +123,39 @@ function setupBabaMailbox({BABA,RPG,onIndicator,canUse}){
   if(more)panel.append(button('mailMore','이전 우편 더 보기',()=>list(box,true)));
   panel.scrollTop=previous;
  }
+ async function deleteLetter(letter){
+  const message=box==='sent'?'보낸 우편함에서만 삭제됩니다. 상대방의 우편과 첨부 보상은 그대로 유지됩니다.':
+   '받은 우편함에서 이 우편만 삭제합니다. 삭제한 우편은 복구할 수 없습니다.';
+  busy=true;
+  try{
+   if(!await BabaDialog.confirm('우편을 삭제할까요?',message,'삭제'))return;
+  }finally{busy=false}
+  let reload=false;
+  await mail({op:'delete',mailId:letter.id,box},()=>{
+   // The detail shown immediately after sending has no cached list.
+   reload=!letters.length||letters.length===1&&more;
+   letters=letters.filter(item=>item.id!==letter.id);
+   if(reload){more=false;page('list');return}
+   renderList(top);
+   status.textContent='우편을 삭제했습니다.';
+  });
+  if(reload)await list(box);
+ }
  function detail(letter){
   page('detail');
   const index=letters.findIndex(item=>item.id===letter.id);
   if(index!==-1)letters[index]=letter;
   const incoming=box==='inbox',items=letter.items||[];
+  const pending=incoming&&!letter.claimedAt&&(items.length>0||letter.coins>0);
   const info=el('div','mailLine');
   info.append(senderLabel(letter,incoming),el('small','',stamp(letter.sentAt)));
   panel.append(info);
+  const remove=button('mailDelete','삭제',()=>deleteLetter(letter));
+  if(pending){
+   const note=el('small','mailWarning','첨부 보상을 모두 받은 뒤 우편을 삭제할 수 있습니다.');
+   note.id='mailDeleteNote';panel.append(note);
+   remove.disabled=true;remove.setAttribute('aria-describedby',note.id);
+  }
   if(letter.body)panel.append(el('p','mailPaper',letter.body));
   if(!incoming)panel.append(el('small','mailNote',letter.readAt?'읽음 · '+stamp(letter.readAt):'아직 읽지 않았습니다.'));
   if(items.length||letter.coins){
@@ -140,10 +165,10 @@ function setupBabaMailbox({BABA,RPG,onIndicator,canUse}){
    if(letter.claimedAt)panel.append(el('small','mailDone','수령 완료 · '+stamp(letter.claimedAt)));
    else if(!incoming)panel.append(el('small','mailNote','상대방이 아직 수령하지 않았습니다.'));
   }
-  actions.append(button('mailBack','목록',()=>index===-1?list(box):renderList(top)));
+  actions.append(button('mailBack','목록',()=>index===-1?list(box):renderList(top)),remove);
   if(incoming){
    if(!letter.notice)actions.append(button('mailReply','답장',()=>compose(letter)));
-   if((items.length||letter.coins)&&!letter.claimedAt)actions.append(button('mailClaim','모두 받기',()=>mail({op:'claim',mailId:letter.id},data=>{
+   if(pending)actions.append(button('mailClaim','모두 받기',()=>mail({op:'claim',mailId:letter.id},data=>{
     detail(data.letter);
     status.textContent=letter.coins?coinText(letter.coins)+(items.length?'과 첨부 아이템을':'을')+' 받았습니다.':'첨부 물품을 보관함에 넣었습니다.';
    }),'mailGold'));

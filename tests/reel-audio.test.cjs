@@ -13,7 +13,7 @@ function rig() {
   const param = () => ({value:0, setTargetAtTime(x){ this.value=x; }});
   const node = () => ({connect(){},disconnect(){this.disconnected=true;}});
   const g = {
-    time:0, phase:'fight', fightAge:3, soundOn:true, fishingPaused:false, document:{hidden:false},
+    criticalReel:null, time:0, phase:'fight', fightAge:3, soundOn:true, fishingPaused:false, document:{hidden:false},
     runningFish:false, holdingReel:false, holdingDrag:false, motion:{run:0,load:.28,rpm:0,slip:0},
     activeLineSounds:new Set(), stopKingdomBell(){}, performance:{now:()=>g.time*1000},
     audio:{

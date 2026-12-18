@@ -539,12 +539,39 @@ body{--hud-gap:5px;--tool-width:96px;--hud-tools-width:var(--tool-width)}
 }
 #hud .hudReadouts>:is(.brand,.panel,#info){position:static;box-sizing:border-box;width:100%;min-width:0;max-width:none;margin:0}
 #hud .hudReadouts .brand{overflow-wrap:anywhere}
-#hud .hudReadouts .panel{background:#092638dd;border:1px solid var(--edge);border-radius:12px;padding:9px 12px}
+/* A long personal record or point name must not push the fight meters out of place. */
+body[data-phase="fight"] #hud>header{grid-template-columns:minmax(0,270px) minmax(var(--hud-tools-width),1fr)}
+body[data-phase="fight"] #hud #best{max-width:min(100%,200px);line-height:1.2;word-break:keep-all}
+@media(max-width:480px){
+ body[data-phase="fight"] #hud #best{padding:4px 6px;text-align:center}
+}
+body[data-phase="fight"] #hud .hudReadouts .brand,#blackRaid[data-screen=playing] .cv-bar h2{
+ line-height:max(18px,1.25em)
+}
+body[data-phase="fight"] #hud .hudReadouts .brand{
+ display:flex;align-items:center;white-space:nowrap;padding-inline:10px
+}
+@media(orientation:portrait){
+ body[data-phase="fight"]:not([data-auto-reel]) #message:not([data-wear]){
+  top:max(32%,calc(265px + max(4px,env(safe-area-inset-top))))
+ }
+}
+@media(orientation:landscape) and (max-height:365px){
+ body[data-phase="fight"] #hud .hudReadouts #info{padding:4px 7px;font-size:10px;line-height:1.16;row-gap:1px}
+ body[data-phase="fight"]:not([data-auto-reel]) #message:not([data-wear]){top:50%;left:74%;max-width:44%}
+}
+body[data-phase="fight"] #spotName{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:375px){
+ body[data-phase="fight"] #hud .hudReadouts .brand{padding-inline:6px;letter-spacing:0;font-size:11px}
+ body[data-phase="fight"] #spotName{margin-left:5px;font-size:11px}
+ #blackRaid[data-screen=playing] .cv-bar h2{font-size:11px}
+}
+#hud .hudReadouts .panel,#blackRaid .cv-gauges{background:#092638dd;border:1px solid var(--edge);border-radius:12px;padding:9px 12px}
 #hud .hudReadouts #info{overflow-wrap:anywhere}
 #hud #best{justify-self:end;margin:0;box-sizing:border-box;max-width:min(38vw,200px);overflow-wrap:anywhere}
 body:not([data-phase="fight"]) #hud .hudReadouts .panel{display:none}
 @media(max-height:500px){
- #hud .hudReadouts .panel{padding:6px 9px}
+ #hud .hudReadouts .panel,#blackRaid .cv-gauges{padding:6px 9px}
 }
 #gameTools{display:contents}
 body:not([data-phase="menu"]) #gameTools{
@@ -613,7 +640,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
  #rpgPanel[data-section="bag"] .roomActor.hasWings[data-hero="chopper"]{left:50%;width:68%}
 }
 #rpgTabs #wingBagOpen{background:#f8d388;color:#3b2609}
-</style><link rel="stylesheet" href="rpg/raid/contest.css?v=matches-1"><link rel="stylesheet" href="rpg/dark/play.css?v=ultra-1"><link rel="stylesheet" href="rpg/poseidon/play.css?v=wing-aura-1"><link rel="stylesheet" href="rpg/points/picker.css?v=bungman-1"><link rel="stylesheet" href="rpg/mail/entry.css?v=1"><link rel="stylesheet" href="rpg/mail/panel.css?v=2"><link rel="stylesheet" href="rpg/admin/notice.css?v=1"><link rel="stylesheet" href="rpg/dialogs.css?v=picker-close-2"><link rel="stylesheet" href="rpg/crystal/combat.css?v=1">
+</style><link rel="stylesheet" href="rpg/raid/contest.css?v=solo-fight-1"><link rel="stylesheet" href="rpg/dark/play.css?v=ultra-1"><link rel="stylesheet" href="rpg/poseidon/play.css?v=wing-aura-1"><link rel="stylesheet" href="rpg/points/picker.css?v=bungman-1"><link rel="stylesheet" href="rpg/mail/entry.css?v=1"><link rel="stylesheet" href="rpg/mail/panel.css?v=delete-1"><link rel="stylesheet" href="rpg/admin/notice.css?v=1"><link rel="stylesheet" href="rpg/dialogs.css?v=picker-close-2"><link rel="stylesheet" href="rpg/crystal/combat.css?v=1">
 </head><body data-phase="menu"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
 <small>흑해로 가는 길　·　1 / 2</small>
 <h2 id="roadTitle">챔피언 대어 랜딩 성공!</h2>
@@ -2086,7 +2113,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,bagBusy:()=>busy,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=cup-controls-2"></script><script src="rpg/raid/cup-matches.js?v=matches-1"></script><script src="rpg/raid/contest-view.js?v=cup-controls-2"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=arena-1"></script><script src="rpg/raid/contest.js?v=cup-controls-2"></script><script src="rpg/wings/art.js?v=wing-depth-2"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=electric-pair-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=scholar-once-1"></script><script src="rpg/port/sources.js?v=christopher-1"></script><script src="rpg/port/shops.js?v=christopher-1"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=coin-transfer-1"></script><script src="rpg/admin/notice.js?v=board-dialogs-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=cup-controls-2"></script><script src="rpg/raid/cup-matches.js?v=matches-1"></script><script src="rpg/raid/contest-view.js?v=solo-fight-1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=arena-1"></script><script src="rpg/raid/contest.js?v=cup-controls-2"></script><script src="rpg/wings/art.js?v=wing-depth-2"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=electric-pair-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=scholar-once-1"></script><script src="rpg/port/sources.js?v=christopher-1"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=forge-sound-1"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=board-dialogs-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={crystalGate:'크리스탈성 입구',ghostIsland:'유령섬',poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -4624,6 +4651,25 @@ function syncKingdomBell(cycle,sequence,duration){
   kingdomBellVoice={source,gain,sequence,endAt};
  }catch{}
 }
+const forgeBuffers=new Map();
+let forgeVoice=null;
+function forgeSound(cue){
+ try{
+  if(forgeVoice){forgeVoice.stop();forgeVoice=null}
+  if(cue==='stop'||fishingPaused||!soundOn||document.hidden)return;
+  audio??=new (window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==='suspended')audio.resume().catch(()=>{});
+  if(!forgeBuffers.has(cue))forgeBuffers.set(cue,buildForgeSound(audio,cue));
+  const voice=audio.createBufferSource();
+  voice.buffer=forgeBuffers.get(cue);
+  voice.connect(audio.destination);
+  voice.onended=()=>{
+   if(forgeVoice===voice)forgeVoice=null;
+   activeLineSounds.delete(voice);voice.disconnect();
+  };
+  voice.start();forgeVoice=voice;activeLineSounds.add(voice);
+ }catch{} // Audio failure must never interrupt a paid attempt or its receipt.
+}
 function tone(cue,delay=0){
  if(fishingPaused||!soundOn||document.hidden)return;
  try{
@@ -5777,7 +5823,7 @@ if(typeof createCupPainter==='function'&&typeof setupContest==='function'&&typeo
   }
  });
 }
-setupPort({fishImage:BABA.tradeFishImage,shopGuide:BABA.shopGuide,api:gameApi,state:BABA.shopState,image:BABA.shopImage,gearEffect:BABA.gearEffect,notifyCrafted:BABA.notifyCrafted,local:BABA.local,mealCount:BABA.mealCount,hero:BABA.hero,member:()=>memberId,refresh:refreshQuota});initQuota();requestAnimationFrame(frame)})();
+setupPort({forgeSound,fishImage:BABA.tradeFishImage,shopGuide:BABA.shopGuide,api:gameApi,state:BABA.shopState,image:BABA.shopImage,gearEffect:BABA.gearEffect,notifyCrafted:BABA.notifyCrafted,local:BABA.local,mealCount:BABA.mealCount,hero:BABA.hero,member:()=>memberId,refresh:refreshQuota});initQuota();requestAnimationFrame(frame)})();
 </script><script>
 (()=>{'use strict';
 const overlay=document.getElementById('exitOverlay');

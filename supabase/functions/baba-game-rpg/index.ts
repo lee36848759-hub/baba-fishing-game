@@ -4029,11 +4029,20 @@ async function handleMail(db,member,input,read,view){
   const fields='id,sender_name,recipient_name,message,items,coins,broadcast_id,sent_at,read_at,claimed_at';
   const table=()=>db.from('baba_mail_letters');
   if(op==='badge')return response({ok:true,hasMail:await mailPending(db,m)});
+  if(op==='delete'){
+    if(!validId(mailId)||!['inbox','sent'].includes(input.box))return invalid('삭제할 우편을 확인해 주세요.');
+    const {data,error}=await db.rpc('baba_mail_delete',{m,letter_id:mailId,mail_box:input.box});
+    if(error)throw error;
+    if(data==='pending')return invalid('첨부된 코인과 아이템을 먼저 받아 주세요.',409);
+    if(data!=='deleted')return invalid('해당 우편을 찾지 못했습니다.',404);
+    return response({ok:true,hasMail:await mailPending(db,m)});
+  }
   if(op==='list'){
     if(!['inbox','sent'].includes(input.box)||(input.before!=null&&!validId(input.before)))
       return invalid('우편함 목록을 다시 확인해 주세요.');
     const sent=input.box==='sent',size=20;
-    let query=table().select(fields).eq(sent?'sender':'recipient',m);
+    let query=table().select(fields).eq(sent?'sender':'recipient',m)
+      .is(sent?'sender_deleted_at':'recipient_deleted_at',null);
     if(input.before!=null)query=query.lt('id',input.before);
     const [{data,error},hasMail]=await Promise.all([query.order('id',{ascending:false}).limit(size+1),mailPending(db,m)]);
     if(error)throw error;
@@ -4042,9 +4051,9 @@ async function handleMail(db,member,input,read,view){
   if(op==='read'){
     if(!validId(mailId))return invalid('우편 번호를 확인해 주세요.');
     let result=await table().update({read_at:new Date().toISOString()})
-      .eq('id',mailId).eq('recipient',m).is('read_at',null).select(fields).maybeSingle();
+      .eq('id',mailId).eq('recipient',m).is('recipient_deleted_at',null).is('read_at',null).select(fields).maybeSingle();
     if(!result.error&&!result.data)
-      result=await table().select(fields).eq('id',mailId).eq('recipient',m).maybeSingle();
+      result=await table().select(fields).eq('id',mailId).eq('recipient',m).is('recipient_deleted_at',null).maybeSingle();
     if(result.error)throw result.error;
     if(!result.data)return invalid('받은 우편을 찾지 못했습니다.',404);
     return response({ok:true,letter:mailView(result.data,false),hasMail:await mailPending(db,m)});
@@ -4089,6 +4098,7 @@ async function handleMail(db,member,input,read,view){
     if(error?.message==='RPG_CONFLICT')continue;
     if(error?.code==='P0001'&&/^[가-힣]/.test(error.message))return invalid(error.message,409);
     if(error)throw error;
+    if(!send&&data.recipient_deleted_at)return invalid('받은 우편을 찾지 못했습니다.',404);
     const [profile,hasMail]=await Promise.all([read(),mailPending(db,m)]);
     return response({ok:true,...view(profile),hasMail,letter:mailView(data,send)});
   }

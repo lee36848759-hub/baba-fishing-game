@@ -9,6 +9,20 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
  <div class="cv-box">
   <div class="cv-bar">
    <h2 id="cvTitle"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h22v9c0 7-4 13-11 13S9 20 9 13ZM9 8H3c0 7 2 11 8 11m20-11h6c0 7-2 11-8 11M20 26v6m-9 4h18l-3-4H14Z"/><path d="m20 8 2 4 4 .5-3 3 .7 4-3.7-2-3.7 2 .7-4-3-3 4-.5Z" fill="currentColor" stroke="none"/></svg><span data-cv="title">바바컵</span></h2>
+    <div class="cv-water-hud">
+     <div class="cv-gauges">
+      <div><span class="label">낚싯줄 장력 <b data-cv="pressure"></b></span><i class="meter"><i data-cv="tension"></i></i></div>
+      <div><span class="label">랜딩 <b data-cv="progress"></b></span><i class="meter"><i data-cv="line"></i></i></div>
+     </div>
+     <div class="cv-target">
+      <div class="cv-name"><span>대상어: <b data-cv="species"></b> <b data-cv="pair"></b></span>
+       <div class="cv-shoal"><img data-cv="fish" alt="" decoding="async"><img data-cv="second" alt="" decoding="async" hidden></div>
+      </div>
+      <span>거리: <b data-cv="distance"></b></span>
+      <div class="cv-vitals" data-cv="vitals"><span>물고기 체력 <b data-cv="energy"></b></span><span>내 체력 <b data-cv="health"></b></span></div>
+      <span>상태: <b data-cv="state"></b></span>
+     </div>
+    </div>
    <button type="button" data-cv="rankOpen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 17V9h5v8m0 0V3h6v14m0 0v-6h5v6M1 17h18"/></svg>랭킹</button>
    <time data-cv="clock" aria-label="남은 시간" hidden></time>
    <button type="button" data-cv="exit">닫기</button>
@@ -63,34 +77,22 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
    <ol data-cv="rivals" aria-label="참가자와 내 기록"></ol>
    <div data-cv="water">
     <canvas data-cv="canvas" aria-label="1인칭 낚시 화면"></canvas>
-    <div class="cv-water-hud">
-     <div class="cv-target">
-      <div class="cv-shoal"><img data-cv="fish" alt="" decoding="async"><img data-cv="second" alt="" decoding="async" hidden></div>
-      <div class="cv-name"><span data-cv="species"></span><small data-cv="pair"></small></div>
-     </div>
-     <strong data-cv="haul" hidden></strong>
-     <button type="button" data-cv="bingoToggle" aria-expanded="false" aria-controls="cvBingoCard" hidden>
-      <span data-cv="bingoLabel">빙고판 보기</span><strong data-cv="lines">0 / 3줄</strong>
-     </button>
-     <div class="cv-cues"><strong data-cv="signal" role="status"></strong><span data-cv="effect"></span></div>
-    </div>
+    <strong data-cv="haul" hidden></strong>
+    <button type="button" data-cv="bingoToggle" aria-expanded="false" aria-controls="cvBingoCard" hidden>
+     <span data-cv="bingoLabel">빙고판 보기</span><strong data-cv="lines">0 / 3줄</strong>
+    </button>
+    <div class="cv-cues"><strong data-cv="signal" role="status"></strong><span data-cv="effect"></span></div>
     <div data-cv="card" id="cvBingoCard" hidden>
      <div class="cv-caption"><strong>내 빙고판</strong><small><i></i>입질 <i></i>획득 <i></i>완성</small></div>
      <div data-cv="board" aria-label="내 빙고판"></div>
     </div>
    </div>
-   <div class="cv-deck">
-    <div class="cv-gauges">
-     <div><span>남은 거리 <b data-cv="distance"></b></span><i><i data-cv="line"></i></i></div>
-     <div><span>장력 <b data-cv="pressure"></b></span><i><i data-cv="tension"></i></i></div>
-    </div>
-    <div class="cv-vitals" data-cv="vitals"><span data-cv="health"></span><span data-cv="energy"></span></div>
-    <div class="cv-buttons">
-     <button type="button" data-key="drag"><span>드랙 풀기</span><small>길게 누르기</small></button>
-     <button type="button" data-key="power"><i data-cv="charge"></i><span>파워후킹</span><small data-cv="power"></small></button>
-     <button type="button" data-key="reel"><span>릴 감기</span><small>길게 누르기</small></button>
-    </div>
-    <button type="button" data-key="soul" hidden>영혼 흡수</button>
+   <div class="cv-hint">릴 감기: 누르고 있기 · 드랙 풀기: 누르고 있기</div>
+   <div class="cv-deck cv-buttons">
+    <button type="button" data-key="soul" aria-keyshortcuts="1" hidden><i aria-hidden="true"></i><span>영혼 흡수<small data-cv="attempts"></small></span></button>
+    <button type="button" data-key="power"><i data-cv="charge"></i>⚡ 파워후킹 <small data-cv="power"></small></button>
+    <button type="button" data-key="drag">드랙 풀기</button>
+    <button type="button" data-key="reel">릴 감기</button>
    </div>
    <div data-cv="cover" hidden role="status"><span data-cv="coverText"></span><b data-cv="numeral"></b></div>
   </div>
@@ -143,6 +145,7 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
  }
  function showBoard(open){
   ui.card.hidden=!open;
+  set(dlg,'board',String(open));
   ui.bingoToggle.setAttribute('aria-expanded',String(open));
   text(ui.bingoLabel,open?'빙고판 닫기':'빙고판 보기');
  }
@@ -221,12 +224,21 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
   }
   set(dlg,'screen',next);
   const playing=next==='playing';
+  if(playing){
+   for(const key of ['power','drag','reel']){
+    const code=bindings[key];
+    if(!code)continue;
+    const shortcut=code.replace(/^Key/,'');
+    buttons[key].setAttribute('aria-keyshortcuts',shortcut);
+    set(buttons[key],'shortcut',({ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'})[code]||shortcut);
+   }
+  }
   ui.play.hidden=!playing;ui.scroll.hidden=playing;
   ui.menu.hidden=next!=='menu';ui.lobby.hidden=playing||next==='menu';
   ui.clock.hidden=!playing;
   ui.exit.disabled=false;
   text(ui.exit,playing?'기권':next==='waiting'?'대기 취소':'닫기');
-  text(ui.title,next==='menu'?'바바컵':label(room.mode));
+  text(ui.title,next==='menu'?'바바컵':(playing?'바바컵 · ':'')+label(room.mode));
  }
  function choose(){room=null;status('');switchScreen('menu')}
  function open(){if(!dlg.open){choose();dlg.showModal();matches?.place(ui.matches)}}
@@ -373,7 +385,8 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
    if(!ui.tip.hidden)text(ui.tip,'승리 조건을 달성한 참가자가 없습니다.');
   }
  }
- const signals={reel:'릴을 길게 감으세요',rush:'돌진! 드랙을 누르세요',warning:'돌진 예고 · 드랙 준비!',critical:'자동 회수 중',next:'다음 입질 대기 중',stun:'기절! 지금 릴 감기',end:'집계 중'};
+ const signals={reel:'릴을 감아 거리를 줄이세요',rush:'⚠ 돌진! 드랙 풀기',warning:'돌진 전조 · 드랙 준비',critical:'자동 회수 중',next:'다음 입질 대기 중',stun:'물고기 기절 중 · 릴을 감으세요',end:'집계 중'};
+ const states={reel:'파이팅',rush:'돌진',warning:'돌진 전조',critical:'자동 회수',next:'입질 대기',stun:'기절',end:'집계 중'};
  const effects={caught:['랜딩 성공','land'],lost:['놓쳤습니다','snap'],snap:['로드 한도 초과','snap'],critical:['즉사!','max'],criticalCatch:['즉사! · 회수 완료','max'],max:['MAX!','max'],doubleMax:['더블 MAX!','max'],moonMax:['MAX! 돌진 봉쇄','max'],power:['파워후킹!','power'],soul:['영혼 흡수 성공','power'],soulMiss:['영혼 흡수 실패','miss'],hookMiss:['파워후킹 미스','miss'],reelMiss:['릴링 미스','reelMiss'],heal:['체력 회복','hook'],electric:['장력 초기화','hook'],stun:['기절!','hook']};
  function meter(el,value){el.style.transform='scaleX('+Math.min(1,Math.max(0,value))+')'}
  function fight(g){
@@ -396,23 +409,26 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
   const grade=f.ultra?'울트라':f.mega?'메가':f.champion?'챔피언':'';
   text(ui.species,(grade?grade+' · ':'')+name(f.name));
   text(ui.pair,f.secondFish?'+ '+name(f.secondFish.name):'');
-  text(ui.distance,Math.max(0,Math.ceil(g.distance))+'m');
-  text(ui.pressure,Math.floor(g.tension)+'%');
-  meter(ui.line,1-g.distance/g.initial);meter(ui.tension,g.tension/100);
-  set(ui.tension,'tone',g.tension>70?'hot':'normal');
+  const progress=Math.max(0,Math.min(1,1-g.distance/g.initial));
+  text(ui.distance,Math.max(0,g.distance).toFixed(1)+'m');
+  text(ui.pressure,Math.round(g.tension)+'%');
+  text(ui.progress,Math.round(100*progress)+'%');
+  meter(ui.line,progress);meter(ui.tension,g.tension/100);
+  text(ui.state,stage==='reel'&&g.energy===0?'물고기 지침':states[stage]||'파이팅');
   ui.vitals.hidden=!g.maxHealth;
   if(g.maxHealth){
-   text(ui.health,'내 체력 '+Math.ceil(g.health)+' / '+g.maxHealth);
-   text(ui.energy,'물고기 체력 '+Math.ceil(g.energy)+'%');
+   text(ui.health,Math.ceil(g.health)+'/'+g.maxHealth+' · '+Math.ceil(100*g.health/g.maxHealth)+'%'+(g.health<=g.maxHealth*.5?' · 지침':'')+(g.kit?.maxReady?' · 다음 MAX':''));
+   text(ui.energy,Math.ceil(g.energy)+'%');
   }
   const ready=g.charge>=cooldown&&!g.wait&&stage!=='critical';
   meter(ui.charge,g.charge/cooldown);
-  text(ui.power,ready?(g.kit?.maxReady?'MAX 확정':'사용 가능'):g.wait||stage==='critical'?'대기':Math.ceil((cooldown-g.charge)/g.config.rate)+'초');
+  text(ui.power,ready?'사용 가능':g.wait||stage==='critical'?'대기':Math.floor(100*g.charge/cooldown)+'%');
   set(buttons.power,'ready',String(ready));buttons.power.disabled=!ready;
   buttons.soul.hidden=!g.soul;
   if(g.soul){
    buttons.soul.disabled=!ContestEngine.soulReady(g);
-   text(buttons.soul,'영혼 흡수 · '+g.soul.attempts+'/2'+(g.soul.boost?' · MAX 강화':''));
+   buttons.soul.toggleAttribute('data-boost',!!g.soul.boost);
+   text(ui.attempts,(g.soul.boost?'MAX 강화 · ':'')+g.soul.attempts+'/2');
   }
  }
  function render(next,g,now){

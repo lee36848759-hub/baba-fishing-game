@@ -39,7 +39,7 @@ class Element{
  focus(){}
 }
 
-async function match(mode){
+async function match(mode,bindings={}){
  const window=new Element(),document=new Element(),entry=new Element();
  document.body=new Element();document.createElement=()=>new Element();
  let time=0,nextFrame,game;
@@ -51,7 +51,7 @@ async function match(mode){
  const config=engine.make(mode,10,0);
  const room={id:'match',state:'playing',seat:0,mode,start:0,end:config.ticks*1000/engine.rate,config,
   players:['A','B','C','D'].map((name,seat)=>({name,seat}))};
- setup({entry,hero:()=>config.angler,fishImage:()=>'',drawFishing(canvas,g){game=g},
+ setup({entry,bindings,hero:()=>config.angler,fishImage:()=>'',drawFishing(canvas,g){game=g},
   request:async()=>({ok:true,now:0,room})});
  entry.onclick();await new Promise(resolve=>setImmediate(resolve));
  const dialog=document.body.children[0];
@@ -121,4 +121,28 @@ test('a cancelled hold can immediately reuse its pointer ID for the other contro
  touch('pointercancel','drag',3);frame();assert.equal(game.mode,0);
  touch('pointerdown','reel',3);frame();assert.equal(game.mode,1);
  touch('lostpointercapture','reel',3);frame();assert.equal(game.mode,0);
+});
+
+for(const mode of ['bingo','count'])test(mode+' follows the regular fight layout and shows the player’s own key bindings',async()=>{
+ const {ui,game,frame,buttons,touch}=await match(mode,{power:'KeyH',drag:'ArrowLeft',reel:'Space'});
+ assert.deepEqual(Object.keys(buttons),['soul','power','drag','reel']);
+ assert.equal(buttons.soul.hidden,true);
+ assert.equal(buttons.power.dataset.shortcut,'H');
+ assert.equal(buttons.drag.dataset.shortcut,'←');
+ assert.equal(buttons.reel.dataset.shortcut,'Space');
+ assert.equal(buttons.drag['aria-keyshortcuts'],'ArrowLeft');
+ assert.equal(ui.bingoToggle.hidden,mode!=='bingo');
+ assert.equal(ui.haul.hidden,mode==='bingo');
+ const readouts=()=>{
+  const landing=1-game.distance/game.initial;
+  assert.equal(ui.progress.textContent,Math.round(100*Math.max(0,Math.min(1,landing)))+'%');
+  assert.equal(ui.pressure.textContent,Math.round(game.tension)+'%');
+  assert.equal(ui.distance.textContent,game.distance.toFixed(1)+'m');
+  assert.equal(ui.energy.textContent,Math.ceil(game.energy)+'%');
+ };
+ readouts();
+ touch('pointerdown','reel',1);frame(200);readouts();
+ touch('pointerup','reel',1);
+ if(!buttons.power.disabled){touch('pointerdown','power',2);touch('pointerup','power',2);frame()}
+ assert.equal(ui.power.textContent,Math.floor(100*game.charge/game.config.cooldown)+'%');
 });

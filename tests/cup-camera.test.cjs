@@ -65,7 +65,11 @@ for(const mode of ['bingo','count'])test(mode+' draws the Cup arena and equipped
 test('the arena image is bundled and both paths resolve to the same file',()=>{
  const css=read('rpg/raid/contest.css');
  assert.match(css,/url\(baba-cup\.webp\)/);
- assert.doesNotMatch(css,/url\(\.\.\//);
+ // The optional soul button uses the same necklace as a regular fight.
+ for(const [,url] of css.matchAll(/url\(([^)]+)\)/g)){
+  assert.ok(['baba-cup.webp','../ghost/soulNecklace.webp'].includes(url),url);
+  assert.ok(fs.existsSync(path.join(__dirname,'../rpg/raid',url)));
+ }
  assert.equal(fs.readFileSync(path.join(__dirname,'../rpg/raid/baba-cup.webp')).toString('ascii',8,12),'WEBP');
  assert.match(html,/drawFishing:createCupPainter\(/);
 });
