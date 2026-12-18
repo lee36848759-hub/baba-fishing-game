@@ -31,7 +31,7 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
   <div class="cv-scroll" data-cv="scroll">
    <div data-cv="matches"></div>
    <section data-cv="menu">
-    <div class="cv-intro"><small>4인 낚시 대전</small><h3>어떤 경기에 참가할까요?</h3><p>24시간 · 전 레벨 · 내 장비와 능력치 적용</p><p>상대 기록은 경기 종료 후 공개됩니다.</p></div>
+    <div class="cv-intro"><small>4인 낚시 대전 · 일반 낚시와 같은 버튼 배치</small><h3>어떤 경기에 참가할까요?</h3><p>24시간 · 전 레벨 · 내 장비와 능력치 적용</p><p>상대 기록은 경기 종료 후 공개됩니다.</p></div>
     <div class="cv-modes">
      <button data-join="bingo" type="button">
       <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="50" height="50" rx="5"/><path opacity=".6" d="M17 7v50M27 7v50M37 7v50M47 7v50M7 17h50M7 27h50M7 37h50M7 47h50"/><path stroke="#ffdb80" stroke-linecap="round" stroke-width="5" d="m12 12 40 40M12 32h40M32 12v40"/></svg>
@@ -371,7 +371,7 @@ function createContestView({join,leave,close,control,rankings,matches,fishImage,
    text(ui.mode,'바바컵 · '+label(r.mode));
    text(ui.heading,'참가 대기 중  '+people.length+' / 4');
    text(ui.detail,'4명이 모이면 출조권 1장을 사용하고 자동으로 시작합니다.');
-   text(ui.tip,(bingo?'서버가 3줄 완성을 확인하면 경기가 끝납니다.\n남은 순위는 완성한 줄, 채운 칸 순입니다.':'마릿수가 같으면 그 기록을 먼저 달성한 사람이 앞섭니다.')+'\n상대 기록은 경기 종료 후 공개됩니다.\n돌진 예고가 뜨면 드랙을 길게 누르고, 돌진이 끝나면 릴을 감으세요.\n매칭 후 기권하면 출조권은 반환되지 않습니다.');
+   text(ui.tip,(bingo?'서버가 3줄 완성을 확인하면 경기가 끝납니다.\n남은 순위는 완성한 줄, 채운 칸 순입니다.':'마릿수가 같으면 그 기록을 먼저 달성한 사람이 앞섭니다.')+'\n상대 기록은 경기 종료 후 공개됩니다.\n돌진 예고가 뜨면 왼쪽 아래 드랙 풀기를 길게 누르고, 돌진이 끝나면 오른쪽 아래 릴 감기를 누르세요.\n매칭 후 기권하면 출조권은 반환되지 않습니다.');
    ui.back.hidden=ui.again.hidden=true;ui.tip.hidden=false;
   }
   if(finished){

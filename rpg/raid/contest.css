@@ -262,20 +262,18 @@
   color:#e0f4ff;font-size:12px;text-shadow:0 2px 5px #000;pointer-events:none
  }
 }
-#blackRaid .cv-buttons{
- position:absolute;left:50%;transform:translateX(-50%);bottom:var(--bottom);width:min(420px,94vw);
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end
-}
+/* Grid and button dimensions are shared with #controls .actions in index.html. */
+#blackRaid .cv-buttons{position:absolute}
 #blackRaid .cv-buttons [data-key]{
  position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
- min-height:46px;min-width:0;padding:10px;border-radius:12px;border:1px solid #8ad7d5;
+ min-width:0;border:1px solid #8ad7d5;
  background:linear-gradient(#19475c,#0a293b);color:white;box-shadow:0 3px 0 #062034;
- font:850 16px Arial,sans-serif;opacity:1
+ font-family:Arial,sans-serif;line-height:normal;opacity:1
 }
 #blackRaid [data-key=drag]{--pressed-fill:#77dcff}
 #blackRaid [data-key=reel]{--pressed-fill:#75e8a6}
 #blackRaid .cv-buttons [data-key=power]{
- --pressed-fill:#ffa265;grid-column:1/-1;
+ --pressed-fill:#ffa265;
  border-color:#ffeab1;color:#32240d;background:linear-gradient(#ffe89b,#f6b33d);box-shadow:0 3px 0 #87591e
 }
 #blackRaid .cv-buttons [data-key=power]:disabled{background:#163748;color:#e2efed;border-color:#7a9fa7;box-shadow:none}
@@ -359,9 +357,6 @@
  #blackRaid[data-board=true] .cv-target{display:none}
  #blackRaid [data-cv=card]{top:calc(var(--top) + 189px)}
 }
-@media(max-height:500px){
- #blackRaid .cv-buttons{width:min(270px,94vw)}
-}
 @media(orientation:landscape) and (max-height:550px){
  #blackRaid[data-screen=playing] .cv-box{--tools:204px}
  #blackRaid[data-screen=playing] .cv-bar [data-cv=exit]{top:calc(var(--top) + 40px)}
@@ -376,7 +371,6 @@
 }
 @media(orientation:landscape) and (max-height:365px){
  #blackRaid .cv-target{gap:1px 3px;padding:4px 7px;font-size:10px}
- #blackRaid .cv-cues,#blackRaid[data-stage=rush] .cv-cues{top:53%;left:74%;max-width:44%}
  #blackRaid .cv-target{line-height:1.16}
  #blackRaid .cv-name{flex-basis:auto;flex-grow:0}
  #blackRaid .cv-caption{padding-bottom:1px}

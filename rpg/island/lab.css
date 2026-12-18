@@ -1,18 +1,22 @@
 /* The overlay shares the canvas dimensions while the menu and deck are side by side. */
 #islandStage{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;z-index:5;pointer-events:none}
 #islandScholar{display:none}
+/* Size both axes for object-fit:contain so the scholar stands as tall as
+   an adult angler with her feet anchored to the deck. */
 body[data-phase=ready][data-island] #islandScholar,
 body[data-phase=outcome][data-island] #islandStage[data-landing] #islandScholar,
 body[data-phase=menu][data-island] #islandScholar{
  display:block;position:absolute;pointer-events:auto;
- left:82%;bottom:7%;transform:translateX(-50%);
- width:min(26%,24vh);height:min(52%,54vw);
+ left:83%;bottom:7%;transform:translateX(-50%);
+ width:min(33%,28.3vh);height:min(54%,63vw);
  border:0;padding:0;box-shadow:none;background:none;touch-action:manipulation;cursor:pointer;
 }
 body[data-phase=menu][data-island] #islandScholar{
- height:52%;width:25%;
+ height:55%;width:min(31%,28.8vh);
 }
-body[data-phase=outcome][data-island] #islandStage[data-landing] #islandScholar{left:84%;pointer-events:none}
+body[data-phase=outcome][data-island] #islandStage[data-landing] #islandScholar{
+ pointer-events:none;
+}
 body[data-phase=ready][data-island] #islandScholar{
  max-height:max(44px,calc(93% - 242px - env(safe-area-inset-top,0px)));
 }
