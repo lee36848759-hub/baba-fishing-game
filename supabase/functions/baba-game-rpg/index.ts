@@ -2473,10 +2473,11 @@ const RPG = (() => {
     }
    }
   }
-  // One draw keeps the Mega interval intact. Each Ghost Island hook rolls
-  // separately, with its captain guaranteed Mega as before.
+  // Fixed Mega bosses keep their grade on either hook. All other fish
+  // retain their point's original Mega and Ultra intervals.
+  const fixedMega=item=>item.boss&&(haunted||item.name==='검은 해마');
   function rollRushGrade(item){
-   const draw=haunted&&item.boss?0:megaRand();
+   const draw=fixedMega(item)?0:megaRand();
    const mega=haunted?ghostMegaChance:megaChance;
    if(draw<mega)sizeMega(item,profiles[item.name],scale,megaRand);
    else if(draw<mega+(haunted?ghostUltraChance:ultraChance))sizeUltra(item,profiles[item.name],scale,megaRand);
@@ -2498,7 +2499,7 @@ const RPG = (() => {
    first.rushPower*=rush.overload?1.35:rush.needsDrag?1.15:1;
    rush.overload=false;rush.needsDrag=false;deferredOverload=false;
   }
-  if(haunted&&secondFish)rollRushGrade(secondFish);
+  if(secondFish&&(haunted||fixedMega(secondFish)))rollRushGrade(secondFish);
   // One mutually exclusive set drop per landed champion. Roll it once on
   // the server's ticket, preserving an existing common reward in the other slot.
   if(arena==='poseidonSea'&&road?.poseidon){
