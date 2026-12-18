@@ -14,7 +14,12 @@ test('only the white horn whale gets the effect, in gate and Black Road battles'
  assert.ok(!fx.isWhale({name:'검은 해마',boss:true}));
  assert.ok(!fx.isWhale({name:'몽환섬지기',boss:true}));
  assert.ok(html.includes('WhiteHorn.isWhale(assignedCatch)'));
- assert.ok(html.indexOf('rpg/gate/white-horn.js')<html.indexOf('rpg/raid/raid.js'));
+ const horn=html.indexOf('rpg/gate/white-horn.js');
+ assert.ok(horn>=0);
+ // The Black Road client is optional while the three-person raid is paused.
+ for(const client of ['rpg/raid/raid.js','rpg/raid/contest.js']){
+  if(html.includes(client))assert.ok(horn<html.indexOf(client));
+ }
  const draw=html.slice(html.indexOf('function draw(){'),html.indexOf('// Fishing pause freezes'));
  assert.ok(draw.indexOf('WhiteHorn.surface')>draw.indexOf('scenery();'));
  assert.ok(draw.indexOf('WhiteHorn.surface')<draw.indexOf('drawFight('));

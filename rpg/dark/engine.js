@@ -4,7 +4,9 @@ waters.darkSea=darkSpecies.map(row=>row.name);
 for(const {name,minCm,maxCm} of darkSpecies){
  profiles[name]=[minCm,maxCm,Math.max(.04,minCm**3*.000016),maxCm**3*.000022];
 }
-const DarkTrial=(()=>{
+// The competitive table can set a different clock and species order.
+// The solo ticket always uses the original 120-second defaults.
+function createFishingTrial({duration=120,drawIndex}={}){
  // Ticket v2 saves six catches. Rules 3 added grades and stronger rushes,
  // 4 added the keeper pair, 5 the brooch stun and 6 the shared pet MAX bonus.
  // Rules 7 include pet bonuses within the normal MAX ceiling.
@@ -15,7 +17,7 @@ const DarkTrial=(()=>{
  // Rules 13 use grade-specific MAX odds and Christopher's ring stun.
  // Rules 14 lower Mega and Ultra base MAX chances. Replay older tickets at their issued rates.
  const rules=14,successXp=3,championChance=.30,megaChance=.05,ultraChance=RPG.ultraChance*2.5,rushMultiplier=1.5;
- const rate=20, duration=120, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
+ const rate=20, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;
   return g.seed/4294967296;
@@ -118,6 +120,7 @@ const DarkTrial=(()=>{
   }
  }
  function darkSpeciesIndex(g,r){
+  if(drawIndex)return drawIndex(g,r);
   const cfg=g.config;
   if(cfg.unseen){
    // Only the journal at launch and fish landed during this run count.
@@ -481,4 +484,5 @@ const DarkTrial=(()=>{
   return pad(Math.floor(hundredths/6000))+':'+pad(Math.floor(hundredths/100)%60)+'.'+pad(hundredths%100);
  }
  return {rules,successXp,championChance,megaChance,ultraChance,rushMultiplier,rate,duration,ticks,target,cooldown,legacyCooldown,sixTime,entry,create,stage,step,soulReady,replay,settle,scaleCount,get loot(){return RPG.darkLoot}};
-})();
+}
+const DarkTrial=createFishingTrial();

@@ -1,0 +1,326 @@
+'use strict';
+// The server decides starts, standings and results. Local score is only used
+// for immediate feedback on the player's own tackle and bingo card.
+function createContestView({join,leave,close,control,fishImage,bindings={},tone=()=>{},vibrate=()=>{}}){
+ const dlg=document.createElement('dialog');
+ dlg.id='blackRaid';
+ dlg.setAttribute('aria-labelledby','cvTitle');
+ dlg.innerHTML=`
+ <div class="cv-box">
+  <div class="cv-bar">
+   <h2 id="cvTitle"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="20" cy="20" r="15"/><path d="M20 0v7m0 26v7M0 20h7m26 0h7"/><path d="m28 10-5 13-11 7 5-13Z"/><path d="m28 10-8 10-3-3Z" fill="currentColor"/></svg><span data-cv="title">4인 레이드</span></h2>
+   <time data-cv="clock" aria-label="남은 시간" hidden></time>
+   <button type="button" data-cv="exit">닫기</button>
+  </div>
+  <div data-cv="status" role="status" hidden></div>
+  <div class="cv-scroll" data-cv="scroll">
+   <section data-cv="menu">
+    <div class="cv-intro"><small>TEAM BABA</small><h3>어떤 경기에 참가할까요?</h3><p>24시간 · 전 레벨 · 내 장비와 능력치 적용</p></div>
+    <div class="cv-modes">
+     <button data-join="bingo" type="button">
+      <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="50" height="50" rx="5"/><path opacity=".6" d="M17 7v50M27 7v50M37 7v50M47 7v50M7 17h50M7 27h50M7 37h50M7 47h50"/><path stroke="#ffdb80" stroke-linecap="round" stroke-width="5" d="m12 12 40 40M12 32h40M32 12v40"/></svg>
+      <span><small>5 × 5 · 최대 10분</small><strong>빙고전</strong><span>같은 25종을 각자 다른 순서로 배치합니다. 직접 잡은 어종으로 가로·세로·대각선 3줄을 먼저 완성하세요.</span></span>
+      <b>참가하기 <i aria-hidden="true">›</i></b>
+     </button>
+     <button data-join="count" type="button">
+      <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="32" cy="36" r="22"/><path d="M26 6h12m-6 0v7m18-2 5 5m-3-2-5 5M32 19v3m0 28v3m-17-17h3m28 0h3"/><path stroke="#ffdb80" stroke-width="4" d="m32 36 10-10m-12 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg>
+      <span><small>제한 시간 2분</small><strong>마릿수전</strong><span>2분 동안 가장 많이 낚으면 승리합니다. 놓쳐도 바로 다음 물고기가 찾아옵니다.</span></span>
+      <b>참가하기 <i aria-hidden="true">›</i></b>
+     </button>
+    </div>
+    <div class="cv-policy"><strong>4명 매칭 완료 시 1인당 출조권 1장 사용</strong>
+     <p>일반부터 울트라까지 · 보물 없음<br>잡은 물고기의 상점 판매가를 코인으로 자동 정산합니다.</p>
+     <p>경험치 · 1위 +3 · 2위 +2 · 3위 +1 · 4위 +0<br>기권하거나 한 번도 조작하지 않으면 보상이 없습니다.</p>
+    </div>
+   </section>
+   <section data-cv="lobby" hidden>
+    <div class="cv-intro"><small data-cv="mode"></small><h3 data-cv="heading"></h3><p data-cv="detail"></p></div>
+    <ol class="cv-roster" data-cv="roster"></ol>
+    <p data-cv="tip" class="cv-note"></p>
+    <div class="cv-bottom">
+     <button data-cv="back" type="button">대기 취소</button>
+     <button data-cv="again" type="button" hidden>다시 참가</button>
+    </div>
+   </section>
+  </div>
+  <div data-cv="play" hidden>
+   <ol data-cv="rivals" aria-label="참가자별 기록"></ol>
+   <div data-cv="card">
+    <div class="cv-caption"><strong data-cv="lines"></strong><small><i></i>입질 <i></i>획득 <i></i>완성</small></div>
+    <div data-cv="board" aria-label="내 빙고판"></div>
+   </div>
+   <div data-cv="water">
+    <strong data-cv="haul" hidden></strong>
+    <div class="cv-shoal"><img data-cv="fish" alt="" decoding="async"><img data-cv="second" alt="" decoding="async" hidden></div>
+    <div class="cv-name"><span data-cv="species"></span><small data-cv="pair"></small></div>
+    <strong data-cv="signal" role="status"></strong>
+    <span data-cv="effect"></span>
+   </div>
+   <div class="cv-deck">
+    <div class="cv-gauges">
+     <div><span>남은 거리 <b data-cv="distance"></b></span><i><i data-cv="line"></i></i></div>
+     <div><span>장력 <b data-cv="pressure"></b></span><i><i data-cv="tension"></i></i></div>
+    </div>
+    <div class="cv-vitals" data-cv="vitals"><span data-cv="health"></span><span data-cv="energy"></span></div>
+    <div class="cv-buttons">
+     <button type="button" data-key="drag"><span>드랙 풀기</span><small>길게 누르기</small></button>
+     <button type="button" data-key="power"><i data-cv="charge"></i><span>파워후킹</span><small data-cv="power"></small></button>
+     <button type="button" data-key="reel"><span>릴 감기</span><small>길게 누르기</small></button>
+    </div>
+    <button type="button" data-key="soul" hidden>영혼 흡수</button>
+   </div>
+   <div data-cv="cover" hidden role="status"><span data-cv="coverText"></span><b data-cv="numeral"></b></div>
+  </div>
+ </div>`;
+ document.body.append(dlg);
+ const parts=attr=>Object.fromEntries([...dlg.querySelectorAll('[data-'+attr+']')].map(el=>[el.dataset[attr],el]));
+ const ui=parts('cv'),buttons=parts('key'),modes=parts('join'),held=new Map();
+ const text=(el,value)=>{if(el.textContent!==value)el.textContent=value};
+ const set=(el,key,value)=>{if(el.dataset[key]!==value)el.dataset[key]=value};
+ const label=mode=>mode==='bingo'?'빙고전':'마릿수전';
+ const name=f=>typeof fishDisplayName==='function'?fishDisplayName(f):f;
+ const clock=seconds=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+ const create=(tag,cls)=>{const el=document.createElement(tag);if(cls)el.className=cls;return el};
+ const slots=Array.from({length:4},(_,seat)=>{
+  const row=create('li'),rank=create('b'),person=create('span'),stat=create('strong'),reward=create('small');
+  row.append(rank,person,stat,reward);ui.roster.append(row);
+  const tile=create('li'),who=create('span'),score=create('strong');
+  tile.append(who,score);ui.rivals.append(tile);
+  return {row,rank,person,stat,reward,tile,who,score,seat};
+ });
+ const cells=Array.from({length:25},()=>{
+  const cell=create('span'),caption=create('b'),picture=create('img');
+  picture.alt='';picture.decoding='async';picture.onerror=()=>{picture.hidden=true};
+  cell.append(picture,caption);ui.board.append(cell);
+  return {cell,caption,picture};
+ });
+ let room=null,phase='menu',interactive=false,pending=false,confirming=false;
+ let boardKey='',markKey='',playerKey='',lastTick=-1,lastFlash='',lastStage='',localScore=null;
+ function status(message){
+  text(ui.status,message||'');
+  ui.status.hidden=!message;
+ }
+ function release(id){
+  const key=held.get(id);
+  if(!key)return;
+  held.delete(id);
+  if(![...held.values()].includes(key)){
+   buttons[key].classList.remove('cv-held');
+   control(key,false);
+  }
+ }
+ function releaseAll(){for(const id of [...held.keys()])release(id)}
+ function press(id,key){
+  if(!interactive||confirming||held.has(id)||buttons[key].hidden||buttons[key].disabled)return;
+  const same=[...held.values()].includes(key);
+  held.set(id,key);
+  if(!same){buttons[key].classList.add('cv-held');control(key,true)}
+ }
+ function switchScreen(next){
+  if(phase!==next){
+   interactive=false;releaseAll();
+   playerKey='';lastStage='';lastFlash='';lastTick=-1;localScore=null;markKey='';boardKey='';
+   phase=next;ui.scroll.scrollTop=0;
+  }
+  set(dlg,'screen',next);
+  const playing=next==='playing';
+  ui.play.hidden=!playing;ui.scroll.hidden=playing;
+  ui.menu.hidden=next!=='menu';ui.lobby.hidden=playing||next==='menu';
+  ui.clock.hidden=!playing;
+  text(ui.exit,playing?'기권':next==='waiting'?'대기 취소':'닫기');
+  text(ui.title,next==='menu'?'4인 레이드':label(room.mode));
+ }
+ function choose(){room=null;status('');switchScreen('menu')}
+ function open(){if(!dlg.open){choose();dlg.showModal()}}
+ function hide(){interactive=false;releaseAll();if(dlg.open)dlg.close();choose()}
+ async function run(action){
+  if(pending)return;
+  pending=true;
+  const locked=[...Object.values(modes),ui.again,ui.back];
+  for(const b of locked)b.disabled=true;
+  try{await action()}catch(e){status(e.message||'연결을 확인한 뒤 다시 시도해 주세요.')}
+  finally{pending=false;for(const b of locked)b.disabled=false}
+ }
+ async function exit(){
+  if(confirming||pending)return;
+  if(phase==='playing'){
+   const id=room.id;confirming=true;releaseAll();
+   let accepted;
+   try{accepted=await BabaDialog.confirm('경기를 기권할까요?','기권하면 출조권이 반환되지 않고 코인과 경험치도 받을 수 없습니다. 이 경기에 다시 참가할 수 없습니다.','기권하기')}
+   finally{confirming=false}
+   if(accepted&&phase==='playing'&&id===room?.id)run(leave);
+  }else if(phase==='waiting')run(leave);
+  else close();
+ }
+ ui.exit.onclick=exit;
+ for(const key of Object.keys(modes))modes[key].onclick=()=>run(()=>join(key));
+ ui.back.onclick=()=>run(leave);
+ ui.again.onclick=()=>run(()=>join(room.mode));
+ dlg.addEventListener('cancel',e=>{e.preventDefault();exit()});
+ for(const [key,b] of Object.entries(buttons)){
+  b.onpointerdown=e=>{
+   if(e.button!==0)return;
+   e.preventDefault();b.setPointerCapture(e.pointerId);press(e.pointerId,key);
+  };
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>release(e.pointerId);
+  b.oncontextmenu=e=>e.preventDefault();
+  b.onclick=e=>{if(e.detail===0){press('activate',key);release('activate')}};
+ }
+ dlg.addEventListener('keydown',e=>{
+  if(!interactive||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return;
+  const key=e.code==='Digit1'?'soul':['reel','drag','power'].find(k=>e.code===bindings[k]);
+  if(!key)return;
+  e.preventDefault();e.stopPropagation();if(!e.repeat)press(e.code,key);
+ });
+ dlg.addEventListener('keyup',e=>release(e.code));
+ window.addEventListener('blur',releaseAll);
+ window.addEventListener('pagehide',releaseAll);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAll()});
+ function image(el,species){
+  if(el.dataset.species===species)return;
+  const url=species?fishImage(species):'';
+  el.dataset.species=species;
+  el.hidden=!url;
+  if(url)el.src=url;else el.removeAttribute('src');
+ }
+ function paintBoard(board,marked,fish){
+  const key=board.join('|');
+  if(key!==boardKey){
+   boardKey=key;markKey='';
+   cells.forEach(({caption,picture,cell},i)=>{
+    const species=board[i],title=name(species);
+    image(picture,species);
+    const cut=title.length>5?Math.ceil(title.length/2):0;
+    caption.textContent=cut?title.slice(0,cut)+'\n'+title.slice(cut):title;
+    cell.title=title;
+   });
+  }
+  const target=fish?.name||'',second=fish?.secondFish?.name||'';
+  const marks=target+'|'+second+'|'+marked.join('|');
+  if(marks===markKey)return;
+  markKey=marks;
+  const hits=new Set(marked),complete=new Set(ContestEngine.lineCells(board,marked).flat());
+  cells.forEach(({cell},i)=>{
+   const item=board[i],focus=item===target||item===second;
+   const state=complete.has(i)?'line':hits.has(item)?'hit':'empty';
+   set(cell,'mark',state);cell.toggleAttribute('data-target',focus);
+   cell.setAttribute('aria-label',cell.title+(state==='line'?' 완성':state==='hit'?' 획득':'')+(focus?' 입질':''));
+  });
+ }
+ function players(r,local){
+  const bingo=r.mode==='bingo',finished=phase==='done',waiting=phase==='waiting';
+  const people=r.players.filter(Boolean);
+  const key=JSON.stringify([r.seat,phase,local?.count,local?.lines,people.map(p=>[p.seat,p.name,p.count,p.lines,p.rank,p.forfeit,p.xp,p.coins,p.winner])]);
+  if(playerKey===key)return;
+  playerKey=key;
+  const sorted=finished?people.slice().sort((a,b)=>(a.rank||99)-(b.rank||99)||a.seat-b.seat):people;
+  slots.forEach(({seat,row,rank,person,stat,reward,tile,who,score})=>{
+   const p=finished?sorted[seat]:people.find(player=>player.seat===seat);
+   const me=p&&p.seat===r.seat;
+   const unit=me&&local&&!finished?local:p;
+   const short=!p?'대기 중':p.forfeit?'기권':bingo?(unit.lines||0)+'줄':(unit.count||0)+'마리';
+   row.hidden=finished&&!p;
+   set(row,'type',!p?'open':p.forfeit?'out':me?'me':'rival');
+   text(rank,finished?(p?.forfeit?'–':p?.rank?p.rank+'위':'–'):String(seat+1).padStart(2,'0'));
+   text(person,p?(me?'나 · ':'')+p.name:'참가자 대기 중');
+   text(stat,waiting?(p?'참가':'…'):bingo&&p&&!p.forfeit?short+' · '+(p.count||0)+'마리':short);
+   reward.hidden=!finished||!p||!!p.forfeit;
+   if(!reward.hidden)text(reward,Number(p.coins??0).toLocaleString('ko-KR')+'코인 · 경험치 +'+(p.xp??0));
+   set(tile,'type',row.dataset.type);
+   text(who,p?(me?'나':p.name):'–');text(score,short);
+   tile.title=p?((p.rank?p.rank+'위 · ':'')+p.name+' · '+short):'';
+  });
+  if(waiting){
+   text(ui.mode,'4인 레이드 · '+label(r.mode));
+   text(ui.heading,'참가 대기 중  '+people.length+' / 4');
+   text(ui.detail,'4명이 모이면 출조권 1장을 사용하고 자동으로 시작합니다.');
+   text(ui.tip,(bingo?'3줄 선착순 · 남은 순위는 완성한 줄, 채운 칸 순입니다.':'마릿수가 같으면 그 기록을 먼저 달성한 사람이 앞섭니다.')+'\n릴을 감다가 돌진 예고가 뜨면 드랙을 길게 누르세요.\n매칭 후 기권하면 출조권은 반환되지 않습니다.');
+   ui.back.hidden=ui.again.hidden=true;ui.tip.hidden=false;
+  }
+  if(finished){
+   const me=people.find(p=>p.seat===r.seat),tie=me?.rank&&people.some(p=>p!==me&&!p.forfeit&&p.rank===me.rank);
+   text(ui.mode,label(r.mode)+' · 최종 결과');
+   text(ui.heading,me?.forfeit?'기권했습니다':!me?.rank?'경기 종료':(tie?'공동 ':'')+me.rank+'위'+(me.winner?' · 승리!':''));
+   text(ui.detail,me&&!me.forfeit?'내 기록  '+(bingo?(me.lines||0)+'줄 · ':'')+(me.count||0)+'마리':'경기가 종료되었습니다.');
+   text(ui.back,'종목 선택');ui.back.hidden=ui.again.hidden=false;
+   ui.tip.hidden=people.some(p=>p.winner);
+   if(!ui.tip.hidden)text(ui.tip,'승리 조건을 달성한 참가자가 없습니다.');
+  }
+ }
+ const signals={reel:'릴을 길게 감으세요',rush:'돌진! 드랙을 누르세요',warning:'돌진 예고 · 드랙 준비!',critical:'자동 회수 중',next:'다음 입질 대기 중',stun:'기절! 지금 릴 감기',end:'집계 중'};
+ const effects={caught:['랜딩 성공','land'],lost:['놓쳤습니다','snap'],snap:['로드 한도 초과','snap'],critical:['즉사!','max'],max:['MAX!','max'],doubleMax:['더블 MAX!','max'],moonMax:['MAX! 돌진 봉쇄','max'],power:['파워후킹!','power'],soul:['영혼 흡수 성공','power'],soulMiss:['영혼 흡수 실패','miss'],hookMiss:['파워후킹 미스','miss'],reelMiss:['릴링 미스','reelMiss'],heal:['체력 회복','hook'],electric:['장력 초기화','hook'],stun:['기절!','hook']};
+ function meter(el,value){el.style.transform='scaleX('+Math.min(1,Math.max(0,value))+')'}
+ function fight(g){
+  const stage=ContestEngine.stage(g),f=g.fish,flash=g.flash,cooldown=g.config.cooldown;
+  if(lastStage!==stage){
+   lastStage=stage;
+   set(dlg,'stage',stage);text(ui.signal,signals[stage]||'');
+   if(stage==='warning'&&interactive){tone('warning');vibrate(65)}
+  }
+  const id=flash?flash.at+':'+flash.key:'';
+  if(id&&id!==lastFlash){
+   lastFlash=id;
+   const [message,cue]=effects[flash.key]||['',''];
+   text(ui.effect,flash.key==='caught'&&f.doubleHit?'쌍걸이 +2':message);
+   if(cue&&interactive&&g.t-flash.at<5){tone(cue);if(cue==='land'||cue==='max')vibrate(45)}
+  }
+  ui.effect.hidden=!flash||g.t-flash.at>15||!ui.effect.textContent;
+  image(ui.fish,f.name);image(ui.second,f.secondFish?.name||'');
+  const grade=f.ultra?'울트라':f.mega?'메가':f.champion?'챔피언':'';
+  text(ui.species,(grade?grade+' · ':'')+name(f.name));
+  text(ui.pair,f.secondFish?'+ '+name(f.secondFish.name):'');
+  text(ui.distance,Math.max(0,Math.ceil(g.distance))+'m');
+  text(ui.pressure,Math.floor(g.tension)+'%');
+  meter(ui.line,1-g.distance/g.initial);meter(ui.tension,g.tension/100);
+  set(ui.tension,'tone',g.tension>70?'hot':'normal');
+  ui.vitals.hidden=!g.maxHealth;
+  if(g.maxHealth){
+   text(ui.health,'내 체력 '+Math.ceil(g.health)+' / '+g.maxHealth);
+   text(ui.energy,'물고기 체력 '+Math.ceil(g.energy)+'%');
+  }
+  const ready=g.charge>=cooldown&&!g.wait&&stage!=='critical';
+  meter(ui.charge,g.charge/cooldown);
+  text(ui.power,ready?(g.kit?.maxReady?'MAX 확정':'사용 가능'):g.wait||stage==='critical'?'대기':Math.ceil((cooldown-g.charge)/g.config.rate)+'초');
+  set(buttons.power,'ready',String(ready));buttons.power.disabled=!ready;
+  buttons.soul.hidden=!g.soul;
+  if(g.soul){
+   buttons.soul.disabled=!ContestEngine.soulReady(g);
+   text(buttons.soul,'영혼 흡수 · '+g.soul.attempts+'/2'+(g.soul.boost?' · MAX 강화':''));
+  }
+ }
+ function render(next,g,now){
+  const changed=room?.id!==next.id||phase!==next.state;
+  room=next;
+  if(changed){
+   switchScreen(next.state);
+   set(dlg,'mode',next.mode);
+   ui.haul.hidden=next.mode==='bingo';ui.card.hidden=!ui.haul.hidden;
+  }
+  if(phase!=='playing'){players(next,null);return}
+  const seconds=Math.max(0,Math.ceil((next.end-Math.max(next.start,now))/1000));
+  const countdown=Math.max(0,Math.ceil((next.start-now)/1000));
+  const done=now>=next.end||g?.t>=next.config?.ticks;
+  const before=interactive;
+  const verifying=next.mode==='bingo'&&g?.completedAt!=null;
+  interactive=!!g&&!done&&!countdown&&!verifying;
+  if(before&&!interactive)releaseAll();
+  text(ui.clock,clock(seconds));set(ui.clock,'tone',seconds<=10?'hot':'normal');
+  const board=next.config?.board||[];
+  if(g&&(changed||lastTick!==g.t)){
+   lastTick=g.t;
+   localScore=ContestEngine.score(g);
+   fight(g);
+   if(next.mode==='bingo'){
+    text(ui.lines,localScore.lines+' / 3줄');
+    if(board.length===25)paintBoard(board,localScore.marked,g.wait?null:g.fish);
+   }else text(ui.haul,localScore.count+'마리');
+  }else if(!g&&board.length===25)paintBoard(board,[],null);
+  players(next,localScore);
+  ui.cover.hidden=interactive;
+  if(!ui.cover.hidden){
+   text(ui.coverText,countdown?'잠시 후 시작합니다':done||verifying?'기록을 확인하고 있습니다':'경기 준비 중');
+   text(ui.numeral,countdown?String(countdown):verifying?'빙고!':'');
+  }
+ }
+ return {open,choose,render,status,hide};
+}
