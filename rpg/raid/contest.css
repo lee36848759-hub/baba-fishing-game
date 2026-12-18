@@ -1,11 +1,12 @@
 /* Board and water share the available height. Leave the tackle controls
    on screen when the browser toolbar or a phone's safe area changes. */
-#menu .modal #raidOpen{
+#menu .modal #contestOpen[hidden]{display:none!important}
+#menu .modal #contestOpen{
  display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;padding:10px 14px;margin:8px 0 2px;
  background:linear-gradient(100deg,#072535 4%,#0c3c4bbb 65%,#062738db),url(../scene-hd/fishing.webp) center 45% /cover;
  color:#ffedc9;font-size:16px;border:1px solid #d8b675;border-radius:9px
 }
-#menu .modal #raidOpen small{font:700 12px/1.4 system-ui,sans-serif;color:#abf7ef}
+#menu .modal #contestOpen small{font:700 12px/1.4 system-ui,sans-serif;color:#abf7ef}
 #blackRaid{
  --cream:#fff2d9;--foam:#8af2da;--gold:#ffdb8c;--border:#5e909888;--deep:#061a27;
  --wood:linear-gradient(#754a2aba,#402317d9),var(--grain) center/315px auto;

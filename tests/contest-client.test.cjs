@@ -9,6 +9,15 @@ const E=vm.runInNewContext(['model','fish','dark/species','dark/engine','raid/co
 const clone=value=>JSON.parse(JSON.stringify(value));
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 
+test('the only raid button opens the four-player contest, with no paused raid entry',()=>{
+ const html=readFileSync(join(__dirname,'..','index.html'),'utf8');
+ const buttons=html.match(/<button\b[^>]*>[\s\S]*?<\/button>/g).filter(b=>b.includes('레이드'));
+ assert.equal(buttons.length,1);
+ assert.match(buttons[0],/id="contestOpen"[^>]*>⚓ 4인 레이드/);
+ assert.match(html,/entry:\$\('contestOpen'\)/);
+ assert.doesNotMatch(html,/raidOpen|3인 레이드|rpg\/raid\/raid\.(js|css)/);
+});
+
 function client(engine=E){
  let ms=0,seq=0,callbacks,screen='',message='',game,seat=0;
  const calls=[],timers=new Map(),frames=new Map(),events={},entry={hidden:true,disabled:true};
