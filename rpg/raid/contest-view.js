@@ -1,7 +1,7 @@
 'use strict';
 // The server decides starts, standings and results. Local score is only used
 // for immediate feedback on the player's own tackle and bingo card.
-function createContestView({join,leave,close,control,rankings,fishImage,bindings={},tone=()=>{},vibrate=()=>{}}){
+function createContestView({join,leave,close,control,rankings,fishImage,drawFishing,bindings={},tone=()=>{},vibrate=()=>{}}){
  const dlg=document.createElement('dialog');
  dlg.id='blackRaid';
  dlg.setAttribute('aria-labelledby','cvTitle');
@@ -60,16 +60,23 @@ function createContestView({join,leave,close,control,rankings,fishImage,bindings
   </div>
   <div data-cv="play" hidden>
    <ol data-cv="rivals" aria-label="참가자와 내 기록"></ol>
-   <div data-cv="card">
-    <div class="cv-caption"><strong data-cv="lines"></strong><small><i></i>입질 <i></i>획득 <i></i>완성</small></div>
-    <div data-cv="board" aria-label="내 빙고판"></div>
-   </div>
    <div data-cv="water">
-    <strong data-cv="haul" hidden></strong>
-    <div class="cv-shoal"><img data-cv="fish" alt="" decoding="async"><img data-cv="second" alt="" decoding="async" hidden></div>
-    <div class="cv-name"><span data-cv="species"></span><small data-cv="pair"></small></div>
-    <strong data-cv="signal" role="status"></strong>
-    <span data-cv="effect"></span>
+    <canvas data-cv="canvas" aria-label="1인칭 낚시 화면"></canvas>
+    <div class="cv-water-hud">
+     <div class="cv-target">
+      <div class="cv-shoal"><img data-cv="fish" alt="" decoding="async"><img data-cv="second" alt="" decoding="async" hidden></div>
+      <div class="cv-name"><span data-cv="species"></span><small data-cv="pair"></small></div>
+     </div>
+     <strong data-cv="haul" hidden></strong>
+     <button type="button" data-cv="bingoToggle" aria-expanded="false" aria-controls="cvBingoCard" hidden>
+      <span data-cv="bingoLabel">빙고판 보기</span><strong data-cv="lines">0 / 3줄</strong>
+     </button>
+     <div class="cv-cues"><strong data-cv="signal" role="status"></strong><span data-cv="effect"></span></div>
+    </div>
+    <div data-cv="card" id="cvBingoCard" hidden>
+     <div class="cv-caption"><strong>내 빙고판</strong><small><i></i>입질 <i></i>획득 <i></i>완성</small></div>
+     <div data-cv="board" aria-label="내 빙고판"></div>
+    </div>
    </div>
    <div class="cv-deck">
     <div class="cv-gauges">
@@ -127,6 +134,14 @@ function createContestView({join,leave,close,control,rankings,fishImage,bindings
   }
  }
  function releaseAll(){for(const id of [...held.keys()])release(id)}
+ function showBoard(open){
+  ui.card.hidden=!open;
+  ui.bingoToggle.setAttribute('aria-expanded',String(open));
+  text(ui.bingoLabel,open?'빙고판 닫기':'빙고판 보기');
+ }
+ ui.bingoToggle.onclick=()=>{
+  if(interactive&&room?.mode==='bingo'&&!confirming)showBoard(ui.card.hidden);
+ };
  function showRecords(mode){
   category=mode;
   for(const [key,tab] of Object.entries(tabs))tab.setAttribute('aria-pressed',String(mode===key));
@@ -189,6 +204,7 @@ function createContestView({join,leave,close,control,rankings,fishImage,bindings
   ui.rankOpen.hidden=next!=='menu'&&next!=='done';
   if(phase!==next){
    interactive=false;releaseAll();
+   showBoard(false);
    playerKey='';lastStage='';lastFlash='';lastTick=-1;localScore=null;markKey='';boardKey='';
    phase=next;ui.scroll.scrollTop=0;
   }
@@ -230,7 +246,11 @@ function createContestView({join,leave,close,control,rankings,fishImage,bindings
  for(const key of Object.keys(modes))modes[key].onclick=()=>run(()=>join(key));
  ui.back.onclick=()=>run(leave);
  ui.again.onclick=()=>run(()=>join(room.mode));
- dlg.addEventListener('cancel',e=>{e.preventDefault();exit()});
+ dlg.addEventListener('cancel',e=>{
+  e.preventDefault();
+  if(!ui.card.hidden){showBoard(false);ui.bingoToggle.focus();return}
+  exit();
+ });
  for(const [key,b] of Object.entries(buttons)){
   b.onpointerdown=e=>{
    if(e.button!==0)return;
@@ -241,6 +261,9 @@ function createContestView({join,leave,close,control,rankings,fishImage,bindings
   b.onclick=e=>{if(e.detail===0){press('activate',key);release('activate')}};
  }
  dlg.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!ui.card.hidden){
+   e.preventDefault();e.stopPropagation();showBoard(false);ui.bingoToggle.focus();return;
+  }
   if(!interactive||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return;
   const key=e.code==='Digit1'?'soul':['reel','drag','power'].find(k=>e.code===bindings[k]);
   if(!key)return;
@@ -371,7 +394,8 @@ function createContestView({join,leave,close,control,rankings,fishImage,bindings
   if(changed){
    switchScreen(next.state);
    set(dlg,'mode',next.mode);
-   ui.haul.hidden=next.mode==='bingo';ui.card.hidden=!ui.haul.hidden;
+   ui.haul.hidden=next.mode==='bingo';ui.bingoToggle.hidden=!ui.haul.hidden;
+   showBoard(false);
   }
   if(phase!=='playing'){players(next,null);return}
   const seconds=Math.max(0,Math.ceil((next.end-Math.max(next.start,now))/1000));
@@ -381,6 +405,8 @@ function createContestView({join,leave,close,control,rankings,fishImage,bindings
   const verifying=next.mode==='bingo'&&g?.completedAt!=null;
   const settling=done||verifying;
   interactive=!!g&&!countdown&&!settling;
+  ui.bingoToggle.disabled=!interactive;
+  if(!interactive&&!ui.card.hidden)showBoard(false);
   ui.exit.disabled=settling;
   text(ui.exit,settling?'집계 중':'기권');
   if(before&&!interactive)releaseAll();
@@ -396,6 +422,7 @@ function createContestView({join,leave,close,control,rankings,fishImage,bindings
    }else text(ui.haul,localScore.count+'마리');
   }else if(!g&&board.length===25)paintBoard(board,[],null);
   players(next,localScore,settling);
+  if(g&&drawFishing)drawFishing(ui.canvas,g);
   ui.cover.hidden=interactive;
   if(!ui.cover.hidden){
    text(ui.coverText,settling?'서버에서 경기 결과를 확인하고 있습니다.':countdown?'잠시 후 시작합니다':'경기 준비 중');

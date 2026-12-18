@@ -1,0 +1,71 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
+const html=read('index.html');
+function section(from,to){
+ const start=html.indexOf(from),end=html.indexOf(to,start+1);
+ assert.ok(start>=0&&end>start);
+ return html.slice(start,end);
+}
+const src=['model','fish','dark/species','dark/engine','raid/contest-engine','angler-art','grip-art','fight-rig','raid/cup-camera']
+ .map(name=>read('rpg/'+name+'.js')).concat(
+ section('function spring(','let rushIndex'),
+ section('const afterglowBeacon=','function powerCooldown('),
+ section('let equippedView;','function drawFigure(')
+ ).join('\n');
+function camera(){
+ let now=100;
+ const pictures=[];
+ const context=new Proxy({
+  globalAlpha:1,
+  drawImage(img,...args){if(img.src)pictures.push(img.src);check(...args)},
+  getTransform(){return {a:1,b:0,c:0,d:1}},
+  getImageData(){throw Error('no pixels')},
+  createLinearGradient:()=>({addColorStop(){}}),
+  createRadialGradient:()=>({addColorStop(){}})
+ },{get:(obj,key)=>obj[key]??check});
+ function check(...args){
+  for(const x of args)if(typeof x==='number')assert.ok(Number.isFinite(x),'invalid drawing coordinate');
+ }
+ const canvas={clientWidth:390,clientHeight:550,getContext:()=>context};
+ // Retain the source across the rig's cached, tinted canvas textures.
+ function offscreen(){
+  const surface={},pen=Object.create(context);
+  pen.drawImage=(img,...args)=>{surface.src??=img.src;check(...args)};
+  surface.getContext=()=>pen;
+  return surface;
+ }
+ const env={document:{createElement:offscreen},window:{devicePixelRatio:3,matchMedia:()=>({matches:false})},calmMotion:{matches:false},
+  performance:{now:()=>now+=50},Path2D:class {},BABA:{assets:{}},
+  Image:class {complete=true;naturalWidth=1024;naturalHeight=1536}};
+ const {draw,E,heroes}=vm.runInNewContext(src+'\n;({draw:createCupPainter({fishingGear,animateRodMotion,paintFirstPerson,calmMotion}),E:ContestEngine,heroes:Object.keys(RPG.heroes)})',env);
+ return {draw,E,heroes,canvas,pictures};
+}
+for(const mode of ['bingo','count'])test(mode+' draws the Cup arena and equipped first-person grip without changing replays',()=>{
+ const {draw,E,heroes,canvas,pictures}=camera();
+ for(const hero of heroes){
+  const angler={...E.make(mode,11,0).angler,hero};
+  const g=E.create(E.make(mode,11,0,angler));
+  pictures.length=0;
+  for(const key of [1,2,4]){
+   E.step(g,key);
+   const before=JSON.stringify(g);
+   draw(canvas,g);
+   assert.equal(JSON.stringify(g),before);
+  }
+  assert.ok(pictures.includes('rpg/raid/baba-cup.webp'));
+  assert.ok(pictures.some(src=>src.includes('/'+(hero==='chopper'?'chopper-hooves':hero)+'.webp')),hero);
+  assert.ok(pictures.some(src=>src.includes('reelS9')),hero);
+  assert.equal(canvas.width,780);
+  assert.equal(canvas.height,1100);
+ }
+});
+test('the arena image is bundled and both paths resolve to the same file',()=>{
+ const css=read('rpg/raid/contest.css');
+ assert.match(css,/url\(baba-cup\.webp\)/);
+ assert.doesNotMatch(css,/url\(\.\.\//);
+ assert.equal(fs.readFileSync(path.join(__dirname,'../rpg/raid/baba-cup.webp')).toString('ascii',8,12),'WEBP');
+ assert.match(html,/drawFishing:createCupPainter\(/);
+});
