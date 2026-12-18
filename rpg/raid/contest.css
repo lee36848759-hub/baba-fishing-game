@@ -43,6 +43,51 @@
 #blackRaid .cv-bar time{font:900 23px/1 system-ui,sans-serif;letter-spacing:.01em;font-variant-numeric:tabular-nums;text-shadow:0 2px 3px #001726}
 #blackRaid time[data-tone=hot]{color:#ffab83}
 #blackRaid .cv-bar button{font-size:13px;min-height:38px;padding:6px 13px}
+#blackRaid .cv-bar [data-cv=rankOpen]{
+ display:grid;grid-template-columns:18px auto;align-items:center;gap:6px;margin-left:auto;
+ color:var(--foam);border-color:#74c7bc;background:linear-gradient(#18505c,#082c3b);box-shadow:inset 0 1px #fff2,0 2px #031b25
+}
+#blackRaid .cv-bar [data-cv=rankOpen] svg{width:18px;height:18px;transform:none}
+#blackRaid [data-cv=rankPanel]{
+ padding:12px;border-radius:14px;background:linear-gradient(#0c334aeb,#041a29f5);
+ border:1px solid #73999c8c;box-shadow:inset 0 1px #ffffff1f,0 5px 15px #021a29a1
+}
+#blackRaid .cv-rank-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#blackRaid .cv-rank-tabs button{
+ padding:9px 3px;font-size:17px;line-height:1.35;color:#d9eff8;
+ border-color:#6297ab8f;background:#09253a;box-shadow:inset 0 1px #fff1
+}
+#blackRaid .cv-rank-tabs button[aria-pressed=true]{
+ color:#462406;border-color:#ffe7a3;background:linear-gradient(#ffe6a1,#ecb152);
+ box-shadow:inset 0 1px #fff8,0 2px #6b421a
+}
+#blackRaid .cv-rank-tabs small{display:block;font:700 12px/1.6 system-ui,sans-serif}
+#blackRaid [data-cv=rankStatus]:not(:empty){padding:28px 4px 18px;color:#c4e6ed;text-align:center}
+#blackRaid [data-cv=rankRetry]{display:block;margin:0 auto 8px}
+#blackRaid .cv-personal{
+ margin:16px 0 18px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:7px;
+ padding:10px 12px;border-radius:9px;background:#103d44;border:1px solid #59ac9e;color:var(--foam);font-size:13px
+}
+#blackRaid .cv-personal b{color:#e7faf2;text-align:center;font-size:15px}
+#blackRaid .cv-personal strong{font:800 clamp(15px,4.6vw,20px)/1.3 system-ui,sans-serif}
+#blackRaid .cv-rank-caption{display:flex;justify-content:space-between;align-items:center;padding:0 4px 7px}
+#blackRaid .cv-rank-caption h3{font:900 15px/1.2 system-ui,sans-serif;color:var(--gold);letter-spacing:.05em}
+#blackRaid .cv-rank-caption span{color:#b6d5e3;font-size:12px}
+#blackRaid [data-cv=rankList]{background:#041a28aa;border:1px solid var(--border);border-radius:9px;overflow:hidden}
+#blackRaid [data-cv=rankList] li{
+ display:grid;grid-template-columns:39px minmax(0,1fr) auto;align-items:center;gap:9px;
+ min-height:clamp(40px,5.3dvh,51px);padding:7px 12px 7px 8px
+}
+#blackRaid [data-cv=rankList] li+li{border-top:1px solid #77a2b133}
+#blackRaid [data-cv=rankList] b{color:#a2c6d6;text-align:center;font:800 13px/1.8 system-ui,sans-serif;border-radius:6px}
+#blackRaid [data-cv=rankList] li:nth-child(1) b{background:linear-gradient(#ffe3a0,#edb64e);color:#502c09}
+#blackRaid [data-cv=rankList] li:nth-child(2) b{background:linear-gradient(#edf7ff,#a1bdd1);color:#162c44}
+#blackRaid [data-cv=rankList] li:nth-child(3) b{background:linear-gradient(#f7c5a3,#d98958);color:#40220a}
+#blackRaid [data-cv=rankList] span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#blackRaid [data-cv=rankList] strong{font:800 15px/1.4 system-ui,sans-serif;color:var(--gold)}
+#blackRaid [data-cv=rankList] [data-type=me]{background:#16484c;color:var(--foam);box-shadow:inset 3px 0 var(--foam)}
+#blackRaid [data-cv=rankList] [data-type=me] strong{color:var(--foam)}
+#blackRaid [data-cv=rankEmpty]{margin:12px 0 8px}
 #blackRaid [data-cv=status]{
  z-index:4;flex:none;padding:8px 12px;background:#562a18f2;border:1px solid #e2a261;border-radius:9px;
  color:#fff1c8;font-size:13px;overflow-wrap:anywhere;text-align:center
@@ -52,6 +97,7 @@
 #blackRaid .cv-intro small{display:block;color:var(--foam);letter-spacing:.1em;font:800 12px/1.5 system-ui,sans-serif}
 #blackRaid .cv-intro h3{font-size:clamp(22px,6vw,31px);color:var(--cream);margin:6px 0}
 #blackRaid .cv-intro p{color:#deeff3;font-size:14px}
+#blackRaid [data-cv=menu] .cv-intro p+p{color:var(--foam);font-size:13px;margin-top:3px}
 #blackRaid .cv-modes{display:grid;gap:14px}
 #blackRaid .cv-modes button{
  display:grid;grid-template-columns:52px 1fr;align-items:center;gap:12px 14px;text-align:left;
@@ -106,6 +152,7 @@
 }
 #blackRaid [data-cv=rivals] span{font-size:12px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 #blackRaid [data-cv=rivals] strong{font-size:clamp(14px,3.9vw,18px);margin-top:2px;color:var(--gold)}
+#blackRaid [data-cv=rivals] [data-type=rival] strong{font-size:13px;color:#aecbdc}
 #blackRaid [data-cv=rivals] [data-type=me] strong{color:var(--foam)}
 #blackRaid [data-type=out]{opacity:.65}
 #blackRaid [data-cv=card]{grid-area:board;display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}

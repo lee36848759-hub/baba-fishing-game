@@ -2,23 +2,29 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.95.3';
 import {RPG,ContestEngine,cors,response,signingKey,verifiedMember,uuid} from './rules.generated.ts';
 import {contestWorker} from './worker.mjs';
+import {makeFinishSignals} from './finish.mjs';
 
-const contest=contestWorker(RPG,ContestEngine);
-let db;
+let db,signals;
+const contest=contestWorker(RPG,ContestEngine,id=>signals.announce(id));
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
  if(req.method!=='POST'||req.headers.get('origin')!==cors['Access-Control-Allow-Origin'])return response({error:'INVALID_REQUEST'},403);
  try{
   const body=await req.text();
-  if(body.length>9000)return response({error:'INVALID_REQUEST'},400);
+  // A 10-minute round can contain up to 12,000 integer input changes.
+  if(body.length>160000)return response({error:'INVALID_REQUEST'},400);
   const input=JSON.parse(body);
   const member=await verifiedMember(input?.sessionToken,'session',await signingKey());
-  if(input.version!==5||!['join','resume','leave','sync'].includes(input.op)||
-    (['sync','leave'].includes(input.op)&&(typeof input.id!=='string'||!uuid.test(input.id))))return response({error:'INVALID_REQUEST'},400);
+  if(input.version!==5||!['join','resume','leave','sync','ranks','submit','watch'].includes(input.op)||
+    (input.op!=='submit'&&body.length>9000)||
+    (['sync','leave','submit','watch'].includes(input.op)&&(typeof input.id!=='string'||!uuid.test(input.id))))return response({error:'INVALID_REQUEST'},400);
   if(!db){
-   db=createClient(Deno.env.get('SUPABASE_URL'),Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),
+   const url=Deno.env.get('SUPABASE_URL'),secret=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+   db=createClient(url,secret,
     {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+   signals=makeFinishSignals(db,url,secret);
   }
+  if(input.op==='watch')return response(await signals.watch(input.id,member.id,req.signal));
   return response(await contest(db,member,input));
  }catch(error){
   const msg=String(error.message||'');

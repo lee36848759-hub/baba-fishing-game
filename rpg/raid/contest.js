@@ -1,21 +1,52 @@
 'use strict';
-// The server owns the clock and the standings. Between acknowledgments we
-// show the same simulation locally, transmitting only changes of input.
-function setupContest({entry,request,hero,fishImage,bindings,tone,vibrate}){
- const E=ContestEngine,view=createContestView({join,leave,close,control,fishImage,bindings,tone,vibrate});
+// A room uses a server start time and a deterministic 20 Hz local simulation.
+// Only the final list of button changes goes to the scoring service.
+function setupContest({entry,request,hero,fishImage,bindings,tone,vibrate,watch}){
+ const rankings=async()=> (await request({op:'ranks'})).rankings;
+ const E=ContestEngine,view=createContestView({join,leave,close,control,rankings,fishImage,bindings,tone,vibrate});
  let room=null,game=null,trace=[],shown=false,leaving=false,busy='',queued='';
- let timer=0,frame=0,offset=0,fast=false,recover=false,failures=0,epoch=0;
+ let timer=0,frame=0,offset=0,failures=0,epoch=0,stopWatch=null,final=false;
+ let key='',savedAt=0,hiddenAt=null,pulse=0;
  const held=new Set();
- let pulse=0;
  const now=()=>performance.now()+offset;
  const playing=()=>room?.state==='playing';
  const live=()=>room&&room.state!=='done';
  function release(){held.clear();pulse=0}
+ function unwatch(){
+  const stop=stopWatch;stopWatch=null;
+  if(typeof stop==='function')stop();
+ }
+ function forget(){
+  if(key)try{sessionStorage.removeItem(key)}catch{}
+  key='';
+ }
+ function save(){
+  if(!key||!game||room.submitted)return;
+  savedAt=game.t;
+  try{sessionStorage.setItem(key,JSON.stringify({t:game.t,trace,final}))}catch{}
+ }
+ function restore(){
+  key='baba.cup.1.'+room.id+'.'+room.seat;
+  game=E.create(room.config);
+  try{
+   const data=JSON.parse(sessionStorage.getItem(key));
+   if(!data||!Number.isInteger(data.t)||data.t<0||data.t>room.config.ticks||
+      !Array.isArray(data.trace)||data.trace.length>data.t)return;
+   let cursor=0;
+   while(game.t<data.t){
+    const input=data.trace[cursor];
+    if(input&&input[0]===game.t){E.step(game,input[1]);cursor++}
+    else E.step(game);
+   }
+   if(cursor!==data.trace.length)throw Error();
+   savedAt=data.t;trace=data.trace;final=data.final===true;
+  }catch{game=E.create(room.config);trace=[];savedAt=0}
+ }
  function clear(){
   cancelAnimationFrame(frame);clearTimeout(timer);
-  frame=timer=0;
-  room=game=null;trace=[];failures=0;leaving=fast=recover=false;queued='';
-  release();
+  unwatch();forget();release();
+  frame=timer=savedAt=0;hiddenAt=null;
+  room=game=null;trace=[];failures=0;leaving=final=false;queued='';
  }
  function close(){
   if(live()||leaving||busy==='join')return;
@@ -23,6 +54,7 @@ function setupContest({entry,request,hero,fishImage,bindings,tone,vibrate}){
  }
  function leave(){
   if(!live()){clear();view.choose();return}
+  if(room.submitted||final){view.status('최종 순위를 확인하고 있어요.');return}
   leaving=true;release();clearTimeout(timer);
   view.status(room.state==='waiting'?'매칭 취소 중…':'경기에서 나가는 중…');
   if(!busy)return send('leave');
@@ -34,41 +66,48 @@ function setupContest({entry,request,hero,fishImage,bindings,tone,vibrate}){
   clear();view.status('함께 낚시할 참가자를 찾고 있어요.');
   return send('join',mode);
  }
- function schedule(delay){
+ function schedule(){
   clearTimeout(timer);
-  if(!shown||!live()||busy||document.hidden)return;
-  timer=setTimeout(()=>send(leaving?'leave':recover?'resume':'sync'),delay);
+  if(!shown||!live()||busy||leaving)return;
+  const retry=failures?Math.min(2000,350*failures):0;
+  if(!playing()){
+   if(!document.hidden)timer=setTimeout(()=>send('sync'),retry||1900);
+  }else if(room.submitted){
+   // Wait for the last receipts rather than polling the other players.
+   timer=setTimeout(()=>send('sync'),Math.max(retry,200,room.settleAt-now()+80));
+  }else if(final){
+   const time=game.completedAt!=null?room.start+game.completedAt*1000/E.rate:room.end;
+   timer=setTimeout(()=>send('submit'),Math.max(retry,80,Math.min(time,room.end)-now()+60));
+  }else{
+   // This also fires if animation frames are suspended in a background tab.
+   timer=setTimeout(()=>{advance(now());if(!final)schedule()},Math.max(1,room.end-now()+1));
+  }
  }
- function target(time){
-  return Math.min(game.config.ticks,Math.max(0,Math.floor((Math.min(time,room.end)-room.start)*E.rate/1000)));
+ function finish(){
+  if(!playing()||room.submitted||final||leaving)return;
+  final=true;release();save();unwatch();clearTimeout(timer);
+  if(!busy)send('submit');
  }
  function advance(time){
-  if(!game||leaving||recover||document.hidden)return;
-  const end=target(time);
-  if(game.t>=end)return;
-  // Suspended tabs must not fish unattended with an old pressed key.
-  if(end-game.t>E.rate)release();
-  if(end-game.t>E.rate*6){
-   if(!fast){fast=true;schedule(0)}
-   return;
-  }
+  if(!game||leaving||final||room.submitted)return;
+  const end=Math.min(game.config.ticks,Math.max(0,Math.floor((Math.min(time,room.end)-room.start)*E.rate/1000)));
+  if(end-game.t>E.rate||document.hidden)release();
   const mode=held.has('drag')?2:held.has('reel')?1:0;
-  const complete=game.completedAt!=null;
-  while(game.t<end){
+  const before=trace.length;
+  while(game.t<end&&game.completedAt==null){
    const bits=mode|pulse;pulse=0;
-   if(bits!==game.mode&&game.completedAt==null)trace.push([game.t,bits]);
+   if(bits!==game.mode)trace.push([game.t,bits]);
    E.step(game,bits);
   }
-  if((!complete&&game.completedAt!=null)||game.t===game.config.ticks){
-   release();fast=true;schedule(0);
-  }
+  if(game.completedAt!=null||game.t===game.config.ticks||time>=room.end)finish();
+  else if(before!==trace.length||(game.mode&&game.t-savedAt>=E.rate))save();
  }
  function control(op,down){
-  if(!shown||!game||leaving||recover||document.hidden)return;
+  if(!shown||!game||leaving||final||room.submitted||document.hidden)return;
   const time=now();
   advance(time);
   if(!down){held.delete(op);return}
-  if(time<room.start||time>=room.end||game.completedAt!=null||game.t<target(time))return;
+  if(time<room.start||final)return;
   if(op==='power'){
    if(game.charge>=game.config.cooldown&&!game.wait&&E.stage(game)!=='critical')pulse|=4;
   }else if(op==='soul'){
@@ -83,55 +122,36 @@ function setupContest({entry,request,hero,fishImage,bindings,tone,vibrate}){
   view.render(room,game,time);
   if(playing())frame=requestAnimationFrame(draw);
  }
- function packet(){
-  const req={op:'sync',id:room.id};
-  const time=now();
-  if(!game||time<room.start)return req;
-  advance(time);
-  const from=room.ack??0,end=target(time);
-  if(end-from>E.rate*6){
-   // Ask for a neutral checkpoint after extended sleep. Never fabricate
-   // a long local trace to fill a gap in the authoritative simulation.
-   release();
-   return {...req,from,to:end,trace:[]};
-  }
-  const to=Math.min(game.t,end);
-  if(to<=from)return req;
-  return {...req,from,to,trace:trace.filter(([tick])=>tick<to)};
+ function listen(){
+  if(!watch||room.mode!=='bingo'||stopWatch||final||room.submitted)return;
+  const id=room.id;
+  stopWatch=watch(id,signal=>{
+   if(!playing()||room.id!==id||final||room.submitted||leaving)return;
+   if(!Number.isFinite(signal?.end)||signal.end<room.start||signal.end>room.end)return;
+   // A delayed notification can arrive after local play crossed the winning
+   // tick. The server truncates everyone's trace at the same verified instant.
+   room.end=signal.end;room.settleAt=signal.settleAt;
+   if(Number.isFinite(signal.now))offset=signal.now-performance.now();
+   advance(room.end);
+   finish();
+  });
  }
  function adopt(reply,sentAt){
   const received=performance.now();
-  // Midpoint estimate, bounded so one slow response cannot move the timer
-  // forward several seconds. The next poll corrects drift after suspension.
   offset=reply.now+Math.min(450,(received-sentAt)/2)-received;
   const next=reply.room;
   if(!next){clear();view.choose();if(reply.message)view.status(reply.message);return}
   if(next.id!==room?.id||next.state!=='playing'){
-   release();game=null;trace=[];
+   unwatch();forget();release();game=null;trace=[];savedAt=0;final=false;
   }
   room=next;
   if(playing()){
-   const ack=room.ack??0;
-   trace=trace.filter(([tick])=>tick>=ack);
-   if(reply.snapshot){
-    const oldEnd=game?.t??0;
-    game=reply.snapshot;
-    // Reapply only local changes after the server's snapshot. This keeps
-    // presses during an in-flight request even if an earlier reply was lost.
-    if(oldEnd>ack&&oldEnd-ack<=6*E.rate){
-     let cursor=0;
-     while(game.t<oldEnd){
-      const pair=trace[cursor];
-      if(pair&&pair[0]===game.t){E.step(game,pair[1]);cursor++}
-      else E.step(game);
-     }
-    }
-   }else if(!game&&ack===0)game=E.create(room.config);
-   if(!game||game.t<ack){
-    release();recover=true;view.status('경기 상태를 다시 확인하고 있어요.');return;
+   if(room.submitted){final=true;release();unwatch();forget()}
+   else{
+    if(!game)restore();
+    if(!final){advance(now());listen()}
    }
   }
-  recover=false;
   view.status('');
   cancelAnimationFrame(frame);draw();
  }
@@ -141,17 +161,15 @@ function setupContest({entry,request,hero,fishImage,bindings,tone,vibrate}){
   clearTimeout(timer);busy=op;
   let sentAt=performance.now();
   try{
-   const payload=op==='sync'?packet():op==='leave'?{op,id:room.id}:op==='join'?{op,mode}:{op};
-   fast=false;
+   const payload=op==='join'?{op,mode,batch:1}:op==='resume'?{op}:
+    op==='submit'?{op,id:room.id,trace:trace.slice()}:{op,id:room.id};
    let reply;
    try{reply=await request(payload)}
    catch(error){
-    // The fourth arrival may already have started a paid match. Check
-    // for that seat once without ever retrying the admission itself.
+    // Recover a paid seat without ever retrying admission.
     if(op!=='join'||token!==epoch)throw error;
     view.status('경기 참가 여부를 확인하고 있어요.');
-    sentAt=performance.now();
-    reply=await request({op:'resume'});
+    sentAt=performance.now();reply=await request({op:'resume'});
     if(!reply.room)throw error;
    }
    if(token!==epoch)return;
@@ -172,23 +190,29 @@ function setupContest({entry,request,hero,fishImage,bindings,tone,vibrate}){
    if(token!==epoch){if(shown)send('resume');return}
    if(leaving)return void send('leave');
    if(queued)return void join(queued);
-   const verifying=playing()&&(game?.completedAt!=null||now()>=room.end);
-   const delay=failures?Math.min(5000,700*failures):fast||recover?100:verifying?450:playing()?1150:1900;
-   schedule(delay);
+   schedule();
   }
  }
  function background(){
-  release();clearTimeout(timer);cancelAnimationFrame(frame);frame=0;
+  release();save();cancelAnimationFrame(frame);frame=0;
+  hiddenAt??={wall:Date.now(),perf:performance.now()};
+  if(!playing())clearTimeout(timer);
  }
  function foreground(){
   if(!shown||document.hidden)return;
+  if(hiddenAt){
+   // Some mobile browsers pause performance.now() while the device sleeps.
+   const missing=(Date.now()-hiddenAt.wall)-(performance.now()-hiddenAt.perf);
+   if(missing>1000)offset+=missing;
+   hiddenAt=null;
+  }
   if(!frame)draw();
-  schedule(0);
+  schedule();
  }
  document.addEventListener('visibilitychange',()=>document.hidden?background():foreground());
  window.addEventListener('pagehide',background);
  window.addEventListener('pageshow',foreground);
- window.addEventListener('blur',release);
+ window.addEventListener('blur',()=>{release();save()});
  entry.onclick=()=>{
   if(shown)return;
   shown=true;view.open();view.choose();

@@ -5,10 +5,10 @@ do $test$
 declare
  team text[]:=array[gen_random_uuid()::text,gen_random_uuid()::text,gen_random_uuid()::text,gen_random_uuid()::text];
  m text; i integer; rid uuid; data jsonb; item jsonb; ans jsonb; winner text;
- args jsonb:='{"name":"test","mode":"count","hero":"nami","revision":1,"kit":{"mode":"count"}}';
+ args jsonb:='{"name":"test","batch":1,"mode":"count","hero":"nami","revision":1,"kit":{"mode":"count"}}';
  original jsonb:='{"active":"nami","crew":{"nami":{"coins":100,"xp":10}},"xpCurveVersion":5}';
 begin
- if exists(select 1 from baba_raid.contests where start_ms is null) then
+ if exists(select 1 from baba_raid.contests c join baba_raid.contest_players p on p.room_id=c.id where c.start_ms is null) then
   raise exception 'Only run the contest fixture with empty queues';
  end if;
  foreach m in array team loop
@@ -31,14 +31,16 @@ begin
  foreach m in array team loop
   assert (select used from public.baba_v335_quota(m,clock_timestamp()))=1,'one ticket per player';
  end loop;
- update baba_raid.contests set start_ms=start_ms-10000 where id=rid;
+ assert public.baba_cup_finish_signal(team[1],rid) is null,'count has no push listener';
+ update baba_raid.contests set start_ms=start_ms-127000,end_ms=end_ms-127000 where id=rid;
  for i in 1..4 loop
   item:=jsonb_build_object('lines',0,'count',5-i,'coins',i*22,'marked','[]'::jsonb,'lastCatch',2);
-  ans:=jsonb_build_object('from',0,'to',2,'played',true,'checkpoint','{"t":2}'::jsonb,'score',item,'events',jsonb_build_array(item));
-  data:=public.baba_contest(team[i],'save',rid,ans);
-  assert (data->>'accepted')::boolean,'valid checkpoint';
-  data:=public.baba_contest(team[i],'save',rid,ans);
+  ans:=jsonb_build_object('to',2400,'played',true,'score',item,'events',jsonb_build_array(item));
+  data:=public.baba_contest(team[i],'submit',rid,ans);
+  assert (data->>'accepted')::boolean,'valid final replay';
+  data:=public.baba_contest(team[i],'submit',rid,ans);
   assert not (data->>'accepted')::boolean,'duplicate receipt';
+  if i<4 then assert data#>>'{players,0,count}' is null,'no live scores'; end if;
  end loop;
  update baba_raid.contests set close_ms=floor(extract(epoch from clock_timestamp())*1000)-1 where id=rid;
  data:=public.baba_contest(team[1],'read',rid,'{}');
@@ -54,18 +56,28 @@ begin
  foreach m in array team loop data:=public.baba_contest(m,'join',null,args);end loop;
  rid:=(data->>'id')::uuid;
  update baba_raid.contests set start_ms=start_ms-11000 where id=rid;
+ assert not (public.baba_cup_finish_signal(team[1],rid)->>'ended')::boolean,'no early stop';
+ assert public.baba_cup_finish_signal(gen_random_uuid()::text,rid) is null,'no spectator';
+ data:=public.baba_contest(team[1],'submit',rid,'{"to":5,"played":true,"score":{"count":1,"lines":0}}');
+ assert not (data->>'accepted')::boolean,'no intermediate save';
  for i in 1..2 loop
   item:=jsonb_build_object('count',18,'lines',3,'coins',30,'completedAt',80-i,'lastCatch',80-i,'marked','[]'::jsonb);
-  ans:=jsonb_build_object('from',0,'to',80-i,'played',true,'checkpoint',jsonb_build_object('t',80-i),
+  ans:=jsonb_build_object('to',80-i,'played',true,
    'score',item,'events',jsonb_build_array('{"count":17,"lines":2,"coins":20,"lastCatch":45,"marked":[]}'::jsonb,item));
-  data:=public.baba_contest(team[i],'save',rid,ans);
+  data:=public.baba_contest(team[i],'submit',rid,ans);
   assert (data->>'accepted')::boolean;
+  assert (public.baba_cup_finish_signal(team[3],rid)->>'ended')::boolean,'push after verified bingo';
+  assert (data->>'end')::bigint-(data->>'start')::bigint=50*(80-i),'server cut at earliest finish';
  end loop;
  update baba_raid.contests set close_ms=floor(extract(epoch from clock_timestamp())*1000)-1 where id=rid;
  data:=public.baba_contest(team[2],'read',rid,'{}');
  assert data#>>'{players,1,winner}'='true','first by simulation time';
  assert data#>>'{players,0,coins}'='20','late catch removed';
  assert data#>>'{players,3,xp}'='0','no reward for AFK';
+ assert public.baba_cup_rankings(team[1])#>>'{bingo,mine,ticks}' is null,'late win not ranked';
+ assert public.baba_cup_rankings(team[2])#>>'{bingo,mine,ticks}'='78','bingo time saved';
+ assert public.baba_cup_rankings(team[1])#>>'{count,mine,count}'='4','timed best saved';
+ assert not has_function_privilege('anon','public.baba_cup_finish_signal(text,uuid)','execute');
  assert not has_function_privilege('anon','public.baba_contest(text,text,uuid,jsonb)','execute');
  assert not has_table_privilege('authenticated','baba_raid.contest_players','select');
 end
