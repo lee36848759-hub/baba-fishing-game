@@ -214,6 +214,10 @@ body[data-phase="menu"] #menu{top:0;bottom:0;height:100vh;height:100dvh}
 body[data-phase="menu"] #vibrationToggle{top:6px;right:191px}
 #menu [hidden]{display:none!important}
 #adminQuota{margin:9px 0}
+#gameAdmin #adminTestCard{padding:12px;border:1px solid #d6ab67;border-radius:10px;background:#24130666;line-height:1.5}
+#adminTestCard h3,#testFlag{color:#ffdf98}
+#menu #testFlag{margin:0 auto 8px;padding:6px 10px;border-radius:8px;background:#24160ac9;border:1px solid #c79753;font-size:14px;font-weight:700}
+body[data-admin-test] :is(#cabinMailbox,.crewSwitch,#cupEntry){display:none!important}
 #resetAllQuota,#retryQuota,#reenterGame{display:block;width:100%;padding:10px 12px;border:1px solid #76aab5;border-radius:9px;background:#12384b;color:#e5f6fb;font-size:14px;text-align:center;box-shadow:none;text-decoration:none;touch-action:manipulation}
 #resetStatus:not(:empty){display:block;margin:7px 0;color:#d5e9ed}
 #retrySave{touch-action:manipulation}
@@ -718,7 +722,12 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
 <button id="soulDrain" type="button" aria-keyshortcuts="1" title="선원들의 목걸이 · 성공 확률 50% · 파이팅당 2회" hidden disabled>
  <span id="soulOrb" aria-hidden="true"></span>
  <span class="soulName">영혼 흡수<span id="soulCount">2/2</span></span>
-</button><button id="power" disabled>⚡ 파워후킹 <span id="powerValue">0%</span></button><button id="drag">드랙 풀기</button><button id="reel">릴 감기</button><button id="readyMain" type="button">메인으로</button><button id="cast">채비 투하</button></div></div></div><dialog id="gameAdmin" aria-labelledby="gameAdminTitle"><header><h2 id="gameAdminTitle">관리자 설정</h2><form method="dialog" class="adminDismiss"><button id="closeGameAdmin" type="submit">닫기</button></form></header><section id="adminNotice"></section><section><details id="memberRoster"><summary>게임 회원 명단 <span id="rosterCount"></span></summary><label>닉네임 검색<input type="search" id="rosterSearch" placeholder="닉네임 입력"></label><div id="rosterList"></div></details></section><section><h3>회원별 관리</h3><label>회원 검색<input id="grantSearch" type="search" placeholder="닉네임 입력"></label><label>대상 회원<select id="grantTarget"></select></label><label>캐릭터<select id="levelHero"></select></label><div class="ac-shortcuts"><button type="button" id="adminGearOpen" disabled>장비 현황</button><button type="button" id="adminJournalOpen" disabled>도감 관리</button></div><h3>계정 지급</h3><div class="amounts"><label>오늘 추가 출조 횟수<input id="grantTrips" type="number" min="0" step="1" placeholder="0"></label><label>지급 코인<input id="grantCoins" type="number" min="0" step="1" placeholder="0"></label></div><label>아이템 검색<input id="grantItemSearch" type="search" placeholder="아이템 이름 또는 종류" autocomplete="off"></label><label>지급할 아이템<select id="grantItem"><option value="">선택 안 함</option></select></label><div id="grantItemOptions" hidden><div class="grantStock"><label id="grantForgeField" hidden>강화 단계<select id="grantForgeLevel" disabled></select></label><label>지급 수량<input id="grantQuantity" type="number" min="1" max="2147483647" step="1" inputmode="numeric" value="1" required></label></div><small id="grantForgePreview" aria-live="polite"></small><button id="grantNewsToggle" type="button" aria-pressed="false" aria-controls="grantMessageField">보물소식 알림 꺼짐</button><label id="grantMessageField" hidden>보물소식 멘트 (선택)<input id="grantNewsMessage" type="text" maxlength="200" placeholder="비워 두면 기본 획득 문구로 표시"></label></div><small>추가 출조는 다음 리셋까지 사용할 수 있습니다. 스태미나는 별도로 소모됩니다.</small><button id="grantSubmit" class="grantAction" type="button">선택 회원에게 지급</button><small id="grantStatus" role="status"></small><fieldset id="bossSettings" disabled><legend>회원별 보스 출현</legend>
+</button><button id="power" disabled>⚡ 파워후킹 <span id="powerValue">0%</span></button><button id="drag">드랙 풀기</button><button id="reel">릴 감기</button><button id="readyMain" type="button">메인으로</button><button id="cast">채비 투하</button></div></div></div><dialog id="gameAdmin" aria-labelledby="gameAdminTitle"><header><h2 id="gameAdminTitle">관리자 설정</h2><form method="dialog" class="adminDismiss"><button id="closeGameAdmin" type="submit">닫기</button></form></header><section id="adminTestCard">
+<h3>테스트 캐릭터</h3>
+<small>루피 Lv.200 · 에픽 S급 크리스탈 로드와 릴 7강<br>장비 1번은 카운터 방어, 2번은 파워후킹 속공에 맞췄습니다.</small>
+<button class="grantAction" type="button" id="adminTestStart">루피로 테스트 시작</button>
+<small id="adminTestHint" role="status">테스트 출조와 조과는 회원 기록과 분리됩니다. 종료하거나 새로고침하면 원래 캐릭터로 돌아갑니다.</small>
+</section><section id="adminNotice"></section><section><details id="memberRoster"><summary>게임 회원 명단 <span id="rosterCount"></span></summary><label>닉네임 검색<input type="search" id="rosterSearch" placeholder="닉네임 입력"></label><div id="rosterList"></div></details></section><section><h3>회원별 관리</h3><label>회원 검색<input id="grantSearch" type="search" placeholder="닉네임 입력"></label><label>대상 회원<select id="grantTarget"></select></label><label>캐릭터<select id="levelHero"></select></label><div class="ac-shortcuts"><button type="button" id="adminGearOpen" disabled>장비 현황</button><button type="button" id="adminJournalOpen" disabled>도감 관리</button></div><h3>계정 지급</h3><div class="amounts"><label>오늘 추가 출조 횟수<input id="grantTrips" type="number" min="0" step="1" placeholder="0"></label><label>지급 코인<input id="grantCoins" type="number" min="0" step="1" placeholder="0"></label></div><label>아이템 검색<input id="grantItemSearch" type="search" placeholder="아이템 이름 또는 종류" autocomplete="off"></label><label>지급할 아이템<select id="grantItem"><option value="">선택 안 함</option></select></label><div id="grantItemOptions" hidden><div class="grantStock"><label id="grantForgeField" hidden>강화 단계<select id="grantForgeLevel" disabled></select></label><label>지급 수량<input id="grantQuantity" type="number" min="1" max="2147483647" step="1" inputmode="numeric" value="1" required></label></div><small id="grantForgePreview" aria-live="polite"></small><button id="grantNewsToggle" type="button" aria-pressed="false" aria-controls="grantMessageField">보물소식 알림 꺼짐</button><label id="grantMessageField" hidden>보물소식 멘트 (선택)<input id="grantNewsMessage" type="text" maxlength="200" placeholder="비워 두면 기본 획득 문구로 표시"></label></div><small>추가 출조는 다음 리셋까지 사용할 수 있습니다. 스태미나는 별도로 소모됩니다.</small><button id="grantSubmit" class="grantAction" type="button">선택 회원에게 지급</button><small id="grantStatus" role="status"></small><fieldset id="bossSettings" disabled><legend>회원별 보스 출현</legend>
 <label>낚시터<select id="adminBossLocation"></select></label>
 <label>보스<select id="adminBossSpecies"></select></label>
 <label>남은 출현 횟수<input id="adminBossCount" type="number" min="0" max="2147483647" step="1" inputmode="numeric"></label>
@@ -780,7 +789,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
   <use xlink:href="#forge-punch" transform="translate(47 295) scale(1.08 1.16)" fill="url(#forge-flare)"/>
  </g>
 </svg>
-<p class="portSpeech">돈 되는 건 뭐든지 거래해.</p><span class="portToken" hidden></span><div class="portNews" hidden aria-label="최근 고액 당첨"></div></div></div><aside><header><button type="button" data-back aria-label="뒤로">←</button><h2 id="portName"></h2><b data-balance></b></header><div id="portControls"></div><p class="portStatus" aria-live="polite"></p><button type="button" class="gold" data-port-home>메인으로</button></aside></dialog><div id="menu"><div class="modal"><h1 id="modalTitle">🎣 바바 대물낚시 v1.1.1</h1><p id="modalDesc"></p><button id="blockedMain" type="button" hidden>메인으로</button><canvas id="catchArt" width="700" height="330" hidden></canvas><div class="spotHeading"><span class="spotHeadingTitle"><label for="location">🎯 낚시 장소 선택</label><button id="openLogbook" type="button" aria-haspopup="dialog">📖 항해일지</button></span><small id="tripResetTime">출조 초기화 09시·13시·17시·21시</small><strong id="bungmanNews" role="status" style="color:#ffe1a8"></strong></div><select id="location" aria-describedby="tripResetTime"><option value="fishing">낚시터 ★ · 추천 Lv.1</option><option value="rocks">갯바위 ★★ · 추천 Lv.10</option><option value="deep">심해 ★★ · 추천 Lv.15</option><option value="windmill">풍차 마을 앞바다 ★★★ · 추천 Lv.25</option><option value="mystery">미스터리 섬 ★★★ · 추천 Lv.30</option><option value="scylla">스킬라의 해협 ★★★★ · Lv.40</option><option value="egghead">에그헤드 해역 ★★★★★ · Lv.55</option><option value="kingdom">가라앉은 왕국 ★★★★★ · Lv.65</option><option value="lighthouse">절망의 등대섬 ★★★★★ · Lv.73</option><option value="sunkenGate">백각기사의 침수 성문 ★★★★★★ · Lv.80</option><option value="dreamIsland">몽환의 섬 ★★★★★★★ · 심해 · Lv.85</option><option value="blackRoad">흑해로 가는 길 ★★★★★★★ · Lv.85 · 몽환섬지기 포획</option><option value="blackSea">심연의 흑해 ★★★★★★★ · Lv.90</option><option value="descendantsSea">후손들의 섬 ★★★★★ · Lv.95</option><option value="darkSea">암흑의 공포 ★★★★★★★ · Lv.97</option><option value="poseidonSea">포세이돈과의 조우 ★★★★★★★ · Lv.99</option><option value="ghostIsland">유령섬 ★★★★★★★ · Lv.100</option><option value="crystalGate">크리스탈성 입구 ★★★★★★★ · Lv.105 · 챔피언 이상</option><option value="crystalCastle">크리스탈성 정문 ★★★★★★★ · Lv.111 · 뿔고래와 문지기</option></select>
+<p class="portSpeech">돈 되는 건 뭐든지 거래해.</p><span class="portToken" hidden></span><div class="portNews" hidden aria-label="최근 고액 당첨"></div></div></div><aside><header><button type="button" data-back aria-label="뒤로">←</button><h2 id="portName"></h2><b data-balance></b></header><div id="portControls"></div><p class="portStatus" aria-live="polite"></p><button type="button" class="gold" data-port-home>메인으로</button></aside></dialog><div id="menu"><div class="modal"><h1 id="modalTitle">🎣 바바 대물낚시 v1.1.1</h1><div id="testFlag" role="status" hidden>관리자 권한 확인 중…</div><p id="modalDesc"></p><button id="blockedMain" type="button" hidden>메인으로</button><canvas id="catchArt" width="700" height="330" hidden></canvas><div class="spotHeading"><span class="spotHeadingTitle"><label for="location">🎯 낚시 장소 선택</label><button id="openLogbook" type="button" aria-haspopup="dialog">📖 항해일지</button></span><small id="tripResetTime">출조 초기화 09시·13시·17시·21시</small><strong id="bungmanNews" role="status" style="color:#ffe1a8"></strong></div><select id="location" aria-describedby="tripResetTime"><option value="fishing">낚시터 ★ · 추천 Lv.1</option><option value="rocks">갯바위 ★★ · 추천 Lv.10</option><option value="deep">심해 ★★ · 추천 Lv.15</option><option value="windmill">풍차 마을 앞바다 ★★★ · 추천 Lv.25</option><option value="mystery">미스터리 섬 ★★★ · 추천 Lv.30</option><option value="scylla">스킬라의 해협 ★★★★ · Lv.40</option><option value="egghead">에그헤드 해역 ★★★★★ · Lv.55</option><option value="kingdom">가라앉은 왕국 ★★★★★ · Lv.65</option><option value="lighthouse">절망의 등대섬 ★★★★★ · Lv.73</option><option value="sunkenGate">백각기사의 침수 성문 ★★★★★★ · Lv.80</option><option value="dreamIsland">몽환의 섬 ★★★★★★★ · 심해 · Lv.85</option><option value="blackRoad">흑해로 가는 길 ★★★★★★★ · Lv.85 · 몽환섬지기 포획</option><option value="blackSea">심연의 흑해 ★★★★★★★ · Lv.90</option><option value="descendantsSea">후손들의 섬 ★★★★★ · Lv.95</option><option value="darkSea">암흑의 공포 ★★★★★★★ · Lv.97</option><option value="poseidonSea">포세이돈과의 조우 ★★★★★★★ · Lv.99</option><option value="ghostIsland">유령섬 ★★★★★★★ · Lv.100</option><option value="crystalGate">크리스탈성 입구 ★★★★★★★ · Lv.105 · 챔피언 이상</option><option value="crystalCastle">크리스탈성 정문 ★★★★★★★ · Lv.111 · 뿔고래와 문지기</option></select>
 <details id="tripDetails" class="baba-fold">
  <summary>출조 정보 · 적용 효과<span class="tripRepair">수리 필요</span><span class="tripLogin">재인증 필요</span><span class="tripRetry">조회 실패</span></summary>
  <strong id="spotBoss"></strong>
@@ -825,7 +834,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=guard-2"></script><script src="rpg/standby-wear.js?v=rod-condition-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=cup-controls-2"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=christopher-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=guard-2"></script><script src="rpg/admin/test-play.js?v=1"></script><script src="rpg/standby-wear.js?v=rod-condition-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=cup-controls-2"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=admin-test-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/castle/whales.js?v=111"></script>
@@ -952,7 +961,11 @@ const BABA = (() => {
  let crewOrigin='main';
  let lastRevision=-1;
  let state=RPG.fresh(),section='crew',category='rod',slot=0,picker=false,busy=false;
- const local=document.documentElement.dataset.preview==='true';
+ // Reload to keep the test and the member session in separate documents.
+ const testOwner=history.state?.babaAdminTest;
+ if(testOwner)history.replaceState(null,'');
+ const testPlay=testOwner&&!location.hash?createAdminTestSession(RPG,testOwner):null;
+ const local=!!testPlay||document.documentElement.dataset.preview==='true';
  const hero=()=>RPG.current(state);
  const name=id=>RPG.goods[id]?.name||'';
  function day(){return new Date(Date.now()+9*3600000).toISOString().slice(0,10)}
@@ -1181,7 +1194,10 @@ const BABA = (() => {
    darkSix:personalBests('darkSixBest','ticks',1),darkCount:personalBests('darkCountBest','count',-1)};
  }
  function localOp(action,p){
-  let s=JSON.parse(localStorage.getItem(store)||'null')||RPG.fresh();
+  return runLocalOp(action,p,localStorage,'device');
+ }
+ function runLocalOp(action,p,storage,memberId){
+  let s=JSON.parse(storage.getItem(store)||'null')||RPG.fresh();
   retireLocalBait(s);
   RPG.poolInventory(s);
   // Device-only saves have no administrator journal entries or online catch history.
@@ -1299,7 +1315,7 @@ const BABA = (() => {
    const rows=Object.values(s.history?.[p.month]||{}).flatMap(Object.values).sort((a,b)=>b.score-a.score);
    const mine=rows.filter(f=>f.hero===s.active);out={mine,top:rows.slice(0,10),speciesTop:rows.filter(f=>f.species===p.species).sort((a,b)=>b.weight_kg-a.weight_kg).slice(0,10),myOverall:mine.length?{...mine[0],rank:rows.indexOf(mine[0])+1}:null}
   }
-  localStorage.setItem(store,JSON.stringify(s));return {...out,memberId:'device',version:5,limit:20,stamina:RPG.remaining(s,s.used,s.day,0),ticketCount:s.ticketDay===s.day?s.ticketCount:0,dailyLimit:tripLimit(),remaining:Math.max(0,tripLimit()-s.used),day:s.day,ok:true,rpg:s}
+  storage.setItem(store,JSON.stringify(s));return {...out,memberId,version:5,limit:20,stamina:RPG.remaining(s,s.used,s.day,0),ticketCount:s.ticketDay===s.day?s.ticketCount:0,dailyLimit:tripLimit(),remaining:Math.max(0,tripLimit()-s.used),day:s.day,ok:true,rpg:s}
  }
  // Only the device preview stores its own inventory. Online refunds are
  // settled atomically on the server, regardless of the player's next login.
@@ -1333,6 +1349,7 @@ const BABA = (() => {
  // Keep the last level seen in the bag for each member's characters.
  let bagLevelKey='',seenLevels={};
  function syncBagLevel(memberId){
+  if(BABA.testPlay)return;
   const badge=$('bagLevelUp');
   if(memberId&&bagLevelKey!=='baba.bag.levels.'+memberId){
    bagLevelKey='baba.bag.levels.'+memberId;
@@ -1356,7 +1373,10 @@ const BABA = (() => {
   if(changed)try{localStorage.setItem(bagLevelKey,JSON.stringify(seenLevels))}catch{}
  }
  async function request(action,p,remote){
-  const data=local?await (navigator.locks?navigator.locks.request(store,()=>localOp(action,p)):localOp(action,p)):await remote();
+  let data;
+  if(!local)data=await remote();
+  else if(testPlay)data=await testPlay.request(action,p,remote,runLocalOp,store);
+  else data=await (navigator.locks?navigator.locks.request(store,()=>localOp(action,p)):localOp(action,p));
   if(data.rpg&&(local||data.revision>=lastRevision)){
    const itemDialog=$('bagItemDialog');
    if(itemDialog?.open&&(data.revision!==lastRevision||state.active!==data.rpg.active))itemDialog.close();
@@ -2155,10 +2175,10 @@ const BABA = (() => {
   if(material&&c.bag[material]>0)showParts([[material,c.bag[material]]]);
  }
  function open(v,origin='main'){crewOrigin=origin;section=v;category=v==='shop'?'fish':v==='bag'?(origin==='pets'?'pet':'status'):v==='bakery'||v==='pets'?'all':'rod';picker=false;$('rpgMsg').textContent='';$('rpgPanel').hidden=false;render();if(v==='bag'){syncBagLevel();BABA.refreshMailBadge?.()}}
- return {gearEffect,shopState:()=>state,bagBusy:()=>busy,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
+ return {gearEffect,shopState:()=>state,bagBusy:()=>busy,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,testPlay,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=cup-controls-2"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=rooms-1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=arena-1"></script><script src="rpg/raid/contest.js?v=rooms-1"></script><script src="rpg/wings/art.js?v=wing-depth-2"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=electric-pair-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=scholar-once-1"></script><script src="rpg/port/sources.js?v=guard-2"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=guard-2"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=board-dialogs-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=cup-controls-2"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=rooms-1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=arena-1"></script><script src="rpg/raid/contest.js?v=rooms-1"></script><script src="rpg/wings/art.js?v=wing-depth-2"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=electric-pair-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=scholar-once-1"></script><script src="rpg/port/sources.js?v=guard-2"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=admin-test-1"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=board-dialogs-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={crystalCastle:'크리스탈성 정문',crystalGate:'크리스탈성 입구',ghostIsland:'유령섬',poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -2167,7 +2187,7 @@ for(const [index,option] of Array.from($('location').options).entries()){
  locationNames[option.value]=prefix+locationNames[option.value];
  option.textContent=prefix+option.textContent;
 }
-const officialRecordsKey=(BABA.local?'baba_rpg_device_records':'baba_fishing_records_launch_v2');
+const officialRecordsKey=BABA.testPlay?null:(BABA.local?'baba_rpg_device_records':'baba_fishing_records_launch_v2');
 const GAME_API='https://qzqbfbtlbpjueuibqpog.supabase.co/functions/v1/baba-game-rpg';
 const CONTEST_API=GAME_API.replace(/baba-game-rpg$/,'baba-contest');
 const SESSION_KEY = 'baba_fishing_session_v335';
@@ -2260,7 +2280,7 @@ function displayQuota(remaining,stamina){
   quota.dataset.remaining=remaining;
   if(stamina!==undefined)quota.dataset.stamina=stamina;
   BABA.renderBreadQuota();
-  $('quotaHud').textContent=total;
+  $('quotaHud').textContent=(BABA.testPlay?'테스트 · ':'')+total;
 }
 async function gameApi(action,extra={}){
   if(action==='rpg'&&extra.op==='switchPreset'&&!BABA.canSwitchPreset())
@@ -2283,6 +2303,26 @@ async function gameApi(action,extra={}){
   }
 }
 const adminDialog=$('gameAdmin'),targetSelect=$('grantTarget');
+if(BABA.testPlay){
+  document.body.dataset.adminTest='true';
+  $('testFlag').hidden=false;
+  $('start').disabled=$('cast').disabled=true;
+  $('tripResetTime').textContent='회원 기록과 분리된 테스트';
+  document.querySelector('[data-port-open="market"]').disabled=true;
+}
+$('adminTestStart').onclick=()=>{
+  if(!adminDialog.open||!canResetQuota||!memberId||BABA.local)return;
+  if(saving||pendingSaves.size||pendingCast||quotaBusy||payingMember||levelBusy||resetBusy||adminConfirming){
+    $('adminTestHint').textContent='진행 중인 출조와 저장을 마친 뒤 다시 눌러 주세요.';
+    return;
+  }
+  if(!sessionToken||readStored('sessionStorage',SESSION_KEY)!==sessionToken){
+    $('adminTestHint').textContent='게임 인증을 확인하지 못했습니다. 출조 프로그램에서 다시 열어 주세요.';
+    return;
+  }
+  history.replaceState({babaAdminTest:memberId},'');
+  window.location.reload();
+};
 let adminConfirming=false;
 async function confirmAdminAction(title,message,action){
   if(adminConfirming||!adminDialog.open||!canResetQuota)return false;
@@ -2780,14 +2820,16 @@ function refreshQuota(){
       const s=await gameApi('status');
       if(s.version!==5||s.limit!==20||typeof s.memberId!=='string'||!s.memberId)throw apiError('GAME_UPDATE_REQUIRED');
       memberId=s.memberId;quotaDay=s.day;canResetQuota=s.canResetQuota===true;
+      if(BABA.testPlay)$('testFlag').textContent='관리자 테스트 · 루피 Lv.'+RPG.maxLevel+' · 종료 시 초기화';
       showResetTimes(s.resetTimes);
       $('adminQuota').hidden=!canResetQuota;showGift(s.giftOpen===true);$('retryQuota').hidden=true;
       if(revision===quotaRevision)displayQuota(s.remaining,s.stamina);
       $('start').disabled=false;$('cast').disabled=quotaBusy;
       return true;
     }catch(e){
+      if(BABA.testPlay)$('testFlag').textContent=e.message;
       if(revision===quotaRevision)$('babaQuota').textContent=e.message;
-      $('retryQuota').hidden=needsLogin;$('start').disabled=needsLogin;
+      $('retryQuota').hidden=needsLogin;$('start').disabled=needsLogin||!!BABA.testPlay;
       return false;
     }finally{statusRequest=null;}
   })();
@@ -2983,9 +3025,11 @@ function pendingPrefix(){return (BABA.local?'baba_rpg_device_pending:':'baba_fis
 function queueCatch(id){
   if(!id||!memberId)return;
   pendingSaves.add(id);
+  if(BABA.testPlay)return;
   if(!writeStored('localStorage',pendingPrefix()+id,'1'))memoryOnly.add(id);
 }
 function loadPending(){
+  if(BABA.testPlay)return;
   const prefix=pendingPrefix();
   try{
     for(let i=0;i<localStorage.length;i++){
@@ -2999,7 +3043,7 @@ function loadPending(){
 }
 function forgetPending(id){
   pendingSaves.delete(id);memoryOnly.delete(id);
-  writeStored('localStorage',pendingPrefix()+id,null);
+  if(!BABA.testPlay)writeStored('localStorage',pendingPrefix()+id,null);
 }
 // Only a successful first landing unlocks the second fight. It uses the
 // server's receipt and play ID, never the start endpoint or another ticket.
@@ -3046,7 +3090,7 @@ async function flushSaves(){
   if(criticalReel||saving||!memberId||needsLogin)return;
   loadPending();
   if(!pendingSaves.size)return;
-  saving=true;saveState=BABA.local?'이 기기에 조과를 저장하는 중…':'서버에 조과를 저장하는 중…';renderSave();
+  saving=true;saveState=BABA.testPlay?'테스트 조과 확인 중…':BABA.local?'이 기기에 조과를 저장하는 중…':'서버에 조과를 저장하는 중…';renderSave();
   let saved=0,expired=0,openedRoad=false,openedGate=false;
   try{
     for(const id of pendingSaves){
@@ -3091,7 +3135,8 @@ async function flushSaves(){
   }finally{
     if(openedGate)saveState+=' · 크리스탈성 통과 조건 달성';
     if(openedRoad)saveState+=' · 몽환섬지기가 흑해로 가는 길을 열었습니다!';
-    if(BABA.local)saveState=saveState.replaceAll('서버','기기');
+    if(BABA.testPlay&&!pendingSaves.size)saveState='테스트 조과를 반영했습니다. 종료하면 초기화됩니다.';
+    else if(BABA.local)saveState=saveState.replaceAll('서버','기기');
     saving=false;renderSave();
     if(saved){refreshTreasureNews();refreshRank();if($('journal').open)refreshJournal();}
   }
@@ -3260,7 +3305,7 @@ function finish(win,lossCue='lost'){
     const r={kg:item.kg,cm:item.cm};
     if(!records[item.name]||recordValue(records[item.name])<recordValue(r))records[item.name]=r;
   }
-  try{localStorage.setItem(officialRecordsKey,JSON.stringify(records));}catch{}
+  try{if(officialRecordsKey)localStorage.setItem(officialRecordsKey,JSON.stringify(records));}catch{}
   flushSaves();
 }
 function pouchResult({gems,boneKg,coins}){
@@ -4342,7 +4387,7 @@ let surgeClock=0, surgeStrength=0, fishSide=1, fishMotion=0;
 const soundKey='baba_fishing_sound';
 let soundOn=readStored('localStorage',soundKey)!=='off';
 let audio=null,lastTick=0,splashes=[],bitePulse=0;try{
-  records=JSON.parse(localStorage.getItem(officialRecordsKey)||'{}');
+  if(officialRecordsKey)records=JSON.parse(localStorage.getItem(officialRecordsKey)||'{}');
 }catch(e){}
 const harborMusic=new Audio();
 harborMusic.loop=true;
@@ -5889,6 +5934,7 @@ BABA.tradeFishImage=f=>{
 BABA.syncIslandLab=setupIslandLab({BABA,RPG,canVisit:()=>!needsLogin&&!quotaBusy&&!fishingPaused&&!pendingCast&&(phase==='menu'||phase==='ready')&&$('location').value==='descendantsSea'&&$('rpgPanel').hidden,afterChange:()=>{equippedView=null;updateSpot()}});
 BABA.syncCrystalCourt=setupCrystalCourt({BABA,RPG});
 const darkPoint=setupDarkTrip({
+ storage:BABA.testPlay?.storage,
  api:gameApi,member:()=>memberId,hero:BABA.hero,bindings,tone,vibrate,
  quota:result=>{quotaRevision++;displayQuota(result.remaining,result.stamina)},
  onClose:result=>{
@@ -5897,7 +5943,7 @@ const darkPoint=setupDarkTrip({
     const r={kg:item.kg,cm:item.cm};
     if(!records[item.name]||recordValue(records[item.name])<recordValue(r))records[item.name]=r;
    }
-   try{localStorage.setItem(officialRecordsKey,JSON.stringify(records))}catch{}
+   try{if(officialRecordsKey)localStorage.setItem(officialRecordsKey,JSON.stringify(records))}catch{}
    updateRecords();refreshRank();
    if($('journal').open)refreshJournal();
    if(result.darkDrops?.length)refreshTreasureNews();
@@ -5906,7 +5952,7 @@ const darkPoint=setupDarkTrip({
  }
 });
 // The three-member Black Road expedition stays closed on its own endpoint.
-if(typeof createCupPainter==='function'&&typeof setupContest==='function'&&typeof createContestView==='function'&&typeof ContestEngine!=='undefined'){
+if(!BABA.testPlay&&typeof createCupPainter==='function'&&typeof setupContest==='function'&&typeof createContestView==='function'&&typeof ContestEngine!=='undefined'){
  let refreshedContest='';
  setupContest({
   entry:$('contestOpen'),hero:BABA.hero,bindings,tone,vibrate,
@@ -5927,14 +5973,24 @@ if(typeof createCupPainter==='function'&&typeof setupContest==='function'&&typeo
   }
  });
 }
-setupPort({forgeSound,fishImage:BABA.tradeFishImage,shopGuide:BABA.shopGuide,api:gameApi,state:BABA.shopState,image:BABA.shopImage,gearEffect:BABA.gearEffect,notifyCrafted:BABA.notifyCrafted,local:BABA.local,mealCount:BABA.mealCount,hero:BABA.hero,member:()=>memberId,refresh:refreshQuota});initQuota();requestAnimationFrame(frame)})();
+setupPort({storage:BABA.testPlay?.storage,forgeSound,fishImage:BABA.tradeFishImage,shopGuide:BABA.shopGuide,api:gameApi,state:BABA.shopState,image:BABA.shopImage,gearEffect:BABA.gearEffect,notifyCrafted:BABA.notifyCrafted,local:BABA.local,mealCount:BABA.mealCount,hero:BABA.hero,member:()=>memberId,refresh:refreshQuota});initQuota();requestAnimationFrame(frame)})();
 </script><script>
 (()=>{'use strict';
 const overlay=document.getElementById('exitOverlay');
 const home=document.getElementById('reenterGame').href;
 document.getElementById('exitGame').addEventListener('click',()=>{overlay.classList.add('open');});
 document.getElementById('cancelExit').addEventListener('click',()=>{overlay.classList.remove('open');});
-document.getElementById('confirmExit').addEventListener('click',()=>{window.location.assign(home);});
+if(BABA.testPlay){
+ document.getElementById('exitGame').textContent='테스트 종료';
+ overlay.setAttribute('aria-label','테스트 종료 확인');
+ overlay.querySelector('h1').textContent='테스트를 종료할까요?';
+ overlay.querySelector('p').textContent='테스트 장비와 조과가 초기화됩니다. 회원 기록은 그대로 유지됩니다.';
+ document.getElementById('confirmExit').textContent='원래 캐릭터로 돌아가기';
+}
+document.getElementById('confirmExit').addEventListener('click',()=>{
+ if(BABA.testPlay)window.location.reload();
+ else window.location.assign(home);
+});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
 </script><script src="rpg/gate/logbook.js?v=guard-2"></script>

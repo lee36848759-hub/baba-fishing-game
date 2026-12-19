@@ -177,7 +177,8 @@ function forgeItemStats(id){
  }
  return rows;
 }
-function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,image,gearEffect,notifyCrafted,local,forgeSound=()=>{}}){
+function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCount,state,image,gearEffect,notifyCrafted,local,forgeSound=()=>{}}){
+ const session=()=>storage??sessionStorage;
  const dialog=document.getElementById('portShop'),controls=document.getElementById('portControls');
  const token=dialog.querySelector('.portToken');
  const picture=dialog.querySelector('img'),status=dialog.querySelector('.portStatus'),board=dialog.querySelector('.portNews');
@@ -197,7 +198,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  function button(label,fn,cls){const el=make('button',label,cls);el.type='button';el.onclick=fn;return el}
  function key(){return 'baba-port-pending:'+member()}
  function cardsKey(){return 'baba-scratch:'+member()+':'+hero()?.hero}
- function saveCards(){sessionStorage.setItem(cardsKey(),JSON.stringify({results,ranks,card}))}
+ function saveCards(){session().setItem(cardsKey(),JSON.stringify({results,ranks,card}))}
  function back(){if(busy)return;if(view==='dice'||view==='lottery')open('casino');else dialog.close()}
  const home=dialog.querySelector('[data-port-home]');
  home.onclick=()=>{if(!busy)dialog.close()};
@@ -227,7 +228,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
   dialog.querySelector('h2').textContent=names[next];
   board.hidden=next!=='casino';board.replaceChildren();
   if(next==='casino'){news();newsTimer=setInterval(news,30000)}
-  if(next==='lottery'){let saved;try{saved=JSON.parse(sessionStorage.getItem(cardsKey()))}catch{}results=saved?.results||[];ranks=saved?.ranks||[];card=saved?.card||0}
+  if(next==='lottery'){let saved;try{saved=JSON.parse(session().getItem(cardsKey()))}catch{}results=saved?.results||[];ranks=saved?.ranks||[];card=saved?.card||0}
   render();
   if(next==='market'&&!local)await loadBoard(0);
   if(next==='lottery'){await loadLottery();if(view==='lottery')newsTimer=setInterval(()=>{if(lotteryDay!==today()&&!busy)loadLottery()},30000)}
@@ -405,12 +406,12 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    });
    controls.append(table);
   }
-  const pending=sessionStorage.getItem(key());
+  const pending=session().getItem(key());
   if(pending){controls.prepend(button('미확인 거래 결과 다시 확인',()=>trade(null)))}
  }
  async function trade(op,choice,qty){
   if(busy)return;if(!hero()){status.textContent='먼저 캐릭터를 선택해 주세요.';return}
-  let p=JSON.parse(sessionStorage.getItem(key())||'null');
+  let p=JSON.parse(session().getItem(key())||'null');
   if(p&&op){status.textContent='먼저 미확인 거래 결과를 확인해 주세요.';return}
   if(!p){
    if(!Number.isSafeInteger(qty)||qty<1){status.textContent='양의 정수를 입력해 주세요.';return}
@@ -422,7 +423,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    const offer=offers[op];
    if(offer&&!await confirmTrade(offer[0],offer[1],qty,offer[2]*qty,offer[3],offer[4],offer[5]))return;
    p={op,choice,qty,requestId:crypto.randomUUID(),expectedHero:hero().hero,day:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date())};
-   sessionStorage.setItem(key(),JSON.stringify(p))
+   session().setItem(key(),JSON.stringify(p))
   }
   busy=true;home.disabled=true;controls.inert=true;status.textContent='정산 중…';
   let diceTimer,rollDelay=Promise.resolve();
@@ -439,7 +440,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    const r=await api('port',p);
    await rollDelay;
    clearInterval(diceTimer);token.classList.remove('diceRolling');
-   sessionStorage.removeItem(key());
+   session().removeItem(key());
    if(p.op==='lottery'){lotteryDay=r.lotteryDay||'';lotteryCount=r.lotteryCount;results=r.tickets;ranks=r.ranks||[];card=0;saveCards();status.textContent=results.length+'장 구매 완료'}
    if(p.op==='dice'){if(r.diceDay===today()){diceCount=r.diceCount;diceDay=r.diceDay}token.hidden=false;token.textContent=diceFaces[r.face-1];token.setAttribute('aria-label','주사위 '+r.face)}
    if(p.op==='dice')status.textContent='주사위 '+r.face+' · '+(r.face%2?'홀':'짝')+' · '+(r.prize?'적중! 총 '+r.prize.toLocaleString()+'코인':'미적중');
@@ -451,7 +452,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    }
    if(p.op==='sellPass')status.textContent='사용권 '+p.qty+'장 판매 · '+(50*p.qty).toLocaleString()+'코인 받았어요.';
    if(p.op==='tickets'){remainingTickets=10-r.ticketCount;status.textContent='출조권 '+p.qty+'회 지급 완료';await refresh()}
-  }catch(e){if(rolling){token.hidden=true;token.removeAttribute('aria-label')}if(e.code==='DICE_DAILY_LIMIT'){diceCount=10;diceDay=today()}if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))sessionStorage.removeItem(key());status.textContent=e.message;if(e.code==='LOTTERY_DAILY_LIMIT'||e.code==='RESET_DAY_CHANGED'&&p.op==='lottery')await loadLottery()}
+  }catch(e){if(rolling){token.hidden=true;token.removeAttribute('aria-label')}if(e.code==='DICE_DAILY_LIMIT'){diceCount=10;diceDay=today()}if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))session().removeItem(key());status.textContent=e.message;if(e.code==='LOTTERY_DAILY_LIMIT'||e.code==='RESET_DAY_CHANGED'&&p.op==='lottery')await loadLottery()}
   finally{clearInterval(diceTimer);token.classList.remove('diceRolling');busy=false;home.disabled=false;controls.inert=false;render()}
  }
  let workTab='repair',marketTab='browse',listings=[],hasMore=false,marketLoaded=false,boardRequest=0;
@@ -505,7 +506,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  }
  // Never retry a coin-only attempt under the new stone requirement.
  const pendingKey=where=>'baba-shop-v1:'+member()+':'+where+(where==='forge'?':3':'');
- function readPending(){try{return JSON.parse(sessionStorage.getItem(pendingKey(view)))}catch{return null}}
+ function readPending(){try{return JSON.parse(session().getItem(pendingKey(view)))}catch{return null}}
  function savePage(data,offset){
   const rows=data.listings||[];
   listings=offset?[...new Map([...listings,...rows].map(row=>[row.id,row])).values()]:rows;
@@ -569,7 +570,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
     }
    }
    job={action,data:{...data,...(action==='market'?boardFilter():{}),requestId:crypto.randomUUID(),expectedHero:hero().hero},success};
-   try{sessionStorage.setItem(pendingKey(view),JSON.stringify(job))}
+   try{session().setItem(pendingKey(view),JSON.stringify(job))}
    catch{
     if(forgeBanner?.open)forgeBanner.close();
     status.textContent='거래 요청을 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.';return;
@@ -591,7 +592,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
     if(!['success','fail','destroyed'].includes(result?.forge?.outcome))throw Error('강화 결과를 받지 못했어요. 이전 강화 결과를 확인해 주세요.');
     await glow;
     showForgeResult(result.forge,job.data.slot);
-    sessionStorage.removeItem(pendingKey(view));return;
+    session().removeItem(pendingKey(view));return;
    }
    if(bidding){
     saveAuction(result);
@@ -599,7 +600,7 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
     marketSide=job.data.side||'sale';marketCategory=job.data.category||'all';
     savePage(result,0);marketTab='browse';
    }
-   sessionStorage.removeItem(pendingKey(view));
+   session().removeItem(pendingKey(view));
    if(job.action==='rpg'){
     // Fixed recipes identify the finished item in the request. Random rolls use the saved result.
     crafted=job.data.op==='assemble'?job.data.id:result.crafted;
@@ -610,8 +611,8 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
     setEpicItemText(status,item.name+' 조립 완료 · '+options.join(' · '),crafted);
    }else status.textContent=job.success;
   }catch(e){
-   if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))sessionStorage.removeItem(pendingKey(view));
-   else if(local)sessionStorage.removeItem(pendingKey(view));
+   if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))session().removeItem(pendingKey(view));
+   else if(local)session().removeItem(pendingKey(view));
    if(forging&&forgeBanner?.open)forgeBanner.close();
    status.textContent=forging&&readPending()?'응답이 지연됐어요. 이전 강화 결과를 확인해 주세요.':e.message;
    if(bidding&&dialog.open){

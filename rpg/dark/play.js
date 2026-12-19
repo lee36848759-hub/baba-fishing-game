@@ -1,6 +1,7 @@
 // The clock and controls run entirely on this device. The server replays the
 // changes in input at settlement, including all missed or broken lines.
-function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
+function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibrate}){
+ const session=()=>storage??sessionStorage;
  const T=DarkTrial,dlg=document.createElement('dialog');
  dlg.id='darkTrip';dlg.setAttribute('aria-label','암흑의 공포');
  dlg.innerHTML=`
@@ -55,7 +56,7 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
  let drawAt=-Infinity,sceneTime=0,cw=0,ch=0;
  function save(value){
   pending=value;
-  try{if(value)sessionStorage.setItem(storageKey,JSON.stringify(value));else sessionStorage.removeItem(storageKey)}catch{}
+  try{if(value)session().setItem(storageKey,JSON.stringify(value));else session().removeItem(storageKey)}catch{}
  }
  function clear(){
   hook=soul=false;pressed.clear();
@@ -88,7 +89,7 @@ function setupDarkTrip({api,member,hero,bindings,quota,onClose,tone,vibrate}){
   if(dlg.open)return;
   storageKey='baba.darkSea.'+member()+'.'+hero().hero;
   pending=null;confirmed=null;game=null;drawAt=-Infinity;
-  try{pending=JSON.parse(sessionStorage.getItem(storageKey)||'null')}catch{}
+  try{pending=JSON.parse(session().getItem(storageKey)||'null')}catch{}
   dlg.showModal();
   if(pending?.finish)screen('resume','암흑의 공포','결과 확인 대기 중','이전 출조를 정산합니다. 추가 출조 횟수는 사용하지 않습니다.','결과 확인',finish);
   else if(pending?.playId)screen('resume','암흑의 공포','출조 요청 확인','이전 요청으로 이어서 시작합니다.','이어서 시작',begin);
