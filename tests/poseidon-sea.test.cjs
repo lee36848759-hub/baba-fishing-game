@@ -161,3 +161,38 @@ test('the sea changes over time, reuses the same buffers and honors reduced moti
  const empty=context();draw(empty,w,0,1);
  assert.equal(empty.calls.length,0);
 });
+
+test('the fight darkens only the water below the line, before storm reflections, and never paints the landing portrait',async()=>{
+ const story=readFileSync(join(__dirname,'../rpg/poseidon/play.js'),'utf8');
+ const portrait={naturalWidth:480},shadow={};
+ for(const background of [Storm,undefined]){
+  const sea=load(background);
+  await sea.prepare();
+  let finale=0;
+  const play=runInNewContext(story+'\nPoseidonStory',{PoseidonSea:sea,SeaGod:{draw(){finale++}}});
+  for(const [w,h,near,rush,still] of [[390,844,0,false,false],[844,390,1,true,false],[360,720,.8,true,true]]){
+   const c=sea.context(),draws=[],point={x:w/2,y:h*.6};
+   const swim={image:portrait,shadow,point,progress:near,rush,jaw:.96};
+   let top,clipped=false;
+   c.rect=(_,y)=>{top=y};
+   c.clip=()=>{clipped=true};
+   c.drawImage=img=>{
+    assert.notEqual(img,portrait);
+    if(img===shadow){
+     assert.ok(clipped&&top>=point.y);
+     assert.equal(c.globalCompositeOperation,'multiply');
+     assert.ok(c.globalAlpha>0&&c.globalAlpha<.3);
+    }
+    draws.push(img);
+   };
+   play.draw(c,w,h,1,still,null,swim);
+   assert.equal(draws.filter(img=>img===shadow).length,1);
+   if(background&&!still)assert.ok(draws.indexOf(shadow)<draws.length-1);
+   assert.equal(c.depth(),0);
+   draws.length=0;
+   play.draw(c,w,h,1,still,play.frame(1),swim);
+   assert.ok(!draws.includes(shadow));
+  }
+  assert.equal(finale,3);
+ }
+});

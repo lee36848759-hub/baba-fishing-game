@@ -844,7 +844,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
 <script src="rpg/crystal/fish-art.js?v=refraction-1"></script>
 <script src="rpg/crystal/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/whale.js?v=refraction-1"></script>
-<script src="rpg/crystal/combat.js?v=castle-111-1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=sail-1"></script><script src="rpg/spool-line.js?v=braid-1"></script><script src="rpg/angler-art.js?v=castle-111-1"></script><script src="rpg/sail/foredeck.js?v=castle-111-1"></script><script src="rpg/pets/standby.js?v=landing-1"></script><script src="rpg/grip-art.js?v=cabin-tone-1"></script><script src="rpg/fight-rig.js?v=castle-111-1"></script><script src="rpg/boss-skills.js?v=1"></script><script>
+<script src="rpg/crystal/combat.js?v=castle-111-1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=submerged-1"></script><script src="rpg/spool-line.js?v=braid-1"></script><script src="rpg/angler-art.js?v=castle-111-1"></script><script src="rpg/sail/foredeck.js?v=castle-111-1"></script><script src="rpg/pets/standby.js?v=landing-1"></script><script src="rpg/grip-art.js?v=cabin-tone-1"></script><script src="rpg/fight-rig.js?v=castle-111-1"></script><script src="rpg/boss-skills.js?v=1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -5547,7 +5547,9 @@ function sceneryBackground(){
    shoreView={sx:0,sy:0,fit:1,iw:w,ih:h};
    const scene=templeRun?.scene;
    const swim=!scene&&phase==='fight'&&fish?
-    {image:getCatchImage(fish.name,'poseidonSea'),pose:landingFishArt[catchArtSources[fish.name]],point:fishContact(),progress:Math.max(0,1-dist/hookedDistance),rush:runningFish}:null;
+    {shadow:BabaArt.silhouette(getCatchImage(fish.name,'poseidonSea')),
+     jaw:landingFishArt[catchArtSources[fish.name]]?.[0],point:fishContact(),
+     progress:Math.max(0,1-dist/hookedDistance),rush:runningFish}:null;
    if(templeDeparted&&phase==='menu')PoseidonSea.draw(ctx,w,h,time,{eyes:0,reduced:calmMotion.matches});
    else PoseidonStory.draw(ctx,w,h,time,calmMotion.matches,scene,swim);
    return;

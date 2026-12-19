@@ -16,7 +16,7 @@ const PoseidonStory=(()=>{
  }
  function draw(c,w,h,time,still,scene,swim){
   const f=scene||{eyes:1,attack:0};
-  PoseidonSea.draw(c,w,h,time,{reduced:still,eyes:f.eyes,intensity:scene?f.attack:swim?.rush?1:.14});
+  PoseidonSea.draw(c,w,h,time,{reduced:still,eyes:f.eyes,intensity:scene?f.attack:swim?.rush?1:.14,swim:scene?null:swim});
   if(scene){
    SeaGod.draw(c,w,h,time,{...f,reduced:still});
    if(f.part==='snap'){
@@ -31,27 +31,6 @@ const PoseidonStory=(()=>{
     }
     c.restore();
    }
-  }else if(swim?.image?.naturalWidth){
-   const {point,image,progress,rush}=swim;
-   const size=Math.min(w*.44,h*.37)*( .58+.38*progress+(rush?.16:0));
-   const x=point.x,y=point.y;
-   const rise=still?.6:Math.max(0,Math.sin(time*(rush?4.7:2.8)));
-   const [jawX,jawY]=swim.pose||[.966,.5],cx=x+size*(jawX-.5);
-   c.save();
-   c.beginPath();c.rect(x-size,0,size*2,y+size*.10);c.clip();
-   c.translate(x,y);c.scale(-1,1);
-   c.rotate(still?.10:-.16+.42*rise);
-   c.globalAlpha=.79+.21*rise;
-   c.drawImage(image,-size*jawX,-size*.6*jawY,size,size*.6);
-   c.restore();
-   c.save();
-   c.strokeStyle='#d9f9ffaf';c.lineWidth=1.5;
-   for(let i=0;i<4;i++){
-    const p=still?i/4:((time*1.5+i/4)%1);
-    c.globalAlpha=1-p;
-    c.beginPath();c.ellipse(cx,y+size*.09,size*(.27+.34*p),size*(.033+.056*p),0,0,Math.PI*2);c.stroke();
-   }
-   c.restore();
   }
  }
  return {frame,chargeAt,snapAt,endAt,speech,draw};

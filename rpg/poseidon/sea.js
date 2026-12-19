@@ -602,13 +602,30 @@ const PoseidonSea=(()=>{
   })));
   return {w,h,horizon,unit,sw,sh,waterHeight,left,top,eyeOrigin,pool,canvas,image,light,mist,crests,rain,frame:-1};
  }
- function drawStorm(c,w,h,time,eyes,intensity,reduced){
+ // The line enters at point. Only the shadow darkens the sea beneath it.
+ // The existing first-person renderer supplies the ripples and rushing wake.
+ function submerged(c,s,t,swim){
+  if(!swim?.shadow)return;
+  const {shadow,point,jaw=.96,rush}=swim,near=clamp(swim.progress);
+  const size=min(s.w*.36,s.h*.31)*(.58+.38*near+(rush?.08:0));
+  const surface=max(s.horizon,point.y);
+  c.save();
+  c.beginPath();c.rect(point.x-size,surface,2*size,size*.4);c.clip();
+  c.translate(point.x,surface+size*.035);
+  c.rotate(-.055+.035*sin(t*(rush?4.7:2.8)));
+  c.globalCompositeOperation='multiply';
+  c.globalAlpha*=.16+.12*near;
+  c.drawImage(shadow,-size*jaw,0,size,size*.20);
+  c.restore();
+ }
+ function drawStorm(c,w,h,time,eyes,intensity,reduced,swim){
   if(!painted||painted.w!==w||painted.h!==h)painted=stormScene(w,h);
   const s=painted;
   c.save();
   c.drawImage(plate,s.left,s.top,s.sw,s.sh+.9,0,0,w,s.horizon+.9*w/s.sw);
   c.drawImage(plate,s.left,500,s.sw,s.waterHeight,0,s.horizon,w,h-s.horizon);
   if(eyes>0)gaze(c,s,time,eyes);
+  submerged(c,s,time,swim);
   if(!reduced){
    if(s.image){
     const frame=floor(time*20);
@@ -625,7 +642,7 @@ const PoseidonSea=(()=>{
   if(!(w>0&&h>0))return;
   const t=opts.reduced?.36:max(0,timeSeconds||0),eyes=clamp(opts.eyes??1),intensity=clamp(opts.intensity??0);
   if(!requested&&typeof Image==='function')prepare();
-  if(plate)return drawStorm(c,w,h,t,eyes,intensity,opts.reduced);
+  if(plate)return drawStorm(c,w,h,t,eyes,intensity,opts.reduced,opts.swim);
   if(!scene||scene.w!==w||scene.h!==h)scene=build(w,h);
   const s=scene;
   c.save();
@@ -642,6 +659,7 @@ const PoseidonSea=(()=>{
    }
    c.drawImage(s.pool,0,s.horizon,w,h-s.horizon);
   }else rect(c,0,s.horizon,w,h-s.horizon,ramp(c,0,s.horizon,0,h,[[0,'#19808c'],[.16,'#0b4555'],[1,'#07182e']]));
+  submerged(c,s,t,opts.swim);
   breakers(c,s,t,intensity);
   c.restore();
  }
