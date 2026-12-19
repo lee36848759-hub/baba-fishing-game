@@ -13,7 +13,7 @@ const engine=new vm.Script([
  ...['model','admin/test-play','fish','fish-labels','dark/species','dark/engine','poseidon/species',
      'poseidon/chain','ghost/species','crystal/species','castle/species'].map(name=>read('rpg/'+name+'.js')),
  part('function formatTripQuota(', '</script>'),
- part('const officialRecordsKey=', 'async function postGame('),
+ part('const locationNames=', 'async function postGame('),
  part('async function getSession()', 'let adminConfirming=false;'),
  part('function refreshQuota(){','let treasurePending='),
  part('const pendingSaves=new Set()', '// Only a successful first landing'),
@@ -24,8 +24,13 @@ const engine=new vm.Script([
 // with a signed-in member's existing low-level character as the server fixture.
 function load({authorized=true,owner='member',marker='member',version=5}={}){
  const nodes={},calls=[],saved=new Map(),noop=()=>{};
- const element=()=>({hidden:true,open:false,dataset:{},replaceChildren:noop,querySelector:()=>({}),addEventListener:noop});
+ const element=()=>({hidden:true,open:false,dataset:{},replaceChildren:noop,querySelector:()=>({}),
+  options:[],add(option){this.options.push(option)},addEventListener(type,fn){this['on'+type]=fn},
+  dispatchEvent(event){this['on'+event.type]?.(event)}});
  const $=id=>nodes[id]??=element();
+ $('location').options=[...part('<select id="location"', '</select>').matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)]
+  .map(([,value,textContent])=>({value,textContent}));
+ $('location').value='fishing';
  const document={getElementById:$,querySelector:$,body:element(),documentElement:element(),addEventListener:noop,createElement:element};
  const history={state:marker?{babaAdminTest:marker}:null,replaceState(next){this.state=next}};
  const window={sessionStorage:{getItem:()=> 'signed-in'},location:{reload(){this.reloaded=true}}};
@@ -33,7 +38,8 @@ function load({authorized=true,owner='member',marker='member',version=5}={}){
  const ctx=vm.createContext({
   $,document,history,window,location:{hash:''},localStorage,URLSearchParams,crypto:require('node:crypto').webcrypto,
   ResizeObserver:class{observe(){}},StandbyWear:{render:noop},FightRig:{reducedMotion:element()},
-  updateSpot:noop,Event:class{},showResetTimes:noop,showGift:noop,gateOpen:false,phase:'menu',
+  updateSpot:noop,Event:class{constructor(type){this.type=type}},Option:class{constructor(text,value){this.text=text;this.value=value}},
+  showResetTimes:noop,showGift:noop,gateOpen:false,phase:'menu',
   saving:false,pendingCast:null,payingMember:false,levelBusy:false,adminConfirming:false,resetBusy:false,
   postGame:async packet=>{
    calls.push(packet.action);
@@ -52,6 +58,7 @@ function load({authorized=true,owner='member',marker='member',version=5}={}){
 test('real administrator opens a fresh test once and reload restores the original character',async()=>{
  const live=load({marker:null});
  assert.ok(await live.refreshQuota());
+ assert.equal(live.$('testBossRow').hidden,true);
  assert.equal(live.BABA.hero().coins,12345);
  live.$('gameAdmin').open=true;
  live.$('adminTestStart').onclick();
@@ -59,6 +66,7 @@ test('real administrator opens a fresh test once and reload restores the origina
  const trial=load({marker:live.history.state.babaAdminTest});
  assert.equal(trial.history.state,null);
  assert.ok(await trial.refreshQuota());
+ assert.equal(trial.$('testBossRow').hidden,false);
  assert.equal(trial.$('adminQuota').hidden,true);
  assert.equal(trial.officialRecordsKey,null);
  const back=load({marker:trial.history.state?.babaAdminTest??null});
@@ -73,6 +81,7 @@ test('a marker alone cannot authorize a regular member, changed account or old s
  for(const opts of [{authorized:false},{owner:'another'},{version:4}]){
   const game=load(opts);
   assert.equal(await game.refreshQuota(),false);
+  assert.equal(game.$('testBossRow').hidden,true);
   assert.ok(!game.BABA.hero());
   await assert.rejects(game.gameApi('start',{location:'fishing',playId:'bad'}));
   assert.deepEqual(game.calls,['status']);
@@ -138,4 +147,65 @@ test('test casts, journal, settlement and retry queue never write to device or s
  assert.deepEqual(calls,['status']);
  assert.equal(saved.size,0);
  assert.equal(JSON.stringify(real),before);
+});
+
+test('every boss choice opens at its own point on the first cast with no live account writes',async()=>{
+ for(const road of [false,true]){
+  const {BABA,gameApi,refreshQuota,$,calls,saved,real}=load();
+  const before=JSON.stringify(real);
+  assert.ok(await refreshQuota());
+  const picker=$('testBoss'),point=$('location');
+  const options=picker.options.filter(o=>/^(blackRoad\/)/.test(o.value)===road&&!o.value.startsWith('poseidonSea/'));
+  assert.equal(options.length,road?12:17);
+  assert.equal(new Set(options.map(o=>o.value)).size,options.length);
+  for(const {value} of options){
+   const [location,name]=value.split('/');
+   picker.value=value;picker.onchange();
+   assert.equal(point.value,location);
+   assert.equal(BABA.testPlay.bossAt(location),name);
+   const {catch:f}=await gameApi('start',{location,playId:value});
+   assert.equal(f.loc,location);
+   assert.equal(f.name,name);
+   assert.equal(f.boss,true);
+   assert.equal(f.petLevel,200);
+   if(location==='crystalCastle'){
+    assert.equal(f.doubleHit,true);
+    assert.notEqual(f.secondFish.name,name);
+    assert.equal(f.secondFish.boss,true);
+   }
+  }
+  assert.equal(BABA.hero().count,0);
+  assert.deepEqual(calls,['status']);
+  assert.equal(saved.size,0);
+  assert.equal(JSON.stringify(real),before);
+ }
+});
+
+test('a test boss repeats until cleared and cannot follow the user to a different point',async()=>{
+ const {BABA,gameApi,refreshQuota,$}=load();
+ assert.ok(await refreshQuota());
+ const picker=$('testBoss'),point=$('location');
+ const select=value=>{picker.value=value;picker.onchange()};
+ const boss=picker.options.find(o=>o.value.startsWith('blackRoad/'));
+ select(boss.value);
+ const start=playId=>gameApi('start',{location:point.value,playId});
+ const first=await start('one');
+ assert.equal(first.catch.boss,true);
+ const receipt=await gameApi('saveCatch',{playId:'one'});
+ assert.equal(receipt.nextPlayId,undefined);
+ assert.equal(BABA.hero().count,1);
+ assert.equal((await start('two')).catch.name,first.catch.name);
+ select('');
+ assert.equal(BABA.testPlay.bossAt(point.value),null);
+ assert.equal((await start('three')).catch.boss,false);
+ select(boss.value);
+ point.value='rocks';point.onchange();
+ assert.equal(picker.value,'');
+ assert.equal(BABA.testPlay.bossAt('blackRoad'),null);
+ select('rocks/unknown');
+ assert.equal(BABA.testPlay.bossAt('rocks'),null);
+ select('poseidonSea/포세이돈');
+ assert.equal(point.value,'poseidonSea');
+ assert.equal(BABA.testPlay.bossAt('poseidonSea'),'포세이돈');
+ assert.ok(!picker.options.some(o=>/^(darkSea|descendantsSea)\//.test(o.value)));
 });

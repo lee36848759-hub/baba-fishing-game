@@ -54,7 +54,37 @@ function createAdminTestSession(RPG,owner){
  };
  const actions=new Set(['status','start','saveCatch','darkFinish','rpg','journal','leaderboard',
   'port','portNews','lotteryStatus','diceStatus']);
- let ready=false;
+ let ready=false,selected=null;
+ function bossAt(location){
+  return ready&&selected&&selected.location===location?selected.name:null;
+ }
+ function bindBossPicker(picker,point,names){
+  // Match the regular boss roster, retaining the original species keys for rolls.
+  // Poseidon is a scripted encounter and never enters the catch table.
+  const choices=new Map();
+  for(const {value:location} of point.options){
+   if(location==='descendantsSea'||location==='darkSea')continue;
+   const bosses=location==='poseidonSea'?['포세이돈']:location==='blackRoad'?blackRoadBosses:
+    waters[location].slice(0,['scylla','crystalCastle'].includes(location)?2:1);
+   for(const name of bosses){
+    const key=location+'/'+name;
+    choices.set(key,{location,name});
+    const label=location==='poseidonSea'?'포세이돈 · 3연전 건너뛰고 마지막 연출':
+     fishDisplayName(name)+(location==='crystalCastle'?' 먼저':'')+' · '+names[location];
+    picker.add(new Option(label,key));
+   }
+  }
+  picker.addEventListener('change',()=>{
+   selected=ready?choices.get(picker.value)??null:null;
+   if(selected&&point.value!==selected.location){
+    point.value=selected.location;
+    point.dispatchEvent(new Event('change',{bubbles:true}));
+   }
+  });
+  point.addEventListener('change',()=>{
+   if(selected&&selected.location!==point.value){selected=null;picker.value='';}
+  });
+ }
  async function request(action,p,remote,runLocal,store){
   if(!actions.has(action))throw Error('테스트 중에는 이용할 수 없습니다.');
   if(!ready){
@@ -65,7 +95,8 @@ function createAdminTestSession(RPG,owner){
    storage.setItem(store,JSON.stringify(createAdminTestProfile(RPG)));
    ready=true;
   }
-  return runLocal(action,p,storage,'admin-test');
+  const boss=action==='start'&&p.location!=='poseidonSea'?bossAt(p.location):null;
+  return runLocal(action,p,storage,'admin-test',boss);
  }
- return {storage,request};
+ return {storage,request,bindBossPicker,bossAt};
 }

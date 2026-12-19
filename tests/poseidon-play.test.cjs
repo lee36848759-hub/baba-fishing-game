@@ -14,6 +14,7 @@ function code(a,b){
 const logic=[
   read('rpg/model.js'),read('rpg/fish-labels.js'),read('rpg/poseidon/play.js'),
   code('function escapeRank(s){','function kstMonth(){'),
+  code('function fightWearNotice(', 'let megaWarning='),
   code('function controlsLocked(){','function counterSkill('),
   code('async function flushSaves(){','// One cast. Fish-specific timers'),
   code('function templeCaught(','function gemResult('),
