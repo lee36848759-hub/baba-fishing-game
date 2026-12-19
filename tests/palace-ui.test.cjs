@@ -13,26 +13,77 @@ const {RPG,forgeItemStats,shopSourceCatalog,locationNames,waters,blackRoadSource
  '({RPG,forgeItemStats,shopSourceCatalog,locationNames,waters,blackRoadSources})'
 ].join('\n'));
 
-test('the guide resolves crystals and rolled, forged and researched equipment to the castle',()=>{
+const guardAccessories=['crystalTiara',...RPG.castleAccessories];
+test('the guide resolves crystals and rolled, forged and researched equipment to their fishing spot',()=>{
  const {lookup}=shopSourceCatalog({RPG,locationNames,waters,blackRoadSources});
- for(const id of [...RPG.crystalMaterials,...RPG.castleAccessories,...Object.keys(RPG.crystalRecipes)]){
+ for(const id of [...RPG.crystalMaterials,...guardAccessories,...Object.keys(RPG.crystalRecipes)]){
   const entry=lookup(id);
-  assert.deepEqual([...entry.locations],['크리스탈성 정문']);
+  assert.deepEqual([...entry.locations],[id==='crystalTiara'?locationNames.crystalGate:'크리스탈성 정문']);
   assert.ok(entry.name&&entry.source);
   assert.doesNotMatch(entry.detail,/undefined|NaN/);
   if(RPG.crystalMaterials.includes(id))assert.match(entry.detail,id==='whiteQuartz'?/20%/:/10%/);
-  if(RPG.castleAccessories.includes(id)){
-   assert.match(entry.detail,id==='raulRing'?/라울/:/뮤즈/);
-   assert.match(entry.detail,/0\.05%/);
-   assert.equal(Object.fromEntries(forgeItemStats('forge7_lab_'+id))['카운터 무효 확률'],'10%');
+  if(guardAccessories.includes(id)){
+   if(id==='crystalTiara')assert.match(entry.detail,/0\.001%/);
+   else{
+    assert.match(entry.detail,id==='raulRing'?/라울/:/뮤즈/);
+    assert.match(entry.detail,/0\.05%/);
+   }
+   assert.match(entry.detail,/카운터 무효 5~15%/);
+   assert.equal(entry.name,RPG.goods[id].previewName);
+   for(let n=5;n<=15;n++){
+    const key=n===10?id:id+'_'+n;
+    assert.equal(lookup('forge7_lab_'+key),entry);
+    assert.equal(Object.fromEntries(forgeItemStats('forge7_lab_'+key))['카운터 무효 확률'],n+'%');
+   }
   }
   if(RPG.crystalRecipes[id]){
-   const key=RPG.rollEpic(id,()=>.5);
    assert.match(entry.detail,/100,000코인/);
-   for(const prefix of ['','forge7_','lab_','forge7_lab_']){
-    assert.equal(lookup(prefix+key),entry);
-    assert.equal(Object.fromEntries(forgeItemStats(prefix+key))['카운터 무효 확률'],'15%');
+   assert.match(entry.detail,/카운터 무효 5~15%/);
+   const legacy=RPG.rollEpic(id,()=>.5).split('_').slice(0,6).join('_');
+   for(const [key,n] of [[legacy,15],[legacy+'_5',5],[legacy+'_10',10],[legacy+'_15',15]]){
+    for(const prefix of ['','forge7_','lab_','forge7_lab_']){
+     assert.equal(lookup(prefix+key),entry);
+     assert.equal(Object.fromEntries(forgeItemStats(prefix+key))['카운터 무효 확률'],n+'%');
+    }
    }
+  }
+ }
+});
+
+test('guard variants share art, show one preview and keep separate buyback rows and grant options',()=>{
+ const code=(from,to)=>page.slice(page.indexOf(from),page.indexOf(to,page.indexOf(from)));
+ const rows=[],state=RPG.fresh();
+ RPG.command(state,'create','nami');
+ const c=RPG.current(state);
+ const {render,labels,choices}=runInNewContext([
+  code('function thumbnail(','// Grip positions are measured'),
+  code('function grantItemChoices(','function filterGrantItems('),
+  code('const epicStatLabels=','function selectedEpicKey('),
+  'function render(){',code('  function buybackRow(','  const forSale=goods.filter('),'}',
+  '({render,labels:epicStatLabels,choices:grantItemChoices})'
+ ].join('\n'),{RPG,state,c,assets:{...RPG.goods},category:'sell',box:{append(){}},document:{createElement:()=>({})},
+  gearEffect:id=>RPG.goods[id].effect,button(){},row:(name,detail,buttons,art,id)=>rows.push({name,detail,art,id})});
+ for(const kind of Object.keys(RPG.crystalRecipes)){
+  assert.equal(labels[kind].length,6);
+  assert.match(labels[kind][5],/카운터 무효/);
+ }
+ render();
+ for(const kind of guardAccessories){
+  const family=rows.filter(row=>row.art===kind);
+  assert.equal(family.length,1);
+  assert.equal(family[0].name,RPG.goods[kind].previewName);
+  assert.match(family[0].detail,/카운터 무효 5~15%/);
+  assert.equal(choices(family[0].name).get('장신구').length,11);
+  for(const id of [kind,kind+'_5','forge7_lab_'+kind+'_15'])c.bag[id]=1;
+ }
+ rows.length=0;render();
+ for(const kind of guardAccessories){
+  const family=rows.filter(row=>row.art===kind);
+  assert.equal(family.length,3);
+  for(const row of family){
+   const expected=Math.round(RPG.goods[row.id].reflectGuard*100)+'%';
+   assert.ok(row.name.includes('무효 '+expected));
+   assert.ok(row.detail.includes('카운터 무효 '+expected));
   }
  }
 });
@@ -112,6 +163,7 @@ test('returning players craft both items, retry the same order once and cannot o
  assert.ok(!$('crystalCourt').open&&!$('castleQueen').hidden);
  $('castleQueen').onclick();
  assert.ok($('crystalCourt').open&&!$('courtLab').hidden);
+ assert.match($('courtLab').querySelector('.courtDetails p').textContent,/카운터 무효 5~15%/);
  $('courtCraft').onclick();await $('courtAccept').onclick();
  assert.match($('courtStatus').textContent,/한 번만/);
  assert.equal(f.c.coins,200000);

@@ -57,8 +57,11 @@ test('castle counters roll once at 50% for any whale, double catch or knight, th
   assert.equal(CrystalCombat.counter(f,hero,()=>{draws++;return .4999}),'reflect');
   assert.equal(draws,1);
   assert.equal(CrystalCombat.counter(f,hero,()=>.5),null);
-  hero.slots[0]='crystalTiara';
-  assert.equal(CrystalCombat.counter(f,hero,()=>.4999),'guard');
+  hero.slots[0]='crystalTiara_5';
+  const rolls=[.4999,.0499,.4999,.05];
+  assert.equal(CrystalCombat.counter(f,hero,()=>rolls.shift()),'guard');
+  assert.equal(CrystalCombat.counter(f,hero,()=>rolls.shift()),'reflect');
+  assert.equal(rolls.length,0);
   hero.slots[0]=null;
  }
 });
@@ -132,7 +135,7 @@ for(const loc of ['crystalGate','crystalCastle']){
  test(loc+' guarded stun leaves both sides free, including passive jig stuns',async()=>{
   const {live:v,hero,rolls,pendingSaves}=await fight();
   if(loc==='crystalGate')v.assignedCatch={loc,name:'유리 고래',boss:true,mega:true};
-  hero.slots[0]=loc==='crystalGate'?'crystalTiara':'raulRing';
+  hero.slots[0]=loc==='crystalGate'?'crystalTiara_8':'raulRing_5';
   v.runningFish=true;v.holdingDrag=true;v.tension=52;
   // Trigger the actual passive opening rush, its counter and a successful guard.
   v.assignedCatch.devil=v.assignedCatch.firstStun=true;
@@ -149,7 +152,7 @@ for(const loc of ['crystalGate','crystalCastle']){
  test(loc+' guarding death cancels instant landing as well as reflected failure, retaining the ordinary MAX pull',async()=>{
   const {live:v,hero,rolls,pendingSaves,saved}=await fight();
   if(loc==='crystalGate')v.assignedCatch={loc,name:'유리 고래',boss:true,mega:true,healthKit:v.assignedCatch.healthKit};
-  hero.slots[0]=loc==='crystalGate'?'crystalTiara':'museNecklace';
+  hero.slots[0]=loc==='crystalGate'?'crystalTiara_15':'museNecklace_11';
   const before=v.dist;
   v.assignedCatch.healthKit.maxReady=true;v.charge=7;
   rolls.push(0,.2,.01);v.usePower();

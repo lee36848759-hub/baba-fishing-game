@@ -86,7 +86,7 @@ function forgeAccessoryStats(id){
   case 'a4':case 'chefKnife':add('물고기 판매가',15*rate);break;
   case 'a5':change('후킹',RPG.stats(equipped).hook/RPG.stats(bare).hook);break;
   case 'a6':add('5마리당 경험치',rate,'');break;
-  case 'crystalTiara':chance('카운터 무효 확률',RPG.crystalStats(equipped).reflectGuard);break;
+  case 'crystalTiara':chance('카운터 무효 확률',item.reflectGuard);break;
   case 'raulRing':
    limit();add('최대 체력',15*rate);add('후킹',10*rate,'%p');chance('카운터 무효 확률',item.reflectGuard);break;
   case 'museNecklace':
@@ -1105,20 +1105,21 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    return;
   }
   for(const row of listings){
+   const item=RPG.goods[row.item];
+   const requirement=item?.level&&['rod','reel','acc','jig','hat','shirt','pants','boots'].includes(item.type)?'착용 Lv.'+item.level:'';
+   const description=[requirement,gearEffect(row.item)].filter(Boolean).join(' · ')||'등록된 설명이 없습니다.';
    const action=row.mine?'cancel':'buy',b=button(row.mine?'등록 취소':'구매하기',
-    ()=>submitShop('market',{op:action,listing:row.id},row.mine?'판매 등록을 취소했습니다.':'구매를 완료했습니다.',row.mine?null:['구매',gearName(row.item),row.qty,row.price,'개','',image(row.item),1,row.item]),row.mine?'':'shopBuy');
+    ()=>submitShop('market',{op:action,listing:row.id},row.mine?'판매 등록을 취소했습니다.':'구매를 완료했습니다.',row.mine?null:['구매',gearName(row.item),row.qty,row.price,'개',item?.reflectGuard?['',description]:'',image(row.item),1,row.item]),row.mine?'':'shopBuy');
    b.disabled=!row.mine&&hero().coins<row.price;
    const info=[row.seller+' 판매',row.target?'지정 · '+row.target:'공개','총 '+formatCoins(row.price)];
    if(!row.mine&&hero().coins<row.price)info.push('코인 부족');
-   if(['rod','reel'].includes(RPG.goods[row.item]?.type)){
-    if(RPG.goods[row.item].type==='reel')info.push('회수량 '+RPG.goods[row.item].value+'cm/회전');
+   if(['rod','reel'].includes(item?.type)){
+    if(item.type==='reel')info.push('회수량 '+item.value+'cm/회전');
+    if(item.reflectGuard)info.push('카운터 무효 '+Math.round(item.reflectGuard*100)+'%');
     const damaged=Array.isArray(row.durability)?row.durability:[];
     const full=row.qty-damaged.length;
     info.push('내구도 '+[...(full?['100 × '+full]:[]),...damaged].join(', '));
    }
-   const item=RPG.goods[row.item];
-   const requirement=item?.level&&['rod','reel','acc','jig','hat','shirt','pants','boots'].includes(item.type)?'착용 Lv.'+item.level:'';
-   const description=[requirement,gearEffect(row.item)].filter(Boolean).join(' · ')||'등록된 설명이 없습니다.';
    itemRow(row.item,gearName(row.item)+' × '+row.qty,info.join(' · '),b,description);
   }
   if(hasMore)controls.append(button('다음 매물 보기',()=>loadBoard(listings.length)));
@@ -1127,7 +1128,9 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
  const marketType=g=>[marketTypes[g.type],g.level&&g.type!=='part'&&g.type!=='scrap'?'착용 Lv.'+g.level:''].filter(Boolean).join(' · ');
  function requestDetails(g){
   if(!g)return '물품 정보를 확인할 수 없습니다.';
-  return [marketType(g),g.description||gearEffect(g.id),fullWear(g)?'내구도 100인 장비만 거래 가능':''].filter(Boolean).join(' · ');
+  const kind=g.id.startsWith('want_')&&RPG.goods[g.artId]?.art;
+  const guard=RPG.crystalRecipes[kind]?'카운터 무효 '+RPG.castleGuardRanges[kind].join('~')+'% · 세부 확률 지정 불가':'';
+  return [marketType(g),g.description||gearEffect(g.id),guard,fullWear(g)?'내구도 100인 장비만 거래 가능':''].filter(Boolean).join(' · ');
  }
  function renderRequestRow(row,g){
   const name=g?.name||gearName(row.item),art=g?image(g.artId||g.id):'';
@@ -1201,7 +1204,8 @@ function setupPort({fishImage,shopGuide,api,hero,member,refresh,mealCount,state,
    const words=search.value.trim().split(/\s+/).map(normalize);
    const matches=catalog.filter(g=>{
     const tag=normalize([g.name,alias[g.type]||marketTypes[g.type]||g.type,g.id.startsWith('want_')?'에픽':''].join(' '));
-    return words.every(word=>tag.includes(word));
+    // A percentage is an exact roll. Looking for 5% must not also show 15%.
+    return words.every(word=>/^\d+%$/.test(word)?tag.match(/\d+%/g)?.includes(word):tag.includes(word));
    });
    hint.textContent=matches.length?matches.length+'종 · 구매할 물품을 선택해 주세요.':'검색 결과가 없습니다. 다른 이름이나 분류를 선택해 주세요.';
    for(const g of matches){

@@ -71,7 +71,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
   add([id],['crystalGate'],{boss:waters.crystalGate[0],extra:'기본 '+(RPG.crystalGearChance*100)+'% · 착용 Lv.'+item.level+' · '+(item.previewEffect||item.effect)});
  }
  for(const [id,boss] of [['raulRing','라울'],['museNecklace','뮤즈']]){
-  add([id],['crystalCastle'],{boss,extra:'두 기사를 모두 잡으면 각각 기본 0.05% · 보물 발견 적용 · '+RPG.accessoryEffect(id)});
+  add([id],['crystalCastle'],{boss,extra:'두 기사를 모두 잡으면 각각 기본 0.05% · 보물 발견 적용 · '+RPG.goods[id].previewEffect});
  }
  for(const id of RPG.crystalMaterials){
   add([id],['crystalCastle'],{extra:'뿔고래 한 마리당 '+(id==='whiteQuartz'?20:10)+'% · 보물 발견 미적용 · 크리스탈 연구실 제작 재료'});
@@ -79,7 +79,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  for(const [id,recipe] of Object.entries(RPG.crystalRecipes)){
   const parts=Object.entries(recipe).map(([part,n])=>RPG.goods[part].name+' '+n+'개');
   add([id],['crystalCastle'],{craft:'크리스탈성 정문 · 크리스탈 연구실 제작',
-   extra:'Lv.111부터 두 기사를 잡고 여왕을 누르세요. '+parts.join(' · ')+' · '+RPG.crystalCraftCost.toLocaleString('ko-KR')+'코인'});
+   extra:'Lv.111부터 두 기사를 잡고 여왕을 누르세요. '+parts.join(' · ')+' · '+RPG.crystalCraftCost.toLocaleString('ko-KR')+'코인 · 카운터 무효 '+RPG.castleGuardRanges[id].join('~')+'% 무작위'});
  }
  for(const id of RPG.poseidonGear){
   const item=RPG.goods[id];

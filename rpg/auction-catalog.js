@@ -1,8 +1,8 @@
 // Draw a family before its options. A brooch with 51 possible rolls
-// has the same selection weight as a fixed tiara of the same level.
+// has the same selection weight as a rolled tiara of the same level.
 const AuctionCatalog=(()=>{
  const families=new Map(),qualityByItem=new Map(),epics=new Map();
- const optionFields={ambrosia:'find',guardianRing:'maxBoost',knightBelt:'stunSeconds',crystalBrooch:'find'};
+ const optionFields={ambrosia:'find',guardianRing:'maxBoost',knightBelt:'stunSeconds',crystalBrooch:'find',crystalTiara:'reflectGuard'};
  // Fishing Papa's four treasure departments. This also excludes apparel,
  // rusty scrap, recipes, parts and regular shop accessories.
  for(const [id,g] of Object.entries(RPG.goods)){
@@ -16,7 +16,10 @@ const AuctionCatalog=(()=>{
  const unit=8400;
  for(const [family,items] of families){
   if(items.length===1){qualityByItem.set(items[0],null);continue;}
-  const field=optionFields[family],values=items.map(id=>RPG.goods[id][field]);
+  const field=optionFields[family],values=items.map(id=>{
+   const value=RPG.goods[id][field];
+   return field==='reflectGuard'?Math.round(100*value):value;
+  });
   const low=Math.min(...values),high=Math.max(...values);
   if(!(high>low))throw Error('경매 옵션 범위가 없습니다. '+family);
   items.forEach((id,i)=>qualityByItem.set(id,(values[i]-low)*unit/(high-low)));

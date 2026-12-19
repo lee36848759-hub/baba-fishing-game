@@ -34,7 +34,7 @@ test('whale drop cutoffs and independent per-guard treasure probability use the 
   assert.deepEqual(counts,{whiteQuartz:2000,blackQuartz:1000,amethyst:1000,roseQuartz:1000,null:5000});
   for(const [name,id] of [['라울','raulRing'],['뮤즈','museNecklace']]){
    const n=Math.min(15,bonus)*.0005;
-   assert.equal(RPG.rollCastleDrop({boss:true,name},bonus,()=>n-1e-8),id);
+   assert.equal(RPG.rollCastleDrop({boss:true,name},bonus,()=>n-1e-8),id+'_5');
    assert.equal(RPG.rollCastleDrop({boss:true,name},bonus,()=>n),null);
   }
  }
@@ -50,11 +50,11 @@ test('double whales can give two crystals, guard pairs never mix with whales and
   assert.equal(g.name,position===0?'뮤즈':'라울');
   assert.notEqual(g.name,g.secondFish.name);
   for(const item of RPG.landedFish(g))assert.ok(item.boss&&item.mega&&item.counterChance===.5);
-  const prev=c.bag.raulRing??0;
+  const prev=c.bag.raulRing_5??0;
   assert.throws(()=>RPG.land(s,{...g,doubleHit:false}),/문지기/);
-  assert.equal(c.bag.raulRing??0,prev);
+  assert.equal(c.bag.raulRing_5??0,prev);
   RPG.land(s,g);assert.equal(s.crystalCastleUnlocked,true);
-  assert.equal(c.bag.raulRing,prev+1);assert.equal(c.bag.museNecklace,prev+1);
+  assert.equal(c.bag.raulRing_5,prev+1);assert.equal(c.bag.museNecklace_5,prev+1);
  }
 });
 test('shared server rules and catalog include the client code and quest flag',()=>{

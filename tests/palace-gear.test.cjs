@@ -25,12 +25,12 @@ function setup(level=111){
 test('the queen accepts two distinct recipes and charges the agreed materials and coins per craft',()=>{
  const {s,c}=setup();
  const rod=RPG.command(s,'crystalCraft','crystalRod',null,()=>0);
- assert.equal(rod,'crystalRod_2400_60_120_40_30');
+ assert.equal(rod,'crystalRod_2400_60_120_40_30_5');
  assert.equal(c.coins,100000);
  assert.deepEqual(Object.fromEntries(RPG.crystalMaterials.map(k=>[k,c.bag[k]])),
   {whiteQuartz:20,blackQuartz:5,amethyst:10,roseQuartz:15});
  const reel=RPG.command(s,'crystalCraft','crystalReel',null,()=>1-Number.EPSILON);
- assert.equal(reel,'crystalReel_290_85_50_60_60');
+ assert.equal(reel,'crystalReel_290_85_50_60_60_15');
  assert.equal(c.coins,0);
  for(const id of Object.keys(materials))assert.equal(c.bag[id],0);
  for(const id of [rod,reel]){
@@ -67,13 +67,13 @@ test('no craft rolls or charges until the episode, level, recipe, inventory and 
  assert.equal(JSON.stringify(s),before);
 });
 
-test('all five rolls use inclusive ranges, fixed guards and distinct market families',()=>{
+test('the five grade stats and the independent guard roll use inclusive ranges and distinct market families',()=>{
  const catalog=RPG.requestCatalog();
  for(const [kind,[type,fields,min,max]] of Object.entries(tackles)){
   for(const [roll,grade] of [[0,'C'],[.5,'B'],[.7,'A'],[1-Number.EPSILON,'S']]){
    const key=RPG.rollEpic(kind,()=>roll),item=RPG.goods[key];
    assert.equal(item.art,kind);assert.equal(item.type,type);assert.equal(item.grade,grade);
-   assert.equal(item.level,111);assert.equal(item.reflectGuard,.15);
+   assert.equal(item.level,111);assert.equal(item.reflectGuard,(5+Math.floor(roll*11))/100);
    if(grade==='C'||grade==='S')assert.deepEqual(fields.map(x=>item[x]),grade==='C'?min:max);
    const want='want_'+kind+'_'+grade;
    assert.equal(RPG.requestKey(key),want);assert.equal(RPG.marketCategory(want),'gear');
@@ -114,7 +114,7 @@ test('all four require Lv.111 and guard accessories cannot stack with another ve
  for(const id of gear)assert.equal(c.bag[id],1);
 });
 
-test('ordinary gear and enhanced copies retain fixed counter chances, the tiara still scales, combined chance caps at 90%',()=>{
+test('five-field legacy tackle retains 15%, other guards combine independently without enhancement multipliers',()=>{
  const {c}=setup();
  for(const prefix of ['','forge1_','lab_','forge7_lab_']){
   const [rod,reel,ring,necklace]=gear.map(k=>prefix+k);
@@ -124,16 +124,65 @@ test('ordinary gear and enhanced copies retain fixed counter chances, the tiara 
   c.slots[0]=ring;c.slots[1]=necklace;
   near(RPG.crystalStats(c).reflectGuard,.414775);
   c.slots[2]='crystalTiara';
-  near(.5*(1-RPG.crystalStats(c).reflectGuard),.14630625);
+  near(.5*(1-RPG.crystalStats(c).reflectGuard),.26335125);
   c.slots[2]='forge7_lab_crystalTiara';
-  assert.equal(RPG.crystalStats(c).reflectGuard,.90);
-  for(const id of [rod,reel])assert.match(RPG.goods[id].effect,/카운터 무효 15% \(고정\)/);
-  for(const id of [ring,necklace])assert.match(RPG.accessoryEffect(id),/카운터 무효 10% \(고정\)/);
+  near(RPG.crystalStats(c).reflectGuard,1-.85**2*.90**3);
+  for(const id of [rod,reel])assert.match(RPG.goods[id].effect,/카운터 무효 15%/);
+  for(const id of [ring,necklace])assert.match(RPG.accessoryEffect(id),/카운터 무효 10%/);
   for(const id of [rod,reel,ring,necklace,prefix+'crystalTiara'])
    assert.match(RPG.goods[id].effect,/무효 시 반사와 원래 스턴·즉사 모두 취소/);
  }
 });
 
+test('all eleven guard rolls survive forging, research, market listing and reload without affecting grade',()=>{
+ for(let n=5;n<=15;n++){
+  const draw=(n-5+.5)/11;
+  const roll=()=>{const values=[0,draw];return ()=>values.shift()};
+  const items=Object.keys(tackles).map(kind=>{
+   let i=0;
+   const key=RPG.rollEpic(kind,()=>++i===6?draw:.5);
+   assert.equal(i,6);assert.equal(RPG.goods[key].grade,'B');
+   return key;
+  });
+  items.push(...['라울','뮤즈'].map(name=>RPG.rollCastleDrop({boss:true,name},1,roll())),RPG.rollCrystalGear(1,roll()));
+  const {s,c}=setup();
+  for(const [i,id] of items.entries()){
+   const type=['crystalRod','crystalReel','raulRing','museNecklace','crystalTiara'][i];
+   assert.equal(RPG.goods[id].art,type);
+   if(i>=2)assert.equal(id,n===10?type:type+'_'+n);
+   for(const prefix of ['','forge7_','lab_','forge7_lab_']){
+    const k=prefix+id;
+    assert.equal(RPG.goods[k].reflectGuard,n/100);
+    assert.ok(RPG.goods[k].effect.includes('카운터 무효 '+n+'%'));
+   }
+   assert.equal(RPG.grantItemKey(id),id);
+   assert.equal(RPG.tradeLocked(s,id),false);
+   c.bag[id]=1;
+   assert.ok(RPG.requestStock(s,RPG.requestKey(id)).some(item=>item.id===id&&item.qty===1));
+   RPG.command(s,'equip',id,Math.max(0,i-2));
+  }
+  const restored=JSON.parse(JSON.stringify(s));RPG.poolInventory(restored);
+  const hero=RPG.current(restored);
+  assert.deepEqual([hero.rod,hero.reel,...hero.slots.slice(0,3)],items);
+  near(RPG.crystalStats(hero).reflectGuard,1-(1-n/100)**5);
+  for(const family of ['raulRing','museNecklace','crystalTiara']){
+   const other=family+(n===15?'_5':'_15');
+   hero.bag[other]=1;
+   assert.throws(()=>RPG.command(restored,'equip',other,3),/1개/);
+  }
+ }
+ for(const family of [...gear.slice(0,2),'raulRing','museNecklace','crystalTiara']){
+  for(const bad of ['4','16','07','-1','5_5','15.0'])assert.equal(RPG.grantItemKey(family+'_'+bad),null);
+ }
+});
+test('only successful tiara drops roll a guard and brooch drop boundaries stay unchanged',()=>{
+ const chance=RPG.crystalGearChance;
+ for(const [draw,id] of [[0,'crystalTiara_15'],[chance-1e-12,'crystalTiara_15'],[chance,'crystalBrooch_100'],[chance*2,undefined]]){
+  const rolls=[draw,.99999];
+  assert.equal(RPG.rollCrystalGear(1,()=>rolls.shift()),id);
+  assert.equal(rolls.length,id?0:1);
+ }
+});
 test('Raul grants hold, HP and hook. Muse grants reel, regeneration and a fixed two-second cooldown reduction',()=>{
  const {c}=setup();
  c.rod=gear[0];c.reel=gear[1];

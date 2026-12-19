@@ -16,7 +16,7 @@ test('one ticket per auction-eligible treasure family, including every rolled ep
   const g=RPG.goods[id];
   return g.treasure&&!g.buybackOnly&&['rod','reel','jig','acc'].includes(g.type);
  });
- assert.equal(stock.length,153);
+ assert.equal(stock.length,163);
  for(const id of Object.keys(RPG.goods)){
   assert.equal(!!auction.quote(id),stock.includes(id),id);
  }
@@ -56,7 +56,7 @@ test('use actual store base (not the buyback) and the same epic flag as the item
   ['biscuitPouch',25000,25000,false],['ancientrod0',93750,93750,false],
   ['cursedRing',75000,75000,false],['afterglowRod',187500,375000,true],
   ['deepSeaRod',262500,262500,false],['rainbowReel',262500,262500,false],
-  ['soulNecklace',375000,750000,true],['crystalTiara',375000,750000,true],
+  ['soulNecklace',375000,750000,true],
   ['eclipseRing',363750,727500,true],['poseidonManica',375000,750000,true],
   ['predatorNecklace',363750,727500,true],
  ]){
@@ -70,6 +70,7 @@ test('each exact accessory option stays in its inventory key and earns its propo
   [30,50,n=>'ambrosia'+n,225000,false],
   [30,60,n=>'guardianRing'+n,300000,false],
   [5,10,n=>'knightBelt'+n,300000,false],
+  [5,15,n=>n===10?'crystalTiara':'crystalTiara_'+n,375000,true],
   [50,100,n=>n===50?'crystalBrooch':'crystalBrooch_'+n,375000,true]
  ]){
   for(let value=low;value<=high;value++){

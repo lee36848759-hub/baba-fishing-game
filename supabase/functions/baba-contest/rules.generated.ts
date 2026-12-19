@@ -103,9 +103,16 @@ const RPG = (() => {
  });
  const crystalMaterials=Object.freeze(Object.keys(crystalRecipes.crystalRod));
  const castleAccessories=Object.freeze(['raulRing','museNecklace']);
- const castleTackle={level:111,epic:true,buybackOnly:true,reflectGuard:.15};
+ const castleTackle={level:111,epic:true,buybackOnly:true};
+ const guardAccessories=Object.freeze([...castleAccessories,'crystalTiara']);
+ const guardRange=Object.freeze([5,15]);
+ const castleGuardRanges=Object.freeze(Object.fromEntries([...Object.keys(crystalRecipes),...guardAccessories].map(kind=>[kind,guardRange])));
+ // Preserve catalog keys already held, traded or in the mail. The 10% variant
+ // shares the original stock key; other variants have their own rolled key.
+ const castleAccessoryKey=(kind,n)=>n===10?kind:kind+'_'+n;
+ const castleGuardPreview='카운터 무효 '+guardRange.join('~')+'% (획득 시 결정)';
  const guardOutcome='무효 시 반사와 원래 스턴·즉사 모두 취소';
- const guardEffect=g=>'카운터 무효 '+(g.reflectGuard*100)+'% (고정) · '+guardOutcome;
+ const guardEffect=g=>(g?.reflectGuard!=null?'카운터 무효 '+Math.round(g.reflectGuard*100)+'%':castleGuardPreview)+' · '+guardOutcome;
  const rodRanges=[[1800,2200],[35,55],[30,100],[30,50],[5,10]];
  const legacyRodRanges=[...rodRanges.slice(0,3),[10,30],[3,6]];
  const rodStunChance=.5;
@@ -120,9 +127,9 @@ const RPG = (() => {
    options:'버티기 2,100~2,400 · 후킹 +50~70%p · 파워후킹 MAX 확률 +80~150% · 보물 발견 +40~60% · MAX 적중 시 즉사 30~60%'},
   fusionReel:{name:'왕국의 집성 릴',ranges:[[200,250],[40,70],[30,50],[40,60],[40,60]],describe:fusionItem,
    options:'회수량 200~250cm/회전 · 릴링 +40~70%p · 릴링 미스 −30~50%p · 보물 발견 +40~60% · 보스 등장 +40~60%'},
-  crystalRod:{...castleTackle,name:'크리스탈 로드',ranges:[[2400,2700],[60,80],[120,180],[40,60],[30,60]],describe:fusionItem,
+  crystalRod:{...castleTackle,name:'크리스탈 로드',ranges:[[2400,2700],[60,80],[120,180],[40,60],[30,60],castleGuardRanges.crystalRod],describe:fusionItem,
    options:'버티기 2,400~2,700 · 후킹 +60~80%p · 파워후킹 MAX 확률 +120~180% · 보물 발견 +40~60% · MAX 적중 시 즉사 30~60% · '+guardEffect(castleTackle)},
-  crystalReel:{...castleTackle,name:'크리스탈 릴',ranges:[[240,290],[55,85],[30,50],[40,60],[40,60]],describe:fusionItem,
+  crystalReel:{...castleTackle,name:'크리스탈 릴',ranges:[[240,290],[55,85],[30,50],[40,60],[40,60],castleGuardRanges.crystalReel],describe:fusionItem,
    options:'회수량 240~290cm/회전 · 릴링 +55~85%p · 릴링 미스 −30~50%p · 보물 발견 +40~60% · 보스 등장 +40~60% · '+guardEffect(castleTackle)}
  };
  function rollEpic(id,random=Math.random){
@@ -140,14 +147,16 @@ const RPG = (() => {
   }
  }
  function fusionItem(key){
-  if(typeof key!=='string'||!/^(?:fusion|crystal)(?:Rod|Reel)(?:_[1-9][0-9]{0,3}){5}$/.test(key))return;
+  if(typeof key!=='string'||!/^(?:fusion|crystal)(?:Rod|Reel)(?:_[1-9][0-9]{0,3}){5,6}$/.test(key))return;
   const [kind,...parts]=key.split('_'),values=parts.map(Number),{name,ranges}=epicEquipment[kind];
+  if(values.length>ranges.length)return;
   if(values.some((v,i)=>v<ranges[i][0]||v>ranges[i][1]))return;
-  // Each option contributes 20 points. All range widths divide 2100 exactly.
-  const score=values.reduce((sum,v,i)=>sum+(v-ranges[i][0])*(2100/(ranges[i][1]-ranges[i][0])),0);
+  // The original five stats still determine grade. Existing five-field
+  // castle gear retains its original 15% guard even after an upgrade.
+  const score=values.slice(0,5).reduce((sum,v,i)=>sum+(v-ranges[i][0])*(2100/(ranges[i][1]-ranges[i][0])),0);
   const grade=score>=8400?'S':score>=6300?'A':score>=4200?'B':'C';
   const crystal=Object.hasOwn(crystalRecipes,kind);
-  const common={name:name+' ['+grade+'등급]',grade,rank:13,trait:0,art:kind,...(crystal?castleTackle:{level:90})};
+  const common={name:name+' ['+grade+'등급]',grade,rank:13,trait:0,art:kind,...(crystal?{...castleTackle,reflectGuard:(values[5]??15)/100}:{level:90})};
   const guard=crystal?' · '+guardEffect(common):'';
   if(kind.endsWith('Rod')){
    const [rushLimit,hookBonus,maxBoost,find,instantKill]=values;
@@ -488,9 +497,17 @@ const RPG = (() => {
   goods[id]={name,type:'part',art:id,level:1,price:0,
    effect:'크리스탈성 뿔고래 낚시로 획득 · 크리스탈 연구실 제작 재료 · 로드 '+crystalRecipes.crystalRod[id]+'개 / 릴 '+crystalRecipes.crystalReel[id]+'개 · 상점 구매·판매 불가'};
  }
- for(const [id,name] of Object.entries({raulRing:'라울의 수호 반지',museNecklace:'뮤즈의 공명 목걸이'})){
-  goods[id]={name,art:id,type:'acc',level:111,treasure:true,epic:true,buybackOnly:true,singleEquipKind:id,reflectGuard:.10};
+ function registerGuardAccessory(id,name,stats){
+  const [min,max]=castleGuardRanges[id];
+  for(let guard=min;guard<=max;guard++){
+   const key=castleAccessoryKey(id,guard);
+   goods[key]={name:name+' (무효 '+guard+'%)',art:id,type:'acc',treasure:true,...stats,
+    singleEquipKind:id,reflectGuard:guard/100};
+  }
+  goods[id].previewName=name;
  }
+ registerGuardAccessory('raulRing','라울의 수호 반지',castleTackle);
+ registerGuardAccessory('museNecklace','뮤즈의 공명 목걸이',castleTackle);
  const captainGear=Object.freeze(['captainHat','captainJacket','captainBoots','soulNecklace']);
  const captainItem={treasure:true,epic:true,level:100};
  const captainBonus='선장 의류 3종 착용 시 파워후킹 MAX 확률 +50% · 붉은 오로라';
@@ -503,7 +520,7 @@ const RPG = (() => {
  goods.soulNecklace={...captainItem,name:'선원들의 목걸이',type:'acc',art:'soulNecklace',singleEquipKind:'soulNecklace',maxBoost:500,fixedOptions:true};
  const crystalGear=Object.freeze(['crystalTiara','crystalBrooch']);
  const crystalAccessory={type:'acc',level:100,treasure:true,epic:true};
- goods.crystalTiara={...crystalAccessory,name:'크리스탈 티아라',art:'crystalTiara',singleEquipKind:'crystalTiara',maxBoost:50,find:50};
+ registerGuardAccessory('crystalTiara','크리스탈 티아라',{...crystalAccessory,maxBoost:50,find:50});
  // The base key is the minimum roll. Trade, research and forging preserve the original option.
  const broochKey=find=>find===50?'crystalBrooch':'crystalBrooch_'+find;
  const broochName=find=>'크리스탈 브로치 (보물 +'+find+'%)';
@@ -634,11 +651,10 @@ const RPG = (() => {
  }
  // Raw probabilities before the wing multiplier and the shared instant-land ceiling.
  function crystalStats(c){
-  const tiara=relic(c,'crystalTiara'),brooch=relic(c,'crystalBrooch');
-  // One combined check per successful counter. Only the existing tiara's
-  // individual chance scales with research or forging.
-  let unblocked=1-(tiara?scaledValue(.50,tiara.enhancementRate||1):0);
-  for(const item of [goods[c.rod],goods[c.reel],relic(c,'raulRing'),relic(c,'museNecklace')]){
+  const brooch=relic(c,'crystalBrooch');
+  // Resolve independent guards together. The original roll survives upgrades.
+  let unblocked=1;
+  for(const item of [goods[c.rod],goods[c.reel],...guardAccessories.map(kind=>relic(c,kind))]){
    if(item?.reflectGuard)unblocked*=1-item.reflectGuard;
   }
   return {
@@ -693,7 +709,7 @@ const RPG = (() => {
     case 'hebeBlessing': heal15+=20*rate;break;
    }
   }
-  heal10+=5*uniqueRate(c,'ancientRoyalCrown')+medicineCaseHeal*activeItem(c,'medicineCase')+10*uniqueRate(c,'museNecklace');
+  heal10+=5*uniqueRate(c,'ancientRoyalCrown')+medicineCaseHeal*activeItem(c,'medicineCase')+10*relicRate(c,'museNecklace');
   if(c.pants==='poseidonPants')heal10+=10;
   return {heal10,heal15};
  }
@@ -722,9 +738,9 @@ const RPG = (() => {
   const owner=item?.owner,lab=item?.labAccessory,rate=item?.enhancementRate||1;
   const boost=n=>scaledValue(n,rate),amount=n=>boost(n*count);
   const accrued=rate>1?' (소수점은 누적 지급)':'';
-  if(id==='raulRing')return '에픽 장신구 · 로드 버티기 한도 +'+boost(15)+'% · 최대 체력 +'+boost(15)+'% · 후킹 +'+boost(10)+'%p · '+guardEffect(item)+' · 캐릭터당 1개 착용';
-  if(id==='museNecklace')return '에픽 장신구 · 릴링 +'+boost(15)+'% · 10초마다 체력 '+boost(10)+' 회복 · 파워후킹 재사용 시간 2초 감소 · '+guardEffect(item)+' · 캐릭터당 1개 착용';
-  if((item?.art??id)==='crystalTiara')return '에픽 장신구 · 적의 카운터 발동 시 '+boost(50)+'% 확률로 반사 무효 · '+guardOutcome+' · 파워후킹 MAX 확률 +'+item.maxBoost+'% · 보물 발견 +'+item.find+'% · 캐릭터당 1개 착용';
+  if((item?.art??id)==='raulRing')return '에픽 장신구 · 로드 버티기 한도 +'+boost(15)+'% · 최대 체력 +'+boost(15)+'% · 후킹 +'+boost(10)+'%p · '+guardEffect(item)+' · 캐릭터당 1개 착용';
+  if((item?.art??id)==='museNecklace')return '에픽 장신구 · 릴링 +'+boost(15)+'% · 10초마다 체력 '+boost(10)+' 회복 · 파워후킹 재사용 시간 2초 감소 · '+guardEffect(item)+' · 캐릭터당 1개 착용';
+  if((item?.art??id)==='crystalTiara')return '에픽 장신구 · '+guardEffect(item)+' · 파워후킹 MAX 확률 +'+(item?.maxBoost??50)+'% · 보물 발견 +'+(item?.find??50)+'% · 캐릭터당 1개 착용';
   if((item?.art??id)==='crystalBrooch')return '에픽 장신구 · 파워후킹 MAX 적중 시 '+boost(10)+'% 확률로 5~10초 기절 · 즉사·랜딩 '+accessoryInstantLand(10,item)+'% · 보물 발견 +'+(item?.find??'50~100')+'% (획득 시 '+(item?.find?'+50~100% 중 하나로 ':'')+'고정) · 캐릭터당 1개 착용';
   if(id==='soulNecklace')return '에픽 장신구 · 파이팅당 영혼 흡수 2회 (실패 시에도 차감) · 성공 확률 50% · 물고기의 남은 체력을 절반으로 줄이고 줄어든 비율만큼 내 체력 회복 · 파이팅 종료까지 MAX 확률 +'+item.maxBoost+'% (등급별 상한 적용 · 중첩 불가) · 1개 착용 · 강화 불가';
   if(id==='christopherRing')return '파워후킹 MAX 적중 시 '+boost(item.stunChance*100)+'% 확률로 '+item.stunSeconds+'초 스턴 · 즉사 확률 +'+accessoryInstantLand(item.instantKill,item)+'%p · 캐릭터당 1개 착용';
@@ -782,6 +798,7 @@ const RPG = (() => {
  for(const [id,item] of Object.entries(goods)){
   if(item.type==='acc')item.effect=accessoryEffect(id);
  }
+ for(const id of guardAccessories)goods[id].previewEffect=describeAccessory(id,null,1);
  goods.crystalBrooch.previewName='크리스탈 브로치';
  goods.crystalBrooch.previewEffect=describeAccessory('crystalBrooch',null,1);
  const apparel={
@@ -1018,7 +1035,7 @@ const RPG = (() => {
   const predator=uniqueRate(c,'predatorNecklace');
   const reelBonus=isElectric(c)?50*labRate(c.reel):(reel?.wind??(reel?reel.rank*2+reel.value/12:0));
   return multiplier*(heroes[c.hero][2]+c.stats[1]+reelBonus)/100*(1+.2*relicRate(c,'knightBelt'))*(1+.2*uniqueRate(c,'ancientRoyalCrown'))*(1+(goods[c.jig]?.wind||0)/100)*(activeWing(c)==='harmony'?(fish?.legacyWingRates?1.5:1.25):1)
-   *(c?.hat==='captainHat'?1.2:1)*predatorWind(predator)*(energy<=30?predatorFinish(predator):1)*loafRate(c,'peachDanish','dreamChiffon')*(1+.15*uniqueRate(c,'museNecklace'));
+   *(c?.hat==='captainHat'?1.2:1)*predatorWind(predator)*(energy<=30?predatorFinish(predator):1)*loafRate(c,'peachDanish','dreamChiffon')*(1+.15*relicRate(c,'museNecklace'));
  }
  function reelingPower(c,reel,multiplier,energy,fish){
   const power=rawReelingPower(c,reel,multiplier,energy,fish);
@@ -1146,7 +1163,7 @@ const RPG = (() => {
    if(level(source)<captainItem.level&&hasSoulNecklace(source))
     source.slots=source.slots.map(id=>baseId(id)==='soulNecklace'?null:id);
    if(level(source)<crystalAccessory.level)source.slots=source.slots.map(id=>crystalGear.includes(goods[id]?.singleEquipKind)?null:id);
-   if(level(source)<castleTackle.level)source.slots=source.slots.map(id=>castleAccessories.includes(baseId(id))?null:id);
+   if(level(source)<castleTackle.level)source.slots=source.slots.map(id=>castleAccessories.includes(goods[id]?.singleEquipKind)?null:id);
    if(level(source)<goods.cursedRing.level)source.slots=source.slots.map(id=>baseId(id)==='cursedRing'?null:id);
    if(level(source)<goods.poseidonShirt.level){
     if(source.shirt==='poseidonShirt')source.shirt=null;
@@ -1297,14 +1314,14 @@ const RPG = (() => {
  function rodHookRatio(c){
   const rate=rodPerformance(c);
   if(rate===1)return 1;
-  const base=heroes[c.hero][1]+2*c.stats[0]+10*uniqueRate(c,'raulRing'),rod=rodHookBonus(c);
+  const base=heroes[c.hero][1]+2*c.stats[0]+10*relicRate(c,'raulRing'),rod=rodHookBonus(c);
   return (base+rod*rate)/(base+rod);
  }
  function stats(c,fish,energy=100){
   const bonus=statMultiplier(c,fish),h=heroes[c.hero],r=goods[c.rod],e=goods[c.reel];
   // A curse is fixed per equipped piece. Only the positive effects scale with upgrades.
   const penalty=(r?.healthPenalty||0)+(e?.healthPenalty||0)+cursedRingStat(c,'healthPenalty');
-  const ring=uniqueRate(c,'raulRing');
+  const ring=relicRate(c,'raulRing');
   return {hook:bonus*(h[1]+2*c.stats[0]+10*ring+rodHookBonus(c,r)*rodPerformance(c))/100*(1+.1*copies(c,'a5')),
    wind:reelingPower(c,e,bonus,energy,fish),
    maxHealth:Math.round(bonus*(hasShirt(c,'poseidonShirt')?1.2:1)*(c?.hat==='captainHat'?1.2:1)*(1+.2*copies(c,'heraclesRing'))*(1+.1*relicRate(c,'guardianRing'))*(1+.15*ring)*(h[3]+healthPerPoint*(c.stats[3]??0))*(activeWing(c)==='strength'?1.25:1)*loafRate(c,'scarletMuffin','titanBun')*((100-penalty)/100))};
@@ -2064,7 +2081,7 @@ const RPG = (() => {
   return result;
  }
  function powerHookCooldown(c){
-  return 8-(hasShirt(c,'whiteTee')?1:0)-(c?.slots&&uniqueRate(c,'poseidonManica')?1:0)-(c?.slots&&uniqueRate(c,'ancientRoyalCrown')?2:0)-(c?.slots&&uniqueRate(c,'museNecklace')?2:0);
+  return 8-(hasShirt(c,'whiteTee')?1:0)-(c?.slots&&uniqueRate(c,'poseidonManica')?1:0)-(c?.slots&&uniqueRate(c,'ancientRoyalCrown')?2:0)-(c?.slots&&relicRate(c,'museNecklace')?2:0);
  }
  function shirtLimit(id){
   if(id==='poseidonShirt'||id==='captainJacket')return 1.2;
@@ -2073,7 +2090,7 @@ const RPG = (() => {
  function rawRodLimit(c){
   const rank=goods[c.rod]?.rank||0;
   const limits=[9,16,24,38,60,90,135,200,300,480,760,1000,1800,1900];
-  return (isElectric(c)?1500*labRate(c.rod):(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'))*shirtLimit(c.shirt)*(1+.01*benefit(c,'knightScone'))*loafRate(c,'silverLoaf','crownBrioche')*(1+.2*relicRate(c,'knightBelt'))*(1+.1*uniqueRate(c,'ancientRoyalCrown'))*(1+.15*uniqueRate(c,'eclipseRing'))*(1+.15*uniqueRate(c,'raulRing'));
+  return (isElectric(c)?1500*labRate(c.rod):(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'))*shirtLimit(c.shirt)*(1+.01*benefit(c,'knightScone'))*loafRate(c,'silverLoaf','crownBrioche')*(1+.2*relicRate(c,'knightBelt'))*(1+.1*uniqueRate(c,'ancientRoyalCrown'))*(1+.15*uniqueRate(c,'eclipseRing'))*(1+.15*relicRate(c,'raulRing'));
  }
  function rodLimit(c){
   let limit=rawRodLimit(c);
@@ -2139,13 +2156,22 @@ const RPG = (() => {
  // Raw materials are not treasure. Each landed whale rolls independently.
  function rollCastleDrop(item,bonus,rand){
   const pick=rand();
-  if(item.boss)return pick<.0005*cappedTreasureBonus(bonus)?(item.name==='라울'?'raulRing':'museNecklace'):null;
+  if(item.boss){
+   if(pick>=.0005*cappedTreasureBonus(bonus))return null;
+   const kind=item.name==='라울'?'raulRing':'museNecklace';
+   return rollGuardAccessory(kind,rand);
+  }
   return pick<.2?'whiteQuartz':pick<.3?'blackQuartz':pick<.4?'amethyst':pick<.5?'roseQuartz':null;
+ }
+ function rollGuardAccessory(kind,rand){
+  const [low,high]=castleGuardRanges[kind];
+  return castleAccessoryKey(kind,low+Math.floor(rand()*(high-low+1)));
  }
  const crystalGearChance=captainGearChance;
  function rollCrystalGear(bonus,rand=Math.random){
   const chance=crystalGearChance*cappedTreasureBonus(bonus),draw=rand();
   const piece=crystalGear.find((_,i)=>draw<(i+1)*chance);
+  if(piece==='crystalTiara')return rollGuardAccessory(piece,rand);
   return piece==='crystalBrooch'?broochKey(50+Math.floor(rand()*51)):piece;
  }
  // One pouch per ghost, fixed on the server ticket after final size rolls.
@@ -2653,7 +2679,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadDepositPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,breads,events,breadIngredientMatches,breadDepositPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -3861,10 +3887,10 @@ for(const {name,minCm,maxCm,family} of crystalSpecies){
 // END CRYSTAL GATE SPECIES
 // BEGIN AUCTION CATALOG
 // Draw a family before its options. A brooch with 51 possible rolls
-// has the same selection weight as a fixed tiara of the same level.
+// has the same selection weight as a rolled tiara of the same level.
 const AuctionCatalog=(()=>{
  const families=new Map(),qualityByItem=new Map(),epics=new Map();
- const optionFields={ambrosia:'find',guardianRing:'maxBoost',knightBelt:'stunSeconds',crystalBrooch:'find'};
+ const optionFields={ambrosia:'find',guardianRing:'maxBoost',knightBelt:'stunSeconds',crystalBrooch:'find',crystalTiara:'reflectGuard'};
  // Fishing Papa's four treasure departments. This also excludes apparel,
  // rusty scrap, recipes, parts and regular shop accessories.
  for(const [id,g] of Object.entries(RPG.goods)){
@@ -3878,7 +3904,10 @@ const AuctionCatalog=(()=>{
  const unit=8400;
  for(const [family,items] of families){
   if(items.length===1){qualityByItem.set(items[0],null);continue;}
-  const field=optionFields[family],values=items.map(id=>RPG.goods[id][field]);
+  const field=optionFields[family],values=items.map(id=>{
+   const value=RPG.goods[id][field];
+   return field==='reflectGuard'?Math.round(100*value):value;
+  });
   const low=Math.min(...values),high=Math.max(...values);
   if(!(high>low))throw Error('경매 옵션 범위가 없습니다. '+family);
   items.forEach((id,i)=>qualityByItem.set(id,(values[i]-low)*unit/(high-low)));

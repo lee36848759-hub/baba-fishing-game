@@ -33,10 +33,10 @@ test('all accessory rolls keep the same row order and units from stock through +
      if(item.art==='crystalBrooch'&&label==='기절 시간'){
       assert.equal(value,'5~10초',key);continue;
      }
-     if(RPG.castleAccessories.includes(id)&&label==='카운터 무효 확률'){
-      assert.equal(value,'10%',key);continue;
+     if(item.reflectGuard&&label==='카운터 무효 확률'){
+      assert.equal(value,(id===item.art?10:Number(id.split('_')[1]))+'%',key);continue;
      }
-     if(id==='museNecklace'&&label==='파워후킹 재사용 시간'){
+     if(item.art==='museNecklace'&&label==='파워후킹 재사용 시간'){
       assert.equal(value,'−2초',key);continue;
      }
      const parts=option.exec(initial[label]);

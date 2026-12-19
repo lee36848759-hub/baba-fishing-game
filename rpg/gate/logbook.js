@@ -220,7 +220,8 @@
   </details>
   <details class="crystalTreasures" hidden>
    <summary>유리 고래의 보물 · Lv.100 장신구</summary>
-   <p>유리 고래를 낚으면 티아라와 브로치 중 하나를 얻을 수 있습니다. 기본 획득 확률은 각각 0.001%입니다. 브로치의 보물 발견 수치는 획득할 때 정해집니다.</p>
+   <p>유리 고래를 낚으면 티아라와 브로치 중 하나를 얻을 수 있습니다. 기본 획득 확률은 각각 0.001%입니다.</p>
+   <p>티아라의 카운터 무효 확률은 획득할 때 5~15% 중 하나로 정해지며 강화해도 유지됩니다. 브로치의 보물 발견 수치도 획득할 때 정해집니다.</p>
    <p>카운터 무효가 발동하면 스턴·즉사 효과와 반사가 모두 사라집니다.</p>
    <div class="gearList"></div>
   </details>
@@ -230,7 +231,8 @@
    <p>두 기사를 모두 잡으면 라울의 수호 반지와 뮤즈의 공명 목걸이를 각각 기본 0.05% 확률로 얻습니다. 보물 발견 효과가 적용되며, 한 번에 두 개 모두 나올 수 있습니다.</p>
    <p>뿔고래 한 마리당 백수정 20%, 흑수정·자수정·장미수정 각 10% 확률로 한 개를 얻습니다. 50% 확률로 수정이 나오지 않습니다. 쌍걸이는 한 마리씩 판정하며 보물 발견 효과는 적용되지 않습니다.</p>
    <p>문지기 둘을 잡은 뒤 대기 화면에서 여왕을 누르세요. 수정 네 종류와 100,000코인으로 로드 또는 릴을 제작할 수 있습니다.</p>
-   <p>카운터 무효가 발동하면 스턴·즉사 효과와 반사가 모두 사라집니다. 장비마다 독립적으로 판정하며 티아라를 포함한 최종 무효 확률은 최대 90%입니다.</p>
+   <p>반지와 목걸이를 얻거나 로드와 릴을 만들면 장비마다 카운터 무효 확률이 5~15% 중 하나로 정해집니다. 등급이나 강화 단계에 따라 달라지지 않습니다.</p>
+   <p>카운터 무효가 발동하면 스턴·즉사 효과와 반사가 모두 사라집니다. 장비마다 독립적으로 판정합니다. 티아라를 포함한 다섯 장비가 모두 15%라면 카운터를 막을 확률은 약 55.63%입니다.</p>
    <div class="gearList"></div>
   </details>
   <details class="commonControls"><summary>공통 낚시 조작</summary>
@@ -286,9 +288,9 @@
    const item=gear?RPG.goods[key]:RPG.epicEquipment[key]||RPG.goods[key];
    const row=document.createElement('p'),name=document.createElement('strong'),effect=document.createElement('span');
    const img=new Image();img.src=section===court?'rpg/castle/'+key+'.webp':gear?BABA.shopImage(key):'rpg/island/'+key+'.webp';img.alt='';
-   name.textContent=(section===crystal&&item.previewName||item.name)+(gear||section===court?' · 착용 Lv.'+item.level:'');
-   effect.textContent=section===crystal?(item.previewEffect||RPG.accessoryEffect(key)):key==='soulNecklace'?RPG.accessoryEffect(key):item.options||item.effect;
-   if(section===court)effect.textContent=gear?RPG.accessoryEffect(key):item.options+' · '+Object.entries(RPG.crystalRecipes[key]).map(([id,n])=>RPG.goods[id].name+' '+n+'개').join(' · ');
+   name.textContent=(item.previewName||item.name)+(gear||section===court?' · 착용 Lv.'+item.level:'');
+   effect.textContent=item.previewEffect||item.options||(item.type==='acc'?RPG.accessoryEffect(key):item.effect);
+   if(section===court&&!gear)effect.textContent+=' · '+Object.entries(RPG.crystalRecipes[key]).map(([id,n])=>RPG.goods[id].name+' '+n+'개').join(' · ');
    row.append(img,name,effect);
    list.append(row);
   }

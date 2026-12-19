@@ -124,7 +124,7 @@ function harness({local=false,notices=false,networkFail=false,delayed=false,sale
   const thumbnail=html.slice(html.indexOf('function thumbnail('),html.indexOf('// Grip positions are measured'));
   const rewards=html.slice(html.indexOf('function gearEffect('),html.indexOf('let breadEffectsOpen='));
   ctx.assets={fusionRod:{src:'fusionRod.webp'},fusionReel:{src:'fusionReel.webp'},scholarJig:{src:'scholarJig.webp'},knightReel:{src:'knight.webp'},royalRod:{src:'royal.webp'},ruby:{src:'ruby.webp'}};
-  for(const id of Object.keys(RPG.recipes))ctx.assets[id]={src:id+'.webp'};
+  for(const id of [...Object.keys(RPG.recipes),...Object.keys(RPG.crystalRecipes),...RPG.castleAccessories,...RPG.crystalGear])ctx.assets[id]={src:id+'.webp'};
   ctx.$=id=>document.getElementById(id);
   ({notifyCrafted,notifyTreasure}=vm.runInContext(thumbnail+'\n'+rewards+'\n;({notifyCrafted,notifyTreasure})',ctx));
  }
@@ -294,14 +294,23 @@ async function expanded(){
  await requestForm(t);
 }
 async function requestForm(t){
- const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,259);assert.equal(cat.length,259);
+ const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,289);assert.equal(cat.length,289);
  assert.equal(t.RPG.requestKey('christopherRing'),'christopherRing');
  assert.equal(cat.find(g=>g.id==='christopherRing')?.type,'acc');
  assert.ok(!cat.some(g=>/^(rod|reel)B\d/.test(g.id)));
  for(const id of ['rodS10High','reelS10High','eclipseRing','predatorNecklace','fullMoonJig','moonScale','forgeStone','cursedRod','cursedReel','cursedRing','captainHat','captainJacket','captainBoots','soulNecklace','crystalTiara','crystalBrooch','crystalBrooch_100','whiteQuartz','blackQuartz','amethyst','roseQuartz','raulRing','museNecklace','want_crystalRod_S','want_crystalReel_S'])assert(cat.some(g=>g.id===id),id);
  assert(!cat.some(g=>g.id==='j0'));
  const count=id=>cat.filter(g=>t.RPG.marketCategory(g.id)===id).length;
- assert.equal(count('gear'),92);assert.equal(count('acc'),144);assert.equal(count('etc'),23);
+ assert.equal(count('gear'),92);assert.equal(count('acc'),174);assert.equal(count('etc'),23);
+ for(const kind of ['crystalTiara',...t.RPG.castleAccessories]){
+  const variants=cat.filter(g=>t.RPG.goods[g.id]?.art===kind);
+  assert.equal(variants.length,11);
+  for(let n=5;n<=15;n++){
+   const id=n===10?kind:kind+'_'+n;
+   assert.equal(t.RPG.requestKey(id),id);
+   assert.ok(variants.find(g=>g.id===id).name.includes('무효 '+n+'%'));
+  }
+ }
  const currentRow=(match)=>t.rows().find(r=>match.test(r.textContent));
  assert(currentRow(/요청자2/).querySelector('button').disabled,'another hero equipped the second necklace');
  assert(!currentRow(/요청자1/).querySelector('button').disabled);
@@ -329,12 +338,17 @@ async function requestForm(t){
  await t.accept(cancel,true);assert.equal(t.calls.length,before);
  await t.accept(t.click(submit()));const job=t.calls.at(-1);
  assert.equal(job.op,'request');assert.equal(job.side,'request');assert.equal(job.item,'sapphireGem');assert.equal(job.qty,4);assert.equal(job.price,4900);assert(job.requestId);
- log('259 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
- t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,144);
+ log('289 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
+ t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,174);
  const searchAccessories=fields()[0];
  t.write(searchAccessories,'크리스토퍼의 반지');assert.equal(opts().length,1);
  t.write(searchAccessories,'크리스탈 브로치');assert.equal(opts().length,51);
- t.write(searchAccessories,'수호반지');assert.equal(opts().length,32);
+ t.write(searchAccessories,'크리스탈 티아라');assert.equal(opts().length,11);
+ t.write(searchAccessories,'티아라 무효 5%');assert.equal(opts().length,1);
+ t.write(searchAccessories,'수호반지');assert.equal(opts().length,42);
+ t.write(searchAccessories,'라울의 수호 반지');assert.equal(opts().length,11);
+ t.write(searchAccessories,'뮤즈의 공명 목걸이');assert.equal(opts().length,11);
+ t.write(searchAccessories,'뮤즈 무효 15%');assert.equal(opts().length,1);
  t.write(searchAccessories,'허리벨트');assert.equal(opts().length,6);
  t.write(searchAccessories,'');t.click('기타 물품');assert.equal(opts().length,23);t.click('장비');assert.equal(opts().length,92);
  const [filter,,coin]=fields();
@@ -342,6 +356,8 @@ async function requestForm(t){
  t.write(filter,'상의');assert.ok(opts().some(o=>o.textContent.includes('선장의 자켓')));
  assert.ok(!opts().some(o=>o.textContent.includes('선장의 모자')));
  t.write(filter,'에픽 로드 S등급');assert.equal(opts().length,3);
+ t.write(filter,'크리스탈 로드 S등급');assert.equal(opts().length,1);t.click(opts()[0]);
+ assert.match(t.controls.querySelector('.marketPreview').textContent,/카운터 무효 5~15%/);
  t.write(filter,'집성 로드 S등급');assert.equal(opts().length,1);assert.match(opts()[0].textContent,/왕국의 집성 로드/);
  t.write(filter,'왕국기사의 로드 S등급');assert.equal(opts().length,1);t.click(opts()[0]);t.write(coin,10000);
  const epic=t.click(submit());assert.match(t.$('tradeNote').textContent,/내구도 100/);assert.match(t.$('tradeNote').textContent,/세부 옵션/);await t.accept(epic);
@@ -497,6 +513,9 @@ async function epicLabels(){
  }
  await t.enter();checkBoard();
  const buy=t.click(t.rows()[0].querySelector('button'));assertLabel(t.$('tradeName'));await t.accept(buy,true);
+ const rod=t.rows().find(row=>row.textContent.includes('크리스탈 로드 [S등급]'));
+ assert.match(rod.querySelector('small').textContent,/카운터 무효 15%/);
+ const inspect=t.click(rod.querySelector('button'));assert.match(t.$('tradeNote').textContent,/카운터 무효 15%/);await t.accept(inspect,true);
  const simple=t.click(t.rows().at(-1).querySelector('button'));assert.equal(labels(t.dlg).length,0);await t.accept(simple,true);
  await t.click('구매 요청');await tick();checkBoard();
  t.click('구매 요청 등록');
@@ -547,6 +566,19 @@ async function epicForgeReceipts(){
  confirm();assert.ok(dialog.open);assert.equal(t.$('catchTreasureTitle').textContent,'보물 획득!');
  assert.equal(dialog.querySelector('img').src,'ruby.webp');confirm();
  assert.equal(dialog.open,false);assert.ok(workshop.open);
+ for(const id of ['raulRing_5','museNecklace_15','raulRing','museNecklace','crystalTiara','crystalTiara_5','crystalTiara_15']){
+  const g=t.RPG.goods[id];
+  t.notifyTreasure(id);
+  assert.ok(dialog.open);
+  assert.equal(dialog.querySelector('img').src,g.art+'.webp');
+  assert.ok(t.$('catchTreasureName').textContent.includes(g.name));
+  assert.ok(t.$('catchTreasureEffect').textContent.includes('카운터 무효 '+Math.round(g.reflectGuard*100)+'%'));
+  confirm();
+ }
+ for(const kind of Object.keys(t.RPG.crystalRecipes)){
+  const id=t.RPG.rollEpic(kind,()=>.25);
+  t.notifyCrafted(id);checkItem(id,kind+'.webp');confirm();
+ }
  const before=t.calls.length;
  await t.accept(t.click(/^왕국기사의 로드 조립/),true);
  assert.equal(t.calls.length,before);assert.equal(dialog.open,false);

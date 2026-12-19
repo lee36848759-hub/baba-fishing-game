@@ -5,7 +5,7 @@ const CastleScene=(()=>{
  const ease=n=>{const x=clamp(n);return x*x*(3-2*x)};
  const images={};
  function sprite(key){
-  const art=images[key]??=BabaArt.image('rpg/castle/'+key+'.webp');
+  const art=images[key]??=BabaArt.image('rpg/castle/'+key+'.webp'+(key==='queen'?'?v=hem-2':''));
   return BabaArt.ready(art)?art:null;
  }
  let leaf,arch;

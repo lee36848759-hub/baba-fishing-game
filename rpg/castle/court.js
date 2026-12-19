@@ -18,7 +18,7 @@ function setupCrystalCourt({BABA,RPG}){
     <div class="courtDetails"><h3></h3><p></p></div>
     <h3>수정 <small>보유 / 필요</small></h3>
     <div class="courtStock"></div>
-    <p class="courtNote">다섯 가지 능력치와 등급(C~S)은 제작할 때 정해집니다.</p>
+    <p class="courtNote">기본 능력치 다섯 가지로 등급(C~S)이 정해집니다. 카운터 무효 확률은 제작할 때 따로 뽑으며 강화해도 그대로 유지됩니다.</p>
     <button type="button" id="courtCraft" class="courtPrimary"></button>
     <button type="button" id="courtReplay">여왕과의 대화 다시 보기</button>
    </section>
@@ -83,7 +83,7 @@ function setupCrystalCourt({BABA,RPG}){
   }
   queen.hidden=!here()||!unlocked||waiting;
   if(here()&&unlocked&&!queen.querySelector('img').hasAttribute('src')){
-   for(const img of [queen.querySelector('img'),story.querySelector('img')])img.src='rpg/castle/queen.webp';
+   for(const img of [queen.querySelector('img'),story.querySelector('img')])img.src='rpg/castle/queen.webp?v=hem-2';
   }
   if(waiting)queueMicrotask(welcome);
  }
