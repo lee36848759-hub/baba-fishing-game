@@ -841,7 +841,8 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/castle/whales.js?v=111"></script>
-<script src="rpg/castle/battle.js?v=111"></script>
+<script src="rpg/castle/battle.js?v=weapon-1"></script>
+<script src="rpg/castle/weapon.js?v=1"></script>
 <script src="rpg/castle/scene.js?v=guard-2"></script>
 <script src="rpg/castle/court.js?v=guard-2"></script>
 <script src="rpg/crystal/fish-art.js?v=refraction-1"></script>
@@ -4229,6 +4230,7 @@ function beginCriticalReel(){
   const totalSeconds=2+3*Math.min(1,dist/162);
   criticalReel={start:dist,elapsed:0,duration:totalSeconds-criticalLandingHold};
   // Never persist a pending save while a second knight is still required.
+  if(assignedCatch?.knights)assignedCatch.knights.weapon=null;
   if(assignedCatch?.knights?.stage===1)CastleBattle.summon(assignedCatch,time,0);
   else queueCatch(activePlayId);
   energy=0;lastReelRecovery=0;
@@ -4825,10 +4827,11 @@ function tone(cue,delay=0){
  try{
   audio??=new (window.AudioContext||window.webkitAudioContext)();
   if(audio.state==='suspended')audio.resume().catch(()=>{});
-  const isMax=cue==='max';
+  const isMax=cue==='max',glass=cue==='glass';
   if(cue==='cast')preloadReelSounds();
   if(!lineBuffers.has(cue)){
    if(isMax)lineBuffers.set(cue,buildMaxHook(audio));
+   else if(glass)lineBuffers.set(cue,buildForgeSound(audio,'destroyed'));
    else{
     const [pitch,seconds,,brightness]=lineCues[cue];
     lineBuffers.set(cue,buildLinePluck(audio,pitch,seconds,brightness));
@@ -4836,11 +4839,12 @@ function tone(cue,delay=0){
   }
   const voice=audio.createBufferSource(),gain=audio.createGain(),when=audio.currentTime+delay;
   voice.buffer=lineBuffers.get(cue);
-  if(!isMax){
+  if(glass)voice.playbackRate.value=1.3;
+  else if(!isMax){
    voice.playbackRate.setValueAtTime(cue==='snap'?1.22:1.035,when);
    voice.playbackRate.exponentialRampToValueAtTime(cue==='snap'?.62:1,when+(cue==='snap'?.11:.035));
   }
-  gain.gain.value=isMax?1:lineCues[cue][2];voice.connect(gain);gain.connect(audio.destination);
+  gain.gain.value=isMax?1:glass?.55:lineCues[cue][2];voice.connect(gain);gain.connect(audio.destination);
   voice.onended=()=>{activeLineSounds.delete(voice);voice.disconnect();gain.disconnect();};
   voice.start(when);activeLineSounds.add(voice);
  }catch{}
@@ -5020,6 +5024,11 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
  advanceCriticalReel(dt);
 }else if(phase==='fight'&&assignedCatch?.divine){templeFrame(dt);return;}else if(phase==='fight'){
  fightAge+=dt;
+ const guards=assignedCatch.knights,weapon=guards?.weapon;
+ const flying=weapon&&!weapon.damage;
+ const weaponLoss=weapon?CastleBattle.advanceWeapon(guards,time):0;
+ if(flying&&weapon.damage){tone('glass');vibrate([75,35,110]);}
+ if(fightAge<3&&weaponLoss)spendFightHealth(0,weaponLoss*playerMaxHealth);
  if(fightAge<1.9&&wearNotice){
    notice(wearNotice,.2,true);
  }else if(fightAge<3){
@@ -5068,6 +5077,7 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
  }
  const stunned=fightAge<stunEnd;
  runningFish=!stunned&&inRush;
+ if(guards&&runningFish)CastleBattle.launch(assignedCatch,time);
  const splashStarted=fish.whaleWake?.solo(fightAge,cycle,burst,rushNumber,gateBoss||!!megaCycle,runningFish,stunned||rushBlocked);
  const chargeNumber=rushNumber*2+Number(!!megaCycle&&cycle>=1+burst);
  if(runningFish&&assignedCatch?.boss&&assignedCatch.name==='검은 해마'){
@@ -5095,7 +5105,7 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
  const impact=blackoutStarted||splashStarted;
  if(impact)fish.impactDamage??=BossDamage.create();
  const impactLoss=fish.impactDamage?.advance(fightAge,impact)??0;
- spendFightHealth(effort*dt,(shockLoss+impactLoss)*playerMaxHealth);
+ spendFightHealth(effort*dt,(shockLoss+impactLoss+weaponLoss)*playerMaxHealth);
  const fishEffort=stunned?0:runningFish?2.4:.3;
  spendFishHealth(fishEffort*dt);
  const fishStrength=energy===0?.6:1;
@@ -5739,6 +5749,9 @@ function draw(){
   if(whaleFrame)WhiteHorn.lens(ctx,w,h,whaleFrame,calmMotion.matches);
   if(strikeAge<seahorseBoltSeconds)drawSeahorseBolt();
   if(glassFrame?.dark)GlassWhale.eclipse(ctx,w,h,glassFrame,controlsLocked());
+  if(firstPerson&&!criticalReel&&assignedCatch?.knights?.weapon){
+   CastleWeapon.draw(ctx,w,h,time,assignedCatch.knights.weapon,calmMotion.matches);
+  }
   if(criticalReel)drawCriticalStamp(criticalReel);
 }
 // Fishing pause freezes simulation time; returning to the page never resumes it.
@@ -6025,7 +6038,7 @@ document.getElementById('confirmExit').addEventListener('click',()=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=guard-2"></script>
+</script><script src="rpg/gate/logbook.js?v=guard-weapon-1"></script>
 <dialog id="pointPicker" aria-labelledby="pointTitle">
  <div class="pointBoard">
   <div class="pointTop">

@@ -2,6 +2,31 @@
 // opponent on the line, so neither the double-hit multiplier nor a MAX kill
 // can turn two boss fights into one.
 const CastleBattle=(()=>{
+ const flight=.8;
+ // Each knight launches once on its first actual charge, not on a warning,
+ // a blocked rush or a second burst. Keep the attack off the saved ticket.
+ function launch(f,now){
+  const run=f.knights;
+  if(!run||run.thrownStage===run.stage)return false;
+  run.thrownStage=run.stage;
+  run.weapon={name:f.name,launchedAt:now,damage:null};
+  return true;
+ }
+ function advanceWeapon(run,now){
+  const weapon=run.weapon;
+  if(!weapon)return 0;
+  const contact=weapon.launchedAt+flight;
+  if(now<contact)return 0;
+  // The game clock pauses with the fight but does not reset at the handoff.
+  // Start at the exact contact time even if a slow frame crossed it.
+  if(!weapon.damage){
+   weapon.damage=BossDamage.create();
+   weapon.damage.advance(contact,true);
+  }
+  const loss=weapon.damage.advance(now,false);
+  if(weapon.damage.age===null)run.weapon=null;
+  return loss;
+ }
  function begin(pair,time){
   const {secondFish,...first}=pair;
   if(!pair.doubleHit||!secondFish?.boss||secondFish.name===pair.name)throw Error('문지기 정보를 확인할 수 없습니다.');
@@ -46,5 +71,5 @@ const CastleBattle=(()=>{
   }
   if(node.hidden===visible)node.hidden=!visible;
  }
- return {begin,summon,next,complete,banner};
+ return {begin,summon,next,complete,banner,flight,launch,advanceWeapon};
 })();

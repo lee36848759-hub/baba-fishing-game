@@ -9,7 +9,7 @@ function part(a,b){
  return page.slice(i,j);
 }
 const engine=new vm.Script([
- read('rpg/model.js'),read('rpg/crystal/combat.js'),read('rpg/castle/battle.js'),
+ read('rpg/model.js'),read('rpg/crystal/combat.js'),read('rpg/castle/battle.js'),read('rpg/boss-skills.js'),
  part('function hookSecondKnight(){','function pouchResult('),
  part('function controlsLocked(){','function drawCriticalStamp('),
  part('let criticalReel=null;','function sizeLabel('),
@@ -192,4 +192,104 @@ test('one actual castle ticket plays through both rush schedules with reel and d
  assert.deepEqual([...rushed],['뮤즈','라울']);
  assert.deepEqual(saved,['both']);
  RPG.land(account,v.landedCatch);assert.equal(account.crystalCastleUnlocked,true);
+});
+
+// Keep the line away from escape and snap thresholds while the real fight clock runs.
+function advance(v,frames){
+ for(let i=0;i<frames;i++){
+  v.tension=35;v.dist=100;
+  v.update(.05);
+ }
+ assert.equal(v.phase,'fight');
+}
+function close(actual,expected){assert.ok(Math.abs(actual-expected)<1e-6,actual+' vs '+expected)}
+
+for(const [name,doubleHit] of [['라울',false],['뮤즈',true]]){
+ test(name+' launches once on an unstunned rush, dealing 20% extra over three active seconds',async()=>{
+  const {live:v}=await fight(name);
+  // A non-boss ticket with the same rush schedule isolates the ordinary HP drain.
+  const pair={...ticket(name),boss:false,doubleHit};
+  if(!doubleHit)delete pair.secondFish;
+  const {live:ordinary}=await fight(name,{pair});
+  const extra=()=>ordinary.playerHealth-v.playerHealth;
+  const step=n=>{advance(v,n);advance(ordinary,n)};
+  for(const x of [v,ordinary])x.stunFish(.25,'스턴');
+  const run=v.assignedCatch.knights;
+  step(4);assert.ok(!run.weapon);
+  step(2);assert.equal(run.weapon.name,name);
+  const launch=run.weapon.launchedAt;
+  step(13);assert.equal(run.weapon.damage,null);close(extra(),0);
+  v.fishingPaused=true;v.update(10);v.fishingPaused=false;
+  assert.equal(run.weapon.launchedAt,launch);assert.equal(run.weapon.damage,null);
+  step(4);
+  const age=run.weapon.damage.age;
+  close(age,v.time-launch-.8);
+  step(30);close(extra(),v.playerMaxHealth*(age+1.5)*.2/3);
+  const hp=v.playerHealth;
+  v.fishingPaused=true;v.update(10);v.fishingPaused=false;v.update(0);
+  close(v.playerHealth,hp);
+  step(32);assert.equal(run.weapon,null);close(extra(),v.playerMaxHealth*.2);
+  // A second burst by the same guard must not fire again.
+  v.fightAge=ordinary.fightAge=16.8;
+  step(20);assert.equal(v.runningFish,true);assert.equal(run.weapon,null);
+  close(extra(),v.playerMaxHealth*.2);
+  assert.ok(!ordinary.assignedCatch.knights);
+ });
+ test(name+' projectile survives an early handoff and the other guard gets a fresh attack',async()=>{
+  const {live:v,saved}=await fight(name);
+  advance(v,1);
+  v.finish(true);
+  const second=v.assignedCatch;
+  assert.equal(second.knights.stage,2);
+  advance(v,20);
+  assert.equal(second.knights.weapon.name,name);
+  assert.ok(second.knights.weapon.damage.age>0);
+  advance(v,58);assert.equal(second.knights.weapon,null);
+  advance(v,4);assert.equal(second.knights.weapon.name,second.name);
+  assert.equal(second.knights.weapon.damage,null);
+  assert.deepEqual(saved,[]);
+ });
+}
+
+test('an instant kill cancels the active weapon before the automatic retrieval',async()=>{
+ const {live:v,rolls,saved}=await fight();
+ advance(v,21);assert.ok(v.assignedCatch.knights.weapon.damage.age>0);
+ v.assignedCatch.healthKit.maxReady=true;v.charge=7;rolls.push(0,.8);v.usePower();
+ assert.equal(v.assignedCatch.knights.weapon,null);
+ const hp=v.playerHealth;
+ v.advanceCriticalReel(5.1);
+ assert.equal(v.assignedCatch.knights.stage,2);
+ advance(v,20);close(v.playerHealth,hp);assert.deepEqual(saved,[]);
+});
+
+let canvas;
+try{canvas=require('@napi-rs/canvas')}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e}
+test('weapons and cracks render on both sides, stay fixed and clear after three seconds',{skip:!canvas},()=>{
+ const {CastleWeapon,CastleBattle}=vm.runInNewContext(
+  ['boss-skills','castle/battle','castle/weapon'].map(file=>read('rpg/'+file+'.js')).join('\n')+
+  '\n;({CastleWeapon,CastleBattle})',{
+   document:{createElement:()=>canvas.createCanvas(1,1)},Path2D:canvas.Path2D,
+   Math:Object.assign(Object.create(Math),{random:()=>assert.fail('cosmetic frame used a game roll')})
+  });
+ for(const [w,h,reduced] of [[360,780,false],[844,390,true]]){
+  const surface=canvas.createCanvas(w,h),ctx=surface.getContext('2d');
+  for(const name of ['라울','뮤즈']){
+   const f=CastleBattle.begin(ticket(name),0),run=f.knights;
+   CastleBattle.launch(f,0);
+   function frame(time){
+    ctx.clearRect(0,0,w,h);
+    CastleBattle.advanceWeapon(run,time);
+    if(run.weapon)CastleWeapon.draw(ctx,w,h,time,run.weapon,reduced);
+    assert.equal(ctx.globalAlpha,1);
+    return ctx.getImageData(0,0,w,h).data;
+   }
+   assert.ok(frame(.52).some(Boolean));
+   const pixels=frame(1.7),x=Math.round(w/2+(name==='라울'?-1:1)*Math.min(w,h)*.115);
+   const center=4*(Math.round(h*.47)*w+x);
+   assert.ok(pixels.slice(center-32,center+32).some(Boolean));
+   assert.deepEqual(frame(3.2),pixels);
+   assert.ok(frame(3.7).some(Boolean));
+   assert.ok(!frame(3.81).some(Boolean));
+  }
+ }
 });
