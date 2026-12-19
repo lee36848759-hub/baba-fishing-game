@@ -673,7 +673,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
 @media(min-width:790px) and (max-width:980px){
  #menu .modal #location{font-size:clamp(11px,1.35vw,13px)}
 }
-</style><link rel="stylesheet" href="rpg/castle/court.css?v=111"><link rel="stylesheet" href="rpg/island/lab.css?v=scholar-size-1"><link rel="stylesheet" href="rpg/admin/character.css?v=3.19.1"><link rel="stylesheet" href="rpg/admin/equipment.css?v=3.19.0"><link rel="stylesheet" href="rpg/port/sources.css?v=3.19.2"><link rel="stylesheet" href="rpg/wings/locker.css?v=wing-balance-1"><style>
+</style><link rel="stylesheet" href="rpg/castle/court.css?v=queen-gate-1"><link rel="stylesheet" href="rpg/island/lab.css?v=scholar-size-1"><link rel="stylesheet" href="rpg/admin/character.css?v=3.19.1"><link rel="stylesheet" href="rpg/admin/equipment.css?v=3.19.0"><link rel="stylesheet" href="rpg/port/sources.css?v=3.19.2"><link rel="stylesheet" href="rpg/wings/locker.css?v=wing-balance-1"><style>
 #cabinWings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
 #rpgPanel[data-section="bag"] #cabinWings:not([hidden]){display:block;z-index:0}
 @media(max-width:680px) and (orientation:portrait){
@@ -843,8 +843,8 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
 <script src="rpg/castle/whales.js?v=111"></script>
 <script src="rpg/castle/battle.js?v=weapon-1"></script>
 <script src="rpg/castle/weapon.js?v=1"></script>
-<script src="rpg/castle/scene.js?v=guard-2"></script>
-<script src="rpg/castle/court.js?v=guard-2"></script>
+<script src="rpg/castle/scene.js?v=queen-gate-1"></script>
+<script src="rpg/castle/court.js?v=queen-gate-1"></script>
 <script src="rpg/crystal/fish-art.js?v=refraction-1"></script>
 <script src="rpg/crystal/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/whale.js?v=refraction-1"></script>
@@ -3313,6 +3313,7 @@ function finish(win,lossCue='lost'){
   document.body.dataset.result='yes';
   if(!win&&assignedCatch?.roadPlayId)resultReason+=' 첫 번째 챔피언의 조과와 보상은 그대로 남습니다.';
   const playId=activePlayId;if(win)assignedCatch.playId=playId;landedCatch=win?assignedCatch:null;activePlayId=null;assignedCatch=null;
+  if(landedCatch?.loc==='crystalCastle'&&landedCatch.boss)BABA.syncCrystalCourt?.beginLanding();
   if(!pendingSaves.size&&!saving)saveState='';
   if(win){victorySprite(BABA.hero()?.hero||'luffy');if(!pendingSaves.has(playId))queueCatch(playId);}
   renderSave();
@@ -4140,7 +4141,11 @@ function cameraUpdate(dt){
    resultAge+=dt;
    const captain=resultWon&&currentLocation==='ghostIsland'&&GhostCaptain.count(landedCatch);
    const courtWin=resultWon&&landedCatch?.loc==='crystalCastle'&&landedCatch.boss;
-   const duration=courtWin&&!calmMotion.matches?3.15:captain&&!calmMotion.matches?GhostCaptain.duration:(resultWon?2.25:1.65);
+   if(courtWin&&BABA.syncCrystalCourt.introduceQueen){
+    if(BABA.syncCrystalCourt.greet(resultAge,calmMotion.matches))openResult();
+    return;
+   }
+   const duration=captain&&!calmMotion.matches?GhostCaptain.duration:(resultWon?2.25:1.65);
    const waitingForGate=resultWon&&!gateOpen&&saving&&resultAge<5&&hasGlassWhale(landedCatch);
    const opening=openingGate()&&!calmMotion.matches&&resultAge<openingStart+2.6;
    if(resultAge>duration&&!waitingForGate&&!opening)openResult();
@@ -5563,7 +5568,8 @@ function sceneryBackground(){
   if(currentLocation==='crystalCastle'){
    const won=phase==='outcome'&&resultWon&&landedCatch?.loc==='crystalCastle'&&landedCatch.boss;
    horizonY=CastleScene.draw(ctx,w,h,time,{preparing:['ready','waiting','bite'].includes(phase),unlocked:BABA.shopState().crystalCastleUnlocked===true,
-    fighter:phase==='fight'||phase==='bite'?assignedCatch:null,won,age:resultAge,reduced:calmMotion.matches});
+    fighter:phase==='fight'||phase==='bite'?assignedCatch:null,won,introduceQueen:won&&BABA.syncCrystalCourt.introduceQueen,
+    age:resultAge,reduced:calmMotion.matches});
    crewWaterY=h*.61;crewWaterDepth=h*.24;
    shoreView={sx:0,sy:0,fit:1,iw:w,ih:h};return;
   }
@@ -5863,7 +5869,7 @@ for(const [id,name] of Object.entries(actionLabels)){
 showKeys();
 addEventListener('keydown',e=>{
  if(fishingPaused||$('wingPicker')?.open||$('roadStage').open||$('islandLab')?.open||$('crystalCourt')?.open||$('tradeConfirm').open||$('catchTreasure').open||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||!$('menu').classList.contains('hidden')||!$('rpgPanel').hidden||$('exitOverlay').classList.contains('open'))return;
- if((e.target===$('islandScholar')||e.target===$('castleQueen'))&&['Enter','Space'].includes(e.code))return;
+ if((e.target===$('islandScholar')||e.target===$('castleQueen')||e.target===$('queenGreeting'))&&['Enter','Space'].includes(e.code))return;
  if(e.code==='Escape'&&canPauseFishing()){e.preventDefault();if(!e.repeat)pauseFishing();return;}
  if(e.code==='Digit1'&&phase==='fight'&&assignedCatch?.soulAttempts){
   e.preventDefault();if(!e.repeat)useSoulDrain();return;

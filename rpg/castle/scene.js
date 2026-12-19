@@ -57,14 +57,15 @@ const CastleScene=(()=>{
   c.moveTo(0,-1);c.quadraticCurveTo(.04,-.06,.8,0);c.quadraticCurveTo(.04,.08,0,1);
   c.quadraticCurveTo(-.04,.08,-.8,0);c.quadraticCurveTo(-.04,-.06,0,-1);c.fill();c.restore();
  }
- function draw(c,w,h,t,{unlocked=false,fighter,won,age=0,reduced=false,preparing=false}={}){
+ function draw(c,w,h,t,{unlocked=false,fighter,won,introduceQueen=true,age=0,reduced=false,preparing=false}={}){
   const width=Math.max(w,Math.min(w*1.79,h*1.68)),x=(w-width)/2;
   // Keep the right sentry below the sound / exit / pause controls on phones.
   const horizon=h*(preparing&&w<h*.75?.54:.49+.09*clamp(w/h-.5)),sy=horizon/sea,sx=width/1672;
   const base=sprite('open');
   if(!base){c.fillStyle='#337aac';c.fillRect(0,0,w,h);return horizon}
   const run=fighter?.knights;
-  const opening=won?(reduced?1:ease((age-.32)/1.45)):Number(unlocked&&!run);
+  if(run)sprite('queen');
+  const opening=won?(reduced||!introduceQueen?1:ease((age-.32)/1.45)):Number(unlocked&&!run);
   c.drawImage(base,0,0,1672,sea,x,0,width,horizon+1);
   c.drawImage(base,0,sea,1672,321,x,horizon,width,h-horizon);
   c.save();c.translate(x,0);c.scale(sx,sy);doors(c,opening);c.restore();
@@ -92,6 +93,7 @@ const CastleScene=(()=>{
    c.drawImage(img,cx-aw/2,bottom-height,aw,height);c.restore();
   }
   if(won){
+   if(!introduceQueen)return horizon;
    const rise=reduced?1:ease((age-1.2)/.8);
    actor(sprite('queen'),w*.5,sy*(580+24*rise),actorH*(.69+.46*rise),rise);
    return horizon;
@@ -119,5 +121,5 @@ const CastleScene=(()=>{
   }
   return horizon;
  }
- return {draw};
+ return {draw,queenReady:()=>!!sprite('queen')};
 })();

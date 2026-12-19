@@ -1,8 +1,40 @@
 'use strict';
+const queenGateLines=[
+ ['여기는 허락된 자만 들어올 수 있습니다…',3.2],
+ ['우리 기사들이…',1.9],
+ ['일단 들어오세요.',2.2]
+];
+// Use the landing clock, so a skipped line never changes the queen's animation
+// or advances the catch a second time.
+function createQueenGreeting(button){
+ const words=button.querySelector('strong'),prompt=button.querySelector('small');
+ let line=-1,until=0;
+ button.onclick=()=>{if(!button.hidden)until=0};
+ return function greet(age,reduced){
+  if(line<0){
+   if(age<(reduced?.45:2.05))return false;
+   // Give a slow portrait a moment to load without ever blocking results.
+   if(age<4&&!CastleScene.queenReady())return false;
+  }else if(age<until)return false;
+  if(++line===queenGateLines.length){
+   button.hidden=true;line=-1;
+   return true;
+  }
+  const [text,duration]=queenGateLines[line];
+  until=age+duration;
+  button.hidden=false;
+  words.textContent=text;
+  prompt.textContent=line===queenGateLines.length-1?'계속 ›':'다음 ›';
+  return false;
+ };
+}
 function setupCrystalCourt({BABA,RPG}){
  const $=id=>document.getElementById(id);
  const host=document.createElement('div');
  host.innerHTML=`
+  <button id="queenGreeting" type="button" hidden>
+   <span>크리스탈 여왕</span><strong aria-live="polite" aria-atomic="true"></strong><small></small>
+  </button>
   <button id="castleQueen" type="button" hidden aria-label="크리스탈 여왕 · 크리스탈 연구실 입장" aria-haspopup="dialog" aria-controls="crystalCourt">
    <img alt="" draggable="false"><span>크리스탈 연구실</span>
   </button>
@@ -29,7 +61,9 @@ function setupCrystalCourt({BABA,RPG}){
    <p role="status" id="courtStatus"></p>
   </dialog>`;
  const queen=host.querySelector('#castleQueen'),dialog=host.querySelector('#crystalCourt');
- $('islandStage').append(queen);document.body.append(dialog);
+ const greeting=host.querySelector('#queenGreeting');
+ $('islandStage').append(queen);document.body.append(greeting,dialog);
+ sync.greet=createQueenGreeting(greeting);
  const title=$('courtTitle'),sub=$('courtSub'),close=$('courtClose'),status=$('courtStatus');
  const story=$('courtStory'),speech=$('courtSpeech'),previous=$('courtPrev'),next=$('courtNext');
  const lab=$('courtLab'),stock=lab.querySelector('.courtStock'),craft=$('courtCraft');
@@ -40,8 +74,17 @@ function setupCrystalCourt({BABA,RPG}){
   '그 그림 옆에 돌아가는 길도 적혀 있었지요. 해가 지거든 이 성에서 북쪽을 바라보세요. 북극성을 찾아 그 별을 따라가면 집에 닿을 거예요.',
   '항해에 도움이 필요하면 언제든 제게 말씀하세요. 이 바다에서 건진 수정으로 여러분의 로드와 릴을 만들어 드릴게요.'
  ];
+ const replay=[...queenGateLines.map(([text])=>text),...audience];
+ let conversation=audience;
  const here=()=>$('location').value==='crystalCastle';
  const cleared=()=>BABA.shopState().crystalCastleUnlocked===true;
+ // Snapshot the account's unlock before saving the pair. The test profile
+ // starts with every gate open, so it gets one introduction per test session.
+ let introduced=false;
+ sync.beginLanding=()=>{
+  sync.introduceQueen=!introduced&&(!!BABA.testPlay||!cleared());
+  introduced=true;
+ };
  const available=()=>here()&&cleared()&&BABA.canSwitchPreset()&&$('rpgPanel').hidden;
  const money=n=>n.toLocaleString('ko-KR')+'코인';
  const cost=RPG.crystalCraftCost;
@@ -55,19 +98,20 @@ function setupCrystalCourt({BABA,RPG}){
  function read(page){
   show(story);step=page;
   title.textContent='크리스탈 여왕';
-  sub.textContent='성문 너머에서 · '+(step+1)+' / '+audience.length;
-  speech.textContent=audience[step];
+  const atGate=conversation===replay&&step<queenGateLines.length;
+  sub.textContent=(atGate?'성문 앞에서':'성문 너머에서')+' · '+(step+1)+' / '+conversation.length;
+  speech.textContent=conversation[step];
   previous.disabled=step===0;
-  next.textContent=step===audience.length-1?'대화 마치기':'다음';
+  next.textContent=step===conversation.length-1?'대화 마치기':'다음';
  }
  previous.onclick=()=>{if(step>0)read(step-1)};
- next.onclick=()=>{if(step+1<audience.length)read(step+1);else dialog.close()};
- $('courtReplay').onclick=()=>{read(0);next.focus()};
+ next.onclick=()=>{if(step+1<conversation.length)read(step+1);else dialog.close()};
+ $('courtReplay').onclick=()=>{conversation=replay;read(0);next.focus()};
  function welcome(){
   if(!waiting||!here()||!cleared()){waiting=false;return}
   // Let the catch animation and any treasure receipt finish before the audience.
   if(document.body.dataset.phase!=='menu'||document.querySelector('dialog[open]')||!$('rpgPanel').hidden)return;
-  waiting=false;read(0);
+  waiting=false;conversation=audience;read(0);
   dialog.showModal();next.focus({preventScroll:true});
  }
  // Login also restores the unlocked flag. Only show the scene automatically
