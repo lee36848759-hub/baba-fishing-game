@@ -294,14 +294,14 @@ async function expanded(){
  await requestForm(t);
 }
 async function requestForm(t){
- const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,289);assert.equal(cat.length,289);
+ const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,311);assert.equal(cat.length,311);
  assert.equal(t.RPG.requestKey('christopherRing'),'christopherRing');
  assert.equal(cat.find(g=>g.id==='christopherRing')?.type,'acc');
  assert.ok(!cat.some(g=>/^(rod|reel)B\d/.test(g.id)));
- for(const id of ['rodS10High','reelS10High','eclipseRing','predatorNecklace','fullMoonJig','moonScale','forgeStone','cursedRod','cursedReel','cursedRing','captainHat','captainJacket','captainBoots','soulNecklace','crystalTiara','crystalBrooch','crystalBrooch_100','whiteQuartz','blackQuartz','amethyst','roseQuartz','raulRing','museNecklace','want_crystalRod_S','want_crystalReel_S'])assert(cat.some(g=>g.id===id),id);
+ for(const id of ['rodS10High','reelS10High','rodS21High','reelS21High','eclipseRing','predatorNecklace','fullMoonJig','moonScale','forgeStone','cursedRod','cursedReel','cursedRing','captainHat','captainJacket','captainBoots','soulNecklace','crystalTiara','crystalBrooch','crystalBrooch_100','whiteQuartz','blackQuartz','amethyst','roseQuartz','raulRing','museNecklace','want_crystalRod_S','want_crystalReel_S'])assert(cat.some(g=>g.id===id),id);
  assert(!cat.some(g=>g.id==='j0'));
  const count=id=>cat.filter(g=>t.RPG.marketCategory(g.id)===id).length;
- assert.equal(count('gear'),92);assert.equal(count('acc'),174);assert.equal(count('etc'),23);
+ assert.equal(count('gear'),114);assert.equal(count('acc'),174);assert.equal(count('etc'),23);
  for(const kind of ['crystalTiara',...t.RPG.castleAccessories]){
   const variants=cat.filter(g=>t.RPG.goods[g.id]?.art===kind);
   assert.equal(variants.length,11);
@@ -338,7 +338,7 @@ async function requestForm(t){
  await t.accept(cancel,true);assert.equal(t.calls.length,before);
  await t.accept(t.click(submit()));const job=t.calls.at(-1);
  assert.equal(job.op,'request');assert.equal(job.side,'request');assert.equal(job.item,'sapphireGem');assert.equal(job.qty,4);assert.equal(job.price,4900);assert(job.requestId);
- log('289 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
+ log('311 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
  t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,174);
  const searchAccessories=fields()[0];
  t.write(searchAccessories,'크리스토퍼의 반지');assert.equal(opts().length,1);
@@ -350,7 +350,7 @@ async function requestForm(t){
  t.write(searchAccessories,'뮤즈의 공명 목걸이');assert.equal(opts().length,11);
  t.write(searchAccessories,'뮤즈 무효 15%');assert.equal(opts().length,1);
  t.write(searchAccessories,'허리벨트');assert.equal(opts().length,6);
- t.write(searchAccessories,'');t.click('기타 물품');assert.equal(opts().length,23);t.click('장비');assert.equal(opts().length,92);
+ t.write(searchAccessories,'');t.click('기타 물품');assert.equal(opts().length,23);t.click('장비');assert.equal(opts().length,114);
  const [filter,,coin]=fields();
  t.write(filter,'의류 모자');assert.equal(opts().length,1);assert.match(opts()[0].textContent,/선장의 모자/);
  t.write(filter,'상의');assert.ok(opts().some(o=>o.textContent.includes('선장의 자켓')));

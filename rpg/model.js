@@ -329,10 +329,22 @@ const RPG = (() => {
   [60,10.6, 1300, 151],
   [70,11.3, 1480, 160],
   [80,  12, 1650, 170],
-  [90,12.5, 1800, 180]
+  [90,12.5, 1800, 180],
+  [100, 13, 1850, 185],
+  [110,13.4,1900, 190],
+  [120,13.8,1950, 195],
+  [130,14.2,2000, 200],
+  [140,14.6,2050, 205],
+  [150, 15, 2100, 210],
+  [160,15.5,2150, 215],
+  [170, 16, 2200, 220],
+  [180,16.5,2250, 225],
+  [190, 17, 2300, 230],
+  [200,17.5,2350, 235]
  ];
  const ordinaryModels={rod:"SR",reel:"SP"};
- const finishes=['#445466','#334f5e','#495463','#453859','#165367','#404451','#383342','#324c66','#293b49','#181f33','#163e52'];
+ const finishes=['#445466','#334f5e','#495463','#453859','#165367','#404451','#383342','#324c66','#293b49','#181f33','#163e52',
+  '#1b5267','#334871','#453961','#643254','#753736','#80603e','#355646','#126467','#205690','#544585','#7394ad'];
  const threads=['#99a5a8','#4296a4','#bd9361','#8652a2','#77b8c5','#6b83a7','#b88740','#7499ac','#baa971','#d3aa5c'];
  const ordinaryPrices=[1500,2500,4000,6200,9000,12500,17000,23000,30000,39500];
  for(const type of ['rod','reel'])for(const [i,[level,rank,rushLimit,recovery]] of ordinaryTiers.entries()){
@@ -340,8 +352,12 @@ const RPG = (() => {
   const priceBase=ordinaryPrices[high?9:baseIndex]+(type==='rod'?200:0);
   const g={name:'BABA '+ordinaryModels[type]+' '+((i+1)*1000),type,style:'S',ordinary:true,rank,level,trait:0,
    price:high?Math.round(priceBase*(108+(i-10)*8)/100):priceBase,value:type==='rod'?75+i*15:recovery};
-  if(type==='rod')Object.assign(g,{rushLimit,blank:finishes[baseIndex],trim:high?'#e6b966':threads[baseIndex],length:.92+baseIndex*.011+.018,diameter:.75+Math.min(350,g.value)/480});
-  else if(high)g.art='reelS'+Math.min(baseIndex,9);
+  if(type==='rod')Object.assign(g,{rushLimit,blank:finishes[baseIndex],trim:high?'#e6b966':threads[baseIndex],length:.92+Math.min(baseIndex,10)*.011+.018,diameter:.75+Math.min(350,g.value)/480});
+  else if(high){
+   g.art='reelS'+Math.min(baseIndex,9);
+   // Explicit wind enables cm-per-turn scaling above the legacy 180 cm baseline.
+   if(level>=100)g.wind=rank*2+recovery/12;
+  }
   goods[id]=g;
  }
  const standardJigs=[

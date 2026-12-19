@@ -837,7 +837,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=guard-2"></script><script src="rpg/admin/test-play.js?v=boss-2"></script><script src="rpg/standby-wear.js?v=rod-condition-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=cup-controls-2"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=admin-test-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=shop-200-1"></script><script src="rpg/admin/test-play.js?v=boss-2"></script><script src="rpg/standby-wear.js?v=rod-condition-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=cup-controls-2"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=admin-test-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/castle/whales.js?v=111"></script>
@@ -1443,8 +1443,14 @@ const BABA = (() => {
   const item=RPG.goods[id];
   if(op==='exchangeMoonJig')return confirmTrade('교환',item.name,1,RPG.moonScaleCost,'개',
    ['착용 Lv.'+item.level,gearEffect(id)],BABA.shopImage(id),1,id);
-  if(op==='buy')return confirmTrade('구매',item.name,1,item.price,'개','',BABA.shopImage(id),1,id);
-  if(op==='papaBuy')return confirmTrade('구매',item.name,1,RPG.papaPrice(item),'개','피싱파파 사용권 1장 소모',BABA.shopImage(id),1,id);
+  if(op==='buy'||op==='papaBuy'){
+   const papa=op==='papaBuy',pass=papa?'피싱파파 사용권 1장 소모':'';
+   const note=item.ordinary?[
+    ['착용 Lv.'+item.level,RPG.level(hero())<item.level?'레벨 달성 후 장착 가능':'',pass].filter(Boolean).join(' · '),
+    gearEffect(id)
+   ]:pass;
+   return confirmTrade('구매',item.name,1,papa?RPG.papaPrice(item):item.price,'개',note,BABA.shopImage(id),1,id);
+  }
   if(op==='sell'||op==='papaSell')return confirmTrade('판매',item.name,1,RPG.salePrice(item),'개',['',gearEffect(id)],BABA.shopImage(id),where,id);
   if(op==='buyBread'){
    if(!Number.isSafeInteger(where)||where<1){$('rpgMsg').textContent='구매 수량을 확인해 주세요.';return false}
@@ -1568,6 +1574,22 @@ const BABA = (() => {
  const guide=section==='shop'||section==='papa'?BABA.shopGuide:null;
  guide?.addButton($('rpgTitle'));
  function row(title,sub,actions=[],image,itemId){const r=document.createElement('article');if(image&&assets[image]){const img=new Image();img.src=assets[image].src;img.alt='';if(RPG.goods[itemId]?.forgeLevel===7)img.className='forgeAura';if(image==='rustReel')img.style.filter='sepia(.85) saturate(.72) brightness(.77)';r.append(img)}const d=document.createElement('div');d.className='rpgDetail';const t=document.createElement('b'),small=document.createElement('small');setEpicItemText(t,title,itemId,!sub.includes('에픽'));setEpicItemText(small,sub,itemId,false);d.append(t,small);if(itemId)guide?.addLine(d,itemId);r.append(d,...actions);box.append(r);return r}
+ let gearJump,bestGearRow,bestGearLevel=0;
+ function shopRow(id,g,sub,actions){
+  const title=g.ordinary?'Lv.'+g.level+' · '+g.name:g.name;
+  const entry=row(title,sub,actions,thumbnail(id,g),id);
+  if(!g.ordinary||!RPG.soldInShop(g)||g.level>RPG.level(c)||g.level<=bestGearLevel)return;
+  if(!gearJump){
+   gearJump=button('',()=>{
+    bestGearRow.tabIndex=-1;
+    bestGearRow.focus({preventScroll:true});
+    bestGearRow.scrollIntoView({block:'center'});
+   });
+   box.insertBefore(gearJump,entry);
+  }
+  bestGearRow=entry;bestGearLevel=g.level;
+  gearJump.textContent='내 레벨 장비로 이동 · Lv.'+g.level;
+ }
  if(section==='crew'){
   $('rpgTitle').textContent='캐릭터 선택';
   if(crewOrigin==='bag')tabs.append(button('보관함으로',()=>open('bag')));
@@ -1710,7 +1732,7 @@ const BABA = (() => {
   for(const [id,g] of inDisplayOrder(forSale,RPG.papaPrice)){
    const qty=c.bag[id]||0;
    const price=RPG.papaPrice(g);
-   row(g.name,[gearEffect(id),price+'코인',g.ordinary?'착용 Lv.'+g.level:'',g.style==='S'?'스피닝':''].filter(Boolean).join(' · '),[button('구매',()=>act('papaBuy',id),!!qty||!c.papaPasses||c.coins<price,'shopBuy')],thumbnail(id,g),id);
+   shopRow(id,g,[gearEffect(id),price.toLocaleString()+'코인',g.style==='S'?'스피닝':''].filter(Boolean).join(' · '),[button('구매',()=>act('papaBuy',id),!!qty||!c.papaPasses||c.coins<price,'shopBuy')]);
   }
   if(category==='rod'){
    const heading=document.createElement('h3');heading.textContent='보물 로드 · 매입';box.append(heading);
@@ -1783,7 +1805,7 @@ const BABA = (() => {
  if(!purchasable&&!count)continue;
  const actions=[];if(purchasable)actions.push(button('구매',()=>act('buy',id),c.coins<g.price||g.type!=='acc'&&count>0,'shopBuy'));if(g.type!=='jig'&&count>RPG.wearers(state,id).length)actions.push(button(RPG.tradeLocked(state,id)?'🔒 거래 잠금':'판매 '+RPG.salePrice(g),()=>sellItems('sell',id,count-RPG.wearers(state,id).length),RPG.tradeLocked(state,id)))
  const effect=gearEffect(id);
- row(g.name,(g.brand&&!g.name.startsWith(g.brand)?g.brand+' · ':'')+effect+' · 보유 '+count+(purchasable?' · '+g.price.toLocaleString()+'코인':'')+(g.ordinary||g.level>1?' · 착용 Lv.'+g.level:''),actions,thumbnail(id,g),id)
+ shopRow(id,g,(g.brand&&!g.name.startsWith(g.brand)?g.brand+' · ':'')+effect+' · 보유 '+count+(purchasable?' · '+g.price.toLocaleString()+'코인':'')+(!g.ordinary&&g.level>1?' · 착용 Lv.'+g.level:''),actions)
  }
  }
  function gearEffect(id,count=1){

@@ -29,7 +29,8 @@ function form() {
   const context = vm.createContext({
     $: element, targetSelect: { value: 'member', selectedOptions: [{ textContent: '회원' }] },
     memberId: 'admin', canResetQuota: true, payingMember: false, loadingMembers: false,
-    confirm: s => { confirmations.push(s); return true; },
+    BabaDialog: {picker() {}}, setupAdminNotice() {}, epicStatLabels: {},
+    confirmAdminAction: async (title,s) => { confirmations.push(s); return true; },
     crypto: require('node:crypto').webcrypto, readStored: (_,k) => stored.get(k),
     writeStored: (_,k,v) => v === null ? stored.delete(k) : stored.set(k,v),
     gameApi: async (_,p) => { requests.push(p); if(failNext) { failNext=false; throw Error('network'); } },
@@ -154,6 +155,7 @@ test('the selector includes every bag item and epic generator once, and searchin
   assert.deepEqual(ids(),['tranium']);
   search.value='high';search.oninput();
   assert.ok(ids().includes('rodS5High') && ids().includes('reelS9High'));
+  assert.ok(ids().includes('rodS21High') && ids().includes('reelS21High'));
   assert.ok(!ids().some(id=>/^(rod|reel)B\d/.test(id)));
   search.value='베이트';search.oninput();
   assert.deepEqual(ids(),[]);
