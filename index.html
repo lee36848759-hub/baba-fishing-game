@@ -479,6 +479,15 @@ body[data-road-whiteout] #exitOverlay{z-index:102}
  #menu .modal:has(.jigFish:only-child) .spotHeading{column-gap:4px;font-size:14px}
  #menu .modal:has(.jigFish:only-child) #tripResetTime{font-size:11px}
 }
+/* The fusion rod sprite points left. Keep the grip on the shelf and the guides underneath. */
+#rpgRows .gearDisplay img[src*="/fusionRod.webp"]{
+ inset:0 -10%;width:auto;max-width:120%;height:9%;object-position:center;
+ transform:rotate(-45deg) scale(-1,1.4);
+}
+#rpgRows .gearDisplay img[src*="/fusionRod.webp"]:has(+ .bagLockBadge){
+ translate:-8px;max-width:calc(140% - 46px);
+}
+#bagItemImage[src*="/fusionRod.webp"]{transform:rotate(-45deg) scale(-1.2,1.65);pointer-events:none}
 img[src$="#s-grade"],#rpgPanel #rpgRows img[src$="#s-grade"]{
  filter:brightness(1.11) drop-shadow(0 0 2px #fff0ae) drop-shadow(0 0 6px #eda83bc9);
  animation:epicArtPulse 2.6s ease-in-out infinite;
