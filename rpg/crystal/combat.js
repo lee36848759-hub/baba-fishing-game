@@ -2,9 +2,10 @@
 // is known. Unrelated encounters and unequipped guards consume no rolls.
 const CrystalCombat=(()=>{
  function counter(fish,hero,rand=Math.random){
-  if(fish?.loc!=='crystalGate')return null;
-  // The whale can take either hook. A pair fights and counters as one.
-  const chance=Math.max(...RPG.landedFish(fish).map(item=>item.counterChance??(item.boss?.50:.30)));
+  if(fish?.loc!=='crystalGate'&&fish?.loc!=='crystalCastle')return null;
+  // One counter check per landed effect, even when both knights are in the water.
+  const chance=fish.loc==='crystalCastle'?.50:
+   Math.max(...RPG.landedFish(fish).map(item=>item.counterChance??(item.boss?.50:.30)));
   if(rand()>=chance)return null;
   const {reflectGuard}=RPG.crystalStats(hero);
   return reflectGuard>0&&rand()<reflectGuard?'guard':'reflect';
@@ -34,7 +35,7 @@ const CrystalCombat=(()=>{
   }
   ctx.putImageData(pixels,0,0);
  }
- function display(mode,seconds,time,reduced){
+ function display(mode,seconds,time,reduced,guardedEffect){
   if(!mode){
    if(layer&&!layer.hidden)layer.hidden=true;
    return;
@@ -45,7 +46,7 @@ const CrystalCombat=(()=>{
    layer.dataset.mode=mode;
    title.textContent=mode==='guard'?'카운터 무효':'chaos!';
   }
-  const label=mode==='guard'?'크리스탈 티아라':mode==='death'?'즉사 반사 · 미션 실패':'스턴 반사 · 조작 불가 '+seconds+'초';
+  const label=mode==='guard'?(guardedEffect==='death'?'즉사와':'스턴과')+' 반사 모두 취소':mode==='death'?'즉사 반사 · 미션 실패':'스턴 반사 · 조작 불가 '+seconds+'초';
   if(detail.textContent!==label)detail.textContent=label;
   if(mode!=='guard')staticFrame(reduced?0:Math.floor(time*12));
  }

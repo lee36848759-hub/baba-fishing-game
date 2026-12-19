@@ -79,6 +79,11 @@ const PointPicker=(()=>{
   function picture(key){
    const thumb=span('pointView');
    thumb.setAttribute('aria-hidden','true');
+   if(key==='crystalCastle'){
+    const image=BABA.shopState().crystalCastleUnlocked?'open':'front';
+    thumb.style.background='url("rpg/castle/'+image+'.webp") center / cover no-repeat';
+    return thumb;
+   }
    if(key==='crystalGate'){
     const image=BABA.shopState().crystalGateUnlocked?'gate':'gate-closed';
     thumb.style.background='url("rpg/crystal/'+image+'.webp?v=distant-1") center / cover no-repeat';
@@ -108,6 +113,9 @@ const PointPicker=(()=>{
    button.disabled=option.disabled||!!lock;
    if(lock)point.detail=lock;
    if(point.key==='crystalGate')point.detail='챔피언 이상 · '+(state.crystalGateUnlocked?'성문 열림':'성문 닫힘');
+   if(point.key==='crystalCastle'&&!lock){
+    point.detail=state.crystalCastleUnlocked?'뿔고래 30종 · 여왕의 연구실':'뿔고래 30종 · 문지기 라울과 뮤즈';
+   }
    button.setAttribute('aria-label',point.title+' · Lv.'+point.level+' · '+point.detail);
    if(option.selected)button.setAttribute('aria-current','true');
    const body=span('pointText'),meta=span('pointMeta'),level=span('pointLevel');
@@ -196,10 +204,12 @@ const PointPicker=(()=>{
   });
   select.addEventListener('change',sync);
   window.addEventListener('pageshow',sync);
-  window.addEventListener('crystalGateChange',()=>{
+  function refreshCastle(){
    sync();
    if(dialog.open)populate();
-  });
+  }
+  window.addEventListener('crystalGateChange',refreshCastle);
+  window.addEventListener('crystalCastleChange',refreshCastle);
   showBungman(RPG.bungmanLocation());
   sync();
   select.after(opener);

@@ -402,6 +402,22 @@ body:not([data-phase="fight"]) #info .fightVital{display:none}
  #fightAlerts[data-shock] #eelShock{position:static;transform:rotate(-6deg)}
  #fightAlerts[data-shock] #fishingSignal[data-signal]{position:static;transform:none;animation:none;font-size:clamp(15px,4.3vw,23px);padding:.32em .56em}
 }
+#knightCall:not([hidden]){
+ position:fixed;z-index:4;top:64%;left:50%;transform:translate(-50%,-50%);pointer-events:none;
+ width:min(95vw,430px);text-align:center;white-space:nowrap;
+ color:#ffecba;text-shadow:0 1px 3px #001723;letter-spacing:.02em;
+ font:900 clamp(17px,5vw,24px)/1.3 "AppleMyungjo","Batang",serif;padding:.4em 0;
+ background:linear-gradient(90deg,transparent,#082541f2 19% 81%,transparent);
+ border-block:1px solid;border-image:linear-gradient(90deg,transparent,#b18755,#fff6ca,#b18755,transparent) 1;
+}
+#knightCall::before,#knightCall::after{content:"✧";color:#98f5ff;margin-inline:.45em}
+@media(orientation:portrait) and (max-height:750px){
+ #knightCall:not([hidden]){top:max(40%,259px)}
+ #knightCall:not([hidden])~#message{visibility:hidden}
+}
+@media(orientation:landscape){
+ #knightCall:not([hidden]){top:21%;left:60%;width:min(44vw,410px);font-size:clamp(14px,2.5vw,22px)}
+}
 #fishingSignal{display:none}
 #fishingSignal[data-signal]{display:block;position:absolute;top:51%;left:50%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;white-space:nowrap;padding:.4em .9em;border:2px solid currentColor;border-radius:12px;font-size:clamp(18px,4vw,30px);font-weight:900;background:#082b31;color:#a0fff0}
 #fishingSignal[data-signal="rush"]{background:#471d0d;color:#ffdc9d}
@@ -650,7 +666,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
 @media(min-width:790px) and (max-width:980px){
  #menu .modal #location{font-size:clamp(11px,1.35vw,13px)}
 }
-</style><link rel="stylesheet" href="rpg/island/lab.css?v=scholar-size-1"><link rel="stylesheet" href="rpg/admin/character.css?v=3.19.1"><link rel="stylesheet" href="rpg/admin/equipment.css?v=3.19.0"><link rel="stylesheet" href="rpg/port/sources.css?v=3.19.2"><link rel="stylesheet" href="rpg/wings/locker.css?v=wing-balance-1"><style>
+</style><link rel="stylesheet" href="rpg/castle/court.css?v=111"><link rel="stylesheet" href="rpg/island/lab.css?v=scholar-size-1"><link rel="stylesheet" href="rpg/admin/character.css?v=3.19.1"><link rel="stylesheet" href="rpg/admin/equipment.css?v=3.19.0"><link rel="stylesheet" href="rpg/port/sources.css?v=3.19.2"><link rel="stylesheet" href="rpg/wings/locker.css?v=wing-balance-1"><style>
 #cabinWings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
 #rpgPanel[data-section="bag"] #cabinWings:not([hidden]){display:block;z-index:0}
 @media(max-width:680px) and (orientation:portrait){
@@ -690,7 +706,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
  <div class="tradeTotal" id="tradeTotal" aria-live="polite"></div>
  <div class="tradeActions"><button type="button" class="tradeCancel" autofocus>취소</button><button type="button" class="tradeAccept"></button></div>
 </dialog>
-<dialog id="catchTreasure" aria-labelledby="catchTreasureTitle catchTreasureName" aria-describedby="catchTreasureEffect"><h2 id="catchTreasureTitle">보물 획득!</h2><img alt=""><h3 id="catchTreasureName"></h3><p id="catchTreasureEffect"></p><button type="button" autofocus>확인</button></dialog><canvas id="game" role="img" aria-label="루피의 바다낚시. 조로와 상디가 함께 낚시하고 나미, 쵸파, 우솝이 응원합니다."></canvas><div id="gameTools" role="group" aria-label="게임 설정"><button id="soundToggle" type="button" aria-label="게임 소리">🔊 소리 켜짐</button><button id="exitGame" type="button">🚪 게임 종료</button><button id="vibrationToggle" type="button" aria-pressed="true">📳 진동 켜짐</button><button id="pauseGame" type="button" aria-haspopup="dialog" aria-keyshortcuts="Escape">⏸ 일시정지</button></div><dialog id="fightPause" aria-labelledby="fightPauseTitle" aria-describedby="pauseReason pauseDetail"><h2 id="fightPauseTitle">⏸ 낚시 일시정지</h2><p id="pauseReason"></p><p id="pauseDetail" class="pauseDetail">거리·장력·물고기 상태와 남은 효과 시간이 유지됩니다.</p><button id="resumeFishing" type="button" autofocus>▶ 계속 낚시하기</button></dialog><div id="exitOverlay" role="dialog" aria-modal="true" aria-label="게임 종료 확인"><div class="modal"><h1>게임을 종료할까요?</h1><p>현재 진행 중인 낚시는 종료됩니다.<br>이미 저장된 최고 기록은 유지됩니다.</p><button id="confirmExit" type="button">출조 프로그램으로 돌아가기</button><button id="cancelExit" class="cancelExit" type="button">계속 낚시하기</button></div></div><div id="hud"><header><div class="hudReadouts"><div class="brand">TEAM BABA <span id="spotName">낚시터</span></div><div class="sub">월간 대물왕</div><div class="panel"><div class="label"><span>낚싯줄 장력</span><b id="tensionText">0%</b></div><div class="meter"><div class="fill" id="tensionBar"></div></div><div class="label"><span>랜딩</span><b id="progressText">0%</b></div><div class="meter"><div class="fill" id="progressBar" style="background:#54b9ed"></div></div></div><div id="info"><span>대상어: <b id="fish">???</b></span><br><span>거리: <b id="distance">-</b></span><br><span class="fightVital">물고기 체력 <b id="stamina">100%</b></span><span class="fightVital">내 체력 <b id="anglerHealth">100%</b></span><span>상태: <b id="state">준비</b></span><br><b id="quotaHud">남은 출조 확인 중…</b></div></div><div class="pill" id="best">최고 기록: -</div></header><div id="fightAlerts"><div id="eelShock" role="status" hidden>감전!</div><div id="fishingSignal" role="status"></div></div><div id="missSignal" role="status" hidden></div><div id="message">출조 준비!</div><div id="hint">릴 감기: 누르고 있기 · 드랙 풀기: 누르고 있기</div><div id="controls">
+<dialog id="catchTreasure" aria-labelledby="catchTreasureTitle catchTreasureName" aria-describedby="catchTreasureEffect"><h2 id="catchTreasureTitle">보물 획득!</h2><img alt=""><h3 id="catchTreasureName"></h3><p id="catchTreasureEffect"></p><button type="button" autofocus>확인</button></dialog><canvas id="game" role="img" aria-label="루피의 바다낚시. 조로와 상디가 함께 낚시하고 나미, 쵸파, 우솝이 응원합니다."></canvas><div id="gameTools" role="group" aria-label="게임 설정"><button id="soundToggle" type="button" aria-label="게임 소리">🔊 소리 켜짐</button><button id="exitGame" type="button">🚪 게임 종료</button><button id="vibrationToggle" type="button" aria-pressed="true">📳 진동 켜짐</button><button id="pauseGame" type="button" aria-haspopup="dialog" aria-keyshortcuts="Escape">⏸ 일시정지</button></div><dialog id="fightPause" aria-labelledby="fightPauseTitle" aria-describedby="pauseReason pauseDetail"><h2 id="fightPauseTitle">⏸ 낚시 일시정지</h2><p id="pauseReason"></p><p id="pauseDetail" class="pauseDetail">거리·장력·물고기 상태와 남은 효과 시간이 유지됩니다.</p><button id="resumeFishing" type="button" autofocus>▶ 계속 낚시하기</button></dialog><div id="exitOverlay" role="dialog" aria-modal="true" aria-label="게임 종료 확인"><div class="modal"><h1>게임을 종료할까요?</h1><p>현재 진행 중인 낚시는 종료됩니다.<br>이미 저장된 최고 기록은 유지됩니다.</p><button id="confirmExit" type="button">출조 프로그램으로 돌아가기</button><button id="cancelExit" class="cancelExit" type="button">계속 낚시하기</button></div></div><div id="hud"><header><div class="hudReadouts"><div class="brand">TEAM BABA <span id="spotName">낚시터</span></div><div class="sub">월간 대물왕</div><div class="panel"><div class="label"><span>낚싯줄 장력</span><b id="tensionText">0%</b></div><div class="meter"><div class="fill" id="tensionBar"></div></div><div class="label"><span>랜딩</span><b id="progressText">0%</b></div><div class="meter"><div class="fill" id="progressBar" style="background:#54b9ed"></div></div></div><div id="info"><span>대상어: <b id="fish">???</b></span><br><span>거리: <b id="distance">-</b></span><br><span class="fightVital">물고기 체력 <b id="stamina">100%</b></span><span class="fightVital">내 체력 <b id="anglerHealth">100%</b></span><span>상태: <b id="state">준비</b></span><br><b id="quotaHud">남은 출조 확인 중…</b></div></div><div class="pill" id="best">최고 기록: -</div></header><div id="fightAlerts"><div id="eelShock" role="status" hidden>감전!</div><div id="fishingSignal" role="status"></div></div><div id="missSignal" role="status" hidden></div><div id="knightCall" role="status" hidden></div><div id="message">출조 준비!</div><div id="hint">릴 감기: 누르고 있기 · 드랙 풀기: 누르고 있기</div><div id="controls">
 <div id="captainArrival" role="status" hidden>
  <img alt="" loading="lazy" decoding="async" src="rpg/ghost/pirateCaptain.webp">
  <div><small>유령섬 · 메가급 보스</small><strong>해적선장</strong></div>
@@ -764,7 +780,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
   <use xlink:href="#forge-punch" transform="translate(47 295) scale(1.08 1.16)" fill="url(#forge-flare)"/>
  </g>
 </svg>
-<p class="portSpeech">돈 되는 건 뭐든지 거래해.</p><span class="portToken" hidden></span><div class="portNews" hidden aria-label="최근 고액 당첨"></div></div></div><aside><header><button type="button" data-back aria-label="뒤로">←</button><h2 id="portName"></h2><b data-balance></b></header><div id="portControls"></div><p class="portStatus" aria-live="polite"></p><button type="button" class="gold" data-port-home>메인으로</button></aside></dialog><div id="menu"><div class="modal"><h1 id="modalTitle">🎣 바바 대물낚시 v1.1.1</h1><p id="modalDesc"></p><button id="blockedMain" type="button" hidden>메인으로</button><canvas id="catchArt" width="700" height="330" hidden></canvas><div class="spotHeading"><span class="spotHeadingTitle"><label for="location">🎯 낚시 장소 선택</label><button id="openLogbook" type="button" aria-haspopup="dialog">📖 항해일지</button></span><small id="tripResetTime">출조 초기화 09시·13시·17시·21시</small><strong id="bungmanNews" role="status" style="color:#ffe1a8"></strong></div><select id="location" aria-describedby="tripResetTime"><option value="fishing">낚시터 ★ · 추천 Lv.1</option><option value="rocks">갯바위 ★★ · 추천 Lv.10</option><option value="deep">심해 ★★ · 추천 Lv.15</option><option value="windmill">풍차 마을 앞바다 ★★★ · 추천 Lv.25</option><option value="mystery">미스터리 섬 ★★★ · 추천 Lv.30</option><option value="scylla">스킬라의 해협 ★★★★ · Lv.40</option><option value="egghead">에그헤드 해역 ★★★★★ · Lv.55</option><option value="kingdom">가라앉은 왕국 ★★★★★ · Lv.65</option><option value="lighthouse">절망의 등대섬 ★★★★★ · Lv.73</option><option value="sunkenGate">백각기사의 침수 성문 ★★★★★★ · Lv.80</option><option value="dreamIsland">몽환의 섬 ★★★★★★★ · 심해 · Lv.85</option><option value="blackRoad">흑해로 가는 길 ★★★★★★★ · Lv.85 · 몽환섬지기 포획</option><option value="blackSea">심연의 흑해 ★★★★★★★ · Lv.90</option><option value="descendantsSea">후손들의 섬 ★★★★★ · Lv.95</option><option value="darkSea">암흑의 공포 ★★★★★★★ · Lv.97</option><option value="poseidonSea">포세이돈과의 조우 ★★★★★★★ · Lv.99</option><option value="ghostIsland">유령섬 ★★★★★★★ · Lv.100</option><option value="crystalGate">크리스탈성 입구 ★★★★★★★ · Lv.105 · 챔피언 이상</option></select>
+<p class="portSpeech">돈 되는 건 뭐든지 거래해.</p><span class="portToken" hidden></span><div class="portNews" hidden aria-label="최근 고액 당첨"></div></div></div><aside><header><button type="button" data-back aria-label="뒤로">←</button><h2 id="portName"></h2><b data-balance></b></header><div id="portControls"></div><p class="portStatus" aria-live="polite"></p><button type="button" class="gold" data-port-home>메인으로</button></aside></dialog><div id="menu"><div class="modal"><h1 id="modalTitle">🎣 바바 대물낚시 v1.1.1</h1><p id="modalDesc"></p><button id="blockedMain" type="button" hidden>메인으로</button><canvas id="catchArt" width="700" height="330" hidden></canvas><div class="spotHeading"><span class="spotHeadingTitle"><label for="location">🎯 낚시 장소 선택</label><button id="openLogbook" type="button" aria-haspopup="dialog">📖 항해일지</button></span><small id="tripResetTime">출조 초기화 09시·13시·17시·21시</small><strong id="bungmanNews" role="status" style="color:#ffe1a8"></strong></div><select id="location" aria-describedby="tripResetTime"><option value="fishing">낚시터 ★ · 추천 Lv.1</option><option value="rocks">갯바위 ★★ · 추천 Lv.10</option><option value="deep">심해 ★★ · 추천 Lv.15</option><option value="windmill">풍차 마을 앞바다 ★★★ · 추천 Lv.25</option><option value="mystery">미스터리 섬 ★★★ · 추천 Lv.30</option><option value="scylla">스킬라의 해협 ★★★★ · Lv.40</option><option value="egghead">에그헤드 해역 ★★★★★ · Lv.55</option><option value="kingdom">가라앉은 왕국 ★★★★★ · Lv.65</option><option value="lighthouse">절망의 등대섬 ★★★★★ · Lv.73</option><option value="sunkenGate">백각기사의 침수 성문 ★★★★★★ · Lv.80</option><option value="dreamIsland">몽환의 섬 ★★★★★★★ · 심해 · Lv.85</option><option value="blackRoad">흑해로 가는 길 ★★★★★★★ · Lv.85 · 몽환섬지기 포획</option><option value="blackSea">심연의 흑해 ★★★★★★★ · Lv.90</option><option value="descendantsSea">후손들의 섬 ★★★★★ · Lv.95</option><option value="darkSea">암흑의 공포 ★★★★★★★ · Lv.97</option><option value="poseidonSea">포세이돈과의 조우 ★★★★★★★ · Lv.99</option><option value="ghostIsland">유령섬 ★★★★★★★ · Lv.100</option><option value="crystalGate">크리스탈성 입구 ★★★★★★★ · Lv.105 · 챔피언 이상</option><option value="crystalCastle">크리스탈성 정문 ★★★★★★★ · Lv.111 · 뿔고래와 문지기</option></select>
 <details id="tripDetails" class="baba-fold">
  <summary>출조 정보 · 적용 효과<span class="tripRepair">수리 필요</span><span class="tripLogin">재인증 필요</span><span class="tripRetry">조회 실패</span></summary>
  <strong id="spotBoss"></strong>
@@ -809,12 +825,17 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=mega-seahorse-1"></script><script src="rpg/standby-wear.js?v=rod-condition-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=cup-controls-2"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=christopher-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=castle-111-1"></script><script src="rpg/standby-wear.js?v=rod-condition-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=cup-controls-2"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=christopher-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
+<script src="rpg/castle/species.js?v=111"></script>
+<script src="rpg/castle/whales.js?v=111"></script>
+<script src="rpg/castle/battle.js?v=111"></script>
+<script src="rpg/castle/scene.js?v=111"></script>
+<script src="rpg/castle/court.js?v=111"></script>
 <script src="rpg/crystal/fish-art.js?v=refraction-1"></script>
 <script src="rpg/crystal/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/whale.js?v=refraction-1"></script>
-<script src="rpg/crystal/combat.js?v=1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=sail-1"></script><script src="rpg/spool-line.js?v=braid-1"></script><script src="rpg/angler-art.js?v=braid-1"></script><script src="rpg/sail/foredeck.js?v=2"></script><script src="rpg/pets/standby.js?v=landing-1"></script><script src="rpg/grip-art.js?v=cabin-tone-1"></script><script src="rpg/fight-rig.js?v=shock-1"></script><script src="rpg/boss-skills.js?v=1"></script><script>
+<script src="rpg/crystal/combat.js?v=castle-111-1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=storm-2"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=sail-1"></script><script src="rpg/spool-line.js?v=braid-1"></script><script src="rpg/angler-art.js?v=castle-111-1"></script><script src="rpg/sail/foredeck.js?v=castle-111-1"></script><script src="rpg/pets/standby.js?v=landing-1"></script><script src="rpg/grip-art.js?v=cabin-tone-1"></script><script src="rpg/fight-rig.js?v=castle-111-1"></script><script src="rpg/boss-skills.js?v=1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -835,8 +856,8 @@ function setStatusText(element,text){
 function setEpicItemText(element,text,item,addLabel = true){
  const key=typeof item==='string'?item:item?.id;
  const gear=typeof item==='string'?RPG.goods[item]:item;
- const recipe=['knight','royalrod','knightReel','royalRod','fusionRod','fusionReel'].includes(key);
- const epic=recipe||gear?.epic===true||/^want_(rod|reel|fusionRod|fusionReel)_[SABC]$/.test(key||'')||
+ const recipe=['knight','royalrod','knightReel','royalRod','fusionRod','fusionReel','crystalRod','crystalReel'].includes(key);
+ const epic=recipe||gear?.epic===true||/^want_(rod|reel|fusionRod|fusionReel|crystalRod|crystalReel)_[SABC]$/.test(key||'')||
   (['rod','reel'].includes(gear?.type)&&(gear.grade||/^에픽(?:\s|$)/.test(gear.baseId?RPG.goods[gear.baseId]?.effect:gear.effect||gear.description||'')));
  const value=String(text??''),at=value.indexOf('에픽');
  if(!epic||(at<0&&!addLabel)){
@@ -844,7 +865,7 @@ function setEpicItemText(element,text,item,addLabel = true){
   return element;
  }
  const badge=document.createElement('span');
- const isS=gear?.grade==='S'||/^want_(rod|reel|fusionRod|fusionReel)_S$/.test(key||'');
+ const isS=gear?.grade==='S'||/^want_(rod|reel|fusionRod|fusionReel|crystalRod|crystalReel)_S$/.test(key||'');
  badge.className=!isS?'epicItemLabel':gear?.forgeLevel===7?'epicItemLabel forgeGrade':'epicItemLabel sGrade';
  badge.textContent='에픽';
  if(at<0)element.replaceChildren(badge,' '+value);
@@ -908,6 +929,7 @@ const BABA = (() => {
  registerAsset('heraclesRing','rpg/treasures/heraclesRing.webp?v=clean-edge-1');
  registerAsset('blackKnightSpearTip','rpg/gate/blackKnightSpearTip.png');
  for(const id of Object.keys(RPG.blackSeaRelics))registerAsset(id,'rpg/black/'+id+'.webp');
+ for(const id of ['whiteQuartz','blackQuartz','amethyst','roseQuartz','raulRing','museNecklace','crystalRod','crystalReel'])registerAsset(id,'rpg/castle/'+id+'.webp');
  for(const id of ['tranium','fusionRod','fusionReel','scholarJig'])registerAsset(id,'rpg/island/'+id+'.webp');
  for(const id of ['keeperFang','keeperScale','deepSeaRod'])registerAsset(id,'rpg/dream/'+id+'.webp'+(id==='deepSeaRod'?'?v=rainbow-1':''));
  assets.afterglowRod={src:'rpg/lighthouse/afterglowRod.webp?v=cutout-1'};
@@ -938,7 +960,7 @@ const BABA = (() => {
   if(!g)return id;
   if(RPG.crystalGear.includes(g.art))return g.art;
   // Select the glow before stripping the item's enhancement level.
-  if(['royalRod','knightReel','fusionRod','fusionReel'].includes(g.art)){
+  if(['royalRod','knightReel','fusionRod','fusionReel','crystalRod','crystalReel'].includes(g.art)){
    if(g.forgeLevel===7||g.grade!=='S')return g.art;
    const glow=g.art+'Glow';
    assets[glow]??={src:assets[g.art].src+'#s-grade'};
@@ -1338,7 +1360,7 @@ const BABA = (() => {
   if(data.rpg&&(local||data.revision>=lastRevision)){
    const itemDialog=$('bagItemDialog');
    if(itemDialog?.open&&(data.revision!==lastRevision||state.active!==data.rpg.active))itemDialog.close();
-   lastRevision=data.revision??-1;state=data.rpg;refresh();syncBagLevel(data.memberId);BABA.syncIslandLab?.();BABA.checkWings?.()
+   lastRevision=data.revision??-1;state=data.rpg;refresh();syncBagLevel(data.memberId);BABA.syncIslandLab?.();BABA.syncCrystalCourt?.(action==='saveCatch');BABA.checkWings?.()
   }
   return data
  }
@@ -1614,9 +1636,10 @@ const BABA = (() => {
   }
   const royalRods=variantListings('royalRod','rod','왕국기사의 로드',65,RPG.epicEquipment.royalrod.options);
   const knightReels=variantListings('knightReel','reel','왕국기사의릴',45,'에픽 스피닝 릴 · 릴링 +30~50%p · 릴링 미스 확률 −10~20%p · 릴 회수량 160~200cm/회전 · 보물 발견 +10~40% · 보스 등장 +10~40% · 조립 시 능력치 무작위 결정 (S/A/B/C 등급)');
-  for(const [art,type,entries] of [['fusionRod','rod',royalRods],['fusionReel','reel',knightReels]]){
+  for(const [art,type,entries,level] of [['fusionRod','rod',royalRods,90],['fusionReel','reel',knightReels,90],
+    ['crystalRod','rod',royalRods,111],['crystalReel','reel',knightReels,111]]){
    const {name,options}=RPG.epicEquipment[art];
-   entries.push(...variantListings(art,type,name,90,options));
+   entries.push(...variantListings(art,type,name,level,options));
   }
   function buybackList(items){
    for(const [id,g] of inDisplayOrder(items,RPG.salePrice)){
@@ -1857,7 +1880,7 @@ const BABA = (() => {
   panel.append(element('div','maxChanceExtras','MAX 적중 시 · '+effects.join(' · ')),
    element('small','abilityNote','실제 회수량이 있을 때 즉사를 먼저 판정합니다. 장비별 스턴은 별도로 판정하며, 기본 스턴은 마지막에 판정합니다.'));
   const {reflectGuard}=RPG.crystalStats(c);
-  if(reflectGuard)panel.append(element('small','abilityNote','크리스탈 티아라 · 적의 카운터 무효 확률 '+percent(reflectGuard)));
+  if(reflectGuard)panel.append(element('small','abilityNote','장비 합산 카운터 무효 확률 '+percent(reflectGuard)+' · 무효 시 스턴·즉사와 반사가 모두 취소됩니다.'));
   return panel;
  }
  function tradeLockButton(id,title,dialog){
@@ -1880,7 +1903,7 @@ const BABA = (() => {
   image.style.filter=id==='rustReel'?'sepia(.85) saturate(.72) brightness(.77)':'';
   setEpicItemText($('bagItemName'),g.name,id,!effect.includes('에픽'));
   $('bagItemStock').textContent=(locked?'🔒 거래 잠금 중':'잠금 해제 상태')+' · 보유 '+c.bag[id]+'개';
-  $('bagItemDetail').textContent=id==='forgeStone'?'장비 강화 재료':g.type==='part'?'조립 부품':g.type==='scrap'?'조립 부품 · 장착 불가':detail;
+  $('bagItemDetail').textContent=id==='forgeStone'?'장비 강화 재료':RPG.crystalMaterials.includes(id)?'크리스탈 연구실 제작 재료':g.type==='part'?'조립 부품':g.type==='scrap'?'조립 부품 · 장착 불가':detail;
   setEpicItemText($('bagItemEffect'),effect,id,false);
   const actions=$('bagItemActions');
   actions.replaceChildren(tradeLockButton(id,g.name,dialog));
@@ -2132,8 +2155,8 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,bagBusy:()=>busy,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=cup-controls-2"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=rooms-1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=arena-1"></script><script src="rpg/raid/contest.js?v=rooms-1"></script><script src="rpg/wings/art.js?v=wing-depth-2"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=electric-pair-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=scholar-once-1"></script><script src="rpg/port/sources.js?v=christopher-1"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=forge-sound-1"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=board-dialogs-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
-(()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={crystalGate:'크리스탈성 입구',ghostIsland:'유령섬',poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
+</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=cup-controls-2"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=rooms-1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=arena-1"></script><script src="rpg/raid/contest.js?v=rooms-1"></script><script src="rpg/wings/art.js?v=wing-depth-2"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=electric-pair-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=scholar-once-1"></script><script src="rpg/port/sources.js?v=castle-111-1"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=castle-111-1"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=board-dialogs-1"></script><script src="windmill/fish-art.js?v=fin-clips-2"></script><script>
+(()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={crystalCastle:'크리스탈성 정문',crystalGate:'크리스탈성 입구',ghostIsland:'유령섬',poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'에그헤드 해역',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
 for(const [index,option] of Array.from($('location').options).entries()){
@@ -2535,6 +2558,8 @@ const epicStatLabels={
  fusionRod:['버티기 한도','후킹 (%p)','파워후킹 MAX 증가 (%)','보물 발견 증가 (%)','MAX 적중 시 즉사 확률 (%)'],
  fusionReel:['릴 회수량 (cm/회전)','릴링 증가 (%p)','릴링 미스 감소 (%p)','보물 발견 증가 (%)','보스 등장 증가 (%)'],
  royalrod:['버티기 한도','후킹 (%p)','파워후킹 MAX 증가 (%)','보물 발견 증가 (%)','스턴 지속시간 (초)'],knight:['릴링 증가 (%p)','릴링 미스 감소 (%p)','릴 회수량 (cm/회전)','보물 발견 증가 (%)','보스 등장 증가 (%)']};
+epicStatLabels.crystalRod=epicStatLabels.fusionRod;
+epicStatLabels.crystalReel=epicStatLabels.fusionReel;
 function selectedEpicKey(id){
   return [RPG.epicEquipment[id]?.keyPrefix||id,...Array.from(epicFields.querySelectorAll('select'),field=>field.value)].join('_');
 }
@@ -2842,6 +2867,7 @@ const catalog={...waters};
 if(waters.ghostIsland)catalog.ghostIsland=[...ghostSpecies.flatMap(f=>[f.name,f.ghostName]),waters.ghostIsland[0]];
 // List the champions first, then the bosses encountered on the crossing.
 catalog.blackRoad=[...waters.blackRoad.slice(blackRoadBosses.length),...blackRoadBosses];
+if(waters.crystalCastle)catalog.crystalCastle=[...waters.crystalCastle.slice(2),...waters.crystalCastle.slice(0,2)];
 if(waters.crystalGate)catalog.crystalGate=[...waters.crystalGate.slice(1),waters.crystalGate[0]];
 for(const key of ['windmill','dreamIsland','blackSea']){
  const [boss,...regular]=waters[key];
@@ -2860,7 +2886,7 @@ function catchArtPath(name,location){
   if(source==='mystery'&&islandCatchArt[name])return islandCatchArt[name];
   return catchArtSources[name]||(!source?islandCatchArt[name]:undefined);
 }
-const badges={crystalGate:'💎',ghostIsland:'👻',poseidonSea:'🔱',darkSea:'🌕',descendantsSea:'🏝️',blackRoad:'🌊',blackSea:'♞',dreamIsland:'🌈',sunkenGate:"🐋",lighthouse:"🌙",kingdom:'👑',egghead:'⚙️',scylla:'🔱',windmill:'⛵',fishing:'🎣',rocks:'🪨',deep:'⚓',mystery:'🐙'};
+const badges={crystalCastle:'🏰',crystalGate:'💎',ghostIsland:'👻',poseidonSea:'🔱',darkSea:'🌕',descendantsSea:'🏝️',blackRoad:'🌊',blackSea:'♞',dreamIsland:'🌈',sunkenGate:"🐋",lighthouse:"🌙",kingdom:'👑',egghead:'⚙️',scylla:'🔱',windmill:'⛵',fishing:'🎣',rocks:'🪨',deep:'⚓',mystery:'🐙'};
 const journalLocations=Array.from($('location').options,o=>o.value).filter(k=>catalog[k]);
 function badgeRow(earned=[]){
  return journalLocations.filter(k=>earned.includes(k)).map(k=>'<span class="badgeRow" title="'+locationNames[k]+' 도감 완성 훈장">'+badges[k]+'</span>').join(' ');
@@ -2906,7 +2932,7 @@ function renderJournal(){
  const myRank=data.myRanks[k];
  const standings='<h4>'+badges[k]+' '+locationNames[k]+' 도감 완성자 · '+(data.totals[k]||0)+'명</h4>'+
   (names||'아직 완성한 회원이 없습니다.')+'<p><strong>내 순위</strong> · '+(myRank?myRank+'위':'미달성')+'</p>';
- $('journalContent').innerHTML='<p>'+escapeRank(data.nickname)+' '+badgeRow(data.badges)+'</p><b>'+locationNames[k]+' 도감 · '+count+' / '+catalog[k].length+'</b>'+(data.badges.includes(k)?'<p><strong>'+badges[k]+' '+locationNames[k]+' 마스터 달성</strong>'+(['blackRoad','blackSea','dreamIsland','darkSea','poseidonSea','crystalGate'].includes(k)?'':' · 이 포인트 대어 확률 +50%')+'</p>':'')+(k==='darkSea'?darkRankBoards(data):'')+grid+cards+'</div>'+standings;
+ $('journalContent').innerHTML='<p>'+escapeRank(data.nickname)+' '+badgeRow(data.badges)+'</p><b>'+locationNames[k]+' 도감 · '+count+' / '+catalog[k].length+'</b>'+(data.badges.includes(k)?'<p><strong>'+badges[k]+' '+locationNames[k]+' 마스터 달성</strong>'+(['blackRoad','blackSea','dreamIsland','darkSea','poseidonSea','crystalGate','crystalCastle'].includes(k)?'':' · 이 포인트 대어 확률 +50%')+'</p>':'')+(k==='darkSea'?darkRankBoards(data):'')+grid+cards+'</div>'+standings;
  for(const img of $('journalContent').querySelectorAll('[data-journal-clip]')){
   displayFishArt(img,img.dataset.journalClip);
  }
@@ -3047,7 +3073,7 @@ async function flushSaves(){
             roadNext={id:result.nextPlayId,fish:result.nextFight};getCatchImage(result.nextFight.name);
           }
         }
-        const defer=phase==='outcome'&&!roadStage.open&&(openingGate()||landedCatch?.instantLandSource||landedCatch?.loc==='blackRoad'||landedCatch?.loc==='poseidonSea'||(landedCatch?.loc==='ghostIsland'&&GhostCaptain.count(landedCatch)>0));
+        const defer=phase==='outcome'&&!roadStage.open&&(openingGate()||(landedCatch?.loc==='crystalCastle'&&landedCatch.boss)||landedCatch?.instantLandSource||landedCatch?.loc==='blackRoad'||landedCatch?.loc==='poseidonSea'||(landedCatch?.loc==='ghostIsland'&&GhostCaptain.count(landedCatch)>0));
         for(const drop of [result.landedDrop,result.landedExtraDrop,...(result.kingdomDrops||[])])BABA.notifyTreasure(drop,defer);saved++;}
       catch(e){
         if(e.code!=='INVALID_OR_EXPIRED_PLAY')throw e;
@@ -3189,9 +3215,26 @@ $('templeBack').onclick=()=>{
  if(saving)return;
  $('templeStage').hidden=true;templeRun=null;showFinalResult();
 };
+function hookSecondKnight(){
+  const previous=assignedCatch;
+  assignedCatch=CastleBattle.next(previous,time,fightAge);
+  const {name,kg,cm,score}=assignedCatch;
+  fish={name,kg,cm,score,power:speciesData[name].power,color:speciesData[name].color,style:fishStyle(name),pattern:fishPattern(name)};
+  // Stay on this cast. Keep charge, tension, player health, wear and consumables.
+  fightAge=0;rushIndex=holdStunRush=-1;megaWarning='';zeroLanding=zeroTension=null;
+  stunEnd=stunStampUntil=maxHookUntil=doubleMaxUntil=lastReelRecovery=0;
+  wearNotice='';peakCleared=runningFish=false;surgeStrength=0;reelNext=0;
+  energy=100;dist=Math.max(1,hookedDistance-6*RPG.stats(castAngler,assignedCatch).hook);
+  tone('hook');vibrate([100,60,160]);splash(fishContact().x,fishContact().y,22);
+  notice(previous.name+' 제압! 다음 상대는 '+name+'입니다.',2);
+}
 function finish(win,lossCue='lost'){
   if(assignedCatch?.divine)return;
   if(phase==='outcome'||phase==='menu')return;
+  if(win&&assignedCatch?.knights){
+    if(assignedCatch.knights.stage===1){hookSecondKnight();return;}
+    assignedCatch=CastleBattle.complete(assignedCatch);
+  }
   if(assignedCatch?.loc==='poseidonSea'){
    if(win)templeCaught(assignedCatch);
    else{
@@ -3242,11 +3285,12 @@ function showFinalResult(){
   if(resultWon&&landedCatch){
     const catches=RPG.landedFish(landedCatch),pair=catches.length===2;
     const caughtGrade=RPG.rushGrade(landedCatch);
-    const label=pair?'두 마리 랜딩 성공!':landedCatch.roadPlayId?'흑해로 가는 길 · 2연전 성공!':caughtGrade?caughtGrade+' 랜딩 성공!':landedCatch.champion?(landedCatch.boss?'챔피언 보스 랜딩 성공!':'챔피언 대어 랜딩 성공!'):landedCatch.giantBoss?'대어 보스 랜딩 성공!':landedCatch.boss?'희귀 보스 랜딩 성공!':'랜딩 성공!';
+    const knightPair=pair&&landedCatch.loc==='crystalCastle'&&landedCatch.boss;
+    const label=knightPair?'두 문지기를 모두 제압했습니다!':pair?'두 마리 랜딩 성공!':landedCatch.roadPlayId?'흑해로 가는 길 · 2연전 성공!':caughtGrade?caughtGrade+' 랜딩 성공!':landedCatch.champion?(landedCatch.boss?'챔피언 보스 랜딩 성공!':'챔피언 대어 랜딩 성공!'):landedCatch.giantBoss?'대어 보스 랜딩 성공!':landedCatch.boss?'희귀 보스 랜딩 성공!':'랜딩 성공!';
     const cards=catches.map((item,i)=>{
       const order=pair?(i?'두 번째 · ':'첫 번째 · '):'',grade=RPG.rushGrade(item);
       const reward=(item.gemPouch?pouchResult(item.gemPouch):item.coinBag?'금화주머니 +1,000코인':'상점 정산액 '+item.price.toLocaleString()+'코인')+(grade?' · 경험치 +'+RPG.catchXp(item):'');
-      return `<span class="jigFish${item.ultra?' ultraCatch':''}${item.name===bosses.sunkenGate?' whaleTrophy':''}"><b>${order}${grade?grade+' · ':''}${item.champion?(item.boss?'챔피언 보스 · ':'챔피언 대어 · '):''}${escapeRank(fishDisplayName(item.name))}</b><canvas width="320" height="140" aria-hidden="true"></canvas><span>${item.kg.toFixed(2)}kg · ${sizeLabel(item)} ${item.cm}cm</span><span>${reward}${gemResult(item)}</span></span>`;
+      return `<span class="jigFish${item.ultra?' ultraCatch':''}${item.name===bosses.sunkenGate?' whaleTrophy':''}"><b>${order}${grade?grade+' · ':''}${knightPair?'문지기 기사 · ':item.champion?(item.boss?'챔피언 보스 · ':'챔피언 대어 · '):''}${escapeRank(fishDisplayName(item.name))}</b><canvas width="320" height="140" aria-hidden="true"></canvas><span>${item.kg.toFixed(2)}kg · ${sizeLabel(item)} ${item.cm}cm</span><span>${reward}${gemResult(item)}</span></span>`;
     });
     const passage=openingGate()?'<br><strong>성문이 열렸습니다! 다음 포인트 입장 조건을 달성했습니다.</strong>':'';
     showMenu(label,locationNames[currentLocation]+passage+(landedCatch.bungman?' · 벙맨 판매가 2배':'')+'<span class="jigPair">'+cards.join('')+'</span>'+dropLine);
@@ -3357,7 +3401,7 @@ const straitArt=Object.fromEntries(Object.keys(straitFish).map((n,i)=>[n,'rpg/st
 Object.assign(straitArt,{스킬라:'rpg/strait/scylla.webp',글라우코스:'rpg/strait/glaucus.webp'});
 for(const n of waters.scylla)speciesData[n]??={power:1.25,max:profiles[n][3],color:'#397c8d'};
 for(const n of waters.egghead)speciesData[n]={power:1.25,max:profiles[n][3],color:'#48839e'};
-const bosses={crystalGate:'유리 고래',ghostIsland:'해적선장',blackRoad:'챔피언 보스 12종',blackSea:waters.blackSea[0],dreamIsland:waters.dreamIsland[0],sunkenGate:waters.sunkenGate[0],lighthouse:waters.lighthouse[0],kingdom:waters.kingdom[0],egghead:waters.egghead[0],scylla:'스킬라 · 글라우코스',windmill:'폭풍돛새치',fishing:'대왕뱀장어',rocks:'대왕돌돔',mystery:'크라켄',deep:'대왕돗돔'};
+const bosses={crystalCastle:'라울 · 뮤즈',crystalGate:'유리 고래',ghostIsland:'해적선장',blackRoad:'챔피언 보스 12종',blackSea:waters.blackSea[0],dreamIsland:waters.dreamIsland[0],sunkenGate:waters.sunkenGate[0],lighthouse:waters.lighthouse[0],kingdom:waters.kingdom[0],egghead:waters.egghead[0],scylla:'스킬라 · 글라우코스',windmill:'폭풍돛새치',fishing:'대왕뱀장어',rocks:'대왕돌돔',mystery:'크라켄',deep:'대왕돗돔'};
 const catchArtSources={"크라켄":"game-art/621710c136569e57.webp","우럭":"game-art/a1018342709a74b8.webp","광어":"game-art/5b2a5729e9602699.webp","참돔":"game-art/1d6bcc20ec0a24fd.webp","농어":"game-art/3600afbba8be32b3.webp","감성돔":"game-art/c27a66ee20c8700b.webp","방어":"game-art/3b2745b934a0cb92.webp","부시리":"game-art/f22179a06bc44906.webp","삼치":"game-art/df2a6044bf171c16.webp","대구":"game-art/60dab41fd793ed31.webp","민어":"game-art/698cc9e81ab7cf3c.webp","참치":"game-art/729570b6f262de16.webp","다금바리":"game-art/3ffdc23fda9b7715.webp","자바리":"game-art/fd564c44f380ef62.webp","붉바리":"game-art/e71b539e90d9aa08.webp","능성어":"game-art/8ff93846bb4b75f2.webp","갈치":"game-art/b1bc58c914686c9e.webp","문어":"game-art/31a996127fdf1b79.webp","갑오징어":"game-art/ee6c5ed0782c3c3c.webp","한치":"game-art/599b1246868ab5c9.webp","쥐치":"game-art/7db7818a7387c253.webp","대왕뱀장어":"game-art/f4fb40c9bc5d24a4.webp","대왕돌돔":"game-art/14c957c1075befcd.webp","대왕돗돔":"game-art/e20fad25de600bb1.webp"};
 const catchPngSources={"크라켄":"game-art/8e6022f53b3e55de.png","우럭":"game-art/0d9f2f013474c9a7.png","광어":"game-art/5728c19fa0d58c26.png","참돔":"game-art/2bd9945553406c9f.png","농어":"game-art/376203c63a58b87f.png","감성돔":"game-art/b4a8afc1a4c1a3f0.png","방어":"game-art/79a63612c1dbed88.png","부시리":"game-art/672c85feb8c6397e.png","삼치":"game-art/8e1f2bb448324bd8.png","대구":"game-art/6e43b5bae574559e.png","민어":"game-art/b6dfe6a1c0541be4.png","참치":"game-art/68bb1d677b5ab2b6.png","다금바리":"game-art/3de5f24badb42c3a.png","자바리":"game-art/4a6068f99b71979d.png","붉바리":"game-art/61e05b1186a59723.png","능성어":"game-art/a0fab2f8db06f9c2.png","갈치":"game-art/25e33f4ec64051ef.png","문어":"game-art/4bc7cac1ab0b0fb7.png","갑오징어":"game-art/2fef1549dc63299b.png","한치":"game-art/ed589e979391a034.png","쥐치":"game-art/d74724fa02a193de.png","대왕뱀장어":"game-art/0d4532442a84ca7c.png","대왕돌돔":"game-art/3a30aeee7473c5e3.png","대왕돗돔":"game-art/29b88782a8923f85.png"};
 eggheadFishNames.forEach((name,index)=>{catchArtSources[name]='assets/newsea/f'+index+'.webp'});
@@ -3405,6 +3449,14 @@ function registerFishPortraits(rows,drawPortrait){
 if(typeof darkSpecies!=='undefined')registerFishPortraits(darkSpecies,darkFishPortrait);
 if(typeof ivorySpecies!=='undefined')registerFishPortraits(ivorySpecies,ivoryFishPortrait);
 // Like all other painted portraits, decode only when a fish is encountered.
+if(waters.crystalCastle){
+ registerFishPortraits(castleSpecies,castleWhalePortrait);
+ for(const [name,art] of [['라울','raul'],['뮤즈','muse']]){
+  speciesData[name]={power:4.9,max:profiles[name][3],color:art==='raul'?'#419ede':'#c3a0ed'};
+  catchArtSources[name]='rpg/castle/'+art+'.webp';
+  landingFishArt[catchArtSources[name]]=[.5,.07,0,1.02];
+ }
+}
 if(waters.crystalGate)registerFishPortraits([...crystalSpecies,{name:waters.crystalGate[0],power:4.7,color:'#b6f4ff'}],crystalFishPortrait);
 if(waters.ghostIsland){
  // The atlas is paired just like the journal, not the encounter pool.
@@ -3566,12 +3618,14 @@ function controlsLocked(){
  return phase==='fight'&&fightAge<(assignedCatch?.chaosUntil??0);
 }
 function counterSkill(effect,seconds){
- if(assignedCatch?.loc!=='crystalGate')return false;
+ if(assignedCatch?.loc!=='crystalGate'&&assignedCatch?.loc!=='crystalCastle')return false;
  const result=CrystalCombat.counter(assignedCatch,BABA.hero());
  if(!result)return false;
  if(result==='guard'){
-  assignedCatch.tiaraUntil=time+1.5;
-  return false;
+  // Both sides lose the status effect. The ordinary hook recovery stands.
+  assignedCatch.guardedUntil=time+1.5;
+  assignedCatch.guardedEffect=effect;
+  return true;
  }
  holdingReel=holdingDrag=false;
  powerPressUntil=stunStampUntil=maxHookUntil=doubleMaxUntil=0;
@@ -3588,6 +3642,7 @@ function counterSkill(effect,seconds){
 }
 function stunFish(seconds,source){
  if(counterSkill('stun',seconds))return;
+ if(assignedCatch?.knights)CastleBattle.summon(assignedCatch,time,0);
  stunEnd=Math.max(stunEnd,fightAge+seconds);
  stunStampUntil=time+.9;
  runningFish=false;
@@ -3595,7 +3650,7 @@ function stunFish(seconds,source){
  tension=0;
  zeroTension=null;
  vibrate(0,'rod');
- notice(source+' · 물고기가 기절했습니다!',1);
+ notice(source+(assignedCatch?.knights?' · '+assignedCatch.name+' 기절!':' · 물고기가 기절했습니다!'),1);
 }
 function drawCriticalStamp({elapsed,duration}){
  const lifetime=Math.min(1.30,duration),remaining=lifetime-elapsed;
@@ -3665,7 +3720,8 @@ function drawStunStamp(){
  ctx.font='900 '+Math.min(52,Math.max(28,w*.086))+'px system-ui,sans-serif';
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
  ctx.lineWidth=6;ctx.strokeStyle='#463018';ctx.fillStyle='#ffdd77';
- ctx.strokeText('물고기 기절!',0,0);ctx.fillText('물고기 기절!',0,0);
+ const text=assignedCatch?.knights?assignedCatch.name+' 기절!':'물고기 기절!';
+ ctx.strokeText(text,0,0);ctx.fillText(text,0,0);
  ctx.restore();
 }
 let runningFish=false;
@@ -4018,7 +4074,8 @@ function cameraUpdate(dt){
   if(phase==='outcome'){
    resultAge+=dt;
    const captain=resultWon&&currentLocation==='ghostIsland'&&GhostCaptain.count(landedCatch);
-   const duration=captain&&!calmMotion.matches?GhostCaptain.duration:(resultWon?2.25:1.65);
+   const courtWin=resultWon&&landedCatch?.loc==='crystalCastle'&&landedCatch.boss;
+   const duration=courtWin&&!calmMotion.matches?3.15:captain&&!calmMotion.matches?GhostCaptain.duration:(resultWon?2.25:1.65);
    const waitingForGate=resultWon&&!gateOpen&&saving&&resultAge<5&&hasGlassWhale(landedCatch);
    const opening=openingGate()&&!calmMotion.matches&&resultAge<openingStart+2.6;
    if(resultAge>duration&&!waitingForGate&&!opening)openResult();
@@ -4027,7 +4084,7 @@ function cameraUpdate(dt){
     const cooldown=powerCooldown();
     if(fightAge>=3)charge=Math.min(cooldown,charge+dt);
     
-    const filled=charge>=cooldown;
+    const filled=charge>=cooldown&&!(assignedCatch?.knights&&fightAge<3);
     $('power').disabled=!filled||controlsLocked();
     $('power').style.setProperty('--charge',(100*charge/cooldown)+'%');
     $('powerValue').textContent=filled?'사용 가능':Math.floor(100*charge/cooldown)+'%';
@@ -4052,6 +4109,7 @@ function useSoulDrain(){
     // the character has a max health other than 100.
     const drained=energy*.5;
     energy-=drained;
+    if(assignedCatch.knights)CastleBattle.summon(assignedCatch,time,energy,dist,hookedDistance);
     playerHealth=Math.min(playerMaxHealth,playerHealth+playerMaxHealth*drained/100);
     f.soulBoost=true;
     const healed=Math.ceil(playerHealth)-Math.ceil(before);
@@ -4084,13 +4142,15 @@ function syncGhostFight(){
   if(count.textContent!==label)count.textContent=label;
 }
 function syncFightButtons(){
+  const call=$('knightCall');
+  if(assignedCatch?.knights||!call.hidden)CastleBattle.banner(call,phase==='fight'?assignedCatch?.knights:null,time);
   const locked=controlsLocked();
   const failure=phase==='outcome'&&!resultWon&&resultReason===CrystalCombat.failure;
-  const guard=phase==='fight'&&time<(assignedCatch?.tiaraUntil??0);
-  CrystalCombat.display(failure?'death':locked?'stun':guard?'guard':'',locked?Math.ceil(assignedCatch.chaosUntil-fightAge):0,time,calmMotion.matches);
+  const guard=phase==='fight'&&time<(assignedCatch?.guardedUntil??0);
+  CrystalCombat.display(failure?'death':locked?'stun':guard?'guard':'',locked?Math.ceil(assignedCatch.chaosUntil-fightAge):0,time,calmMotion.matches,assignedCatch?.guardedEffect);
   if($('reel').disabled!==locked){
    $('reel').disabled=$('drag').disabled=locked;
-   if(phase==='fight')$('power').disabled=locked||charge<powerCooldown();
+   if(phase==='fight')$('power').disabled=locked||charge<powerCooldown()||!!assignedCatch?.knights&&fightAge<3;
   }
   $('reel').classList.toggle('inputPressed',!fishingPaused&&phase==='fight'&&holdingReel);
   $('drag').classList.toggle('inputPressed',!fishingPaused&&phase==='fight'&&holdingDrag);
@@ -4104,7 +4164,9 @@ function beginCriticalReel(){
   // Keep the same distance curve, with the final 0 m hold inside the 2–5 seconds.
   const totalSeconds=2+3*Math.min(1,dist/162);
   criticalReel={start:dist,elapsed:0,duration:totalSeconds-criticalLandingHold};
-  queueCatch(activePlayId);
+  // Never persist a pending save while a second knight is still required.
+  if(assignedCatch?.knights?.stage===1)CastleBattle.summon(assignedCatch,time,0);
+  else queueCatch(activePlayId);
   energy=0;lastReelRecovery=0;
   holdingReel=holdingDrag=runningFish=false;surgeStrength=0;
   stunStampUntil=maxHookUntil=doubleMaxUntil=bellSignalUntil=0;
@@ -4133,6 +4195,7 @@ function advanceCriticalReel(dt){
 }
 function usePower(){
   if(criticalReel||fishingPaused||controlsLocked()||phase!=='fight'||charge<powerCooldown()||$('exitOverlay').classList.contains('open'))return;
+  if(assignedCatch?.knights&&fightAge<3)return;
   if(assignedCatch?.divine){
    if(templeRun.scene.part==='fight'||templeRun.scene.part==='rush'){
     charge=0;powerKick=1;powerPressUntil=time+.18;dist=Math.max(20,dist-11);
@@ -4161,6 +4224,7 @@ function usePower(){
   const amount=Math.min(Math.max(0,dist-2),recovery*recoveryFactor);
   if(doubleMax&&amount>0)doubleMaxUntil=time+.85;
   dist-=amount;powerKick=tier===15&&amount>0?1:.55;
+  if(assignedCatch?.knights)CastleBattle.summon(assignedCatch,time,energy,dist,hookedDistance);
   const contact=fishContact();
   splash(contact.x,contact.y,tier===15?40:13);
   const maxHit=tier===15&&amount>0;
@@ -4170,7 +4234,7 @@ function usePower(){
   const message=label+' · '+amount.toFixed(1)+'m 회수';
   if(maxHit&&fight.instantLandChance>0&&Math.random()<fight.instantLandChance){
    if(counterSkill('death'))return;
-   assignedCatch.instantLandSource=[RPG.activeWing(hero)==='strike'&&RPG.wings.strike.name,RPG.baseId(hero.rod)==='deepSeaRod'&&'심해의낚시대',RPG.goods[hero.rod]?.art==='fusionRod'&&'왕국의 집성 로드',hero.jig==='scholarJig'&&'학자의 텅스텐 지그',RPG.baseId(hero.reel)==='rainbowReel'&&'무지개 릴',hero.slots.some(id=>RPG.baseId(id)==='keeperFang')&&'섬지기의송곳니',hero.slots.some(id=>RPG.baseId(id)==='blackKnightSpearTip')&&'흑기사의 부러진 창끝',fight.guardianRing&&RPG.blackSeaRelics.guardianRing.name,fight.broochDeathChance>0&&'크리스탈 브로치',fight.christopherStunChance>0&&RPG.goods.christopherRing.name,RPG.hasShirt?.(hero,'captainJacket')&&'선장의 자켓'].filter(Boolean).join(' + ');
+   assignedCatch.instantLandSource=[RPG.activeWing(hero)==='strike'&&RPG.wings.strike.name,RPG.baseId(hero.rod)==='deepSeaRod'&&'심해의낚시대',RPG.goods[hero.rod]?.art==='fusionRod'&&'왕국의 집성 로드',RPG.goods[hero.rod]?.art==='crystalRod'&&'크리스탈 로드',hero.jig==='scholarJig'&&'학자의 텅스텐 지그',RPG.baseId(hero.reel)==='rainbowReel'&&'무지개 릴',hero.slots.some(id=>RPG.baseId(id)==='keeperFang')&&'섬지기의송곳니',hero.slots.some(id=>RPG.baseId(id)==='blackKnightSpearTip')&&'흑기사의 부러진 창끝',fight.guardianRing&&RPG.blackSeaRelics.guardianRing.name,fight.broochDeathChance>0&&'크리스탈 브로치',fight.christopherStunChance>0&&RPG.goods.christopherRing.name,RPG.hasShirt?.(hero,'captainJacket')&&'선장의 자켓'].filter(Boolean).join(' + ');
    beginCriticalReel();
    return;
   }
@@ -4243,10 +4307,13 @@ function anglerStrength(){
 function sizeLabel(f){return ['갑오징어','한치'].includes(f.name)?'몸통 길이':f.name==='참치'?'가랑이 길이':'길이';}
 function updateSpot(){
   currentLocation=$('location').value;
-  BABA.syncIslandLab?.();
+  BABA.syncIslandLab?.();BABA.syncCrystalCourt?.();
   canvas.setAttribute('aria-label',locationNames[currentLocation]+'에서 선택한 캐릭터가 혼자 낚시합니다.');
   const c=BABA.hero();
-  if(currentLocation==='crystalGate'){
+  if(currentLocation==='crystalCastle'){
+    const lock=RPG.crystalGateLock(BABA.shopState(),currentLocation);
+    setStatusText($('spotBoss'),lock?'🔒 '+lock:'뿔고래 30종 · 전부 챔피언 이상 · 카운터 50% · 메가급 문지기 라울과 뮤즈'+(BABA.shopState().crystalCastleUnlocked?' · 여왕을 눌러 연구실 입장':' · 뿔고래를 낚은 뒤부터 문지기 출현'));
+  }else if(currentLocation==='crystalGate'){
     const gate=BABA.shopState().crystalGateUnlocked?'성문 열림':'성문 닫힘 · 유리 고래를 낚으면 개방';
     setStatusText($('spotBoss'),'투명한 어종 60종 · 챔피언 이상 · 메가급 '+(RPG.megaChance*100)+'% · 울트라급 '+(RPG.ultraChance*100)+'% · 스턴·즉사 반사 30% (유리 고래 50%) · '+gate);
   }else if(currentLocation==='ghostIsland'){
@@ -4753,6 +4820,7 @@ function showMenu(title,description){$('blockedMain').hidden=true;const top=$('m
   boardReturnTop=boardScroller.scrollTop;
   const gateLock=RPG.crystalGateLock(BABA.shopState(),spot);
   if(gateLock){showStartProblem('성문이 닫혀 있습니다',gateLock);return;}
+  if(spot==='crystalCastle'&&RPG.level(hero)<111){showStartProblem('크리스탈성 정문','Lv.111부터 입장할 수 있습니다.');return;}
   if(spot==='crystalGate'&&RPG.level(hero)<105){showStartProblem('크리스탈성 입구','Lv.105부터 입장할 수 있습니다.');return;}
   if(spot==='ghostIsland'&&RPG.level(hero)<100){showStartProblem('유령섬','Lv.100부터 입장할 수 있습니다.');return;}
   if(spot==='poseidonSea'&&RPG.level(hero)<99){showStartProblem('포세이돈과의 조우','Lv.99부터 입장할 수 있습니다.');return;}
@@ -4806,7 +4874,7 @@ function showMenu(title,description){$('blockedMain').hidden=true;const top=$('m
   $('catchArt').hidden=true;currentLocation=spot;surgeClock=0;surgeStrength=0;fishMotion=0;phase='ready';syncHarborMusic();
   fish=null;dist=85;energy=100;tension=0;wait=1.5+Math.random()*3;
   $('blockedMain').hidden=true;$('menu').classList.add('hidden');$('cast').textContent='채비 투하';
-  notice(spot==='crystalGate'?(gateOpen?'열린 성문 앞에 채비를 던져 보세요.':'닫힌 성문 앞에서 유리 고래를 낚으세요.'):spot==='ghostIsland'?'난파선 옆에 채비를 던져 보세요.':spot==='poseidonSea'?'1 / 3 · 백옥빛 챔피언 3마리와 연속으로 싸웁니다.':spot==='blackRoad'?'1 / 2 · 챔피언 대어에 도전하세요':spot==='blackSea'&&RPG.blackSeaSet(hero)?'흑기사 세트 · 후킹·릴링·체력 +30%':locationNames[currentLocation]+' 출조! 채비를 투하하세요',4);
+  notice(spot==='crystalCastle'?'크리스탈성 정문 앞에 채비를 던져 보세요.':spot==='crystalGate'?(gateOpen?'열린 성문 앞에 채비를 던져 보세요.':'닫힌 성문 앞에서 유리 고래를 낚으세요.'):spot==='ghostIsland'?'난파선 옆에 채비를 던져 보세요.':spot==='poseidonSea'?'1 / 3 · 백옥빛 챔피언 3마리와 연속으로 싸웁니다.':spot==='blackRoad'?'1 / 2 · 챔피언 대어에 도전하세요':spot==='blackSea'&&RPG.blackSeaSet(hero)?'흑기사 세트 · 후킹·릴링·체력 +30%':locationNames[currentLocation]+' 출조! 채비를 투하하세요',4);
 }
 async function cast(){if(fishingPaused)return;if(phase==='ready'){
   if(!RPG.tackleReady(BABA.hero())){notice(RPG.tackleMessage,5);showStartProblem('장비 조합을 확인해 주세요',RPG.tackleMessage);return;}
@@ -4832,13 +4900,13 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
 }else if(phase==='bite'){phase='fight';
  seahorseLightning=null;
  if([assignedCatch,assignedCatch.secondFish].some(f=>f?.boss&&f.name==='대왕뱀장어'))fish.eelShock=EelShock.create();
- wearNotice=fightWearNotice(assignedCatch);
+ wearNotice=fightWearNotice(assignedCatch.knights?.pair||assignedCatch);
  if(assignedCatch.rodDamage>0||assignedCatch.reelDamage>0){
   const wearPlay=activePlayId,requestId=crypto.randomUUID();
   const applyWear=()=>gameApi('rpg',{op:'fightWear',id:wearPlay,requestId});
   applyWear().catch(()=>{if(activePlayId===wearPlay)applyWear().catch(()=>{});});
  }
- megaWarning='';lighthouseSurgeEnd=null;rushIndex=-1;holdStunRush=-1;stunEnd=0;stunStampUntil=0;lastReelRecovery=0;fightAge=0;peakCleared=false;reelNext=0;maxHookUntil=0;doubleMaxUntil=0;runningFish=false;surgeClock=2;zeroLanding=null;zeroTension=null;charge=0;vibrate([170,60,100]);lastPulse=time;dist=hookedDistance=(currentLocation==='ghostIsland'||currentLocation==='poseidonSea'||currentLocation==='descendantsSea'||currentLocation==='blackRoad'||currentLocation==='blackSea'||currentLocation==='dreamIsland'||currentLocation==='sunkenGate')?220:currentLocation==='lighthouse'?200:currentLocation==='kingdom'?220:currentLocation==='egghead'?213:currentLocation==='scylla'?155:currentLocation==='mystery'?200:65+Math.random()*40;dist=Math.max(1,dist-6*RPG.stats(castAngler,assignedCatch).hook);energy=100;
+ megaWarning='';lighthouseSurgeEnd=null;rushIndex=-1;holdStunRush=-1;stunEnd=0;stunStampUntil=0;lastReelRecovery=0;fightAge=0;peakCleared=false;reelNext=0;maxHookUntil=0;doubleMaxUntil=0;runningFish=false;surgeClock=2;zeroLanding=null;zeroTension=null;charge=0;vibrate([170,60,100]);lastPulse=time;dist=hookedDistance=(currentLocation==='crystalCastle'||currentLocation==='ghostIsland'||currentLocation==='poseidonSea'||currentLocation==='descendantsSea'||currentLocation==='blackRoad'||currentLocation==='blackSea'||currentLocation==='dreamIsland'||currentLocation==='sunkenGate')?220:currentLocation==='lighthouse'?200:currentLocation==='kingdom'?220:currentLocation==='egghead'?213:currentLocation==='scylla'?155:currentLocation==='mystery'?200:65+Math.random()*40;dist=Math.max(1,dist-6*RPG.stats(castAngler,assignedCatch).hook);energy=100;
  if(RPG.hasSoulNecklace?.(BABA.hero()))assignedCatch.soulAttempts=2;
  fishEndurance=RPG.hitStrengthMultiplier(assignedCatch.doubleHit)*(currentLocation==='blackSea'?1.2:1);
  if(assignedCatch.loc==='poseidonSea'&&assignedCatch.stage>1){
@@ -4856,6 +4924,10 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
  notice(RPG.rushGrade(assignedCatch,'이 걸렸습니다! 폭주에 대비하세요.')||'챔질 성공! 잠시 후 파이팅 시작',2);tone('hook');splash(fishContact().x,fishContact().y,17)}else if(phase==='fight'){notice('릴 감기와 드랙 풀기로 제압하세요',1)}else if(phase==='result'){showMenu('다시 출조하기','새로운 대물에 도전하세요!')}}function bite(){
  // Server rolls and all stages of the fight use the same pre-cast durability.
  // The live inventory can already include cast wear or a prior stage's damage.
+ if(assignedCatch.loc==='crystalCastle'&&assignedCatch.boss){
+  getCatchImage(assignedCatch.secondFish.name,'crystalCastle');
+  assignedCatch=CastleBattle.begin(assignedCatch,time);
+ }
  const c=BABA.hero();
  castAngler={...c,condition:{...c.condition,rod:assignedCatch.castRodCondition??c.condition?.rod??100}};
  if(currentLocation==='ghostIsland'&&GhostCaptain.count(assignedCatch)){
@@ -4863,7 +4935,7 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
   CaptainFog.reset();
  }
  const {name,kg,cm,score}=assignedCatch;getCatchImage(name);if(assignedCatch.secondFish)getCatchImage(assignedCatch.secondFish.name);const d=speciesData[name];fish={name,kg,cm,score,whaleWake:typeof WhiteHorn!=='undefined'&&WhiteHorn.isWhale(assignedCatch)?WhiteHorn.track():null,power:RPG.hitStrengthMultiplier(assignedCatch.doubleHit)*(currentLocation==='egghead'?55/40:1)*(currentLocation==='egghead'||currentLocation==='scylla'?(assignedCatch.boss?1.55:1.16):1)*(currentLocation==='blackRoad'?Math.max(d.power,assignedCatch.boss?3.34:2.82):d.power)*(.8+Math.min(1,kg/d.max)*.55),color:d.color,style:fishStyle(lighthouseFish[name]||kingdomFish[name]?.base||name),pattern:fishPattern(lighthouseFish[name]||kingdomFish[name]?.base||name)};surgeClock=0;surgeStrength=0;fishSide=Math.random()<.5?-1:1;phase='bite';hookWindow=RPG.fightStats(castAngler,assignedCatch).biteWindow;bitePulse=1; tone('bite');tone('biteEcho',.14);vibrate([90,60,140]);$('cast').textContent='챔질!';const grade=RPG.rushGrade(assignedCatch);
- notice((grade?grade+' ':'⚡ ')+(assignedCatch.doubleHit?'쌍걸이! 합산 힘 150% · 챔질하세요!':'입질! 지금 챔질하세요!'),2.5)}function update(dt){if(fishingPaused)return;cameraUpdate(dt);time+=dt;bitePulse=Math.max(0,bitePulse-dt*1.6);splashes=splashes.filter(p=>(p.life-=dt)>0);for(const p of splashes){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=190*dt}if(phase==='waiting'){wait-=dt;if(wait<=0){
+ notice((grade?grade+' ':'⚡ ')+(assignedCatch.knights?assignedCatch.name+' 등장! 챔질하세요!':assignedCatch.doubleHit?'쌍걸이! 합산 힘 150% · 챔질하세요!':'입질! 지금 챔질하세요!'),2.5)}function update(dt){if(fishingPaused)return;cameraUpdate(dt);time+=dt;bitePulse=Math.max(0,bitePulse-dt*1.6);splashes=splashes.filter(p=>(p.life-=dt)>0);for(const p of splashes){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=190*dt}if(phase==='waiting'){wait-=dt;if(wait<=0){
  bite();
  if(assignedCatch.loc==='poseidonSea'&&assignedCatch.stage>1)cast();
 }}else if(phase==='bite'){hookWindow-=dt;if(hookWindow<=0){showMiss('챔질');resultReason='입질 타이밍을 놓쳤습니다.';finish(false)}}else if(criticalReel){
@@ -4873,7 +4945,7 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
  if(fightAge<1.9&&wearNotice){
    notice(wearNotice,.2,true);
  }else if(fightAge<3){
-   notice((RPG.rushGrade(assignedCatch,' 폭주에 대비하세요 · ')||'파이팅 준비 · ')+Math.ceil(3-fightAge)+'초',.1);
+   notice((assignedCatch.knights?.stage===2?assignedCatch.knights.pair.name+' 제압 · '+assignedCatch.name+' 돌진까지 ':RPG.rushGrade(assignedCatch,' 폭주에 대비하세요 · ')||'파이팅 준비 · ')+Math.ceil(3-fightAge)+'초',.1);
  }else{
  if(fightAge-dt<3)notice('파이팅 시작! 릴과 드랙을 조작하세요',1.2);
  const island=currentLocation==='mystery',c=castAngler,pattern=fish.pattern;
@@ -4977,6 +5049,7 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
    }
  }
  tickHealthGear(Math.min(dt,fightAge-3));
+ if(assignedCatch.knights)CastleBattle.summon(assignedCatch,time,energy,dist,hookedDistance);
  // Check after both the rush and the winding increment. A fresh catch owns
  // one charge, shared by a double hit and preserved across pauses and stuns.
  let snapped=tension>=100;
@@ -5004,9 +5077,10 @@ async function cast(){if(fishingPaused)return;if(phase==='ready'){
  const remaining=phase==='fight'?Math.max(retrieving ? .1 : 0,dist).toFixed(1)+'m':'-';
  if(criticalReel)$('message').textContent=(retrieving?'자동 회수 중 · ':'회수 완료 · ')+remaining;
  else if(controlsLocked())notice('스턴이 풀릴 때까지 조작할 수 없습니다.',0);
- else if(msgTime>0)msgTime-=dt;else if(phase==='fight')$('message').textContent=fightAge<stunEnd?'물고기 기절 중 · 릴을 감으세요':runningFish?(holdingDrag?'드랙 조절 중 · 돌진이 끝나면 릴을 감으세요':(holdingReel?'돌진! 릴을 멈추거나 드랙을 푸세요':'돌진! 드랙을 풀어주세요')):tension>77?'장력이 높아요 · 드랙으로 낮추세요':holdingDrag?'돌진이 잦아들었어요 · 다시 릴을 감으세요':energy===0?'물고기 지침 · 지금 릴을 감으세요':'릴을 감아 거리를 줄이세요';
+ else if(msgTime>0)msgTime-=dt;else if(phase==='fight')$('message').textContent=fightAge<stunEnd?(assignedCatch?.knights?assignedCatch.name:'물고기')+' 기절 중 · 릴을 감으세요':runningFish?(holdingDrag?'드랙 조절 중 · 돌진이 끝나면 릴을 감으세요':(holdingReel?'돌진! 릴을 멈추거나 드랙을 푸세요':'돌진! 드랙을 풀어주세요')):tension>77?'장력이 높아요 · 드랙으로 낮추세요':holdingDrag?'돌진이 잦아들었어요 · 다시 릴을 감으세요':energy===0?'물고기 지침 · 지금 릴을 감으세요':'릴을 감아 거리를 줄이세요';
  const grade=RPG.rushGrade(assignedCatch);
- $('fish').textContent=assignedCatch?.loc==='ghostIsland'&&phase==='fight'?
+ $('fish').textContent=assignedCatch?.knights?assignedCatch.knights.stage+' / 2 · 메가급 '+assignedCatch.name:
+  assignedCatch?.loc==='ghostIsland'&&phase==='fight'?
   (assignedCatch.boss?'메가급 · 해적선장':(grade?grade+' · ':'')+(assignedCatch.ghost?'유령어 · 돌진 3배':'일반 어종')):
   assignedCatch?.stage?assignedCatch.stage+' / 3 · '+(grade||'챔피언'):fish?(grade?grade+' · 정체불명 대물':'정체불명 대물'):'???';
  $('distance').textContent=phase==='fight'?remaining+' · 회수 '+lastReelRecovery.toFixed(1)+'m':'-';
@@ -5120,7 +5194,7 @@ function castShadow(p){
  ctx.restore();
 }
 // Normalized sea-surface heights measured on each uncropped background.
-const castWaterHeights={fishing:.565,rocks:.566,sunkenGate:.54,descendantsSea:.585,ghostIsland:.64,crystalGate:.61};
+const castWaterHeights={fishing:.565,rocks:.566,sunkenGate:.54,descendantsSea:.585,ghostIsland:.64,crystalGate:.61,crystalCastle:.61};
 function castWaterTarget(){
  const level=castWaterHeights[currentLocation]??.56;
  const water=shoreView?.castY??(shoreView?(shoreView.ih*level-shoreView.sy)*shoreView.fit:h*.57);
@@ -5241,7 +5315,7 @@ function drawFigure(p){
  paintAngler(BabaArt.material(p.img,currentLocation,1),p);
  WingArt.draw(ctx,p.wing,currentLocation,'mantle');
  const hooked=p.victory&&landedCatch?.loc==='ghostIsland'?GhostCaptain.onLine(landedCatch):landedCatch;
- if(p.victory&&hooked&&(!hooked.coinBag||hooked.doubleHit)){
+ if(p.victory&&hooked&&!(hooked.loc==='crystalCastle'&&hooked.boss)&&(!hooked.coinBag||hooked.doubleHit)){
   const length=p.height*.16,swing=Math.sin((resultAge-.22)*6)*Math.exp(-Math.min(resultAge,4)*.88)*.25+.028*Math.sin(time*1.1);
   ctx.translate(p.hx,p.hy);ctx.rotate(swing);ctx.strokeStyle='#fff0c4';ctx.lineWidth=1.2;
   ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,length);ctx.stroke();
@@ -5260,6 +5334,9 @@ function drawStage(){
   const captains=phase==='outcome'&&resultWon&&currentLocation==='ghostIsland'?GhostCaptain.count(landedCatch):0;
   const stage=captains?GhostCaptain.layout(w,h,captains,!!GhostCaptain.onLine(landedCatch)):null;
   if(hero){
+   if(currentLocation==='crystalCastle'&&(phase==='menu'||phase==='ready')){
+    BABA.syncCrystalCourt?.place(hero.bodyHeight/heroHeights[hero.hero],hero.ground,h);
+   }
    if(stage){
     hero.x=Math.max(hero.width*.5,stage.angler);
     hero.lift=0;
@@ -5394,6 +5471,13 @@ function sceneryBackground(){
    horizonY=h*.38;crewWaterY=h*.61;crewWaterDepth=h*.24;
    shoreView={sx:0,sy:0,fit:1,iw:w,ih:h};
    return;
+  }
+  if(currentLocation==='crystalCastle'){
+   const won=phase==='outcome'&&resultWon&&landedCatch?.loc==='crystalCastle'&&landedCatch.boss;
+   horizonY=CastleScene.draw(ctx,w,h,time,{preparing:['ready','waiting','bite'].includes(phase),unlocked:BABA.shopState().crystalCastleUnlocked===true,
+    fighter:phase==='fight'||phase==='bite'?assignedCatch:null,won,age:resultAge,reduced:calmMotion.matches});
+   crewWaterY=h*.61;crewWaterDepth=h*.24;
+   shoreView={sx:0,sy:0,fit:1,iw:w,ih:h};return;
   }
   if(currentLocation==='crystalGate'){
    const animating=phase==='outcome'&&openingGate()&&!calmMotion.matches;
@@ -5610,7 +5694,7 @@ $('pauseGame').addEventListener('click',()=>pauseFishing());
 $('resumeFishing').addEventListener('click',resumeFishing);
 fishingPauseDialog.addEventListener('cancel',event=>event.preventDefault());
 // End fishing pause.
-function frame(t){const began=performance.now();if(document.hidden)pauseFishing('away');if(fishingPaused){last=t;requestAnimationFrame(frame);return}if(resumeFramePending){last=t;resumeFramePending=false;}if($('darkTrip')?.open){last=t;requestAnimationFrame(frame);return}if(phase==='menu'&&wingPending)offerWings();syncBungman();if($('pointPicker')?.open||$('blackRaid')?.open||$('wingPicker')?.open||$('roadStage').open||$('islandLab')?.open||$('tradeConfirm').open||$('catchTreasure').open||$('portShop').open){last=t;requestAnimationFrame(frame);return}const dt=Math.max(0,Math.min(.25,(t-last)/1000||0));last=t;const steps=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<steps;i++)update(dt/steps);draw();frameBudget(performance.now()-began,dt*1000);requestAnimationFrame(frame)}
+function frame(t){const began=performance.now();if(document.hidden)pauseFishing('away');if(fishingPaused){last=t;requestAnimationFrame(frame);return}if(resumeFramePending){last=t;resumeFramePending=false;}if($('darkTrip')?.open){last=t;requestAnimationFrame(frame);return}if(phase==='menu'&&wingPending)offerWings();syncBungman();if($('pointPicker')?.open||$('blackRaid')?.open||$('wingPicker')?.open||$('roadStage').open||$('islandLab')?.open||$('crystalCourt')?.open||$('tradeConfirm').open||$('catchTreasure').open||$('portShop').open){last=t;requestAnimationFrame(frame);return}const dt=Math.max(0,Math.min(.25,(t-last)/1000||0));last=t;const steps=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<steps;i++)update(dt/steps);draw();frameBudget(performance.now()-began,dt*1000);requestAnimationFrame(frame)}
 const rankSpecies=Object.keys(speciesData).map(id=>({id,label:fishDisplayName(id)}));
 rankSpecies.sort((a,b)=>a.label.localeCompare(b.label,'ko'));
 for(const {id,label} of rankSpecies){
@@ -5685,8 +5769,8 @@ for(const [id,name] of Object.entries(actionLabels)){
 }
 showKeys();
 addEventListener('keydown',e=>{
- if(fishingPaused||$('wingPicker')?.open||$('roadStage').open||$('islandLab')?.open||$('tradeConfirm').open||$('catchTreasure').open||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||!$('menu').classList.contains('hidden')||!$('rpgPanel').hidden||$('exitOverlay').classList.contains('open'))return;
- if(e.target===$('islandScholar')&&['Enter','Space'].includes(e.code))return;
+ if(fishingPaused||$('wingPicker')?.open||$('roadStage').open||$('islandLab')?.open||$('crystalCourt')?.open||$('tradeConfirm').open||$('catchTreasure').open||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||!$('menu').classList.contains('hidden')||!$('rpgPanel').hidden||$('exitOverlay').classList.contains('open'))return;
+ if((e.target===$('islandScholar')||e.target===$('castleQueen'))&&['Enter','Space'].includes(e.code))return;
  if(e.code==='Escape'&&canPauseFishing()){e.preventDefault();if(!e.repeat)pauseFishing();return;}
  if(e.code==='Digit1'&&phase==='fight'&&assignedCatch?.soulAttempts){
   e.preventDefault();if(!e.repeat)useSoulDrain();return;
@@ -5800,6 +5884,7 @@ BABA.tradeFishImage=f=>{
  return fishArtClips.has(path)?getClippedFishArt(path).ready.then(art=>art?.url):path;
 };
 BABA.syncIslandLab=setupIslandLab({BABA,RPG,canVisit:()=>!needsLogin&&!quotaBusy&&!fishingPaused&&!pendingCast&&(phase==='menu'||phase==='ready')&&$('location').value==='descendantsSea'&&$('rpgPanel').hidden,afterChange:()=>{equippedView=null;updateSpot()}});
+BABA.syncCrystalCourt=setupCrystalCourt({BABA,RPG});
 const darkPoint=setupDarkTrip({
  api:gameApi,member:()=>memberId,hero:BABA.hero,bindings,tone,vibrate,
  quota:result=>{quotaRevision++;displayQuota(result.remaining,result.stamina)},
@@ -5849,7 +5934,7 @@ document.getElementById('cancelExit').addEventListener('click',()=>{overlay.clas
 document.getElementById('confirmExit').addEventListener('click',()=>{window.location.assign(home);});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=mega-seahorse-1"></script>
+</script><script src="rpg/gate/logbook.js?v=castle-111-1"></script>
 <dialog id="pointPicker" aria-labelledby="pointTitle">
  <div class="pointBoard">
   <div class="pointTop">
@@ -5884,5 +5969,5 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.re
   </template>
  </div>
 </dialog>
-<script src="rpg/points/picker.js?v=bungman-1"></script>
+<script src="rpg/points/picker.js?v=castle-111-1"></script>
 </body></html>

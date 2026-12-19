@@ -21,7 +21,9 @@ test('one ticket per auction-eligible treasure family, including every rolled ep
   assert.equal(!!auction.quote(id),stock.includes(id),id);
  }
  const expected=new Set(stock.map(family));
- for(const kind of Object.keys(RPG.epicEquipment))expected.add(family(RPG.rollEpic(kind,()=>0)));
+ for(const kind of Object.keys(RPG.epicEquipment)){
+  if(!RPG.epicEquipment[kind].buybackOnly)expected.add(family(RPG.rollEpic(kind,()=>0)));
+ }
  assert.equal(expected.size,52);
  assert.equal(auction.size,52);
  for(const roll of [0,.5,maximum]){
@@ -38,7 +40,8 @@ test('one ticket per auction-eligible treasure family, including every rolled ep
 });
 
 test('reject buyback-only treasures, clothing, rusty items, ordinary shop gear, parts, enhancements, aliases and invalid rolls',()=>{
- const banned=['christopherRing','captainHat','captainJacket','captainBoots','poseidonShirt','poseidonPants',
+ const banned=['raulRing','museNecklace','crystalRod_2400_60_120_40_30','crystalReel_290_85_50_60_60',
+  'christopherRing','captainHat','captainJacket','captainBoots','poseidonShirt','poseidonPants',
   'rustRod','rustReel','secretScroll','rodScroll','rodPart1','reelPart3','forgeStone','a2','rodS1','j0',
   'lab_crystalTiara','forge7_deepSeaRod','forge1_lab_guardianRing60','want_rod_S',
   'ancientrod1','royalrod_2200_55_100_30_6','knight_50_20_200_20_20',
@@ -80,6 +83,10 @@ test('each exact accessory option stays in its inventory key and earns its propo
 
 test('all five stats affect epic pricing, even within a grade or a single displayed score',()=>{
  for(const [kind,spec] of Object.entries(RPG.epicEquipment)){
+  if(spec.buybackOnly){
+   for(const roll of [0,.5,maximum])assert.equal(auction.quote(RPG.rollEpic(kind,()=>roll)),null);
+   continue;
+  }
   const low=auction.quote(RPG.rollEpic(kind,()=>0)),high=auction.quote(RPG.rollEpic(kind,()=>maximum));
   assert.equal(RPG.goods[low.item].grade,'C');
   assert.equal(RPG.goods[high.item].grade,'S');

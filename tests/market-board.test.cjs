@@ -294,14 +294,14 @@ async function expanded(){
  await requestForm(t);
 }
 async function requestForm(t){
- const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,245);assert.equal(cat.length,245);
+ const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,259);assert.equal(cat.length,259);
  assert.equal(t.RPG.requestKey('christopherRing'),'christopherRing');
  assert.equal(cat.find(g=>g.id==='christopherRing')?.type,'acc');
  assert.ok(!cat.some(g=>/^(rod|reel)B\d/.test(g.id)));
- for(const id of ['rodS10High','reelS10High','eclipseRing','predatorNecklace','fullMoonJig','moonScale','forgeStone','cursedRod','cursedReel','cursedRing','captainHat','captainJacket','captainBoots','soulNecklace','crystalTiara','crystalBrooch','crystalBrooch_100'])assert(cat.some(g=>g.id===id),id);
+ for(const id of ['rodS10High','reelS10High','eclipseRing','predatorNecklace','fullMoonJig','moonScale','forgeStone','cursedRod','cursedReel','cursedRing','captainHat','captainJacket','captainBoots','soulNecklace','crystalTiara','crystalBrooch','crystalBrooch_100','whiteQuartz','blackQuartz','amethyst','roseQuartz','raulRing','museNecklace','want_crystalRod_S','want_crystalReel_S'])assert(cat.some(g=>g.id===id),id);
  assert(!cat.some(g=>g.id==='j0'));
  const count=id=>cat.filter(g=>t.RPG.marketCategory(g.id)===id).length;
- assert.equal(count('gear'),84);assert.equal(count('acc'),142);assert.equal(count('etc'),19);
+ assert.equal(count('gear'),92);assert.equal(count('acc'),144);assert.equal(count('etc'),23);
  const currentRow=(match)=>t.rows().find(r=>match.test(r.textContent));
  assert(currentRow(/요청자2/).querySelector('button').disabled,'another hero equipped the second necklace');
  assert(!currentRow(/요청자1/).querySelector('button').disabled);
@@ -329,19 +329,19 @@ async function requestForm(t){
  await t.accept(cancel,true);assert.equal(t.calls.length,before);
  await t.accept(t.click(submit()));const job=t.calls.at(-1);
  assert.equal(job.op,'request');assert.equal(job.side,'request');assert.equal(job.item,'sapphireGem');assert.equal(job.qty,4);assert.equal(job.price,4900);assert(job.requestId);
- log('245 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
- t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,142);
+ log('259 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
+ t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,144);
  const searchAccessories=fields()[0];
  t.write(searchAccessories,'크리스토퍼의 반지');assert.equal(opts().length,1);
  t.write(searchAccessories,'크리스탈 브로치');assert.equal(opts().length,51);
- t.write(searchAccessories,'수호반지');assert.equal(opts().length,31);
+ t.write(searchAccessories,'수호반지');assert.equal(opts().length,32);
  t.write(searchAccessories,'허리벨트');assert.equal(opts().length,6);
- t.write(searchAccessories,'');t.click('기타 물품');assert.equal(opts().length,19);t.click('장비');assert.equal(opts().length,84);
+ t.write(searchAccessories,'');t.click('기타 물품');assert.equal(opts().length,23);t.click('장비');assert.equal(opts().length,92);
  const [filter,,coin]=fields();
  t.write(filter,'의류 모자');assert.equal(opts().length,1);assert.match(opts()[0].textContent,/선장의 모자/);
  t.write(filter,'상의');assert.ok(opts().some(o=>o.textContent.includes('선장의 자켓')));
  assert.ok(!opts().some(o=>o.textContent.includes('선장의 모자')));
- t.write(filter,'에픽 로드 S등급');assert.equal(opts().length,2);
+ t.write(filter,'에픽 로드 S등급');assert.equal(opts().length,3);
  t.write(filter,'집성 로드 S등급');assert.equal(opts().length,1);assert.match(opts()[0].textContent,/왕국의 집성 로드/);
  t.write(filter,'왕국기사의 로드 S등급');assert.equal(opts().length,1);t.click(opts()[0]);t.write(coin,10000);
  const epic=t.click(submit());assert.match(t.$('tradeNote').textContent,/내구도 100/);assert.match(t.$('tradeNote').textContent,/세부 옵션/);await t.accept(epic);
@@ -470,7 +470,7 @@ async function epicLabels(){
  const variants=[];
  const grades=['S','A','B','C'], rolls=[.95,.7,.5,.1];
  const nickname='에픽 낚시꾼';
- for(const family of ['royalrod','knight','fusionRod','fusionReel']){
+ for(const family of ['royalrod','knight','fusionRod','fusionReel','crystalRod','crystalReel']){
   for(const [i,grade] of grades.entries()){
    const id=t.RPG.rollEpic(family,()=>rolls[i]), g=t.RPG.goods[id];
    assert.equal(g.grade,grade);
@@ -503,7 +503,7 @@ async function epicLabels(){
  const catalog=t.controls.querySelector('.marketResults');
  for(const {name} of variants){const item=t.buttons(catalog).find(b=>b.textContent.includes(name));assertLabel(item)}
  const gem=t.buttons(catalog).find(b=>b.textContent.startsWith('사파이어'));assert.equal(labels(gem).length,0);
- log('All four epic grades in all four families have a text-only label in market lists, confirmations, and catalog while ordinary items and member names stay plain');
+ log('All four epic grades in all six families have a text-only label in market lists, confirmations, and catalog while ordinary items and member names stay plain');
 }
 
 

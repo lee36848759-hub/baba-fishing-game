@@ -15,7 +15,7 @@ const SailingShip=(()=>{
   blackRoad:   [.36, .70, .48,.32],
   blackSea:    [.49, .735,.50,.34]
  };
- const waters=new Set([...Object.keys(plates),'darkSea','poseidonSea','ghostIsland','crystalGate']);
+ const waters=new Set([...Object.keys(plates),'darkSea','poseidonSea','ghostIsland','crystalGate','crystalCastle']);
  const aboard=point=>waters.has(point);
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  let deck,tender,hosts;

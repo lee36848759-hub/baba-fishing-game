@@ -180,6 +180,17 @@
    ],
    hint: "Lv.105부터 입장합니다. 투명한 어종 60종은 모두 챔피언 이상입니다. 스턴이나 즉사가 발동하면 일반 어종은 30%, 유리 고래는 50% 확률로 되돌려 줍니다. chaos!가 뜨면 스턴은 같은 시간 동안 조작 불가, 즉사는 미션 실패입니다. 유리 고래가 수면에서 반짝이면 3초 동안 시야가 어두워집니다. 이때도 릴과 드랙은 작동합니다."
   },
+  crystalCastle: {
+   title: "크리스탈성 정문, 물속으로 뛰어든 기사들",
+   story: [
+    "유리 고래가 열어 준 문을 통과하자 햇살이 돛 위로 일곱 빛깔로 흩어졌다. 벽도 첨탑도 온통 수정으로 지은 성이었다. 성벽 아래, 우리 배가 돛을 내리지 않고도 통과할 만큼 큰 문이 보였다.",
+    "정문 왼쪽에는 라울, 오른쪽에는 뮤즈. 두 기사는 물결이 무릎까지 차올라도 꼼짝하지 않았다. 그들 발치로 길고 뾰족한 뿔들이 줄지어 지나갔다.",
+    "“저것 봐. 고래 뱃속으로 우리 배 그림자가 비쳐!”",
+    "투명한 고래를 처음 끌어 올리자 수정이 부딪히는 듯한 맑은 소리가 울렸다. 그 소리에 두 기사가 동시에 고개를 돌렸다.",
+    "다음 출조 때부터는 문지기들의 눈치를 살피게 됐다. 두 자리 중 한 곳이 비면, 물속에서 우리를 기다리는 건 고래만이 아닐 테니까."
+   ],
+   hint: "Lv.105 포인트에서 유리 고래를 낚아 성문을 열고 Lv.111부터 입장하세요. 투명한 뿔고래 30종은 모두 챔피언 이상입니다. 한 마리라도 잡으면 이후 출조에서 문지기를 만날 수 있습니다. 고래와 기사 모두 스턴·즉사에 50% 확률로 카운터를 시도합니다."
+  },
  };
  const spot=document.getElementById('location');
  const book=document.createElement('dialog');
@@ -210,6 +221,16 @@
   <details class="crystalTreasures" hidden>
    <summary>유리 고래의 보물 · Lv.100 장신구</summary>
    <p>유리 고래를 낚으면 티아라와 브로치 중 하나를 얻을 수 있습니다. 기본 획득 확률은 각각 0.001%입니다. 브로치의 보물 발견 수치는 획득할 때 정해집니다.</p>
+   <p>카운터 무효가 발동하면 스턴·즉사 효과와 반사가 모두 사라집니다.</p>
+   <div class="gearList"></div>
+  </details>
+  <details class="castleRewards" hidden>
+   <summary>문지기 공략과 크리스탈 연구실</summary>
+   <p>메가급 라울과 뮤즈 중 한 명이 먼저 물에 뛰어듭니다. 남은 체력이 20% 이하가 되거나 거리를 80% 이상 좁히면 동료를 부릅니다. 스턴이나 즉사에도 지원 요청은 막을 수 없습니다. 내 체력은 두 번째 대결까지 이어집니다.</p>
+   <p>두 기사를 모두 잡으면 라울의 수호 반지와 뮤즈의 공명 목걸이를 각각 기본 0.05% 확률로 얻습니다. 보물 발견 효과가 적용되며, 한 번에 두 개 모두 나올 수 있습니다.</p>
+   <p>뿔고래 한 마리당 백수정 20%, 흑수정·자수정·장미수정 각 10% 확률로 한 개를 얻습니다. 50% 확률로 수정이 나오지 않습니다. 쌍걸이는 한 마리씩 판정하며 보물 발견 효과는 적용되지 않습니다.</p>
+   <p>문지기 둘을 잡은 뒤 대기 화면에서 여왕을 누르세요. 수정 네 종류와 100,000코인으로 로드 또는 릴을 제작할 수 있습니다.</p>
+   <p>카운터 무효가 발동하면 스턴·즉사 효과와 반사가 모두 사라집니다. 장비마다 독립적으로 판정하며 티아라를 포함한 최종 무효 확률은 최대 90%입니다.</p>
    <div class="gearList"></div>
   </details>
   <details class="commonControls"><summary>공통 낚시 조작</summary>
@@ -237,8 +258,8 @@
   #voyageLog .entry p{margin:.8em 0;overflow-wrap:break-word}
   #voyageLog .pencil{color:#63533f;border-left:2px solid #917856;padding-left:12px}
   #voyageLog .keepsakes img{width:48px;height:48px;object-fit:contain;vertical-align:middle}
-  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures){margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
-  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures) summary{cursor:pointer;font-weight:bold}
+  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards){margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
+  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards) summary{cursor:pointer;font-weight:bold}
   #voyageLog .gearList p{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:0 12px;font-size:14px;line-height:1.55;padding:.7em 0;border-top:1px solid #bd9e72}
   #voyageLog .gearList img{grid-row:span 2;width:64px;height:64px;object-fit:contain}
   #voyageLog .gearList strong{font-size:16px;color:#674421}
@@ -255,16 +276,19 @@
  const captain=book.querySelector('.captainTreasures');
  const crystal=book.querySelector('.crystalTreasures');
  crystal.ontoggle=()=>showGear(crystal,RPG.crystalGear);
+ const court=book.querySelector('.castleRewards');
+ court.ontoggle=()=>showGear(court,[...RPG.castleAccessories,...Object.keys(RPG.crystalRecipes)]);
  function showGear(section,keys){
   const list=section.querySelector('.gearList');
   if(!section.open||section.hidden||list.childElementCount)return;
   for(const key of keys){
-   const gear=section!==recipes;
+   const gear=section!==recipes&&!(section===court&&RPG.crystalRecipes[key]);
    const item=gear?RPG.goods[key]:RPG.epicEquipment[key]||RPG.goods[key];
    const row=document.createElement('p'),name=document.createElement('strong'),effect=document.createElement('span');
-   const img=new Image();img.src=gear?BABA.shopImage(key):'rpg/island/'+key+'.webp';img.alt='';
-   name.textContent=(section===crystal&&item.previewName||item.name)+(gear?' · 착용 Lv.'+item.level:'');
+   const img=new Image();img.src=section===court?'rpg/castle/'+key+'.webp':gear?BABA.shopImage(key):'rpg/island/'+key+'.webp';img.alt='';
+   name.textContent=(section===crystal&&item.previewName||item.name)+(gear||section===court?' · 착용 Lv.'+item.level:'');
    effect.textContent=section===crystal?(item.previewEffect||RPG.accessoryEffect(key)):key==='soulNecklace'?RPG.accessoryEffect(key):item.options||item.effect;
+   if(section===court)effect.textContent=gear?RPG.accessoryEffect(key):item.options+' · '+Object.entries(RPG.crystalRecipes[key]).map(([id,n])=>RPG.goods[id].name+' '+n+'개').join(' · ');
    row.append(img,name,effect);
    list.append(row);
   }
@@ -324,6 +348,12 @@
   }
   if(key==='ghostIsland')art.alt='초승달 아래 유령섬과 바다에 반쯤 잠긴 난파선';
   const gateOpen=!!BABA.shopState().crystalGateUnlocked;
+  const castleOpen=!!BABA.shopState().crystalCastleUnlocked;
+  court.hidden=key!=='crystalCastle';court.open=false;
+  if(key==='crystalCastle'){
+   art.alt=castleOpen?'두 기사가 문을 열어 준 크리스탈성':'뿔고래가 지키는 크리스탈성 정문';
+   page.art='rpg/castle/'+(castleOpen?'open':'front')+'.webp';
+  }
   crystal.hidden=key!=='crystalGate';crystal.open=false;
   if(key==='crystalGate'){
    art.alt=gateOpen?'유리 고래가 떠난 뒤 활짝 열린 성문':'수평선과 파도가 비치는 투명한 크리스탈 성벽과 굳게 닫힌 성문';
@@ -332,6 +362,11 @@
   art.src=page.art||'rpg/voyage/'+key+'.webp';
   entry.replaceChildren(...page.story.map(paragraph));
   hint.textContent=page.hint||'';
+  if(key==='crystalCastle'&&castleOpen){
+   entry.append(paragraph('두 기사를 모두 낚자 정문이 열렸다. 우리를 맞으러 나온 여왕은 옷깃의 무늬를 보더니 성의 도서관에 있는 책을 기억해 냈다. 그림 속 아이들이 우리와 똑같은 옷을 입고 있었다고 한다.'),
+    paragraph('“해가 지거든 북쪽을 바라보세요. 북극성을 따라가면 집에 닿을 거예요.”'),
+    paragraph('우리는 항해일지 첫머리에 오래도록 비워 두었던 목적지를 적었다. 집.'));
+  }
   if(key==='crystalGate'){
    if(gateOpen)entry.append(paragraph('추신. 유리 고래를 낚은 순간 두 빗장이 풀렸다. 성문이 양옆으로 미끄러지고, 며칠 만에 처음으로 뱃머리에서 하얀 물살이 갈라졌다.'));
    hint.textContent+=gateOpen?' 성문이 열렸습니다. 다음 포인트의 성문 통과 조건을 달성했습니다.':' 유리 고래를 낚아야 성문이 열리고 다음 포인트로 갈 수 있습니다.';

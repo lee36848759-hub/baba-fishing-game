@@ -87,6 +87,10 @@ function forgeAccessoryStats(id){
   case 'a5':change('후킹',RPG.stats(equipped).hook/RPG.stats(bare).hook);break;
   case 'a6':add('5마리당 경험치',rate,'');break;
   case 'crystalTiara':chance('카운터 무효 확률',RPG.crystalStats(equipped).reflectGuard);break;
+  case 'raulRing':
+   limit();add('최대 체력',15*rate);add('후킹',10*rate,'%p');chance('카운터 무효 확률',item.reflectGuard);break;
+  case 'museNecklace':
+   wind();add('파워후킹 재사용 시간',-2,'초');chance('카운터 무효 확률',item.reflectGuard);break;
   case 'crystalBrooch':
    chance('MAX 기절 확률',fight.broochStunChance);rows.push(['기절 시간','5~10초']);
    chance('MAX 즉사 확률',fight.broochDeathChance);break;
@@ -157,6 +161,7 @@ function forgeItemStats(id){
  if(g.find)add('보물 발견',g.find,'%','+');
  if(g.healthPenalty)add('최대 체력',g.healthPenalty,'%','−');
  if(g.boss)add('보스 등장',g.boss,'%','+');
+ if(g.reflectGuard)add('카운터 무효 확률',100*g.reflectGuard,'%');
  if(g.stunSeconds){
   add('MAX 기절 확률',100*g.stunChance,'%');
   add('기절 시간',g.stunSeconds,'초');

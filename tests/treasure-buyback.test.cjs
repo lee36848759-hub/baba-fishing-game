@@ -10,7 +10,7 @@ const RPG=runInNewContext(model+'\n;RPG');
 
 const prices={
  1:30000,10:30000,20:37500,30:45000,40:60000,45:67500,50:75000,55:82500,
- 60:90000,65:97500,70:105000,80:120000,90:135000,97:145500,99:150000,100:150000
+ 60:90000,65:97500,70:105000,80:120000,90:135000,97:145500,99:150000,100:150000,111:166500
 };
 
 test('Fishing Papa pays the displayed price per piece for all treasure equipment and rolls',()=>{
@@ -40,8 +40,9 @@ test('Fishing Papa pays the displayed price per piece for all treasure equipment
  assert.equal(families.get('crystalTiara'),150000);
  assert.equal(families.get('crystalBrooch'),150000);
  assert.equal(families.get('christopherRing'),30000);
- assert.equal(families.size,58);
- assert.equal([...families.values()].reduce((sum,p)=>sum+p,0),5081500);
+ for(const id of ['crystalRod','crystalReel','raulRing','museNecklace'])assert.equal(families.get(id),166500);
+ assert.equal(families.size,62);
+ assert.equal([...families.values()].reduce((sum,p)=>sum+p,0),5747500);
  assert.ok(read('supabase/functions/baba-game-rpg/index.ts').includes(model.trim()));
 });
 

@@ -21,10 +21,13 @@ const AuctionCatalog=(()=>{
   if(!(high>low))throw Error('경매 옵션 범위가 없습니다. '+family);
   items.forEach((id,i)=>qualityByItem.set(id,(values[i]-low)*unit/(high-low)));
  }
- for(const [kind,spec] of Object.entries(RPG.epicEquipment)){
+ // The queen's recipes are craft-only, even though they share the five-roll format.
+ const auctionEpics=Object.keys(RPG.epicEquipment).filter(kind=>!RPG.epicEquipment[kind].buybackOnly);
+ for(const kind of auctionEpics){
+  const spec=RPG.epicEquipment[kind];
   epics.set(spec.keyPrefix||kind,spec.ranges);
  }
- const pool=[...families.values(),...Object.keys(RPG.epicEquipment)].map(family=>{
+ const pool=[...families.values(),...auctionEpics].map(family=>{
   // A deterministic minimum roll reads the model's level without using RNG.
   const sample=Array.isArray(family)?family[0]:RPG.rollEpic(family,()=>0);
   const level=RPG.goods[sample].level;

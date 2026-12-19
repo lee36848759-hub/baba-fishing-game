@@ -30,6 +30,15 @@ test('all accessory rolls keep the same row order and units from stock through +
     const bonus=stage===7?.5:stage*.04;
     const rate=1+bonus*(stackable.has(id)?.5:1);
     for(const [label,value] of pairs){
+     if(item.art==='crystalBrooch'&&label==='기절 시간'){
+      assert.equal(value,'5~10초',key);continue;
+     }
+     if(RPG.castleAccessories.includes(id)&&label==='카운터 무효 확률'){
+      assert.equal(value,'10%',key);continue;
+     }
+     if(id==='museNecklace'&&label==='파워후킹 재사용 시간'){
+      assert.equal(value,'−2초',key);continue;
+     }
      const parts=option.exec(initial[label]);
      assert.ok(parts,key+' '+label+' '+initial[label]);
      const [,sign,base,unit='']=parts;

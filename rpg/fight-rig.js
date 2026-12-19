@@ -166,9 +166,10 @@ const FightRig = (() => {
  }
  // Source landmarks on the rod sprite; all cameras place the reel foot at the seat.
  const royalRodFit={blank:.35,foregrip:.60,seat:.83,fightHeight:24};
- let royalSprite,fusionSprite;
+ let royalSprite,fusionSprite,crystalSprite;
  const fusionMaterials=new WeakSet();
  function royalRodImage(art){
+  if(art==='crystalRod')return crystalSprite??=BabaArt.image('rpg/castle/crystalShaft.webp');
   if(art==='fusionRod')return fusionSprite??=BabaArt.image('rpg/island/fusionRod.webp');
   if(art!=='royalRod')return null;
   return royalSprite??=BabaArt.image('rpg/rig/royal-rod.webp');
@@ -306,6 +307,7 @@ const FightRig = (() => {
  }
  // Profiles measured on the actual reel bitmaps. Exclude the baked crank from the moving assembly.
  const profiles={
+  crystal:{foot:[.53,.049],axle:[441/550,284/550],line:[105/550,421/550],width:167},
   toyS:{foot:[.60,.080],axle:[.64,.77],line:[.12,.66],width:144,shear:.30,shoe:.09},
   // Clip the stationary crank only during reeling. Preserve the spool and bail.
   cursed:{foot:[.58,.043],axle:[.832,.554],line:[.338,.27],width:146,
@@ -316,6 +318,7 @@ const FightRig = (() => {
   round:{foot:[0.765,.59],axle:[0.2,.43],line:[0.88,.39],width:153,clip:[[1.0,0.0],[0.27,0.0],[0.26,0.23],[0.15,0.34],[0.14,0.47],[0.24,0.56],[0.44,0.67],[1.0,0.71]]}
  };
  function profile(gear) {
+  if(gear.artKey==='crystalReel')return profiles.crystal;
   if(gear.artKey==='cursedReel'||gear.reel==='cursedReel')return profiles.cursed;
   if(gear.artKey==='fusionReel')return {foot:[.58,.055],axle:[.76,.61],line:[.08,.50],width:146,shear:-.05,shoe:.07,clip:[[0,0],[1,0],[1,.61],[.82,.68],[.65,.722],[.57,.78],[0,.83]]};
   if(gear.reel==='electricReel')return {foot:[.33,.84],width:154,line:[.16,.39]};
@@ -439,7 +442,46 @@ const FightRig = (() => {
   if(beforeBody)beforeBody(point,grip);
   ctx.save();position();drawBody();ctx.restore();
  }
- function reelBody(ctx,img,p,geometry,clipCrank,scene,mode,beforeBody) {
+ // Crystal reel coordinates refer to the 550px inventory portrait. The exposed
+ // sector above the crank supplies the teeth hidden behind the crank and pinion.
+ const wheelCache=new WeakMap();
+ function crystalWheel(art){
+  if(wheelCache.has(art))return wheelCache.get(art);
+  const wheel=document.createElement('canvas');wheel.width=wheel.height=152;
+  const ink=wheel.getContext('2d');
+  ink.translate(76,76);
+  for(let i=0;i<3;i++){
+   ink.save();ink.rotate(i*2*Math.PI/3);
+   ink.beginPath();ink.moveTo(0,0);ink.arc(0,0,75,-1.98,.15);ink.closePath();ink.clip();
+   ink.scale(75/69,1);ink.drawImage(art,-412,-274);ink.restore();
+  }
+  wheelCache.set(art,wheel);return wheel;
+ }
+ const spoolTravel=phase=>steadyGlow.matches?0:7*(1-Math.cos(phase));
+ function crystalDrive(ctx,art,phase){
+  // Seat and gearbox stay fixed. The wound spool travels along the polished
+  // spindle. Keep the front of the housing joined at both extremes of travel.
+  const travel=spoolTravel(phase);
+  ctx.save();ctx.scale(1/550,1/550);
+  ctx.beginPath();ctx.moveTo(-15,0);ctx.lineTo(550,0);ctx.lineTo(550,370);
+  ctx.lineTo(427,363);ctx.lineTo(397,372);ctx.lineTo(300,402);ctx.lineTo(265,450);
+  ctx.lineTo(-15,450);ctx.closePath();ctx.clip();
+  ctx.drawImage(art,201,0,349,550,201,0,349,550);
+  ctx.drawImage(art,197,0,5,550,197-travel,0,5+travel,550);
+  ctx.drawImage(art,0,0,198,550,-travel,0,198,550);
+  // Continue the faceted lower rim underneath the removed portrait handle.
+  ctx.save();ctx.transform(1,-.22,0,1,403,341);
+  ctx.drawImage(art,351,345,28,24,0,0,33,31);ctx.restore();
+  // The main bevel turns with the crank, behind the pinion and amethyst axle.
+  ctx.save();ctx.translate(412,274);ctx.scale(69/75,1);
+  ctx.beginPath();ctx.arc(0,0,75,0,2*Math.PI);ctx.arc(0,0,45,0,2*Math.PI,true);ctx.clip();
+  ctx.rotate(phase);ctx.drawImage(crystalWheel(art),-76,-76);ctx.restore();
+  ctx.drawImage(art,320,229,49,35,320,229,49,35);
+  ctx.beginPath();ctx.arc(441,284,18,0,Math.PI*2);ctx.clip();
+  ctx.drawImage(art,422,265,38,38,422,265,38,38);
+  ctx.restore();
+ }
+ function reelBody(ctx,img,p,geometry,clipCrank,scene,mode,beforeBody,phase=0) {
   if(!img?.naturalWidth){if(beforeBody)beforeBody(geometry.point);return;}
   const art=equipmentImage(img,scene);
   const {span,height,turn,footY,u0,v0,sign=1}=geometry;
@@ -448,6 +490,7 @@ const FightRig = (() => {
   },()=>{
    // The single-view artwork has a shallower shoe and a crank close to the seat.
    if(geometry.spinning)clipSpinningFoot(ctx,u0,v0,1,span/height,-turn,.074);
+   if(clipCrank&&p===profiles.crystal){crystalDrive(ctx,art,phase);return;}
    if(clipCrank&&p===profiles.cursed){
     // Back the cut-out with the underside of the housing, behind the turning hub.
     const shell=ctx.createLinearGradient(0,.55,0,.65);
@@ -620,9 +663,10 @@ const FightRig = (() => {
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);
   const illustrated=modelView(ctx,gear,2,modelWidth,true,footY,mount,poseAngle,rightBait);
   const facing=illustrated||(gear.bait?aimBaitReel(ctx,gear,p,geometry,mount):null);
-  if(!facing)reelBody(ctx,gear.img,p,geometry,true,gear.scene,gear.reelGlow,mount);
+  if(!facing)reelBody(ctx,gear.img,p,geometry,true,gear.scene,gear.reelGlow,mount,phase);
   const point=facing?facing.point:geometry.point;
-  const axle=point(facing?.axle||p.axle),feed=project(...point(facing?.outlet||p.line));
+  const outlet=p===profiles.crystal?[p.line[0]-spoolTravel(phase)/550,p.line[1]]:p.line;
+  const axle=point(facing?.axle||p.axle),feed=project(...point(facing?.outlet||outlet));
   const c=Math.cos(phase),s=Math.sin(phase);
   let stub,vx,vy;
   if(gear.bait){
@@ -693,6 +737,7 @@ const FightRig = (() => {
  // Reel-foot center and edge slope measured in the source art.
  const reelMounts={
   cursedReel:[...profiles.cursed.foot,0],
+  crystalReel:[...profiles.crystal.foot,0],
   fusionReel:[.58,.055,-.01],
   electricReel:[.36,.85,.02],
   toyB:[.62,.92,-.04],toyS:[.60,.075,-.02],

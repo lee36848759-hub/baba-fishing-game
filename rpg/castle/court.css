@@ -1,0 +1,103 @@
+/* The queen and the angler share the same cropped deck in both orientations. */
+#castleQueen{display:none}
+body:is([data-phase=menu],[data-phase=ready]) #castleQueen:not([hidden]){
+ display:block;position:absolute;left:83%;bottom:var(--queen-foot,9%);transform:translateX(-50%);
+ width:min(32%,32vh);height:var(--queen-size,min(43%,62vw));border:0;padding:0;box-shadow:none;
+ background:none;pointer-events:auto;touch-action:manipulation;cursor:pointer
+}
+body[data-phase=ready] #castleQueen{
+ max-height:max(44px,calc(93% - 242px - env(safe-area-inset-top,0px)))
+}
+#castleQueen img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 3px 2px #301c1759)}
+#castleQueen::before{content:"";position:absolute;bottom:-1%;left:8%;width:84%;height:6%;border-radius:50%;background:#382b2155;filter:blur(3px);transform:skew(-32deg)}
+#castleQueen span{
+ position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);white-space:nowrap;
+ border:1px solid #ecc57e;border-radius:12px;padding:3px 7px;
+ color:#fff2c9;background:linear-gradient(#224966,#10263c);font:400 clamp(11px,3vw,14px)/1.2 "Board Heading",system-ui,sans-serif;
+ box-shadow:0 2px 4px #281d2280
+}
+#castleQueen:focus-visible,#crystalCourt button:focus-visible{outline:2px solid #ffd16d;outline-offset:2px}
+@media(orientation:landscape) and (max-height:500px){
+ body[data-phase=ready] #castleQueen{max-height:max(44px,calc(93% - 145px - env(safe-area-inset-top,0px)))}
+ #castleQueen span{font-size:10px;top:100%}
+}
+#crystalCourt{
+ box-sizing:border-box;width:min(94vw,504px);max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;
+ padding:0;background:linear-gradient(105deg,#ecd4aa,#fff2d6 25%,#f7e6c5 90%,#e4c9a1);
+ border:3px ridge #c79853;border-radius:14px;box-shadow:0 20px 50px #021421a1;
+ color:#372c21;font:400 15px/1.55 "Board Body",system-ui,sans-serif;text-align:left;word-break:keep-all;overflow-wrap:anywhere
+}
+#crystalCourt::backdrop{background:#041a2d99}
+#crystalCourt *{box-sizing:border-box}
+#crystalCourt [hidden]{display:none!important}
+#crystalCourt h2,#crystalCourt h3,#crystalCourt p{margin:0}
+#crystalCourt h2,#crystalCourt h3{font:400 20px/1.4 "Board Heading",system-ui,sans-serif}
+#crystalCourt h3{font-size:16px;color:#523b23}
+#crystalCourt header{
+ position:static;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;gap:10px;
+ color:#ffe7b8;background:linear-gradient(100deg,#311b13db 0%,#43251777),var(--grain) center/cover;
+ border-bottom:2px solid #bd945e;text-shadow:0 1px 2px #160c07
+}
+#courtSub{font-size:13px;color:#fff5dd;font-variant-numeric:tabular-nums}
+#crystalCourt button{
+ min-height:43px;padding:8px;margin:0;
+ font:400 15px/1.35 "Board Heading",system-ui,sans-serif;
+ touch-action:manipulation;cursor:pointer;text-shadow:none;box-shadow:0 2px 2px #411e0e24;
+ border-radius:9px;border:1px solid #c4a572;background:#fff8e9;color:#3c2e23
+}
+#crystalCourt button:disabled{opacity:.58;cursor:default}
+#crystalCourt #courtClose{background:#38201ac4;border-color:#cead80;color:#fff2d1;min-width:56px}
+#crystalCourt .courtPrimary{background:linear-gradient(#226281,#16384d);color:#fff6cd;border-color:#183d56}
+#crystalCourt footer{display:grid;grid-template-columns:1fr 2fr;gap:9px}
+#courtStory footer{padding:0 15px 14px}
+#courtStory .courtScene{
+ position:relative;overflow:hidden;background:#397890 url("open.webp") center 42%/cover;
+ height:clamp(140px,37vh,330px);height:clamp(140px,37dvh,330px);border-bottom:2px solid #c99f5f
+}
+#courtStory .courtScene::before{content:"";position:absolute;inset:0;background:url("front.webp") center 42%/cover;opacity:0}
+#courtStory img{display:block;position:relative;width:100%;height:125%;object-fit:contain;object-position:center top;top:3%;filter:drop-shadow(0 2px 4px #0c214d50)}
+#courtSpeech{padding:16px;font-size:16px;line-height:1.7;min-height:8.8em}
+@media(prefers-reduced-motion:no-preference){
+ #crystalCourt[open] #courtStory .courtScene::before{animation:castle-opening 1.15s ease-out both}
+ #crystalCourt[open] #courtStory img{animation:queen-enters .85s .48s ease-out both}
+}
+@keyframes castle-opening{0%,20%{opacity:1}100%{opacity:0}}
+@keyframes queen-enters{0%{opacity:0;transform:translateY(5%) scale(.8)}100%{opacity:1;transform:none}}
+#courtLab,#courtConfirm{display:grid;padding:14px;gap:10px}
+#courtLab small{font:400 13px "Board Body",system-ui,sans-serif;color:#705331}
+#courtLab .courtChoices,#courtLab .courtStock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#courtLab .courtChoices button{display:grid;justify-items:center;gap:4px;background:#52301912;font-size:14px}
+#courtLab .courtChoices button[aria-pressed=true]{background:linear-gradient(145deg,#36627a,#112a46 78%);color:#fff3ca;border-color:#a77a37;box-shadow:inset 0 0 0 2px #f8d898,0 3px 6px #170f0733}
+#courtLab .courtChoices img{width:100%;height:clamp(55px,10vh,90px);object-fit:contain;filter:drop-shadow(0 2px 2px #30231b50)}
+#courtLab .courtDetails{font-size:14px;background:#98694216;padding:8px 10px;border-left:3px solid #af8043}
+#courtLab .courtDetails h3{font-size:15px;margin-bottom:3px}
+#courtLab .courtStock div{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:7px;padding:4px 7px;background:#fffaf0ba;border:1px solid #d3b88a;border-radius:7px;font-size:13px;line-height:1.4}
+#courtLab .courtStock b{color:#13604d;font-variant-numeric:tabular-nums}
+#courtLab .courtStock .short b{color:#9f3721}
+#courtLab .courtStock img{width:clamp(26px,9vw,40px);height:36px;object-fit:contain;grid-row:span 2}
+#courtLab .courtNote{font-size:13px;color:#634727}
+#crystalCourt #courtReplay{font-size:13px;min-height:36px;background:transparent;box-shadow:none;border:none;text-decoration:underline;text-underline-offset:3px}
+#crystalCourt #courtStatus:not(:empty){margin:0 14px 14px;padding:9px 12px;font-size:14px;border:1px solid #cfad74;background:#fff5dc;color:#704424;border-radius:6px}
+#courtStatus .craftReplay{display:block;width:100%;margin-top:7px}
+@media(orientation:landscape) and (max-height:540px){
+ #crystalCourt{width:min(94vw,750px)}
+ #crystalCourt header{padding:5px 12px}
+ #courtStory{display:grid;grid-template-columns:40% 1fr;grid-template-rows:1fr auto}
+ #courtStory .courtScene{grid-row:span 2;height:100%;min-height:170px;border:0}
+ #courtStory img{position:absolute}
+ #courtSpeech{font-size:15px;min-height:0;padding:10px 14px;line-height:1.5}
+ #courtLab{grid-template-columns:1fr 1fr;gap:7px 12px;padding:9px 12px}
+ #courtLab .courtChoices{grid-area:1/1/3/2}
+ #courtLab .courtDetails{grid-area:3/1/5/2}
+ #courtLab .courtNote{grid-area:5/1/6/3}
+ #courtLab>h3{grid-area:1/2}
+ #courtLab .courtStock{grid-area:2/2}
+ #courtLab #courtCraft{grid-area:3/2}
+ #courtLab #courtReplay{grid-area:4/2}
+}
+
+/* Place the ready prompt over the water, below the two guard platforms. */
+body[data-spot=crystalCastle][data-phase=ready] #message{
+ top:calc((100% - var(--cast-actions,135px)) * .54);
+ max-width:88vw;font-size:clamp(14px,3.8vw,22px)
+}
