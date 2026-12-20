@@ -137,8 +137,9 @@ for(const [limit,abandoned] of [[4,false],[5,false],[6,true],[6,false]]){
     assert.equal(result.completed,success);
     assert.equal(result.sixTicks,success?g.sixTicks:undefined);
     assert.notEqual(result.sixTicks,1);
-    assert.equal(result.xp,success?3:0);
-    assert.equal(RPG.petProgress(hero(),'tan').xp,success?3:0);
+    const expectedXp=success?Math.max(...g.caught.map(RPG.catchXp)):0;
+    assert.equal(result.xp,expectedXp);
+    assert.equal(RPG.petProgress(hero(),'tan').xp,expectedXp);
     assert.equal(RPG.petProgress(hero(),'daol').xp,0);
     assert.deepEqual(state().trips,{});
     const wear=expectedWear(fights);
@@ -148,7 +149,7 @@ for(const [limit,abandoned] of [[4,false],[5,false],[6,true],[6,false]]){
     const condition={rod:before.condition.rod-wear,reel:before.condition.reel-wear};
     assert.deepEqual(hero().condition,condition);
     if(success){
-      assert.equal(hero().xp,before.xp+3);
+      assert.equal(hero().xp,before.xp+expectedXp);
       assert.equal(hero().count,before.count+6);
       assert.equal(hero().coins,before.coins+g.caught.reduce((sum,f)=>sum+f.coinBonus,0));
       assert.deepEqual(hero().fish.map(f=>f.name),Array.from(g.caught,f=>f.name));
@@ -183,7 +184,7 @@ test('darkSea book XP uses the cast snapshot and successful replay exactly once 
     const success=limit===6&&!abandoned;
     assert.equal(result.completed,success);
     assert.equal(result.bookXp,success?1:0);
-    assert.equal(result.xp,success?4:0);
+    assert.equal(result.xp,success?Math.max(...g.caught.map(RPG.catchXp))+1:0);
     assert.equal(hero().book,success?6:0);
     assert.equal(hero().xp,before+result.xp);
     assert.equal(RPG.petProgress(hero(),'tan').xp,result.xp);
@@ -269,8 +270,8 @@ test('dark rewards use actual landed count and independent private rolls, once p
     const args={trace,abandoned:false,count:90,moonScales:1000,darkDrops:['cheat']};
     const res=await call('darkFinish',args,()=>{rolls++;return 0});
     assert.equal(res.moonScales,scales);
-    assert.equal(res.xp,scales?3:0);
-    assert.equal(hero().xp,RPG.xpForLevel(140)+(scales?3:0));
+    assert.equal(res.xp,scales?Math.max(...g.caught.map(RPG.catchXp)):0);
+    assert.equal(hero().xp,RPG.xpForLevel(140)+res.xp);
     assert.equal(rolls,scales?5+limit:0);
     assert.equal(res.forgeStones,scales?limit:0);
     assert.equal(hero().bag.forgeStone||0,res.forgeStones);

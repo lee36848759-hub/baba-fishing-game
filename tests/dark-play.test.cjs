@@ -68,7 +68,7 @@ test('page wires up the dialog and defers spending until confirmation',()=>{
  assert.match(html,/spot==='darkSea'\)\{darkPoint.open\(\);return/);
  const c=client();
  assert.match(c.parts.p.textContent,/2분 동안 6마리 이상.*평균 20초에 1마리/);
- assert.match(c.parts.p.textContent,/경험치 \+3 .*마릿수·등급 무관/);
+ assert.match(c.parts.p.textContent,/경험치가 가장 높은 한 마리만 인정합니다\.\n일반 1점 · 챔피언 2점 · 메가급 5점 · 울트라급 10점/);
  assert.match(c.parts.p.textContent,/챔피언 30% · 메가급 5% · 울트라급 1\.25%\n돌진력 1\.5배/);
  assert.match(c.parts.p.textContent,/잊혀진 낚시도서.*일반 낚시.*5마리마다 추가 경험치/);
  assert.match(c.parts.p.textContent,/5마리 이하.*보상/);
@@ -294,11 +294,12 @@ for(const book of [false,true])test('active time, pause, keyboard, touch and a r
  assert.equal(c.result().sixTicks*50,passedAt); // the 35 s pause is not timed
  const exact=new Date(passedAt).toISOString().slice(14,22);
  assert.ok(c.parts.p.textContent.includes('6마리 달성 시간 '+exact));
+ const base=Math.max(...c.result().catches.map(f=>f.ultra?10:f.mega?5:f.champion?2:1));
  if(book){
   const bonus=Math.floor(c.result().count/5);
   assert.equal(c.result().bookXp,bonus);
-  assert.ok(c.parts.p.textContent.includes('경험치 +'+(3+bonus)+' (기본 +3 · 도서 +'+bonus+')'));
- }else assert.match(c.parts.p.textContent,/경험치 \+3 · 미정산 물고기/);
+  assert.ok(c.parts.p.textContent.includes('경험치 +'+(base+bonus)+' (기본 +'+base+' · 도서 +'+bonus+')'));
+ }else assert.ok(c.parts.p.textContent.includes('경험치 +'+base+' · 미정산 물고기'));
  const rows=c.parts['.ds-haul'].children;
  assert.equal(rows.length,c.result().count);
  for(const [i,fish] of c.result().catches.entries()){

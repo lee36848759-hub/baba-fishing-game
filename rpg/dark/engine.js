@@ -18,7 +18,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
  // Rules 13 use grade-specific MAX odds and Christopher's ring stun.
  // Rules 14 lower Mega and Ultra base MAX chances. Replay older tickets at their issued rates.
  // Rules 15 enable witch gear stats and the once-per-fight tension reset.
- const rules=15,successXp=3,championChance=course?.championChance??.30,megaChance=.05;
+ const rules=15,championChance=course?.championChance??.30,megaChance=.05;
  const ultraChance=course?.ultraChance??RPG.ultraChance*2.5,rushMultiplier=course?.rushMultiplier??1.5;
  const rate=20, ticks=rate*duration, target=course?.target??6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
@@ -482,6 +482,10 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   return g;
  }
  function scaleCount(count,required=target){return count>=12?3:count>=8?2:count>=required?1:0}
+ function rewardXp(caught){
+  // Lure pairs are already separate catches. The score used for records can rank them differently.
+  return caught.reduce((best,fish)=>Math.max(best,RPG.catchXp(fish)),0);
+ }
  function settle(state,id,trace,abandoned,roll=Math.random,endTick){
   const ticket=state.trips?.[id];
   if(!ticket||ticket.loc!=='darkSea'||!state.crew[ticket.hero])throw Error('INVALID_OR_EXPIRED_PLAY');
@@ -493,7 +497,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const count=caught.length,completed=!abandoned&&count>=required;
   const moonScales=completed?scaleCount(count,required):0,darkDrops=[];
   const bookXp=completed?RPG.fishingBookXp(state.crew[ticket.hero],ticket.book,count):0;
-  const xp=completed?successXp+bookXp:0;
+  const xp=completed?rewardXp(caught)+bookXp:0;
   let forgeStones=0;
   if(completed){
    for(const item of caught)RPG.land(state,{...item,hero:ticket.hero,loc:'darkSea',
@@ -532,6 +536,6 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const pad=n=>String(n).padStart(2,'0');
   return pad(Math.floor(hundredths/6000))+':'+pad(Math.floor(hundredths/100)%60)+'.'+pad(hundredths%100);
  }
- return {rules,successXp,championChance,megaChance,ultraChance,rushMultiplier,rate,duration,ticks,target,cooldown,legacyCooldown,sixTime,entry,create,stage,step,soulReady,replay,settle,scaleCount,get loot(){return RPG.darkLoot}};
+ return {rules,rewardXp,championChance,megaChance,ultraChance,rushMultiplier,rate,duration,ticks,target,cooldown,legacyCooldown,sixTime,entry,create,stage,step,soulReady,replay,settle,scaleCount,get loot(){return RPG.darkLoot}};
 }
 const DarkTrial=createFishingTrial();

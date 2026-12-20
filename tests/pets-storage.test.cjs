@@ -182,14 +182,15 @@ test('Dark Sea pays the timed XP reward once on success, never on abandonment, e
   T.step(g,bits);
  }
  assert.ok(g.caught.length>=T.target);
+ const expected=Math.max(...g.caught.map(f.RPG.catchXp));
  await f.command('unequipPet','kkul');
  for(let i=0;i<2;i++){
   const result=await f.call('darkFinish',{playId,trace,abandoned:false});
-  assert.equal(result.completed,true);assert.equal(result.xp,3);
+  assert.equal(result.completed,true);assert.equal(result.xp,expected);
  }
- assert.equal(f.profile().crew[hero].xp-before,3);
+ assert.equal(f.profile().crew[hero].xp-before,expected);
  const pet=progress(f,'kkul');
- assert.deepEqual([pet.xp,pet.level,pet.maxed,pet.bonus],[cap+2,200,true,.05]);
+ assert.deepEqual([pet.xp,pet.level,pet.maxed,pet.bonus],[cap-1+expected,200,true,.05]);
 });
 test('old profile and bad purchases: permissions, malformed quantities, account funds, stale hero, unowned pet',async()=>{
  const f=fixture({coins:99999});

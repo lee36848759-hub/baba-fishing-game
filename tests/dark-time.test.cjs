@@ -62,7 +62,7 @@ for(const [label,gear,seed,from,to,critical] of [
   const res=T.settle(state,'play',trace,false,()=>.99);
   assert.equal(res.sixTicks,crossing.ticks);
   assert.equal(res.count,g.caught.length);
-  assert.equal(res.xp,3);
+  assert.equal(res.xp,Math.max(...g.caught.map(RPG.catchXp)));
   assert.equal(res.catches.length,g.caught.length);
  });
 }
