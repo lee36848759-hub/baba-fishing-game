@@ -56,10 +56,10 @@ function fixture(level=97,gear={}){
   return {state:()=>state,hero:()=>RPG.current(state),call,writes};
 }
 
-// The browser sends changes of input only. Let the remaining time elapse after N fish.
-function play(config,limit=Infinity){
-  const g=T.create(config),trace=[];
-  while(g.t<T.ticks){
+// A forfeit stops the clock at the landing. Otherwise let the remaining time elapse.
+function play(config,limit=Infinity,abandon=false){
+  const g=T.create(config),trace=[],fights=[g.fish];
+  while(g.t<T.ticks&&(!abandon||g.caught.length<limit)){
     let bits=0;
     if(g.caught.length<limit){
       bits=['warning','rush'].includes(T.stage(g))?2:1;
@@ -67,8 +67,15 @@ function play(config,limit=Infinity){
     }
     if(bits!==g.mode)trace.push([g.t,bits]);
     T.step(g,bits);
+    if(g.fish!==fights.at(-1))fights.push(g.fish);
   }
-  return {trace,g};
+  return {trace,g,fights};
+}
+
+// Count every encounter, including lost fish, independently of the reported wear.
+function expectedWear(fights){
+  const cm=fish=>fish?.champion?fish.cm:0;
+  return fights.reduce((total,fish)=>total+Math.min(10,Math.ceil((cm(fish)+cm(fish.secondFish))/100)),0);
 }
 
 test('level 96 cannot spend a trip, stamina or equipment durability at darkSea',async()=>{
@@ -91,7 +98,8 @@ test('level 97 spends once, keeps fishing beyond six and replays 120 seconds ide
   assert.equal(first.catch.loc,'darkSea');
   assert.equal(first.catch.boss,false);
   assert.equal((await call('saveCatch')).error,'INVALID_OR_EXPIRED_PLAY');
-  const {trace,g}=play(first.catch.dark);
+  assert.deepEqual(hero().condition,{rod:99,reel:99});
+  const {trace,g,fights}=play(first.catch.dark);
   assert.ok(g.caught.length>6);
   assert.equal(T.stage(g),'end');
   const final=structuredClone(g);
@@ -103,7 +111,11 @@ test('level 97 spends once, keeps fishing beyond six and replays 120 seconds ide
   const result=await call('darkFinish',{trace,abandoned:false});
   assert.equal(result.count,g.caught.length);
   assert.equal(hero().fish.length,g.caught.length);
-  assert.deepEqual(hero().condition,{rod:99,reel:99});
+  const wear=expectedWear(fights);
+  assert.ok(wear>0);
+  assert.equal(result.championWear,wear);
+  assert.equal(result.rodWear,wear);
+  assert.deepEqual(hero().condition,{rod:99-wear,reel:99-wear});
   assert.equal(hero().meal.left,2);
   assert.deepEqual(writes,['start','darkFinish']);
 });
@@ -117,9 +129,10 @@ for(const [limit,abandoned] of [[4,false],[5,false],[6,true],[6,false]]){
     assert.equal(RPG.readyPet(hero()),null);
     hero().pets.active='daol';
     const before=structuredClone(hero());
-    const {g,trace}=play(first.catch.dark,limit);
+    const {g,trace,fights}=play(first.catch.dark,limit,abandoned);
     assert.equal(g.caught.length,limit);
-    const result=await call('darkFinish',{abandoned,trace,count:99,xp:999,sixTicks:1,catches:[{name:'fake'}]});
+    if(abandoned)assert.ok(g.t===g.sixTicks&&g.t<T.ticks);
+    const result=await call('darkFinish',{abandoned,trace,endTick:g.t,count:99,xp:999,sixTicks:1,catches:[{name:'fake'}]});
     const success=limit===6&&!abandoned;
     assert.equal(result.completed,success);
     assert.equal(result.sixTicks,success?g.sixTicks:undefined);
@@ -128,6 +141,12 @@ for(const [limit,abandoned] of [[4,false],[5,false],[6,true],[6,false]]){
     assert.equal(RPG.petProgress(hero(),'tan').xp,success?3:0);
     assert.equal(RPG.petProgress(hero(),'daol').xp,0);
     assert.deepEqual(state().trips,{});
+    const wear=expectedWear(fights);
+    assert.ok(wear>0);
+    assert.equal(result.championWear,wear);
+    assert.equal(result.rodWear,wear);
+    const condition={rod:before.condition.rod-wear,reel:before.condition.reel-wear};
+    assert.deepEqual(hero().condition,condition);
     if(success){
       assert.equal(hero().xp,before.xp+3);
       assert.equal(hero().count,before.count+6);
@@ -137,7 +156,7 @@ for(const [limit,abandoned] of [[4,false],[5,false],[6,true],[6,false]]){
       assert.deepEqual(result.catches,structuredClone(g.caught).sort((a,b)=>b.score-a.score));
     }else{
       assert.deepEqual(result.catches,[]);
-      assert.deepEqual(hero(),before);
+      assert.deepEqual(hero(),{...before,condition});
     }
     const saved=structuredClone(state());
     assert.equal((await call('darkFinish',{trace,abandoned:false})).completed,success);
@@ -307,7 +326,7 @@ test('ring and necklace affect dark fights only on the matching input and at the
 test('full moon MAX interrupts a rush for five seconds and biases first bites toward unseen species',async()=>{
   const {call}=fixture(97,{jig:'fullMoonJig',seen:Object.fromEntries(waters.darkSea.slice(0,40).map(n=>['darkSea/'+n,true]))});
   const config=(await call('start')).catch.dark;
-  assert.ok(config.maxChance>1/16&&config.maxChance<=.35);
+  assert.equal(config.maxChance,(1/16)*1.5);
   assert.equal(config.blockTicks,100);
   assert.equal(config.unseen.length,10);
   let unknown=0;
@@ -327,8 +346,15 @@ test('full moon MAX interrupts a rush for five seconds and biases first bites to
 
 test('an abandoned run cannot claim scales or trigger a draw even after reaching 6',async()=>{
   const {call,hero}=fixture(97,shop97);
-  const {trace}=play((await call('start')).catch.dark,6);
-  const res=await call('darkFinish',{trace,abandoned:true},()=>{throw Error('abandoned roll')});
+  const {trace,g}=play((await call('start')).catch.dark,6,true);
+  assert.equal(g.caught.length,6);
+  assert.ok(g.t===g.sixTicks&&g.t<T.ticks);
+  assert.equal((await call('darkFinish',{trace,abandoned:true})).error,'INVALID_DARK_INPUT');
+  const res=await call('darkFinish',{trace,abandoned:true,endTick:g.t},()=>{throw Error('abandoned roll')});
+  assert.equal(res.completed,false);
+  assert.equal(res.xp,0);
+  assert.ok(!Object.hasOwn(res,'sixTicks'));
+  assert.equal(res.forgeStones,0);
   assert.deepEqual([...res.darkDrops],[]);
   assert.equal(res.moonScales,0);
   assert.equal(hero().bag.moonScale,undefined);
@@ -336,59 +362,54 @@ test('an abandoned run cannot claim scales or trigger a draw even after reaching
 
 test('a stale client cannot spend a trip on a new ruleset',async()=>{
   const {call,writes,state}=fixture(),before=structuredClone(state());
-  assert.match((await call('start',{darkRules:2})).error,/새로고침/);
-  assert.match((await call('start',{darkRules:3})).error,/새로고침/);
-  assert.match((await call('start',{darkRules:5})).error,/새로고침/);
-  assert.match((await call('start',{darkRules:6})).error,/새로고침/);
-  assert.match((await call('start',{darkRules:7})).error,/새로고침/);
-  assert.match((await call('start',{darkRules:8})).error,/새로고침/);
+  for(let darkRules=1;darkRules<T.rules;darkRules++){
+    assert.match((await call('start',{darkRules})).error,/새로고침/);
+  }
   assert.match((await call('start',{darkRules:undefined})).error,/새로고침/);
   assert.deepEqual(writes,[]);
   assert.deepEqual(structuredClone(state()),before);
 });
 
-test('new casts cap the companion bonus but issued rules 5 and 6 tickets retain their original roll',()=>{
+function checkPetReplay(ticket,seed,rules,maxChance,flash){
+  const cfg={...structuredClone(ticket),seed,rules,maxChance};
+  if(rules<9)delete cfg.angler.tripPetLevel;
+  assert.equal(RPG.powerHookMax(cfg.angler,{},rules).chance,maxChance,'MAX chance for rules '+rules);
+  const first=T.create(cfg);
+  first.charge=cfg.cooldown;
+  T.step(first,4);
+  assert.equal(first.flash.key,flash,'charged hook for rules '+rules);
+  const {trace,g}=play(cfg);
+  assert.deepEqual(structuredClone(replay(cfg,trace)),structuredClone(g));
+}
+
+test('a level-one pet raises the MAX ceiling while older moon jig tickets retain their original rolls',()=>{
   const {hero}=fixture(100,{rod:'deepSeaRod',reel:'rainbowReel',jig:'fullMoonJig',
     slots:Array(4).fill('bladeNecklace'),pets:{owned:{bbaggu:20},active:'bbaggu',food:0}});
   const current=T.entry(hero(),()=>.375).dark;
-  assert.equal(current.maxChance,.35);
-  // Seed 94 puts the first charged roll between the new 35% and the old 40%.
-  for(const rules of [5,6,7,8,T.rules]){
-    const cfg={...current,seed:94,rules,maxChance:rules<7?.40:.35};
-    const first=T.create(cfg);
-    first.charge=cfg.cooldown;
-    T.step(first,4);
-    assert.equal(first.flash.key,rules<7?'moonMax':'power');
-    const {trace,g}=play(cfg);
-    assert.deepEqual(structuredClone(replay(cfg,trace)),structuredClone(g));
-  }
+  assert.equal(current.angler.tripPetLevel,1);
+  assert.equal(current.maxChance,.30);
+  assert.equal(RPG.powerHookMax(current.angler,{},current.rules).cap,.41);
+  // Seed 94 distinguishes a 40% chance from 35% or less.
+  for(const rules of [5,6,11])checkPetReplay(current,94,rules,.40,'moonMax');
+  for(const rules of [7,8,9,10])checkPetReplay(current,94,rules,.35,'power');
+  for(const rules of [12,13,T.rules])checkPetReplay(current,94,rules,.30,'power');
 });
 
-test('rule 9 freezes the companion level and replays rule 8 with the original fixed bonus',async()=>{
-  assert.equal(T.rules,9);
+test('the last stamina point freezes a level-200 pet on the ticket without adding to base odds',async()=>{
   const {hero,call}=fixture(100,{pets:{active:'tan',owned:{tan:1},food:0,xp:{tan:RPG.xpForLevel(200)}}});
   const ticket=(await call('start')).catch;
   assert.equal(ticket.petLevel,200);
-  assert.equal(ticket.dark.rules,9);
+  assert.equal(ticket.dark.rules,T.rules);
   assert.equal(ticket.dark.angler.tripPetLevel,200);
-  assert.equal(ticket.dark.maxChance,.2625);
+  assert.equal(ticket.dark.maxChance,1/16);
+  assert.equal(RPG.powerHookMax(ticket.dark.angler,{},T.rules).cap,.45);
   assert.equal(RPG.readyPet(hero()),null);
+  assert.equal(RPG.powerHookMax(hero()).cap,.40);
   assert.equal(RPG.powerHookMax(hero()).chance,1/16);
-  for(const rules of [8,9]){
-    // Seed 14 puts the first charged draw between 16.25% and 26.25%.
-    const cfg={...structuredClone(ticket.dark),seed:14,rules};
-    if(rules===8){
-      delete cfg.angler.tripPetLevel;
-      cfg.maxChance=.1625;
-    }
-    assert.equal(RPG.powerHookMax(cfg.angler,{},rules).chance,cfg.maxChance);
-    const first=T.create(cfg);
-    first.charge=cfg.cooldown;
-    T.step(first,4);
-    assert.equal(first.flash.key,rules===8?'power':'max');
-    const {trace,g}=play(cfg);
-    assert.deepEqual(structuredClone(replay(cfg,trace)),structuredClone(g));
-  }
+  // Seed 14 distinguishes the old fixed bonus from the level-scaled one.
+  checkPetReplay(ticket.dark,14,8,.1625,'power');
+  for(const rules of [9,10,11])checkPetReplay(ticket.dark,14,rules,.2625,'max');
+  for(const rules of [12,13,T.rules])checkPetReplay(ticket.dark,14,rules,1/16,'power');
 });
 
 test('rules 8 and newer halve wing bonuses and replay issued tickets with the original wing rates',()=>{

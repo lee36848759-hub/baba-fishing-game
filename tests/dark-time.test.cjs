@@ -15,7 +15,7 @@ const captain={...shop,hat:'captainHat',shirt:'captainJacket',pants:'brownShorts
 const legacy={v:1,seed:33,price:1,metal:0,speed:7,finish:1,hook:9,drag:1,tension:1,rush:1,
  dragDistance:1,rushTension:1};
 
-function run(gear,seed,limit=Infinity){
+function run(gear,seed,limit=Infinity,abandon=false){
  const state=RPG.fresh();
  RPG.command(state,'create','nami');
  const c=RPG.current(state);
@@ -23,7 +23,7 @@ function run(gear,seed,limit=Infinity){
  const ticket=state.trips.play=gear===legacy?{loc:'darkSea',hero:c.hero,dark:legacy}:T.entry(c,()=>seed);
  const g=T.create(ticket.dark),trace=[];
  let crossing;
- while(g.t<T.ticks){
+ while(g.t<T.ticks&&(!abandon||g.caught.length<limit)){
   const before=g.caught.length,critical=!!g.critical;
   let bits=0;
   if(before<limit){
@@ -45,10 +45,11 @@ for(const [label,gear,seed,from,to,critical] of [
  ['paired landing to six',lure,.121,4,6,false],
  ['paired landing past six',lure,.303,5,7,false],
  ['critical auto-reel completion',strike,.375,5,6,true],
- ['captain set with soul drain',captain,.375,5,6,false]
+ ['captain set with soul drain',captain,.36,5,6,false]
 ]){
  test('first six-fish time is frozen and replayed at the actual landing — '+label,()=>{
   const {g,state,trace,crossing}=run(gear,seed);
+  assert.ok(crossing,'expected a sixth landing, got '+g.caught.length);
   assert.deepEqual([crossing.before,crossing.after,crossing.critical],[from,to,critical]);
   assert.ok(g.caught.length>to);
   assert.ok(crossing.ticks>0&&crossing.ticks<T.ticks);
@@ -68,11 +69,16 @@ for(const [label,gear,seed,from,to,critical] of [
 
 test('losing, abandoning after six, or completing a v1 run produces no leaderboard time',()=>{
  for(const [gear,limit,abandoned,completed] of [[shop,5,false,false],[shop,6,true,false],[legacy,7,false,true]]){
-  const {g,state,trace}=run(gear,.375,limit);
+  const {g,state,trace}=run(gear,.375,limit,abandoned);
   assert.equal(g.caught.length,limit);
-  const res=T.settle(state,'play',trace,abandoned,()=>.99);
+  if(abandoned)assert.ok(g.t===g.sixTicks&&g.t<T.ticks);
+  const res=T.settle(state,'play',trace,abandoned,()=>.99,abandoned?g.t:undefined);
   assert.equal(res.completed,completed);
   assert.ok(!Object.hasOwn(res,'sixTicks'));
+  if(!completed){
+   assert.equal(res.xp,0);
+   assert.equal(res.catches.length,0);
+  }
  }
 });
 

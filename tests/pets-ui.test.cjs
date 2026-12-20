@@ -81,7 +81,7 @@ test('Food can be bought in quantity and only after checking quantity and total 
  assert.ok(action(shop(ctx,'food').box).disabled);
 });
 
-test('All eight pets including 복길이 display the same MAX boost across shop, confirmation and locker',()=>{
+test('All eight pets including 복길이 show a MAX cap increase from +1 to +5 points',()=>{
  const ctx=account(),{c}=ctx;
  const items=shop(ctx,'animals').box.all('article');
  assert.equal(items.length,8);
@@ -89,21 +89,22 @@ test('All eight pets including 복길이 display the same MAX boost across shop,
  for(const item of items){
   const id=item.dataset.product,pet=RPG.pets[id];
   assert.equal(pet.skill,'결정적 한방');
-  assert.equal(pet.effect,'파워후킹 MAX 확률 +10%p');
+  assert.equal(pet.effect,'파워후킹 MAX 상한 +1%p');
   assert.ok(item.text.includes(pet.name));
   assert.ok(item.text.includes(pet.effect));
-  assert.match(item.text,/Lv\.1 .*Lv\.200 \+20%p/);
+  assert.match(item.text,/Lv\.1 .*Lv\.200 \+5%p/);
   assert.equal(item.all('img')[0].src.split('?')[0],'rpg/pets/'+id+'.webp');
   const confirm=PetUI.confirm(c,'buyPet',id,1);
   assert.deepEqual(confirm.slice(0,5),['구매',pet.name,1,100000,'종']);
-  assert.equal(confirm[5][1],'결정적 한방 · 파워후킹 MAX 확률 +10%p → Lv.200 +20%p');
-  assert.match(confirm[5][0],/장비와 합산해 어종별 상한/);
+  assert.equal(confirm[5][1],'결정적 한방 · 파워후킹 MAX 상한 +1%p → Lv.200 +5%p');
+  assert.match(confirm[5][0],/모든 등급의 MAX 확률 상한이 올라갑니다\. 현재 확률이 상한보다 낮으면 그대로 유지됩니다\./);
   action(item).click();
   assert.throws(()=>PetUI.confirm(c,'buyPet',id,1),/보유/);
  }
  assert.equal(c.coins,100000);
  assert.equal(cards(ctx).length,8);
  assert.match(locker(ctx).text,/보유 펫 8종/);
+ assert.match(locker(ctx).text,/MAX 상한 \+1%p → Lv\.200 \+5%p/);
  assert.ok(shop(ctx,'animals').box.all('button').every(btn=>btn.disabled));
  const slot=()=>petSlot(c);
  assert.match(slot().text,/미동반/);
@@ -122,6 +123,7 @@ test('All eight pets including 복길이 display the same MAX boost across shop,
   assert.equal(c.pets.active,id);
   assert.equal(cards(ctx).filter(t=>t.dataset.active==='true').length,1);
   assert.ok(slot().text.includes(RPG.pets[id].name));
+  assert.match(slot().text,/Lv\.1 스태미나 20\/20/);
   assert.equal(slot().all('img')[0].src,portrait);
   assert.equal(slot().click(),'pet');
  }
@@ -133,33 +135,43 @@ test('All eight pets including 복길이 display the same MAX boost across shop,
 
 test('Shop, locker and gear slot track each pet level separately and show a full XP meter at Lv.200',()=>{
  const ctx=account(),{c}=ctx;
- for(const id of ['kkoko','tan'])ctx.act('buyPet',id,1);
- c.pets.xp={kkoko:RPG.xpForLevel(100)+12,tan:RPG.xpForLevel(200)};
- c.pets.owned.kkoko=7;
+ for(const id of Object.keys(RPG.pets))ctx.act('buyPet',id,1);
+ c.pets.xp={};
  const item=id=>shop(ctx,'animals').box.all('article').find(row=>row.dataset.product===id);
- action(card(ctx,'kkoko')).click();
- assert.match(petSlot(c).text,/김꼬꼬 Lv\.100 스태미나 7\/20/);
- for(const view of [item('kkoko'),card(ctx,'kkoko')]){
-  assert.match(view.text,/Lv\.100 .*파워후킹 MAX 확률 \+14\.97%p/);
+ for(const [id,{name}] of Object.entries(RPG.pets)){
+  const previous=c.pets.active;
+  c.pets.xp[id]=RPG.xpForLevel(100)+12;
+  c.pets.owned[id]=7;
+  action(card(ctx,id)).click();
+  assert.ok(petSlot(c).text.includes(name+' Lv.100 스태미나 7/20'));
+  if(previous)assert.match(card(ctx,previous).text,/Lv\.200 .*최고 레벨/);
+  for(const view of [item(id),card(ctx,id)]){
+   assert.match(view.text,/Lv\.100 .*파워후킹 MAX 상한 \+2\.99%p/);
+  }
+  const [xp,energy]=card(ctx,id).all('progress');
+  assert.equal(xp['aria-label'],name+' 경험치');
+  assert.equal(xp.value,12);
+  assert.equal(xp.max,RPG.xpForLevel(101)-RPG.xpForLevel(100));
+  assert.ok(card(ctx,id).text.includes('경험치 12/'+xp.max));
+  assert.equal(energy['aria-label'],name+' 스태미나');
+  assert.equal(energy.value,7);
+  assert.equal(energy.max,20);
+
+  c.pets.xp[id]=RPG.xpForLevel(200);
+  c.pets.owned[id]=1;
+  assert.ok(petSlot(c).text.includes(name+' Lv.200 스태미나 1/20 펫 관리'));
+  const tile=card(ctx,id);
+  for(const view of [item(id),tile]){
+   assert.match(view.text,/Lv\.200 .*파워후킹 MAX 상한 \+5%p/);
+  }
+  const [full,last]=tile.all('progress');
+  assert.equal(last.value,1);
+  assert.ok(full.max>0);
+  assert.equal(full.value,full.max);
+  assert.equal(full['aria-valuetext'],'최고 레벨');
+  assert.match(tile.text,/최고 레벨/);
+  assert.doesNotMatch(tile.text,/경험치 1\/1/);
  }
- const [xp,energy]=card(ctx,'kkoko').all('progress');
- assert.equal(xp['aria-label'],'김꼬꼬 경험치');
- assert.equal(xp.value,12);
- assert.equal(xp.max,RPG.xpForLevel(101)-RPG.xpForLevel(100));
- assert.ok(card(ctx,'kkoko').text.includes('경험치 12/'+xp.max));
- assert.equal(energy['aria-label'],'김꼬꼬 스태미나');
- assert.equal(energy.value,7);
- assert.equal(energy.max,20);
- action(card(ctx,'tan')).click();
- assert.match(petSlot(c).text,/김탄 Lv\.200/);
- for(const view of [item('tan'),card(ctx,'tan')]){
-  assert.match(view.text,/Lv\.200 .*파워후킹 MAX 확률 \+20%p/);
- }
- const full=card(ctx,'tan').all('progress')[0];
- assert.equal(full.value,full.max);
- assert.match(card(ctx,'tan').text,/최고 레벨/);
- assert.doesNotMatch(card(ctx,'tan').text,/경험치 1\/1/);
- assert.match(card(ctx,'kkoko').text,/Lv\.100 /);
 });
 
 test('Zero stamina never hides a pet, and changing it is blocked on a trip',()=>{

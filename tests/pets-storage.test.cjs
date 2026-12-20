@@ -21,6 +21,11 @@ function fixture({coins=1000000,level=1,bread=0,pets,gear,draw=.5}={}){
    const filters={};
    return {
     count:0, select(){return this},gte(){return this},lt(){return this},eq(k,v){filters[k]=v;return this},
+    neq(key,value){
+     // The stamina query excludes casts paid for with Kuwa jigs.
+     assert.deepEqual([table,key,value],['baba_game_plays_v3','location','kuwaIsland']);
+     return this;
+    },
     maybeSingle(){
      assert.equal(filters.member_id,member.id);
      if(table==='baba_rpg_receipts')return {data:receipts.get(filters.action+'/'+filters.request_id)||null};
@@ -155,7 +160,8 @@ test('Poseidon awards XP per landed stage while preserving one charge and the op
   playId=landed.nextPlayId;ticket=landed.nextFight;
  }
  const pet=progress(f,'daol');
- assert.ok(pet.level>1&&pet.bonus>.1);
+ assert.ok(pet.level>1);
+ assert.equal(pet.bonus,(1+4*(pet.level-1)/199)/100);
  assert.equal((await f.start()).catch.petLevel,pet.level);
 });
 test('Dark Sea pays the timed XP reward once on success, never on abandonment, even at the pet level cap',async()=>{
@@ -164,7 +170,7 @@ test('Dark Sea pays the timed XP reward once on success, never on abandonment, e
  const f=fixture({level:105,gear,pets:{active:'kkul',owned:{kkul:2},food:0,xp:{kkul:cap-1}}});
  const T=f.DarkTrial,options={location:'darkSea',darkRules:T.rules},before=f.profile().crew[hero].xp;
  const abandoned=await f.start(options);
- await f.call('darkFinish',{playId:abandoned.playId,abandoned:true,trace:[]});
+ await f.call('darkFinish',{playId:abandoned.playId,abandoned:true,trace:[],endTick:0});
  assert.equal(progress(f,'kkul').xp,cap-1);
  const {playId,catch:ticket}=await f.start(options);
  const g=T.create(ticket.dark),trace=[];
@@ -183,7 +189,7 @@ test('Dark Sea pays the timed XP reward once on success, never on abandonment, e
  }
  assert.equal(f.profile().crew[hero].xp-before,3);
  const pet=progress(f,'kkul');
- assert.deepEqual([pet.xp,pet.level,pet.maxed,pet.bonus],[cap+2,200,true,.2]);
+ assert.deepEqual([pet.xp,pet.level,pet.maxed,pet.bonus],[cap+2,200,true,.05]);
 });
 test('old profile and bad purchases: permissions, malformed quantities, account funds, stale hero, unowned pet',async()=>{
  const f=fixture({coins:99999});
@@ -322,39 +328,42 @@ test('start and save retries, depletion, last-charge effect, sleep, auto-feed, a
  assert.equal(f.RPG.current(f.profile()).bread.plain,2,'player bread and pet food are separate');
 });
 for(const location of ['fishing','darkSea']){
- test('복길이 grants +10 percentage points to MAX on the final charge and replay, sleeps until fed on '+location,async()=>{
+ test('복길이 raises the MAX cap on the final charge and replay, sleeps until fed on '+location,async()=>{
   const f=fixture({level:105,pets:{active:'bokgil',owned:{...expected(all),bokgil:1},food:0}});
-  const chance=fish=>f.RPG.powerHookMax(f.RPG.current(f.profile()),fish).chance;
-  const base=1/16,boosted=base+.10;
-  assert.equal(chance(),boosted);
+  function checkMax(expectedCap,fish){
+   const {cap,chance}=f.RPG.powerHookMax(f.RPG.current(f.profile()),fish);
+   assert.equal(cap,expectedCap);
+   assert.equal(chance,1/16);
+  }
+  checkMax(.41);
   const options={location,darkRules:f.DarkTrial.rules,playId:uuid()};
   const {catch:ticket}=await f.start(options);
   assert.equal(ticket.pet,'bokgil');
-  assert.equal(chance(ticket),boosted);
+  checkMax(.41,ticket);
   const saved=await f.recheck();
   assert.deepEqual(saved.owned,{...expected(all),bokgil:0});
-  assert.equal(chance(),base);
+  checkMax(.40);
   const asleep=(await f.start({...options,playId:uuid()})).catch;
   assert.equal(asleep.pet,null);
-  assert.equal(chance(asleep),base);
+  checkMax(.40,asleep);
   await f.command('buyPetFood','petFood',1);
-  assert.equal(chance(),boosted);
-  assert.equal(chance(asleep),base,'food must not upgrade an earlier sleeping cast');
+  checkMax(.41);
+  checkMax(.40,asleep); // Feeding cannot upgrade an earlier cast.
   const fed=(await f.start({...options,playId:uuid()})).catch;
   assert.equal(fed.pet,'bokgil');
-  assert.equal(chance(fed),boosted);
+  checkMax(.41,fed);
   assert.equal(f.info().owned.bokgil,4);
   await f.command('unequipPet','bokgil');
   f.reload();
   const replay=(await f.start(options)).catch;
   assert.deepEqual(replay,ticket);
-  assert.equal(chance(),base);
-  assert.equal(chance(replay),boosted);
+  checkMax(.40);
+  checkMax(.41,replay);
   if(location==='darkSea'){
-   for(const [fish,maximum] of [[replay,boosted],[asleep,base],[fed,boosted]]){
+   for(const [fish,maximum] of [[replay,.41],[asleep,.40],[fed,.41]]){
     const g=f.DarkTrial.create(fish.dark);
-    assert.equal(g.config.maxChance,maximum);
-    assert.equal(f.RPG.powerHookMax(g.config.angler).chance,maximum);
+    assert.equal(g.config.maxChance,1/16);
+    assert.equal(f.RPG.powerHookMax(g.config.angler).cap,maximum);
    }
   }
   assert.deepEqual((await f.recheck()).owned,{...expected(all),bokgil:4});
@@ -398,25 +407,34 @@ test('ordinary starts freeze each companion, stale unequip is rejected and repea
   assert.equal(stats.line,base.line);
   assert.equal(f.RPG.stats(c,saved).maxHealth,f.RPG.stats(c,neutral).maxHealth);
   assert.equal(f.RPG.healthEquipment(c,saved).heal10,0);
-  assert.equal(f.RPG.powerHookMax(c,saved).chance,1/16+.10);
+  assert.equal(f.RPG.powerHookMax(c,saved).chance,1/16);
+  assert.equal(f.RPG.powerHookMax(c,saved).cap,.41);
+  assert.equal(f.RPG.powerHookMax(c,neutral).cap,.40);
  }
  assert.deepEqual((await f.recheck()).owned,Object.fromEntries(all.map(id=>[id,19])));
 });
 test('last-charge Dark Sea tickets freeze the capped MAX chance even after the pet sleeps',async()=>{
- const gear={rod:'deepSeaRod',reel:'rainbowReel',jig:'fullMoonJig',slots:Array(4).fill('bladeNecklace')};
+ const gear={rod:'forge7_deepSeaRod',reel:'forge7_rainbowReel',jig:'fullMoonJig',
+  shirt:'captainJacket',hat:'captainHat',boots:'captainBoots',slots:Array(4).fill('forge7_bladeNecklace')};
  const f=fixture({level:105,gear,pets:{active:'bokgil',owned:{bokgil:1},food:0}});
  const options={location:'darkSea',darkRules:f.DarkTrial.rules,playId:uuid()};
  const ticket=(await f.start(options)).catch;
- assert.equal(ticket.dark.maxChance,.35);
+ assert.equal(ticket.dark.maxChance,.41);
  assert.equal(f.info().owned.bokgil,0);
  const next=(await f.start({...options,playId:uuid()})).catch;
- assert.equal(next.dark.maxChance,.30);
+ assert.equal(next.dark.maxChance,.40);
  f.reload();
  const replay=(await f.start(options)).catch;
  assert.deepEqual(replay,ticket);
  const {angler}=f.DarkTrial.create(replay.dark).config;
- assert.equal(f.RPG.powerHookMax(angler).chance,.35);
- assert.equal(f.RPG.powerHookMax(angler,{mega:true}).chance,.30);
+ assert.equal(f.RPG.powerHookMax(angler).chance,.41);
+ // On a Mega the same loadout falls short of the cap, so only the ceiling moves.
+ const mega=f.RPG.powerHookMax(angler,{mega:true});
+ const asleep=f.RPG.powerHookMax(next.dark.angler,{mega:true});
+ assert.equal(mega.cap,.31);
+ assert.equal(asleep.cap,.30);
+ assert.ok(mega.chance>0&&mega.chance<asleep.cap);
+ assert.equal(mega.chance,asleep.chance);
 });
 test('timed Dark Sea replay keeps cast companion with the account free to equip a different one',async()=>{
  const f=fixture({level:105});
@@ -437,7 +455,9 @@ test('timed Dark Sea replay keeps cast companion with the account free to equip 
   assert.equal(fresh.owned[id],19);
   const ticket=f.profile().trips[key],g=f.DarkTrial.create(ticket.dark);
   assert.equal(g.config.angler.tripPet,id);
-  assert.equal(g.config.maxChance,base.config.maxChance+.10);
+  assert.equal(g.config.maxChance,base.config.maxChance);
+  assert.equal(f.RPG.powerHookMax(base.config.angler).cap,.40);
+  assert.equal(f.RPG.powerHookMax(g.config.angler).cap,.41);
   assert.equal(f.RPG.powerHookMax(g.config.angler).chance,g.config.maxChance);
   assert.equal(g.speed,base.speed);
   assert.equal(g.fight.line,base.fight.line);
