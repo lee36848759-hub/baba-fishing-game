@@ -1019,13 +1019,32 @@ const RPG = (() => {
  function fishBreadMade(s,id){
   return Object.values(s.crew).reduce((total,c)=>total+breadStock(c,id)+benefit(c,id),0);
  }
+ function breadRecipes(group){
+  if(!['all','normal','boss'].includes(group))throw Error('영구빵 종류를 다시 선택해 주세요.');
+  return Object.entries(events).filter(([,row])=>group==='all'||(row[5]||'normal')===group);
+ }
+ // The inventory can contain pooled deposits from older characters. Keep
+ // incomplete batches and any surplus beyond the account's craft limit.
+ function breadClaimPlan(s,group){
+  const c=current(s),counts={},items=[];
+  let total=0;
+  for(const [id,[,,need]] of breadRecipes(group)){
+   const progress=c.deposits?.[id]||0;
+   if(!Number.isSafeInteger(progress)||progress<need)continue;
+   const made=fishBreadMade(s,id);
+   const count=Math.min(Math.floor(progress/need),fishBreadLimit-made);
+   if(!Number.isSafeInteger(count)||count<=0)continue;
+   counts[id]=count;
+   total+=count;
+   items.push([id,progress,made,count]);
+  }
+  return {counts,total,token:JSON.stringify([s.active,group,items])};
+ }
  // One open batch per recipe, just like depositing fish individually.
  // The game server recomputes this selection before changing either balance.
  function breadDepositPlan(s,group){
-  if(!['all','normal','boss'].includes(group))throw Error('영구빵 종류를 다시 선택해 주세요.');
   const c=current(s),recipes=new Map();
-  for(const [id,[,name,need,,,kind='normal']] of Object.entries(events)){
-   if(group!=='all'&&kind!==group)continue;
+  for(const [id,[,name,need]] of breadRecipes(group)){
    const progress=c.deposits?.[id]||0;
    if(progress>=need||fishBreadMade(s,id)>=fishBreadLimit)continue;
    recipes.set(name,{id,progress,room:need-progress,stock:[]});
@@ -1965,6 +1984,17 @@ const RPG = (() => {
    c.fish=c.fish.filter((_,i)=>!plan.indices.has(i));
    return;
   }
+  if(op==='claimBreadAll'){
+   const plan=breadClaimPlan(s,id);
+   if(!plan.total)fail('지금 받을 수 있는 빵이 없어요.');
+   if(slot!==plan.token)fail('완성된 빵이 바뀌었어요. 목록을 다시 확인해 주세요.');
+   c.bread??={};
+   for(const [key,count] of Object.entries(plan.counts)){
+    c.deposits[key]-=events[key][2]*count;
+    c.bread[key]=breadStock(c,key)+count;
+   }
+   return;
+  }
   if(op==='sellFish'||op==='deposit'||op==='sellMetal'){
    const index=slot;
    if(!Number.isInteger(index)||!c.fish[index]||c.fish[index].name!==id)fail('물고기 목록을 다시 확인해 주세요.');
@@ -2835,5 +2865,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {pointLevelLock,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {pointLevelLock,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

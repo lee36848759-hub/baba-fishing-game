@@ -32,7 +32,7 @@ function bakery() {
     button:(textContent,onclick,disabled=false)=>({...element(),textContent,onclick,disabled}),
     row(title,sub,actions){const entry={title,sub,actions};rows.push(entry);return entry;},
     act:(...args)=>{
-      if(args[0]==='depositAll')return bulkAction(...args);
+      if(['depositAll','claimBreadAll'].includes(args[0]))return bulkAction(...args);
       RPG.command(state,...args);context.render();
     }
   };
@@ -80,6 +80,58 @@ test('bulk action previews the selected tab, allows cancel, and submits once eve
   assert.equal(orders[1].id,'boss');
   assert.equal(c.deposits.kingEelTwist,1);
   assert.equal(c.fish[0].price,900);
+});
+
+test('one tap collects the completed bread after a bulk deposit, including boss bread',async()=>{
+  const {c,rows,render,context,orders,ui,prompts}=bakery();
+  const claim=()=>rows[1].actions[0];
+  assert.equal(claim().textContent,'빵 일괄 받기');
+  assert.ok(claim().disabled);
+  c.deposits={braid:2,kingEelTwist:4,bean:1};
+  c.fish.push({name:'우럭',price:100},{name:'대왕뱀장어',boss:true,price:500});
+  context.accept=true;
+  render();
+  await rows[0].actions[0].onclick();
+  const button=claim();
+  assert.equal(button.disabled,false);
+  assert.match(rows[1].sub,/2종.*2개/);
+  const pending=button.onclick();
+  assert.ok(claim().disabled&&ui.rpgBack.disabled);
+  await Promise.all([pending,button.onclick()]);
+  assert.deepEqual(orders.map(order=>order.op),['depositAll','claimBreadAll']);
+  assert.equal(orders[1].id,'all');
+  assert.ok(orders[1].requestId);
+  assert.equal(prompts.length,1,'only the deposit needs confirmation');
+  assert.equal(c.bread.braid,1);
+  assert.equal(c.bread.kingEelTwist,1);
+  assert.equal(c.deposits.bean,1);
+  assert.ok(claim().disabled&&!ui.rpgBack.disabled);
+  assert.match(ui.rpgMsg.textContent,/2개.*보관함/);
+});
+
+test('the bakery only collects the selected tab and refreshes after a stale selection',async()=>{
+  const {c,rows,controls,render,orders,ui}=bakery();
+  const pick=label=>controls.find(tab=>tab.textContent===label).onclick();
+  const claim=()=>rows[1].actions[0];
+  c.deposits={braid:3,bean:4,kingEelTwist:5};
+  render();
+  pick('보스 영구빵');
+  await claim().onclick();
+  assert.equal(c.bread.kingEelTwist,1);
+  assert.equal(c.deposits.braid,3);
+  assert.equal(claim().disabled,true);
+  pick('일반 영구빵');
+  const stale=claim();
+  rows.find(row=>row.title===breadDisplayName(RPG.events.bean[0])).actions[1].onclick();
+  await stale.onclick();
+  assert.equal(orders.length,1);
+  assert.match(ui.rpgMsg.textContent,/다시 확인/);
+  assert.equal(ui.rpgBack.disabled,false);
+  await claim().onclick();
+  assert.deepEqual(orders.map(o=>o.id),['boss','normal']);
+  assert.equal(c.bread.braid,1);
+  assert.equal(c.bread.bean,1);
+  assert.equal(claim().disabled,true);
 });
 
 test('bakery keeps purchases in the full list and separates normal and boss recipes',()=>{

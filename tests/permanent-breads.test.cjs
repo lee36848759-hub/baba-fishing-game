@@ -195,6 +195,74 @@ test('empty, changed and replayed bulk previews cannot consume stock', () => {
   reject(current);
 });
 
+test('bulk claim after deposit stores every finished loaf in the selected tab without eating it', () => {
+  for (const [group, expected] of [
+    ['all', {braid:1, bean:1, abyssChoux:1}], ['normal', {braid:1, bean:1}], ['boss', {abyssChoux:1}]
+  ]) {
+    const state = account(), hero = RPG.current(state);
+    hero.deposits = {braid:2, bean:4, abyssChoux:4, salt:2};
+    hero.bread = {plain:3};
+    hero.fish = [{name:'우럭'}, {name:'검은 해마', boss:true}, {name:'비재료'}];
+    RPG.command(state, 'depositAll', 'all', RPG.breadDepositPlan(state, 'all').token);
+    const before = roundTrip(state), plan = RPG.breadClaimPlan(state, group);
+    assert.deepEqual(roundTrip(state), before);
+    assert.deepEqual({...plan.counts}, expected);
+    assert.equal(plan.total, Object.keys(expected).length);
+    RPG.command(state, 'claimBreadAll', group, plan.token);
+    assert.deepEqual({...hero.bread}, {plain:3, ...expected});
+    assert.deepEqual({...hero.deposits}, {
+      braid:expected.braid ? 0 : 3, bean:expected.bean ? 0 : 4, abyssChoux:expected.abyssChoux ? 0 : 5, salt:2
+    });
+    assert.equal(RPG.breadClaimPlan(state, group).total, 0);
+    assert.deepEqual(roundTrip(hero.fish), [{name:'비재료'}]);
+    assert.equal(hero.coins, before.crew.nami.coins);
+    for (const id of Object.keys(expected)) assert.equal(RPG.benefit(hero, id), 0);
+  }
+});
+
+test('surplus batches use only the room left after counting owned and eaten bread across the crew', () => {
+  const state = account(), first = RPG.current(state);
+  first.breadEffects = {braid:2, abyssChoux:4};
+  RPG.command(state, 'create', 'robin');
+  const hero = RPG.current(state);
+  hero.bread = {braid:1, abyssChoux:1};
+  hero.deposits = {braid:10, bean:9, abyssChoux:5};
+  const plan = RPG.breadClaimPlan(state, 'all');
+  assert.deepEqual({...plan.counts}, {braid:2, bean:2});
+  assert.equal(plan.total, 4);
+  RPG.command(state, 'claimBreadAll', 'all', plan.token);
+  assert.deepEqual({...hero.deposits}, {braid:4, bean:1, abyssChoux:5});
+  assert.deepEqual({...hero.bread}, {braid:3, bean:2, abyssChoux:1});
+  assert.deepEqual({...first.breadEffects}, {braid:2, abyssChoux:4});
+  assert.equal(RPG.fishBreadMade(state, 'braid'), RPG.fishBreadLimit);
+  assert.equal(RPG.breadClaimPlan(state, 'all').total, 0);
+});
+
+test('empty, stale, wrong-tab, switched-character and replayed claims never partly update balances', () => {
+  const state = account(), hero = RPG.current(state);
+  const preview = () => RPG.breadClaimPlan(state, 'all').token;
+  const reject = (token, group='all') => {
+    const before = roundTrip(state);
+    assert.throws(() => RPG.command(state, 'claimBreadAll', group, token));
+    assert.deepEqual(roundTrip(state), before);
+  };
+  reject(preview());
+  hero.deposits = {braid:3, bean:4};
+  const initial = preview();
+  reject(initial, 'unknown');
+  reject(initial, 'normal');
+  reject('invalid');
+  RPG.command(state, 'claimBread', 'bean');
+  reject(initial);
+  const previousHero = preview();
+  RPG.command(state, 'create', 'robin');
+  reject(previousHero);
+  const current = preview();
+  RPG.command(state, 'claimBreadAll', 'all', current);
+  reject(current);
+  assert.deepEqual({...RPG.current(state).bread}, {bean:1, braid:1});
+});
+
 test('five crafts per recipe are shared across the crew, while eaten effects stay with the eater', () => {
   const [id, [, name, need]] = bosses[0];
   const state = account();
