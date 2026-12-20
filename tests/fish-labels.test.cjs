@@ -11,7 +11,7 @@ function section(start,end){
  assert.ok(from>=0&&to>from,start);
  return html.slice(from,to);
 }
-const scripts=['model','fish','fish-labels','dark/species','dark/engine','poseidon/species','poseidon/chain','ghost/species','crystal/species'];
+const scripts=['model','fish','fish-labels','dark/species','dark/engine','poseidon/species','poseidon/chain','ghost/species','crystal/species','castle/species','glacier/species'];
 const {waters,fishDisplayName,RPG}=vm.runInNewContext(scripts.map(name=>read('rpg/'+name+'.js')).join('\n')+
  '\n;({waters,fishDisplayName,RPG})');
 test('each stored species has a distinct marine label across all waters and ghost pairs',()=>{
@@ -33,6 +33,17 @@ test('each stored species has a distinct marine label across all waters and ghos
  assert.equal(fishDisplayName('미등록 어종'),'미등록 어종');
 });
 
+test('polar species use 극해 even in the middle of a name while catches retain their original IDs',()=>{
+ const ids=waters.glacierRoad;
+ assert.equal(ids.length,52);
+ assert.equal(ids.filter(id=>id!==fishDisplayName(id)).length,18);
+ for(const id of ids){
+  assert.equal(fishDisplayName(id),id.replace(/남극|북극/g,'극해'));
+ }
+ assert.equal(fishDisplayName('초승달북극고래'),'초승달극해고래');
+ assert.equal(fishDisplayName('북극성일각고래'),'북극성일각고래');
+ assert.ok(ids.includes('북극대구')&&ids.includes('줄무늬남극암치'));
+});
 const escape=section('function escapeRank(s){','function kstMonth(){');
 test('leaderboard requests keep saved IDs, including for a monthly best and local records',async()=>{
  const species='금테비단잉어',fish={species,nickname:'피라냐',weight_kg:15,length_cm:102,rank:1};

@@ -48,7 +48,7 @@ async function fight(name,gear={},seed=42){
  return {live,hero,vibrations,kit:live.assignedCatch.healthKit};
 }
 function play(v){
- while(v.phase==='fight'&&v.fightAge<65){
+ while(v.phase==='fight'&&v.fightAge<GlacierCombat.duration+5){
   const rush=RPG.megaRush(v.assignedCatch,v.fightAge)?.inRush??v.runningFish;
   const stunned=v.fightAge<v.stunEnd;
   v.holdingDrag=!stunned&&v.tension>(rush?29:68);
@@ -60,11 +60,23 @@ function play(v){
 }
 
 for(const name of ['범고래','흰긴수염고래']){
+ test(name+' reaches the new deadline on the original shop loadout, while a full snow suit prevents freezing',async()=>{
+  const basic={shirt:'whiteTee',slots:['ancientRoyalCrown','poseidonManica','heraclesRing',null]};
+  const cold=await fight(name,basic,45005);
+  const [won,age,reason]=play(cold.live);
+  assert.equal(won,false);
+  approx(age,30);
+  assert.equal(reason,GlacierCombat.failure);
+  const warm=await fight(name,{...basic,...set},45005);
+  assert.equal(play(warm.live)[0],true);
+  assert.equal(warm.kit.winter.ratio,0);
+ });
  test(name+' can be landed at Lv.123 without snow gear, forging, a MAX kill or an admin character',async()=>{
-  const {live,hero}=await fight(name,{shirt:'whiteTee',slots:['ancientRoyalCrown','poseidonManica','heraclesRing',null]},45005);
+  const {live,hero}=await fight(name,{shirt:'whiteTee',hat:'captainHat',reel:RPG.rollEpic('crystalReel',()=>.89),
+   slots:['ancientRoyalCrown','poseidonManica','museNecklace',null]},45005);
   assert.equal(RPG.level(hero),123);
   assert.equal(RPG.goods[hero.rod].level,120);
-  assert.equal(RPG.goods[hero.reel].level,120);
+  assert.equal(RPG.goods[hero.reel].level,111);
   assert.equal(RPG.snowCount(hero),0);
   assert.equal(live.assignedCatch.ultra,true);
   assert.equal(live.assignedCatch.name,name);
@@ -72,20 +84,36 @@ for(const name of ['범고래','흰긴수염고래']){
   assert.equal(live.assignedCatch.secondBurstDuration,3);
   const [won,age,reason]=play(live);
   assert.equal(won,true,reason);
-  assert.ok(age<60&&age>10);
+  assert.ok(age<30&&age>10);
   assert.equal(live.assignedCatch.instantLandSource,undefined);
  });
 }
+test('the countdown, loss of ability and warning share the same 30-second clock',()=>{
+ const winter=GlacierCombat.begin({},'glacierRoad',0);
+ const nodes={freezeGauge:{hidden:true,toggleAttribute(k,v){this[k]=v}},freezeFill:{style:{}},freezeReadout:{},glacierCall:{}};
+ assert.equal(GlacierCombat.duration,30);
+ for(const [age,pct,remain] of [[0,0,30],[7.5,25,23],[15,50,15],[24,80,6],[29.99,99,1]]){
+  GlacierCombat.chill(winter,age);
+  GlacierCombat.readout(id=>nodes[id],winter,age,false);
+  assert.equal(nodes.freezeReadout.textContent,'❄ 결빙 '+pct+'% · 능력치 −'+pct+'% · '+remain+'초');
+  assert.equal(nodes.freezeFill.style.width,pct+'%');
+  assert.equal(nodes.freezeGauge['data-warning'],age>=24);
+  approx(winter.ability,1-age/30);
+ }
+ assert.match(GlacierCombat.failure,/30초/);
+});
 test('frost follows the simulation clock, warns once at 80%, expires before any further actions and resets',async()=>{
  const {live:v,kit,vibrations}=await fight('범고래');
  assert.equal(kit.winter.ability,1);
- v.fightAge=29.95;v.stunEnd=99;v.update(.05);
+ v.fightAge=14.95;v.stunEnd=99;v.update(.05);
  approx(kit.winter.ability,.5);
  v.fishingPaused=true;v.update(500);
- approx(v.fightAge,30);approx(kit.winter.ratio,.5);
- v.fishingPaused=false;v.fightAge=47.99;v.update(.02);v.update(.05);
+ approx(v.fightAge,15);approx(kit.winter.ratio,.5);
+ v.fishingPaused=false;v.fightAge=23.98;v.update(.01);
+ assert.equal(vibrations.filter(src=>src==='freeze').length,0);
+ v.update(.02);v.update(.05);
  assert.equal(vibrations.filter(src=>src==='freeze').length,1);
- v.fightAge=59.95;v.holdingReel=v.holdingDrag=true;
+ v.fightAge=29.95;v.holdingReel=v.holdingDrag=true;
  const distance=v.dist;
  v.update(.05);
  assert.equal(v.won,false);assert.equal(v.resultReason,GlacierCombat.failure);
@@ -95,9 +123,9 @@ test('frost follows the simulation clock, warns once at 80%, expires before any 
  assert.equal(fresh.kit.winter.ratio,0);
  assert.equal(fresh.live.fightAge,0);
 });
-test('a confirmed MAX kill before the deadline finishes its automatic reel even when the animation crosses 60s',async()=>{
+test('a confirmed MAX kill before the deadline finishes its automatic reel even when the animation crosses 30s',async()=>{
  const {live:v}=await fight('흰긴수염고래');
- v.fightAge=59.96;
+ v.fightAge=29.96;
  v.beginCriticalReel();
  for(let t=0;t<120&&v.phase==='fight';t++)v.update(.05);
  assert.equal(v.won,true);
@@ -105,7 +133,7 @@ test('a confirmed MAX kill before the deadline finishes its automatic reel even 
 test('four pieces block frost while three do not, even with a held input',async()=>{
  for(const [count,gear] of [[3,{...set,boots:null}],[4,set]]){
   const {live:v,kit}=await fight('범고래',gear);
-  v.fightAge=59.98;v.stunEnd=99;v.holdingReel=true;v.update(.05);
+  v.fightAge=29.98;v.stunEnd=99;v.holdingReel=true;v.update(.05);
   assert.equal(kit.winter.immune,count===4);
   assert.equal(v.phase,count===4?'fight':'outcome');
   assert.equal(kit.winter.ability,count===4?1:0);
@@ -116,9 +144,9 @@ test('four pieces block frost while three do not, even with a held input',async(
 });
 test('at 50% frost the final winding distance and hook distance each halve exactly once',async()=>{
  const results=[];
- for(const age of [0,30]){
+ for(const age of [0,15]){
   const {live:v,kit}=await fight('범고래');
-  v.fightAge=30;v.stunEnd=99;v.holdingReel=true;v.Math.random=()=>.75;
+  v.fightAge=15;v.stunEnd=99;v.holdingReel=true;v.Math.random=()=>.75;
   kit.winter.exposed=age>0;
   v.update(0);
   const before=v.dist;
@@ -133,7 +161,7 @@ test('at 50% frost the final winding distance and hook distance each halve exact
 test('weaker holding limit triggers pressure, and a hit near the hook threshold becomes a miss',async()=>{
  const {live:v,kit}=await fight('범고래');
  assert.equal(GlacierCombat.pressure(kit.winter,1000,700),1);
- v.fightAge=30;v.stunEnd=99;v.update(0);
+ v.fightAge=15;v.stunEnd=99;v.update(0);
  assert.equal(GlacierCombat.pressure(kit.winter,1000,700),1.35);
  v.charge=10;v.Math.random=()=>.25;
  const before=v.dist;

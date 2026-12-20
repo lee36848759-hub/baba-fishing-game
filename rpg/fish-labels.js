@@ -64,7 +64,11 @@ const fishDisplayName=(()=>{
   labels.set(id,label);
   labels.set('유령 '+id,'유령 '+label);
  }
- return id=>labels.get(id)??id;
+ // Only the geographic names change. 북극성 is the star in the voyage.
+ return id=>{
+  const label=labels.get(id)??id;
+  return typeof label==='string'?label.replace(/남극|북극(?!성)/g,'극해'):label;
+ };
 })();
 
 function breadDisplayName(title){

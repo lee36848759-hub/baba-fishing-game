@@ -2,8 +2,8 @@
 // Fight-local only. Both the frost and the boot window use simulation time.
 // No reduction is written back to a character, an item or its durability.
 const GlacierCombat=(()=>{
- const duration=60,warning=.8;
- const failure='완전 결빙 · 60초가 지나 낚시를 계속할 수 없습니다.';
+ const duration=30,warning=.8;
+ const failure='완전 결빙 · '+duration+'초가 지나 낚시를 계속할 수 없습니다.';
  function begin(c,loc,count){
   const immune=count===4;
   return {exposed:loc==='glacierRoad'&&!immune,immune,
