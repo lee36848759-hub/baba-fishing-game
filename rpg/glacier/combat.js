@@ -47,7 +47,7 @@ const GlacierCombat=(()=>{
    const pct=Math.floor(state.ratio*100+1e-7),loss=Math.floor(state.loss*100+1e-7);
    const left=Math.max(0,Math.ceil(timeLimit-age-1e-8));
    const remaining=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
-   const label='❄ 결빙 '+pct+'% · 능력치 −'+loss+'% · '+remaining+' 남음';
+   const label=(state.ratio===1?'❄ 빙결 ':'❄ 결빙 ')+pct+'% · 능력치 −'+loss+'% · '+remaining+' 남음';
    if($('freezeReadout').textContent!==label){
     $('freezeReadout').textContent=label;
     $('freezeFill').style.width=pct+'%';

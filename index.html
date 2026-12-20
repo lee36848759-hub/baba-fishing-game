@@ -525,15 +525,12 @@ body[data-road-whiteout] #exitOverlay{z-index:102}
  #menu .modal:has(.jigFish:only-child) .spotHeading{column-gap:4px;font-size:14px}
  #menu .modal:has(.jigFish:only-child) #tripResetTime{font-size:11px}
 }
-/* The fusion rod sprite points left. Keep the grip on the shelf and the guides underneath. */
-#rpgRows .gearDisplay img[src*="/fusionRod.webp"]{
- inset:0 -10%;width:auto;max-width:120%;height:9%;object-position:center;
- transform:rotate(-45deg) scale(-1,1.4);
+/* Keep rotation separate from S-grade and forge glow filters. */
+img[data-rod-icon]{
+ object-fit:contain!important;object-position:center!important;
+ transform:var(--rod-transform);pointer-events:none;
 }
-#rpgRows .gearDisplay img[src*="/fusionRod.webp"]:has(+ .bagLockBadge){
- translate:-8px;max-width:calc(140% - 46px);
-}
-#bagItemImage[src*="/fusionRod.webp"]{transform:rotate(-45deg) scale(-1.2,1.65);pointer-events:none}
+#rpgRows .gearDisplay img[data-rod-icon]:has(+ .bagLockBadge){translate:-6px}
 img[src$="#s-grade"],#rpgPanel #rpgRows img[src$="#s-grade"]{
  filter:brightness(1.11) drop-shadow(0 0 2px #fff0ae) drop-shadow(0 0 6px #eda83bc9);
  animation:epicArtPulse 2.6s ease-in-out infinite;
@@ -696,7 +693,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
 @media(min-width:790px) and (max-width:980px){
  #menu .modal #location{font-size:clamp(11px,1.35vw,13px)}
 }
-</style><link rel="stylesheet" href="rpg/admin/test-gear.css?v=1"><link rel="stylesheet" href="rpg/glacier/tailor.css?v=ice-art-1"><link rel="stylesheet" href="rpg/castle/court.css?v=queen-gate-1"><link rel="stylesheet" href="rpg/island/lab.css?v=scholar-size-1"><link rel="stylesheet" href="rpg/admin/character.css?v=3.19.1"><link rel="stylesheet" href="rpg/admin/equipment.css?v=3.19.0"><link rel="stylesheet" href="rpg/port/sources.css?v=3.19.2"><link rel="stylesheet" href="rpg/wings/locker.css?v=wing-balance-1"><style>
+</style><link rel="stylesheet" href="rpg/admin/test-gear.css?v=1"><link rel="stylesheet" href="rpg/glacier/tailor.css?v=ice-art-1"><link rel="stylesheet" href="rpg/castle/court.css?v=queen-gate-1"><link rel="stylesheet" href="rpg/island/lab.css?v=rod-axis-1"><link rel="stylesheet" href="rpg/admin/character.css?v=3.19.1"><link rel="stylesheet" href="rpg/admin/equipment.css?v=rod-axis-1"><link rel="stylesheet" href="rpg/port/sources.css?v=3.19.2"><link rel="stylesheet" href="rpg/wings/locker.css?v=wing-balance-1"><style>
 #cabinWings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
 #rpgPanel[data-section="bag"] #cabinWings:not([hidden]){display:block;z-index:0}
 @media(max-width:680px) and (orientation:portrait){
@@ -865,8 +862,8 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
 <script src="rpg/glacier/fish-art.js?v=ice-art-1"></script>
-<script src="rpg/glacier/scene.js?v=smooth-1"></script>
-<script src="rpg/glacier/combat.js?v=frost-timeout-1"></script>
+<script src="rpg/glacier/scene.js?v=ice-rim-1"></script>
+<script src="rpg/glacier/combat.js?v=ice-rim-1"></script>
 <script src="rpg/glacier/tailor.js?v=snow-poses-1"></script>
 <script src="rpg/castle/whales.js?v=111"></script>
 <script src="rpg/castle/battle.js?v=weapon-1"></script>
@@ -1004,6 +1001,50 @@ const BABA = (() => {
  const hero=()=>RPG.current(state);
  const name=id=>RPG.goods[id]?.name||'';
  function day(){return new Date(Date.now()+9*3600000).toISOString().slice(0,10)}
+ // Artwork is shared with the fishing rig. Only lay out item images in
+ // the document, including recipe and preview images outside thumbnail().
+ function setupRodIcons(angle){
+  // Grip and tip coordinates in each original sprite. The last two
+  // optional values control thickness and extra room for a broad head.
+  const axes=new Map(Object.entries({
+   electricRod:[15,301,298,9],
+   crystalRod:[42,480,367,36],
+   deepSeaRod:[16,435,670,7],
+   blackKnightRod:[17,303,307,14],
+   royalRod:[18,302,310,10],
+   fusionRod:[1468,51,32,55,-1.6],
+   afterglowRod:[34,574,877,18],
+   staff:[56,549,56,13],
+   staffUpper:[199,400,199,9,1,.78],
+   cursedRod:[28,491,495,17]
+  }));
+  const sizes=new ResizeObserver(entries=>{
+   for(const {target:img,contentRect:{width:w,height:h}} of entries){
+    const axis=axes.get(img.dataset.rodIcon);
+    const iw=img.naturalWidth,ih=img.naturalHeight;
+    if(!axis||!w||!h||!iw||!ih)continue;
+    const [x,y,u,v,thickness=1,room=1]=axis;
+    const fit=Math.min(w/iw,h/ih);
+    const dx=(iw-x-u)*fit/2,dy=(ih-y-v)*fit/2;
+    const length=room*.85*Math.min(w/Math.abs(Math.cos(angle)),h/Math.abs(Math.sin(angle)));
+    const scale=length/(fit*Math.hypot(u-x,v-y));
+    // Rotate about the shaft midpoint. Reflect the left-pointing fusion
+    // sprite across the shaft so its guides stay below the blank.
+    img.style.setProperty('--rod-transform','rotate('+angle+'rad) scale('+scale+','+scale*thickness+
+     ') rotate('+-Math.atan2(v-y,u-x)+'rad) translate('+dx+'px,'+dy+'px)');
+   }
+  });
+  document.addEventListener('load',({target:img})=>{
+   if(img.tagName!=='IMG')return;
+   // Detail dialogs reuse one image for different items, often at the same size.
+   if(img.dataset.rodIcon){
+    sizes.unobserve(img);delete img.dataset.rodIcon;img.style.removeProperty('--rod-transform');
+   }
+   if(!img.src||img.src.startsWith('data:')||img.src.startsWith('blob:'))return;
+   const key=img.src.match(/\/([A-Za-z]+)\.webp(?:[?#]|$)/)?.[1];
+   if(axes.has(key)){img.dataset.rodIcon=key;sizes.observe(img)}
+  },true);
+ }
  function thumbnail(id,g){
   if(!g)return id;
   if(RPG.crystalGear.includes(g.art)||RPG.castleAccessories.includes(g.art))return g.art;
@@ -1020,7 +1061,7 @@ const BABA = (() => {
   if(g.type!=='rod')return id;
   if(assets[id])return id;
   const cv=document.createElement('canvas');cv.width=108;cv.height=134;
-  const pen=cv.getContext('2d');pen.translate(17,120);pen.rotate(-.98);
+  const pen=cv.getContext('2d');pen.translate(17,120);pen.rotate(rodIconAngle);
   const length=114+g.rank*.8;
   function stroke(color,width,x1,y1,x2,y2){pen.strokeStyle=color;pen.lineWidth=width;pen.beginPath();pen.moveTo(x1,y1);pen.lineTo(x2,y2);pen.stroke()}
   pen.lineCap='round';
@@ -1036,6 +1077,7 @@ const BABA = (() => {
   for(const x of [41,62,81,97,length-4]){const side=g.style==='E'?-1:1;pen.strokeStyle='#d1b578';pen.lineWidth=1.3;pen.beginPath();pen.ellipse(x,side*2,1.6,2.5,0,0,2*Math.PI);pen.stroke()}
   assets[id]={src:cv.toDataURL()};return id
  }
+ const rodIconAngle=-.98;
  // Grip positions are measured against each trimmed, front-facing character sprite.
  const cabinGrip={
   luffy:[.9283,.3314],zoro:[.9288,.3248],sanji:[.9237,.3214],nami:[.9251,.3320],
@@ -1198,6 +1240,7 @@ const BABA = (() => {
  FightRig.reducedMotion.addEventListener('change',scheduleTackle);
  document.addEventListener('visibilitychange',scheduleTackle);
  portrait.addEventListener('load',scheduleTackle);
+ setupRodIcons(rodIconAngle);
 
  const cabinObserver=new ResizeObserver(scheduleTackle);cabinObserver.observe(room);cabinObserver.observe(portrait);
  function medals(c){return Object.keys(waters).filter(k=>waters[k].every(n=>c.seen?.[k+'/'+n]))}
@@ -5974,8 +6017,8 @@ function draw(){
   if(firstPerson&&!criticalReel&&assignedCatch?.knights?.weapon){
    CastleWeapon.draw(ctx,w,h,time,assignedCatch.knights.weapon,calmMotion.matches);
   }
-  // Keep the center of the water visible even at the maximum frost penalty.
-  if(winter?.exposed)GlacierScene.frost(ctx,w,h,winter.loss,calmMotion.matches?0:time);
+  // The lens follows the full 0–100% gauge, independent of the 60% stat cap.
+  if(winter?.exposed)GlacierScene.frost(ctx,w,h,winter.ratio,calmMotion.matches?0:time);
   if(criticalReel)drawCriticalStamp(criticalReel);
 }
 // Fishing pause freezes simulation time; returning to the page never resumes it.

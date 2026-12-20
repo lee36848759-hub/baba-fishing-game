@@ -52,8 +52,6 @@ body[data-phase=ready][data-island] #islandScholar{
 #islandLab .labChoices button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 3px;font-size:13px}
 #islandLab .labChoices button[aria-pressed=true]{background:#d8eee9;color:#144d51;border:2px solid #206865;padding:7px 2px}
 #islandLab .labChoices img{width:100%;height:54px;object-fit:contain;filter:drop-shadow(0 2px 2px #18070133)}
-#islandLab .labChoices [data-lab-gear=fusionRod]{overflow:hidden}
-#islandLab .labChoices [data-lab-gear=fusionRod] img{transform:rotate(-24deg) scale(1.05)}
 #islandLab #labPreview{font-size:14px;border-left:3px solid #ae8540;padding:8px 11px;background:#f2e6cc;line-height:1.65}
 #islandLab #labPreview strong{display:block;color:#704516;font-size:15px}
 #islandLab .labGems{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}

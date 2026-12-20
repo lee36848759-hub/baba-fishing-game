@@ -302,33 +302,53 @@
    if(now()>=deadline)return;
   }
  }
- function frost(c,w,h,ratio,time=0){
-  const p=clamp(ratio);
-  if(!p||w<=0||h<=0)return;
+ // A small, reusable rim is available on the very first frame, even
+ // before the worker or a slow WebView finishes the detailed crystals.
+ let rim;
+ function frostRim(){
+  if(rim)return rim;
+  const c=layer(192,192),rand=random(842);
+  for(let side=0;side<4;side++){
+   c.fillStyle=linear(c,0,0,0,17,'#ecffffbc','#9fe2ff46','#84defe00');
+   c.fillRect(0,0,192,17);
+   for(let i=0;i<16;i++){
+    const x=12*i,tip=x+rand()*24-6,y=5+rand()*17;
+    poly(c,'#d7fbff65',[x,0,tip,y,x+12,0]);
+    line(c,'#f2ffffaf',.6,[x,0,tip,y]);
+   }
+   c.translate(192,0);c.rotate(Math.PI/2);
+  }
+  return rim=c.canvas;
+ }
+ function frost(c,w,h,progress,time=0){
+  if(w<=0||h<=0)return;
+  const p=clamp(progress);
   prepareFrost(w,h);
-  if(!frostCache)return;
-  const {sheet,cut,mask,w:sw,h:sh,fadeStart}=frostCache;
-  const fade=fadeStart===null?1:clamp((now()-fadeStart)/160);
-  if(fadeStart!==null&&fade===1)frostCache.fadeStart=null;
+  const fade=!frostCache?0:frostCache.fadeStart===null?1:clamp((now()-frostCache.fadeStart)/160);
+  if(fade<1){
+   c.save();c.globalAlpha=(1-fade)*(.46+.4*p);
+   c.drawImage(frostRim(),0,0,w,h);c.restore();
+   if(!fade)return;
+  }else frostCache.fadeStart=null;
+  const {sheet,cut,mask,w:sw,h:sh}=frostCache;
   // Only the soft eroding edge must be recomputed. Keep the crystals
   // fixed to the lens even while the angler's camera twists and surges.
   const step=Math.floor(p*600);
   if(step!==frostCache.step){
    frostCache.step=step;
    cut.save();cut.clearRect(0,0,sw,sh);cut.drawImage(sheet,0,0,sw,sh);
-   if(p<1){
-    cut.globalCompositeOperation='destination-out';
-    mask.clearRect(0,0,256,256);
-    const radius=1.32*(1-p)**.76;
-    const g=mask.createRadialGradient(128,128,Math.max(0,radius-.29)*128,128,128,radius*128);
-    g.addColorStop(0,'#000');g.addColorStop(.74,'#0004');g.addColorStop(1,'#0000');
-    cut.globalAlpha=clamp((1-p)*24);
-    mask.fillStyle=g;mask.fillRect(0,0,256,256);cut.drawImage(mask.canvas,0,0,sw,sh);
-   }
+   // Keep the sides visible at zero. During the last part of the ramp
+   // the central opening also ices over, with the fishing line still visible.
+   cut.globalCompositeOperation='destination-out';
+   mask.clearRect(0,0,256,256);
+   const radius=1.115-.615*p;
+   const g=mask.createRadialGradient(128,128,(radius-.29)*128,128,128,radius*128);
+   g.addColorStop(0,'#000');g.addColorStop(.74,'#0004');g.addColorStop(1,'#0000');
+   cut.globalAlpha=1-.52*clamp((p-.78)/.22);
+   mask.fillStyle=g;mask.fillRect(0,0,256,256);cut.drawImage(mask.canvas,0,0,sw,sh);
    cut.restore();
   }
-  c.save();c.globalAlpha=fade*clamp(p*6)*(.65+.35*p);c.drawImage(cut.canvas,0,0,w,h);
-  if(p>.95){c.fillStyle='#bfefff';c.globalAlpha=fade*(p-.95)*5;c.fillRect(0,0,w,h)}
+  c.save();c.globalAlpha=fade*(.54+.30*p);c.drawImage(cut.canvas,0,0,w,h);
   if(time>0)for(let j=0;j<35;j++){
    const x=(.14+j*.75488)%1,y=(.03+j*.38197)%1;
    if((x-.5)**2+(y-.5)**2<.43*(1-p)**1.52)continue;

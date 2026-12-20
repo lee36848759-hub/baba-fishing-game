@@ -103,7 +103,7 @@ for(const [name,seconds] of [[null,30],['범고래',60],['흰긴수염고래',60
    [seconds,100,60,name?'2:00':'2:30'],[179.99,100,60,'0:01'],[180,100,60,'0:00']]){
    GlacierCombat.chill(winter,age);
    GlacierCombat.readout(id=>nodes[id],winter,age);
-   assert.equal(nodes.freezeReadout.textContent,'❄ 결빙 '+pct+'% · 능력치 −'+loss+'% · '+suffix+' 남음');
+   assert.equal(nodes.freezeReadout.textContent,(pct===100?'❄ 빙결 ':'❄ 결빙 ')+pct+'% · 능력치 −'+loss+'% · '+suffix+' 남음');
    assert.equal(nodes.freezeFill.style.width,pct+'%');
    assert.equal(nodes.freezeGauge['data-warning'],pct>=80);
    approx(winter.ratio,pct/100);

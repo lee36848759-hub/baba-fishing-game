@@ -80,11 +80,6 @@
   padding: 2px;
   object-fit: contain;
 }
-.adminGear .ae-img[src*="fusionRod.webp"] {
-  object-fit: cover;
-  object-position: right center;
-  transform: rotate(-32deg) scale(1.15);
-}
 .adminGear .ae-info { display: grid; gap: 2px; min-width: 0; }
 .adminGear .ae-meta, .adminGear .ae-count, .adminGear .ae-condition { color: #f7ce8d; font-size: 12px; }
 .adminGear .ae-name { color: #fff5df; font-size: 13px; }

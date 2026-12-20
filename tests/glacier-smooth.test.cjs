@@ -3,6 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../rpg/glacier/scene.js'),'utf8');
 
+const halfOpacity=.54+.30*.5;
 function setup(Worker){
  let clock=0;
  const layers=[],overlays=[];
@@ -23,7 +24,7 @@ function setup(Worker){
  const scene=vm.runInContext(source+';GlacierScene',context);
  const screen={save(){},restore(){},drawImage(img,...rect){overlays.push({img,rect,alpha:this.globalAlpha})}};
  function warm(){scene.draw(screen,390,701,0,{warmFrost:true,fightHeight:844})}
- function frost(w=390,h=844){clock+=16;scene.frost(screen,w,h,.5);return overlays.at(-1)}
+ function frost(w=390,h=844,progress=.5){clock+=16;scene.frost(screen,w,h,progress);return overlays.at(-1)}
  return {warm,frost,layers,overlays};
 }
 
@@ -38,7 +39,7 @@ test('warmup spreads the original frost pattern over short slices before the fir
  assert.equal(layers[0].crystals,1040);
  assert.ok(Math.max(...costs)<total/10);
  const first=frost();
- assert.equal(first.alpha,.825);
+ assert.equal(first.alpha,halfOpacity);
  const count=layers.length;
  for(let i=0;i<60;i++)assert.equal(frost().img,first.img);
  assert.equal(layers.length,count);
@@ -67,7 +68,7 @@ test('casting prepares the full fight viewport off-thread and reuses the transfe
  });
  vm.runInContext('const WorkerGlobalScope=Object;\n'+source,env);
  env.onmessage({data:jobs[0].args});
- assert.equal(jobs[0].done,true);assert.equal(frost().alpha,.825);
+ assert.equal(jobs[0].done,true);assert.equal(frost().alpha,halfOpacity);
  assert.equal(jobs.length,1);assert.equal(layers.length,2);
 });
 
@@ -77,22 +78,56 @@ test('if a WebView blocks the worker the sliced texture still finishes',()=>{
  const {warm,frost}=setup(Worker);
  warm();job.onerror({preventDefault(){}});
  for(let i=0;i<40;i++)warm();
- assert.equal(frost().alpha,.825);
+ assert.equal(frost().alpha,halfOpacity);
 });
 
 test('cold fights fade in the finished sheet and rotation preserves frost during the next build',()=>{
  const {frost,overlays}=setup();
- assert.equal(frost(),undefined);
- for(let i=0;i<40&&!overlays.length;i++)frost();
- assert.equal(overlays[0].alpha,0);
- const first=frost();
- assert.ok(first.alpha>0&&first.alpha<.825);
+ const rim=frost(390,844,0);
+ assert.ok(rim.alpha>0);
+ let first=rim;
+ for(let i=0;i<40&&first.img===rim.img;i++)first=frost();
+ assert.notEqual(first.img,rim.img);
+ assert.ok(first.alpha>0&&first.alpha<halfOpacity);
  for(let i=0;i<12;i++)frost();
  const interim=frost(844,390);
  assert.equal(interim.img,first.img);
- assert.equal(interim.alpha,.825);
+ assert.equal(interim.alpha,halfOpacity);
  assert.deepEqual(interim.rect,[0,0,844,390]);
  for(let i=0;i<40;i++)frost(844,390);
  assert.notEqual(overlays.at(-1).img,first.img);
- assert.equal(overlays.at(-1).alpha,.825);
+ assert.equal(overlays.at(-1).alpha,halfOpacity);
+});
+
+test('a slow worker cannot leave a blank first frame, and the fallback rim is reused',()=>{
+ class Worker{postMessage(){} terminate(){}}
+ const {frost,layers}=setup(Worker);
+ const start=frost(390,844,0);
+ assert.ok(start.alpha>0);
+ assert.deepEqual(start.rect,[0,0,390,844]);
+ const next=frost(390,844,1/60);
+ assert.equal(next.img,start.img);
+ assert.ok(next.alpha>start.alpha);
+ assert.equal(layers.length,1);
+});
+
+test('the lens follows the freeze gauge, from a visible rim to translucent ice at the center',()=>{
+ const page=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ assert.match(page,/if\(winter\?\.exposed\)GlacierScene\.frost\(ctx,w,h,winter\.ratio,/);
+ const {warm,frost,layers}=setup();
+ for(let i=0;i<40;i++)warm();
+ const edge=frost(390,844,0),cut=layers[1];
+ assert.ok(edge.alpha>0);
+ assert.equal(cut.globalAlpha,1);
+ const middle=frost(390,844,.5);
+ assert.ok(middle.alpha>edge.alpha);
+ assert.equal(cut.globalAlpha,1);
+ const full=frost(390,844,1);
+ assert.ok(full.alpha>middle.alpha&&full.alpha<1);
+ assert.ok(cut.globalAlpha>0&&cut.globalAlpha<1);
+ const cost=cut.draws;
+ assert.equal(frost(390,844,1).alpha,full.alpha);
+ assert.equal(cut.draws,cost);
+ assert.equal(frost(390,844,0).alpha,edge.alpha);
+ assert.equal(cut.globalAlpha,1);
 });
