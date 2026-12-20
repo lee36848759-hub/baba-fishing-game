@@ -297,5 +297,54 @@ const GripArt = (() => {
   const [,,diameter,direction]=marks(hero,'knob');
   return draw(ctx,hero,hero==='usopp'&&!rightBait?'knobLeft':'knob',at,width/diameter,(mirrored?-direction:direction)+roll,mirrored?-1:1,view,rightBait);
  }
- return {prepare,rod,cabinRod,palm,knob,hoof};
+ // The two halves of each sheet share one decode and one scene-light pass.
+ // The right pivot lies on the cork axis. The left pivot is the brass pin
+ // inside the knob. Both are in source pixels, independent of reel size.
+ const handScale={luffy:.316,zoro:.317,sanji:.310,nami:.290,robin:.295,usopp:.310,chopper:.286};
+ let spinSheet,spinStyle;
+ function prepareSpin(hero,snow){
+  const id=Object.hasOwn(handScale,hero)?hero:'luffy';
+  const style=snow?(id==='chopper'?'snow-hooves':id==='usopp'?'snow-usopp':'snow'):
+   id==='chopper'?'chopper-hooves':id;
+  if(spinStyle!==style){
+   spinStyle=style;
+   spinSheet=BabaArt.image('rpg/hands/painted/'+style+'.webp');
+  }
+  return spinSheet;
+ }
+ // Only expose the shaft between the fingers and at the top of the
+ // palm. The worn rod supplies its own reel seat, grip grain and cap.
+ function clearGrip(ctx,cut){
+  ctx.save();ctx.globalCompositeOperation='destination-out';
+  ctx.fillStyle='#000';ctx.fill(new Path2D(cut));ctx.restore();
+ }
+ function humanGrip(ctx){
+  clearGrip(ctx,'M588 0H720V38Q686 39 668 54Q617 41 588 32Z '+
+   'M580 101Q594 108 616 108C614 158 625 185 628 209Q634 255 624 302L598 333L550 319V265'+
+   'Q592 251 594 229L587 213Q605 196 592 163Q599 135 580 118Z');
+ }
+ function hoofGrip(ctx){
+  clearGrip(ctx,'M577 95Q616 97 631 131L632 163L577 151Z M571 247Q597 268 638 262Q634 286 627 327H562Z');
+ }
+ function spinning(hero,gear){
+  const src=prepareSpin(hero,gear.sleeves);
+  if(!BabaArt.ready(src))return null;
+  const scale=handScale[hero]||handScale.luffy;
+  const art=BabaArt.material(src,gear.scene,.9,hero==='chopper'?hoofGrip:humanGrip);
+  return {art,scale,hoof:hero==='chopper'};
+ }
+ function spinningRod(ctx,pair){
+  const {art,scale,hoof}=pair;
+  ctx.save();ctx.rotate(hoof?-1.57:-1.504);ctx.scale(scale,scale);
+  ctx.drawImage(art,470,0,art.width-470,art.height,470-(hoof?608:598),-156,art.width-470,art.height);
+  ctx.restore();
+ }
+ function spinningCrank(ctx,pair,at,depth,turn){
+  const {art,scale}=pair;
+  const size=scale*(1+.55*(depth-1));
+  ctx.save();ctx.translate(...at);ctx.rotate(turn);ctx.scale(size,size);
+  ctx.drawImage(art,0,0,470,art.height,-385,-112,470,art.height);
+  ctx.restore();
+ }
+ return {prepare,rod,cabinRod,palm,knob,hoof,prepareSpin,spinning,spinningRod,spinningCrank};
 })();

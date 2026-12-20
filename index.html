@@ -887,7 +887,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
 <script src="rpg/crystal/fish-art.js?v=refraction-1"></script>
 <script src="rpg/crystal/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/whale.js?v=refraction-1"></script>
-<script src="rpg/crystal/combat.js?v=castle-111-1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=submerged-1"></script><script src="rpg/spool-line.js?v=kuwa-130-1"></script><script src="rpg/angler-art.js?v=kuwa-130-1"></script><script src="rpg/sail/foredeck.js?v=ice-art-1"></script><script src="rpg/pets/standby.js?v=landing-1"></script><script src="rpg/grip-art.js?v=kuwa-130-1"></script><script src="rpg/fight-rig.js?v=kuwa-130-1"></script><script src="rpg/boss-skills.js?v=1"></script><script>
+<script src="rpg/crystal/combat.js?v=castle-111-1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=submerged-1"></script><script src="rpg/spool-line.js?v=kuwa-130-1"></script><script src="rpg/angler-art.js?v=kuwa-130-1"></script><script src="rpg/sail/foredeck.js?v=ice-art-1"></script><script src="rpg/pets/standby.js?v=landing-1"></script><script src="rpg/grip-art.js?v=painted-grip-1"></script><script src="rpg/fight-rig.js?v=painted-grip-1"></script><script src="rpg/boss-skills.js?v=1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -4302,27 +4302,21 @@ function paintFirstPerson(ctx,w,h,time,motion,gear,angler,f,lineEnd,shockAge=nul
   }
   const royal=FightRig.royalFieldArt(gear);
   if(royal){
-   FightRig.royalFlex(ctx,royal,nodes,FightRig.royalRodFit.blank,FightRig.royalRodFit.fightHeight);
+   FightRig.royalFlex(ctx,royal,nodes,FightRig.royalRodFit.blank,spinning?FightRig.royalRodFit.spinHeight:FightRig.royalRodFit.fightHeight);
    guides.push(FightRig.royalStrippingGuide(ctx,spinning));
   }
+  else if(spinning)FightRig.spinBlank(ctx,gear,nodes,coat);
   else if(gear.rod!=='staffUpper')for(let i=1;i<=sections;i++){
     const a=nodes[i-1],b=nodes[i],t=i/sections;
-    const width=((spinning?10:8.2)*(1-t)**1.15+1.3)*gear.diameter;
+    const width=(8.2*(1-t)**1.15+1.3)*gear.diameter;
     metalStroke([[a.x,a.y],[b.x,b.y]],coat,width,ctx);
-    if(!spinning)metalStroke([[a.x-.55,a.y],[b.x-.55,b.y]],'#728895',Math.max(.65,width*.23),ctx);
+    metalStroke([[a.x-.55,a.y],[b.x-.55,b.y]],'#728895',Math.max(.65,width*.23),ctx);
   }
-  if(spinning&&!royal){
-    // Paint highlights in a second pass so the next blank segment cannot
-    // break the reflection into dashes.
-    ctx.beginPath();
-    nodes.forEach((node,i)=>i?ctx.lineTo(node.x,node.y):ctx.moveTo(node.x,node.y));
-    ctx.strokeStyle='#ecf7ff99';ctx.lineWidth=1.1;ctx.stroke();
-    guides.push(FightRig.royalStrippingGuide(ctx,true));
-  }
+  if(spinning&&!royal)guides.push(FightRig.royalStrippingGuide(ctx,true));
   for(const i of [3,8,13,17,21,24,26,28]){
     const p=nodes[i],r=3.9-2.3*i/sections;
     if(royal||spinning){
-     guides.push(FightRig.royalGuide(ctx,p.x,p.y,p.ang,-1,spinning?r*1.2:r,(spinning?4.6:2.8)*(1-i/sections)));
+     guides.push(FightRig.royalGuide(ctx,p.x,p.y,p.ang,-1,spinning?r*1.2:r,(spinning?4.6:2.8)*(1-i/sections),spinning));
      continue;
     }
     const side=gear.bait?-1:1;

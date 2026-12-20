@@ -127,7 +127,7 @@ const FightRig = (() => {
    }
    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
    ctx.drawImage(art,index*tileWidth,0,tileWidth,tileHeight,0,0,width,height);
-  },beforeBody,point,v.grip);
+  },beforeBody,point,v.grip,bodyOnly&&!gear.bait);
   if(meta.bareThird&&view===2&&!bodyOnly){
    ctx.save();
    const hub=point(v.axle);
@@ -154,6 +154,7 @@ const FightRig = (() => {
  function prepare(hero){return GripArt.prepare(hero);}
  function prepareGear(gear,hero){
   if(gear.rod==='staffUpper'){staffArt(hero);BabaArt.image('rpg/rig/staff-views.webp');return;}
+  if(!gear.bait)GripArt.prepareSpin(hero,gear.sleeves);
   GripArt.prepare(hero,gear.bait);
   if(blueImage(gear)){BabaArt.image(rightBaitAtlas.path);paddles();BabaArt.image('rpg/rig/grips/trigger-seat.webp');return;}
   prepareAngles(viewKey(gear));
@@ -165,7 +166,7 @@ const FightRig = (() => {
   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
  }
  // Source landmarks on the rod sprite; all cameras place the reel foot at the seat.
- const royalRodFit={blank:.35,foregrip:.60,seat:.83,fightHeight:24};
+ const royalRodFit={blank:.35,foregrip:.60,seat:.83,fightHeight:24,spinHeight:36.5};
  let royalSprite,fusionSprite,crystalSprite;
  const fusionMaterials=new WeakSet();
  function royalRodImage(art){
@@ -205,22 +206,23 @@ const FightRig = (() => {
   return art;
  }
  // One guide with a metal foot, two support legs and a dark ceramic insert.
- function royalGuide(ctx,x,y,axis,side,r,edge){
+ function royalGuide(ctx,x,y,axis,side,r,edge,spin=false){
   const center=side*(edge+r*1.30);
   ctx.save();ctx.translate(x,y);ctx.rotate(axis);
   ctx.lineWidth=Math.max(.6,r*.23);ctx.strokeStyle='#4c5261';
   ctx.beginPath();ctx.moveTo(-r*1.45,side*edge);ctx.lineTo(-r*.36,center);ctx.moveTo(r*.36,center);ctx.lineTo(r*.95,side*edge);ctx.stroke();
   ctx.beginPath();ctx.ellipse(0,center,r*.57,r,0,0,Math.PI*2);
   ctx.strokeStyle='#3f4550';ctx.lineWidth=Math.max(1,r*.40);ctx.stroke();
-  ctx.strokeStyle='#d6d8da';ctx.lineWidth=Math.max(.45,r*.15);ctx.stroke();
+  ctx.strokeStyle=spin?finish(ctx.createLinearGradient(0,center-r,0,center+r),brass):'#d6d8da';
+  ctx.lineWidth=spin?Math.max(.6,r*.24):Math.max(.45,r*.15);ctx.stroke();
   ctx.restore();return [x-Math.sin(axis)*center,y+Math.cos(axis)*center];
  }
- const spinForeshortening=.72;
+ const spinForeshortening=.72,spinThickness=1.16;
  const [jointX,jointY]=project(gripStart*spinForeshortening,0);
  const spinJoint={x:jointX,y:jointY};
  function royalStrippingGuide(ctx,spinning=false){
   const center=project(-143*(spinning?spinForeshortening:1),0);
-  return royalGuide(ctx,...center,angle,1,6,3.1);
+  return royalGuide(ctx,...center,angle,1,6,3.1,spinning);
  }
  function royalStage(ctx,art,hx,hy,tx,ty,tail,height,bend=0,rise=0,side=1,sGrade=false,forged=false){
   const dx=tx-hx,dy=ty-hy,span=Math.hypot(dx,dy);
@@ -284,21 +286,64 @@ const FightRig = (() => {
   drawCollar(ctx,gear,size*.255);
   gripTexture(ctx,gear,size*.255,view);ctx.restore();
  }
+ // Keep the equipped paint under the clear coat. Ribbons follow the
+ // normal to the bent blank so that reflections never break at a joint.
+ const gloss=[
+  [-1,1,'#07152945'],[-1,-.88,'#42251ba3'],[-.88,-.74,'#f5bc5eaa'],
+  [-.74,-.12,'#fff6d318'],[-.69,-.37,'#fff1d82e'],[-.62,-.48,'#fffbf1da'],
+  [.06,.76,'#020e2285'],[.72,.90,'#82e7ff55'],[.94,1,'#27172c99']
+ ];
+ function blankRadius(gear){
+  return gear.rod?5.5*Math.sqrt(gear.diameter||1):4.5;
+ }
+ function spinBlank(ctx,gear,nodes,coat){
+  const n=nodes.length-1,root=blankRadius(gear)*spinThickness;
+  const edges=nodes.map(({x,y},i)=>{
+   const a=nodes[Math.max(0,i-1)],b=nodes[Math.min(n,i+1)];
+   const r=((root-.72)*(1-i/n)**1.18+.72)/Math.hypot(a.x-b.x,a.y-b.y);
+   return {x,y,dx:(b.y-a.y)*r,dy:(a.x-b.x)*r};
+  });
+  function ribbon(lo,hi,color){
+   ctx.fillStyle=color;ctx.beginPath();
+   for(let i=0;i<=n;i++){
+    const p=edges[i];ctx.lineTo(p.x+lo*p.dx,p.y+lo*p.dy);
+   }
+   for(let i=n;i>=0;i--){
+    const p=edges[i];ctx.lineTo(p.x+hi*p.dx,p.y+hi*p.dy);
+   }
+   ctx.closePath();ctx.fill();
+  }
+  ribbon(-1,1,coat);
+  for(const band of gloss)ribbon(...band);
+ }
+ function spinBase(ctx,gear){
+  const r=blankRadius(gear);
+  ctx.fillStyle=gear.color;ctx.fillRect(gripStart,-r,160,2*r);
+  for(const [lo,hi,color] of gloss){
+   ctx.fillStyle=color;ctx.fillRect(gripStart,r*lo,160,r*(hi-lo));
+  }
+  const metal=finish(ctx.createLinearGradient(0,-r,0,r),brass);
+  for(const [x,w] of [[-216,3],[-208,1.6],[-150,2],[-144,5],[-136,2],[-110,4]]){
+   ctx.fillStyle=gear.trim||'#291b15';ctx.fillRect(x-1,-r-.4,w+2,2*r+.8);
+   ctx.fillStyle=metal;ctx.fillRect(x,-r-.6,w,2*r+1.2);
+  }
+ }
  function rodGrip(ctx,gear){
   const royal=royalFieldArt(gear);
   if(royal){
    // Match the spinning seat's diameter at the fingers. Keep the guides,
    // reel foot and flexible part of the rod at their original positions.
-   const h=royalRodFit.fightHeight,handleHeight=h*1.34;
+   const h=gear.bait?royalRodFit.fightHeight:royalRodFit.spinHeight,handleHeight=royalRodFit.fightHeight*1.34;
    royalSpan(ctx,royal,{x:gripStart,y:0},{x:-93,y:0},royalRodFit.blank,royalRodFit.foregrip,h,.5);
    royalSpan(ctx,royal,{x:-93,y:0},{x:0,y:0},royalRodFit.foregrip,royalRodFit.seat,handleHeight,.5);
    royalSpan(ctx,royal,{x:0,y:0},{x:gripEnd,y:0},royalRodFit.seat,1,handleHeight);
    return;
   }
-  const far=gear.bait?fallbackEnd:162;
-  stroke(ctx,gripStart,0,far,0,gear.color,gear.rod?11:9);
-  stroke(ctx,gripStart,-2,145,-2,gear.trim,1.7);
-  for(const x of [-199,-192,-157])stroke(ctx,x,-5,x,5,gear.trim,2);
+  if(gear.bait){
+   stroke(ctx,gripStart,0,fallbackEnd,0,gear.color,gear.rod?11:9);
+   stroke(ctx,gripStart,-2,145,-2,gear.trim,1.7);
+   for(const x of [-199,-192,-157])stroke(ctx,x,-5,x,5,gear.trim,2);
+  }else spinBase(ctx,gear);
   const width=gear.rod==='electricRod'?352:gear.bait?316:285;
   drawCollar(ctx,gear,width);
   const stretch=gear.bait&&gear.reel!=='electricReel'?1.04:1.35;
@@ -367,11 +412,11 @@ const FightRig = (() => {
    return light;
   });
  }
- function forgeReelAura(ctx,mode,x,y,w,h){
+ function forgeReelAura(ctx,mode,x,y,w,h,spin=false){
   if(mode!=='forge')return;
   ctx.save();ctx.translate(x+w*.5,y+h*.5);ctx.scale(w,h);
-  const lights=forgeLights(ctx),spread=.35+.09*epicPulse();
-  ctx.globalAlpha*=.8;
+  const lights=forgeLights(ctx),spread=spin?.275+.06*epicPulse():.35+.09*epicPulse();
+  ctx.globalAlpha*=spin?.45:.8;
   lights.forEach((light,i)=>{
    const angle=i*2*Math.PI/lights.length;
    ctx.save();ctx.translate(.37*Math.cos(angle),.37*Math.sin(angle));ctx.scale(spread,spread);
@@ -381,7 +426,7 @@ const FightRig = (() => {
  }
  // Overlap soft radial lights at even distances along the actual rod, including
  // the rigid grip. Keep their positions fixed as the glow pulses.
- function rodAura(ctx,butt,nodes,height,forged=false){
+ function rodAura(ctx,butt,nodes,height,forged=false,spin=false){
   const pulse=epicPulse(),unit=Math.max(4,height),radius=unit*(1.5+.95*pulse),step=unit*.60;
   ctx.save();
   const lights=forged&&forgeLights(ctx);
@@ -393,7 +438,7 @@ const FightRig = (() => {
    light.addColorStop(1,'rgba(23,145,255,0)');
    ctx.fillStyle=light;
   }
-  ctx.globalAlpha*=.25+.10*pulse;
+  ctx.globalAlpha*=spin&&forged?.11+.04*pulse:.25+.10*pulse;
   function stamp(x,y){
    ctx.save();ctx.translate(x,y);ctx.scale(radius,radius);
    if(lights)ctx.fillStyle=lights[Math.floor(index++/5)%lights.length];
@@ -416,15 +461,15 @@ const FightRig = (() => {
  }
  function fightRodAura(ctx,gear,nodes){
   const [x,y]=project(fightRodEnd(gear)*(gear.bait?1:spinForeshortening),0);
-  rodAura(ctx,{x,y},nodes,royalRodFit.fightHeight,gear.forgeRod);
+  rodAura(ctx,{x,y},nodes,royalRodFit.fightHeight,gear.forgeRod,!gear.bait);
  }
  // Both reel projections share one depth order. Put the halo behind the
  // hand and rod, then return to the same reel transform for its body.
- function mountReel(ctx,mode,w,h,position,drawBody,beforeBody,point,grip){
+ function mountReel(ctx,mode,w,h,position,drawBody,beforeBody,point,grip,spin=false){
   const rim=mode==='epic'||mode==='rainbow';
   if(mode==='forge'||rim){
    ctx.save();position();
-   if(mode==='forge')forgeReelAura(ctx,mode,0,0,w,h);
+   if(mode==='forge')forgeReelAura(ctx,mode,0,0,w,h,spin);
    if(mode==='epic'){
     ctx.save();
     const pulse=epicPulse(),spread=.58+.35*pulse;
@@ -506,7 +551,7 @@ const FightRig = (() => {
     ctx.beginPath();p.clip.forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.closePath();ctx.clip();
    }
    ctx.drawImage(art,0,0,1,1);
-  },beforeBody,geometry.point);
+  },beforeBody,geometry.point,undefined,clipCrank&&geometry.spinning);
  }
  // Spool centre and line outlet in the source image, measured for each bait reel.
  const baitFacing={
@@ -700,7 +745,11 @@ const FightRig = (() => {
   const modelWidth=(gear.bait?127:149)+(gear.bait?1.5:2.35)*Math.min(12,gear.rank||0);
   // Paint the rod and its mounting shoe between the palm and the fingers.
   const spinView={scene:gear.scene,sleeves:gear.sleeves,spinView:true};
-  const spinHand=back=>GripArt.rod(ctx,hero,[0,0],0,21,false,spinView,back);
+  const painted=!gear.bait&&GripArt.spinning?.(hero,gear);
+  function spinHand(back){
+   if(!painted)GripArt.rod(ctx,hero,[0,0],0,21,false,spinView,back);
+   else if(!back)GripArt.spinningRod(ctx,painted);
+  }
   const mount=(point,ref)=>{
    if(!gear.bait)spinHand(true);
    else if(hero!=='chopper'){
@@ -711,7 +760,7 @@ const FightRig = (() => {
     GripArt.palm(ctx,hero,thumb,.62-angle,palmSize,gear,true,true);
    }
    ctx.save();
-   if(!gear.bait)ctx.scale(spinForeshortening,1.16);
+   if(!gear.bait)ctx.scale(spinForeshortening,spinThickness);
    rodGrip(ctx,gear);
    ctx.restore();
   };
@@ -753,6 +802,10 @@ const FightRig = (() => {
    ctx.restore();
    // Counter-rotate the forearm as the right wrist raises the rod. Both
    // fingertips and the knob use the same projected endpoint, even on a strike.
+   if(painted){
+    GripArt.spinningCrank(ctx,painted,handle.point,handle.scale,.31-wrist+s*.058);
+    return;
+   }
    const roll=-wrist+(hero==='chopper'?0:-.08)+s*.068;
    if(hero==='chopper')drawKnob(ctx,...handle.point,25,.66+roll,gear.scene);
    GripArt.knob(ctx,hero,handle.point,36*handle.scale,false,spinView,roll);
@@ -884,5 +937,5 @@ const FightRig = (() => {
   GripArt.rod(ctx,hero,front,axis+Math.PI,19,true,view,behind);
   GripArt.rod(ctx,hero,back,axis+Math.PI,21,false,view,behind);
  }
- return {seat,spinJoint,rodFinish,royalRodFit,royalGuide,royalStrippingGuide,royalRodImage,royalFieldArt,royalFlex,royalStage,reelGlow,rodAura,fightRodAura,reducedMotion:steadyGlow,rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
+ return {seat,spinJoint,spinBlank,rodFinish,royalRodFit,royalGuide,royalStrippingGuide,royalRodImage,royalFieldArt,royalFlex,royalStage,reelGlow,rodAura,fightRodAura,reducedMotion:steadyGlow,rainbowBlank,staff,staffHands,illustratedStaff,paint,prepare,prepareGear,prepareAngles,stageReel,stageGrip,cabinReel,equipmentColor,equipmentImage,drawThumb,handColors};
 })();
