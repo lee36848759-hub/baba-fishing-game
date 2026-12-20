@@ -12,12 +12,13 @@ const PointPicker=(()=>{
   const stars=heading.match(/★+/)?.[0]||'';
   const detail=notes
    .map(chunk=>chunk.trim()).filter(chunk=>chunk&&!/Lv\./i.test(chunk)).join(' · ');
-  return {key:option.value,title,stars,level,detail,label,
-   recommended:label.includes('추천'),chapter:level>100?2:1};
+  return {key:option.value,title,stars,level,detail,label,chapter:level>100?2:1};
  }
+ // The requirement describes starting a trip. A visit is always free.
  function lockFor(point,state,hero){
-  if(point.key!=='glacierRoad'&&point.key!=='kuwaIsland'&&point.key!=='oceanLight')return RPG.crystalGateLock(state,point.key);
-  return !hero||RPG.level(hero)<point.level?'🔒 Lv.'+point.level+'부터 입장':'';
+  if(!hero||RPG.level(hero)<point.level)return 'Lv.'+point.level+'부터 낚시 가능';
+  if(point.key==='blackRoad')return RPG.blackRoadLock(state);
+  return RPG.crystalGateLock(state,point.key);
  }
  function setup(){
   const byId=id=>document.getElementById(id);
@@ -115,7 +116,7 @@ const PointPicker=(()=>{
    if(!option)return;
    const point=describe(option);
    const body=span('pointText');
-   const info=span('pointMeta','챕터 '+point.chapter+' · '+(point.recommended?'추천 ':'')+'Lv.'+point.level);
+   const info=span('pointMeta','챕터 '+point.chapter+' · 낚시 Lv.'+point.level);
    info.append(span('pointStars',point.stars));
    body.append(span('pointName',point.title),info);
    opener.setAttribute('aria-label','낚시 장소 선택, 챕터 '+point.chapter+', '+point.label);
@@ -127,20 +128,19 @@ const PointPicker=(()=>{
    button.type='button';button.className='pointRow';button.value=option.value;
    const state=BABA.shopState(),hero=BABA.hero();
    const lock=lockFor(point,state,hero);
-   button.disabled=option.disabled||!!lock;
-   if(lock)point.detail=lock;
-   else if(point.key==='kuwaIsland')point.detail='무지갯빛 어종 50종 · 쿠와 지그 '+(hero?.bag?.kuwaJig||0)+'개';
+   if(point.key==='kuwaIsland')point.detail='무지갯빛 어종 50종 · 쿠와 지그 '+(hero?.bag?.kuwaJig||0)+'개';
    else if(point.key==='glacierRoad')point.detail=RPG.snowCount(hero)===4?GlacierCombat.protection:GlacierCombat.limits+' · 울트라 보스 2종 중 1마리';
    if(point.key==='crystalGate')point.detail='챔피언 이상 · '+(state.crystalGateUnlocked?'성문 열림':'성문 닫힘');
-   if(point.key==='crystalCastle'&&!lock){
-    point.detail=state.crystalCastleUnlocked?'뿔고래 30종 · 여왕의 연구실':'뿔고래 30종 · 문지기 라울과 뮤즈';
+   if(point.key==='crystalCastle'){
+    point.detail=!state.crystalGateUnlocked?'유리 고래 포획 후 낚시 가능':
+     state.crystalCastleUnlocked?'뿔고래 30종 · 여왕의 연구실':'뿔고래 30종 · 문지기 라울과 뮤즈';
    }
-   button.setAttribute('aria-label',point.title+' · Lv.'+point.level+' · '+point.detail);
+   button.setAttribute('aria-label',[point.title,lock?'둘러보기 · '+lock:'낚시 Lv.'+point.level,point.detail].filter(Boolean).join(' · '));
    if(option.selected)button.setAttribute('aria-current','true');
    const body=span('pointText'),meta=span('pointMeta'),level=span('pointLevel');
    meta.append(span('pointStars',point.stars));
    if(point.detail)meta.append(span('pointDetail',point.detail));
-   if(point.recommended)level.append(span('pointRecommended','추천'));
+   if(lock)level.append(span('pointPreview','둘러보기'));
    level.append('Lv.'+point.level);
    body.append(span('pointName',point.title),meta);
    button.append(picture(point.key),body,level);

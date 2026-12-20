@@ -16,7 +16,8 @@ const functions = [
 ].join('\n');
 
 function lobby() {
-  const nodes = new Map(), calls = [], hero = { hero: 'nami' }, noop = () => {};
+  const base=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../rpg/model.js'),'utf8')+'\nRPG');
+  const nodes = new Map(), calls = [], hero = { hero: 'nami', xp:0 }, noop = () => {};
   function $(id) {
     if (!nodes.has(id)) {
       const classes = new Set();
@@ -31,7 +32,7 @@ function lobby() {
   $('location').value = 'fishing'; $('blockedMain').hidden = true;
   const ctx = vm.createContext({
     $, phase: 'menu', boardScroller: { scrollTop: 91 }, document: { body: { dataset: {} }, hidden: false },
-    BABA: { shopState: () => ({}), hero: () => hero }, RPG: { crystalGateLock: () => '', level: () => 1, tackleReady: () => true, breadStock: () => 0, bungmanLocation: () => null },
+    BABA: { shopState: () => ({}), hero: () => hero }, RPG: { pointLevelLock:base.pointLevelLock, crystalGateLock: () => '', level: () => 1, tackleReady: () => true, breadStock: () => 0, bungmanLocation: () => null },
     needsLogin: false, currentLocation: 'fishing', locationNames: { fishing: '앞바다', rocks: '갯바위' }, saving: false,
     FightRig: { prepareGear: noop }, gearArt: noop, anglerSprites: noop, victorySprite: noop, updateSpot: noop,
     syncHarborMusic: noop, updateRecords: noop, refreshTreasureNews: noop, renderSave: noop, displayQuota: noop,
@@ -90,6 +91,13 @@ test('quota, level and equipment blocks offer a return without sending a cast', 
     $('location').value = block === 'level' ? 'scylla' : 'fishing';
     ctx.quotaRemaining = block === 'quota' ? 0 : 1;
     await ctx.start();
+    if (block === 'level') {
+      assert.equal(ctx.phase,'ready');
+      assert.equal($('cast').textContent,'📖 항해일지');
+      let read=0;$('openLogbook').click=()=>read++;
+      await ctx.cast();assert.equal(read,1);assert.equal(calls.length,0);
+      $('readyMain').click();assert.equal(ctx.phase,'menu');continue;
+    }
     if (block === 'gear') {
       ctx.RPG.tackleReady = () => false; ctx.RPG.tackleMessage = '장비를 확인해 주세요.';
       await ctx.cast();
@@ -157,7 +165,7 @@ test('point numbers and star ratings follow the selector order without changing 
  }
 });
 
-test('the Black Road menu only admits a level 85 hero after the account lands the Dream Island boss',async()=>{
+test('Black Road always admits visitors but only allows fishing at Lv85 after the Dream Island boss',async()=>{
   const { $, ctx, calls, hero } = lobby();
   const RPG = vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../rpg/model.js'),'utf8')+'\nRPG');
   const state = {active:hero.hero,crew:{[hero.hero]:hero}};
@@ -166,17 +174,45 @@ test('the Black Road menu only admits a level 85 hero after the account lands th
   ctx.locationNames.blackRoad='흑해로 가는 길';
   hero.xp=RPG.xpForLevel(100);
   await ctx.start();
-  assert.equal(ctx.phase,'menu');
-  assert.match($('modalDesc').textContent,/몽환의 섬.*몽환섬지기/);
-  $('blockedMain').click();
+  assert.equal(ctx.phase,'ready');
+  assert.equal($('cast').textContent,'📖 항해일지');
+  $('readyMain').click();
   state.blackRoadUnlocked=true;
   hero.xp=RPG.xpForLevel(84);
   await ctx.start();
-  assert.equal(ctx.phase,'menu');
-  assert.match($('modalDesc').textContent,/Lv\.85/);
-  $('blockedMain').click();
+  assert.equal(ctx.phase,'ready');
+  assert.equal($('cast').textContent,'📖 항해일지');
+  $('readyMain').click();
   hero.xp=RPG.xpForLevel(85);
   await ctx.start();
   assert.equal(ctx.phase,'ready');
+  assert.equal($('cast').textContent,'채비 투하');
   assert.equal(calls.length,0);
+});
+
+test('all 22 scenery previews skip timed dialogs, tickets, NPC challenges and play locks',async()=>{
+ const {ctx,$,calls,hero}=lobby();
+ ctx.PoseidonSea={prepare:async()=>{}};
+ ctx.DarkSea={prepareScene:async()=>{}};
+ ctx.BABA.blackRoadLock=()=> '몽환섬지기';
+ let reads=0;$('openLogbook').click=()=>reads++;
+ const points=[...section('<select id="location"','</select>').matchAll(/<option value="([^"]+)">[^<]*Lv\.(\d+)/g)];
+ assert.equal(points.length,22);
+ const RPG=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../rpg/model.js'),'utf8')+'\nRPG');
+ for(const [,spot,level] of points){
+  $('location').value=spot;
+  hero.xp=RPG.xpForLevel(Number(level));
+  assert.equal(RPG.pointLevelLock(hero,spot),'',spot);
+  ctx.quotaRemaining=0;
+  await ctx.enterPoint(true);assert.equal(ctx.phase,'ready',spot);
+  assert.equal($('cast').textContent,'📖 항해일지');
+  await ctx.cast();$('readyMain').click();
+  if(level==='1')continue;
+  hero.xp=RPG.xpForLevel(Number(level)-1);
+  assert.ok(RPG.pointLevelLock(hero,spot).includes('Lv.'+level));
+  await ctx.start();assert.equal(ctx.phase,'ready',spot);
+  assert.equal($('cast').textContent,'📖 항해일지');
+  await ctx.cast();$('readyMain').click();
+ }
+ assert.equal(reads,43);assert.deepEqual(calls,[]);
 });

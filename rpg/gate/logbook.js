@@ -103,7 +103,7 @@
     "흑해로 가는 길이 이렇게 고될 줄은 몰랐다. 몽환섬지기가 끄는 배를 뒤쫓던 무언가가 갑자기 뱃전을 들이받았다. 간신히 낚아 올리고 보니 우리 마을에서도 보던 물고기였다. 다만 친구 셋이 달라붙어야 겨우 들 수 있을 만큼 컸다.",
     "뜰채를 내려놓기도 전에 더 큰 놈이 배 밑을 파고들었다. 그날 밤엔 정체를 알 수 없는 괴생명체들이 안개 속에서 번갈아 배를 덮쳤다. 우리는 교대로 물을 퍼내고 찢어진 돛을 기웠다. 날이 밝을 무렵, 몽환섬지기에게 묶어 둔 줄이 툭 느슨해졌다. 잔잔해진 검은 물 위로 말발굽 소리가 들렸다."
    ],
-   hint: "몽환의 섬에서 몽환섬지기를 한 번 잡으면 같은 계정의 Lv.85 이상 캐릭터가 입장할 수 있습니다. 한 번의 출조에서 두 번 싸웁니다. 먼저 대어 40종 중 한 마리를 낚으면, 보스 12종 중 하나에 도전할 수 있습니다. 두 전투 모두 챔피언급 이상이며 메가급과 울트라급 출현은 전투마다 따로 판정합니다. 보물의 종류는 각 어종의 원래 서식지에 따라 달라집니다.",
+   hint: "몽환의 섬에서 몽환섬지기를 한 번 잡으면 같은 계정의 Lv.85 이상 캐릭터로 낚시할 수 있습니다. 한 번의 출조에서 두 번 싸웁니다. 먼저 대어 40종 중 한 마리를 낚으면, 보스 12종 중 하나에 도전할 수 있습니다. 두 전투 모두 챔피언급 이상이며 메가급과 울트라급 출현은 전투마다 따로 판정합니다. 보물의 종류는 각 어종의 원래 서식지에 따라 달라집니다.",
    art: "rpg/black/blackRoad.webp"
   },
   blackSea: {
@@ -164,7 +164,7 @@
     "“선원들 다 왔나?”",
     "물에 잠긴 갑판 위로 낡은 모자를 쓴 해적선장이 모습을 드러냈다. 그의 목에 걸린 구슬 안에서 아까 그 불빛들이 빙글빙글 돌고 있었다."
    ],
-   hint: "Lv.100부터 입장합니다. 보스를 제외하면 일반어와 유령어가 각각 50% 확률로 나타납니다. 두 무리 모두 40종이며 유령어의 돌진력은 같은 어종의 3배입니다. 메가급은 "+(RPG.ghostMegaChance*100)+"%, 울트라급은 "+(RPG.ghostUltraChance*100)+"%로 각각 평소의 5배입니다. 보스 해적선장은 항상 메가급입니다. 유령어는 상점에 팔 수 없습니다. 한 마리마다 보석주머니가 바로 열려 다이아·에메랄드·루비·텅스텐·사파이어 중 무작위로 3개를 받습니다. 같은 보석이 여러 개 나올 수 있습니다. 뼈 무게는 잡은 무게의 20%이며 1kg당 1코인을 받습니다. 1kg 미만은 버립니다."
+   hint: "Lv.100부터 낚시할 수 있습니다. 보스를 제외하면 일반어와 유령어가 각각 50% 확률로 나타납니다. 두 무리 모두 40종이며 유령어의 돌진력은 같은 어종의 3배입니다. 메가급은 "+(RPG.ghostMegaChance*100)+"%, 울트라급은 "+(RPG.ghostUltraChance*100)+"%로 각각 평소의 5배입니다. 보스 해적선장은 항상 메가급입니다. 유령어는 상점에 팔 수 없습니다. 한 마리마다 보석주머니가 바로 열려 다이아·에메랄드·루비·텅스텐·사파이어 중 무작위로 3개를 받습니다. 같은 보석이 여러 개 나올 수 있습니다. 뼈 무게는 잡은 무게의 20%이며 1kg당 1코인을 받습니다. 1kg 미만은 버립니다."
   },
   crystalGate: {
    title: "크리스탈성 입구, 바다가 멈춘 아침",
@@ -178,7 +178,7 @@
     "“들었지? 저 녀석이 움직일 때마다 문이 흔들려.”",
     "우리는 닫힌 성문 앞에 닻을 내렸다. 지그가 물속으로 사라지자마자 낚싯대 끝이 뱃전 아래로 곤두박질쳤다. 두 손으로 로드를 움켜쥐었다. 첫 파이팅이 시작됐다."
    ],
-   hint: "Lv.105부터 입장합니다. 투명한 어종 60종은 모두 챔피언 이상입니다. 스턴이나 즉사가 발동하면 일반 어종은 30%, 유리 고래는 50% 확률로 되돌려 줍니다. chaos!가 뜨면 스턴은 같은 시간 동안 조작 불가, 즉사는 미션 실패입니다. 유리 고래가 수면에서 반짝이면 3초 동안 시야가 어두워집니다. 이때도 릴과 드랙은 작동합니다."
+   hint: "Lv.105부터 낚시할 수 있습니다. 투명한 어종 60종은 모두 챔피언 이상입니다. 스턴이나 즉사가 발동하면 일반 어종은 30%, 유리 고래는 50% 확률로 되돌려 줍니다. chaos!가 뜨면 스턴은 같은 시간 동안 조작 불가, 즉사는 미션 실패입니다. 유리 고래가 수면에서 반짝이면 3초 동안 시야가 어두워집니다. 이때도 릴과 드랙은 작동합니다."
   },
   crystalCastle: {
    title: "크리스탈성 정문, 물속으로 뛰어든 기사들",
@@ -189,7 +189,20 @@
     "투명한 고래를 처음 끌어 올리자 수정이 부딪히는 듯한 맑은 소리가 울렸다. 그 소리에 두 기사가 동시에 고개를 돌렸다.",
     "다음 출조 때부터는 문지기들의 눈치를 살피게 됐다. 두 자리 중 한 곳이 비면, 물속에서 우리를 기다리는 건 고래만이 아닐 테니까."
    ],
-   hint: "Lv.105 포인트에서 유리 고래를 낚아 성문을 열고 Lv.111부터 입장하세요. 투명한 뿔고래 30종은 모두 챔피언 이상입니다. 한 마리라도 잡으면 이후 출조에서 문지기를 만날 수 있습니다. 고래와 기사 모두 스턴·즉사에 50% 확률로 카운터를 시도합니다."
+   hint: "Lv.105 포인트에서 유리 고래를 낚아 성문을 열면 Lv.111부터 정문에서 낚시할 수 있습니다. 투명한 뿔고래 30종은 모두 챔피언 이상입니다. 한 마리라도 잡으면 이후 출조에서 문지기를 만날 수 있습니다. 고래와 기사 모두 스턴·즉사에 50% 확률로 카운터를 시도합니다."
+  },
+  kuwaIsland: {
+   title: "쿠와섬의 비밀, 이장님의 새총",art:'rpg/kuwa/island.webp',
+   story: [
+    "극해를 빠져나온 지 얼마나 지났을까. 돛보다 몇 배는 높은 나무들이 노란 열매를 매단 채 바다를 굽어보고 있었다. 섬에 닿기도 전에 꽃잎이 갑판으로 날아들었다.",
+    "배를 세우고 한참을 기다렸지만 입질 한 번 없었다. 바로 옆 선착장에서는 마을 사람들이 줄을 올릴 때마다 무지갯빛 물고기가 펄떡였다.",
+    "뭍에 내려 비결을 물었더니 이장님이 손바닥을 펼쳤다. 작고 노란 지그가 놓여 있었다.",
+    "“쿠와 씨앗으로 만든 거라네. 저 나무 꼭대기까지 올라갈 수 있는 건 빨강쿠와새뿐이지.”",
+    "나뭇가지가 흔들리더니 작은 새 한 마리가 열매를 물고 날아올랐다. 이장님이 새총을 건네며 한 걸음 물러섰다.",
+    "“꼭 열매를 문 녀석만 겨냥하게. 빈 부리인 녀석을 건드리면 온 무리가 달려들거든!”"
+   ],
+   hint: "Lv.130부터 새총 도전과 선착장 낚시를 즐길 수 있습니다. 출조권 1장으로 30초 안에 열매를 문 새 5마리를 맞히면 쿠와 열매 5개를 얻습니다. 이장님에게 열매 5개를 주면 쿠와 지그 2개로 교환할 수 있고, 100개를 모으면 쿠와새 팬던트를 만들 수 있습니다. 선착장에서는 출조권을 쓰지 않고 낚시할 때마다 쿠와 지그 1개를 씁니다. 낚시 보물인 ‘쿠와섬의 지그’는 계속 착용하는 장신구입니다.",
+   items:['kuwaPendant','kuwaTreasure']
   },
   oceanLight: {
    title: "대양을 가르는 빛",art:'rpg/ocean/cover.webp',
@@ -212,7 +225,7 @@
     "얼음 사이로 작은 배 세 척이 보였다. 배마다 이누이트 어부 두 명이 나란히 앉아 낚싯줄을 드리우고 있었다. 가까이 다가온 어부가 내 손을 가리켰다.",
     "“물고기가 걸리면 30초, 고래가 걸리면 1분 만에 손이 꽁꽁 얼지. 그래도 줄은 감을 수 있다네. 방한복을 다 갖춰 입지 않았다면 걸린 순간부터 3분 안에 끌어올리게.”"
    ],
-   hint: "Lv.123부터 입장합니다. 파이팅이 시작될 때마다 결빙률은 0%로 초기화되고 시간은 새로 잽니다. 성에가 번지면서 로드 버티기, 릴링과 회수량, 후킹과 파워후킹 회수 거리, MAX 확률이 시간에 비례해 줄어듭니다. 일반 어종은 30초, 보스는 60초에 능력치가 최대 60% 감소합니다. 이후에도 능력치는 원래의 40%로 유지되며 모든 조작이 가능합니다. 일반 어종과 보스 모두 파이팅 시작 후 3분이 지나면 실패합니다. 설원 방한복 네 부위를 모두 착용하면 결빙과 시간 제한이 사라집니다.",
+   hint: "Lv.123부터 낚시할 수 있습니다. 파이팅이 시작될 때마다 결빙률은 0%로 초기화되고 시간은 새로 잽니다. 성에가 번지면서 로드 버티기, 릴링과 회수량, 후킹과 파워후킹 회수 거리, MAX 확률이 시간에 비례해 줄어듭니다. 일반 어종은 30초, 보스는 60초에 능력치가 최대 60% 감소합니다. 이후에도 능력치는 원래의 40%로 유지되며 모든 조작이 가능합니다. 일반 어종과 보스 모두 파이팅 시작 후 3분이 지나면 실패합니다. 설원 방한복 네 부위를 모두 착용하면 결빙과 시간 제한이 사라집니다.",
    items:['whaleLeather','whaleBaleen']
   },
  };
@@ -290,6 +303,8 @@
   #voyageLog select{min-width:0;width:100%;text-overflow:ellipsis}
   #voyageLog h2{margin:.55em 0;line-height:1.35}
   #voyageLog .logScene{display:block;width:100%;height:auto;border-radius:4px}
+  #voyageLog .logScene:is([data-spot=kuwaIsland],[data-spot=oceanLight]){aspect-ratio:16/9;object-fit:cover;object-position:center 12%}
+  #voyageLog .logScene[data-spot=oceanLight]{object-position:center 22%}
   #voyageLog .entry p{margin:.8em 0;overflow-wrap:break-word}
   #voyageLog .pencil{color:#63533f;border-left:2px solid #917856;padding-left:12px}
   #voyageLog .keepsakes img{width:48px;height:48px;object-fit:contain;vertical-align:middle}
@@ -342,9 +357,11 @@
  const currentGroup=document.createElement('optgroup'),upcomingGroup=document.createElement('optgroup');
  currentGroup.label='현재 낚시 포인트';
  upcomingGroup.label='앞으로의 항해 · 출조 예정';
+ // Numbered pages follow the point picker, even when new stories are added
+ // out of order. Reading never marks a first trip or changes the destination.
+ for(const [key,label] of playable)if(pages[key])currentGroup.append(new Option(label,key));
  for(const [key,page] of Object.entries(pages)){
-  if(playable.has(key))currentGroup.append(new Option(playable.get(key),key));
-  else if(page.name)upcomingGroup.append(new Option(page.name+' · 출조 예정',key));
+  if(!playable.has(key)&&page.name)upcomingGroup.append(new Option(page.name+' · 출조 예정',key));
  }
  select.append(currentGroup);
  if(upcomingGroup.childElementCount)select.append(upcomingGroup);
@@ -364,6 +381,7 @@
   BabaDialog.picker(select);
   const key=select.value,page=pages[key];
   book.querySelector('h2').textContent=page.title;
+  art.setAttribute('data-spot',key);
   art.alt=page.title+' 삽화';
   if(key==='darkSea'&&!page.art){
    const scene=document.createElement('canvas');
@@ -416,7 +434,7 @@
   }
   if(key==='crystalGate'){
    if(gateOpen)entry.append(paragraph('추신. 유리 고래를 낚은 순간 두 빗장이 풀렸다. 성문이 양옆으로 미끄러지고, 며칠 만에 처음으로 뱃머리에서 하얀 물살이 갈라졌다.'));
-   hint.textContent+=gateOpen?' 성문이 열렸습니다. 크리스탈성 정문의 성문 통과 조건을 달성했습니다.':' 유리 고래를 낚아야 성문이 열리고 크리스탈성 정문으로 갈 수 있습니다.';
+   hint.textContent+=gateOpen?' 성문이 열렸습니다. 크리스탈성 정문의 성문 통과 조건을 달성했습니다.':' 유리 고래를 낚아야 성문이 열리고 크리스탈성 정문에서 Lv.111부터 낚시할 수 있습니다.';
   }
   hint.hidden=!page.hint;
   controls.hidden=key==='oceanLight'||key==='darkSea'||key==='poseidonSea'||!playable.has(key);

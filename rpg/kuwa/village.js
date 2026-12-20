@@ -19,7 +19,7 @@ const KuwaVillage=(()=>{
    </section>
    <div class="ku-stock"><span>출조권 <b id="kuwaTrips"></b></span><span>열매 <b id="kuwaFruitCount"></b></span><span>쿠와 지그 <b id="kuwaJigCount"></b></span></div>
    <p class="ku-orders">30초 안에 새총 8발로 열매를 문 새 5마리를 맞히세요. 빈 부리의 새를 맞히면 무리가 돌진해 실패해요.</p>
-   <button type="button" id="kuwaPlay">새총 도전 · 출조권 1장<span>성공하면 쿠와 열매 5개</span></button>
+   <button type="button" id="kuwaPlay">새총 도전 · 출조권 1장<span>열매 5개 획득 · 다섯 번째 명중까지 월간 최단 시간 도전</span></button>
    <div class="ku-card">
     <img alt="" src="rpg/kuwa/kuwaJig.webp" loading="lazy">
     <div><b>쿠와 지그 2개</b><small>선착장 낚시 2회분</small></div><button id="kuwaTrade" type="button">열매 5개 교환</button>

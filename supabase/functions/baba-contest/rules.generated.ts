@@ -1056,7 +1056,7 @@ const RPG = (() => {
   return s.staminaDay===day?s.stamina:Math.max(0,20-used);
  }
  function checkKuwaLevel(c){
-  if(!c||level(c)<pointLevels.kuwaIsland)throw Error('쿠와섬의 비밀은 Lv.130부터 입장할 수 있습니다.');
+  if(!c||level(c)<pointLevels.kuwaIsland)throw Error('쿠와섬의 비밀은 Lv.130부터 플레이할 수 있습니다.');
  }
  function spendKuwaJig(s){
   const c=current(s);
@@ -2378,9 +2378,16 @@ const RPG = (() => {
  function landingCoinBonus(c,price){
   return Math.floor(price*.05*metalCoinCopies(c))+(c.pants==='blackShorts'?Math.floor(price/10):0);
  }
+ // Browsing is free. Use the same level gate before starting a paid trip
+ // on the client and on the server, including the introductory waters.
+ function pointLevelLock(c,loc){
+  if(!Object.hasOwn(pointLevels,loc))return '낚시 장소를 선택해 주세요.';
+  const min=pointLevels[loc];
+  return !c||level(c)<min?'Lv.'+min+'부터 낚시할 수 있습니다.':'';
+ }
  function blackRoadLock(s){
   const c=current(s);
-  if(!c||level(c)<85)return '흑해로 가는 길은 Lv.85부터 입장할 수 있습니다. 몽환의 섬에서 몽환섬지기도 한 번 잡아야 합니다.';
+  if(!c||level(c)<85)return '흑해로 가는 길은 Lv.85부터 낚시할 수 있습니다. 몽환의 섬에서 몽환섬지기도 한 번 잡아야 합니다.';
   return s.blackRoadUnlocked===true?'':'몽환의 섬에서 보스 몽환섬지기를 한 번 잡으세요. 몽환섬지기가 배를 이끌고 흑해로 가는 길을 열어 줍니다.';
  }
  function crystalGateLock(s,loc){
@@ -2390,37 +2397,18 @@ const RPG = (() => {
  function roll(s,loc,pools,profiles,rand=Math.random,master=false,megaRand=rand,forcedBoss=null){
   const c=current(s),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   if(!tackleReady(c))throw Error(tackleMessage);
-  const lv=level(c);
-  if(loc==='kuwaIsland'){
-   checkKuwaLevel(c);
-   if(forcedBoss!=null)throw Error('쿠와섬의 비밀에는 보스가 없습니다.');
-  }
-  if(loc==='oceanLight'){
-   if(lv<pointLevels.oceanLight)throw Error('대양을 가르는 빛은 Lv.140부터 입장할 수 있습니다.');
-   if(forcedBoss!=null)throw Error('대양을 가르는 빛에는 보스가 없습니다.');
-  }
-  if(loc==='glacierRoad'&&lv<pointLevels.glacierRoad)throw Error('빙하의 길은 Lv.123부터 입장할 수 있습니다.');
+  const levelLock=pointLevelLock(c,loc);
+  if(levelLock)throw Error(levelLock);
+  if(loc==='kuwaIsland'&&forcedBoss!=null)throw Error('쿠와섬의 비밀에는 보스가 없습니다.');
+  if(loc==='oceanLight'&&forcedBoss!=null)throw Error('대양을 가르는 빛에는 보스가 없습니다.');
   const gateLock=crystalGateLock(s,loc);
   if(gateLock)throw Error(gateLock);
-  if(loc==='crystalCastle'&&lv<pointLevels.crystalCastle)throw Error('크리스탈성 정문은 Lv.111부터 입장할 수 있습니다.');
-  if(loc==='crystalGate'&&lv<pointLevels.crystalGate)throw Error('크리스탈성 입구는 Lv.105부터 입장할 수 있습니다.');
-  if(loc==='ghostIsland'&&lv<100)throw Error('유령섬은 Lv.100부터 입장할 수 있습니다.');
-  if(loc==='poseidonSea'&&lv<99)throw Error('포세이돈과의 조우는 Lv.99부터 입장할 수 있습니다.');
-  if(loc==='darkSea'&&lv<97)throw Error('암흑의 공포는 Lv.97부터 입장할 수 있습니다.');
-  if(loc==='descendantsSea'&&lv<95)throw Error('후손들의 섬은 Lv.95부터 입장할 수 있습니다.');
-  if(loc==='blackSea'&&lv<90)throw Error('심연의 흑해는 Lv.90부터 입장할 수 있습니다.');
   if(loc==='blackRoad'){
    const lock=blackRoadLock(s);
    if(lock)throw Error(lock);
   }
-  if(loc==='dreamIsland'&&lv<85)throw Error('몽환의 섬은 Lv.85부터 입장할 수 있습니다.');
-  if(loc==='sunkenGate'&&lv<80)throw Error('백각기사의 침수 성문은 Lv.80부터 입장할 수 있습니다.');
-  if(loc==='lighthouse'&&lv<73)throw Error('절망의 등대섬은 Lv.73부터 입장할 수 있습니다.');
-  if(loc==='kingdom'&&lv<65)throw Error('가라앉은 왕국은 Lv.65부터 입장할 수 있습니다.');
-  if(loc==='egghead'&&lv<55)throw Error('에그헤드 해역은 Lv.55부터 입장할 수 있습니다.');
   const wearTypes=gearTypes.filter(type=>baseId(c[type])!==(type==='rod'?'staffUpper':'staffLower'));
   if(wearTypes.includes('reel')&&(c.condition?.reel??100)<=0)throw Error('릴 내구도가 0입니다. 동아Inc.에서 수리하거나 릴을 교체해 주세요.');
-  if(loc==='scylla'&&lv<40)throw Error('스킬라의 해협은 Lv.40부터 입장할 수 있어요.');
   // A crossing is one trip. Both independent catches use the same starting
   // equipment, meal and bread, and each keeps its native point's loot table.
   const pet=readyPet(c);
@@ -2848,7 +2836,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {pointLevelLock,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -4461,9 +4449,9 @@ const KuwaFlight=(()=>{
 // The same replay runs for offline tests and inside the authenticated server.
 // Quota and the character save share a single transaction at the caller.
 const KuwaHunt=(()=>{
- function run(state,input,used,day,now=Date.now()){
+ function run(state,input,used,day,now=Date.now(),timing=null){
   const c=RPG.current(state);
-  if(!c||input.expectedHero!==state.active||RPG.level(c)<130)throw Error('쿠와섬의 비밀은 Lv.130부터 입장할 수 있습니다.');
+  if(!c||input.expectedHero!==state.active||RPG.level(c)<130)throw Error('쿠와섬의 비밀은 Lv.130부터 도전할 수 있습니다.');
   if(input.op==='kuwaStart'){
    RPG.spendStamina(state,used,day);
    const seed=crypto.randomUUID();
@@ -4483,6 +4471,7 @@ const KuwaHunt=(()=>{
   const count=c.bag.kuwaFruit??0;
   if(!Number.isSafeInteger(count)||count<0||!Number.isSafeInteger(count+5))throw Error('열매 수량을 확인해 주세요.');
   c.bag.kuwaFruit=count+5;
+  if(timing)timing.ms=result.lastTime;
   return 'kuwaFruit';
  }
  return {run};

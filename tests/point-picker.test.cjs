@@ -29,12 +29,79 @@ test('the level of the destination determines the chapter regardless of order or
   assert.equal(point.chapter,chapter);
  }
 });
-test('the picker preserves numbers, ratings, recommendations and extra entry conditions',()=>{
+test('the picker preserves numbers, ratings, fishing levels and extra conditions',()=>{
  const byKey=key=>points.find(p=>p.key===key);
  assert.equal(byKey('fishing').title,'01. 낚시터');
- assert.equal(byKey('fishing').recommended,true);
+ assert.equal(byKey('fishing').level,1);
  assert.equal(byKey('dreamIsland').detail,'심해');
- assert.equal(byKey('blackRoad').recommended,false);
+ assert.equal(byKey('blackRoad').level,85);
  assert.equal(byKey('blackRoad').detail,'몽환섬지기 포획');
  assert.equal(byKey('blackRoad').stars,'★★★★★★★');
+});
+
+test('a new player can visit all 22 destinations and read each corresponding log without starting a trip',()=>{
+ const RPG=vm.runInNewContext(read('rpg/model.js')+';RPG');
+ const state=RPG.fresh();RPG.command(state,'create','nami');
+ const BABA={shopState:()=>state,hero:()=>RPG.current(state)};
+ const before=JSON.stringify(state);
+ class Element {
+  children=[];nodes={};events={};style={setProperty(){}};classList={toggle(){},add(){}};
+  addEventListener(name,fn){(this.events[name]??=[]).push(fn)}
+  dispatchEvent(evt){for(const fn of this.events[evt.type]||[])fn(evt)}
+  append(...items){this.children.push(...items)}
+  replaceChildren(...items){this.children=items}
+  after(el){ids[el.id]=el}
+  get options(){return this.children.flatMap(el=>el.children)}
+  get selectedIndex(){return this.options.findIndex(o=>o.value===this.value)}
+  set selectedIndex(i){this.value=this.options[i]?.value}
+  get length(){return this.options.length}
+  querySelector(q){return this.nodes[q]??=new Element()}
+  querySelectorAll(q){return q==='[role="tab"]'?tabs:this.children}
+  setAttribute(k,v){this[k]=v}
+  getAttribute(k){return this[k]}
+  removeAttribute(k){delete this[k]}
+  focus(){} closest(){return this}
+  showModal(){this.open=true}
+  close(){this.open=false;this.dispatchEvent(new Event('close'))}
+  getContext(){return {}}
+  toDataURL(){return 'data:image/webp'}
+ }
+ const ids={},byId=id=>ids[id]??=new Element();
+ const tabs=['one','two'].map(id=>Object.assign(new Element(),{'aria-controls':id}));
+ const spot=byId('location'),book=new Element();
+ spot.append({children:points.map(p=>({value:p.key,textContent:p.label}))});
+ spot.selectedIndex=0;
+ const document={getElementById:byId,head:new Element(),body:new Element(),querySelector:byId,
+  createElement:tag=>tag==='dialog'?book:new Element()};
+ const context=vm.createContext({RPG,BABA,document,Event,window:new Element(),BabaDialog:{picker(){}},
+  Option:class{constructor(label,key){this.textContent=label;this.value=key}},
+  GlacierCombat:{limits:'30초'},DarkSea:{draw(){}},PoseidonSea:{draw(){}},DarkTrial:{ultraChance:.0125}});
+ for(const file of ['rpg/points/picker.js','rpg/gate/logbook.js'])vm.runInContext(read(file),context);
+ const page=book.querySelector('select'),nav=book.querySelector('.logNav');
+ assert.equal(page.length,22);
+ assert.deepEqual(page.options.map(o=>o.value),points.map(p=>p.key));
+ for(const p of points){
+  ids.choosePoint.dispatchEvent(new Event('click'));
+  const panel=p.chapter===1?ids.one:ids.two;
+  const row=panel.children.find(el=>el.value===p.key);
+  assert.equal(row['aria-label'].includes('둘러보기'),p.level>1,p.key);
+  panel.dispatchEvent({type:'click',target:row});
+  assert.equal(spot.value,p.key,p.key);
+  ids.openLogbook.onclick();
+  assert.equal(page.value,p.key,p.key);
+  assert.ok(book.querySelector('.entry').children.length,p.key);
+  assert.ok(book.querySelector('.logScene').src,p.key);
+  if(p.key==='kuwaIsland')assert.match(book.querySelector('.pencil').textContent,/출조권 1장.*쿠와 지그 2개/);
+  book.close();
+ }
+ ids.openLogbook.onclick();
+ nav.querySelector('.prev').onclick();assert.equal(page.value,'kuwaIsland');
+ nav.querySelector('.prev').onclick();assert.equal(page.value,'glacierRoad');
+ nav.querySelector('.next').onclick();assert.equal(page.value,'kuwaIsland');
+ assert.equal(spot.value,'oceanLight');
+ assert.equal(JSON.stringify(state),before);
+ BABA.hero().xp=RPG.xpForLevel(140);
+ ids.choosePoint.dispatchEvent(new Event('click'));
+ const stillLocked=[...ids.one.children,...ids.two.children].filter(row=>row['aria-label'].includes('둘러보기'));
+ assert.deepEqual(stillLocked.map(row=>row.value),['blackRoad','crystalCastle']);
 });

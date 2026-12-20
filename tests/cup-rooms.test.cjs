@@ -41,21 +41,51 @@ class Element{
  focus(){}
 }
 
-function setup(){
- const document={body:new Element(),createElement:tag=>new Element(tag),addEventListener(){}};
- const init=vm.runInNewContext(source+';createContestView',{document,window:document});
+function setup({clock=Date,timers={}}={}){
+ const document={body:new Element(),createElement:tag=>new Element(tag),addEventListener(){},...timers};
+ const init=vm.runInNewContext(source+';createContestView',{document,window:document,Date:clock});
  const requests=[];
  const hook=op=>value=>new Promise((resolve,reject)=>requests.push({op,value:structuredClone(value),resolve,reject}));
  const matches={
   place(host,enter){this.host=host;this.enter=enter},
   close(){this.opened=false},open(){this.opened=true}
  };
- const view=init({matches,create:hook('create'),join:hook('join'),start:hook('start'),chat:hook('chat'),leave:hook('leave')});
+ const view=init({matches,create:hook('create'),join:hook('join'),start:hook('start'),chat:hook('chat'),leave:hook('leave'),rankings:hook('ranks')});
  view.open();
  const dialog=document.body.children[0];
  const parts=kind=>Object.fromEntries(dialog.querySelectorAll('[data-'+kind+']').map(el=>[el.dataset[kind],el]));
- return {view,matches,requests,ui:parts('cv'),modes:parts('join'),render:room=>view.render(room,null,0)};
+ return {view,matches,requests,ui:parts('cv'),modes:parts('join'),rankTabs:parts('ranking'),render:room=>view.render(room,null,0)};
 }
+
+test('both Cup records refresh at Korean midnight and ignore stale monthly responses',async()=>{
+ let now=Date.UTC(2026,11,31,14,59,59),timer;
+ const clock=class extends Date{static now(){return now}};
+ const timers={
+  setTimeout(cb,delay){timer={cb,delay};return timer},
+  clearTimeout(id){if(timer===id)timer=null}
+ };
+ const {ui,rankTabs,requests}=setup({clock,timers});
+ ui.rankOpen.onclick();
+ assert.equal(ui.rankMonth.textContent,'2026년 12월');
+ assert.equal(requests[0].op,'ranks');
+ assert.ok(timer.delay>=1000&&timer.delay<2000);
+ now+=timer.delay;timer.cb();
+ assert.equal(requests[1].op,'ranks');
+ assert.equal(ui.rankMonth.textContent,'2027년 1월');
+ assert.ok(timer.delay>0&&timer.delay<2**31);
+ const bingo={name:'참치',ticks:1200,rank:1},count={name:'새치',count:11,rank:1};
+ requests[1].resolve({bingo:{mine:bingo,top:[bingo]},count:{mine:count,top:[count]}});
+ await flush();
+ assert.equal(ui.myScore.textContent,'01:00.00');
+ rankTabs.count.onclick();
+ assert.equal(ui.myScore.textContent,'11마리');
+ requests[0].resolve({bingo:{top:[]},count:{top:[]}});
+ await flush();
+ assert.equal(ui.myScore.textContent,'11마리');
+ assert.match(source,/1위 <b>100만.*2위 <b>50만.*3위 <b>30만.*4위 <b>10만.*5위 <b>5만/);
+ ui.exit.onclick();
+ assert.equal(timer,null);
+});
 const people=['파도','하늘','바람','섬'].map((name,seat)=>({name,seat}));
 const lobby={id:'cup1',mode:'bingo',seat:1,hostSeat:0,state:'waiting',players:people,title:'저녁 빙고',locked:true,messages:[]};
 

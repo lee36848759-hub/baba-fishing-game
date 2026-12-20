@@ -110,7 +110,7 @@ function createAdminTestSession(RPG,owner,initialHero){
   setItem:(key,value)=>values.set(key,String(value)),
   removeItem:key=>values.delete(key)
  };
- const actions=new Set(['status','start','saveCatch','darkFinish','oceanFinish','oceanRank','rpg','journal','leaderboard',
+ const actions=new Set(['status','start','saveCatch','darkFinish','oceanFinish','oceanRank','miniRank','rpg','journal','leaderboard',
   'port','portNews','lotteryStatus','diceStatus']);
  let ready=false,selected=null;
  function bossAt(location){

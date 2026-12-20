@@ -97,3 +97,67 @@ test('server replays the full 90 seconds exactly once, including paired catches,
  assert.equal((await finish({trace})).oceanBest,r.totalWeight);
  assert.deepEqual(commits.map(v=>v.name),['baba_rpg_start_with_boss','baba_ocean_finish']);
 });
+
+test('level previews cannot start a paid trip through an old client or bypass the story gate',async()=>{
+ const page=read('index.html');
+ const points=Array.from(page.matchAll(/<option value="(\w+)">[^<]+★[^<]*?Lv\.(\d+)/g),
+  ([,key,level])=>[key,Number(level)]);
+ assert.equal(points.length,22);
+ for(const [location,level] of points){
+  if(level===1)continue;
+  const {call,commits}=fixture(level-1);
+  const r=await call('start',{location});
+  assert.ok(r.error?.includes('Lv.'+level),location+' / '+r.error);
+  assert.equal(commits.length,0);
+ }
+ for(const [location,reason] of [['blackRoad',/몽환섬지기/],['crystalCastle',/유리 고래/]]){
+  const {call,commits}=fixture();
+  assert.match((await call('start',{location})).error,reason);
+  assert.equal(commits.length,0);
+ }
+});
+
+test('the six month boards use the signed-in member and reject unknown games',async()=>{
+ const expected=['darkSix','darkCount','cupBingo','cupCount','ocean','kuwa'];
+ const calls=[];
+ const db={rpc(name,args){
+  assert.equal(name,'baba_mini_rank');assert.equal(args.p_member,'fixture');
+  calls.push(args.p_event);return {data:{month:'2026-12',rank:1}};
+ }};
+ for(const event of expected){
+  const reply=await execute(db,{action:'miniRank',event,member:'other'});
+  assert.equal(reply.rank,1);
+ }
+ assert.equal((await execute(db,{action:'miniRank',event:'invalid'})).error,'INVALID_EVENT');
+ assert.deepEqual(calls,expected);
+});
+
+test('the server assigns the fifth fruit shot time from a replay, ignores client claims and reuses receipts',async()=>{
+ const flight=runInNewContext(read('rpg/kuwa/flight.js')+'\nKuwaFlight');
+ const seed=crypto.randomUUID(),startId=crypto.randomUUID(),id=crypto.randomUUID(),shots=[];
+ for(let t=400;t<30000;t+=515){
+  const status=flight.evaluate(seed,shots);
+  if(status.success)break;
+  const b=flight.frame(seed,t,status).find(b=>b.fruit&&b.x>.15&&b.x<.85);
+  if(b)shots.push({x:b.x,y:b.y,t});
+ }
+ assert.equal(shots.length,5);
+ let state=RPG.fresh();RPG.command(state,'create','nami');
+ Object.assign(RPG.current(state),{xp:RPG.xpForLevel(130),kuwaRun:{id:startId,seed,at:Date.now()-shots.at(-1).t-1000}});
+ let awarded=0,receipt;
+ const db={
+  from(name){return {select(){return this},eq(){return this},maybeSingle(){return {data:receipt?{result:receipt}:null}}}},
+  rpc(name,args){
+   if(name==='baba_rpg_read')return {data:{state:structuredClone(state),revision:1+awarded}};
+   assert.equal(name,'baba_kuwa_finish');assert.equal(args.p_run,startId);assert.equal(args.id,id);
+   assert.equal(args.p_ms,shots.at(-1).t);assert.notEqual(args.p_ms,1);
+   assert.equal(args.payload.crafted,'kuwaFruit');
+   state=args.body;awarded++;
+   return {data:receipt=structuredClone(args.payload)};
+  }
+ };
+ const finish=()=>execute(db,{action:'rpg',op:'kuwaFinish',expectedHero:state.active,requestId:id,
+  runId:startId,shots,ms:1,p_ms:1,xpCurveVersion:RPG.xpCurveVersion},()=>.5);
+ assert.equal((await finish()).crafted,'kuwaFruit');assert.equal((await finish()).crafted,'kuwaFruit');
+ assert.equal(RPG.current(state).bag.kuwaFruit,5);assert.equal(awarded,1);
+});

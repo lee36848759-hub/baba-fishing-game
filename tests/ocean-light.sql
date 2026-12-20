@@ -79,7 +79,7 @@ begin
         where month_start=contest) is distinct from array['a','c','b','d','e']
     or (select array_agg((p.state->>'pendingCoins')::integer order by w.place)
         from baba_raid.ocean_prizes w join public.baba_rpg_profiles p using(member_id)
-        where w.month_start=contest) is distinct from array[100000,70000,50000,30000,20000] then
+        where w.month_start=contest) is distinct from array[1000000,500000,300000,100000,50000] then
     raise exception 'Incorrect tie breaks, month boundaries or payments';
   end if;
   raise sqlstate 'ZX098' using message='Discard successful test fixtures';

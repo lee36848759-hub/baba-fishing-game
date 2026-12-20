@@ -19,7 +19,7 @@ function locationMenu() {
 }
 
 test('the fifteenth point states the two-minute cut-off, the minimum catch and the loss condition', () => {
-  const nodes = { location:locationMenu(), spotName:{}, spotBoss:{} };
+  const nodes = { location:locationMenu(), spotName:{}, spotBoss:{}, start:{} };
   vm.runInNewContext([
     read('rpg/model.js'),read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),
     section('const locationNames=', 'const officialRecordsKey='),
@@ -131,7 +131,7 @@ test('count and time have separate top tens, personal records and fold states on
   DarkTrial:{sixTime:t=>t===500?'00:25.00':''}});
  const top=Array.from({length:11},(_,i)=>({place:i+1,nickname:'선수'+(i+1),count:30-i}));
  top[0].nickname='<첫째>';
- const data={darkSix:{top:[],mine:{place:3,ticks:500}},darkCount:{top:top.reverse(),mine:{place:11,count:20}}};
+ const data={darkMonth:"2026-12",darkSix:{top:[],mine:{place:3,ticks:500}},darkCount:{top:top.reverse(),mine:{place:11,count:20}}};
  let html=render(data);
  assert.match(html,/최다 마릿수 <span>TOP 10/);
  assert.match(html,/1위<\/td><td>&lt;첫째&gt;<\/td><td>30마리/);
@@ -153,13 +153,16 @@ test('count and time have separate top tens, personal records and fold states on
 });
 
 test('standalone catch count uses the best single run per hero and breaks ties by settlement',()=>{
+ let month='1970-01';
  const crew=Object.fromEntries(['a','b','c'].map((hero,i)=>[hero,{hero,darkCountBest:{count:i===2?8:15,at:3-i}}]));
  crew.c.darkSixBest={ticks:400,at:3};
  const local=vm.runInNewContext(section('function medals(c){','function localOp(action,p){')+'\nlocalJournal',
-  {RPG:{current:s=>s.crew.a,heroes:{a:['A'],b:['B'],c:['C']}},waters:{}});
+  {day:()=>month+'-01',RPG:{current:s=>s.crew.a,heroes:{a:['A'],b:['B'],c:['C']}},waters:{}});
  const {darkSix,darkCount}=local({crew});
  assert.equal(darkSix.top[0].nickname,'C');
  assert.equal(darkSix.mine,null);
  assert.deepEqual(Array.from(darkCount.top,r=>r.nickname),['B','A','C']);
  assert.deepEqual({...darkCount.mine},{place:2,count:15});
+ month='1970-02';
+ assert.equal(local({crew}).darkCount.mine,null);assert.equal(local({crew}).darkSix.top.length,0);
 });

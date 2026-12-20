@@ -68,16 +68,18 @@ function client(){
   key(k,down){events[down?'keydown':'keyup']({code:bindings[k],preventDefault(){}})}};
 }
 
-test('one dialog can switch between dark and ocean, with two live wave windows and no pause',async()=>{
+test('one dialog can switch between dark and ocean, with two live wave windows and a frozen pause',async()=>{
  const c=client(),p=c.parts;
  c.open();assert.match(p.p.textContent,/2분/);p.back.onclick();
  c.open('oceanLight');assert.match(p.p.textContent,/90초 안에 5마리/);
  assert.match(p.p.textContent,/110.00 kg/);assert.equal(c.calls.length,0);
  await p.go.onclick();
  assert.equal(c.calls[0].location,'oceanLight');assert.equal(c.calls[0].darkRules,c.T.rules);
- assert.equal(p.pause.hidden,true);assert.equal(p.clock.textContent,'01:30');
+ assert.ok(!p.pause.hidden);assert.equal(p.clock.textContent,'01:30');
  assert.equal(p.best.textContent,'120.00 kg');
- c.events.cancel({preventDefault(){}});assert.equal(c.mode(),'running');
+ c.events.cancel({preventDefault(){}});assert.equal(c.mode(),'paused');
+ c.step(8000);assert.equal(c.play().t,0);
+ p.go.onclick();assert.equal(c.mode(),'running');
  c.step(29950);assert.equal(p.wave.hidden,true);
  assert.equal(c.rig().spot,'oceanLight');assert.equal(c.rig().angler.hero,'nami');
  for(const ms of [50,22000]){
@@ -89,7 +91,7 @@ test('one dialog can switch between dark and ocean, with two live wave windows a
  c.step(22000);await flush();
  assert.equal(c.receipt().completed,false);assert.equal(c.receipt().xp,0);
  assert.match(p.p.textContent,/기록과 보상이 없습니다/);
- p.go.onclick();c.open();assert.equal(p.pause.hidden,false);assert.equal(p.stats.hidden,true);
+ p.go.onclick();c.open();assert.ok(!p.pause.hidden);assert.equal(p.stats.hidden,true);
 });
 
 test('successful timed catch uses server-confirmed total, top-two XP and a new monthly record',async()=>{
@@ -116,17 +118,40 @@ test('successful timed catch uses server-confirmed total, top-two XP and a new m
  assert.equal(c.saved.size,0);
 });
 
-test('background time counts, held input ends, and retries never issue a new ticket',async()=>{
+test('background time pauses, held input ends, and retries never issue a new ticket',async()=>{
  const c=client(),p=c.parts;
  c.open('oceanLight');await p.go.onclick();c.key('reel',true);c.step(1000);
  c.document.hidden=true;c.events.visibilitychange();c.events.pagehide();
  assert.ok(c.saved.has('baba.oceanLight.7.nami'));
- c.step(31000);c.document.hidden=false;c.reload();c.open('oceanLight');await flush();
- assert.equal(p.clock.textContent,'00:58');assert.equal(c.play().mode,0);
- c.fail();c.step(58000);await flush();
+ c.step(31000);c.document.hidden=false;c.reload();c.open('oceanLight');
+ assert.equal(c.mode(),'resume');await p.go.onclick();
+ assert.equal(p.clock.textContent,'01:29');c.step(50);assert.equal(c.play().mode,0);
+ c.fail();c.step(88950);await flush();
  assert.equal(c.mode(),'error');assert.deepEqual(Array.from(c.calls[2].trace,x=>[...x]),[[0,1],[20,0]]);
  c.reload();c.open('oceanLight');assert.equal(c.mode(),'resume');await p.go.onclick();
  assert.equal(c.mode(),'result');assert.equal(c.saved.size,0);
  assert.deepEqual(c.calls.map(c=>c.action),['start','start','oceanFinish','oceanFinish']);
  assert.equal(new Set(c.calls.map(c=>c.playId)).size,1);
+});
+
+test('pause and quit confirmation both preserve remaining time, then forfeit even a winning haul',async()=>{
+ const c=client(),p=c.parts;
+ c.open('oceanLight');await p.go.onclick();
+ while(c.mode()==='running'&&c.play().caught.length<5){
+  const g=c.play(),hook=g.charge>=g.config.cooldown&&!g.wait&&!g.critical;
+  const action=hook?'power':['rush','warning'].includes(c.T.stage(g))?'drag':'reel';
+  c.key(action,true);c.step(50);c.key(action,false);
+ }
+ const g=c.play(),tick=g.t;
+ assert.ok(tick<c.T.ticks&&g.caught.length>=5);
+ p.pause.onclick();c.step(120000);assert.equal(c.mode(),'paused');
+ p.go.onclick();assert.equal(c.play().t,tick);assert.equal(c.mode(),'running');
+ p.quit.onclick();assert.equal(c.mode(),'confirm');c.step(5000);
+ p.go.onclick();assert.equal(c.mode(),'running');assert.equal(c.play().t,tick);
+ c.step(50);p.quit.onclick();p.back.onclick();await flush();
+ assert.equal(c.mode(),'result');assert.match(p.label.textContent,/출조 포기/);
+ assert.equal(c.calls.length,2);assert.equal(c.calls[1].action,'oceanFinish');
+ assert.equal(c.calls[1].abandoned,true);assert.equal(c.calls[1].endTick,tick+1);
+ assert.equal(c.receipt().completed,false);assert.equal(c.receipt().xp,0);
+ assert.equal(c.receipt().totalWeight,0);assert.equal(c.saved.size,0);
 });

@@ -8,7 +8,7 @@ const html=read('index.html');
 const order=Array.from(html.matchAll(/<script src="(rpg\/(?:model|fish|fish-labels|dark\/\w+)\.js)\?/g),m=>m[1]);
 const next=()=>new Promise(resolve=>setImmediate(resolve));
 
-function client({legacy=false,reduced=false,fishFrame=()=>{}}={}){
+function client({legacy=false,reduced=false,fishFrame=()=>{},rigFrame=()=>{}}={}){
  let now=0,frame,dialog,response,settled,game;
  const saved=new Map(),calls=[],events={},parts={},keys={reel:'Space',drag:'KeyD',power:'KeyF'};
  const fakeContext=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(obj,key)=>obj[key]||(()=>{})});
@@ -26,7 +26,7 @@ function client({legacy=false,reduced=false,fishFrame=()=>{}}={}){
   el.querySelectorAll=selector=>selector==='[data-input]'?buttons:Object.values(parts);
   el.querySelector=selector=>parts[selector.match(/data-part="(\w+)"/)?.[1]]??(parts[selector]??=element());
  }},createElement:element,addEventListener:(key,fn)=>events[key]=fn};
- const context=vm.createContext({document,window:document,SailingShip:{bow(){}},performance:{now:()=>now},crypto:globalThis.crypto,
+ const context=vm.createContext({document,window:document,FightRig:{prepareGear(){}},SailingShip:{bow(){}},performance:{now:()=>now},crypto:globalThis.crypto,
   devicePixelRatio:1,matchMedia:()=>({matches:reduced}),requestAnimationFrame:cb=>frame=cb,cancelAnimationFrame(){},
   sessionStorage:{getItem:key=>saved.get(key),setItem:(k,v)=>saved.set(k,v),removeItem:key=>saved.delete(key)}});
  for(const file of order)vm.runInContext(read(file),context,{filename:file});
@@ -52,7 +52,8 @@ function client({legacy=false,reduced=false,fishFrame=()=>{}}={}){
   return response;
  };
  function open(){
-  setup({member:()=>1,api,hero,bindings:keys,quota(){},onClose:result=>settled=result,tone(){},vibrate(){}}).open();
+  setup({member:()=>1,api,hero,bindings:keys,quota(){},onClose:result=>settled=result,tone(){},vibrate(){},
+   fishingGear:(angler,spot)=>({angler,spot}),animateRodMotion(){},paintFirstPerson:rigFrame}).open();
  }
  open();
  return {hero,calls,parts,buttons,saved,events,open,game:()=>game,mode:()=>dialog.dataset.state,stage:()=>dialog.dataset.stage,
@@ -62,7 +63,8 @@ function client({legacy=false,reduced=false,fishFrame=()=>{}}={}){
 
 test('page wires up the dialog and defers spending until confirmation',()=>{
  assert.deepEqual(order,['rpg/model.js','rpg/fish.js','rpg/fish-labels.js','rpg/dark/species.js','rpg/dark/engine.js','rpg/dark/sea.js','rpg/dark/play.js']);
- assert.match(html,/spot==='darkSea'&&RPG.level\(hero\)<97/);
+ const lock=html.indexOf('RPG.pointLevelLock(hero,spot)');
+ assert.ok(lock>0&&lock<html.indexOf('darkPoint.open()'));
  assert.match(html,/spot==='darkSea'\)\{darkPoint.open\(\);return/);
  const c=client();
  assert.match(c.parts.p.textContent,/2분 동안 6마리 이상.*평균 20초에 1마리/);
@@ -98,7 +100,7 @@ test('old tickets keep their five-fish goal and do not show unavailable health s
  assert.equal(c.parts.vitals.hidden,true);
  assert.equal(c.parts.fish.dataset.grade,'');
  assert.equal(c.parts.second.hidden,true);
- assert.equal(c.buttons[1].child.textContent,'6초 · F');
+ assert.equal(c.buttons[1].child.textContent,'0%');assert.equal(c.buttons[1].dataset.key,'F');
  c.events.blur();
  assert.match(c.parts.label.textContent,/목표 5마리/);
 });
@@ -169,6 +171,7 @@ test('a held second touch takes over on lift, with one action per replay tick',a
  reel.onpointerup(pointer(2));expectMode(2);
  power.onpointerdown(pointer(4,'touch',false));expectMode(2);
  assert.equal(g.charge,g.config.cooldown);
+ assert.equal(power.child.textContent,'드랙 떼면 발동');
  c.events.pointerup(pointer(3));drag.onpointerup(pointer(3));expectMode(0);
  assert.ok(g.charge<g.config.cooldown);
  const afterHook=g.charge;expectMode(0);assert.equal(g.charge,afterHook+1);
@@ -314,7 +317,7 @@ for(const book of [false,true])test('active time, pause, keyboard, touch and a r
 test('no controls times out without rewards and a paused trip may be forfeited',async()=>{
  for(const quit of [false,true]){
   const c=client();await c.parts.go.onclick();
-  if(quit){c.step(16000);c.events.blur();c.parts.back.onclick()}
+  if(quit){c.step(16000);c.events.blur();c.parts.back.onclick();assert.equal(c.mode(),'confirm');c.parts.back.onclick()}
   else{c.step(119950);assert.equal(c.parts.clock.textContent,'00:01');assert.equal(c.calls.length,1);c.step(50)}
   await next();assert.equal(c.mode(),'result');assert.equal(c.result().abandoned,quit);
   assert.doesNotMatch(c.parts.p.textContent,/6마리 달성 시간/);
@@ -334,4 +337,21 @@ test('a short press between 20 Hz ticks registers once and does not override a n
  reel.onpointerdown(pointer(3));c.step(9);c.events.pointerup(pointer(3));
  drag.onpointerdown(pointer(4));check(41,2);c.events.pointerup(pointer(4));check(50,0);
  reel.onpointerdown(pointer(5));c.step(18);c.events.pointercancel(pointer(5));check(32,0);
+});
+
+test('Dark Sea uses standard first-person tackle with live tension, landing and hook charge',async()=>{
+ let frame;
+ const c=client({rigFrame:(ctx,w,h,t,pose,gear,angler,at,mouth)=>frame={gear,angler,at,mouth}});
+ await c.parts.go.onclick();c.step(50);
+ const g=c.game(),p=c.parts;
+ assert.equal(frame.gear.spot,'darkSea');
+ assert.equal(frame.angler.hero,'nami');assert.equal(frame.angler.rod,'rodS9High');
+ assert.ok(Number.isFinite(frame.mouth.x)&&Number.isFinite(frame.mouth.y));
+ assert.equal(p.landing.textContent,'0%');
+ c.key('reel',true);c.step(1000);
+ assert.equal(p.pressure.textContent,Math.round(g.tension)+'%');
+ assert.equal(p.landing.textContent,Math.round((1-g.distance/g.initial)*100)+'%');
+ assert.equal(c.buttons[1].child.textContent,Math.floor(g.charge*100/g.config.cooldown)+'%');
+ assert.equal(c.buttons[2].dataset.key,'Space');
+ assert.ok(p.distance.textContent.includes('회수'));
 });

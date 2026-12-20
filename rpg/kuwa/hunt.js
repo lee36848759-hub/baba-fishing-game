@@ -1,9 +1,9 @@
 // The same replay runs for offline tests and inside the authenticated server.
 // Quota and the character save share a single transaction at the caller.
 const KuwaHunt=(()=>{
- function run(state,input,used,day,now=Date.now()){
+ function run(state,input,used,day,now=Date.now(),timing=null){
   const c=RPG.current(state);
-  if(!c||input.expectedHero!==state.active||RPG.level(c)<130)throw Error('쿠와섬의 비밀은 Lv.130부터 입장할 수 있습니다.');
+  if(!c||input.expectedHero!==state.active||RPG.level(c)<130)throw Error('쿠와섬의 비밀은 Lv.130부터 도전할 수 있습니다.');
   if(input.op==='kuwaStart'){
    RPG.spendStamina(state,used,day);
    const seed=crypto.randomUUID();
@@ -23,6 +23,7 @@ const KuwaHunt=(()=>{
   const count=c.bag.kuwaFruit??0;
   if(!Number.isSafeInteger(count)||count<0||!Number.isSafeInteger(count+5))throw Error('열매 수량을 확인해 주세요.');
   c.bag.kuwaFruit=count+5;
+  if(timing)timing.ms=result.lastTime;
   return 'kuwaFruit';
  }
  return {run};

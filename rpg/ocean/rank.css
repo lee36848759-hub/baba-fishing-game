@@ -1,10 +1,16 @@
 #oceanRankTabs{display:flex;gap:6px;margin:12px}
-#oceanRankTabs button,#oceanRankRefresh{flex:1;border:1px solid #669aae;border-radius:10px;padding:10px 4px;background:#123245;color:#d6eff7;font-size:14px;box-shadow:none}
-#oceanRankTabs [aria-pressed=true]{background:#fbd47e;color:#32240c;border-color:#fff4c1}
-#oceanRankPanel{margin:0 12px 12px;padding:12px;border:1px solid #77c4df;border-radius:12px;background:linear-gradient(#102442,#063849);color:#dcf8ff;text-align:left;font-size:13px;line-height:1.55}
+#monthlyEvents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
+#menu :is(#oceanRankTabs,#monthlyEvents) button,#menu #oceanRankRefresh{flex:1;min-width:0;min-height:44px;margin:0;border:1px solid #669aae;border-radius:10px;padding:8px 4px;background:#123245;color:#d6eff7;font-size:14px;line-height:1.35;box-shadow:none;text-shadow:none;word-break:keep-all}
+#menu :is(#oceanRankTabs,#monthlyEvents) button[aria-pressed=true]{background:#fbd47e;color:#32240c;border-color:#fff4c1}
+#oceanRankPanel{margin:0 12px 12px;padding:12px;border:1px solid #77c4df;border-radius:12px;background:linear-gradient(#102442,#063849);color:#dcf8ff;text-align:left;font-size:13px;line-height:1.55;word-break:keep-all}
 #oceanRankPanel[hidden],#individualRanks[hidden]{display:none}
+#oceanRankPanel small{display:block;margin-bottom:8px;color:#bed6dc;font-size:12px}
 #oceanRankPanel h3,#oceanLeaders strong{color:#ffdf92;margin:0}
+#oceanRankPanel p{margin:6px 0 10px}
 #oceanLeaders ol{padding:0;list-style:none;font-variant-numeric:tabular-nums}
-#oceanLeaders li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:7px;padding:9px 0;border-top:1px solid #b5d6fa38;overflow-wrap:anywhere}
+#oceanLeaders li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 8px;padding:9px 0;border-top:1px solid #b5d6fa38}
+#oceanLeaders li span:nth-child(2){overflow-wrap:anywhere;word-break:normal}
+#oceanLeaders li span:nth-child(3):not(:last-child){grid-column:3;grid-row:2;font-size:12px;text-align:right}
+#oceanLeaders li span:last-child{grid-column:3;grid-row:1;text-align:right}
 #oceanLeaders .myOceanRank{color:#8ffff0;font-weight:700}
-#oceanRankRefresh{display:block;width:100%;margin-top:10px}
+#menu #oceanRankRefresh{display:block;width:100%;margin-top:10px}
