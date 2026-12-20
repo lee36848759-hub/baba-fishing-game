@@ -54,7 +54,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   tell(el,prefix+(grade?grade+' · ':'')+fishDisplayName(fish.name));
  }
  let game,trace,clock,last,mode,pending,storageKey,frame,prevStage,prevFlash,confirmed;
- let drawAt=-Infinity,sceneTime=0,cw=0,ch=0;
+ let drawAt=-Infinity,nextPaint=-Infinity,sceneTime=0,cw=0,ch=0,hudTick,hudHold;
  function save(value){
   pending=value;
   try{if(value)session().setItem(storageKey,JSON.stringify(value));else session().removeItem(storageKey)}catch{}
@@ -89,7 +89,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
  function open(){
   if(dlg.open)return;
   storageKey='baba.darkSea.'+member()+'.'+hero().hero;
-  pending=null;confirmed=null;game=null;drawAt=-Infinity;
+  pending=null;confirmed=null;game=null;drawAt=nextPaint=-Infinity;
   try{pending=JSON.parse(session().getItem(storageKey)||'null')}catch{}
   dlg.showModal();
   if(pending?.finish)screen('resume','암흑의 공포','결과 확인 대기 중','이전 출조를 정산합니다. 추가 출조 횟수는 사용하지 않습니다.','결과 확인',finish);
@@ -130,7 +130,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   }
  }
  function resume(){
-  clear();last=performance.now();panel.hidden=true;hud.hidden=false;
+  clear();last=performance.now();nextPaint=-Infinity;panel.hidden=true;hud.hidden=false;
   mode=dlg.dataset.state='running';dlg.focus({preventScroll:true});paintHUD();
  }
  // Runs started before the six-fish update retain their original goal.
@@ -358,6 +358,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
  }
  function paintHUD(){
   const g=game,stage=T.stage(g),count=g.caught.length,target=runTarget(),complete=count>=target;
+  hudTick=g.t;hudHold=held;
   if(stage!==prevStage){
    if(stage==='warning'){tone('warning');vibrate(70)}
    dlg.dataset.stage=stage;prevStage=stage;tell(ui.signal,signals[stage]);
@@ -401,8 +402,10 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   const g=game;if(g.wait)return;
   const stage=T.stage(g),rush=stage==='rush',alert=stage==='warning';
   const near=Math.max(0,1-g.distance/g.initial),side=g.index%2?-1:1;
-  const p=rush?(g.t-g.rush)/(g.until-g.rush):0,leap=reduced?0:Math.sin(Math.PI*p);
-  const strike=reduced?0:Math.min(1,(g.t-g.arrived)/12);
+  // Interpolate the pose between replay ticks without advancing the engine.
+  const tick=t*T.rate;
+  const p=rush?(tick-g.rush)/(g.until-g.rush):0,leap=reduced?0:Math.sin(Math.PI*p);
+  const strike=reduced?0:Math.min(1,(tick-g.arrived)/12);
   const x=w*(.5+side*(.035+.12*Math.sin(t*1.3)+.17*(1-strike)-leap*.13));
   const y=h*(.49+.092*near+.04*leap),len=Math.min(w*.48,h*.31,260)*(.5+.43*near+.37*leap);
   const fy=y-h*.10*leap+(reduced?0:Math.sin(t*6)*len*.032);
@@ -443,10 +446,18 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   frame=requestAnimationFrame(render);
   if(document.hidden)return;
   advance(now);
+  const active=mode==='running',reduced=calm.matches;
+  if(active&&!reduced){
+   // Preserve the fractional frame on 90/120 Hz displays, but drop missed frames.
+   if(now+2<nextPaint)return;
+   const period=1000/60;
+   nextPaint=(now-nextPaint>=period?now:nextPaint)+period;
+  }else{
+   nextPaint=-Infinity;
+   if(now-drawAt<(active?32:reduced?500:62))return;
+  }
   const w=canvas.clientWidth,h=canvas.clientHeight;
   if(!w||!h)return;
-  const active=mode==='running',reduced=calm.matches;
-  if(w===cw&&h===ch&&now-drawAt<(active?32:reduced?500:62))return;
   if(w!==cw||h!==ch){
    const scale=Math.min(devicePixelRatio||1,1.6,Math.sqrt(2000000/(w*h)));
    canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
@@ -455,7 +466,10 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   sceneTime+=Math.min(100,now-drawAt)/1000;drawAt=now;
   DarkSea.draw(ctx,w,h,sceneTime,{reduced,intensity:active?1:.7});
   SailingShip.bow(ctx,w,h,'darkSea',active);
-  if(active){drawFight(w,h,game.t/T.rate,reduced);paintHUD()}
+  if(active){
+   drawFight(w,h,reduced?game.t/T.rate:clock/1000,reduced);
+   if(game.t!==hudTick||held!==hudHold)paintHUD();
+  }
  }
  return {open};
 }

@@ -218,7 +218,11 @@
  gap:var(--hud-gap);pointer-events:none;color:white
 }
 #blackRaid .cv-gauges .meter{display:block}
-#blackRaid .cv-gauges i i{display:block;height:100%;transform-origin:left center;background:#54b9ed;transition:transform .12s}
+#blackRaid .cv-gauges i i{display:block;height:100%;transform-origin:left center;background:#54b9ed}
+@media(prefers-reduced-motion:no-preference){
+ #blackRaid .cv-gauges i i{transition:transform 100ms cubic-bezier(.18,.64,.36,1)}
+ #blackRaid .cv-gauges [data-cv=tension]{transition-duration:70ms}
+}
 #blackRaid .cv-gauges [data-cv=tension]{background:linear-gradient(90deg,#36d7a6,#ffe164,#f25755)}
 #blackRaid .cv-target{
  display:flex;gap:3px;flex-wrap:wrap;align-items:baseline;padding:6px 10px;

@@ -8,7 +8,7 @@
   return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  }
  function layer(w,h,scale=1){
-  const cv=document.createElement('canvas');
+  const cv=typeof document==='undefined'?new OffscreenCanvas(1,1):document.createElement('canvas');
   cv.width=Math.max(1,Math.round(w*scale));cv.height=Math.max(1,Math.round(h*scale));
   const c=cv.getContext('2d');c.scale(cv.width/w,cv.height/h);
   c.lineCap=c.lineJoin='round';return c;
@@ -29,6 +29,11 @@
  }
  function oval(c,color,x,y,r,s){
   c.fillStyle=color;c.beginPath();c.ellipse(x,y,r,s,0,0,TAU);c.fill();
+ }
+ // Start each ellipse on its own subpath so a whole group of ripples or
+ // snowflakes can be filled in one pass without lines between them.
+ function addOval(c,x,y,r,s){
+  c.moveTo(x+r,y);c.ellipse(x,y,r,s,0,0,TAU);
  }
  function glow(c,color,x,y,w,h){
   c.save();c.translate(x,y);c.scale(w,h);
@@ -96,10 +101,12 @@
   c.save();c.translate(x,y);c.scale(dir,1);
   c.drawImage(mirror,-w*.518+sin(t)*w*.01,0,w*1.036,h*(.55+.036*sin(t*.78)));
   c.globalAlpha=1;c.drawImage(img,-w*.5,-h*.978,w,h);
+  c.fillStyle='#c6f9ffc1';c.beginPath();
   for(let i=0;i<15;i++){
    const p=(i*.618)%1;
-   oval(c,'#c6f9ffc1',(p-.5)*w,(.011+i%5*.013)*h+sin(i+t)*.55,.033*w*(.6+.5*sin(t+i)),.62);
+   addOval(c,(p-.5)*w,(.011+i%5*.013)*h+sin(i+t)*.55,.033*w*(.6+.5*sin(t+i)),.62);
   }
+  c.fill();
   c.restore();
  }
 
@@ -121,15 +128,18 @@
   c.strokeStyle='#fff5d9cb';c.lineWidth=Math.max(.5,size*.0045);c.stroke();
   oval(c,'#fff6dbcc',lineX,lineY,size*.033,size*.0075);
   oval(c,'#da461b',lineX,lineY-size*.012,size*.009,size*.014);
+  c.fillStyle='#e1f9ffce';c.beginPath();
   for(let i=0;i<11;i++){
    const shift=(i/11-.43)*size+sin(t+i)*size*.013;
-   oval(c,'#e1f9ffce',shift,i%2*size*.018,size*(.037+sin(t+i)*.018),size*.005);
+   addOval(c,shift,i%2*size*.018,size*(.037+sin(t+i)*.018),size*.005);
   }
+  c.fill();
   c.restore();
  }
- function draw(c,w,h,time,{reduced=false}={}){
+ function draw(c,w,h,time,{reduced=false,warmFrost=false,fightHeight=h}={}){
   const t=reduced?0:time,s=Math.min(w,h),Y=.425*h;
   if(w<=0||h<=0)return Y;
+  if(warmFrost)prepareFrost(w,fightHeight||h,true);
   const view=prepare();
   c.save();
   if(!view){
@@ -169,19 +179,21 @@
   }
   c.globalAlpha=1;
   if(!reduced){
+   c.fillStyle='#f8ffff98';c.beginPath();
    for(let i=0;i<(tall?23:40);i++){
     const x=((i*.618+t*(.013+.007*(i%3)))%1)*w;
     const y=((i*.307+t*(.018+.008*(i%4)))%1)*h;
     const size=.51+.31*(i%4);
-    oval(c,'#f8ffff98',x+sin(t+i)*8,y,size,size);
+    addOval(c,x+sin(t+i)*8,y,size,size);
    }
+   c.fill();
   }
   c.restore();return Y;
  }
 
  // A crystal grows in a family of axes sixty degrees apart. Rasterize
  // the vein network once, then reveal it from the corners towards the line.
- function hoarfrost(w,h,r){
+ function* hoarfrost(w,h,r){
   const c=layer(w,h,r),rand=random(842),s=Math.min(w,h);
   c.fillStyle=linear(c,0,0,w,h,'#dbfbffe0','#6cc1e5b0','#74ceffc0','#509bd8a8','#ebffffe0');
   c.fillRect(0,0,w,h);
@@ -209,11 +221,13 @@
     const wide=(.017+rand()*.14)*span;
     poly(c,i%2?'#ffffff36':'#236dba33',[x,0,x+off,d,x+wide,0]);
     line(c,'#ebffff70',.64,[x,0,x+off,d]);
+    if(i%15===14)yield;
    }
    for(let i=0;i<17;i++){
     const x=(i+rand())*span/17,y=(rand()**2)*.31*reach;
     const angle=.99+rand()*1.25;
     vein(x,y,angle,s*(.08+rand()*.25),i%3===0?2:1);
+    yield;
    }
    c.restore();
   }
@@ -221,29 +235,87 @@
    const x=rand()*w,y=rand()*h,a=rand()*TAU,l=(.012+rand()*.083)*s;
    glow(c,'#ecffffb9',x,y,l*1.3,l*1.3);
    for(let j=0;j<6;j++)vein(x,y,a+j*Math.PI/3,l,1);
+   yield;
   }
   for(let i=0;i<1040;i++){
    const x=rand()*w,y=rand()*h;
    oval(c,'#ffffffa6',x,y,.3+rand()*.9,.64);
    if(i%28===0)glint(c,x,y,.003*s+rand()*.011*s,.85);
+   if(i%64===63)yield;
   }
   return c.canvas;
  }
- let frostCache;
+ // Use this same script as a one-shot worker. Rasterizing the finished
+ // artwork can otherwise block the very first frame that draws it.
+ if(typeof WorkerGlobalScope!=='undefined'&&root instanceof WorkerGlobalScope){
+  root.onmessage=({data:{w,h,scale}})=>{
+   const parts=hoarfrost(w,h,scale);
+   let part;
+   do{part=parts.next()}while(!part.done);
+   const sheet=part.value.transferToImageBitmap();
+   root.postMessage(sheet,[sheet]);
+  };
+  return;
+ }
+ let frostCache,building,workerURL=root.document?.currentScript?.src;
+ const now=()=>root.performance?.now()??Date.now();
+ function useSheet(job,sheet){
+  if(job!==building){sheet.close?.();return}
+  const {w,h,scale,warming}=job;
+  const fadeStart=warming||frostCache?null:now();
+  frostCache?.sheet.close?.();
+  frostCache={w,h,sheet,cut:layer(w,h,scale),mask:layer(256,256),step:-1,fadeStart};
+  building=null;
+ }
+ function startWorker(job){
+  if(!workerURL||!root.Worker||!root.OffscreenCanvas)return;
+  try{
+   const worker=job.worker=new root.Worker(workerURL);
+   worker.onmessage=e=>{worker.terminate();useSheet(job,e.data)};
+   worker.onerror=e=>{
+    e.preventDefault();worker.terminate();job.worker=null;workerURL=null;
+   };
+   worker.postMessage({w:job.w,h:job.h,scale:job.scale});
+  }catch{job.worker?.terminate();job.worker=null;workerURL=null}
+ }
+ function prepareFrost(w,h,warming=false){
+  if(building&&(building.w!==w||building.h!==h)){
+   building.worker?.terminate();building=null;
+  }
+  if(frostCache?.w===w&&frostCache.h===h)return;
+  if(!building){
+   const scale=Math.min(root.devicePixelRatio||1,1.55,1180/Math.max(w,h));
+   building={w,h,scale,warming,parts:hoarfrost(w,h,scale),started:now()};
+   startWorker(building);
+  }
+  building.warming=warming;
+  if(building.worker){
+   if(now()-building.started<2000)return;
+   building.worker.terminate();building.worker=null;workerURL=null;
+  }
+  // Older WebViews use one short slice per frame, even on coarse clocks.
+  // A resize keeps the last complete texture visible until its replacement is ready.
+  const deadline=now()+1;
+  for(let i=0;i<5;i++){
+   const part=building.parts.next();
+   if(part.done){useSheet(building,part.value);return}
+   if(now()>=deadline)return;
+  }
+ }
  function frost(c,w,h,ratio,time=0){
   const p=clamp(ratio);
   if(!p||w<=0||h<=0)return;
-  if(frostCache?.w!==w||frostCache?.h!==h){
-   const scale=Math.min(root.devicePixelRatio||1,1.55,1180/Math.max(w,h));
-   frostCache={w,h,sheet:hoarfrost(w,h,scale),cut:layer(w,h,scale),mask:layer(256,256),step:-1};
-  }
-  const {sheet,cut,mask}=frostCache;
+  prepareFrost(w,h);
+  if(!frostCache)return;
+  const {sheet,cut,mask,w:sw,h:sh,fadeStart}=frostCache;
+  const fade=fadeStart===null?1:clamp((now()-fadeStart)/160);
+  if(fadeStart!==null&&fade===1)frostCache.fadeStart=null;
   // Only the soft eroding edge must be recomputed. Keep the crystals
   // fixed to the lens even while the angler's camera twists and surges.
   const step=Math.floor(p*600);
   if(step!==frostCache.step){
    frostCache.step=step;
-   cut.save();cut.clearRect(0,0,w,h);cut.drawImage(sheet,0,0,w,h);
+   cut.save();cut.clearRect(0,0,sw,sh);cut.drawImage(sheet,0,0,sw,sh);
    if(p<1){
     cut.globalCompositeOperation='destination-out';
     mask.clearRect(0,0,256,256);
@@ -251,17 +323,17 @@
     const g=mask.createRadialGradient(128,128,Math.max(0,radius-.29)*128,128,128,radius*128);
     g.addColorStop(0,'#000');g.addColorStop(.74,'#0004');g.addColorStop(1,'#0000');
     cut.globalAlpha=clamp((1-p)*24);
-    mask.fillStyle=g;mask.fillRect(0,0,256,256);cut.drawImage(mask.canvas,0,0,w,h);
+    mask.fillStyle=g;mask.fillRect(0,0,256,256);cut.drawImage(mask.canvas,0,0,sw,sh);
    }
    cut.restore();
   }
-  c.save();c.globalAlpha=clamp(p*6)*(.65+.35*p);c.drawImage(cut.canvas,0,0,w,h);
-  if(p>.95){c.fillStyle='#bfefff';c.globalAlpha=(p-.95)*5;c.fillRect(0,0,w,h)}
+  c.save();c.globalAlpha=fade*clamp(p*6)*(.65+.35*p);c.drawImage(cut.canvas,0,0,w,h);
+  if(p>.95){c.fillStyle='#bfefff';c.globalAlpha=fade*(p-.95)*5;c.fillRect(0,0,w,h)}
   if(time>0)for(let j=0;j<35;j++){
    const x=(.14+j*.75488)%1,y=(.03+j*.38197)%1;
    if((x-.5)**2+(y-.5)**2<.43*(1-p)**1.52)continue;
    const pulse=sin(time*1.7+j*4.575)**12;
-   if(pulse>.1)glint(c,x*w,y*h,Math.min(w,h)*.021,pulse*clamp(p*4));
+   if(pulse>.1)glint(c,x*w,y*h,Math.min(w,h)*.021,fade*pulse*clamp(p*4));
   }
   c.restore();
  }

@@ -1,25 +1,28 @@
 'use strict';
 // Only visual state lives here. Replays use ticks and controls, never frame timing.
 function createCupPainter({fishingGear,animateRodMotion,paintFirstPerson,calmMotion}){
- let previous,gear,pose,arena,stamp=0,wave=-1,kick=0,lastFlash=null;
+ let previous,gear,pose,arena,stamp=0,nextPaint=-Infinity,wave=-1,kick=0,lastFlash=null;
  const splashes=[];
  const strokes=new Set(['power','max','doubleMax','moonMax','critical']);
  return function drawFishing(canvas,g){
+  const clock=performance.now(),reduced=calmMotion.matches;
+  if(previous===g&&(reduced?clock-stamp<65:clock+2<nextPaint))return;
   const w=canvas.clientWidth,h=canvas.clientHeight;
   if(!w||!h)return;
-  const clock=performance.now(),angler=g.config.angler;
+  const angler=g.config.angler;
   if(previous!==g){
-   previous=g;stamp=0;wave=-1;lastFlash=null;kick=0;
+   previous=g;stamp=0;nextPaint=-Infinity;wave=-1;lastFlash=null;kick=0;
    pose={age:0,crank:0,spool:0};
    splashes.length=0;
    gear=fishingGear(angler,'fishing');
    FightRig.prepareGear(gear,angler.hero);
    arena=BabaArt.image('rpg/raid/baba-cup.webp');
   }
-  const reduced=calmMotion.matches;
+  // Keep a stable cadence despite fractional display intervals. Never replay a missed frame.
+  const period=1000/60;
+  nextPaint=(clock-nextPaint>=period?clock:nextPaint)+period;
   const scale=Math.min(2,window.devicePixelRatio||1,Math.sqrt(1600000/(w*h)));
   const cw=Math.round(w*scale),ch=Math.round(h*scale);
-  if(canvas.width===cw&&canvas.height===ch&&clock-stamp<(reduced?65:30))return;
   if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
   const ctx=canvas.getContext('2d');
   ctx.setTransform(cw/w,0,0,ch/h,0,0);

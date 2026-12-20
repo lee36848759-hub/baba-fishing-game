@@ -8,7 +8,7 @@ const html=read('index.html');
 const order=Array.from(html.matchAll(/<script src="(rpg\/(?:model|fish|fish-labels|dark\/\w+)\.js)\?/g),m=>m[1]);
 const next=()=>new Promise(resolve=>setImmediate(resolve));
 
-function client({legacy=false}={}){
+function client({legacy=false,reduced=false,fishFrame=()=>{}}={}){
  let now=0,frame,dialog,response,settled,game;
  const saved=new Map(),calls=[],events={},parts={},keys={reel:'Space',drag:'KeyD',power:'KeyF'};
  const fakeContext=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(obj,key)=>obj[key]||(()=>{})});
@@ -27,13 +27,14 @@ function client({legacy=false}={}){
   el.querySelector=selector=>parts[selector.match(/data-part="(\w+)"/)?.[1]]??(parts[selector]??=element());
  }},createElement:element,addEventListener:(key,fn)=>events[key]=fn};
  const context=vm.createContext({document,window:document,SailingShip:{bow(){}},performance:{now:()=>now},crypto:globalThis.crypto,
-  devicePixelRatio:1,matchMedia:()=>({matches:false}),requestAnimationFrame:cb=>frame=cb,cancelAnimationFrame(){},
+  devicePixelRatio:1,matchMedia:()=>({matches:reduced}),requestAnimationFrame:cb=>frame=cb,cancelAnimationFrame(){},
   sessionStorage:{getItem:key=>saved.get(key),setItem:(k,v)=>saved.set(k,v),removeItem:key=>saved.delete(key)}});
  for(const file of order)vm.runInContext(read(file),context,{filename:file});
  const {RPG,T,profiles,waters,setup}=vm.runInContext('({RPG,T:DarkTrial,profiles,waters,setup:setupDarkTrip})',context);
  const create=T.create;
  T.create=config=>(game=create(config));
- vm.runInContext('DarkSea.draw=()=>{}; DarkSea.fish=()=>{};',context);
+ context.fishFrame=fishFrame;
+ vm.runInContext('DarkSea.draw=()=>{}; DarkSea.fish=(ctx,x,y,len,angle,index,t,opts)=>{if(opts.alpha==null)fishFrame(t,x,y)};',context);
  const state=RPG.fresh();RPG.command(state,'create','nami');
  const hero=()=>RPG.current(state);hero().xp=RPG.xpForLevel(97);
  if(!legacy)Object.assign(hero(),{rod:'rodS9High',reel:'reelS9High',shirt:'whiteTee',stats:[34,40,0,22]});
@@ -70,6 +71,25 @@ test('page wires up the dialog and defers spending until confirmation',()=>{
  assert.match(c.parts.p.textContent,/5마리 이하.*보상/);
  assert.match(c.parts.p.textContent,/6~7마리 1개/);
  c.parts.back.onclick();assert.deepEqual(c.calls,[]);
+});
+test('dark fish move smoothly between fixed replay ticks on 60, 90 and 120 Hz displays',async()=>{
+ for(const hz of [60,90,120]){
+  const frames=[];
+  const c=client({fishFrame:(time,x)=>frames.push([time,x])});
+  await c.parts.go.onclick();
+  let last=0;
+  for(let i=0;i<hz;i++){
+   const stamp=i*1000/hz+Math.sin(i)*.7;
+   c.step(stamp-last);last=stamp;
+  }
+  assert.ok(frames.length>=59&&frames.length<=61,hz+' Hz '+frames.length+' frames');
+  assert.equal(new Set(frames.map(([t])=>t)).size,frames.length);
+  assert.notEqual(frames[0][1],frames[1][1]);
+  assert.equal(c.game().t,19);
+  c.step(1000-last);assert.equal(c.game().t,20);
+  c.events.blur();const count=frames.length;c.step(2000);
+  assert.equal(frames.length,count);assert.equal(c.game().t,20);
+ }
 });
 test('old tickets keep their five-fish goal and do not show unavailable health stats',async()=>{
  const c=client({legacy:true});await c.parts.go.onclick();

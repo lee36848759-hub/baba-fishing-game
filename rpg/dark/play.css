@@ -60,6 +60,11 @@
 #darkTrip .ds-meters .excess{color:#ff9d81}
 #darkTrip .ds-meters div{grid-column:span 2;height:6px;border-radius:6px;background:#2b4461;overflow:hidden}
 #darkTrip .ds-meters i{display:block;width:100%;height:100%;background:#74e2fa;transform-origin:left}
+@media(prefers-reduced-motion:no-preference){
+ #darkTrip[data-state=running] .ds-meters i{transition:transform 90ms cubic-bezier(.18,.64,.36,1)}
+ #darkTrip[data-state=running][data-stage=rush] [data-part=tension]{transition-duration:55ms}
+ #darkTrip[data-stage=stun] [data-part=tension]{transition:none}
+}
 #darkTrip .ds-controls{display:flex;gap:8px;margin-top:10px}
 #darkTrip .ds-controls button{touch-action:none;flex:1;min-height:68px;font-size:17px;white-space:nowrap;padding:10px 4px;-webkit-touch-callout:none}
 #darkTrip .ds-controls small{font-size:11px;color:inherit;opacity:.78;margin-top:3px;letter-spacing:0}

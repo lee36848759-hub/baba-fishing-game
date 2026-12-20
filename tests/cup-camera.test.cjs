@@ -15,7 +15,7 @@ const src=['model','fish','dark/species','dark/engine','raid/contest-engine','an
  section('const afterglowBeacon=','function powerCooldown('),
  section('let equippedView;','function drawFigure(')
  ).join('\n');
-function camera(){
+function camera(clock,reduced=false){
  let now=100;
  const pictures=[];
  const context=new Proxy({
@@ -37,8 +37,8 @@ function camera(){
   surface.getContext=()=>pen;
   return surface;
  }
- const env={document:{createElement:offscreen},window:{devicePixelRatio:3,matchMedia:()=>({matches:false})},calmMotion:{matches:false},
-  performance:{now:()=>now+=50},Path2D:class {},BABA:{assets:{}},
+ const env={document:{createElement:offscreen},window:{devicePixelRatio:3,matchMedia:()=>({matches:false})},calmMotion:{matches:reduced},
+  performance:{now:clock||(()=>now+=50)},Path2D:class {},BABA:{assets:{}},
   Image:class {complete=true;naturalWidth=1024;naturalHeight=1536}};
  const {draw,E,heroes}=vm.runInNewContext(src+'\n;({draw:createCupPainter({fishingGear,animateRodMotion,paintFirstPerson,calmMotion}),E:ContestEngine,heroes:Object.keys(RPG.heroes)})',env);
  return {draw,E,heroes,canvas,pictures};
@@ -60,6 +60,20 @@ for(const mode of ['bingo','count'])test(mode+' draws the Cup arena and equipped
   assert.ok(pictures.some(src=>src.includes('reelS9')),hero);
   assert.equal(canvas.width,780);
   assert.equal(canvas.height,1100);
+ }
+});
+test('the Cup camera draws near 60 fps across refresh rates while retaining reduced motion',()=>{
+ for(const [hz,reduced] of [[60,false],[90,false],[120,false],[120,true]]){
+  let now=100;
+  const {draw,E,canvas,pictures}=camera(()=>now,reduced);
+  const g=E.create(E.make('count',11,0)),before=JSON.stringify(g);
+  for(let i=0;i<hz;i++){
+   now=100+i*1000/hz+Math.sin(i)*.7;
+   draw(canvas,g);
+  }
+  const frames=pictures.filter(src=>src==='rpg/raid/baba-cup.webp').length;
+  assert.ok(reduced?frames>0&&frames<=16:frames>=59&&frames<=61,hz+' Hz '+frames+' frames');
+  assert.equal(JSON.stringify(g),before);
  }
 });
 test('the arena image is bundled and both paths resolve to the same file',()=>{

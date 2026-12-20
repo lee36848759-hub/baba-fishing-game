@@ -12,6 +12,7 @@ function part(from,to){
 const script=new vm.Script([
  read('rpg/model.js'),read('rpg/admin/test-play.js'),read('rpg/poseidon/play.js'),
  part('function templeCaught(', "$('templeRetry').onclick"),
+ part('function paintFightMeters(', 'function poly('),
  part('async function start(){','async function cast(){'),
  'globalThis.profile=createAdminTestProfile(RPG);globalThis.hero=RPG.current(profile);'
 ].join('\n'));
@@ -51,6 +52,11 @@ test('admin Poseidon preview runs the finale even after a prior clear, with no t
  for(let i=0;i<250&&v.phase==='fight';i++){
   parts.add(v.templeRun.scene.part);
   v.templeFrame(.1);
+  if(v.templeRun?.scene.part==='snap'){
+   assert.equal(v.$('tensionText').textContent,'110%');
+   assert.equal(v.$('tensionBar').style.transform,'scaleX(1)');
+   assert.equal(v.$('tensionBar').style.transitionDuration,'0s');
+  }
  }
  assert.deepEqual([...parts],['rise','fight','rush','snap','speech','depart']);
  assert.equal(v.phase,'menu');
