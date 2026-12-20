@@ -871,7 +871,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
 <script src="rpg/glacier/fish-art.js?v=ice-art-1"></script>
 <script src="rpg/glacier/scene.js?v=direct-frost-3"></script>
 <script src="rpg/glacier/combat.js?v=first-ice-2"></script>
-<script src="rpg/glacier/tailor.js?v=snow-poses-1"></script>
+<script src="rpg/glacier/tailor.js?v=winter-sleeves-1"></script>
 <script src="rpg/castle/whales.js?v=111"></script>
 <script src="rpg/castle/battle.js?v=weapon-1"></script>
 <script src="rpg/castle/weapon.js?v=1"></script>
@@ -880,7 +880,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
 <script src="rpg/crystal/fish-art.js?v=refraction-1"></script>
 <script src="rpg/crystal/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/whale.js?v=refraction-1"></script>
-<script src="rpg/crystal/combat.js?v=castle-111-1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=submerged-1"></script><script src="rpg/spool-line.js?v=braid-1"></script><script src="rpg/angler-art.js?v=glacier-123-1"></script><script src="rpg/sail/foredeck.js?v=ice-art-1"></script><script src="rpg/pets/standby.js?v=landing-1"></script><script src="rpg/grip-art.js?v=cabin-tone-1"></script><script src="rpg/fight-rig.js?v=castle-111-1"></script><script src="rpg/boss-skills.js?v=1"></script><script>
+<script src="rpg/crystal/combat.js?v=castle-111-1"></script><script src="rpg/ghost/captain.js?v=1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=submerged-1"></script><script src="rpg/spool-line.js?v=braid-1"></script><script src="rpg/angler-art.js?v=glacier-123-1"></script><script src="rpg/sail/foredeck.js?v=ice-art-1"></script><script src="rpg/pets/standby.js?v=landing-1"></script><script src="rpg/grip-art.js?v=winter-sleeves-1"></script><script src="rpg/fight-rig.js?v=winter-sleeves-1"></script><script src="rpg/boss-skills.js?v=1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/20회';}
 
 // Keep labels, values and item names together, preserving the original text and punctuation.
@@ -4208,7 +4208,8 @@ function criticalLineEnd(water){
 }
 function drawFight(shockAge=null){
   const f=fishContact(),lineEnd=criticalLineEnd(f);
-  paintFirstPerson(ctx,w,h,time,motion,gearArt(),BABA.hero(),f,lineEnd,shockAge);
+  const angler=castAngler??BABA.hero();
+  paintFirstPerson(ctx,w,h,time,motion,fishingGear(angler,currentLocation),angler,f,lineEnd,shockAge);
 }
 function paintFirstPerson(ctx,w,h,time,motion,gear,angler,f,lineEnd,shockAge=null,cup=null){
   const phaseAngle=motion.crank,load=motion.bend,hero=angler?.hero||'luffy';
@@ -4230,7 +4231,7 @@ function paintFirstPerson(ctx,w,h,time,motion,gear,angler,f,lineEnd,shockAge=nul
     aura.draw(ctx,w*(portrait?.5:.57),h-span*.57,span*.64,span*.60,time,calmMotion.matches,.54);
   }
   const discharge=shockAge===null?null:(wire,rod,scale)=>EelShock.draw(ctx,shockAge,calmMotion.matches,wire,rod,scale);
-  const integratedStaff=gear.rod==='staffUpper'&&FightRig.illustratedStaff(ctx,hero,w,h,lineEnd,motion,gear.scene,gear.forgeRod,discharge);
+  const integratedStaff=gear.rod==='staffUpper'&&FightRig.illustratedStaff(ctx,hero,w,h,lineEnd,motion,gear.scene,gear.forgeRod,discharge,gear.sleeves);
   if(!integratedStaff){
   ctx.save();ctx.translate(hubX,hubY);ctx.rotate(wrist);ctx.scale(sc,sc);ctx.translate(-305,-486);
   // The light follows the wrist so the reel and the fishing line stay legible.
@@ -4296,7 +4297,7 @@ function paintFirstPerson(ctx,w,h,time,motion,gear,angler,f,lineEnd,shockAge=nul
   if(gear.rod==='staffUpper'){
    const tip=nodes[nodes.length-1],x=305,y=425;
    const angle=Math.atan2(tip.y-y,tip.x-x),reach=Math.hypot(tip.x-x,tip.y-y);
-   FightRig.staff(ctx,BABA.assets.staff,x,y,angle,reach,2,gear.scene,gear.forgeRod,hero);
+   FightRig.staff(ctx,BABA.assets.staff,x,y,angle,reach,2,gear.scene,gear.forgeRod,hero,gear.sleeves);
   }else FightRig.paint(ctx,gear,hero,guides[0],phaseAngle);
   if(discharge){
    const wire=[target,{x:waterX,y:waterY},{x:tipX,y:tipY},{x:last[0],y:last[1]}];
@@ -5670,11 +5671,12 @@ function drawRod(a,hx,hy,showLine){
 let equippedView;
 function gearArt(){return fishingGear(BABA.hero(),currentLocation)}
 function fishingGear(c,scene){
- if(equippedView&&equippedView.wornRod===c?.rod&&equippedView.wornReel===c?.reel&&equippedView.scene===scene)return equippedView;
+ const sleeves=RPG.snowCount(c)===4?GlacierTailor.sleeves[c.hero]:undefined;
+ if(equippedView&&equippedView.sleeves===sleeves&&equippedView.wornRod===c?.rod&&equippedView.wornReel===c?.reel&&equippedView.scene===scene)return equippedView;
  const reel=RPG.goods[c?.reel],rod=FightRig.rodFinish(RPG.goods[c?.rod],BABA.assets);
  const reelKey=RPG.baseId(c?.reel),artKey=reel?.art||((reelKey||'').startsWith('ancientreel')?'reelS9':reelKey)||'toyS';
  const forgeRod=rod?.forgeLevel===7||(reelKey==='staffLower'&&reel?.forgeLevel===7);
- return equippedView={wornRod:c?.rod,wornReel:c?.reel,rod:RPG.baseId(c?.rod),collar:rod?.collar,rodImage:FightRig.royalRodImage(rod?.art),sGradeRod:!forgeRod&&rod?.grade==='S',forgeRod,reel:reelKey,reelGlow:FightRig.reelGlow(reel),artKey,img:BABA.assets[reelKey]||BABA.assets[artKey]||BABA.assets.toyS,bait:RPG.isElectric(c),scene,color:FightRig.equipmentColor(rod?.blank||'#977148',scene),trim:FightRig.equipmentColor(rod?.trim||'#c8a77e',scene),length:rod?.length||.95,diameter:rod?.diameter||.86,rank:reel?.rank||0}
+ return equippedView={sleeves,wornRod:c?.rod,wornReel:c?.reel,rod:RPG.baseId(c?.rod),collar:rod?.collar,rodImage:FightRig.royalRodImage(rod?.art),sGradeRod:!forgeRod&&rod?.grade==='S',forgeRod,reel:reelKey,reelGlow:FightRig.reelGlow(reel),artKey,img:BABA.assets[reelKey]||BABA.assets[artKey]||BABA.assets.toyS,bait:RPG.isElectric(c),scene,color:FightRig.equipmentColor(rod?.blank||'#977148',scene),trim:FightRig.equipmentColor(rod?.trim||'#c8a77e',scene),length:rod?.length||.95,diameter:rod?.diameter||.86,rank:reel?.rank||0}
 }
 function drawFigure(p){
  ctx.save();ctx.translate(p.x,p.ground-p.lift);

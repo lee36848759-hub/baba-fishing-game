@@ -119,6 +119,84 @@ const GlacierTailor=(()=>{
  function dyeFor(p){
   return (p.front?front:p.original?coat:p.inStrip?strip:poster)[p.hero];
  }
+ // Wrist centre, height, half-width and horizontal travel per pixel down the
+ // forearm. Hand atlases have 512 × 640 cells. Never paint the rear palm.
+ const wrists={
+  luffy:  [[278,409,120,-.18],[244,428,107,.04],[208,430,121,.21]],
+  nami:   [[288,411,103,-.18],[254,411,100,.02],[204,419,103,.20]],
+  robin:  [[260,388,100,-.09],[243,419,100,.04],[188,399,100,.29]],
+  sanji:  [[270,391,108,-.13],[260,430,119,.03],[211,430,122,.25]],
+  zoro:   [[247,397,114,-.08],[260,408,115,.02],[199,407,112,.30]],
+  usopp:  [[262,378,100,-.12],[252,441,115,-.03],[245,432,115,0],[269,368,130,-.13]],
+  chopper:[[252,263,81,0],[254,258,80,0]]
+ };
+ // Paint the white parka, embroidered band and fur as one material before
+ // scene lighting. Keep the trim above the stretchable end of each cell.
+ function sleeve(ctx,long=false){
+  const ink='#344563',gold='#f9ce6d';
+  function gradient(colors){
+   const g=ctx.createLinearGradient(-120,0,120,0);
+   colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
+   return g;
+  }
+  function shape(d,fill,stroke=ink,width=4){
+   const p=new Path2D(d);
+   ctx.fillStyle=fill;ctx.fill(p);
+   if(stroke){ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.stroke(p)}
+  }
+  ctx.lineJoin='round';
+  const pearl=gradient(['#7794b7','#cbdff1','#ffffff','#eef6ff','#c7d9ee','#7f9ac0']);
+  shape('M-96 65 Q-118 93 -107 120 Q-125 143 -119 180 L-127 1100 H127 L119 180 Q124 145 107 113 Q115 92 96 65Z',pearl);
+  shape('M-108 123 Q-49 92 31 112 Q-53 110 -118 159 L-77 126Z M108 110 Q46 123 6 162 Q72 126 111 134Z','#7a96be88',null);
+  if(long){
+   // Folds lie below the cuff on the continuous staff painting only.
+   shape('M-115 368 Q-91 300 18 263 Q-47 265 -98 294 L-66 261 Q-94 272 -116 305Z M116 420 Q87 364 25 348 L62 374 Q-16 350 -46 366 Q76 387 114 471Z M-116 617 Q-57 537 46 521 Q-43 508 -87 543 L-66 504 Q-114 552 -116 617Z','#7995b970',null);
+   shape('M-91 362 Q-5 287 63 302 Q-27 316 -91 362 M87 470 Q33 413 -71 405 Q25 429 87 470','#ffffffae',null);
+  }
+  shape('M-105 31 Q-6 3 105 31 L108 104 Q0 74 -108 104Z',gradient(['#113753','#227796','#154870']),ink,5);
+  shape('M-108 85 Q0 55 108 85 L108 98 Q0 68 -108 98Z',gold,'#78421c',3);
+  for(let x=-84;x<=84;x+=42){
+   const y=54+.00125*x*x;
+   ctx.save();ctx.translate(x,y);ctx.rotate(.0025*x);
+   shape('M-21 0 L0 -17 L21 0 L0 17Z','#16536a',gold,4);
+   shape('M-6 0 L0 -8 L6 0 L0 8Z','#dbffff',null);
+   ctx.restore();
+  }
+  shape('M-112 13 Q-109 -2 -86 -1 Q-72 -14 -53 -8 Q-29 -20 -9 -13 Q12 -22 32 -13 Q60 -19 74 -6 Q98 -9 112 11 L115 31 Q119 56 98 58 L101 66 Q74 64 61 52 L54 58 Q37 55 25 45 L21 53 Q-2 51 -14 43 L-23 53 L-44 48 Q-56 59 -70 55 L-98 66 L-96 59 Q-118 57 -115 35Z',pearl);
+  shape('M-113 18 L-98 38 L-95 18 L-77 49 L-83 30 L-53 49 L-70 50 L-91 59 L-87 50 Q-112 57 -113 18 M112 14 L98 39 L98 22 L78 53 L80 37 L57 51 L66 46 L95 59 L92 52 Q116 54 112 14','#849fc295',null);
+ }
+ function gripSleeves(ctx,hero){
+  const cells=wrists[hero],count=ctx.canvas.width/512;
+  // The alternate palm has one cell. The last two are mirrored grips.
+  const poses=count===1?[1]:count===2?[0,1]:[0,1,2,null,3,0];
+  for(let i=0;i<count;i++){
+   if(poses[i]===null)continue;
+   const [x,y,r,drift]=cells[poses[i]];
+   ctx.save();ctx.translate(i*512,0);
+   ctx.beginPath();ctx.rect(0,0,512,640);ctx.clip();
+   ctx.clearRect(0,y+55,512,640-y-55);
+   ctx.transform(r/100,-drift*.55,drift,1,x,y);
+   sleeve(ctx);ctx.restore();
+  }
+ }
+ function staffSleeves(ctx,hero){
+  // The staff is painted in one piece. Its two wrists use the same landmarks
+  // in the 960 × 1280 WebP and the higher resolution AVIF.
+  ctx.save();ctx.scale(ctx.canvas.width/960,ctx.canvas.height/1280);
+  for(const [x,y,tilt] of [[hero==='usopp'?397:375,hero==='usopp'?692:729,.59],[752,990,-.60]]){
+   ctx.save();
+   // The lower staff, including its blue pommel, crosses in front of the right sleeve.
+   if(tilt<0)ctx.clip(new Path2D('M670 873 H960 V1280 H754 L773 1213 Q822 1196 800 1150 L777 1119 L750 1060Z'));
+   ctx.translate(x,y);ctx.rotate(tilt);
+   ctx.clearRect(-180,46,410,740);
+   ctx.scale(hero==='nami'?.64:.74,.8);
+   sleeve(ctx,true);ctx.restore();
+  }
+  ctx.restore();
+ }
+ const sleeves=Object.fromEntries(Object.keys(wrists).map(hero=>[hero,{
+  grip:ctx=>gripSleeves(ctx,hero),staff:ctx=>staffSleeves(ctx,hero)
+ }]));
  // The locker needs an actual image so wings, grips and shadows can use
  // its natural dimensions. Never replace or tint the shared base asset.
  const portraits=new Map();
@@ -317,5 +395,5 @@ const GlacierTailor=(()=>{
   $('location').addEventListener('change',sync);
   sync();return sync;
  }
- return {icon,setup,aurora,coat,dyeFor,portrait};
+ return {icon,setup,aurora,coat,dyeFor,portrait,sleeves};
 })();

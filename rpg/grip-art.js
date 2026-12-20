@@ -94,14 +94,15 @@ const GripArt = (() => {
   if(Math.abs(direction)<1e-6)return Infinity;
   return ((direction>0?limit+margin:-margin)-value)/direction;
  }
- function draw(ctx,hero,kind,at,size,rotation,flip,scene,rightBait=false,behindRod=false){
+ function draw(ctx,hero,kind,at,size,rotation,flip,view,rightBait=false,behindRod=false){
+  const {scene,sleeves}=view;
   const plainPalm=hero==='usopp'&&kind==='bait'&&!rightBait;
   const src=plainPalm?BabaArt.image('rpg/hands/cel/usopp-rod-palm.webp'):prepare(hero);
   if(!BabaArt.ready(src)||!Number.isFinite(size)||size<=0)return false;
   const [ax,ay,,,split,end,elbowX,drift]=marks(hero,kind);
   ctx.save();ctx.translate(...at);ctx.rotate(rotation);ctx.scale(flip*size,size);ctx.translate(-ax,-ay);
   const spin=kind==='spin'||kind==='spinLeft';
-  const art=BabaArt.material(src,scene,.90),column=plainPalm?0:columns[kind]*cellWidth;
+  const art=BabaArt.material(src,scene,.90,sleeves?.grip),column=plainPalm?0:columns[kind]*cellWidth;
   if(spin){
    if(!behindRod){
     for(const plane of ['tips','thumb']){
@@ -132,19 +133,19 @@ const GripArt = (() => {
   ctx.drawImage(art,column,0,cellWidth,seam+.5,0,0,cellWidth,seam+.5);ctx.restore();
   return true;
  }
- function hoof(ctx,kind,at,width,rotation,scene){
-  return draw(ctx,'chopper',kind,at,width/marks('chopper',kind)[2],rotation,1,scene);
+ function hoof(ctx,kind,at,width,rotation,view){
+  return draw(ctx,'chopper',kind,at,width/marks('chopper',kind)[2],rotation,1,view);
  }
- function rod(ctx,hero,at,axis,diameter,mirror,scene,back=false){
-  if(hero==='chopper')return !back&&hoof(ctx,'hoofRod',at,diameter*2.25,axis+(mirror?0:-Math.PI/2),scene);
+ function rod(ctx,hero,at,axis,diameter,mirror,view,back=false){
+  if(hero==='chopper')return !back&&hoof(ctx,'hoofRod',at,diameter*2.25,axis+(mirror?0:-Math.PI/2),view);
   const [, ,width,direction]=marks(hero,'spin'),flip=mirror?-1:1;
   const kind=hero==='usopp'&&mirror?'spinLeft':'spin';
   // The opened grip spans a wider part of the cel than a closed fist.
-  return draw(ctx,hero,kind,at,diameter*.88/width,axis-(mirror?Math.PI-direction:direction),flip,scene,false,back);
+  return draw(ctx,hero,kind,at,diameter*.88/width,axis-(mirror?Math.PI-direction:direction),flip,view,false,back);
  }
- function palm(ctx,hero,at,axis,spoolHeight,scene,back=false,rightBait=false){
+ function palm(ctx,hero,at,axis,spoolHeight,view,back=false,rightBait=false){
   const [,,height,direction]=marks(hero,'bait');
-  return draw(ctx,hero,back?'back':'bait',at,spoolHeight/height,rightBait?axis-direction:axis+direction,rightBait?1:-1,scene,rightBait);
+  return draw(ctx,hero,back?'back':'bait',at,spoolHeight/height,rightBait?axis-direction:axis+direction,rightBait?1:-1,view,rightBait);
  }
  // Difference between the lit grip and the matching portrait skin after
  // .roomActor's sepia and brightness filters. Keep ink and deep shadows intact.
@@ -191,7 +192,7 @@ const GripArt = (() => {
    ctx.closePath();ctx.restore();ctx.clip();
   }
   ctx.rotate(axis+Math.PI);ctx.scale(1,-1);
-  rod(ctx,hero,[0,0],0,h*.0155,false,'cabin',back);
+  rod(ctx,hero,[0,0],0,h*.0155,false,{scene:'cabin'},back);
   ctx.restore();
   shadeCabinHand(ctx,hero,back);
   return tile;
@@ -204,10 +205,10 @@ const GripArt = (() => {
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
   ctx.drawImage(tile,x-size/2,y-size/2,size,size);ctx.restore();
  }
- function knob(ctx,hero,at,width,mirrored,scene,roll=0,rightBait=false){
-  if(hero==='chopper')return hoof(ctx,'hoofKnob',at,width*.72,(rightBait?-.64:mirrored?-1.03:.66)+roll,scene);
+ function knob(ctx,hero,at,width,mirrored,view,roll=0,rightBait=false){
+  if(hero==='chopper')return hoof(ctx,'hoofKnob',at,width*.72,(rightBait?-.64:mirrored?-1.03:.66)+roll,view);
   const [,,diameter,direction]=marks(hero,'knob');
-  return draw(ctx,hero,hero==='usopp'&&!rightBait?'knobLeft':'knob',at,width/diameter,(mirrored?-direction:direction)+roll,mirrored?-1:1,scene,rightBait);
+  return draw(ctx,hero,hero==='usopp'&&!rightBait?'knobLeft':'knob',at,width/diameter,(mirrored?-direction:direction)+roll,mirrored?-1:1,view,rightBait);
  }
  return {prepare,rod,cabinRod,palm,knob,hoof};
 })();
