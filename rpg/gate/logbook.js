@@ -379,12 +379,8 @@
   glacier.hidden=key!=='glacierRoad';glacier.open=false;
   if(key==='glacierRoad'){
    art.alt='아침 햇살을 받은 빙하 사이에서 어부 두 명씩 탄 배 세 척이 낚시하는 모습';
-   if(!page.art){
-    const scene=document.createElement('canvas');
-    scene.width=960;scene.height=540;
-    GlacierScene.draw(scene.getContext('2d'),scene.width,scene.height,2,{reduced:true});
-    page.art=scene.toDataURL('image/webp',.92);
-   }
+   page.art='rpg/glacier/voyage.webp';
+
   }
   const gateOpen=!!BABA.shopState().crystalGateUnlocked;
   const castleOpen=!!BABA.shopState().crystalCastleUnlocked;

@@ -80,23 +80,11 @@ const PointPicker=(()=>{
    for(const button of dialog.querySelectorAll('.pointRow'))markPoint(button,button.value);
   }
   BABA.showBungman=showBungman;
-  let glacierThumb;
   function picture(key){
    const thumb=span('pointView');
    thumb.setAttribute('aria-hidden','true');
    if(key==='glacierRoad'){
-    // Capture the real ice and boat scene once, never animate inside the picker.
-    if(!glacierThumb&&typeof GlacierScene!=='undefined'){
-     const frame=document.createElement('canvas');
-     frame.width=288;frame.height=192;
-     const ctx=frame.getContext('2d');
-     if(ctx){
-      GlacierScene.draw(ctx,frame.width,frame.height,2,{reduced:true});
-      glacierThumb=frame.toDataURL('image/webp',.90);
-     }
-    }
-    thumb.style.background=glacierThumb?'url("'+glacierThumb+'") center / cover no-repeat':
-     'linear-gradient(#9bc2e7,#ffdec7 41%,#f5fdff 42% 53%,#519ab8 54%,#16466c)';
+    thumb.style.background='url("rpg/glacier/voyage.webp") center / cover no-repeat';
     return thumb;
    }
    if(key==='crystalCastle'){

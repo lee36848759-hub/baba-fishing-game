@@ -24,7 +24,6 @@ test('the ice road in chapter 2 opens at 123 without requiring a gate or a queen
 
 function voyage(storage=new Map()){
  const spot={value:point.value,options:[point,{value:'fishing',textContent:'낚시터'}]};
- const frames=[];
  class Element extends EventTarget{
   children=[];nodes=new Map();open=false;classList={add(){},remove(){}};
   append(...children){this.children.push(...children)}
@@ -39,8 +38,6 @@ function voyage(storage=new Map()){
   setAttribute(){}
   showModal(){this.open=true}
   close(value){this.returnValue=value;this.open=false;this.dispatchEvent(new Event('close'))}
-  getContext(){return {}}
-  toDataURL(){return 'frame'}
  }
  const book=new Element(),open=new Element();
  const document={head:new Element(),body:new Element(),getElementById:id=>id==='location'?spot:open,
@@ -48,14 +45,13 @@ function voyage(storage=new Map()){
  const BABA={shopState:()=>({}),shopImage:id=>'art/'+id,hero:()=>({bag:{}})};
  vm.runInNewContext(read('rpg/gate/logbook.js'),{
   RPG,BABA,document,BabaDialog:{picker(){}},Image:class{},Option:class{},DarkTrial:{ultraChance:RPG.ultraChance*2.5},
-  GlacierScene:{draw:(ctx,w,h)=>frames.push([w,h])},
   window:{localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)}}
  });
- return {book,open,spot,frames,visit:BABA.glacierIntroduction};
+ return {book,open,spot,visit:BABA.glacierIntroduction};
 }
 test('intro can be cancelled and reread, continues once per member and exposes all gear',async()=>{
  const saved=new Map();
- const {book,open,spot,frames,visit}=voyage(saved);
+ const {book,open,spot,visit}=voyage(saved);
  const first=visit('A');
  assert.equal(book.open,true);
  assert.match(book.querySelector('.entry').children.map(p=>p.textContent).join(''),/북극성.*한기.*아침.*세 척.*어부 두 명/);
@@ -78,7 +74,7 @@ test('intro can be cancelled and reread, continues once per member and exposes a
  const cards=section.querySelector('.gearList').children;
  assert.deepEqual(cards.map(row=>row.children[0].src),[...RPG.glacierAccessories,...RPG.glacierRecipes].map(id=>'art/'+id));
  assert.ok(cards.every(row=>row.children[1].textContent.endsWith('Lv.123')&&row.children[2].textContent));
- assert.deepEqual(frames,[[960,540]]);
+ assert.ok([...book.nodes.values()].some(e=>e.src==='rpg/glacier/voyage.webp'));
  book.close('');
  spot.value='fishing';open.onclick();
  assert.equal(section.hidden,true);
@@ -111,6 +107,6 @@ test('journal displays 50 polar fish then the two whales, counts distinct catche
  const cards=nodes.journalContent.innerHTML;
  assert.match(cards,/빙하의 길 도감 · 52 \/ 52/);
  assert.match(cards,/❄️ .*빙하의 길 마스터 달성/);
- assert.equal((cards.match(/src="data:image\/svg\+xml/g)||[]).length,52);
+ assert.equal((cards.match(/src="rpg\/glacier\/fish\/\d{2}\.webp/g)||[]).length,52);
  assert.doesNotMatch(cards,/미발견|undefined|대어 확률/);
 });

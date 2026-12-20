@@ -18,30 +18,31 @@ const SailingShip=(()=>{
  const waters=new Set([...Object.keys(plates),'darkSea','poseidonSea','ghostIsland','crystalGate','crystalCastle','glacierRoad']);
  const aboard=point=>waters.has(point);
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
- let deck,tender,hosts;
+ let tender,hosts;
  // Keep a small copy of the same rigging, rails and floor with the renderer.
  // It works even if the WebP transfer fails or the browser cannot decode it.
  const preview=typeof Image==='function'?new Image():null;
  if(preview)preview.src=previewSource();
- const deckURL='rpg/sail/bow.webp?v=bad58eb2';
+ const standard={url:'rpg/sail/bow.webp?v=bad58eb2',attempt:0};
+ const frozen={url:'rpg/glacier/bow.webp?v=ice1',attempt:0};
  const retryDelays=[1000,3500,12000,30000];
- let attempt=0,requestedAt=0;
- function deckImage(){
+ function deckImage(state){
   // Only request the full-size art at sea. A failed URL stays in BabaArt's
   // image cache, so issue a fresh request with bounded backoff, not per frame.
-  if(!deck){
-   deck=BabaArt.image(deckURL);
-   requestedAt=Date.now();
+  if(!state.deck){
+   state.deck=BabaArt.image(state.url);
+   state.requestedAt=Date.now();
   }
+  const {deck,attempt,requestedAt}=state;
   if(BabaArt.ready(deck))return deck;
   if(attempt<retryDelays.length){
    const now=Date.now();
    const failed=deck.complete&&!deck.naturalWidth;
    const delay=Math.max(retryDelays[attempt],failed?0:15000);
    if(now-requestedAt>=delay){
-    deck=BabaArt.image(deckURL+'&retry='+(++attempt));
-    requestedAt=now;
-    if(BabaArt.ready(deck))return deck;
+    state.deck=BabaArt.image(state.url+'&retry='+(++state.attempt));
+    state.requestedAt=now;
+    if(BabaArt.ready(state.deck))return state.deck;
    }
   }
   return preview?.complete&&preview.naturalWidth&&preview.naturalHeight?preview:null;
@@ -85,7 +86,9 @@ const SailingShip=(()=>{
  function bow(c,w,h,point,fight=false){
   const box=layout(w,h,fight);
   const {x,y,width,height,tip}=box;
-  const source=deckImage();
+  // Rime belongs to the ship, independent of combat time and clothing.
+  const icy=point==='glacierRoad';
+  const source=deckImage(icy?frozen:standard);
   if(!source){
    // Support both people during the first frame before either image is ready.
    c.save();
@@ -97,7 +100,8 @@ const SailingShip=(()=>{
    c.closePath();c.fill();c.stroke();c.restore();
    return box;
   }
-  const texture=BabaArt.material(source,point,1.48);
+  // The ice already carries its own sunrise reflections.
+  const texture=icy&&source===frozen.deck?source:BabaArt.material(source,point,1.48);
   // At the fighting camera the bow is below the water target and both
   // stays are out of frame. At the standing camera they run off the top.
   if(fight)c.drawImage(texture,x,y,width,height);

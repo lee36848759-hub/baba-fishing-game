@@ -40,124 +40,48 @@
   c.save();c.translate(x,y);c.scale(r,r);c.globalAlpha=alpha;
   poly(c,'#fffefc',[0,-1,.065,-.09,.71,0,.065,.09,0,1,-.065,.09,-.71,0,-.065,-.09]);c.restore();
  }
- // A sequence of ridges. Each peak has its own snow field, windward face
- // and a broken ridge line which faces into the sun.
- function fjord(c,w,h,rand,n,level,high,dark,light){
-  const step=w/n;
-  for(let i=0;i<=n;i++){
-   const x=step*(i+rand()*.45-.18),a=step*(.62+rand()*.85);
-   const H=high*(.65+rand()*.55)*(.31+Math.abs(x/w-.57)*1.6),y=level-H;
-   const dir=x<w*.57?1:-1;
-   c.save();c.translate(x,y);c.scale(a*dir,H);
-   poly(c,dark,[-1.25,1.03,-.87,.67,-.77,.63,-.54,.32,-.41,.28,-.3,.17,-.26,.19,-.1,.04,0,0,.36,.36,.5,.4,.7,.72,1.12,1.03]);
-   poly(c,light,[0,0,.36,.36,.5,.4,.7,.72,1.12,1.03,.29,1,.18,.77,.35,.86,.02,.49,.16,.53,-.09,.32,-.22,.43]);
-   poly(c,light,[-.75,.61,-.55,.32,-.4,.28,-.3,.17,-.48,.56,-.46,.4]);
-   for(let k=0;k<10;k++){
-    const r=rand()*.43,z=.02+rand()*.12;
-    poly(c,k%2?'#ffffff50':'#4d639133',[r,r*1.2,r+z,r*1.35+.15,r+z*.83,r+.09,r+.29,r+.44]);
-   }
-   c.restore();
+
+ // The still is shared with the picker and log. Keep it on screen until
+ // the water, three hulls and ice floes have all decoded, then animate.
+ let layers,scene;
+ function prepare(){
+  if(scene)return scene;
+  if(!layers){
+   const load=name=>BabaArt.image('rpg/glacier/'+name+'.webp');
+   layers={still:load('voyage'),dawn:load('dawn'),
+    boats:[1,2,3].map(i=>load('boat'+i)),ice:[1,2,3].map(i=>load('ice'+i))};
   }
- }
- function background(w,h,r){
-  const c=layer(w,h,r),rand=random(41209),Y=.425*h,s=Math.min(w,h),sun=w*.574,sy=h*.312;
-  c.fillStyle=linear(c,0,0,0,Y,'#1f3768','#3970a7','#80c4e3','#eabdc2','#ffcf90');
-  c.fillRect(0,0,w,Y+1);
-  glow(c,'#fff3d790',sun,sy,w*.6,h*.27);
-  // Bands of thin, side-lit stratus.
-  for(let i=0;i<38;i++){
-   let x=rand()*w,y=Y*(.2+.67*rand()),span=(.12+rand()*.36)*w,k=rand()*h*.014;
-   c.save();c.translate(x,y);c.rotate(-.05+rand()*.08);
-   const opacity=y<Y*.49?.18:.39;
-   c.globalAlpha=opacity;
-   for(let j=0;j<17;j++){
-    const p=rand()-.5,q=1-4*p*p;
-    oval(c,j<6?'#ffddd2':j<13?'#fcfcff':'#ffe6c7',p*span,-q*k*rand(),(.03+rand()*.3)*span,(.04+rand()*.35)*k);
-   }
-   c.restore();
+  const {dawn,boats,ice}=layers;
+  if(BabaArt.ready(dawn)&&boats.every(img=>BabaArt.ready(img))&&ice.every(img=>BabaArt.ready(img))){
+   scene={dawn,boats:boats.map(img=>reflection(img,true)),ice:ice.map(img=>reflection(img,false))};
   }
-  // Polaris is still visible above the dawn.
-  for(let i=0;i<54;i++)oval(c,'#deffffff',rand()*w,rand()*Y*.41,.25+rand()*.4,.46);
-  glow(c,'#95edff9c',.403*w,.168*h,s*.063,s*.063);
-  glow(c,'#fff39cb0',sun,sy,.31*s,.31*s);
-  glow(c,'#fff9c9',sun,sy,.1*s,.1*s);
-  oval(c,'#fffef2',sun,sy,.038*s,.038*s);
-  glow(c,'#fff7d592',sun,sy,.37*s,.015*s);
-  fjord(c,w,h,rand,13,Y,.13*h,'#99a6cb','#fff2ee');
-  fjord(c,w,h,rand,8,Y,.093*h,'#6b8dbc','#eadff0');
-  c.fillStyle=linear(c,0,Y-h*.091,0,Y,'#ffefe500','#fff1e29b');
-  c.fillRect(0,Y-h*.091,w,h*.091);
-  glow(c,'#ffecbac2',sun,Y*.97,w*.48,h*.086);
-  c.fillStyle=linear(c,0,Y,0,h,'#a4deec','#39a0c1','#1c749d','#205980','#113756','#0e2f50');
-  c.fillRect(0,Y,w,h-Y);
-  glow(c,'#fff8dc98',sun,Y+h*.012,.16*w,h*.37);
-  // Sea texture shrinks towards the horizon, down to a satin band of light.
-  for(let i=0;i<1750;i++){
-   const p=rand()**1.46,x=rand()*w,y=Y+(h-Y)*p;
-   const l=(.003+rand()*.057)*s*(.26+p),d=(.2+rand()*.003*s)*(.37+p);
-   const white=Math.abs(x-sun)<(1.8*p+.2)*s*.105*rand();
-   const shade=white?'#fff7d9c0':i%3===0?'#b7fcff53':i%3===1?'#10598637':'#3576a233';
-   poly(c,shade,[x-l,y,x-l*.4,y-d*.35,x,y-d,x+l,y+.42*d,x+.17*l,y+.24*d]);
-  }
-  for(let i=0;i<138;i++){
-   const p=rand()**2,x=sun+(rand()-.5)*(.08+.25*p)*s;
-   const y=Y+(h-Y)*p*.76;
-   oval(c,i%2?'#fff1c677':'#fffcdfab',x,y,s*(.002+rand()*.025),.32+rand()*.9);
-  }
-  return c.canvas;
+  return scene;
  }
 
- // Local berg coordinates are 0..360 from left to right, 0..215 down
- // to the waterline. Keep the blue seams and broken seracs with the ice.
- function glacier(seed,arch=false){
-  const c=layer(360,220,1.4),rand=random(seed);
-  const silhouette=arch?[[0,212],[14,189],[46,176],[55,109],[84,97],[101,48],[133,35],[154,47],[181,21],[205,23],[219,14],[270,45],[281,79],[321,86],[334,173],[360,214]]:
-    [[0,214],[24,109],[57,66],[78,60],[91,21],[123,32],[136,14],[168,24],[206,91],[222,103],[253,99],[261,145],[290,166],[316,170],[335,198],[360,214]];
-  const rim=[];
-  for(let i=1;i<silhouette.length;i++){
-   const [x,y]=silhouette[i-1],[u,v]=silhouette[i];
-   rim.push([x,y]);
-   for(let j=1;j<4;j++)rim.push([x+(u-x)*j/4,y+(v-y)*j/4+(rand()-.5)*6]);
+ // Keep the horizon at the game's original height. Preserve the proportions
+ // of the low sun even when the sky grows taller on a portrait screen.
+ function sunrise(c,img,w,h,Y,t){
+  const iw=img.naturalWidth,ih=img.naturalHeight;
+  const span=Math.max(.79,Math.min(1,w/h*1.13));
+  const sx=iw*(1-span)*.57,sw=iw*span,scale=w/span;
+  const band=Math.min(Y,.16*scale);
+  const top=Math.max(0,.38-Y/scale);
+  if(Y>band)c.drawImage(img,sx,0,sw,ih*.22,0,0,w,Y-band+.5);
+  c.drawImage(img,sx,ih*Math.max(top,.22),sw,ih*band/scale,0,Y-band,w,band+.5);
+  const depth=Math.min(.62,(h-Y)/scale*1.2);
+  c.drawImage(img,sx,ih*.38,sw,ih*depth,0,Y,w,h-Y);
+  // A handful of narrow water strips move in opposite directions.
+  for(let i=0;i<18;i++){
+   const p=.05+i*.048,y=Y+p*(h-Y);
+   const dx=sin(t*(.71+p)+i*1.92)*(1+p*2);
+   c.drawImage(img,sx+sw*.04+dx,ih*(.38+p*depth),sw*.92,2,w*.04,y,w*.92,2*(h-Y)/(ih*depth));
   }
-  rim.push([360,214]);
-  const top=rim.map(([x,y])=>[x,y+Math.min(215-y,10+rand()*19)]);
-  const face=linear(c,0,32,0,215,'#ecfcff','#95d8f2','#5698ca','#2c6ca8','#41e6ea');
-  poly(c,face,[0,218,...rim.flat(),360,218]);c.save();c.clip();
-  for(let j=1;j<top.length;j++){
-   const [x,y]=top[j-1],[u,v]=top[j];
-   const k=(rand()-.59)*42,shade=['#11489656','#44bcc761','#f1ffff46','#2372c576','#e6f8ff96','#0d487976'][j%6];
-   poly(c,shade,[x,y,u+1,v,u+k*.37,v+45,u+k,217,x+k,184,x+k*.2,y+17]);
-   if(j%3===0)poly(c,'#2258a28c',[x,y,x+2,y+31,x+k*.72,192,x-5,y+52]);
-   if(j%2)poly(c,'#d8fbff99',[x,y-12,u,v,x+k*.56,y+(215-y)*rand()]);
+  if(Y>band){
+   const starX=(.386*iw-sx)/sw*w,starY=.041/.22*(Y-band);
+   glint(c,starX,starY,Math.min(w,h)*(.019+.004*sin(t*1.8)),.9);
   }
-  for(let j=0;j<56;j++){
-   const x=rand()*360,y=95+rand()*120;
-   poly(c,j%2?'#c6ffff49':'#2399be35',[x,y,x+rand()*53,y-rand()*18,x+11,y-rand()*10]);
-  }
-  // Directional light on the right face; this sprite is mirrored across the channel.
-  poly(c,'#c7f5ff4f',[160,30,382,85,380,222,278,222,193,161,216,157,173,90]);
-  if(arch){
-   const cave=linear(c,0,75,0,218,'#5289c1','#164987','#053865','#13bac6');
-   poly(c,cave,[74,222,87,201,97,143,122,113,143,97,170,96,196,113,222,172,235,216,236,220]);
-   poly(c,'#aadfff6e',[74,222,87,201,97,143,122,113,143,97,170,96,131,117,109,159,104,191]);
-   poly(c,'#85ebff83',[142,98,170,96,196,113,208,138,221,188,193,139,160,110]);
-   for(let i=0;i<9;i++){
-    const x=122+i*7,y=102+Math.abs(155-x)*.56;
-    poly(c,'#92d7ff96',[x,y-16,x+4,y-19,x+1,y+20*rand()]);
-   }
-  }
-  poly(c,linear(c,0,0,0,210,'#fffbf0','#daf3ff','#f1ffff'),[...rim.flat(),...top.slice().reverse().flat()]);
-  for(let j=2;j<top.length;j+=3){
-   const [x,y]=top[j-2],[u,v]=top[j];
-   poly(c,j%2?'#abd1efb5':'#fafdff',[x,y,u,v,(x+u)*.5,y-15]);
-   line(c,'#fffffcbd',2.1,[...rim[j-1],...rim[j]]);
-  }
-  c.restore();
-  line(c,'#e4ffffc4',3.1,[3,215,47,216,93,214,146,216,259,213,356,215]);
-  return c.canvas;
+  return (.655*iw-sx)/sw*w;
  }
- // Bake the broken rows in a smaller reflection sprite. Only its scale,
- // lateral drift and ripples change each frame as the swell passes.
  function reflection(img,vessel){
   const rows=vessel?6:15,dy=vessel?.124:.052,base=vessel?.8:.92;
   const c=layer(288,120);
@@ -179,107 +103,64 @@
   c.restore();
  }
 
- // The two hoods, fur trims, bent elbows and sewn hull are static.
- // Rods, tips, suspended lines and the water beneath them move independently.
- const coats=[['#bd5130','#6b2a2b'],['#23697c','#193547'],['#df9838','#85442b']];
- function crew(c,x,dir,index){
-  const [coat,dark]=coats[index];c.save();c.translate(x,0);c.scale(dir,1);
-  const ink='#1d3545';
-  poly(c,ink,[-26,-19,-22,-43,-17,-55,-8,-59,11,-58,20,-42,27,-20]);
-  poly(c,linear(c,-20,-39,16,-39,dark,coat,coat),[-24,-18,-19,-44,-13,-52,8,-58,16,-45,21,-18]);
-  line(c,'#f5d49d',3,[6,-54,14,-27,13,-23]);
-  line(c,'#c4cfcb',6,[-16,-51,-7,-45,8,-45,15,-50]);
-  oval(c,ink,-5,-62,21,21);oval(c,dark,-5,-62,19.4,19.4);
-  oval(c,coat,-4,-64,17.8,17.4);
-  for(let i=0;i<16;i++){
-   const a=i*TAU/16;
-   oval(c,i<9?'#e2d6b7':'#fff3ca',2+13*cos(a),-63+15*sin(a),5.4,4.5);
-  }
-  oval(c,'#4b3938',3,-63,11,13);
-  oval(c,'#b96242',6,-62,8,10);
-  oval(c,'#efa974',8,-60,6.4,7.8);
-  poly(c,'#efa974',[13,-63,16,-59,13,-58]);
-  line(c,ink,1.8,[9,-63,12,-63]);
-  line(c,ink,14,[-2,-40,7,-32,26,-38]);
-  line(c,coat,11,[-2,-40,7,-32,26,-38]);
-  line(c,'#e0cdb0',4,[21,-41,24,-32]);
-  oval(c,ink,29,-38,6.8,5);
-  line(c,'#edc396',1.8,[27,-40,31,-41]);c.restore();
- }
- function vessel(n){
-  const c=layer(260,97,1.3);c.translate(130,91);
-  const frame='#322c35';
-  poly(c,frame,[-128,-42,-111,-34,-51,-30,62,-30,109,-36,129,-48,108,-12,-94,-13]);
-  poly(c,'#7d5138',[-109,-30,-48,-28,61,-28,105,-34,80,-16,-81,-16]);
-  crew(c,-42,-1,n);crew(c,38,1,(n+1)%3);
-  poly(c,frame,[-129,-42,-80,-26,-30,-23,45,-24,90,-29,128,-48,107,-13,83,-3,20,1,-79,-2,-104,-10]);
-  poly(c,linear(c,0,-30,0,0,'#e8a568','#a75f32','#6b3a2e'),[-119,-35,-87,-27,-35,-21,58,-22,101,-30,121,-41,104,-14,77,-6,-78,-5,-100,-12]);
-  line(c,'#fff0c3',3.5,[-123,-40,-87,-28,-33,-23,44,-24,91,-29,125,-46]);
-  line(c,'#572e2a',2,[-105,-20,-71,-15,49,-13,85,-18,112,-28]);
-  for(let i=-4;i<=4;i++){
-   const x=19*i;
-   line(c,'#553b32',1.6,[x,-21-Math.abs(i),x+3,-7]);
-   line(c,'#edc587',1,[x+2,-21-Math.abs(i),x+5,-7]);
-  }
-  line(c,'#b78656',4,[-9,-29,-37,-7]);
-  line(c,'#e7b176',7,[-37,-6,-51,2]);return c.canvas;
- }
+
+ // Each skiff has two seated anglers. The rod in each painting ends at
+ // the edge of its frame. Pivot the line from this tip as the hull rolls.
  function boat(c,[img,mirror],x,y,size,t,n){
-  c.save();c.translate(x,y);c.scale(size/260,size/260);
-  oval(c,'#0c466c80',0,3,123,7);
-  c.drawImage(mirror,-135+3*sin(t*1.34),0,270,34+sin(1.9*t)*2);
-  c.globalAlpha=1;c.rotate(sin(1.14*t+n)*.022);
-  c.drawImage(img,-130,-91,260,97);
-  for(const d of [-1,1]){
-   const grip=d===1?68:-71;
-   const pull=sin(t*.84+n*1.8+d*.94)**14;
-   const tipX=grip+d*(91-pull*19),tipY=-66-pull*30+sin(t*2.3+d)*3;
-   const lineX=grip+d*(87+sin(t*.84+d)*7),lineY=11+sin(t+d)*3;
-   c.beginPath();c.moveTo(grip,-39);c.quadraticCurveTo(grip+58*d,-96-pull*14,tipX,tipY);
-   c.strokeStyle='#172948';c.lineWidth=2.6;c.stroke();
-   c.beginPath();c.moveTo(tipX,tipY);
-   c.quadraticCurveTo(tipX+4*sin(t+n),-25,lineX,lineY);c.strokeStyle='#ffeec9';c.lineWidth=1.3;c.stroke();
-   oval(c,'#fff6dbcb',lineX,lineY,7+4*pull,1.5);oval(c,'#ed5227',lineX,lineY-2,2.9,3.1);
-   for(let i=0;i<4;i++)oval(c,'#dbfaffca',d*(27+i*21)+5*sin(t+i),1+i%2*4,12+5*sin(t+i),1.15);
+  const H=img.naturalHeight/img.naturalWidth*size;
+  c.save();c.translate(x,y);
+  oval(c,'#082e5080',0,size*.014,size*.47,size*.033);
+  c.drawImage(mirror,-size*.518+1.7*sin(t*1.34),0,size*1.036,H*(.36+.028*sin(1.9*t)));
+  c.rotate(sin(1.14*t+n)*.022);
+  c.drawImage(img,-size*.5,-H*.978,size,H);
+  const d=n===1?1:-1;
+  const tipX=size*.493*d,tipY=-H*(n===1?.94:.894);
+  const lineX=d*size*(.542+.026*sin(t*.82+n)),lineY=size*.078+sin(t*1.3+n);
+  c.beginPath();c.moveTo(tipX,tipY);
+  c.quadraticCurveTo(tipX+size*.028*d,-H*.51,lineX,lineY);
+  c.strokeStyle='#fff5d9cb';c.lineWidth=Math.max(.5,size*.0045);c.stroke();
+  oval(c,'#fff6dbcc',lineX,lineY,size*.033,size*.0075);
+  oval(c,'#da461b',lineX,lineY-size*.012,size*.009,size*.014);
+  for(let i=0;i<11;i++){
+   const shift=(i/11-.43)*size+sin(t+i)*size*.013;
+   oval(c,'#e1f9ffce',shift,i%2*size*.018,size*(.037+sin(t+i)*.018),size*.005);
   }
   c.restore();
  }
- function floe(c,x,y,a){
-  c.save();c.translate(x,y);c.scale(a,a);
-  poly(c,'#4acbd4a6',[-.55,0,-.02,.11,.49,.07,.39,.015]);
-  poly(c,'#89c3de',[-.5,-.033,-.22,.027,.26,.01,.48,-.051,.23,-.11]);
-  poly(c,'#fffcf3',[-.5,-.036,-.19,-.098,.17,-.08,.22,-.15,.48,-.05,.29,-.035,-.21,-.02]);
-  c.restore();
- }
- let landscape,ice,boats;
  function draw(c,w,h,time,{reduced=false}={}){
   const t=reduced?0:time,s=Math.min(w,h),Y=.425*h;
   if(w<=0||h<=0)return Y;
-  if(landscape?.w!==w||landscape?.h!==h){
-   const scale=Math.min(root.devicePixelRatio||1,2,1450/Math.max(w,h));
-   landscape={w,h,image:background(w,h,scale)};
+  const view=prepare();
+  c.save();
+  if(!view){
+   if(BabaArt.ready(layers.still))c.drawImage(layers.still,0,0,w,h);
+   else{
+    c.fillStyle=linear(c,0,0,0,Y,'#224995','#82c1e7','#ffddae');c.fillRect(0,0,w,Y+1);
+    c.fillStyle=linear(c,0,Y,0,h,'#4e9fc5','#0a5094','#10366e');c.fillRect(0,Y,w,h-Y);
+   }
+   c.restore();return Y;
   }
-  ice??=[glacier(7),glacier(32,true),glacier(9251)].map(img=>reflection(img,false));
-  boats??=[vessel(0),vessel(1),vessel(2)].map(img=>reflection(img,true));
-  c.save();c.drawImage(landscape.image,0,0,w,h);
-  glint(c,.403*w,.168*h,s*(.018+.003*sin(t*1.8)),.91);
+  const {ice,boats,dawn}=view,tall=w<h;
+  const sun=sunrise(c,dawn,w,h,Y,t);
   // Separate drift and swell periods prevent a repeating group roll.
-  const tall=w<h;
-  iceberg(c,ice[2],w*(.31+.036*sin(t*.08)),.446*h+s*.0014*sin(t*.76),.226*w,Math.min(h*.125,s*.163),t,1);
-  iceberg(c,ice[0],w*(.084+.045*sin(t*.069+.18)),.485*h+s*.003*sin(t*.57),w*.451,Math.min(h*.30,s*.39),t,1);
-  iceberg(c,ice[1],w*(.875+.029*sin(t*.075+1.8)),.467*h+s*.0023*sin(.74*t),w*.55,Math.min(h*.27,s*.37),t,-1);
-  for(let i=0;i<24;i++){
+  iceberg(c,ice[2],w*(.358+.038*sin(t*.08)),.422*h+s*.0014*sin(t*.76),s*.109,s*.062,t,1);
+  iceberg(c,ice[0],w*(.057+.045*sin(t*.069+.18)),.463*h+s*.003*sin(t*.57),s*.215,s*.156,t,1);
+  iceberg(c,ice[1],w*(.878+.061*sin(t*.075+1.8)),.457*h+s*.0023*sin(.74*t),s*.236,s*.075,t,-1);
+  for(let i=0;i<12;i++){
    const x=(.093+i*.61803+t*(.0022+i%6*.00067))%1,p=(i*.45782)%1;
-   const y=Y+h*(.019+.28*p*p)+.003*s*sin(t+i);
-   if((x<.35||x>.66||y<h*.476)&&(y>.49*h||x>.4&&x<.69))
-    floe(c,w*x,y,s*(.018+.115*p*p));
+   const y=Y+h*(.019+.275*p*p)+.003*s*sin(t+i),size=s*(.023+.103*p*p);
+   if((x<.35||x>.66||y<h*.476)&&(y>.558*h||x>.4&&x<.69))
+    c.drawImage(ice[1][0],w*x-size*.5,y-size*.10,size,size*.14);
   }
-  boat(c,boats[1],w*(.516+.063*sin(.135*t)),.462*h+s*.002*sin(1.5*t+1),Math.min(w*.164,h*.216),t,1);
-  boat(c,boats[2],w*(.816+.017*sin(.087*t+.55)),.505*h+s*.0031*sin(1.73*t),Math.min(w*.24,h*.286),t,2);
-  boat(c,boats[0],w*(.184+.012*sin(.111*t+2)),.554*h+s*.004*sin(1.53*t+3),Math.min(w*.279,h*.338),t,0);
+  // In the near-square standby view the wings and the tailor's hood
+  // fill much of the horizon. Keep the crews in the openings between them.
+  const gap=clamp(Math.min((w/h-.70)*4,(1.68-w/h)*2));
+  boat(c,boats[1],w*(.543+.065*gap+(.041-.027*gap)*sin(.135*t)),(.477-.024*gap)*h+s*.002*sin(1.5*t+1),Math.min(w*.148,h*.183),t,1);
+  boat(c,boats[2],w*(.803-.147*gap+.012*sin(.087*t+.55)),(.529+.038*gap)*h+s*.0031*sin(1.73*t),Math.min(w*(.234-.056*gap),h*.234),t,2);
+  boat(c,boats[0],w*(.189-.041*gap+.009*sin(.111*t+2)),(.584+.035*gap)*h+s*.004*sin(1.53*t+3),Math.min(w*(.264-.044*gap),h*.278),t,0);
   // Sun path and the wind blowing across it.
   for(let i=0;i<32;i++){
-   const p=i/32,x=w*.574+s*(.09+.26*p)*((i*.618)%1-.5);
+   const p=i/32,x=sun+s*(.09+.26*p)*((i*.618)%1-.5);
    const y=Y+h*(.007+p*.345)+s*.0019*sin(i+1.4*t);
    const pulse=sin(t*(1.2+i%4*.28)+i*1.75)**10;
    if(pulse<.025)continue;

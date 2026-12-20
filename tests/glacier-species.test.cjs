@@ -22,25 +22,24 @@ test('Glacier Road adds 50 species and two bosses without replacing an existing 
  }
 });
 
-test('Journal, landing and trade share lazy, unique, self-contained portrait URLs and hook poses',()=>{
- const sources={},poses={},data={};
+test('Each journal and landing portrait has a matching WebP file and a measured hook position',()=>{
+ const sources={},poses={},data={},art=new Set();
  GlacierFish.register(data,sources,poses);
- assert.equal(Object.keys(poses).length,0);
- const unique=new Set();
- for(const n of waters.glacierRoad){
+ for(const [i,n] of waters.glacierRoad.entries()){
   const src=sources[n];
-  assert.match(src,/^data:image\/svg\+xml;charset=UTF-8,/);
-  assert.equal(src,sources[n]);
-  const svg=decodeURIComponent(src.slice(src.indexOf(',')+1));
-  assert.match(svg,/^<svg .*width="600" height="330".*<\/svg>$/);
-  assert.doesNotMatch(svg,/NaN|undefined|Infinity|<script|href=/);
+  assert.equal(src,'rpg/glacier/fish/'+String(i+1).padStart(2,'0')+'.webp');
+  const bytes=fs.readFileSync(path.join(__dirname,'..',src));
+  assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X',n);
+  assert.ok(bytes[20]&16,'missing transparency: '+n);
+  assert.equal(bytes.readUIntLE(24,3)+1,512);
+  assert.equal(bytes.readUIntLE(27,3)+1,282);
   assert.equal(data[n].max,profiles[n][3]);
   assert.ok(data[n].power>=4);
-  const [x,y,angle,span]=poses[src.split('?')[0]];
-  assert.ok(x>.9&&x<1&&y>.4&&y<.6&&angle===270&&span>.9);
-  unique.add(src);
+  const [x,y,angle,span]=poses[src];
+  assert.ok(x>.85&&x<.96&&y>.35&&y<.62&&angle===270&&span>.9,n);
+  art.add(require('node:crypto').createHash('sha256').update(bytes).digest('hex'));
  }
- assert.equal(unique.size,52);
+ assert.equal(art.size,52);
 });
 
 test('Boss animation clips at the hook waterline, and leaves the scene once the rush starts',()=>{

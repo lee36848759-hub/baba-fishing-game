@@ -8,6 +8,7 @@ function workshop(){
   children=[];dataset={};listeners={};parts={};classList={toggle(){}};style={setProperty(){}};
   set id(name){nodes.set(name,this)}
   set innerHTML(source){
+   this.markup=source;
    for(const [,name] of source.matchAll(/\bid="([^"]+)"/g)){
     const el=new Element();el.id=name;
     const label=source.match(new RegExp('id="'+name+'">([^<]*)'));
@@ -72,10 +73,21 @@ test('uncertain network results retain the same craft request for retry',async()
  $('snowClose').onclick();$('glacierTailor').onclick();await $('snowConfirm').onclick();
  assert.equal(requests.length,2);assert.equal(requests[0],requests[1]);assert.equal(receipts.length,1);
 });
-test('all eight glacier items have distinct scalable icons and every standby model has a fabric mask',()=>{
- const {RPG,T}=workshop(),ids=[...RPG.glacierAccessories,...RPG.glacierRecipes,...RPG.glacierMaterials];
- const art=ids.map(T.icon);
- assert.equal(new Set(art).size,8);
- for(const uri of art)assert.match(decodeURIComponent(uri),/<svg[^>]*viewBox="0 0 120 120"[\s\S]*<\/svg>$/);
+test('the tailor and eight item icons use distinct transparent WebPs, and each hero has a fabric mask',()=>{
+ const {RPG,T,$}=workshop(),ids=[...RPG.glacierAccessories,...RPG.glacierRecipes,...RPG.glacierMaterials];
+ const npc=$('glacierTailor').markup.match(/<img[^>]*src="([^"]+)"/)?.[1];
+ assert.equal(npc,'rpg/glacier/tailor.webp');
+ const art=ids.map(T.icon),images=new Set();
+ assert.deepEqual(art,ids.map(id=>'rpg/glacier/items/'+id+'.webp'));
+ for(const src of [npc,...art]){
+  const bytes=readFileSync(join(__dirname,'..',src));
+  assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X',src);
+  assert.equal(bytes.readUInt32LE(4)+8,bytes.length,src);
+  assert.equal(bytes[20]&0x10,0x10,src);
+  const w=bytes.readUIntLE(24,3)+1,h=bytes.readUIntLE(27,3)+1;
+  assert.ok(w>=240&&(src===npc?h>w:h===w),src);
+  images.add(require('node:crypto').createHash('sha256').update(bytes).digest('hex'));
+ }
+ assert.equal(images.size,9);
  assert.deepEqual(Object.keys(T.coat).sort(),Object.keys(RPG.heroes).sort());
 });

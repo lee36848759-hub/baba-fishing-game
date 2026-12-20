@@ -4,22 +4,50 @@ body:is([data-phase=menu],[data-phase=ready]) #glacierTailor:not([hidden]){
  height:var(--tailor-size,48%);width:min(29%,32vh);min-width:46px;min-height:52px;
  border:none;box-shadow:none;padding:0;background:none;pointer-events:auto;cursor:pointer;touch-action:manipulation
 }
-#glacierTailor svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 1px #01264055)}
+#glacierTailor img{
+ display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;
+ filter:drop-shadow(0 2px 1px #08203575)
+}
+#glacierTailor::before{
+ content:"";position:absolute;bottom:-1%;left:11%;width:78%;height:6%;border-radius:50%;
+ background:radial-gradient(ellipse,#112e49a6,#22466a70 48%,transparent 72%);transform:skew(-26deg)
+}
+/* The needle tip sits at (10.7%, 15%) within the bottom-aligned 424 × 864 portrait. */
+@media(prefers-reduced-motion:no-preference){
+ @supports (height:1cqh){
+  #glacierTailor{container-type:size}
+  #glacierTailor::after{
+   --portrait-height:min(100cqh,203.77cqw);content:"";position:absolute;pointer-events:none;
+   left:calc(50% - .193 * var(--portrait-height));bottom:calc(.85 * var(--portrait-height));
+   width:clamp(5px,6cqh,13px);aspect-ratio:1;background:#fff9d8;
+   clip-path:polygon(50% 0,61% 40%,100% 50%,61% 60%,50% 100%,39% 60%,0 50%,39% 40%);
+   animation:glacierThread 4.5s ease-in-out infinite
+  }
+  @keyframes glacierThread{
+   0%,28%,100%{transform:translate(-50%,50%) scale(0);opacity:0}
+   14%{transform:translate(-50%,50%) scale(1);opacity:1}
+  }
+ }
+}
 #glacierTailor>span{
- position:absolute;bottom:-.65em;left:50%;transform:translateX(-50%);padding:3px 8px;white-space:nowrap;
- border-radius:8px;border:1px solid #f7d394;box-shadow:0 2px 6px #07132b88;
- color:#ffeca7;background:linear-gradient(#144167,#052442);font:700 clamp(11px,3vw,15px)/1.35 "Board Body",system-ui,sans-serif
+ position:absolute;top:100%;left:50%;transform:translateX(-50%);padding:3px 8px;white-space:nowrap;
+ border-radius:8px;border:1px solid #ecc57e;box-shadow:inset 0 1px #ffe3a35e,0 2px #2f190d,0 3px 6px #07132b88;
+ color:#fff3da;text-shadow:0 1px 2px #27130b;background:linear-gradient(#75442399,#392212d9),var(--grain,none) center/260px auto #5f351c;
+ font:400 clamp(11px,3vw,15px)/1.35 "Board Heading",system-ui,sans-serif
 }
 #glacierTailor:focus-visible{outline:2px solid #fff5ac;outline-offset:2px;border-radius:7px}
-@media(prefers-reduced-motion:no-preference){
- .glacierNeedle{animation:glacierSew 3.5s ease-in-out infinite;transform-origin:31px 106px}
- @keyframes glacierSew{0%,37%,70%,100%{transform:rotate(0deg)}15%,52%{transform:rotate(-17deg)}}
+body[data-phase=ready] #glacierTailor{
+ max-height:max(44px,calc(93% - 242px - env(safe-area-inset-top,0px)))
+}
+@media(orientation:landscape) and (max-height:500px){
+ body[data-phase=ready] #glacierTailor{max-height:max(44px,calc(93% - 145px - env(safe-area-inset-top,0px)))}
+ #glacierTailor>span{font-size:10px;top:96%}
 }
 #snowWorkshop{
  width:min(472px,95vw);max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;
- padding:clamp(10px,3vw,18px);margin:auto;box-sizing:border-box;border:1px solid #97e1ed;border-radius:16px;
- box-shadow:inset 0 0 0 3px #061c33,inset 0 0 0 4px #83e0ff40,0 12px 50px #020e23a1;
- background:linear-gradient(136deg,#174869,#0b2a44 47%,#0a1b32);color:#e1f9ff;
+ padding:clamp(10px,3vw,18px);margin:auto;box-sizing:border-box;border:1px solid #ecc57e;border-radius:16px;
+ box-shadow:inset 0 0 0 3px #061c33,inset 0 0 0 4px #ffe3a34f,0 12px 50px #020e23a1;
+ background:linear-gradient(136deg,#174869ec,#0b2a44e6 47%,#0a1b32ed),var(--grain,none) center/420px auto #081d34;color:#e1f9ff;
  font:400 14px/1.48 "Board Body",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;text-align:left
 }
 #snowWorkshop::backdrop{background:#010b21a6}
@@ -33,9 +61,9 @@ body:is([data-phase=menu],[data-phase=ready]) #glacierTailor:not([hidden]){
 #snowWorkshop small{font-size:12px;color:#b3d6eb}
 #snowWorkshop .snowIntro{color:#d8edff;font-size:14px;margin:11px 0}
 #snowOptions,#snowMaterials{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-#snowOptions button{padding:5px 1px;background:#071f35}
-#snowOptions button[aria-pressed=true]{background:linear-gradient(#265f84,#1a4567);border-color:#ffd776;box-shadow:inset 0 0 0 1px #ffd776}
-#snowOptions img{width:min(100%,67px);display:block;margin:auto}
+#snowOptions button{padding:5px 1px;background:radial-gradient(ellipse at 50% 30%,#265670,#071f35 72%)}
+#snowOptions button[aria-pressed=true]{background:radial-gradient(ellipse at 50% 30%,#548cab,#174061 72%);border-color:#ffd776;box-shadow:inset 0 0 0 1px #ffd776}
+#snowOptions img{width:min(100%,67px);aspect-ratio:1;display:block;margin:auto;filter:drop-shadow(0 2px 2px #03143085)}
 #snowOptions b{display:block;font-size:clamp(11px,3.25vw,14px)}
 #snowWorkshop .snowDetail,#snowSet{margin:10px 0;padding:9px 11px;background:#081931b8;border-radius:10px}
 #snowWorkshop .snowDetail b,#snowSet b{color:#ffe2a2}
@@ -44,7 +72,7 @@ body:is([data-phase=menu],[data-phase=ready]) #glacierTailor:not([hidden]){
 #snowSet .active{color:#91ffe6;font-weight:bold}
 #snowMaterials{grid-template-columns:repeat(2,minmax(0,1fr));padding:3px 0 10px}
 #snowMaterials>div{display:flex;gap:5px;align-items:center;font-size:13px}
-#snowMaterials img{width:min(23%,41px)}
+#snowMaterials img{width:min(23%,41px);aspect-ratio:1}
 #snowMaterials small{display:block}
 #snowMaterials strong{white-space:nowrap;font-variant-numeric:tabular-nums;color:#aeffe1;margin-left:auto;padding-right:4px}
 #snowMaterials .short strong{color:#ffb4a9}
