@@ -21,6 +21,7 @@ function locationMenu() {
 test('the fifteenth point states the two-minute cut-off, the minimum catch and the loss condition', () => {
   const nodes = { location:locationMenu(), spotName:{}, spotBoss:{} };
   vm.runInNewContext([
+    read('rpg/model.js'),read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),
     section('const locationNames=', 'const officialRecordsKey='),
     section('function updateSpot(){','let surgeClock='),
     'updateSpot();'
@@ -36,6 +37,8 @@ test('the fifteenth point states the two-minute cut-off, the minimum catch and t
   assert.match(read('rpg/gate/logbook.js'),/2분 안에 6마리 이상.*평균 20초에 1마리.*5마리 이하.*6~7마리는 달빛 비늘 1개/);
   assert.match(read('rpg/gate/logbook.js'),/챔피언은 30%.*메가급은 5%.*돌진력이 1\.5배.*출조당 경험치 3점/);
   assert.match(nodes.spotBoss.textContent,/경험치 \+3.*챔피언 30%.*메가급 5%/);
+  assert.match(nodes.spotBoss.textContent,/낚시도서 착용 시 누적 5마리마다 추가 경험치/);
+  assert.match(read('rpg/gate/logbook.js'),/잊혀진 낚시도서.*일반 낚시.*5마리마다 추가 경험치/);
   assert.doesNotMatch(nodes.spotBoss.textContent,/보스|undefined/);
 });
 
@@ -46,7 +49,7 @@ test('all darkSea fish appear in rankings and only verified catches reveal portr
     journalContent:{querySelectorAll:()=>[]}, speciesRank:{appendChild:opt=>ranked.set(opt.value,opt.textContent)}
   };
   const {names,journalLocations,getCatchImage,landingFishArt,show} = vm.runInNewContext([
-    read('rpg/fish-labels.js'),read('rpg/fish.js'), read('rpg/dark/species.js'), read('rpg/dark/engine.js'), read('rpg/landing-fish.js'), read('windmill/fish-art.js'),
+    read('rpg/model.js'),read('rpg/fish-labels.js'),read('rpg/fish.js'), read('rpg/dark/species.js'), read('rpg/dark/engine.js'), read('rpg/landing-fish.js'), read('windmill/fish-art.js'),
     section('const locationNames=', 'const officialRecordsKey='),
     section('function escapeRank(s){','async function refreshRank(){'),
     'const speciesData={};',
@@ -86,7 +89,7 @@ test('only the Dark Sea journal shows a ten-place timing table and a separate pe
   journalContent:{innerHTML:'',querySelectorAll:()=>[]}
  };
  const {show,format}=vm.runInNewContext([
-  read('rpg/fish-labels.js'),read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),read('windmill/fish-art.js'),
+  read('rpg/model.js'),read('rpg/fish-labels.js'),read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),read('windmill/fish-art.js'),
   section('const locationNames=', 'const officialRecordsKey='),
   section('function escapeRank(s){','async function refreshRank(){'),
   '({show(board){journalData={nickname:"나",badges:[],caught:[],roster:[],totals:{},myRanks:{},darkSix:board};renderJournal()},format:DarkTrial.sixTime})'

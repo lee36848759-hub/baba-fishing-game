@@ -467,7 +467,8 @@ function createFishingTrial({duration=120,drawIndex}={}){
   const required=ticket.dark.v===1?5:target;
   const count=caught.length,completed=!abandoned&&count>=required;
   const moonScales=completed?scaleCount(count,required):0,darkDrops=[];
-  const xp=completed?successXp:0;
+  const bookXp=completed?RPG.fishingBookXp(state.crew[ticket.hero],ticket.book,count):0;
+  const xp=completed?successXp+bookXp:0;
   let forgeStones=0;
   if(completed){
    for(const item of caught)RPG.land(state,{...item,hero:ticket.hero,loc:'darkSea',
@@ -498,7 +499,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   }
   delete state.trips[id];
   return {completed,count,target:required,...(championWear?{championWear,rodWear}:{}),...(completed&&ticket.dark.v===2?{sixTicks}:{}),
-   catches:completed?caught.sort((a,b)=>b.score-a.score):[],xp,abandoned,moonScales,darkDrops,forgeStones};
+   catches:completed?caught.sort((a,b)=>b.score-a.score):[],xp,bookXp,abandoned,moonScales,darkDrops,forgeStones};
  }
  function sixTime(value){
   if(!Number.isInteger(value)||value<1||value>ticks)return '';

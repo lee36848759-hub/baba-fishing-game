@@ -98,12 +98,15 @@ test('sale price, direct coins and brown shorts are fixed at entry; a failed run
   c.pants=null;c.slots.fill(null);
   const result=finish(run,n);
   assert.equal(result.completed,n===6);
-  assert.equal(result.xp,n===6?3:0);
+  assert.equal(result.bookXp,n===6?2:0);
+  assert.equal(result.xp,n===6?5:0);
   assert.equal(c.xp,xp+result.xp);
-  assert.equal(c.book,4);
+  assert.equal(c.book,n===6?10:4);
   const restored=pants==='brownShorts'&&n===6;
-  assert.equal(c.condition.rod,restored?55:49);
-  assert.equal(c.condition.reel,restored?100:97);
+  const extraWear=n===6?3:2;
+  assert.equal(result.championWear,extraWear);
+  assert.equal(c.condition.rod,49-extraWear+(restored?n:0));
+  assert.equal(c.condition.reel,Math.min(100,97-extraWear+(restored?n:0)));
   let bonus=0;
   for(const f of result.catches){
    assert.equal(f.price,R.fishPrice(f,1.15*1.15));
@@ -114,13 +117,15 @@ test('sale price, direct coins and brown shorts are fixed at entry; a failed run
 });
 
 test('an opening lure pair stays out of the ordinary second_fish column and both fish land in the timed batch',()=>{
- const run=start({rod:'rodS9High',reel:'reelS9High',jig:'lureJig',pants:'brownShorts',condition:{rod:65,reel:80}},'nami',false,.020);
+ const run=start({rod:'rodS9High',reel:'reelS9High',jig:'lureJig',slots:['a6',null,null,null],pants:'brownShorts',condition:{rod:65,reel:80}},'nami',false,.122);
  const first=T.create(run.config).fish;
  assert.ok(first.doubleHit&&first.secondFish);
  assert.ok(!('secondFish' in run.state.trips.play));
  const result=finish(run,6);
  assert.equal(result.count,6);
- assert.equal(result.xp,3);
+ assert.equal(result.xp,4);
+ assert.equal(result.bookXp,1);
+ assert.equal(run.c.book,6);
  assert.equal(run.c.condition.rod,70);
  assert.equal(run.c.condition.reel,85);
  assert.deepEqual(Array.from(run.c.fish.slice(0,2),f=>f.name),[first.name,first.secondFish.name]);
@@ -178,15 +183,42 @@ test('rush power affects both line payout and tension while a pending v2 ticket 
  near(movement(g,2)[1],movement(prior,2)[1]);
 });
 
-test('a successful run keeps grade-specific shop prices but earns only 3 XP, even with a book',()=>{
+test('a successful run adds book XP once to the flat reward without changing grade-specific prices',()=>{
  const gear={rod:'deepSeaRod',reel:'rainbowReel',wing:'harmony',slots:['a6','a4',null,null]};
  const run=start(gear,'nami',false,.001);
  const before=run.c.xp;
  const result=finish(run,6);
- assert.equal(result.xp,3);
- assert.equal(run.c.xp,before+3);
+ assert.equal(result.xp,4);
+ assert.equal(result.bookXp,1);
+ assert.equal(run.c.book,6);
+ assert.equal(run.c.xp,before+4);
  assert.equal(run.c.fish.length,6);
  for(const item of run.c.fish)assert.equal(item.price,R.fishPrice(item,1.15));
  assert.throws(()=>T.settle(run.state,'play',[],false),/INVALID_OR_EXPIRED/);
- assert.equal(run.c.xp,before+3);
+ assert.equal(run.c.xp,before+4);
+});
+
+test('book progress carries from a timed haul back to regular fishing',()=>{
+ const {state,c,config}=start({wing:'harmony',slots:['a6',null,null,null]});
+ const receipt=finish({state,config},6);
+ assert.equal(receipt.xp,4);
+ const before=c.xp;
+ for(let i=0;i<4;i++)R.land(state,R.roll(state,'fishing',waters,profiles,()=>.8));
+ assert.equal(c.book,10);
+ assert.equal(c.xp,before+4+1);
+});
+
+test('ten verified catches apply both book milestones, including forge and lab fractions',()=>{
+ for(const [slots,bonus] of [[[null,null,null,null],0],[['a6',null,null,null],2],[['forge1_a6','lab_a6',null,null],5]]){
+  const run=start({rod:'rodS9High',reel:'rainbowReel',wing:'harmony',jig:'lureJig',slots,
+   bookFifths:4,stats:[95,104,0,0],xp:R.xpForLevel(200)},'nami',false,.002);
+  run.c.slots=['a6',null,null,null];
+  const before=run.c.xp;
+  const receipt=finish(run,10);
+  assert.equal(receipt.bookXp,bonus);
+  assert.equal(receipt.xp,3+bonus);
+  assert.equal(run.c.xp,before+3+bonus);
+  assert.equal(run.c.book,bonus?10:0);
+  near(run.c.bookFifths,bonus===5?1.2:4);
+ }
 });

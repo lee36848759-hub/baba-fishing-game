@@ -146,6 +146,38 @@ for(const [limit,abandoned] of [[4,false],[5,false],[6,true],[6,false]]){
   });
 }
 
+test('darkSea book XP uses the cast snapshot and successful replay exactly once for the hero and trip pet',async()=>{
+  for(const [limit,abandoned] of [[5,false],[6,true],[6,false]]){
+    const {call,state,hero,writes}=fixture(97,{...shop97,slots:['a6',null,null,null],
+      pets:{active:'tan',owned:{tan:1,daol:20},food:0}});
+    const first=await call('start');
+    assert.equal(first.catch.book,1);
+    assert.equal(hero().book,0);
+    const before=hero().xp;
+    hero().slots[0]=null;
+    hero().pets.active='daol';
+    const {g,trace}=play(first.catch.dark,limit);
+    assert.equal(g.caught.length,limit);
+    const input={trace,abandoned,endTick:abandoned?trace.at(-1)[0]+1:T.ticks,
+      count:100,book:100,bookXp:100,xp:999};
+    const result=await call('darkFinish',input);
+    const success=limit===6&&!abandoned;
+    assert.equal(result.completed,success);
+    assert.equal(result.bookXp,success?1:0);
+    assert.equal(result.xp,success?4:0);
+    assert.equal(hero().book,success?6:0);
+    assert.equal(hero().xp,before+result.xp);
+    assert.equal(RPG.petProgress(hero(),'tan').xp,result.xp);
+    assert.equal(RPG.petProgress(hero(),'daol').xp,0);
+    const saved=structuredClone(state());
+    const retry=await call('darkFinish',input);
+    assert.equal(retry.xp,result.xp);
+    assert.equal(retry.bookXp,result.bookXp);
+    assert.deepEqual(state(),saved);
+    assert.deepEqual(writes,['start','darkFinish']);
+  }
+});
+
 test('malformed inputs leave the same trip open for a valid retry',async()=>{
   const {state,call,writes}=fixture();
   await call('start');

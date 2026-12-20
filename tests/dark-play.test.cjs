@@ -68,6 +68,7 @@ test('page wires up the dialog and defers spending until confirmation',()=>{
  assert.match(c.parts.p.textContent,/2분 동안 6마리 이상.*평균 20초에 1마리/);
  assert.match(c.parts.p.textContent,/경험치 \+3 .*마릿수·등급 무관/);
  assert.match(c.parts.p.textContent,/챔피언 30% · 메가급 5% · 울트라급 1\.25%\n돌진력 1\.5배/);
+ assert.match(c.parts.p.textContent,/잊혀진 낚시도서.*일반 낚시.*5마리마다 추가 경험치/);
  assert.match(c.parts.p.textContent,/5마리 이하.*보상/);
  assert.match(c.parts.p.textContent,/6~7마리 1개/);
  c.parts.back.onclick();assert.deepEqual(c.calls,[]);
@@ -256,8 +257,10 @@ test('zero buttons only releases the mouse, and all touches ending clears a miss
  power.onclick({detail:1});expectMode(0);
  assert.ok(g.charge<g.config.cooldown);
 });
-test('active time, pause, keyboard, touch and a retry after pagehide yield one confirmed batch',async()=>{
- const c=client();await c.parts.go.onclick();
+for(const book of [false,true])test('active time, pause, keyboard, touch and a retry after pagehide yield one confirmed batch, book='+book,async()=>{
+ const c=client();
+ if(book)c.hero().slots[0]='a6';
+ await c.parts.go.onclick();
  assert.equal(c.parts.clock.textContent,'02:00');
  assert.equal(c.parts.goal.textContent,'목표 6마리');
  c.step(1000);c.events.pagehide();assert.equal(c.mode(),'paused');
@@ -288,7 +291,11 @@ test('active time, pause, keyboard, touch and a retry after pagehide yield one c
  assert.equal(c.result().sixTicks*50,passedAt); // the 35 s pause is not timed
  const exact=new Date(passedAt).toISOString().slice(14,22);
  assert.ok(c.parts.p.textContent.includes('6마리 달성 시간 '+exact));
- assert.match(c.parts.p.textContent,/경험치 \+3 · 미정산 물고기/);
+ if(book){
+  const bonus=Math.floor(c.result().count/5);
+  assert.equal(c.result().bookXp,bonus);
+  assert.ok(c.parts.p.textContent.includes('경험치 +'+(3+bonus)+' (기본 +3 · 도서 +'+bonus+')'));
+ }else assert.match(c.parts.p.textContent,/경험치 \+3 · 미정산 물고기/);
  const rows=c.parts['.ds-haul'].children;
  assert.equal(rows.length,c.result().count);
  for(const [i,fish] of c.result().catches.entries()){

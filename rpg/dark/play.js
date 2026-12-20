@@ -80,7 +80,8 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
  function intro(){
   screen('intro','LV. 97   /   소형 포식어 50종','암흑의 공포',
    '2분 동안 '+T.target+'마리 이상 잡으세요. 평균 '+(T.duration/T.target)+'초에 1마리꼴입니다.\n'+
-   '성공 보상 · 경험치 +'+T.successXp+' (마릿수·등급 무관)\n'+
+   '성공 시 기본 경험치 +'+T.successXp+' (마릿수·등급 무관)\n'+
+   '잊혀진 낚시도서 착용 시 일반 낚시와 합산해 5마리마다 추가 경험치를 받습니다.\n'+
    (T.target-1)+'마리 이하이거나 포기하면 보상이 없습니다.\n\n'+
    '챔피언 '+Math.round(T.championChance*100)+'% · 메가급 '+Math.round(T.megaChance*100)+'% · 울트라급 '+T.ultraChance*100+'%\n'+
    '돌진력 '+T.rushMultiplier+'배 · 돌진 0.4초 전 예고가 뜨면 드랙을 누르세요.\n물고기를 놓쳐도 도전은 계속됩니다.\n\n달빛 비늘 확정 보상\n'+T.target+'~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개',
@@ -163,14 +164,15 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
    }
    const goal=result.target??pending.target??5;
    save(null);confirmed=result;
-   const {count,catches,xp,completed,championWear,rodWear=championWear}=result;
+   const {count,catches,xp,bookXp=0,completed,championWear,rodWear=championWear}=result;
+   const xpText='경험치 +'+xp+(bookXp?' (기본 +'+(xp-bookXp)+' · 도서 +'+bookXp+')':'');
    const wear=rodWear===championWear?'로드와 릴 내구도 각각 −'+championWear:
     (rodWear?'로드 −'+rodWear:'로드 추가 감소 없음')+' · 릴 −'+championWear;
    const sixth=T.sixTime(result.sixTicks);
    tone(completed?'landHigh':'lost');
    screen('result','암흑의 공포 · '+(abandoned?'출조 포기':count+'마리 / 목표 '+goal+'마리'),
     completed?'도전 완료':'도전 실패',
-    (completed?(sixth?'6마리 달성 시간 '+sixth+'\n':'')+'경험치 +'+xp+' · 미정산 물고기 '+count+'마리\n상점에서 물고기를 정산할 수 있습니다.':
+    (completed?(sixth?'6마리 달성 시간 '+sixth+'\n':'')+xpText+' · 미정산 물고기 '+count+'마리\n상점에서 물고기를 정산할 수 있습니다.':
      (abandoned?'출조를 포기했습니다.':goal+'마리 이상 잡아야 완료됩니다.')+'\n물고기와 보상, 도감 기록을 얻지 못했습니다.')+
      (championWear?'\n챔피언 파이팅 · '+wear:''),
     '메인으로',close,null);
