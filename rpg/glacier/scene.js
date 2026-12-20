@@ -302,23 +302,32 @@
    if(now()>=deadline)return;
   }
  }
- // A small, reusable rim is available on the very first frame, even
- // before the worker or a slow WebView finishes the detailed crystals.
- let rim;
- function frostRim(){
-  if(rim)return rim;
+ // Paint a translucent film across the whole view even if the detailed
+ // crystals haven't finished loading when the hook lands.
+ let firstIce;
+ function initialFrost(){
+  if(firstIce)return firstIce;
   const c=layer(192,192),rand=random(842);
+  c.fillStyle=linear(c,0,0,192,192,'#dffbff8a','#86dbff57','#bcf3ff7a');
+  c.fillRect(0,0,192,192);
+  for(let i=0;i<12;i++){
+   const x=22+rand()*148,y=18+rand()*156,r=3+rand()*10;
+   for(let j=0;j<6;j++){
+    const a=i+j*TAU/6;
+    line(c,'#e8ffff99',.65,[x,y,x+r*cos(a),y+r*sin(a)]);
+   }
+  }
   for(let side=0;side<4;side++){
-   c.fillStyle=linear(c,0,0,0,17,'#ecffffbc','#9fe2ff46','#84defe00');
-   c.fillRect(0,0,192,17);
+   c.fillStyle=linear(c,0,0,0,35,'#ecffffef','#9fe2ff69','#84defe00');
+   c.fillRect(0,0,192,35);
    for(let i=0;i<16;i++){
-    const x=12*i,tip=x+rand()*24-6,y=5+rand()*17;
+    const x=12*i,tip=x+rand()*24-6,y=9+rand()*26;
     poly(c,'#d7fbff65',[x,0,tip,y,x+12,0]);
     line(c,'#f2ffffaf',.6,[x,0,tip,y]);
    }
    c.translate(192,0);c.rotate(Math.PI/2);
   }
-  return rim=c.canvas;
+  return firstIce=c.canvas;
  }
  function frost(c,w,h,progress,time=0){
   if(w<=0||h<=0)return;
@@ -327,7 +336,7 @@
   const fade=!frostCache?0:frostCache.fadeStart===null?1:clamp((now()-frostCache.fadeStart)/160);
   if(fade<1){
    c.save();c.globalAlpha=(1-fade)*(.46+.4*p);
-   c.drawImage(frostRim(),0,0,w,h);c.restore();
+   c.drawImage(initialFrost(),0,0,w,h);c.restore();
    if(!fade)return;
   }else frostCache.fadeStart=null;
   const {sheet,cut,mask,w:sw,h:sh}=frostCache;
@@ -337,14 +346,14 @@
   if(step!==frostCache.step){
    frostCache.step=step;
    cut.save();cut.clearRect(0,0,sw,sh);cut.drawImage(sheet,0,0,sw,sh);
-   // Keep the sides visible at zero. During the last part of the ramp
-   // the central opening also ices over, with the fishing line still visible.
+   // From the first frame leave some of the crystals over the line, too.
+   // The frosted area and its density increase together until the gauge caps.
    cut.globalCompositeOperation='destination-out';
    mask.clearRect(0,0,256,256);
-   const radius=1.115-.615*p;
+   const radius=.96-.46*p;
    const g=mask.createRadialGradient(128,128,(radius-.29)*128,128,128,radius*128);
    g.addColorStop(0,'#000');g.addColorStop(.74,'#0004');g.addColorStop(1,'#0000');
-   cut.globalAlpha=1-.52*clamp((p-.78)/.22);
+   cut.globalAlpha=.70-.22*p;
    mask.fillStyle=g;mask.fillRect(0,0,256,256);cut.drawImage(mask.canvas,0,0,sw,sh);
    cut.restore();
   }

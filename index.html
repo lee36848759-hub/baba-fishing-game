@@ -406,14 +406,19 @@ body[data-phase="menu"] #game{touch-action:pinch-zoom}
 #info .fightVital{white-space:nowrap}
 #freezeGauge:not([hidden]){flex:0 0 100%;line-height:1.25;color:#a0edff;font-variant-numeric:tabular-nums}
 #freezeGauge[data-warning]{color:#ff9188}
+#freezeGauge[data-frozen]{color:#dcfaff;text-shadow:0 0 6px #53aee9}
 #freezeGauge>span{display:block;margin:3px 0;height:5px;border-radius:5px;overflow:hidden;background:#071828}
-#freezeFill{display:block;height:100%;background:currentColor;box-shadow:0 0 5px currentColor}
+#freezeFill{display:block;height:100%;background:repeating-linear-gradient(120deg,#fff6 0 2px,transparent 2px 11px),linear-gradient(90deg,#44b6f1,#b7f6ff 88%,white);box-shadow:0 0 5px #98efff}
 #glacierCall:not([hidden]){position:absolute;top:42%;left:50%;transform:translate(-50%,-50%);z-index:4;text-align:center;
  white-space:nowrap;letter-spacing:.1em;font-weight:900;font-size:clamp(19px,5vw,32px);color:#eeffff;
  padding:.3em 2.2em;text-shadow:0 2px 3px #00283f,0 0 9px #86e6ff;
  background:linear-gradient(90deg,transparent,#00355ada 18%,#124969de 82%,transparent)}
 #glacierCall:not([hidden])::before,#glacierCall:not([hidden])::after{content:"❄";margin:0 .5em;color:#a6eaff}
+#hud:has(#freezeGauge:not([hidden])) #glacierCall:not([hidden]){
+ pointer-events:none;letter-spacing:0;padding:.33em 1.1em;font-size:clamp(15px,4.6vw,23px);
+ background:linear-gradient(90deg,transparent,#053653ed 12%,#114e72ed 88%,transparent)}
 @media(orientation:portrait){
+ #hud:has(#freezeGauge:not([hidden])) #glacierCall:not([hidden]){top:63%}
  body[data-phase="fight"]:not([data-auto-reel]):has(#freezeGauge:not([hidden])) #message:not([data-wear]){
   top:max(34%,calc(298px + max(4px,env(safe-area-inset-top))))}
 }
@@ -862,8 +867,8 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
 <script src="rpg/glacier/fish-art.js?v=ice-art-1"></script>
-<script src="rpg/glacier/scene.js?v=ice-rim-1"></script>
-<script src="rpg/glacier/combat.js?v=ice-rim-1"></script>
+<script src="rpg/glacier/scene.js?v=first-ice-2"></script>
+<script src="rpg/glacier/combat.js?v=first-ice-2"></script>
 <script src="rpg/glacier/tailor.js?v=snow-poses-1"></script>
 <script src="rpg/castle/whales.js?v=111"></script>
 <script src="rpg/castle/battle.js?v=weapon-1"></script>

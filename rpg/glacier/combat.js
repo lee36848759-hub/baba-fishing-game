@@ -47,14 +47,18 @@ const GlacierCombat=(()=>{
    const pct=Math.floor(state.ratio*100+1e-7),loss=Math.floor(state.loss*100+1e-7);
    const left=Math.max(0,Math.ceil(timeLimit-age-1e-8));
    const remaining=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
-   const label=(state.ratio===1?'❄ 빙결 ':'❄ 결빙 ')+pct+'% · 능력치 −'+loss+'% · '+remaining+' 남음';
+   const label=(state.ratio===1?'❄ 빙결 ':'❄ 한기 ')+pct+'% · 능력치 −'+loss+'% · '+remaining+' 남음';
    if($('freezeReadout').textContent!==label){
     $('freezeReadout').textContent=label;
     $('freezeFill').style.width=pct+'%';
     bar.toggleAttribute('data-warning',state.ratio>=warning);
+    bar.toggleAttribute('data-frozen',state.ratio===1);
    }
   }
-  const line=state?.immune&&age<2?'빙하의 가호':'';
+  let line='';
+  if(state?.immune&&age<2)line='빙하의 가호';
+  if(show&&age<2)line='추위로 능력치 감소';
+  if(show&&state.ratio===1&&age<state.duration+2)line='빙결 · 능력치 −'+maxLoss*100+'%';
   if(sign.hidden===!!line)sign.hidden=!line;
   if(line&&sign.textContent!==line)sign.textContent=line;
  }

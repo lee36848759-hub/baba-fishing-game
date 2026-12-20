@@ -9,7 +9,10 @@ function setup(Worker){
  const layers=[],overlays=[];
  function createElement(){
   const canvas={};
-  const ctx=new Proxy({canvas,draws:0,crystals:0},{
+  const ctx=new Proxy({canvas,draws:0,crystals:0,fills:[],
+   fillRect(...args){this.draws++;this.fills.push(args)},
+   drawImage(){this.draws++;if(this.globalCompositeOperation==='destination-out')this.maskOpacity=this.globalAlpha}
+  },{
    get(obj,key){return obj[key]??(()=>{obj.draws++;if(key==='ellipse')obj.crystals++;return ctx})}
   });
   layers.push(ctx);
@@ -99,35 +102,39 @@ test('cold fights fade in the finished sheet and rotation preserves frost during
  assert.equal(overlays.at(-1).alpha,halfOpacity);
 });
 
-test('a slow worker cannot leave a blank first frame, and the fallback rim is reused',()=>{
+test('a slow worker still shows a full sheet on the first frame and reuses it',()=>{
  class Worker{postMessage(){} terminate(){}}
  const {frost,layers}=setup(Worker);
  const start=frost(390,844,0);
  assert.ok(start.alpha>0);
  assert.deepEqual(start.rect,[0,0,390,844]);
+ assert.deepEqual(layers[0].fills[0],[0,0,start.img.width,start.img.height]);
  const next=frost(390,844,1/60);
  assert.equal(next.img,start.img);
  assert.ok(next.alpha>start.alpha);
  assert.equal(layers.length,1);
 });
 
-test('the lens follows the freeze gauge, from a visible rim to translucent ice at the center',()=>{
+test('the center is frosty at hook time, intensifies immediately and stays frozen at the cap',()=>{
  const page=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
  assert.match(page,/if\(winter\?\.exposed\)GlacierScene\.frost\(ctx,w,h,winter\.ratio,/);
  const {warm,frost,layers}=setup();
  for(let i=0;i<40;i++)warm();
- const edge=frost(390,844,0),cut=layers[1];
- assert.ok(edge.alpha>0);
- assert.equal(cut.globalAlpha,1);
- const middle=frost(390,844,.5);
- assert.ok(middle.alpha>edge.alpha);
- assert.equal(cut.globalAlpha,1);
- const full=frost(390,844,1);
- assert.ok(full.alpha>middle.alpha&&full.alpha<1);
- assert.ok(cut.globalAlpha>0&&cut.globalAlpha<1);
+ const cut=layers[1];
+ function center(progress){
+  const frame=frost(390,844,progress);
+  return (1-cut.maskOpacity)*frame.alpha;
+ }
+ const start=center(0);
+ assert.ok(start>.1);
+ let last=start;
+ for(const progress of [1/60,.25,.5,.75,1]){
+  const strength=center(progress);
+  assert.ok(strength>last&&strength<1);
+  last=strength;
+ }
  const cost=cut.draws;
- assert.equal(frost(390,844,1).alpha,full.alpha);
+ assert.equal(center(1),last);
  assert.equal(cut.draws,cost);
- assert.equal(frost(390,844,0).alpha,edge.alpha);
- assert.equal(cut.globalAlpha,1);
+ assert.equal(center(0),start);
 });

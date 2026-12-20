@@ -97,15 +97,18 @@ for(const [name,seconds] of [[null,30],['범고래',60],['흰긴수염고래',60
   assert.equal(live.assignedCatch.boss,!!name);
   if(!name)assert.equal(live.assignedCatch.champion,true);
   assert.equal(winter.duration,seconds);
-  const nodes={freezeGauge:{hidden:true,toggleAttribute(k,v){this[k]=v}},freezeFill:{style:{}},freezeReadout:{},glacierCall:{}};
+  const nodes={freezeGauge:{hidden:true,toggleAttribute(k,v){this[k]=v}},freezeFill:{style:{}},freezeReadout:{},glacierCall:{hidden:true}};
   for(const [age,pct,loss,suffix] of [[0,0,0,'3:00'],[seconds/4,25,15,name?'2:45':'2:53'],
    [seconds/2,50,30,name?'2:30':'2:45'],[seconds*.8,80,48,name?'2:12':'2:36'],
    [seconds,100,60,name?'2:00':'2:30'],[179.99,100,60,'0:01'],[180,100,60,'0:00']]){
    GlacierCombat.chill(winter,age);
    GlacierCombat.readout(id=>nodes[id],winter,age);
-   assert.equal(nodes.freezeReadout.textContent,(pct===100?'❄ 빙결 ':'❄ 결빙 ')+pct+'% · 능력치 −'+loss+'% · '+suffix+' 남음');
+   assert.equal(nodes.freezeReadout.textContent,(pct===100?'❄ 빙결 ':'❄ 한기 ')+pct+'% · 능력치 −'+loss+'% · '+suffix+' 남음');
+   assert.equal(nodes.glacierCall.hidden?null:nodes.glacierCall.textContent,
+    age===0?'추위로 능력치 감소':age===seconds?'빙결 · 능력치 −60%':null);
    assert.equal(nodes.freezeFill.style.width,pct+'%');
    assert.equal(nodes.freezeGauge['data-warning'],pct>=80);
+   assert.equal(nodes.freezeGauge['data-frozen'],pct===100);
    approx(winter.ratio,pct/100);
    approx(winter.loss,loss/100);
    approx(winter.ability,1-loss/100);
