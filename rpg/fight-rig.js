@@ -153,7 +153,8 @@ const FightRig = (() => {
  const equipmentImage=BabaArt.material;
  function prepare(hero){return GripArt.prepare(hero);}
  function prepareGear(gear,hero){
-  if(gear.rod==='staffUpper'){staffArt(hero);BabaArt.image('rpg/rig/staff-views.webp');return;}
+  if(gear.reel==='electricReel'||gear.rod==='staffUpper')GripArt.prepareHeld(hero,gear.sleeves);
+  if(gear.rod==='staffUpper'){staffPlate();staffArt(hero);BabaArt.image('rpg/rig/staff-views.webp');return;}
   if(!gear.bait)GripArt.prepareSpin(hero,gear.sleeves);
   GripArt.prepare(hero,gear.bait);
   if(blueImage(gear)){BabaArt.image(rightBaitAtlas.path);paddles();BabaArt.image('rpg/rig/grips/trigger-seat.webp');return;}
@@ -612,11 +613,58 @@ const FightRig = (() => {
   }
   return staffPortrait;
  }
+ // The staff remains a single 3:4 layer registered at the original tip and
+ // butt. Narrow the shaft across its axis. Each jewel keeps its proportions.
+ let staffShaft,staffCache;
+ function staffPlate(){
+  return staffShaft??=BabaArt.image('rpg/rig/staff-shaft.webp');
+ }
+ function slimPlate(p,shaft,ratio){
+  const theta=Math.atan2(1177,688);
+  p.save();p.translate(92,8);p.rotate(theta);
+  function span(from,to,start,end,thickness){
+   p.save();p.beginPath();p.rect(start,-220,end-start+.65,440);p.clip();
+   p.translate(start,0);p.scale((end-start)/(to-from),thickness);
+   p.translate(-from,0);p.rotate(-theta);p.translate(-92,-8);
+   p.drawImage(shaft,0,0,960,1280);
+   p.restore();
+  }
+  span(-100,341,-78,266,.78);
+  span(341,1267,266,1297,ratio);
+  span(1267,1500,1297,1460,.70);
+  p.restore();
+ }
+ function paintedStaff(hero,scene,sleeves,ratio){
+  const shaft=staffPlate();
+  const pair=GripArt.held(hero,scene,sleeves,true);
+  if(!pair||!BabaArt.ready(shaft))return null;
+  const art=equipmentImage(shaft,scene,.90);
+  if(staffCache?.art===art&&staffCache.pair===pair&&staffCache.ratio===ratio)return staffCache.canvas;
+  const canvas=document.createElement('canvas');canvas.width=1536;canvas.height=1344;
+  const p=canvas.getContext('2d');
+  p.imageSmoothingEnabled=true;p.imageSmoothingQuality='high';
+  p.translate(288,0);
+  // Shadow inside the lower fist, behind the thinner shaft.
+  p.beginPath();p.ellipse(668,955,32,73,-.48,0,Math.PI*2);
+  p.fillStyle=pair.hoof?"#422611":"#62331d";p.fill();
+  slimPlate(p,art,ratio);
+  p.beginPath();p.moveTo(255,239);p.quadraticCurveTo(490,445,478,595);
+  p.strokeStyle='#253343';p.lineWidth=5;p.stroke();p.strokeStyle='#d8d0b2';p.lineWidth=2;p.stroke();
+  GripArt.staffPalms(p,pair);
+  staffCache={canvas,pair,art,ratio};return canvas;
+ }
  function illustratedStaff(ctx,hero,w,h,contact,pose,scene,forged=false,discharge=null,sleeves){
-  const portrait=staffArt(hero);
-  if(!BabaArt.ready(portrait))return false;
-  const art=equipmentImage(portrait,scene,.90,sleeves?.staff);
-  const width=Math.min(w*.93,h*.69),height=width*portrait.naturalHeight/portrait.naturalWidth;
+  const width=Math.min(w*.93,h*.69),height=width*4/3;
+  // Match a standard spinning rod at the base on any screen. The raw
+  // shaft is 52 pixels wide in the staff’s 960-pixel coordinate space.
+  const blank=2*blankRadius({rod:true})*spinThickness*Math.min(h*.00122,w*.00217);
+  let art=paintedStaff(hero,scene,sleeves,blank*960/(52*width));
+  const padded=!!art;
+  if(!art){
+   const portrait=staffArt(hero);
+   if(!BabaArt.ready(portrait))return false;
+   art=equipmentImage(portrait,scene,.90,sleeves?.staff);
+  }
   const left=w<h?(w-width)*.5:w*.57-width*.5;
   const pivotX=left+width*.76,pivotY=h+height*.016;
   const rotation=Math.max(-.055,Math.min(.055,(pose.lift||0)*.22+(pose.roll||0)*.30));
@@ -628,7 +676,11 @@ const FightRig = (() => {
   ctx.quadraticCurveTo(mid.x,mid.y,contact.x,contact.y);ctx.stroke();
   ctx.translate(pivotX,pivotY);ctx.rotate(rotation);
   if(forged)rodAura(ctx,{x:0,y:0},[{x:sx,y:sy}],width*.05,true);
-  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(art,localX,localY,width,height);ctx.restore();
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  // The original 960 × 1280 frame starts 288 pixels inside the padded plate.
+  if(padded)ctx.drawImage(art,localX-width*.3,localY,width*1.6,height*1.05);
+  else ctx.drawImage(art,localX,localY,width,height);
+  ctx.restore();
   if(discharge){
    const grip=(u,v)=>{
     const dx=localX+width*u,dy=localY+height*v;
@@ -641,11 +693,12 @@ const FightRig = (() => {
  function poweredRig(ctx,gear,hero,guide){
   // The first cell looks down onto the control panel. Its top points toward
   // the rod tip, and the crank projects to the angler's right.
+  const pair=GripArt.held?.(hero,gear.scene,gear.sleeves);
   const hoof=hero==='chopper',narrow=hero==='luffy'||hero==='robin'||hero==='zoro';
   const palmAxis=narrow ? .36 : .30,palmHeight=narrow?43:46;
   const mount=(point,pad,feed)=>{
    const thumb=point(pad);
-   if(!hoof){
+   if(!hoof&&!pair){
     // The rear half of the palm must stop at the blank.
     ctx.save();ctx.beginPath();ctx.rect(-140,0,280,135);ctx.clip();
     GripArt.palm(ctx,hero,thumb,palmAxis-angle,palmHeight,gear,true,true);
@@ -658,25 +711,28 @@ const FightRig = (() => {
   };
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);
   const pad=narrow?[.29,.61]:[.395,.65];
-  const view=modelView(ctx,gear,0,184,!hoof,-7,point=>mount(point,pad,[.39,.22]),-Math.PI/2);
+  const view=modelView(ctx,gear,0,184,!!pair||!hoof,-7,point=>mount(point,pad,[.39,.22]),-Math.PI/2);
   let point=view?.point,thumb=pad,knob=[.742,.72];
   if(!view){
    // The inventory illustration has different proportions and its own shoe.
    const p=profile(gear),base=reelGeometry(gear,p,p.width,reelMount(gear),-1.35);
    point=base.point;thumb=narrow?[.26,.52]:[.36,.56];knob=[.72,.72];
-   reelBody(ctx,gear.img,{...p,clip:[[0,0],[.726,0],[.726,1],[0,1]]},base,!hoof,gear.scene,gear.reelGlow,
+   reelBody(ctx,gear.img,{...p,clip:[[0,0],[.726,0],[.726,1],[0,1]]},base,!!pair||!hoof,gear.scene,gear.reelGlow,
     point=>mount(point,thumb,[.36,.21]));
   }
   ctx.restore();
   const at=uv=>project(...point(uv));
-  if(hoof)GripArt.hoof(ctx,'hoofRod',at([.23,.80]),63,.62,gear);
+  const contact=at(knob);
+  if(pair)GripArt.motorSupport(ctx,pair,at(hoof?[.23,.80]:thumb));
+  else if(hoof)GripArt.hoof(ctx,'hoofRod',at([.23,.80]),63,.62,gear);
   else GripArt.palm(ctx,hero,at(thumb),palmAxis,palmHeight,gear,false,true);
   // The motor retrieves line with a stationary handle. Both hands stay
   // registered to the same frame through drag, strikes and rod recoil.
   // The hoof sits on the knob itself. Usopp's grip is registered at the wrist-side edge.
   if(hoof)knob=view?[.88,.74]:[.87,.78];
   if(hero==='usopp')knob=view?[.95,.93]:[.94,.84];
-  GripArt.knob(ctx,hero,at(knob),38,true,gear,.14,true);
+  if(pair)GripArt.motorKnob(ctx,pair,at(knob),contact);
+  else GripArt.knob(ctx,hero,at(knob),38,true,gear,.14,true);
  }
  // The spindle projects toward the player's left. Local +Y points left
  // once the rod is upright. The crank turns in the perpendicular plane.
@@ -913,11 +969,11 @@ const FightRig = (() => {
    return [x+sign*tx,y+ty-geometry.footY];
   }
  }
- function staff(ctx,img,x,y,axis,length,view=0,scene='fishing',forged=false,hero,sleeves){
+ function staff(ctx,img,x,y,axis,length,view=0,scene='fishing',forged=false,hero,sleeves,thickness){
   const atlas=BabaArt.image('rpg/rig/staff-views.webp'),ready=!!atlas.naturalWidth;
   const source=ready?atlas:img;if(!source?.naturalWidth)return;
   const sw=source.naturalWidth/(ready?3:1),sh=source.naturalHeight;
-  const height=length*1.18,width=height*sw/sh,col=ready?view:0;
+  const height=length*1.18,width=height*sw/sh*.46,col=ready?view:0;
   if(forged){
    ctx.save();ctx.translate(x,y);ctx.rotate(axis+Math.PI/2);
    rodAura(ctx,{x:0,y:height-length},[{x:0,y:-length}],height*.036,true);
@@ -925,7 +981,19 @@ const FightRig = (() => {
   }
   if(hero)staffHands(ctx,hero,x,y,axis,length,scene,true,sleeves);
   ctx.save();ctx.translate(x,y);ctx.rotate(axis+Math.PI/2);
-  ctx.drawImage(equipmentImage(source,scene,.82),col*sw,0,sw,sh,-width*.5,-length,width,height);
+  const art=equipmentImage(source,scene,.82);
+  if(ready){
+   // Match the blank in the field and cabin without flattening either jewel.
+   const shaft=thickness||Math.max(1.6,height*.011);
+   const head=Math.min(height*.15,shaft*18),tail=Math.min(height*.085,shaft*10);
+   const column=col*sw;
+   function section(top,bottom,dy,dh,dw){
+    ctx.drawImage(art,column,sh*top,sw,sh*(bottom-top),-dw*.5,dy,dw,dh);
+   }
+   section(.25,.87,-length+head-.5,height-head-tail+1,shaft*sw/40);
+   section(0,.25,-length,head,head*sw/(.25*sh));
+   section(.87,1,-length+height-tail,tail,tail*sw/(.13*sh));
+  }else ctx.drawImage(art,0,0,sw,sh,-width*.5,-length,width,height);
   ctx.restore();
   if(hero)staffHands(ctx,hero,x,y,axis,length,scene,false,sleeves);
  }

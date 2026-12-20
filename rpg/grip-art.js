@@ -346,5 +346,119 @@ const GripArt = (() => {
   ctx.drawImage(art,0,0,470,art.height,-385,-112,470,art.height);
   ctx.restore();
  }
- return {prepare,rod,cabinRod,palm,knob,hoof,prepareSpin,spinning,spinningRod,spinningCrank};
+ // Both fixed grips use the same lit sleeves as the spinning set. Only the
+ // supporting palm changes with the implement held in the left hand.
+ let supportImage,supportKey,heldPose;
+ function prepareHeld(hero,snow){
+  prepareSpin(hero,snow);
+  const key=hero==='chopper'?'support-hooves':hero==='usopp'?'support-tan':'support';
+  if(key!==supportKey){
+   supportKey=key;supportImage=BabaArt.image('rpg/hands/painted/'+key+'.webp');
+  }
+  return supportImage;
+ }
+ function surface(width,height){
+  const canvas=document.createElement('canvas');
+  canvas.width=width;canvas.height=height;return canvas.getContext('2d');
+ }
+ function wrist(staff){
+  return staff?[263,486,.57]:[282,517,.225];
+ }
+ // Match the complexion of the original wrist after lighting. Preserve the
+ // fur, blue shaft, reflected highlights and creases of each grip.
+ const complexion={zoro:[-16,-28,-31],nami:[7,15,18],usopp:[-4,-7,-7],robin:[1,5,9]};
+ function tintPalm(ctx,hero,snow){
+  const tint=snow&&hero!=='usopp'&&hero!=='chopper'?[5,10,14]:complexion[hero];
+  if(!tint)return;
+  let pixels;
+  try{pixels=ctx.getImageData(0,0,627,624)}catch{return}
+  if(!pixels)return;
+  const d=pixels.data;
+  for(let i=0;i<d.length;i+=4){
+   if(!d[i+3]||d[i]<=d[i+2])continue;
+   const f=Math.min(1,(d[i]-d[i+2])/60,d[i]/135,(270-d[i])/34);
+   d[i]+=tint[0]*f;d[i+1]+=tint[1]*f;d[i+2]+=tint[2]*f;
+  }
+  ctx.putImageData(pixels,0,0);
+ }
+ function makePalm(art,staff,hoof,hero,snow){
+  const p=surface(627,624);
+  p.drawImage(art,staff?627:0,0,627,624,0,0,627,624);
+  tintPalm(p,hero,snow);
+  if(staff){
+   // Expose the actual blue shaft where it emerges from the fist.
+   clearGrip(p,hoof?'M392 395L449 343L527 449L411 488Z':
+    'M392 396Q427 421 479 405L524 485L444 506Z');
+  }
+  // Fade perpendicular to the wrist so the blend stays inside the arm.
+  const [x,y,turn]=wrist(staff);
+  p.translate(x,y);p.rotate(turn);
+  const fade=p.createLinearGradient(0,hoof?-24:-14,0,hoof?4:19);
+  fade.addColorStop(0,'#fff');fade.addColorStop(1,'#fff0');
+  p.globalCompositeOperation='destination-in';p.fillStyle=fade;p.fillRect(-1000,-1000,2000,2000);
+  return p.canvas;
+ }
+ function held(hero,scene,sleeves,staff=false){
+  const support=prepareHeld(hero,sleeves);
+  if(typeof document==='undefined'||!BabaArt.ready(support))return null;
+  const outfit=spinning(hero,{scene,sleeves});
+  if(!outfit)return null;
+  if(heldPose?.art===outfit.art&&heldPose.staff===staff&&heldPose.hero===hero)return heldPose;
+  const palm=makePalm(BabaArt.material(support,scene,.90),staff,outfit.hoof,hero,sleeves);
+  const pair={...outfit,hero,palm,staff,snow:!!sleeves};
+  if(!staff&&hero==='usopp'&&!sleeves)pair.knob=bareKnob(pair.art,pair.scale);
+  return heldPose=pair;
+ }
+ function sleeve(ctx,pair){
+  const {art,hoof,snow,staff}=pair;
+  const [x,y,turn]=wrist(staff);
+  const size=hoof?1.25:staff?1.35:1.32;
+  ctx.save();ctx.translate(x,y);ctx.rotate(turn);ctx.scale(size,size);
+  ctx.translate(hoof?(staff&&!snow?-210:-203):snow?-195:-185,snow?(hoof?-461:-304):hoof?-354:-329);
+  const edge=snow?(hoof?'M0 504Q194 323 456 512':'M0 373Q28 312 105 280Q202 238 298 282Q392 313 440 414'):
+   pair.hero==='usopp'?'M0 442L91 393Q96 337 146 321Q185 306 226 321Q262 332 277 368L328 440H440':hoof?'M0 431Q109 428 132 324Q198 312 263 325Q285 379 314 438H440':'M0 324Q133 242 248 310Q250 395 290 416H440';
+  ctx.clip(new Path2D(edge+'V1680H0Z'));
+  ctx.drawImage(art,0,0,470,art.height,0,0,470,art.height);ctx.restore();
+ }
+ function support(ctx,pair,at){
+  const {scale,hoof,palm,staff}=pair;
+  const m=(staff?.521:.214)*scale/.316;
+  ctx.save();ctx.translate(...at);ctx.scale(m,m);
+  if(staff)ctx.translate(-389,-282);
+  else if(hoof)ctx.translate(-350,-198);
+  else ctx.translate(-405,-81);
+  const cuff=pair.snow||pair.hero==='usopp';
+  if(!cuff)sleeve(ctx,pair);
+  ctx.drawImage(palm,0,0);
+  if(cuff)sleeve(ctx,pair);
+  ctx.restore();
+ }
+ function motorSupport(ctx,pair,at){
+  support(ctx,pair,at);
+ }
+ // The striped band belongs only on the left wrist. Combine the mirrored
+ // knob grip with the original bare right forearm once, before animation.
+ function bareKnob(art,scale){
+  const p=surface(470,art.height);
+  p.drawImage(art,0,0,470,310,0,0,470,310);
+  const fade=p.createLinearGradient(0,284,0,310);
+  fade.addColorStop(0,'#fff');fade.addColorStop(1,'#fff0');
+  p.globalCompositeOperation='destination-in';p.fillStyle=fade;p.fillRect(0,0,470,310);
+  p.globalCompositeOperation='destination-over';p.translate(925,-66);p.scale(-1,1);
+  p.drawImage(art,470,344,art.width-470,art.height-344,470,344,art.width-470,art.height-344);
+  return {art:p.canvas,scale};
+ }
+ function motorKnob(ctx,pair,at,contact){
+  ctx.save();ctx.translate(...at);
+  ctx.translate(contact[0]-at[0],contact[1]-at[1]);
+  ctx.rotate(-.49);ctx.scale(-.96,.96);
+  spinningCrank(ctx,pair.knob||pair,[0,0],1,0);ctx.restore();
+ }
+ function staffPalms(ctx,pair){
+  support(ctx,pair,[469,607]);
+  ctx.save();ctx.translate(660,942);ctx.rotate(1.081);
+  const size=.666/.316;ctx.scale(size,size);
+  spinningRod(ctx,pair);ctx.restore();
+ }
+ return {prepareHeld,held,motorSupport,motorKnob,staffPalms,prepare,rod,cabinRod,palm,knob,hoof,prepareSpin,spinning,spinningRod,spinningCrank};
 })();
