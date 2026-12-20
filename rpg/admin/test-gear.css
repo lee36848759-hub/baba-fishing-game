@@ -1,0 +1,39 @@
+#menu #testBossRow #trialGearOpen,#rpgTabs .trialGearOpen{
+ flex:none;width:auto;min-height:42px;margin:0;padding:7px 10px;white-space:nowrap;
+ background:linear-gradient(#fce3a6,#d69b4c);border:1px solid #ffdfa7;border-radius:9px;color:#311b08;font-size:14px;font-weight:800;text-shadow:none
+}
+#trialGear{
+ box-sizing:border-box;width:min(94vw,470px);max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;
+ color:#fbeccd;background:linear-gradient(160deg,#35251a,#1c160f 70%);border:1px solid #d9a86b;border-radius:16px;
+ padding:16px 16px 0;text-align:left;font:15px/1.45 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere;
+ box-shadow:0 14px 60px #000a
+}
+#trialGear::backdrop{background:#060b11b8}
+#trialGear [hidden]{display:none!important}
+#trialGear header,#trialGear section,#trialGear footer>div:last-child{display:flex;align-items:center;gap:10px}
+#trialGear header{justify-content:space-between}
+#trialGear h2{margin:0;color:#ffdc99;font-size:20px}
+#trialGear p{font-size:14px;margin:8px 0 12px;color:#f4dfc1}
+#trialGear button,#trialGear input{
+ box-sizing:border-box;min-height:43px;padding:8px 10px;color:inherit;font:inherit;background:#4d3624;
+ border:1px solid #b88953;border-radius:9px;text-shadow:none;cursor:pointer;margin:0;position:static;width:auto
+}
+#trialGear .tgFields,#trialGear details>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#trialGear .tgFields>div{min-width:0}
+#trialGear .tgFields .tgWide{grid-column:1/-1}
+#trialGear .tgFields span,#trialGear label,#trialGear small{font-size:13px;color:#f5d8ac}
+#trialGear .babaPicker{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin-top:3px}
+#trialGear .babaPicker span{color:#fff8e9;font-size:15px}
+#trialGear summary{padding:10px 0;color:#ffda87;cursor:pointer}
+#trialGear input{width:100%;display:block;min-width:0;margin-top:3px;background:#211810;color:#fff;font-size:16px}
+#trialGear input:invalid{border-color:#ff796e}
+#trialGear section{padding:11px;border-radius:10px;background:#15100c99;margin:10px 0 6px}
+#trialGear section img{width:22%;max-width:82px;aspect-ratio:1;object-fit:contain}
+#trialGear section strong{color:#ffde98}
+#trialGear section p{margin:4px 0 0;font-size:13px}
+#trialGear footer{position:sticky;bottom:0;padding:8px 0 13px;background:#1c160f}
+#trialGear footer [role=status]:not(:empty){color:#ffe1a8;font-weight:700;padding:4px 0 8px}
+#trialGear footer button{flex:1;font-weight:700}
+#trialGear footer button:last-child{background:linear-gradient(#ffdf97,#dea154);color:#301b08}
+#trialGear button:disabled{opacity:.55}
+@media(max-width:360px){#trialGear{padding-inline:10px}#trialGear footer button{padding:6px 2px;font-size:14px}}

@@ -1,6 +1,48 @@
 'use strict';
 
 const adminTestCoins=100_000_000;
+const trialEquipmentTypes={rod:'로드',reel:'릴',jig:'지그',acc:'장신구',hat:'모자',shirt:'상의',pants:'하의',boots:'신발'};
+
+// Only invoked on the in-memory snapshot of a verified test session. Equip
+// through the ordinary commands to preserve presets, wear and slot checks.
+function equipAdminTestItem(RPG,s,{id,stage=0,slot,expectedHero}){
+ const c=RPG.current(s);
+ if(!c||c.hero!==expectedHero)throw Error('테스트 캐릭터를 다시 확인해 주세요.');
+ function stock(key){
+  const g=RPG.goods[key];
+  const worn=g.type==='acc'?c.slots[slot]===key:c[g.type]===key;
+  const needed=RPG.wearers(s,key).length+(worn?0:1);
+  c.bag[key]=Math.max(c.bag[key]||0,needed);
+ }
+ function unpair(){
+  if(RPG.isStaff(c))RPG.command(s,'staffOff');
+  if(RPG.isElectric(c))RPG.command(s,'electricOff');
+ }
+ if(stage===0&&id==='snowSet'){
+  for(const key of RPG.glacierRecipes){stock(key);RPG.command(s,'equip',key)}
+  return id;
+ }
+ if(stage===0&&(id==='starterRod'||id==='starterReel')){
+  unpair();
+  RPG.command(s,'starter',id==='starterRod'?'rod':'reel');
+  return id;
+ }
+ const key=RPG.grantItemKey(id,stage),g=key&&RPG.goods[key];
+ if(!g||!Object.hasOwn(trialEquipmentTypes,g.type)||RPG.canonicalAncient(id)!==id)
+  throw Error('착용할 장비와 강화 단계를 확인해 주세요.');
+ if(g.type==='rod'||g.type==='reel')unpair();
+ if(g.set){
+  const [set,parts]=Object.entries(RPG.tackleSets).find(([,ids])=>ids.includes(id));
+  const pair=parts.map(part=>RPG.grantItemKey(part,stage));
+  pair.forEach(stock);
+  // Specify both halves: there can already be stronger spares in the bag.
+  for(const part of pair)RPG.command(s,set+'On',part);
+ }else{
+  stock(key);
+  RPG.command(s,'equip',key,g.type==='acc'?slot:null);
+ }
+ return key;
+}
 
 // Build a new inventory, never a copy of a member profile. Use the same
 // equipment, enhancement and preset checks that apply in the locker.
@@ -103,7 +145,7 @@ function createAdminTestSession(RPG,owner){
    ready=true;
   }
   const boss=action==='start'&&p.location!=='poseidonSea'?bossAt(p.location):null;
-  return runLocal(action,p,storage,'admin-test',{boss,coins:adminTestCoins});
+  return runLocal(action,p,storage,'admin-test',{boss,coins:adminTestCoins,equip:equipAdminTestItem});
  }
  return {storage,request,bindBossPicker,bossAt};
 }

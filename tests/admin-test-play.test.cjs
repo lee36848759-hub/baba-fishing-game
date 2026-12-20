@@ -277,3 +277,126 @@ test('a test boss repeats until cleared and cannot follow the user to a differen
  assert.equal(BABA.testPlay.bossAt('poseidonSea'),'포세이돈');
  assert.ok(!picker.options.some(o=>/^(darkSea|descendantsSea)\//.test(o.value)));
 });
+
+test('trial equips every catalog item and rolled epic grade with every permitted forge stage',async()=>{
+ // A fresh trial for each stage keeps the temporary inventory small.
+ let checks=0;
+ for(let stage=0;stage<=7;stage++){
+  const {BABA,RPG,gameApi,refreshQuota,real,calls,saved}=load();
+  const before=JSON.stringify(real);
+  assert.ok(await refreshQuota());
+  for(let slot=0;slot<4;slot++)await gameApi('rpg',{op:'clear',id:null,slot});
+  const types=new Set(['rod','reel','jig','hat','shirt','pants','boots','acc']);
+  const ids=Object.keys(RPG.goods).filter(id=>types.has(RPG.goods[id].type));
+  assert.equal(ids.length,271);
+  for(const family of Object.keys(RPG.epicEquipment)){
+   const rolls=[1-Number.EPSILON,.70,.50,.10].map(r=>RPG.rollEpic(family,()=>r));
+   assert.deepEqual(rolls.map(id=>RPG.goods[id].grade),['S','A','B','C']);
+   ids.push(...rolls);
+  }
+  assert.equal(new Set(ids).size,295);
+  for(const id of ids){
+   const key=RPG.grantItemKey(id,stage);
+   if(!key)continue;
+   const type=RPG.goods[id].type;
+   const packet={op:'testEquip',id,stage,expectedHero:'luffy'};
+   if(type==='acc')packet.slot=0;
+   await gameApi('rpg',packet);
+   const c=BABA.hero();
+   assert.equal(type==='acc'?c.slots[0]:c[type],key,id);
+   assert.ok(c.bag[key]>0,key);
+   assert.ok(RPG.tackleReady(c),key);
+   assert.equal(c.coins,100_000_000);
+   checks++;
+  }
+  assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
+  assert.equal(JSON.stringify(real),before);
+ }
+ // 266 upgradeable pieces × 8 stages, plus 29 fixed items.
+ assert.equal(checks,2157);
+});
+
+test('every wearable option is selectable in its own test gear category, including both starters',()=>{
+ const {RPG,ctx}=load();
+ const catalog=vm.runInContext(read('rpg/admin/test-gear.js')+'\n;adminGearCatalog(RPG)',ctx);
+ const entries=Object.entries(catalog).flatMap(([type,rows])=>Array.from(rows,row=>{
+  assert.ok(row.label);
+  if(!['starterRod','starterReel'].includes(row.id))assert.equal(RPG.goods[row.id].type,type);
+  return row.id;
+ }));
+ const available=new Set(entries);
+ assert.equal(entries.length,available.size);
+ assert.equal(available.size,297);
+ assert.ok(available.has('starterRod')&&available.has('starterReel'));
+ for(const [id,g] of Object.entries(RPG.goods)){
+  assert.equal(available.has(id),['rod','reel','jig','acc','hat','shirt','pants','boots'].includes(g.type),id);
+ }
+ for(const kind of Object.keys(RPG.epicEquipment)){
+  for(const roll of [1-Number.EPSILON,.70,.50,.10])assert.ok(available.has(RPG.rollEpic(kind,()=>roll)));
+ }
+});
+
+test('trial changes both halves of paired tackles together, restores starter gear and equips the full snow set',async()=>{
+ const {BABA,RPG,gameApi,refreshQuota,real,calls,saved}=load();
+ const before=JSON.stringify(real);
+ assert.ok(await refreshQuota());
+ const equip=(id,stage=0)=>gameApi('rpg',{op:'testEquip',id,stage,expectedHero:'luffy'});
+ for(const [id,stage,kind] of [['staffUpper',7,'staff'],['electricReel',4,'electric'],['electricRod',1,'electric'],['staffLower',0,'staff']]){
+  await equip(id,stage);
+  const c=BABA.hero();
+  const [rod,reel]=RPG.tackleSets[kind];
+  assert.equal(c.rod,RPG.grantItemKey(rod,stage));
+  assert.equal(c.reel,RPG.grantItemKey(reel,stage));
+  assert.ok(RPG.tackleReady(c));
+ }
+ await equip('rodS0',1);
+ assert.equal(BABA.hero().rod,'forge1_rodS0');
+ assert.ok(!RPG.isStaff(BABA.hero())&&!RPG.isElectric(BABA.hero()));
+ await equip('starterRod');await equip('starterReel');
+ assert.equal(BABA.hero().rod,null);assert.equal(BABA.hero().reel,null);
+ assert.ok(RPG.tackleReady(BABA.hero()));
+ await equip('snowSet');
+ assert.equal(RPG.snowCount(BABA.hero()),4);
+ for(const id of RPG.glacierRecipes)assert.ok(BABA.hero().bag[id]>0);
+ await gameApi('rpg',{op:'create',id:'nami'});
+ assert.equal(RPG.level(BABA.hero()),200);
+ await gameApi('rpg',{op:'testEquip',id:'rodS21High',stage:7,expectedHero:'nami'});
+ assert.equal(BABA.hero().rod,'forge7_rodS21High');
+ assert.equal(BABA.hero().coins,100_000_000);
+ assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
+ assert.equal(JSON.stringify(real),before);
+});
+
+test('invalid trial equipment requests roll back without any member, device or temporary inventory mutation',async()=>{
+ const {BABA,gameApi,refreshQuota,real,calls,saved}=load();
+ const before=JSON.stringify(real);
+ assert.ok(await refreshQuota());
+ const valid={op:'testEquip',id:'orcaTooth',slot:3,stage:7,expectedHero:'luffy'};
+ await gameApi('rpg',valid);
+ assert.equal(BABA.hero().slots[3],'forge7_orcaTooth');
+ const snapshot=()=>[JSON.stringify(BABA.shopState()),BABA.testPlay.storage.getItem('baba.rpg.local.1')];
+ const initial=snapshot();
+ for(const bad of [
+  {id:'absentGear'},{id:'whaleLeather'},{id:'rustReel'},{id:'forge7_orcaTooth'},{id:'lab_orcaTooth'},
+  {stage:8},{stage:-1},{stage:1.5},{slot:-1},{slot:4},{expectedHero:'nami'},
+  {slot:1},{id:'soulNecklace',stage:1},{id:'snowSet',stage:7}
+ ]){
+  await assert.rejects(gameApi('rpg',{...valid,...bad}),JSON.stringify(bad));
+  assert.deepEqual(snapshot(),initial);
+ }
+ assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
+ assert.equal(JSON.stringify(real),before);
+});
+
+test('test equipment cannot reach live accounts or run mid-fight',async()=>{
+ for(const marker of [null,'member']){
+  const {BABA,gameApi,refreshQuota,real,calls,saved}=load({marker});
+  assert.ok(await refreshQuota());
+  if(marker)BABA.canSwitchPreset=()=>false;
+  const before=JSON.stringify([real,BABA.shopState()]);
+  await assert.rejects(gameApi('rpg',{op:'testEquip',id:'snowSet',stage:0,expectedHero:'luffy'}));
+  assert.deepEqual(calls,['status']);
+  assert.equal(JSON.stringify([real,BABA.shopState()]),before);
+  if(marker)assert.equal(saved.size,0);
+ }
+});

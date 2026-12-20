@@ -688,7 +688,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
 @media(min-width:790px) and (max-width:980px){
  #menu .modal #location{font-size:clamp(11px,1.35vw,13px)}
 }
-</style><link rel="stylesheet" href="rpg/glacier/tailor.css?v=123-1"><link rel="stylesheet" href="rpg/castle/court.css?v=queen-gate-1"><link rel="stylesheet" href="rpg/island/lab.css?v=scholar-size-1"><link rel="stylesheet" href="rpg/admin/character.css?v=3.19.1"><link rel="stylesheet" href="rpg/admin/equipment.css?v=3.19.0"><link rel="stylesheet" href="rpg/port/sources.css?v=3.19.2"><link rel="stylesheet" href="rpg/wings/locker.css?v=wing-balance-1"><style>
+</style><link rel="stylesheet" href="rpg/admin/test-gear.css?v=1"><link rel="stylesheet" href="rpg/glacier/tailor.css?v=123-1"><link rel="stylesheet" href="rpg/castle/court.css?v=queen-gate-1"><link rel="stylesheet" href="rpg/island/lab.css?v=scholar-size-1"><link rel="stylesheet" href="rpg/admin/character.css?v=3.19.1"><link rel="stylesheet" href="rpg/admin/equipment.css?v=3.19.0"><link rel="stylesheet" href="rpg/port/sources.css?v=3.19.2"><link rel="stylesheet" href="rpg/wings/locker.css?v=wing-balance-1"><style>
 #cabinWings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
 #rpgPanel[data-section="bag"] #cabinWings:not([hidden]){display:block;z-index:0}
 @media(max-width:680px) and (orientation:portrait){
@@ -742,9 +742,9 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
  <span class="soulName">영혼 흡수<span id="soulCount">2/2</span></span>
 </button><button id="power" disabled>⚡ 파워후킹 <span id="powerValue">0%</span></button><button id="drag">드랙 풀기</button><button id="reel">릴 감기</button><button id="readyMain" type="button">메인으로</button><button id="cast">채비 투하</button></div></div></div><dialog id="gameAdmin" aria-labelledby="gameAdminTitle"><header><h2 id="gameAdminTitle">관리자 설정</h2><form method="dialog" class="adminDismiss"><button id="closeGameAdmin" type="submit">닫기</button></form></header><section id="adminTestCard">
 <h3>테스트 캐릭터</h3>
-<small>루피 Lv.200 · 에픽 S급 크리스탈 로드와 릴 7강<br>어종도감 전체 공개 · 잔액 1억 코인 고정<br>장비 1번은 카운터 방어, 2번은 파워후킹 속공에 맞췄습니다.</small>
+<small>루피 Lv.200 · 에픽 S급 크리스탈 로드와 릴 7강<br>전체 장비 선택 · 도감 전체 공개 · 1억 코인 고정<br>장비 1번은 카운터 방어, 2번은 파워후킹 속공에 맞췄습니다.</small>
 <button class="grantAction" type="button" id="adminTestStart">루피로 테스트 시작</button>
-<small id="adminTestHint" role="status">테스트 화면 상단에서 보스전을 선택할 수 있습니다. 테스트 출조와 조과는 회원 기록과 분리됩니다. 종료하거나 새로고침하면 원래 캐릭터로 돌아갑니다.</small>
+<small id="adminTestHint" role="status">테스트 화면 상단에서 보스전과 착용 장비를 선택할 수 있습니다. 테스트 출조와 조과는 회원 기록과 분리됩니다. 종료하거나 새로고침하면 원래 캐릭터로 돌아갑니다.</small>
 </section><section id="adminNotice"></section><section><details id="memberRoster"><summary>게임 회원 명단 <span id="rosterCount"></span></summary><label>닉네임 검색<input type="search" id="rosterSearch" placeholder="닉네임 입력"></label><div id="rosterList"></div></details></section><section><h3>회원별 관리</h3><label>회원 검색<input id="grantSearch" type="search" placeholder="닉네임 입력"></label><label>대상 회원<select id="grantTarget"></select></label><label>캐릭터<select id="levelHero"></select></label><div class="ac-shortcuts"><button type="button" id="adminGearOpen" disabled>장비 현황</button><button type="button" id="adminJournalOpen" disabled>도감 관리</button></div><h3>계정 지급</h3><div class="amounts"><label>오늘 추가 출조 횟수<input id="grantTrips" type="number" min="0" step="1" placeholder="0"></label><label>지급 코인<input id="grantCoins" type="number" min="0" step="1" placeholder="0"></label></div><label>아이템 검색<input id="grantItemSearch" type="search" placeholder="아이템 이름 또는 종류" autocomplete="off"></label><label>지급할 아이템<select id="grantItem"><option value="">선택 안 함</option></select></label><div id="grantItemOptions" hidden><div class="grantStock"><label id="grantForgeField" hidden>강화 단계<select id="grantForgeLevel" disabled></select></label><label>지급 수량<input id="grantQuantity" type="number" min="1" max="2147483647" step="1" inputmode="numeric" value="1" required></label></div><small id="grantForgePreview" aria-live="polite"></small><button id="grantNewsToggle" type="button" aria-pressed="false" aria-controls="grantMessageField">보물소식 알림 꺼짐</button><label id="grantMessageField" hidden>보물소식 멘트 (선택)<input id="grantNewsMessage" type="text" maxlength="200" placeholder="비워 두면 기본 획득 문구로 표시"></label></div><small>추가 출조는 다음 리셋까지 사용할 수 있습니다. 스태미나는 별도로 소모됩니다.</small><button id="grantSubmit" class="grantAction" type="button">선택 회원에게 지급</button><small id="grantStatus" role="status"></small><fieldset id="bossSettings" disabled><legend>회원별 보스 출현</legend>
 <label>낚시터<select id="adminBossLocation"></select></label>
 <label>보스<select id="adminBossSpecies"></select></label>
@@ -807,7 +807,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
   <use xlink:href="#forge-punch" transform="translate(47 295) scale(1.08 1.16)" fill="url(#forge-flare)"/>
  </g>
 </svg>
-<p class="portSpeech">돈 되는 건 뭐든지 거래해.</p><span class="portToken" hidden></span><div class="portNews" hidden aria-label="최근 고액 당첨"></div></div></div><aside><header><button type="button" data-back aria-label="뒤로">←</button><h2 id="portName"></h2><b data-balance></b></header><div id="portControls"></div><p class="portStatus" aria-live="polite"></p><button type="button" class="gold" data-port-home>메인으로</button></aside></dialog><div id="menu"><div class="modal"><h1 id="modalTitle">🎣 바바 대물낚시 v1.1.1</h1><div id="testFlag" role="status" hidden>관리자 권한 확인 중…</div><div id="testBossRow" hidden><label for="testBoss">보스전 선택</label><select id="testBoss" autocomplete="off"><option value="">일반 출조 · 무작위</option></select></div><p id="modalDesc"></p><button id="blockedMain" type="button" hidden>메인으로</button><canvas id="catchArt" width="700" height="330" hidden></canvas><div class="spotHeading"><span class="spotHeadingTitle"><label for="location">🎯 낚시 장소 선택</label><button id="openLogbook" type="button" aria-haspopup="dialog">📖 항해일지</button></span><small id="tripResetTime">출조 초기화 09시·13시·17시·21시</small><strong id="bungmanNews" role="status" style="color:#ffe1a8"></strong></div><select id="location" aria-describedby="tripResetTime"><option value="fishing">낚시터 ★ · 추천 Lv.1</option><option value="rocks">갯바위 ★★ · 추천 Lv.10</option><option value="deep">심해 ★★ · 추천 Lv.15</option><option value="windmill">풍차 마을 앞바다 ★★★ · 추천 Lv.25</option><option value="mystery">미스터리 섬 ★★★ · 추천 Lv.30</option><option value="scylla">스킬라의 해협 ★★★★ · Lv.40</option><option value="egghead">에그헤드 해역 ★★★★★ · Lv.55</option><option value="kingdom">가라앉은 왕국 ★★★★★ · Lv.65</option><option value="lighthouse">절망의 등대섬 ★★★★★ · Lv.73</option><option value="sunkenGate">백각기사의 침수 성문 ★★★★★★ · Lv.80</option><option value="dreamIsland">몽환의 섬 ★★★★★★★ · 심해 · Lv.85</option><option value="blackRoad">흑해로 가는 길 ★★★★★★★ · Lv.85 · 몽환섬지기 포획</option><option value="blackSea">심연의 흑해 ★★★★★★★ · Lv.90</option><option value="descendantsSea">후손들의 섬 ★★★★★ · Lv.95</option><option value="darkSea">암흑의 공포 ★★★★★★★ · Lv.97</option><option value="poseidonSea">포세이돈과의 조우 ★★★★★★★ · Lv.99</option><option value="ghostIsland">유령섬 ★★★★★★★ · Lv.100</option><option value="crystalGate">크리스탈성 입구 ★★★★★★★ · Lv.105 · 챔피언 이상</option><option value="crystalCastle">크리스탈성 정문 ★★★★★★★ · Lv.111 · 뿔고래와 문지기</option><option value="glacierRoad">빙하의 길 ★★★★★★★ · Lv.123 · 결빙 60초</option></select>
+<p class="portSpeech">돈 되는 건 뭐든지 거래해.</p><span class="portToken" hidden></span><div class="portNews" hidden aria-label="최근 고액 당첨"></div></div></div><aside><header><button type="button" data-back aria-label="뒤로">←</button><h2 id="portName"></h2><b data-balance></b></header><div id="portControls"></div><p class="portStatus" aria-live="polite"></p><button type="button" class="gold" data-port-home>메인으로</button></aside></dialog><div id="menu"><div class="modal"><h1 id="modalTitle">🎣 바바 대물낚시 v1.1.1</h1><div id="testFlag" role="status" hidden>관리자 권한 확인 중…</div><div id="testBossRow" hidden><label for="testBoss">보스전 선택</label><select id="testBoss" autocomplete="off"><option value="">일반 출조 · 무작위</option></select><button id="trialGearOpen" type="button" aria-haspopup="dialog">전체 장비</button></div><p id="modalDesc"></p><button id="blockedMain" type="button" hidden>메인으로</button><canvas id="catchArt" width="700" height="330" hidden></canvas><div class="spotHeading"><span class="spotHeadingTitle"><label for="location">🎯 낚시 장소 선택</label><button id="openLogbook" type="button" aria-haspopup="dialog">📖 항해일지</button></span><small id="tripResetTime">출조 초기화 09시·13시·17시·21시</small><strong id="bungmanNews" role="status" style="color:#ffe1a8"></strong></div><select id="location" aria-describedby="tripResetTime"><option value="fishing">낚시터 ★ · 추천 Lv.1</option><option value="rocks">갯바위 ★★ · 추천 Lv.10</option><option value="deep">심해 ★★ · 추천 Lv.15</option><option value="windmill">풍차 마을 앞바다 ★★★ · 추천 Lv.25</option><option value="mystery">미스터리 섬 ★★★ · 추천 Lv.30</option><option value="scylla">스킬라의 해협 ★★★★ · Lv.40</option><option value="egghead">에그헤드 해역 ★★★★★ · Lv.55</option><option value="kingdom">가라앉은 왕국 ★★★★★ · Lv.65</option><option value="lighthouse">절망의 등대섬 ★★★★★ · Lv.73</option><option value="sunkenGate">백각기사의 침수 성문 ★★★★★★ · Lv.80</option><option value="dreamIsland">몽환의 섬 ★★★★★★★ · 심해 · Lv.85</option><option value="blackRoad">흑해로 가는 길 ★★★★★★★ · Lv.85 · 몽환섬지기 포획</option><option value="blackSea">심연의 흑해 ★★★★★★★ · Lv.90</option><option value="descendantsSea">후손들의 섬 ★★★★★ · Lv.95</option><option value="darkSea">암흑의 공포 ★★★★★★★ · Lv.97</option><option value="poseidonSea">포세이돈과의 조우 ★★★★★★★ · Lv.99</option><option value="ghostIsland">유령섬 ★★★★★★★ · Lv.100</option><option value="crystalGate">크리스탈성 입구 ★★★★★★★ · Lv.105 · 챔피언 이상</option><option value="crystalCastle">크리스탈성 정문 ★★★★★★★ · Lv.111 · 뿔고래와 문지기</option><option value="glacierRoad">빙하의 길 ★★★★★★★ · Lv.123 · 결빙 60초</option></select>
 <details id="tripDetails" class="baba-fold">
  <summary>출조 정보 · 적용 효과<span class="tripRepair">수리 필요</span><span class="tripLogin">재인증 필요</span><span class="tripRetry">조회 실패</span></summary>
  <strong id="spotBoss"></strong>
@@ -852,7 +852,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=glacier-123-1"></script><script src="rpg/admin/test-play.js?v=journal-wallet-1"></script><script src="rpg/standby-wear.js?v=rod-condition-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=glacier-123-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=admin-test-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=glacier-123-1"></script><script src="rpg/admin/test-play.js?v=trial-gear-1"></script><script src="rpg/admin/test-gear.js?v=1"></script><script src="rpg/standby-wear.js?v=rod-condition-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=glacier-123-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=admin-test-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -1267,7 +1267,9 @@ const BABA = (() => {
     if(amount>=1000)s.portNews=[{nickname:'테스트',game:p.op,amount},...(s.portNews||[])].slice(0,5);
    }
   }
-  if(action==='rpg'&&p.op==='glacierCraft'){
+  if(action==='rpg'&&p.op==='testEquip'&&trial){
+   out.equipped=trial.equip(RPG,s,p);
+  }else if(action==='rpg'&&p.op==='glacierCraft'){
    if(!p.requestId||p.expectedHero!==s.active)throw Error('캐릭터를 다시 확인해 주세요.');
    const receipts=s.snowReceipts??=[];
    const previous=receipts.find(row=>row.requestId===p.requestId);
@@ -1291,7 +1293,10 @@ const BABA = (() => {
     RPG.command(s,p.op,p.id,p.slot);
     s.petReceipts=[...(s.petReceipts||[]).slice(-15),p.requestId];
    }
-  }else if(action==='rpg')out.crafted=RPG.command(s,p.op,p.id,p.slot);
+  }else if(action==='rpg'){
+   out.crafted=RPG.command(s,p.op,p.id,p.slot);
+   if(trial&&p.op==='create')RPG.current(s).xp=RPG.xpForLevel(RPG.maxLevel);
+  }
   if(action==='start'){
    let f=s.trips[p.playId];if(f?.poseidonPlayId||s.poseidonReceipts?.[p.playId])throw Error('이미 진행한 연전입니다.');if(!f){if(!RPG.tackleReady(RPG.current(s)))throw Error(RPG.tackleMessage);
     const gateLock=RPG.crystalGateLock(s,p.location);
@@ -1790,6 +1795,10 @@ const BABA = (() => {
    buybackRow('fullMoonJig',RPG.goods.fullMoonJig);
   }
   return;
+ }
+ if(section==='bag'&&testPlay){
+  const choose=button('전체 장비',()=>testPlay.openGear(category,slot),busy||!BABA.canSwitchPreset(),'trialGearOpen');
+  choose.setAttribute('aria-haspopup','dialog');tabs.append(choose);
  }
  if(section==='bag'&&BABA.wingLocker.eligible(c)){
   const choose=button(c.wing?'날개 재선택':'날개',()=>BABA.wingLocker.prompt(c));choose.id='wingBagOpen';tabs.append(choose);
@@ -2364,6 +2373,8 @@ function displayQuota(remaining,stamina){
   $('quotaHud').textContent=(BABA.testPlay?'테스트 · ':'')+total;
 }
 async function gameApi(action,extra={}){
+  if(action==='rpg'&&extra.op==='testEquip'&&(!BABA.testPlay||!BABA.canSwitchPreset()||BABA.bagBusy()))
+    throw Error('관리자 테스트 대기 화면에서 장비를 선택해 주세요.');
   if(action==='rpg'&&extra.op==='switchPreset'&&!BABA.canSwitchPreset())
     throw Error('출조 중에는 장비 설정을 바꿀 수 없습니다.');
   try{
@@ -6122,6 +6133,12 @@ BABA.tradeFishImage=f=>{
 };
 BABA.syncIslandLab=setupIslandLab({BABA,RPG,canVisit:()=>!needsLogin&&!quotaBusy&&!fishingPaused&&!pendingCast&&(phase==='menu'||phase==='ready')&&$('location').value==='descendantsSea'&&$('rpgPanel').hidden,afterChange:()=>{equippedView=null;updateSpot()}});
 BABA.syncCrystalCourt=setupCrystalCourt({BABA,RPG});
+if(BABA.testPlay){
+ BABA.testPlay.openGear=(initialType,initialSlot)=>openAdminTestGear({
+  RPG,BABA,epicStatLabels,initialType,initialSlot,update:()=>{equippedView=null;updateSpot()}
+ });
+ $('trialGearOpen').onclick=()=>BABA.testPlay.openGear();
+}
 BABA.syncGlacierTailor=GlacierTailor.setup({BABA,RPG});
 const darkPoint=setupDarkTrip({
  storage:BABA.testPlay?.storage,
