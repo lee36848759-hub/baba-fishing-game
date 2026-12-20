@@ -225,20 +225,19 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   }
   if(game.t===T.ticks)settle(false);
  }
- function input(id,control,{pointerType,target,completed}={}){
-  // Ignore a second finger or key entirely. Releasing the first input
-  // cannot activate anything that was pressed while it was held.
+ const powerReady=()=>!pulse&&game.charge>=runCooldown()&&!game.wait&&T.stage(game)!=='critical';
+ function input(id,control,{pointerType,target,touch,completed}={},now=performance.now()){
   if(mode!=='running'||(control?owner!==null:!owner||owner.id!==id))return false;
-  advance(performance.now());if(mode!=='running')return false;
+  advance(now);if(mode!=='running')return false;
   if(control){
    if(control==='power'){
-    if(pulse||game.charge<runCooldown()||game.wait||T.stage(game)==='critical')return false;
+    if(!powerReady())return false;
     pulse=4;
    }else if(control==='soul'){
     if(pulse||!T.soulReady(game))return false;
     pulse=8;
    }
-   owner={id,pointerType,target,tick:game.t,start:clock};held=control;
+   owner={id,pointerType,target,touch,tick:game.t,start:clock};held=control;
   }else{
    // Sample a completed short hold once if it fell entirely between two
    // 50 ms ticks. A new active control or a hook always takes priority.
@@ -251,15 +250,41 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
  }
  // WebViews may lose the release when capture fails or a finger leaves
  // the button. A new primary pointer of the same type starts a new gesture.
- const endPointer=e=>input(e.pointerId);
- const lift=e=>input(e.pointerId,null,{completed:true});
+ // A second finger can take over only on a normal lift of the first.
+ // The candidate belongs to that hold, so clearing it also cancels the switch.
+ function release(id,completed){
+  if(!owner)return;
+  if(owner?.next?.id===id){owner.next=null;return}
+  if(owner.id!==id)return;
+  const next=completed&&owner.next,now=performance.now();
+  if(input(id,null,{completed},now)&&next&&next.fish===game.fish&&!game.wait&&!game.critical){
+   if(input(next.id,next.action,next,now))tap=0;
+  }
+ }
+ const endPointer=e=>release(e.pointerId,false);
+ const lift=e=>release(e.pointerId,true);
  window.addEventListener('pointerup',lift,true);
  window.addEventListener('pointercancel',endPointer,true);
  window.addEventListener('pointermove',e=>{
   if(owner?.pointerType==='mouse'&&e.buttons===0)endPointer(e);
  },true);
+ // Mobile WebViews may deliver touchend without pointerup. Touch IDs and
+ // pointer IDs are unrelated, so match the starting button first.
+ window.addEventListener('touchstart',e=>{
+  if(owner?.pointerType!=='touch')return;
+  for(const t of e.changedTouches){
+   for(const p of [owner,owner.next]){
+    if(p&&p.touch==null&&(p.target===t.target||p.target.contains?.(t.target)))p.touch=t.identifier;
+   }
+  }
+ },{capture:true,passive:true});
  function endTouches(e){
-  if(owner?.pointerType==='touch'&&e.touches.length===0)input(owner.id,null,{completed:e.type==='touchend'});
+  if(owner?.pointerType!=='touch')return;
+  const completed=e.type==='touchend';
+  if(!e.touches.length){input(owner.id,null,{completed});return}
+  const active=id=>Array.from(e.touches).some(t=>t.identifier===id);
+  if(owner.next?.touch!=null&&!active(owner.next.touch))owner.next=null;
+  if(owner.touch!=null&&!active(owner.touch))release(owner.id,completed&&owner.next?.touch!=null);
  }
  for(const type of ['touchend','touchcancel'])window.addEventListener(type,endTouches,{capture:true,passive:true});
  for(const b of controls){
@@ -269,13 +294,20 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
    e.preventDefault();
    if(typeof owner?.id==='number'&&(owner.id===e.pointerId||
       e.isPrimary&&e.pointerType&&owner.pointerType===e.pointerType))input(owner.id);
-   if(!input(e.pointerId,action,{pointerType:e.pointerType,target:b}))return;
+   if(owner?.next?.id===e.pointerId)owner.next=null;
+   if(owner?.pointerType==='touch'&&e.pointerType==='touch'&&!owner.next&&
+      (held==='drag'||held==='reel')&&action!==held&&action!=='soul'){
+    advance(performance.now());
+    if(!owner||game.wait||game.critical||(action==='power'&&!powerReady()))return;
+    owner.next={id:e.pointerId,pointerType:e.pointerType,target:b,action,fish:game.fish};
+   }else if(!input(e.pointerId,action,{pointerType:e.pointerType,target:b}))return;
    try{b.setPointerCapture(e.pointerId)}catch{}
   };
   b.onpointercancel=endPointer;b.onpointerup=lift;
   b.onlostpointercapture=e=>{
    // A late capture loss from the previous button can reuse this ID.
-   if(owner?.target===b&&(!e.target||e.target===b))endPointer(e);
+   const contact=owner?.id===e.pointerId?owner:owner?.next;
+   if(contact?.target===b&&(!e.target||e.target===b))endPointer(e);
   };
   b.oncontextmenu=e=>e.preventDefault();
   if(action==='power'||action==='soul')b.onclick=e=>{

@@ -92,17 +92,18 @@ for(const name of ['범고래','흰긴수염고래']){
 }
 for(const [name,seconds] of [[null,30],['범고래',60],['흰긴수염고래',60]]){
  const title=name||'normal champion';
- test(title+' countdown, loss of ability and warning share a '+seconds+'-second clock',async()=>{
+ test(title+' shows the 3-minute deadline independently of the '+seconds+'-second frost ramp',async()=>{
   const {live,kit:{winter}}=await fight(name);
   assert.equal(live.assignedCatch.boss,!!name);
   if(!name)assert.equal(live.assignedCatch.champion,true);
   assert.equal(winter.duration,seconds);
   const nodes={freezeGauge:{hidden:true,toggleAttribute(k,v){this[k]=v}},freezeFill:{style:{}},freezeReadout:{},glacierCall:{}};
-  for(const [age,pct,loss] of [[0,0,0],[seconds/4,25,15],[seconds/2,50,30],[seconds*.8,80,48],[seconds,100,60],[seconds*4,100,60]]){
+  for(const [age,pct,loss,suffix] of [[0,0,0,'3:00'],[seconds/4,25,15,name?'2:45':'2:53'],
+   [seconds/2,50,30,name?'2:30':'2:45'],[seconds*.8,80,48,name?'2:12':'2:36'],
+   [seconds,100,60,name?'2:00':'2:30'],[179.99,100,60,'0:01'],[180,100,60,'0:00']]){
    GlacierCombat.chill(winter,age);
    GlacierCombat.readout(id=>nodes[id],winter,age);
-   const suffix=age>=seconds?'조작 가능':Math.ceil(seconds-age)+'초';
-   assert.equal(nodes.freezeReadout.textContent,'❄ 결빙 '+pct+'% · 능력치 −'+loss+'% · '+suffix);
+   assert.equal(nodes.freezeReadout.textContent,'❄ 결빙 '+pct+'% · 능력치 −'+loss+'% · '+suffix+' 남음');
    assert.equal(nodes.freezeFill.style.width,pct+'%');
    assert.equal(nodes.freezeGauge['data-warning'],pct>=80);
    approx(winter.ratio,pct/100);
@@ -148,12 +149,33 @@ for(const [name,seconds] of [[null,30],['범고래',60],['흰긴수염고래',60
   assert.equal(fresh.kit.winter.duration,name?30:60);
   assert.equal(fresh.live.fightAge,0);
  });
- test(title+' automatic reel finishes a MAX kill confirmed just before full frost',async()=>{
-  const {live:v}=await fight(name);
-  v.fightAge=seconds-.04;
-  v.beginCriticalReel();
-  for(let t=0;t<120&&v.phase==='fight';t++)v.update(.05);
-  assert.equal(v.won,true);
+ test(title+' fails exactly 180 active seconds from hooking, releasing controls without a catch',async()=>{
+  const {live:v,kit}=await fight(name);
+  const messages=[];
+  Object.assign(v,{pendingSaves:new Set(),saving:false,renderSave(){},queueCatch(){assert.fail('no reward on timeout')},
+   showMenu:(...args)=>messages.push(args)});
+  v.document.body.dataset={};v.BABA.showNextTreasure=()=>{};
+  vm.runInContext(part('function finish(win,lossCue=', 'function pouchResult(')+part('function showFinalResult(){','let currentLocation='),v);
+  v.stunEnd=400;v.dist*=.8;v.holdingDrag=true;
+  for(let i=0;i<3599;i++)v.update(.05);
+  approx(v.fightAge,179.95);approx(kit.winter.ability,.4);
+  v.fishingPaused=true;v.update(500);v.fishingPaused=false;
+  v.update(.04);approx(v.fightAge,179.99);
+  assert.equal(v.phase,'fight');assert.equal(v.holdingDrag,true);
+  v.update(.01);
+  assert.equal(v.phase,'outcome');assert.equal(v.resultWon,false);
+  assert.equal(v.resultReason,GlacierCombat.failure);
+  assert.equal(v.holdingDrag,false);assert.equal(v.landedCatch,null);assert.equal(v.activePlayId,null);
+  v.showFinalResult();assert.deepEqual(messages,[['빙하의 길 · 시간 초과','파이팅 시작 후 3분 안에 물고기를 낚지 못했습니다.']]);
+ });
+ test(title+' automatic reel finishes a MAX kill confirmed before full frost or timeout',async()=>{
+  for(const age of [seconds-.04,179.96]){
+   const {live:v}=await fight(name);
+   v.fightAge=age;
+   v.beginCriticalReel();
+   for(let t=0;t<120&&v.phase==='fight';t++)v.update(.05);
+   assert.equal(v.won,true);
+  }
  });
  test(title+' four pieces block frost while three do not, even with a held input',async()=>{
   for(const [count,gear] of [[3,{...set,boots:null}],[4,set]]){
@@ -164,12 +186,16 @@ for(const [name,seconds] of [[null,30],['범고래',60],['흰긴수염고래',60
    assert.equal(kit.winter.ratio,count===4?0:1);
    approx(kit.winter.loss,count===4?0:.6);
    approx(kit.winter.ability,count===4?1:.4);
+   v.stunEnd=400;v.fightAge=179.99;v.update(.05);
+   assert.equal(v.phase,count===4?'fight':'outcome');
+   assert.equal(v.resultReason,count===4?'':GlacierCombat.failure);
   }
  });
 }
 test('other waters never freeze',()=>{
  const elsewhere=GlacierCombat.begin({},'deep',0);
  assert.equal(GlacierCombat.chill(elsewhere,130),false);
+ assert.equal(GlacierCombat.expired(elsewhere,300),false);
  assert.equal(elsewhere.ability,1);
 });
 for(const [age,multiplier] of [[30,.7],[60,.4],[120,.4]]){
@@ -257,8 +283,9 @@ function bindControls(v){
   Object.assign(button,{addEventListener:listen(id),setPointerCapture:capture,contains:node=>node===button});
   button.classList=new Set();
   button.classList.remove=button.classList.delete;
+  button.classList.contains=button.classList.has;
  }
- v.$('power').style.setProperty=()=>{};
+ v.$('power').style={setProperty(k,value){this[k]=value},getPropertyValue(k){return this[k]}};
  v.fightAge=10;v.charge=v.powerCooldown();v.Math.random=()=>.8;
  v.last=100;v.resumeFramePending=false;v.performance={now:()=>v.now??v.last};
  const controls=vm.runInContext(part('function syncPowerButton(','let reelNext=')+
@@ -271,18 +298,18 @@ function bindControls(v){
    up:(n,props)=>send('window','pointerup',n,1,props),send};
 }
 for(const name of [null,'범고래','흰긴수염고래']){
- test((name||'champion')+' only allows a fresh power tap after releasing the first control',async()=>{
+ test((name||'champion')+' rejects overlapped mouse clicks and never replays a released power tap',async()=>{
   const {live:v}=await fight(name);
   const {down,up,send}=bindControls(v);
   const start=v.dist;
   down('reel',1);down('drag',2);down('power',3);
   assert.equal(v.captured,1);assert.equal(v.holdingReel,true);assert.equal(v.holdingDrag,false);
   assert.equal(v.$('powerValue').textContent,'릴 놓고 사용');
-  assert.equal(v.$('power').ariaDisabled,'true');
+  assert.equal(v.$('power').disabled,false);
   up(2);assert.equal(v.holdingReel,true);
   up(1);up(3);send('power','click',3);
   assert.equal(v.dist,start);assert.equal(v.charge,v.powerCooldown());
-  assert.equal(v.$('power').disabled,false);assert.equal(v.$('power').ariaDisabled,'false');
+  assert.equal(v.$('power').disabled,false);
   down('drag',4);down('power',5);up(5);
   assert.equal(v.$('powerValue').textContent,'드랙 놓고 사용');
   assert.equal(v.holdingDrag,true);assert.equal(v.charge,v.powerCooldown());
@@ -317,6 +344,89 @@ test('lost contact, keyboard overlap and interruption do not leave a stuck butto
 
 const primary={pointerType:'touch',isPrimary:true};
 const second={pointerType:'touch',isPrimary:false};
+for(const name of [null,'범고래','흰긴수염고래']){
+ test((name||'champion')+' transfers drag to reel and a charged hook on lift, even between frames',async()=>{
+  const {live:v}=await fight(name);
+  const {down,up,send}=bindControls(v);
+  v.now=155;v.fightAge=5;v.tension=35;
+  down('drag',1,{...primary,timeStamp:101});
+  down('reel',2,{...second,timeStamp:104});
+  assert.equal(v.holdingDrag,true);assert.equal(v.holdingReel,false);
+  assert.equal(v.$('reel').classList.has('inputNext'),true);
+  const tension=v.tension;
+  up(1,{...primary,timeStamp:109});
+  assert.ok(v.tension<tension);assert.equal(v.holdingDrag,false);assert.equal(v.holdingReel,true);
+  assert.equal(v.$('reel').classList.has('inputNext'),false);
+  send('window','lostpointercapture',1,1,{target:v.$('drag')});
+  const distance=v.dist;
+  down('drag',3,{...second,timeStamp:110});
+  up(2,{...second,timeStamp:120});
+  assert.equal(v.holdingReel,false);assert.equal(v.holdingDrag,true);
+  assert.ok(v.dist<distance);assert.equal(v.charge,v.powerCooldown());
+  const afterReel=v.dist;
+  down('power',4,{...second,timeStamp:121});
+  assert.equal(v.$('powerValue').textContent,'드랙 떼면 발동');
+  assert.equal(v.charge,v.powerCooldown());
+  up(3,{...second,timeStamp:124});
+  assert.equal(v.holdingDrag,false);assert.equal(v.holdingReel,false);
+  assert.equal(v.charge,0);assert.ok(v.dist<afterReel);
+  const afterPower=v.dist;up(4,{...second,timeStamp:128});send('power','click',4);
+  assert.equal(v.dist,afterPower);approx(v.fightAge,5.024);
+ });
+}
+test('no handoff on a released finger, cancel, capture loss, interruption, or unavailable hook',async()=>{
+ for(const event of ['pointerup','pointercancel','lostpointercapture','blur','pagehide','cooldown','pause','stun']){
+  const {live:v}=await fight('범고래');
+  const {down,up,send}=bindControls(v);
+  down('drag',1,primary);
+  if(event==='cooldown')v.charge=0;
+  down('power',2,second);
+  if(event==='cooldown')v.charge=v.powerCooldown();
+  else if(event==='pause')v.fishingPaused=true;
+  else if(event==='stun')v.assignedCatch.chaosUntil=v.fightAge+1;
+  else send('window',event,event==='pointerup'?2:1);
+  up(1,primary);up(2,second);
+  assert.equal(v.charge,v.powerCooldown(),event);
+  assert.equal(v.holdingDrag,false);assert.equal(v.$('power').classList.has('inputNext'),false);
+ }
+});
+test('a late release does not extend the first button or skip the next input at the same timestamp',async()=>{
+ const {live:v}=await fight('범고래');
+ const {down,up}=bindControls(v);
+ v.fightAge=5;v.tension=25;v.now=145;
+ down('reel',1,{...primary,timeStamp:101});up(1,{...primary,timeStamp:109});
+ const high=v.tension;
+ down('drag',2,{...primary,timeStamp:109});up(2,{...primary,timeStamp:130});
+ assert.ok(v.tension<high);assert.equal(v.last,130);
+ down('drag',3,{...primary,timeStamp:130});v.now=240;
+ up(3,{...primary,timeStamp:130});
+ assert.equal(v.last,130);approx(v.fightAge,5.030);
+ down('power',4,{...primary,timeStamp:131});
+ assert.equal(v.charge,0);assert.equal(v.last,131);
+});
+test('a touch pair delivered after a frame uses only the actual hold time, within the frame budget',async()=>{
+ const {live:v}=await fight('범고래');
+ const {down,up}=bindControls(v);
+ v.fightAge=5;v.tension=25;v.last=116;v.now=130;
+ down('drag',1,{...primary,timeStamp:101});up(1,{...primary,timeStamp:109});
+ assert.ok(v.tension<25);assert.equal(v.last,124);
+ const before=v.dist;
+ down('reel',2,{...primary,timeStamp:110});up(2,{...primary,timeStamp:119});
+ assert.ok(v.dist<before);assert.equal(v.last,130);
+ v.advanceTo(130);approx(v.fightAge,5.014);
+});
+test('touchend can take over for missing pointerup while keeping the correct second finger',async()=>{
+ const {live:v}=await fight('범고래');
+ const {down,send}=bindControls(v);
+ const first={identifier:35,target:v.$('drag')},other={identifier:44,target:v.$('power')};
+ const touch=(type,changedTouches,touches)=>send('window',type,undefined,1,{type,touches,changedTouches});
+ down('drag',3,primary);touch('touchstart',[first],[first]);
+ down('power',4,second);touch('touchstart',[other],[first,other]);
+ touch('touchend',[first],[other]);
+ assert.equal(v.holdingDrag,false);assert.equal(v.charge,0);
+ touch('touchend',[other],[]);
+ down('reel',5,primary);assert.equal(v.holdingReel,true);
+});
 test('a quick reel and drag between renders both reach the fight without double counting time',async()=>{
  const {live:v}=await fight('범고래');
  const {down,up}=bindControls(v);

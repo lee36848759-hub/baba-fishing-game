@@ -55,11 +55,13 @@ test('intro can be cancelled and reread, continues once per member and exposes a
  const first=visit('A');
  assert.equal(book.open,true);
  assert.match(book.querySelector('.entry').children.map(p=>p.textContent).join(''),/북극성.*한기.*아침.*세 척.*어부 두 명/);
- assert.match(book.querySelector('.entry').children.at(-1).textContent,/30초.*고래.*1분.*끝까지/);
+ assert.match(book.querySelector('.entry').children.at(-1).textContent,/30초.*고래.*1분.*줄은 감을 수.*방한복.*3분 안에/);
  const hint=book.querySelector('.pencil').textContent;
- assert.match(hint,/파이팅.*0%로 초기화.*시간에 비례.*일반 어종은 30초.*보스는 60초.*최대 60% 감소/);
- assert.match(hint,/40%로 유지.*모든 조작이 가능.*방한복 네 부위.*결빙을 막을 수/);
- assert.doesNotMatch(hint,/절반|멈춥니다|조작 불가|실패/);
+ assert.match(hint,/파이팅이 시작될 때마다.*0%로 초기화.*시간은 새로.*시간에 비례.*일반 어종은 30초.*보스는 60초.*최대 60% 감소/);
+ assert.match(hint,/40%로 유지.*모든 조작이 가능/);
+ assert.match(hint,/일반 어종과 보스 모두 파이팅 시작 후 3분이 지나면 실패/);
+ assert.match(hint,/설원 방한복 네 부위.*결빙과 시간 제한이 사라/);
+ assert.doesNotMatch(hint,/절반|멈춥니다|조작 불가/);
  book.close('');
  assert.equal(await first,false);
  assert.equal(saved.size,0);
@@ -90,7 +92,7 @@ test('journal displays 50 polar fish then the two whales, counts distinct catche
  const section=(a,b)=>page.slice(page.indexOf(a),page.indexOf(b,page.indexOf(a)));
  const options=[...section('<select id="location"','</select>').matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)]
   .map(([,value,textContent])=>({value,textContent}));
- assert.match(options.find(o=>o.value===point.value).textContent,/빙하의 길.*Lv\.123.*일반(?: 어종)? 30초.*보스 60초.*60%/);
+ assert.equal(options.find(o=>o.value===point.value).textContent,'빙하의 길 ★★★★★★★ · Lv.123 · 일반 30초 · 보스 60초에 능력치 최대 −60% · 파이팅 3분 제한');
  const nodes={location:{options},journal:{},journalSpot:{value:'glacierRoad',add(){}},journalContent:{querySelectorAll:()=>[]}};
  const boot=['rpg/model.js','rpg/fish-labels.js','rpg/fish.js','rpg/glacier/species.js','rpg/glacier/fish-art.js','rpg/landing-fish.js','windmill/fish-art.js'];
  const ctx=vm.createContext({$:id=>nodes[id],BabaDialog:{picker(){}},Option:class{},Image:class{dataset={}},document:{createElement:()=>({})}});

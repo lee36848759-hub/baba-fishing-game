@@ -121,7 +121,7 @@ const PointPicker=(()=>{
    const lock=lockFor(point,state,hero);
    button.disabled=option.disabled||!!lock;
    if(lock)point.detail=lock;
-   else if(point.key==='glacierRoad')point.detail=RPG.snowCount(hero)===4?'빙하의 가호 · 결빙 면역':GlacierCombat.limits+' · 울트라 보스 2종 중 1마리';
+   else if(point.key==='glacierRoad')point.detail=RPG.snowCount(hero)===4?GlacierCombat.protection:GlacierCombat.limits+' · 울트라 보스 2종 중 1마리';
    if(point.key==='crystalGate')point.detail='챔피언 이상 · '+(state.crystalGateUnlocked?'성문 열림':'성문 닫힘');
    if(point.key==='crystalCastle'&&!lock){
     point.detail=state.crystalCastleUnlocked?'뿔고래 30종 · 여왕의 연구실':'뿔고래 30종 · 문지기 라울과 뮤즈';

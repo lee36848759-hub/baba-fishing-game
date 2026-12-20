@@ -153,7 +153,9 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
   text(ui.status,message||'');
   ui.status.hidden=!message;
  }
- function release(id){
+ let touchOwner=null,nextTouch=null;
+ function release(id,lifted=false){
+  if(nextTouch?.id===id)nextTouch=null;
   const key=held.get(id);
   if(!key)return;
   held.delete(id);
@@ -161,11 +163,18 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
    buttons[key].classList.remove('cv-held');
    control(key,false);
   }
+  // control() can reset both touches on a clock gap or at the end of a match.
+  if(touchOwner?.id===id){
+   const next=nextTouch;
+   touchOwner=nextTouch=null;
+   if(lifted&&next)press(next.id,next.key,next);
+  }
  }
  function releaseAll(){for(const id of [...held.keys()])release(id)}
  // Called by the simulation on clock gaps and shutdown. Never feed a
  // synthetic up event back through control() while it is advancing.
  function resetHeld(){
+  touchOwner=nextTouch=null;
   held.clear();
   for(const button of Object.values(buttons))button.classList.remove('cv-held');
  }
@@ -228,12 +237,19 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
  };
  ui.rankRetry.onclick=loadRecords;
  for(const [mode,tab] of Object.entries(tabs))tab.onclick=()=>showRecords(mode);
- function press(id,key){
+ function press(id,key,touch=null){
   if(!interactive||confirming||held.has(id)||buttons[key].hidden||buttons[key].disabled)return;
+  if(touch&&touchOwner!==null){
+   // Only a still-held second finger can take over on a normal lift.
+   const active=touchOwner.key;
+   if(!nextTouch&&(active==='drag'||active==='reel')&&key!==active&&key!=='soul')nextTouch=touch;
+   return;
+  }
   const same=[...held.values()].includes(key);
   // First catch up the clock. A gap can release the previous gesture.
   if(!same&&control(key,true)===false)return;
   held.set(id,key);
+  if(touch)touchOwner=touch;
   buttons[key].classList.add('cv-held');
  }
  function switchScreen(next){
@@ -359,24 +375,41 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
  });
  // An interrupted WebView gesture can omit the button's up event.
  // Listen above the buttons even if the platform rejects pointer capture.
- const pointerEnd=e=>release(e.pointerId);
- window.addEventListener('pointerup',pointerEnd,true);
- window.addEventListener('pointercancel',pointerEnd,true);
- window.addEventListener('pointermove',e=>{if(e.buttons===0&&held.has(e.pointerId))pointerEnd(e)},true);
+ window.addEventListener('pointerup',e=>release(e.pointerId,true),true);
+ window.addEventListener('pointercancel',e=>release(e.pointerId),true);
+ window.addEventListener('pointermove',e=>{if(e.buttons===0&&e.pointerType!=='touch')release(e.pointerId)},true);
+ // Some WebViews omit pointerup. Touch identifiers are independent of
+ // pointer IDs, so pair each touch with its original button or label.
+ window.addEventListener('touchstart',e=>{
+  if(!touchOwner)return;
+  for(const t of e.changedTouches)for(const contact of [touchOwner,nextTouch]){
+   if(!contact||contact.identifier!=null)continue;
+   const button=buttons[contact.key];
+   if(button===t.target||button.contains?.(t.target))contact.identifier=t.identifier;
+  }
+ },{capture:true,passive:true});
+ function endTouches(e){
+  if(!touchOwner)return;
+  if(!e.touches.length){release(touchOwner.id);return}
+  const alive=contact=>Array.from(e.touches).some(t=>t.identifier===contact.identifier);
+  if(nextTouch&&!alive(nextTouch))nextTouch=null;
+  if(touchOwner.identifier!=null&&!alive(touchOwner))release(touchOwner.id,e.type==='touchend');
+ }
+ for(const type of ['touchend','touchcancel'])window.addEventListener(type,endTouches,{capture:true,passive:true});
  for(const [key,b] of Object.entries(buttons)){
   b.onpointerdown=e=>{
    if(e.button!==0)return;
    e.preventDefault();
    // A fresh primary touch cannot coexist with an earlier touch.
-   // Secondary fingers can still drag or hook while the reel is held.
    if(e.pointerType==='touch'&&e.isPrimary){
     for(const id of [...held.keys()])if(typeof id==='number')release(id);
    }else release(e.pointerId);
    try{b.setPointerCapture(e.pointerId)}catch{}
-   press(e.pointerId,key);
+   press(e.pointerId,key,e.pointerType==='touch'?{id:e.pointerId,key}:null);
   };
   b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
-   if(held.get(e.pointerId)===key)release(e.pointerId);
+   if(held.get(e.pointerId)===key||nextTouch?.id===e.pointerId&&nextTouch.key===key)
+    release(e.pointerId,e.type==='pointerup');
   };
   b.oncontextmenu=e=>e.preventDefault();
   b.onclick=e=>{if(e.detail===0){press('activate',key);release('activate')}};
@@ -528,6 +561,7 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
    text(ui.energy,Math.ceil(g.energy)+'%');
   }
   const ready=g.charge>=cooldown&&!g.wait&&stage!=='critical';
+  if(!ready&&nextTouch?.key==='power')nextTouch=null;
   meter(ui.charge,g.charge/cooldown);
   text(ui.power,ready?'사용 가능':g.wait||stage==='critical'?'대기':Math.floor(100*g.charge/cooldown)+'%');
   set(buttons.power,'ready',String(ready));buttons.power.disabled=!ready;

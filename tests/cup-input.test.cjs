@@ -69,7 +69,8 @@ async function match(mode,bindings={}){
    buttons:type==='pointerdown'?1:0,preventDefault(){},stopPropagation(){}};
   for(const el of [window,document,target])el.dispatch(type,event);
  }
- return {engine,game,ui,buttons,frame,touch};
+ const fingers=(type,changedTouches,touches)=>window.dispatch(type,{type,changedTouches,touches});
+ return {engine,game,ui,buttons,frame,touch,fingers};
 }
 
 test('after the first bingo line a lost multitouch release and a long frame do not lock reel or drag',async()=>{
@@ -122,6 +123,67 @@ test('a cancelled hold can immediately reuse its pointer ID for the other contro
  touch('pointerdown','reel',3);frame();assert.equal(game.mode,1);
  touch('lostpointercapture','reel',3);frame();assert.equal(game.mode,0);
 });
+
+for(const mode of ['bingo','count']){
+ test(mode+' uses live WebView touches when either pointerup is missing',async()=>{
+  const {game,frame,touch,buttons,fingers}=await match(mode);
+  game.charge=game.config.cooldown;frame();
+  const first={identifier:90,target:buttons.drag},second={identifier:77,target:buttons.power};
+  function overlap(){
+   touch('pointerdown','drag',1);fingers('touchstart',[first],[first]);
+   touch('pointerdown','power',2,false);fingers('touchstart',[second],[first,second]);
+   frame();assert.equal(game.mode,2);
+  }
+  overlap();
+  fingers('touchend',[second],[first]);
+  touch('pointerup','drag',1);frame();
+  assert.equal(game.mode,0);assert.equal(game.charge,game.config.cooldown);
+  overlap();fingers('touchcancel',[first],[second]);
+  touch('pointerup','power',2,false);frame();
+  assert.equal(game.mode,0);assert.equal(game.charge,game.config.cooldown);
+  overlap();fingers('touchend',[first,second],[]);frame();
+  assert.equal(game.mode,0);assert.equal(game.charge,game.config.cooldown);
+  overlap();fingers('touchend',[first],[second]);frame();
+  assert.equal(game.mode,0);assert.ok(game.charge<game.config.cooldown);
+  fingers('touchend',[second],[]);
+  touch('pointerup','drag',1);touch('pointerup','power',2,false);
+  frame();assert.equal(game.mode,0);
+ });
+ test(mode+' transfers a held second touch only after the first finger lifts',async()=>{
+  const {game,frame,touch,buttons}=await match(mode);
+  game.charge=game.config.cooldown;frame();assert.equal(buttons.power.disabled,false);
+  touch('pointerdown','reel',1);
+  touch('pointerdown','drag',2,false);frame();assert.equal(game.mode,1);
+  touch('pointerup','reel',1,true,true);frame();assert.equal(game.mode,2);
+  touch('pointerdown','reel',3,false);frame();assert.equal(game.mode,2);
+  touch('pointerup','drag',2,false);frame();assert.equal(game.mode,1);
+  touch('pointerdown','drag',4,false);touch('pointerup','reel',3,false);
+  touch('pointerdown','power',5,false);frame();assert.equal(game.mode,2);
+  assert.equal(game.charge,game.config.cooldown);
+  touch('pointerup','drag',4,false);frame();
+  assert.equal(game.mode,0);assert.ok(game.charge<game.config.cooldown);
+  touch('pointerup','power',5,false);
+  frame();assert.equal(game.mode,0);
+ });
+ test(mode+' never fires a dropped or interrupted handoff or a hook held through recharge',async()=>{
+  const {game,frame,touch,buttons}=await match(mode);
+  game.charge=game.config.cooldown-1;
+  touch('pointerdown','drag',1);
+  assert.equal(buttons.power.disabled,true);
+  touch('pointerdown','power',2,false);frame();
+  touch('pointerup','drag',1);frame();
+  assert.equal(game.mode,0);assert.equal(buttons.power.disabled,false);
+  touch('pointerup','power',2,false);
+  for(const [event,key] of [['pointerup','power'],['pointercancel','power'],['lostpointercapture','power'],
+                            ['pointercancel','drag'],['lostpointercapture','drag']]){
+   touch('pointerdown','drag',1);touch('pointerdown','power',2,false);
+   frame();assert.equal(game.mode,2);
+   touch(event,key,key==='drag'?1:2,key==='drag');
+   touch('pointerup','drag',1);touch('pointerup','power',2,false);
+   frame();assert.equal(game.mode,0);assert.equal(game.charge,game.config.cooldown);
+  }
+ });
+}
 
 for(const mode of ['bingo','count'])test(mode+' follows the regular fight layout and shows the player’s own key bindings',async()=>{
  const {ui,game,frame,buttons,touch}=await match(mode,{power:'KeyH',drag:'ArrowLeft',reel:'Space'});

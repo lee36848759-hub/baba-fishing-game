@@ -137,6 +137,51 @@ test('first held control wins across touch and keyboard without queuing rejected
 function pointer(pointerId,pointerType='touch',isPrimary=true){
  return {pointerId,pointerType,isPrimary,button:0,buttons:1,preventDefault(){}};
 }
+test('a held second touch takes over on lift, with one action per replay tick',async()=>{
+ const c=client();await c.parts.go.onclick();
+ const [drag,power,reel]=c.buttons,g=c.game();
+ const expectMode=n=>{c.step(50);assert.equal(g.mode,n)};
+ g.charge=g.config.cooldown;
+ drag.onpointerdown(pointer(1));reel.onpointerdown(pointer(2,'touch',false));expectMode(2);
+ c.events.pointerup(pointer(1));drag.onpointerup(pointer(1));expectMode(1);
+ drag.onpointerdown(pointer(3,'touch',false));expectMode(1);
+ reel.onpointerup(pointer(2));expectMode(2);
+ power.onpointerdown(pointer(4,'touch',false));expectMode(2);
+ assert.equal(g.charge,g.config.cooldown);
+ c.events.pointerup(pointer(3));drag.onpointerup(pointer(3));expectMode(0);
+ assert.ok(g.charge<g.config.cooldown);
+ const afterHook=g.charge;expectMode(0);assert.equal(g.charge,afterHook+1);
+ c.events.pointerup(pointer(4));expectMode(0);
+});
+test('early lift, lost capture, cancellation, cooldown and pause discard a pending switch',async()=>{
+ const c=client();await c.parts.go.onclick();
+ const [drag,power]=c.buttons,g=c.game();
+ for(const event of ['pointerup','pointercancel','lostpointercapture','cancelFirst','lostFirst','pause','cooldown','fresh']){
+  g.charge=event==='cooldown'?0:g.config.cooldown;
+  const first=pointer(1),second=pointer(2,'touch',false);
+  drag.onpointerdown(first);power.onpointerdown(second);
+  c.step(50);assert.equal(g.mode,2);
+  if(event==='cancelFirst')c.events.pointercancel(first);
+  else if(event==='lostFirst')drag.onlostpointercapture(first);
+  else if(event==='pause'){c.events.blur();c.parts.go.onclick()}
+  else if(event==='cooldown')g.charge=g.config.cooldown;
+  else if(event==='fresh'){drag.onpointerdown(pointer(3));c.events.pointerup(pointer(3))}
+  else power['on'+event](second);
+  c.events.pointerup(first);c.step(50);
+  assert.equal(g.mode,0,event);assert.equal(g.charge,g.config.cooldown,event);
+  c.events.pointerup(second);
+ }
+});
+test('touch fallback can switch from drag to reel when pointerup is missing',async()=>{
+ const c=client();await c.parts.go.onclick();
+ const [drag,,reel]=c.buttons,g=c.game();
+ const a={identifier:21,target:drag},b={identifier:34,target:reel};
+ drag.onpointerdown(pointer(1));c.events.touchstart({changedTouches:[a]});
+ reel.onpointerdown(pointer(2,'touch',false));c.events.touchstart({changedTouches:[b]});
+ c.step(50);assert.equal(g.mode,2);
+ c.events.touchend({type:'touchend',touches:[b]});c.step(50);assert.equal(g.mode,1);
+ c.events.touchend({type:'touchend',touches:[]});c.step(50);assert.equal(g.mode,0);
+});
 test('fresh primary touches recover missed releases without stealing a live key or another pointer type',async()=>{
  const c=client();await c.parts.go.onclick();
  const [drag,,reel]=c.buttons;
