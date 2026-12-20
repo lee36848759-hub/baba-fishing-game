@@ -46,16 +46,27 @@ function equipAdminTestItem(RPG,s,{id,stage=0,slot,expectedHero}){
 
 // Build a new inventory, never a copy of a member profile. Use the same
 // equipment, enhancement and preset checks that apply in the locker.
-function createAdminTestProfile(RPG){
+function createAdminTestProfile(RPG,hero='luffy'){
  const s=RPG.fresh();
- RPG.command(s,'create','luffy');
+ addAdminTestHero(RPG,s,hero);
+ const c=RPG.current(s);
+ c.pets={owned:{kkoko:20},xp:{kkoko:c.xp},active:'kkoko',food:0};
+ s.blackRoadUnlocked=s.crystalGateUnlocked=s.crystalCastleUnlocked=true;
+ // Pets, crafting supplies and relics belong to the shared test bag.
+ for(const id of RPG.glacierMaterials)c.bag[id]=4;
+ for(const id of RPG.glacierAccessories)c.bag[RPG.grantItemKey(id,RPG.forgeRules.length-1)]=1;
+ return s;
+}
+
+// Run once per hero. Returning to a hero uses the ordinary select command
+// so their equipment, presets and catches survive changes within this trial.
+function addAdminTestHero(RPG,s,hero){
+ RPG.command(s,'create',hero);
  const c=RPG.current(s);
  c.xp=RPG.xpForLevel(RPG.maxLevel);
  const points=RPG.maxLevel-1,share=Math.floor(points/3);
  c.stats=[points-2*share,share,0,share];
  RPG.command(s,'chooseWing','strike');
- c.pets={owned:{kkoko:20},xp:{kkoko:c.xp},active:'kkoko',food:0};
- s.blackRoadUnlocked=s.crystalGateUnlocked=s.crystalCastleUnlocked=true;
 
  const stage=RPG.forgeRules.length-1;
  const bestEpic=kind=>RPG.rollEpic(kind,()=>1-Number.EPSILON);
@@ -64,7 +75,8 @@ function createAdminTestProfile(RPG){
   const item=RPG.goods[id];
   const key=['rod','reel','acc'].includes(item.type)?RPG.grantItemKey(id,stage):id;
   if(!key)throw Error('테스트 장비의 강화 단계를 확인해 주세요.');
-  c.bag[key]=1;
+  // Give this hero a copy even if another hero is using the same item.
+  c.bag[key]=(c.bag[key]||0)+1;
   RPG.command(s,'equip',key,slot);
  }
  wear(bestEpic('crystalRod'));
@@ -84,17 +96,13 @@ function createAdminTestProfile(RPG){
  wear(bestGuard('raulRing'),0);
  wear(bestGuard('crystalTiara'),2);
  RPG.command(s,'saveEquipmentPreset',c.hero,1);
- // Leave both existing presets intact. The temporary test inventory can
- // craft a complete set, try the two relics or fight without protection.
- for(const id of RPG.glacierMaterials)c.bag[id]=4;
- for(const id of RPG.glacierAccessories)c.bag[RPG.grantItemKey(id,stage)]=1;
  c.coins=adminTestCoins;
- return s;
 }
 
 // A one-use navigation marker requests a fresh test page. Only the status
 // response from the game server can authorize it. Discard the real profile.
-function createAdminTestSession(RPG,owner){
+function createAdminTestSession(RPG,owner,initialHero){
+ const firstHero=typeof initialHero==='string'&&Object.hasOwn(RPG.heroes,initialHero)?initialHero:'luffy';
  const values=new Map();
  const storage={
   getItem:key=>values.get(key)??null,
@@ -141,11 +149,11 @@ function createAdminTestSession(RPG,owner){
    const verified=await remote();
    if(!verified.ok||verified.version!==5||verified.canResetQuota!==true||verified.memberId!==owner)
     throw Error('최고관리자 인증이 필요합니다. 테스트를 종료해 주세요.');
-   storage.setItem(store,JSON.stringify(createAdminTestProfile(RPG)));
+   storage.setItem(store,JSON.stringify(createAdminTestProfile(RPG,firstHero)));
    ready=true;
   }
   const boss=action==='start'&&p.location!=='poseidonSea'?bossAt(p.location):null;
-  return runLocal(action,p,storage,'admin-test',{boss,coins:adminTestCoins,equip:equipAdminTestItem});
+  return runLocal(action,p,storage,'admin-test',{boss,coins:adminTestCoins,equip:equipAdminTestItem,create:addAdminTestHero});
  }
  return {storage,request,bindBossPicker,bossAt};
 }

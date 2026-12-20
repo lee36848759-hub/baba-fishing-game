@@ -22,7 +22,7 @@ const engine=new vm.Script([
 
 // Run the real browser inventory, API router and one-shot navigation marker
 // with a signed-in member's existing low-level character as the server fixture.
-function load({authorized=true,owner='member',marker='member',version=5}={}){
+function load({authorized=true,owner='member',marker='member',initialHero,version=5}={}){
  const nodes={},calls=[],saved=new Map(),noop=()=>{};
  const element=()=>({hidden:true,open:false,dataset:{},replaceChildren:noop,querySelector:()=>({}),querySelectorAll:()=>[],
   options:[],add(option){this.options.push(option)},addEventListener(type,fn){this['on'+type]=fn},
@@ -32,7 +32,7 @@ function load({authorized=true,owner='member',marker='member',version=5}={}){
   .map(([,value,textContent])=>({value,textContent}));
  $('location').value='fishing';
  const document={getElementById:$,querySelector:$,body:element(),documentElement:element(),addEventListener:noop,createElement:element};
- const history={state:marker?{babaAdminTest:marker}:null,replaceState(next){this.state=next}};
+ const history={state:marker?{babaAdminTest:marker,babaTestHero:initialHero}:null,replaceState(next){this.state=next}};
  const window={sessionStorage:{getItem:()=> 'signed-in'},location:{reload(){this.reloaded=true}}};
  const localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
  const ctx=vm.createContext({
@@ -146,6 +146,7 @@ test('a marker alone cannot authorize a regular member, changed account or old s
   const game=load(opts);
   assert.equal(await game.refreshQuota(),false);
   assert.equal(game.$('testBossRow').hidden,true);
+  assert.equal(game.$('testHeroRow').hidden,true);
   assert.ok(!game.BABA.hero());
   await assert.rejects(game.gameApi('start',{location:'fishing',playId:'bad'}));
   assert.deepEqual(game.calls,['status']);
@@ -399,4 +400,126 @@ test('test equipment cannot reach live accounts or run mid-fight',async()=>{
   assert.equal(JSON.stringify([real,BABA.shopState()]),before);
   if(marker)assert.equal(saved.size,0);
  }
+});
+
+test('the admin can start as any hero and the one-use selection never replaces the live hero',async()=>{
+ const live=load({marker:null});
+ assert.ok(await live.refreshQuota());
+ assert.equal(live.$('testHeroRow').hidden,true);
+ const picker=live.$('adminTestHero'),heroes=Object.keys(live.RPG.heroes);
+ assert.deepEqual(picker.options.map(o=>o.value),heroes);
+ assert.equal(picker.value,'luffy');
+ live.$('gameAdmin').open=true;
+ for(const id of heroes){
+  picker.value=id;
+  live.$('adminTestStart').onclick();
+  const {babaAdminTest:marker,babaTestHero:initialHero}=live.history.state;
+  const {BABA,RPG,$,refreshQuota,history,calls}=load({marker,initialHero});
+  assert.equal($('testHeroRow').hidden,true);
+  assert.ok(await refreshQuota());
+  assert.equal(history.state,null);
+  assert.equal($('testHeroRow').hidden,false);
+  assert.equal($('testHero').value,id);
+  assert.ok($('testFlag').textContent.includes(RPG.heroes[id][0]+' Lv.200'));
+  assert.equal(BABA.hero().hero,id);
+  assert.equal(RPG.level(BABA.hero()),200);
+  assert.equal(RPG.forgeLevel(BABA.hero().rod),7);
+  assert.deepEqual(calls,['status']);
+ }
+ assert.equal(live.BABA.hero().hero,'luffy');
+ assert.equal(live.BABA.hero().xp,1);
+ const bad=load({initialHero:'bad'});
+ assert.ok(await bad.refreshQuota());
+ assert.equal(bad.BABA.hero().hero,'luffy');
+});
+
+test('switching all trial heroes preserves the chosen boss, gear, both presets and the shared trip count',async()=>{
+ const {BABA,RPG,gameApi,refreshQuota,$,calls,saved,real}=load();
+ const before=JSON.stringify(real),heroes=Object.keys(RPG.heroes);
+ assert.ok(await refreshQuota());
+ const picker=$('testHero'),boss=$('testBoss');
+ assert.deepEqual(picker.options.map(o=>o.value),heroes);
+ const select=async id=>{
+  picker.value=id;await picker.onchange();
+  assert.equal(BABA.hero().hero,id);
+  assert.equal(picker.value,id);
+  assert.ok($('testFlag').textContent.includes(RPG.heroes[id][0]+' Lv.200'));
+ };
+ boss.value='glacierRoad/범고래';boss.onchange();
+ for(const id of heroes){
+  await select(id);
+  const c=BABA.hero();
+  assert.equal(RPG.level(c),200);assert.equal(RPG.spentGrowth(c),199);
+  assert.equal(RPG.activeWing(c),'strike');
+  assert.equal(c.coins,100_000_000);
+  assert.equal(RPG.petLevel(c,RPG.readyPet(c)),200);
+  assert.equal(c.labUpgrade,c.reel);
+  for(const key of [c.rod,c.reel]){
+   assert.equal(RPG.goods[key].grade,'S');
+   assert.equal(RPG.forgeLevel(key),7);
+  }
+  assert.equal(RPG.activePreset(c),1);
+  await gameApi('rpg',{op:'switchPreset',id,slot:2});
+  assert.equal(RPG.activePreset(BABA.hero()),2);
+  const trip=await gameApi('start',{location:$('location').value,playId:'try-'+id});
+  assert.equal(trip.catch.hero,id);
+  assert.equal(trip.catch.name,'범고래');
+  assert.equal(trip.catch.boss,true);
+ }
+ assert.equal(BABA.shopState().used,heroes.length);
+ assert.equal(BABA.hero().bag[BABA.hero().rod],heroes.length);
+ for(const id of heroes){
+  await select(id);
+  assert.equal(RPG.activePreset(BABA.hero()),2);
+  await gameApi('rpg',{op:'switchPreset',id,slot:1});
+  assert.equal(RPG.activePreset(BABA.hero()),1);
+ }
+ await select('nami');
+ await gameApi('rpg',{op:'testEquip',id:'snowSet',stage:0,expectedHero:'nami'});
+ await select('robin');assert.equal(RPG.snowCount(BABA.hero()),0);
+ await select('nami');assert.equal(RPG.snowCount(BABA.hero()),4);
+ assert.equal(BABA.hero().bag[BABA.hero().rod],heroes.length);
+ assert.equal(BABA.shopState().used,heroes.length);
+ assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
+ assert.equal(JSON.stringify(real),before);
+});
+
+test('the trial locker offers all heroes immediately and syncs with the lobby on selection',async()=>{
+ const {BABA,RPG,ctx,gameApi,refreshQuota,$}=load();
+ assert.ok(await refreshQuota());
+ BABA.api=gameApi;
+ ctx.Image=class{constructor(){this.dataset={}}};
+ const node=()=>({children:[],classList:{toggle(){}},append(...items){this.children.push(...items)},
+   replaceChildren(...items){this.children=items}});
+ ctx.document.createElement=node;
+ $('cabinHero').parentElement=node();
+ $('cabinWings').classList=node().classList;
+ const rows=$('rpgRows');
+ Object.assign(rows,node(),{parentElement:node()});
+ BABA.open('crew');
+ const ids=Object.keys(RPG.heroes);
+ assert.equal(rows.children.length,ids.length);
+ assert.equal(rows.children[0].children.at(-1).disabled,true);
+ for(const id of ['sanji','luffy','sanji']){
+  await rows.children[ids.indexOf(id)].children.at(-1).onclick();
+  assert.equal(BABA.hero().hero,id);
+  assert.equal($('testHero').value,id);
+  assert.equal(RPG.level(BABA.hero()),200);
+ }
+});
+
+test('mid-fight, pending saves and bad picker values cannot switch the trial hero',async()=>{
+ const {BABA,refreshQuota,$,pendingSaves,calls}=load();
+ assert.ok(await refreshQuota());
+ const state=JSON.stringify(BABA.shopState());
+ const picker=$('testHero');
+ async function blocked(id){
+  picker.value=id;await picker.onchange();
+  assert.equal(picker.value,'luffy');assert.equal(picker.disabled,false);
+  assert.equal(JSON.stringify(BABA.shopState()),state);
+ }
+ BABA.canSwitchPreset=()=>false;await blocked('nami');
+ BABA.canSwitchPreset=()=>true;pendingSaves.add('pending');await blocked('robin');
+ pendingSaves.clear();await blocked('unknown');
+ assert.deepEqual(calls,['status']);
 });
