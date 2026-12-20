@@ -1,10 +1,22 @@
 #kuwaElder,#kuwaVisit[hidden],#kuwaRetry[hidden]{display:none!important}
 body:is([data-phase=menu],[data-phase=ready]) #kuwaElder:not([hidden]){
- display:block!important;position:absolute;right:3%;bottom:12%;width:min(31%,25vh);height:39%;
+ /* The lower boot is at 1518/1536 of the portrait. */
+ --portrait:var(--elder-size,min(59vw,40vh));
+ display:block!important;position:absolute;left:clamp(58px,80%,100% - 58px);top:var(--elder-ground,87%);
+ transform:translate(-50%,-98.83%);width:calc(var(--portrait)*2/3);height:var(--portrait);
  background:none;pointer-events:auto;cursor:pointer;touch-action:manipulation;border:0;padding:0;box-shadow:none;overflow:visible
 }
-#kuwaElder img{width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 2px 2px #07172880)}
-#kuwaElder span{position:absolute;bottom:-4%;white-space:nowrap;right:2%;border:1px solid #ffd783;border-radius:18px;background:#39200feb;color:#ffecaa;padding:5px 9px;font-size:clamp(11px,2.8vw,15px);font-weight:850}
+#kuwaElder::before{content:"";position:absolute;inset:93% 12% -2%;border-radius:50%;background:radial-gradient(ellipse,#482713a8,transparent 70%)}
+#kuwaElder img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px #07172880)}
+#kuwaElder span{position:absolute;top:100%;white-space:nowrap;left:50%;transform:translateX(-50%);border:1px solid #ffd783;border-radius:18px;background:#39200feb;color:#ffecaa;padding:5px 9px;font-size:clamp(11px,2.8vw,15px);line-height:1.2;font-weight:850}
+@media(orientation:landscape) and (max-height:660px), (orientation:portrait) and (max-height:620px){
+ body[data-phase=ready] #kuwaElder:not([hidden]){
+  left:clamp(52%,100% - var(--hud-tools-width) - max(10px,env(safe-area-inset-right,0px)) - var(--portrait)*.19,80%)
+ }
+}
+@media(max-height:620px){
+ #kuwaElder span{font-size:11px;padding:2px 6px}
+}
 #menu #kuwaVisit{width:100%;background:linear-gradient(#296161,#0f323a);border:1px solid #d7aa61;color:#fff4bd;font-size:14px;margin:4px 0;min-height:40px}
 #kuwaVillage{box-sizing:border-box;max-width:min(95vw,458px);max-height:93dvh;width:458px;padding:clamp(12px,3vw,18px);margin:auto;overflow-y:auto;overscroll-behavior:contain;
  color:#fff5d4;background:linear-gradient(151deg,#174c54,#092133 50%,#071928);border:2px solid #d2a159;border-radius:19px;box-shadow:inset 0 0 0 3px #051825,0 16px 45px #0009;text-align:left;word-break:keep-all;font-size:14px;line-height:1.43}

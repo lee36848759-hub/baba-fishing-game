@@ -4,7 +4,41 @@
 const KuwaScene=(()=>{
  'use strict';
  const clamp=(x,lo,hi)=>Math.min(hi,Math.max(lo,x));
- let island,pier;
+ let island,pier,flock;
+ // Two pairs at different depths. Their clock is the scenery clock, never
+ // the slingshot round's seeded target simulation.
+ const birds=[
+  {right:true, offset:.17,level:.414,size:.065,hz:3.3,fruit:false},
+  {right:true, offset:.48,level:.487,size:.077,hz:3.1,fruit:true},
+  {right:false,offset:.46,level:.69,size:.118,hz:2.6,fruit:true},
+  {right:false,offset:.14,level:.748,size:.092,hz:2.9,fruit:false}
+ ];
+ const strokes=[2,3,2,1,0,1];
+ function drawFlock(c,w,h,horizon,t,fight){
+  if(!BabaArt.ready(flock))return;
+  const cell=flock.naturalWidth/4,unit=Math.min(w,horizon*1.65)*(fight?.78:1);
+  for(const bird of birds){
+   // Wrap only after both wingtips are off screen, even at full extension.
+   const u=(bird.offset+t/(bird.right?15:10.5))%1;
+   const x=w*(1.16*(bird.right?u:1-u)-.08);
+   const size=unit*bird.size;
+   if(x<-size*.6||x>w+size*.6)continue;
+   const arc=u*9+bird.offset*19,beat=(t*bird.hz+bird.offset*13)%10;
+   // Eight strokes then a short glide with wings outstretched.
+   const stroke=beat<8?beat%1:0,frame=strokes[Math.floor(stroke*strokes.length)];
+   // In portrait the fight meters cover the treetops. Bring the closer
+   // pair down toward the village, just above the reel prompt.
+   const lowPass=fight&&w<h&&!bird.right;
+   const level=lowPass?Math.min(h*.297,horizon*(bird.level+.14)):horizon*bird.level;
+   const y=level+horizon*(lowPass?.017:.032)*Math.sin(arc)+size*.028*Math.cos(2*Math.PI*stroke);
+   c.save();
+   c.translate(x,y);if(bird.right)c.scale(-1,1);
+   c.rotate(-.12*Math.cos(arc));
+   c.globalAlpha*=bird.right?.88:1;
+   c.drawImage(flock,frame*cell,bird.fruit?0:cell,cell,cell,-size/2,-size/2,size,size);
+   c.restore();
+  }
+ }
  function bay(c,w,h,horizon,t,reduced){
   const span=Math.min(w,h);
   if(!BabaArt.ready(island)){
@@ -64,8 +98,9 @@ const KuwaScene=(()=>{
   c.closePath();c.clip();
  }
  function draw(c,w,h,t,{fight=false,reduced=false}={}){
-  island??=BabaArt.image('rpg/kuwa/island.webp');
+  island??=BabaArt.image('rpg/kuwa/cove.webp','rpg/kuwa/island.webp');
   pier??=BabaArt.image('rpg/kuwa/pier.webp');
+  flock??=BabaArt.image('rpg/kuwa/flock.webp');
   const horizon=h*clamp(.421+(w/h-.56)*.17-(fight?.066:0),.348,.49);
   // The outermost plank begins at 31.5% of the sprite height. Keep the
   // mooring posts visible while leaving open water clear in first person.
@@ -75,6 +110,10 @@ const KuwaScene=(()=>{
    deckY:edge+height*(fight?.11:.247),stanceX:w*.337,pier:{x,y,width,height}};
   c.save();
   bay(c,w,h,horizon,t,reduced);
+  // The fallback illustration already has birds painted in the clouds.
+  if(BabaArt.ready(island)&&!island.currentSrc?.endsWith('/island.webp')){
+   drawFlock(c,w,h,horizon,reduced?0:t,fight);
+  }
   if(BabaArt.ready(pier))c.drawImage(pier,x,y,width,height);
   else{
    clip(c,view);

@@ -112,6 +112,14 @@ const KuwaVillage=(()=>{
   dialog.addEventListener('keydown',e=>e.stopPropagation());
   npc.onclick=link.onclick=open;
   $('location').addEventListener('change',sync);
+  // The canvas and islandStage share CSS pixels. Use an adult's height
+  // even when the selected angler is a small character.
+  let lastSize,lastGround;
+  sync.place=(adultHeight,ground)=>{
+   const size=Math.round(adultHeight*.98),feet=Math.round(ground);
+   if(size!==lastSize){npc.style.setProperty('--elder-size',size+'px');lastSize=size}
+   if(feet!==lastGround){npc.style.setProperty('--elder-ground',feet+'px');lastGround=feet}
+  };
   sync.open=open;sync();return sync;
  }
  return {setup};
