@@ -45,22 +45,23 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
  const go=part('go'),back=part('back'),rewards=find('.ds-rewards'),haul=find('.ds-haul'),feedback=find('.ds-feedback');
  const ui=Object.fromEntries(Array.from(dlg.querySelectorAll('[data-part]'),el=>[el.dataset.part,el]));
  const buttons=Array.from(dlg.querySelectorAll('[data-input]'));
- const calm=matchMedia('(prefers-reduced-motion: reduce)'),pressed=new Map();
+ const controls=[...buttons,ui.soul],calm=matchMedia('(prefers-reduced-motion: reduce)');
+ let owner=null,held=null,pulse=0;
  const tell=(el,value)=>{if(el.textContent!==value)el.textContent=value};
  function fishLabel(el,fish,prefix=''){
   const grade=RPG.rushGrade(fish)||(fish.champion?'챔피언':'');
   if(el.dataset.grade!==grade)el.dataset.grade=grade;
   tell(el,prefix+(grade?grade+' · ':'')+fishDisplayName(fish.name));
  }
- let game,trace,clock,last,hook,soul,mode,pending,storageKey,frame,prevStage,prevFlash,confirmed;
+ let game,trace,clock,last,mode,pending,storageKey,frame,prevStage,prevFlash,confirmed;
  let drawAt=-Infinity,sceneTime=0,cw=0,ch=0;
  function save(value){
   pending=value;
   try{if(value)session().setItem(storageKey,JSON.stringify(value));else session().removeItem(storageKey)}catch{}
  }
  function clear(){
-  hook=soul=false;pressed.clear();
-  for(const b of buttons)b.classList.remove('down');
+  owner=held=null;pulse=0;
+  for(const b of controls)b.classList.remove('down');
  }
  function screen(state,label,title,copy,primary,action,secondary='돌아가기',cancel=close){
   mode=state;dlg.dataset.state=state;hud.hidden=true;panel.hidden=false;clear();
@@ -214,46 +215,53 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   clock+=Math.max(0,now-last);last=Math.max(last,now);
   const target=Math.min(T.ticks,Math.floor(clock*T.rate/1000));
   if(game.t>=target)return;
-  const down=new Set(pressed.values());
-  const control=down.has('drag')?2:down.has('reel')?1:0;
+  const control=held==='drag'?2:held==='reel'?1:0;
   while(game.t<target){
-   const bits=control|(hook?4:0)|(soul?8:0);hook=soul=false;
+   // A quick tap and a new hold can land in the same simulation tick.
+   // Finish the tap first so replay never receives combined actions.
+   const bits=pulse||control;pulse=0;
    if(bits!==game.mode)trace.push([game.t,bits]);
    T.step(game,bits);
   }
   if(game.t===T.ticks)settle(false);
  }
  function input(id,control){
-  if(mode!=='running')return;
-  advance(performance.now());if(mode!=='running')return;
+  // Ignore a second finger or key entirely. Releasing the first input
+  // cannot activate anything that was pressed while it was held.
+  if(mode!=='running'||(control?owner!==null:owner!==id))return false;
+  advance(performance.now());if(mode!=='running')return false;
   if(control){
-   pressed.set(id,control);
-   if(control==='power'&&game.charge>=runCooldown()&&!game.wait&&T.stage(game)!=='critical')hook=true;
-  }else pressed.delete(id);
-  const down=new Set(pressed.values());
-  for(const b of buttons)b.classList.toggle('down',down.has(b.dataset.input));
+   if(control==='power'){
+    if(pulse||game.charge<runCooldown()||game.wait||T.stage(game)==='critical')return false;
+    pulse=4;
+   }else if(control==='soul'){
+    if(pulse||!T.soulReady(game))return false;
+    pulse=8;
+   }
+   owner=id;held=control;
+  }else owner=held=null;
+  for(const b of controls)b.classList.toggle('down',held===(b.dataset.input||b.dataset.part));
+  return true;
  }
- for(const b of buttons){
+ for(const b of controls){
+  const action=b.dataset.input||b.dataset.part;
   b.onpointerdown=e=>{
    if(e.button!==0)return;
-   e.preventDefault();b.setPointerCapture(e.pointerId);input(e.pointerId,b.dataset.input);
+   e.preventDefault();
+   if(input(e.pointerId,action))b.setPointerCapture(e.pointerId);
   };
-  b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{if(pressed.has(e.pointerId))input(e.pointerId)};
+  b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>input(e.pointerId);
   b.oncontextmenu=e=>e.preventDefault();
+  if(action==='power'||action==='soul')b.onclick=e=>{
+   if(e.detail===0&&input('activate',action))input('activate');
+  };
  }
- function castSoul(){
-  if(mode!=='running')return;
-  advance(performance.now());
-  if(mode==='running'&&T.soulReady(game))soul=true;
- }
- ui.soul.onclick=castSoul;
  dlg.addEventListener('keydown',e=>{
   if(mode!=='running'||e.ctrlKey||e.altKey||e.metaKey)return;
-  if(e.code==='Digit1'){e.preventDefault();if(!e.repeat)castSoul();return}
-  const control=['drag','reel','power'].find(k=>bindings[k]===e.code);
+  const control=e.code==='Digit1'?'soul':['drag','reel','power'].find(k=>bindings[k]===e.code);
   if(control){e.preventDefault();if(!e.repeat)input(e.code,control)}
  });
- dlg.addEventListener('keyup',e=>{if(pressed.has(e.code))input(e.code)});
+ dlg.addEventListener('keyup',e=>input(e.code));
  ui.pause.onclick=pause;
  dlg.addEventListener('cancel',e=>{
   e.preventDefault();
@@ -307,10 +315,11 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   ui.tension.style.transform='scaleX('+Math.min(1,g.tension/100)+')';
   ui.tension.style.background=g.tension>70?'#ff6562':'#ffd384';
   const power=buttons[1],cooldown=runCooldown(),ready=g.charge>=cooldown&&!g.wait&&stage!=='critical';
-  power.classList.toggle('ready',ready);ui.goal.classList.toggle('ready',complete);
+  const release=held==='reel'?'릴 놓고 사용':held==='drag'?'드랙 놓고 사용':'';
+  power.classList.toggle('ready',ready&&!held);ui.goal.classList.toggle('ready',complete);
   const remaining=Math.ceil((cooldown-g.charge)/T.rate);
   const status=stage==='critical'?'자동 회수':g.wait?'대기':ready?(g.kit?.maxReady?'MAX 확정':'사용 가능'):remaining+'초';
-  tell(power.querySelector('small'),status+' · '+bindings.power.replace(/^Key/,''));
+  tell(power.querySelector('small'),ready&&release?release:status+' · '+bindings.power.replace(/^Key/,''));
   ui.soul.hidden=!g.soul;
   if(g.soul){
    const s=g.soul;

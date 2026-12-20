@@ -56,7 +56,7 @@ function client({legacy=false}={}){
  open();
  return {hero,calls,parts,buttons,saved,events,open,game:()=>game,mode:()=>dialog.dataset.state,stage:()=>dialog.dataset.stage,
    result:()=>response,closed:()=>settled,step(ms){now+=ms;frame(now)},
-   key(name,down){events[down?'keydown':'keyup']({code:keys[name],preventDefault(){}})}};
+   key(name,down){events[down?'keydown':'keyup']({code:name==='soul'?'Digit1':keys[name],preventDefault(){}})}};
 }
 
 test('page wires up the dialog and defers spending until confirmation',()=>{
@@ -66,7 +66,7 @@ test('page wires up the dialog and defers spending until confirmation',()=>{
  const c=client();
  assert.match(c.parts.p.textContent,/2분 동안 6마리 이상.*평균 20초에 1마리/);
  assert.match(c.parts.p.textContent,/경험치 \+3 .*마릿수·등급 무관/);
- assert.match(c.parts.p.textContent,/챔피언 30% · 메가급 5% · 돌진력 1\.5배/);
+ assert.match(c.parts.p.textContent,/챔피언 30% · 메가급 5% · 울트라급 1\.25%\n돌진력 1\.5배/);
  assert.match(c.parts.p.textContent,/5마리 이하.*보상/);
  assert.match(c.parts.p.textContent,/6~7마리 1개/);
  c.parts.back.onclick();assert.deepEqual(c.calls,[]);
@@ -112,6 +112,28 @@ test('gear, health and special action feedback update without an extra server re
  assert.equal(c.parts.condition.textContent,'내 체력 · 지침');
  assert.deepEqual(c.calls,['start']);
 });
+test('first held control wins across touch and keyboard without queuing rejected taps',async()=>{
+ const c=client();c.hero().slots=['soulNecklace',null,null,null];await c.parts.go.onclick();
+ const [drag,power,reel]=c.buttons,g=c.game(),soul=c.parts.soul;
+ const e=id=>({pointerId:id,button:0,preventDefault(){}});
+ g.charge=g.config.cooldown;
+ c.key('reel',true);drag.onpointerdown(e(1));power.onpointerdown(e(2));soul.onpointerdown(e(3));
+ c.step(50);assert.equal(g.mode,1);assert.equal(power.child.textContent,'릴 놓고 사용');
+ c.key('reel',false);c.step(50);
+ assert.equal(g.mode,0);assert.equal(g.charge,g.config.cooldown);assert.equal(g.soul.attempts,2);
+ drag.onpointerup(e(1));power.onpointerup(e(2));soul.onpointerup(e(3));soul.onclick({detail:1});
+ drag.onpointerdown(e(4));c.key('reel',true);c.key('power',true);c.key('soul',true);
+ c.step(50);assert.equal(g.mode,2);assert.equal(power.child.textContent,'드랙 놓고 사용');
+ drag.onpointercancel(e(4));c.step(50);
+ assert.equal(g.mode,0);assert.equal(g.charge,g.config.cooldown);assert.equal(g.soul.attempts,2);
+ c.key('reel',false);c.key('power',false);c.key('soul',false);
+ power.onpointerdown(e(5));reel.onpointerdown(e(6));c.key('soul',true);c.step(50);
+ assert.ok(g.charge<g.config.cooldown);assert.equal(g.mode,0);assert.equal(g.soul.attempts,2);
+ power.onlostpointercapture(e(5));c.key('soul',false);c.step(50);assert.equal(g.mode,0);
+ c.key('soul',true);drag.onpointerdown(e(7));c.step(50);
+ assert.equal(g.soul.attempts,1);assert.equal(g.mode,0);
+ c.key('soul',false);c.step(50);assert.equal(g.mode,0);
+});
 test('active time, pause, keyboard, touch and a retry after pagehide yield one confirmed batch',async()=>{
  const c=client();await c.parts.go.onclick();
  assert.equal(c.parts.clock.textContent,'02:00');
@@ -125,8 +147,14 @@ test('active time, pause, keyboard, touch and a retry after pagehide yield one c
  let holding=false,passedAt=0;
  for(let t=1000;t<120000;t+=50){
   const need=['rush','warning'].includes(c.stage());
-  if(need!==holding){if(need)drag.onpointerdown(event);else drag.onpointerup(event);holding=need}
-  if(c.buttons[1].child.textContent.includes('사용 가능')){c.key('power',true);c.key('power',false)}
+  const release=()=>holding?drag.onpointerup(event):c.key('reel',false);
+  const hook=c.buttons[1].child.textContent.includes('놓고 사용');
+  if(need!==holding||hook){
+   release();
+   if(hook){c.key('power',true);c.key('power',false)}
+   if(need)drag.onpointerdown(event);else c.key('reel',true);
+   holding=need;
+  }
   if(!passedAt&&c.parts.goal.textContent==='목표 달성')passedAt=t;
   assert.equal(c.mode(),'running');
   c.step(50);

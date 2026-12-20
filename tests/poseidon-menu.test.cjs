@@ -121,7 +121,9 @@ test('the temple voyage entry stops at the encounter, even after clearing the po
  const treasures=book.querySelector('.templeTreasures'),gear=treasures.querySelector('.gearList');
  assert.equal(treasures.hidden,false);
  assert.match(book.querySelector('.pencil').textContent,/첫 번째부터 세 번째까지.*포세이돈의 장비/);
- assert.ok(book.innerHTML.includes(RPG.poseidonGearChance*100+'%'));
+ const treasureText=book.innerHTML.split('<details class="templeTreasures" hidden>')[1].split('</details>')[0];
+ assert.match(treasureText,/백옥빛 물고기를 낚으면 세 장비 중 최대 한 개/);
+ assert.ok(!treasureText.includes(RPG.poseidonGearChance*100+'%'));
  assert.ok(RPG.poseidonBlessing&&book.innerHTML.includes(RPG.poseidonBlessing));
  treasures.open=true;treasures.ontoggle();
  assert.equal(gear.childElementCount,3);

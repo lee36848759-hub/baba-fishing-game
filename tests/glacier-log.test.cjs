@@ -55,8 +55,8 @@ test('intro can be cancelled and reread, continues once per member and exposes a
  const first=visit('A');
  assert.equal(book.open,true);
  assert.match(book.querySelector('.entry').children.map(p=>p.textContent).join(''),/북극성.*한기.*아침.*세 척.*어부 두 명/);
- assert.match(book.querySelector('.entry').children.at(-1).textContent,/30초/);
- assert.match(book.querySelector('.pencil').textContent,/15초.*절반.*30초/);
+ assert.match(book.querySelector('.entry').children.at(-1).textContent,/30초.*고래.*1분/);
+ assert.match(book.querySelector('.pencil').textContent,/일반 어종은 15초.*보스는 30초.*절반.*일반 어종은 30초.*보스는 60초/);
  book.close('');
  assert.equal(await first,false);
  assert.equal(saved.size,0);
@@ -87,7 +87,7 @@ test('journal displays 50 polar fish then the two whales, counts distinct catche
  const section=(a,b)=>page.slice(page.indexOf(a),page.indexOf(b,page.indexOf(a)));
  const options=[...section('<select id="location"','</select>').matchAll(/<option value="([^"]+)">([^<]+)<\/option>/g)]
   .map(([,value,textContent])=>({value,textContent}));
- assert.match(options.find(o=>o.value===point.value).textContent,/빙하의 길.*Lv\.123.*결빙 30초/);
+ assert.match(options.find(o=>o.value===point.value).textContent,/빙하의 길.*Lv\.123.*일반 어종 30초.*보스 60초/);
  const nodes={location:{options},journal:{},journalSpot:{value:'glacierRoad',add(){}},journalContent:{querySelectorAll:()=>[]}};
  const boot=['rpg/model.js','rpg/fish-labels.js','rpg/fish.js','rpg/glacier/species.js','rpg/glacier/fish-art.js','rpg/landing-fish.js','windmill/fish-art.js'];
  const ctx=vm.createContext({$:id=>nodes[id],BabaDialog:{picker(){}},Option:class{},Image:class{dataset={}},document:{createElement:()=>({})}});

@@ -39,7 +39,7 @@ function harness(phase = 'fight') {
     performance: { now: () => clock.now },
     document: { hidden: false, body: { dataset: {} }, addEventListener }, addEventListener,
     audio: { state: 'running', suspend() { this.state = 'suspended'; return Promise.resolve(); }, resume() { this.state = 'running'; return Promise.resolve(); } },
-    stopLineSounds() { counts.soundStops++; }, syncFightButtons() {}, vibrate(value) { counts.vibrate.push(value); },
+    stopLineSounds() { counts.soundStops++; }, syncFightButtons() {}, syncBungman() {}, vibrate(value) { counts.vibrate.push(value); },
     draw() { counts.draws++; }, requestAnimationFrame() { counts.raf++; }, frameBudget() {},
     bindings: { cast: 'Enter', reel: 'Space', drag: 'KeyD', power: 'KeyF' },
     update(dt) {

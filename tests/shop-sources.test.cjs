@@ -8,7 +8,8 @@ const read=p=>readFileSync(join(__dirname,'..',p),'utf8');
 const names=read('index.html').match(/const locationNames=\{[^;]+;/)[0];
 const {RPG,entries,lookup,sourceOptions}=vm.runInNewContext([
  read('rpg/fish-labels.js'),read('rpg/model.js'),read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),
- read('rpg/poseidon/species.js'),read('rpg/poseidon/chain.js'),read('rpg/ghost/species.js'),read('rpg/crystal/species.js'),read('rpg/port/sources.js'),names,
+ read('rpg/poseidon/species.js'),read('rpg/poseidon/chain.js'),read('rpg/ghost/species.js'),read('rpg/crystal/species.js'),
+ read('rpg/castle/species.js'),read('rpg/glacier/species.js'),read('rpg/port/sources.js'),names,
  'const sourceOptions={RPG,waters,locationNames,blackRoadSources};',
  '({RPG,sourceOptions,...shopSourceCatalog(sourceOptions)})'
 ].join('\n'));
@@ -23,6 +24,21 @@ test('the shop lists each accessory, treasure and material even before obtaining
  }
  assert.equal(lookup('rodS2'),undefined);
  assert.equal(lookup('j0'),undefined);
+});
+test('the guide keeps acquisition conditions and item effects but no drop rates at any point',()=>{
+ for(const {id,brief,source,detail} of entries.values()){
+  assert.doesNotMatch([brief,source,detail].join(' '),/드[롭랍]률|추첨|확률로 획득|보물 발견 (?:미)?적용|기본 [\d.]+%|마리당 [\d.]+%|0\.\d+%/,id);
+ }
+ for(const id of RPG.crystalMaterials){
+  assert.match(lookup(id).detail,/뿔고래.*크리스탈 연구실/);
+  assert.doesNotMatch(lookup(id).detail,/%/);
+ }
+ assert.match(lookup('captainBoots').detail,/해적선장.*보물 발견 확률 \+100%/);
+ assert.match(lookup('cursedRod').detail,/장비당 최대 체력 10% 감소/);
+ assert.match(lookup('museNecklace').detail,/뮤즈.*두 기사.*카운터 무효/);
+ assert.match(lookup('orcaTooth').detail,/범고래.*Lv\.123.*파워후킹 MAX 확률 \+80%/);
+ assert.match(lookup('whaleWing').detail,/흰긴수염고래.*릴링 회수량 \+20%/);
+ assert.match(lookup('whaleLeather').detail,/범고래.*1개.*방한복/);
 });
 test('enhanced, rolled, legacy and preview ids share their original source',()=>{
  for(const key of Object.keys(RPG.epicEquipment)){
@@ -87,8 +103,11 @@ test('Christopher ring is listed as an accessory at every fishing point, includi
 test('the dark point lists the Christopher ring, three moon treasures, cursed gear, scales and forge material',()=>{
  const dark=[...entries.keys()].filter(id=>lookup(id).locations.includes('암흑의 공포'));
  assert.deepEqual(dark.sort(),['christopherRing','cursedReel','cursedRing','cursedRod','eclipseRing','forgeStone','fullMoonJig','moonScale','predatorNecklace']);
- for(const id of ['eclipseRing','predatorNecklace'])assert.match(lookup(id).detail,/2분간 6마리 이상.*0\.5%/);
- assert.match(lookup('fullMoonJig').detail,/0\.25%.*보관함.*지그.*30개/);
+ for(const id of ['eclipseRing','predatorNecklace','fullMoonJig']){
+  assert.match(lookup(id).detail,/2분간 6마리 이상.*획득 가능/);
+  assert.doesNotMatch(lookup(id).detail,/%/);
+ }
+ assert.match(lookup('fullMoonJig').detail,/보관함.*지그.*30개/);
  assert.match(lookup('moonScale').detail,/6~7마리 1개.*8~11마리 2개.*12마리 이상 3개/);
 });
 
@@ -101,7 +120,7 @@ test('the three Poseidon treasures describe every eligible landing without revea
   assert.equal(info.name,item.name);
   assert.equal(info.group,id==='poseidonManica'?'acc':'apparel');
   assert.match(info.detail,/첫 번째부터 세 번째까지.*백옥빛 물고기를 낚을 때마다/);
-  assert.ok(info.detail.includes((RPG.poseidonGearChance*100)+'%'));
+  assert.doesNotMatch(info.detail.split('착용 Lv.')[0],/%/);
   assert.ok(item.effect&&info.detail.includes(item.effect));
   assert.doesNotMatch(info.detail,/줄이 터|어리석은|첫 돌진|undefined|NaN/);
   assert.equal(RPG.soldInShop(item),false);

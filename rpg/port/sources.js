@@ -37,7 +37,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(Object.keys(RPG.goods).filter(id=>RPG.goods[id].owner),every);
  add(['nectar'],common,{short:fromEgg});
  add(['ambrosia','hebeBlessing'],kingdom,{short:fromKingdom});
- add(['christopherRing'],allPoints,{extra:'착용 Lv.1 · 기본 드롭률 '+Number((RPG.christopherRate*100).toFixed(4))+'% · 암흑의 공포는 성공 시 1회 추첨 · 상점 매입 전용'});
+ add(['christopherRing'],allPoints,{extra:'착용 Lv.1 · 암흑의 공포에서는 성공 시 획득 가능 · 상점 매입 전용'});
  add(['heraclesRing'],gate,{short:fromGate});
  add(['blackKnightSpearTip'],kingdom,{short:fromKingdom});
  add(['ruby'],['scylla'],{boss:waters.scylla[0]});
@@ -49,7 +49,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
 
  add(['ancientrod0','ancientreel0'],every);
  add(RPG.cursedGear,allPoints.filter(RPG.cursedPoint),{short:'갯바위부터 · Lv.10 이상 포인트',
-  extra:'기본 드롭률 각 '+Number((RPG.cursedRate*100).toFixed(4))+'% · 암흑의 공포는 완료 시 1회 추첨 · 장비당 최대 체력 10% 감소'});
+  extra:'암흑의 공포에서는 성공 시 획득 가능 · 장비당 최대 체력 10% 감소'});
  add(['staffUpper','staffLower'],['scylla'],{boss:waters.scylla[1]});
  add(['afterglowRod'],['lighthouse'],{boss:waters.lighthouse[0]});
  add(['blackKnightRod','blackKnightReel'],common.filter(k=>k!=='dreamIsland'),{short:fromEgg+' · 몽환의 섬 제외'});
@@ -59,22 +59,22 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(['royalRod'],[],{craft:'동아Inc. 조립',extra:'백각기사의 침수 성문에서 성문지기 백각일각고래를 잡아 로드 문서와 백각 수집'});
  add(['devilJig','lureJig','poseidonShard'],['mystery','scylla',...common],{short:'미스터리 섬부터'});
  add(['rainbowJig'],['dreamIsland']);
- add(['eclipseRing','predatorNecklace'],['darkSea'],{extra:'2분간 6마리 이상 낚으면 한 판당 각각 기본 '+(RPG.darkLoot.eclipseRing*100)+'% 확률로 획득'});
- add(['fullMoonJig'],['darkSea'],{extra:'한 판 완료 시 기본 '+(RPG.darkLoot.fullMoonJig*100)+'% 확률로 획득 · 보관함의 지그 탭에서 달빛 비늘 '+RPG.moonScaleCost+'개로도 교환 가능'});
- add(['moonScale'],['darkSea'],{extra:'6~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개 확정 · 보름달의 지그 교환 재료'});
+ add(['eclipseRing','predatorNecklace'],['darkSea'],{extra:'2분간 6마리 이상 낚으면 획득 가능'});
+ add(['fullMoonJig'],['darkSea'],{extra:'2분간 6마리 이상 낚으면 획득 가능 · 보관함의 지그 탭에서 달빛 비늘 '+RPG.moonScaleCost+'개로도 교환 가능'});
+ add(['moonScale'],['darkSea'],{extra:'6~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개 · 보름달의 지그 교환 재료'});
  for(const id of RPG.captainGear){
   const item=RPG.goods[id];
-  add([id],['ghostIsland'],{boss:'해적선장',extra:'기본 '+(RPG.captainGearChance*100)+'% · 착용 Lv.'+item.level+' · '+item.effect});
+  add([id],['ghostIsland'],{boss:'해적선장',extra:'착용 Lv.'+item.level+' · '+item.effect});
  }
  for(const id of RPG.crystalGear){
   const item=RPG.goods[id];
-  add([id],['crystalGate'],{boss:waters.crystalGate[0],extra:'기본 '+(RPG.crystalGearChance*100)+'% · 착용 Lv.'+item.level+' · '+(item.previewEffect||item.effect)});
+  add([id],['crystalGate'],{boss:waters.crystalGate[0],extra:'착용 Lv.'+item.level+' · '+(item.previewEffect||item.effect)});
  }
  for(const [id,boss] of [['raulRing','라울'],['museNecklace','뮤즈']]){
-  add([id],['crystalCastle'],{boss,extra:'두 기사를 모두 잡으면 각각 기본 0.05% · 보물 발견 적용 · '+RPG.goods[id].previewEffect});
+  add([id],['crystalCastle'],{boss,extra:'두 기사를 모두 잡으면 획득 가능 · '+RPG.goods[id].previewEffect});
  }
  for(const id of RPG.crystalMaterials){
-  add([id],['crystalCastle'],{extra:'뿔고래 한 마리당 '+(id==='whiteQuartz'?20:10)+'% · 보물 발견 미적용 · 크리스탈 연구실 제작 재료'});
+  add([id],['crystalCastle'],{extra:'뿔고래를 낚으면 획득 가능 · 크리스탈 연구실 제작 재료'});
  }
  for(const [id,recipe] of Object.entries(RPG.crystalRecipes)){
   const parts=Object.entries(recipe).map(([part,n])=>RPG.goods[part].name+' '+n+'개');
@@ -82,15 +82,14 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
    extra:'Lv.111부터 두 기사를 잡고 여왕을 누르세요. '+parts.join(' · ')+' · '+RPG.crystalCraftCost.toLocaleString('ko-KR')+'코인 · 카운터 무효 '+RPG.castleGuardRanges[id].join('~')+'% 무작위'});
  }
  for(const [boss,material,relic] of [['범고래','whaleLeather','orcaTooth'],['흰긴수염고래','whaleBaleen','whaleWing']]){
-  add([material],['glacierRoad'],{boss,extra:'마리당 1개 확정 · 설원 방한복 제작 재료'});
-  add([relic],['glacierRoad'],{boss,extra:'기본 0.05% · 보물 발견 적용 (최대 0.75%) · 착용 Lv.123 · '+RPG.accessoryEffect(relic,1)});
+  add([material],['glacierRoad'],{boss,extra:'마리당 1개 · 설원 방한복 제작 재료'});
+  add([relic],['glacierRoad'],{boss,extra:'착용 Lv.123 · '+RPG.accessoryEffect(relic,1)});
  }
  add(RPG.glacierRecipes,['glacierRoad'],{craft:'빙하의 길 · 방한복 장인에게 제작',
   extra:'Lv.123부터 대기 화면 오른쪽 장인을 누르세요. 한 부위당 고래가죽과 고래수염 각 1개 · 4부위 착용 시 결빙 면역'});
  for(const id of RPG.poseidonGear){
   const item=RPG.goods[id];
-  add([id],['poseidonSea'],{extra:'첫 번째부터 세 번째까지 백옥빛 물고기를 낚을 때마다 기본 '+
-   (RPG.poseidonGearChance*100)+'% · 착용 Lv.'+item.level+' · '+item.effect});
+  add([id],['poseidonSea'],{extra:'첫 번째부터 세 번째까지 백옥빛 물고기를 낚을 때마다 획득 가능 · 착용 Lv.'+item.level+' · '+item.effect});
  }
  add(['fusionRod','fusionReel','scholarJig'],[],{craft:locationNames.descendantsSea+' 연구소 제작',
   extra:'Lv.95부터 연구소에서만 제작 · 보석 6종 각 20개와 50,000코인 필요 · 트라니륨은 후손들의 섬에서 획득'});
@@ -99,11 +98,11 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(Object.values(RPG.recipes).flat(),['egghead']);
  add(['secretScroll'],['kingdom'],{boss:waters.kingdom[0],extra:alley});
  add(['rodScroll'],['sunkenGate'],{boss:waters.sunkenGate[0],extra:'왕국기사의 로드 조합 재료 · '+alley});
- add(['whiteHorn'],['sunkenGate'],{boss:waters.sunkenGate[0],extra:'왕국기사의 로드 조합 재료 · 한 마리당 1개 확정'});
+ add(['whiteHorn'],['sunkenGate'],{boss:waters.sunkenGate[0],extra:'왕국기사의 로드 조합 재료 · 한 마리당 1개'});
  add(Object.keys(RPG.gemNames).filter(id=>id!=='sapphireGem'),kingdom,{short:fromKingdom,extra:alley});
  add(['sapphireGem'],gate,{short:fromGate,extra:alley});
  add(['tranium'],['descendantsSea'],{extra:'일반 낚시로 획득 · 상점 구매·판매 불가'});
- add(['forgeStone'],allPoints,{extra:'물고기 한 마리마다 별도 추첨 · 암흑의 공포는 완료 시 지급 · Mr.대장간 매입가 개당 '+RPG.forgeStoneSellPrice+'코인'});
+ add(['forgeStone'],allPoints,{extra:'낚시로 획득 · 암흑의 공포에서는 성공 시 획득 가능 · Mr.대장간 매입가 개당 '+RPG.forgeStoneSellPrice+'코인'});
 
  function lookup(itemId){
   const id=RPG.canonicalAncient(RPG.baseId(itemId));

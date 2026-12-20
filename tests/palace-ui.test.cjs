@@ -21,13 +21,13 @@ test('the guide resolves crystals and rolled, forged and researched equipment to
   assert.deepEqual([...entry.locations],[id==='crystalTiara'?locationNames.crystalGate:'크리스탈성 정문']);
   assert.ok(entry.name&&entry.source);
   assert.doesNotMatch(entry.detail,/undefined|NaN/);
-  if(RPG.crystalMaterials.includes(id))assert.match(entry.detail,id==='whiteQuartz'?/20%/:/10%/);
+  if(RPG.crystalMaterials.includes(id)){
+   assert.match(entry.detail,/뿔고래.*크리스탈 연구실/);
+   assert.doesNotMatch(entry.detail,/%/);
+  }
   if(guardAccessories.includes(id)){
-   if(id==='crystalTiara')assert.match(entry.detail,/0\.001%/);
-   else{
-    assert.match(entry.detail,id==='raulRing'?/라울/:/뮤즈/);
-    assert.match(entry.detail,/0\.05%/);
-   }
+   assert.match(entry.detail,id==='crystalTiara'?/유리 고래/:id==='raulRing'?/라울/:/뮤즈/);
+   assert.doesNotMatch(entry.detail,/0\.\d+%/);
    assert.match(entry.detail,/카운터 무효 5~15%/);
    assert.equal(entry.name,RPG.goods[id].previewName);
    for(let n=5;n<=15;n++){
@@ -48,6 +48,18 @@ test('the guide resolves crystals and rolled, forged and researched equipment to
    }
   }
  }
+});
+
+test('voyage hints and treasure descriptions keep sources and combat bonuses without revealing drop rates',()=>{
+ const log=read('rpg/gate/logbook.js');
+ const pages=runInNewContext(log.slice(log.indexOf('const pages='),log.indexOf('const spot='))+'pages',{RPG});
+ const details=runInNewContext(log.match(/book\.innerHTML=(`[\s\S]*?`);/)[1],{RPG});
+ const copy=[...Object.values(pages).map(p=>p.hint),details,RPG.goods.tranium.effect].join('\n');
+ assert.doesNotMatch(copy,/드[롭랍]률|획득 확률|기본 확률은|추첨|확률이 3배|3배 확률|백수정 20%|0\.0\d+%|보물 발견 효과/);
+ assert.match(pages.darkSea.hint,/챔피언은 30%.*월식의 반지/);
+ assert.match(details,/고래가죽.*고래수염.*범고래의 이빨.*수염고래의 날개/);
+ assert.match(details,/카운터 무효 확률이 5~15%/);
+ assert.match(RPG.goods.tranium.effect,/후손들의 섬.*장비당 20개/);
 });
 
 test('guard variants share art, show one preview and keep separate buyback rows and grant options',()=>{
