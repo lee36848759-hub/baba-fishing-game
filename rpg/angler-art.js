@@ -1,14 +1,14 @@
 // Scene light, ground contact, and material shading used by both cameras.
 const BabaArt = (() => {
  const lights = {
-  kuwaIsland: {ambient:'#cff4ef',sun:'#ffe9ab',shadow:'#3d3e5d',strength:.16,dx:-.37,dy:.14,opacity:.34},
-  glacierRoad: {ambient:'#acd5ff',sun:'#fff0d7',shadow:'#154775',strength:.23,dx:.47,dy:.14,opacity:.34},
-  blackRoad: {ambient:'#94aecb',sun:'#ffca8f',shadow:'#162335',strength:.51,dx:.50,dy:.11,opacity:.45},
-  blackSea: {ambient:'#859db6',sun:'#bfd9e7',shadow:'#141c2f',strength:.62,dx:-.41,dy:.11,opacity:.46},
-  crystalGate: {ambient:'#c5dcef',sun:'#ffe3ad',shadow:'#293e5b',strength:.22,dx:.44,dy:.13,opacity:.37},
-  crystalCastle: {ambient:'#c9ddff',sun:'#ffeed7',shadow:'#27375e',strength:.21,dx:.41,dy:.13,opacity:.37},
+  kuwaIsland: {bounce:'#448fce',ambient:'#cff4ef',sun:'#ffe9ab',shadow:'#3d3e5d',strength:.16,dx:-.37,dy:.14,opacity:.34},
+  glacierRoad: {bounce:'#5676db',ambient:'#acd5ff',sun:'#fff0d7',shadow:'#154775',strength:.23,dx:.47,dy:.14,opacity:.34},
+  blackRoad: {bounce:'#36516d',ambient:'#94aecb',sun:'#ffca8f',shadow:'#162335',strength:.51,dx:.50,dy:.11,opacity:.45},
+  blackSea: {bounce:'#2f5273',ambient:'#859db6',sun:'#bfd9e7',shadow:'#141c2f',strength:.62,dx:-.41,dy:.11,opacity:.46},
+  crystalGate: {bounce:'#4385aa',ambient:'#c5dcef',sun:'#ffe3ad',shadow:'#293e5b',strength:.22,dx:.44,dy:.13,opacity:.37},
+  crystalCastle: {bounce:'#7385c8',ambient:'#c9ddff',sun:'#ffeed7',shadow:'#27375e',strength:.21,dx:.41,dy:.13,opacity:.37},
   darkSea: {ambient:'#7583ac',sun:'#99b7ff',shadow:'#101a34',strength:.68,dx:-.16,dy:.14,opacity:.53},
-  ghostIsland: {ambient:'#6d89bb',sun:'#82f9ed',shadow:'#091332',strength:.64,dx:-.27,dy:.12,opacity:.57},
+  ghostIsland: {bounce:'#175a91',ambient:'#6d89bb',sun:'#82f9ed',shadow:'#091332',strength:.64,dx:-.27,dy:.12,opacity:.57},
   poseidonSea: {ambient:'#849eb5',sun:'#ffc474',shadow:'#142433',strength:.51,dx:.43,dy:.12,opacity:.45},
   descendantsSea: {ambient:'#e4f3ee',sun:'#ffe2ac',shadow:'#474459',strength:.15,dx:.36,dy:.10,opacity:.32},
   cabin: {ambient:'#f6dac0',sun:'#ffd596',shadow:'#362531',strength:.37,dx:.36,dy:.10,opacity:.32},
@@ -48,24 +48,149 @@ const BabaArt = (() => {
   if(previous?.url===url)return drawable&&previous.ready;
   if(previous){painted.delete(img);silhouettes.delete(img);}
   const state={url,ready:false};decoding.set(img,state);
-  img.decode().then(()=>{state.ready=true;},()=>{
+  state.promise=img.decode().then(()=>{state.ready=true;},()=>{
    // A failed or superseded source must not displace a drawable character.
    // Retry transient decoder failures without enqueuing a decode every frame.
    setTimeout(()=>{if(decoding.get(img)===state)decoding.delete(img);},1500);
   });
   return false;
  }
- const painted=new WeakMap();
+ // First-person paint. Bake lighting into the decoded texture once, in
+ // source space, so highlights stay attached as the wrist and spool turn.
+ const {min,max,round,abs}=Math;
+ const ramps=new Map();
+ const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
+ const sat=x=>max(0,min(1,x));
+ function ease(t){t=sat(t);return t*t*(3-2*t)}
+ function ramp(light,hands){
+  let pair=ramps.get(light);
+  if(!pair){pair=[];ramps.set(light,pair)}
+  const slot=hands?1:0;
+  if(pair[slot])return pair[slot];
+  const sun=rgb(light.sun),sky=rgb(light.ambient),pool=rgb(light.bounce||light.shadow);
+  const night=sat((light.strength-.20)*2.05);
+  const values=new Float32Array(256*4);
+  // Soft steps retain gradients at the terminator. Broad planes on skin
+  // and satin, narrower steps on lacquer and polished metal.
+  for(let i=0;i<256;i++){
+   const u=i/(hands?37:28),t=u-Math.floor(u);
+   const band=(ease((t-.33)/.34)-t)*(hands?23:14);
+   const shade=1-ease((i-54)/148),lit=ease((i-162)/81);
+   const y=i+band+Math.sin((i-153)*.021)*7+5*lit;
+   const gain=(hands?1.03:1.14)-shade*.16-night*(hands ? .33 : .18);
+   const water=(.17+.20*night)*shade,beam=(.13+.12*night)*lit;
+   for(let c=0;c<3;c++){
+    const value=y*(1-(1-sky[c]/255)*light.strength*1.27);
+    const moon=night*(1-shade*.57)*(hands ? .23 : .09);
+    const paint=value*(1-water-beam)+pool[c]*water+sun[c]*beam+lit*(sun[c]-198)*.09;
+    values[i*4+c]=paint+moon*(sky[c]*i/193-paint);
+   }
+   values[i*4+3]=gain;
+  }
+  return pair[slot]={values,sun,pool,night};
+ }
+ function tackleColor(hex,scene){
+  const {values}=ramp(lights[scene]||lights.fishing,false);
+  const [r,g,b]=rgb(hex),y=(54*r+183*g+19*b)>>8,k=4*y;
+  return '#'+[r,g,b].map((v,c)=>{
+   const n=values[k+c]+(v-y)*values[k+3];
+   return max(0,min(255,round(n))).toString(16).padStart(2,'0');
+  }).join('');
+ }
+ function illustrationPass(ctx,w,h,light,hands){
+  // A blocked pixel read (e.g. a cross-origin fallback) leaves the normal
+  // canvas lighting available. The game never reads the composited scene.
+  let pixels;
+  try{pixels=ctx.getImageData(0,0,w,h)}catch{return false}
+  if(!pixels?.data)return false;
+  const d=pixels.data,n=w*h,Y=new Uint8Array(n);
+  const {values,sun,pool,night}=ramp(light,hands);
+  for(let i=0,j=0;i<n;i++,j+=4){
+   Y[i]=(54*d[j]+183*d[j+1]+19*d[j+2])>>8;
+  }
+  const ink=hands?3:1,reach=hands?9:4,side=light.dx<0?1:-1;
+  const up=4*reach*(side-w),down=4*reach*(w-side),rx=4*ink,ry=4*w*ink;
+  const line=hands ? .60 : .40,back=hands ? .49 : .36;
+  let row=0;
+  function advance(rows=h){
+   const stop=min(h,row+rows);
+   for(let y=row,i=row*w;y<stop;y++){
+    for(let x=0;x<w;x++,i++){
+     const j=4*i;
+     if(!d[j+3])continue;
+     const r=d[j],g=d[j+1],b=d[j+2],lum=Y[i];
+     let level=lum,edge=0,shine=0,bounce=0;
+     if(x>=reach&&x<w-reach&&y>=reach&&y<h-reach){
+      const a=min(d[j-rx+3],d[j+rx+3],d[j-ry+3],d[j+ry+3]);
+      const border=1-a/255;
+      shine=(1-d[j+3+up]/255)*(1-border)*(.70-.18*night);
+      bounce=(1-d[j+3+down]/255)*(1-border)*back;
+      edge=border*line;
+      // Group fine surface grain into larger brush strokes without blurring
+      // the silhouette or the very dark creases between fingertips.
+      const mean=(Y[i-ink]+Y[i+ink]+Y[i-w*ink]+Y[i+w*ink])*.25;
+      const contrast=mean-lum;
+      if(a>235){
+       if(abs(contrast)<28)level=round(lum+contrast*(hands ? .7 : .36));
+       else if(contrast>40)edge=min(.38,(contrast-40)*.005);
+      }
+     }
+     const k=level*4,gain=values[k+3];
+     bounce*=1-shine;
+     const base=1-shine-bounce-edge;
+     const skin=hands?min(1,max(0,(r-g-9)*.04),max(0,(g-b-6)*.05)):0;
+     const warm=skin*(1-night*.68);
+     d[j]=(values[k]+(r-lum)*gain+4*warm)*base+shine*sun[0]+bounce*pool[0]+edge*(38+skin*44);
+     d[j+1]=(values[k+1]+(g-lum)*gain-warm)*base+shine*sun[1]+bounce*pool[1]+edge*(23+skin*11);
+     d[j+2]=(values[k+2]+(b-lum)*gain+8*warm)*base+shine*sun[2]+bounce*pool[2]+edge*(47+skin*6);
+    }
+   }
+   row=stop;
+   if(row<h)return false;
+   ctx.putImageData(pixels,0,0);
+   return true;
+  }
+  return advance;
+ }
+ const painted=new WeakMap(),pendingPaint=new WeakMap();
  // Reuse a single scratch surface. The final source-atop pass can only shade
  // pixels already occupied by the original; alpha outside the sprite stays zero.
  const shading=document.createElement('canvas');
- function material(img,scene,intensity=1,compose){
+ // Warm large layers during a cast. Work in row batches in idle time. A
+ // fast bite takes the same pass to completion before the first draw.
+ function prime(img,scene,intensity,compose,style){
+  if(!scene||scene==='cabin'||scene==='darkSea'||typeof requestIdleCallback!=='function')return;
+  if(!img)return;
+  const token={};
+  pendingPaint.set(img,token);
+  const warm=()=>requestIdleCallback(()=>{
+   if(pendingPaint.get(img)!==token)return;
+   pendingPaint.delete(img);
+   if(ready(img))material(img,scene,intensity,compose,style,true);
+  });
+  if(ready(img))warm();
+  else decoding.get(img)?.promise?.then(warm);
+ }
+ function schedule(variants,key,entry){
+  const batch=()=>{
+   if(!entry.pass||variants.get(key)!==entry)return;
+   if(entry.pass(128))entry.pass=null;
+   else requestIdleCallback(batch);
+  };
+  requestIdleCallback(batch);
+ }
+ function material(img,scene,intensity=1,compose,style='',defer=false){
   if(!ready(img))return img;
-  const light=lights[scene]||lights.fishing,key=scene+'/'+intensity;
+  // A new point or a fast first draw supersedes a delayed preload.
+  if(!defer)pendingPaint.delete(img);
+  const light=lights[scene]||lights.fishing,key=scene+'/'+intensity+'/'+style;
   let variants=painted.get(img);
   if(!variants){variants=new Map();painted.set(img,variants);}
   const cached=variants.get(key);
-  if(cached&&cached.compose===compose)return cached.canvas;
+  if(cached&&cached.compose===compose){
+   if(cached.pass&&!defer){cached.pass();cached.pass=null}
+   return cached.canvas;
+  }
   const w=img.naturalWidth,h=img.naturalHeight,c=document.createElement('canvas');
   c.width=w;c.height=h;
   const p=c.getContext('2d');
@@ -74,6 +199,14 @@ const BabaArt = (() => {
   if(typeof ReelLine!=='undefined')ReelLine.paint(p,img);
   // Build an articulated pose once, before lighting the entire sprite.
   if(compose)compose(p);
+  const pass=style&&scene!=='cabin'&&illustrationPass(p,w,h,light,style==='hands');
+  if(pass){
+   const entry={canvas:c,compose,pass};
+   variants.clear();variants.set(key,entry);
+   if(defer)schedule(variants,key,entry);
+   else{entry.pass();entry.pass=null}
+   return c;
+  }
   if(shading.width!==w)shading.width=w;
   if(shading.height!==h)shading.height=h;
   const blend=shading.getContext('2d');
@@ -230,5 +363,5 @@ const BabaArt = (() => {
    {"foot":[0.5925,0.0287],"tilt":-0.0,"outlet":[0.325,0.385],"axle":[0.794,0.69],"neutral":[0.6845,1.1639]}
   ]}
  };
- return {image,ready,material,silhouette,lights,poses,reels};
+ return {image,ready,prime,material,tackleColor,silhouette,lights,poses,reels};
 })();

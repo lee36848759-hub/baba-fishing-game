@@ -179,7 +179,7 @@ const GripArt = (() => {
   const [ax,ay,,,split,end,elbowX,drift]=marks(hero,kind);
   ctx.save();ctx.translate(...at);ctx.rotate(rotation);ctx.scale(flip*size,size);ctx.translate(-ax,-ay);
   const spin=kind==='spin'||kind==='spinLeft';
-  const art=BabaArt.material(src,scene,.90,sleeves?.grip),column=plainPalm?0:columns[kind]*cellWidth;
+  const art=BabaArt.material(src,scene,.90,sleeves?.grip,'hands'),column=plainPalm?0:columns[kind]*cellWidth;
   const joint=view.spinView&&ctx.canvas?.width&&ctx.canvas.height&&cuffs[hero]&&(spin||kind==='knob'||kind==='knobLeft');
   if(spin){
    if(!behindRod){
@@ -302,7 +302,7 @@ const GripArt = (() => {
  // inside the knob. Both are in source pixels, independent of reel size.
  const handScale={luffy:.316,zoro:.317,sanji:.310,nami:.290,robin:.295,usopp:.310,chopper:.286};
  let spinSheet,spinStyle;
- function prepareSpin(hero,snow){
+ function prepareSpin(hero,snow,scene){
   const id=Object.hasOwn(handScale,hero)?hero:'luffy';
   const style=snow?(id==='chopper'?'snow-hooves':id==='usopp'?'snow-usopp':'snow'):
    id==='chopper'?'chopper-hooves':id;
@@ -310,6 +310,7 @@ const GripArt = (() => {
    spinStyle=style;
    spinSheet=BabaArt.image('rpg/hands/painted/'+style+'.webp');
   }
+  if(scene)BabaArt.prime?.(spinSheet,scene,.9,id==='chopper'?hoofGrip:humanGrip,'hands');
   return spinSheet;
  }
  // Only expose the shaft between the fingers and at the top of the
@@ -330,7 +331,7 @@ const GripArt = (() => {
   const src=prepareSpin(hero,gear.sleeves);
   if(!BabaArt.ready(src))return null;
   const scale=handScale[hero]||handScale.luffy;
-  const art=BabaArt.material(src,gear.scene,.9,hero==='chopper'?hoofGrip:humanGrip);
+  const art=BabaArt.material(src,gear.scene,.9,hero==='chopper'?hoofGrip:humanGrip,'hands');
   return {art,scale,hoof:hero==='chopper'};
  }
  function spinningRod(ctx,pair){
@@ -349,12 +350,13 @@ const GripArt = (() => {
  // Both fixed grips use the same lit sleeves as the spinning set. Only the
  // supporting palm changes with the implement held in the left hand.
  let supportImage,supportKey,heldPose;
- function prepareHeld(hero,snow){
-  prepareSpin(hero,snow);
+ function prepareHeld(hero,snow,scene){
+  prepareSpin(hero,snow,scene);
   const key=hero==='chopper'?'support-hooves':hero==='usopp'?'support-tan':'support';
   if(key!==supportKey){
    supportKey=key;supportImage=BabaArt.image('rpg/hands/painted/'+key+'.webp');
   }
+  if(scene)BabaArt.prime?.(supportImage,scene,.9,undefined,'hands');
   return supportImage;
  }
  function surface(width,height){
@@ -404,7 +406,7 @@ const GripArt = (() => {
   const outfit=spinning(hero,{scene,sleeves});
   if(!outfit)return null;
   if(heldPose?.art===outfit.art&&heldPose.staff===staff&&heldPose.hero===hero)return heldPose;
-  const palm=makePalm(BabaArt.material(support,scene,.90),staff,outfit.hoof,hero,sleeves);
+  const palm=makePalm(BabaArt.material(support,scene,.90,undefined,'hands'),staff,outfit.hoof,hero,sleeves);
   const pair={...outfit,hero,palm,staff,snow:!!sleeves};
   if(!staff&&hero==='usopp'&&!sleeves)pair.knob=bareKnob(pair.art,pair.scale);
   return heldPose=pair;

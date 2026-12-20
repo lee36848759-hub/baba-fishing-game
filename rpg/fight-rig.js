@@ -146,16 +146,23 @@ const FightRig = (() => {
   return coat;
  }
  function equipmentColor(color,scene){
+  if(scene!=='cabin'&&BabaArt.tackleColor)return BabaArt.tackleColor(color,scene);
   const light=BabaArt.lights[scene]||BabaArt.lights.fishing,tint=light.ambient,amount=light.strength*.66;
   const blend=i=>Math.round(parseInt(color.slice(i,i+2),16)*(1-amount+amount*parseInt(tint.slice(i,i+2),16)/255)).toString(16).padStart(2,'0');
   return '#'+[1,3,5].map(blend).join('');
  }
- const equipmentImage=BabaArt.material;
+ function equipmentImage(img,scene,intensity,compose){
+  return BabaArt.material(img,scene,intensity,compose,'tackle');
+ }
  function prepare(hero){return GripArt.prepare(hero);}
  function prepareGear(gear,hero){
-  if(gear.reel==='electricReel'||gear.rod==='staffUpper')GripArt.prepareHeld(hero,gear.sleeves);
-  if(gear.rod==='staffUpper'){staffPlate();staffArt(hero);BabaArt.image('rpg/rig/staff-views.webp');return;}
-  if(!gear.bait)GripArt.prepareSpin(hero,gear.sleeves);
+  if(gear.reel==='electricReel'||gear.rod==='staffUpper')GripArt.prepareHeld(hero,gear.sleeves,gear.scene);
+  if(gear.rod==='staffUpper'){
+   const plate=staffPlate();
+   BabaArt.prime?.(plate,gear.scene,.90,undefined,'tackle');
+   staffArt(hero);BabaArt.image('rpg/rig/staff-views.webp');return;
+  }
+  if(!gear.bait)GripArt.prepareSpin(hero,gear.sleeves,gear.scene);
   GripArt.prepare(hero,gear.bait);
   if(blueImage(gear)){BabaArt.image(rightBaitAtlas.path);paddles();BabaArt.image('rpg/rig/grips/trigger-seat.webp');return;}
   prepareAngles(viewKey(gear));
@@ -323,7 +330,7 @@ const FightRig = (() => {
   for(const [lo,hi,color] of gloss){
    ctx.fillStyle=color;ctx.fillRect(gripStart,r*lo,160,r*(hi-lo));
   }
-  const metal=finish(ctx.createLinearGradient(0,-r,0,r),brass);
+  const metal=finish(ctx.createLinearGradient(0,-r,0,r),metalIn(gear.scene,brass));
   for(const [x,w] of [[-216,3],[-208,1.6],[-150,2],[-144,5],[-136,2],[-110,4]]){
    ctx.fillStyle=gear.trim||'#291b15';ctx.fillRect(x-1,-r-.4,w+2,2*r+.8);
    ctx.fillStyle=metal;ctx.fillRect(x,-r-.6,w,2*r+1.2);
@@ -743,6 +750,14 @@ const FightRig = (() => {
  }
  const brass=['#47200c','#995021','#ffe494','#fff6ca','#e19330','#8a481a'];
  const nickel=['#252531','#525564','#c8e2ec','#ffffff','#979fa6','#454752'];
+ const litMetals=new Map();
+ function metalIn(scene,metal){
+  if(scene==='cabin'||!BabaArt.tackleColor)return metal;
+  let palette=litMetals.get(scene);
+  if(!palette){palette=new Map();litMetals.set(scene,palette)}
+  if(!palette.has(metal))palette.set(metal,metal.map(color=>BabaArt.tackleColor(color,scene)));
+  return palette.get(metal);
+ }
  function finish(g,metal){
   const stops=[0,.13,.33,.44,.66,1];
   metal.forEach((c,i)=>g.addColorStop(stops[i],c));return g;
@@ -762,7 +777,7 @@ const FightRig = (() => {
  }
  function singleHandle(ctx,axle,gear,phase){
   const [x,y]=axle,crank=crankPose(phase);
-  const metal=gear.artKey==='toyS'||/^reelS[0-3]/.test(gear.artKey)?nickel:brass;
+  const metal=metalIn(gear.scene,gear.artKey==='toyS'||/^reelS[0-3]/.test(gear.artKey)?nickel:brass);
   const neck=25,armY=y+neck,ex=x+crank.x,ey=armY+crank.y;
   const scale=1+.08*crank.depth;
   // The two steel pivots and raised lip give the arm depth as it sweeps
@@ -786,7 +801,7 @@ const FightRig = (() => {
   collar(ctx,ex,ey,5*scale,metal);
   spindle(ctx,ex,ey,36,4.5*scale,metal);
   spindle(ctx,ex,ey+23,7,6*scale,metal);
-  spindle(ctx,ex,ey+30,3,6*scale,nickel);
+  spindle(ctx,ex,ey+30,3,6*scale,metalIn(gear.scene,nickel));
   return {point:project(ex,ey+32),scale};
  }
  function paint(ctx,gear,hero,guide,phase,wrist=0){
