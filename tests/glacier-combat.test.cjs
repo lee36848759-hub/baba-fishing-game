@@ -248,17 +248,27 @@ test('timed Dark Sea and both Cup modes use the same winter gear snapshots and r
 });
 
 function bindControls(v){
- const handlers=new Map();
- const listen=id=>(event,handler)=>handlers.set(id+':'+event,handler);
+ const handlers=new Map(),listen=id=>(event,handler)=>handlers.set(id+':'+event,handler);
  v.window={PointerEvent:class{},addEventListener:listen('window')};
- v.gameActions={setPointerCapture(id){v.captured=id}};
- for(const id of ['reel','drag','power','soulDrain'])v.$(id).addEventListener=listen(id);
+ const capture=id=>{v.captured=id};
+ v.gameActions={setPointerCapture:capture};
+ for(const id of ['reel','drag','power','soulDrain']){
+  const button=v.$(id);
+  Object.assign(button,{addEventListener:listen(id),setPointerCapture:capture,contains:node=>node===button});
+  button.classList=new Set();
+  button.classList.remove=button.classList.delete;
+ }
  v.$('power').style.setProperty=()=>{};
  v.fightAge=10;v.charge=v.powerCooldown();v.Math.random=()=>.8;
+ v.last=100;v.resumeFramePending=false;v.performance={now:()=>v.now??v.last};
  const controls=vm.runInContext(part('function syncPowerButton(','let reelNext=')+
-  part('function bindFightInput(){','const fightInput=bindFightInput();')+';syncPowerButton();bindFightInput()',v);
- const send=(id,event,pointerId,detail=1)=>handlers.get(id+':'+event)({pointerId,button:0,detail,buttons:0,preventDefault(){}});
- return {controls,down:(id,n)=>send(id,'pointerdown',n),up:n=>send('window','pointerup',n),send};
+  part('function advanceTo(t){','const rankSpecies=Object.keys(speciesData)')+
+  part('function bindFightInput(advance){',"$('rankMonth').addEventListener")+';syncPowerButton();fightInput',v);
+ const send=(id,event,pointerId,detail=1,props={})=>handlers.get(id+':'+event)({
+  pointerId,button:0,detail,buttons:0,timeStamp:v.last,preventDefault(){},...props
+ });
+ return {controls,down:(id,n,props)=>send(id,'pointerdown',n,1,props),
+   up:(n,props)=>send('window','pointerup',n,1,props),send};
 }
 for(const name of [null,'범고래','흰긴수염고래']){
  test((name||'champion')+' only allows a fresh power tap after releasing the first control',async()=>{
@@ -268,11 +278,11 @@ for(const name of [null,'범고래','흰긴수염고래']){
   down('reel',1);down('drag',2);down('power',3);
   assert.equal(v.captured,1);assert.equal(v.holdingReel,true);assert.equal(v.holdingDrag,false);
   assert.equal(v.$('powerValue').textContent,'릴 놓고 사용');
-  assert.equal(v.$('power').disabled,true);
+  assert.equal(v.$('power').ariaDisabled,'true');
   up(2);assert.equal(v.holdingReel,true);
   up(1);up(3);send('power','click',3);
   assert.equal(v.dist,start);assert.equal(v.charge,v.powerCooldown());
-  assert.equal(v.$('power').disabled,false);
+  assert.equal(v.$('power').disabled,false);assert.equal(v.$('power').ariaDisabled,'false');
   down('drag',4);down('power',5);up(5);
   assert.equal(v.$('powerValue').textContent,'드랙 놓고 사용');
   assert.equal(v.holdingDrag,true);assert.equal(v.charge,v.powerCooldown());
@@ -303,4 +313,86 @@ test('lost contact, keyboard overlap and interruption do not leave a stuck butto
  v.charge=0;down('power',15);v.charge=v.powerCooldown();
  assert.equal(controls.press('power','KeyD'),true);assert.equal(v.charge,0);
  controls.release('KeyD');
+});
+
+const primary={pointerType:'touch',isPrimary:true};
+const second={pointerType:'touch',isPrimary:false};
+test('a quick reel and drag between renders both reach the fight without double counting time',async()=>{
+ const {live:v}=await fight('범고래');
+ const {down,up}=bindControls(v);
+ v.fightAge=5;v.stunEnd=0;v.tension=45;v.now=130;
+ const begin=v.dist;
+ down('reel',7,{...primary,timeStamp:101});
+ up(7,{...primary,timeStamp:109});
+ assert.ok(v.dist<begin);assert.equal(v.holdingReel,false);
+ down('drag',8,{...primary,timeStamp:111});
+ const high=v.tension;
+ up(8,{...primary,timeStamp:121});
+ assert.ok(v.tension<high);assert.equal(v.holdingDrag,false);
+ approx(v.fightAge,5.021);
+ v.advanceTo(110);v.advanceTo(130);approx(v.fightAge,5.030);
+ assert.equal(v.last,130);
+});
+test('a missed release cannot block a fresh primary touch, reused pointer or new power tap',async()=>{
+ const {live:v}=await fight('흰긴수염고래');
+ const {down,up,send}=bindControls(v);
+ v.$('reel').setPointerCapture=()=>{throw Error('capture unavailable')};
+ down('reel',1,primary);down('drag',2,second);
+ assert.equal(v.holdingReel,true);assert.equal(v.holdingDrag,false);
+ assert.equal(v.$('drag').classList.has('inputPressed'),false);
+ up(2,second);assert.equal(v.holdingReel,true);
+ // Pointer 1 ended outside the app with no end or cancel.
+ down('drag',3,primary);
+ assert.equal(v.holdingReel,false);assert.equal(v.holdingDrag,true);
+ up(1,primary);assert.equal(v.holdingDrag,true);
+ down('reel',3,primary);
+ assert.equal(v.holdingReel,true);assert.equal(v.holdingDrag,false);
+ down('drag',3,primary);
+ send('window','lostpointercapture',3,1,{target:v.$('reel')});
+ assert.equal(v.holdingDrag,true);
+ assert.equal(v.$('power').disabled,false);
+ down('power',4,primary);
+ assert.equal(v.charge,0);assert.equal(v.holdingDrag,false);
+ down('reel',5,primary);assert.equal(v.holdingReel,true);
+ up(5,primary);assert.equal(v.holdingReel,false);
+});
+test('the touch fallback releases the initiating finger only and never invents an action',async()=>{
+ const {live:v}=await fight('범고래');
+ const {down,send,controls}=bindControls(v);
+ const finger={identifier:87,target:v.$('reel')},other={identifier:92,target:v.$('drag')};
+ const touch=(event,changedTouches,touches)=>send('window',event,undefined,1,{touches,changedTouches});
+ down('reel',11,primary);
+ touch('touchstart',[finger],[finger]);
+ send('window','pointermove',11,1,{...primary,buttons:0});
+ down('drag',12,second);
+ touch('touchstart',[other],[finger,other]);
+ touch('touchend',[other],[finger]);
+ assert.equal(v.holdingReel,true);
+ touch('touchend',[finger],[other]);
+ assert.equal(v.holdingReel,false);assert.equal(v.holdingDrag,false);
+ down('drag',17,primary);touch('touchcancel',[other],[]);
+ assert.equal(v.holdingDrag,false);
+ controls.press('reel','KeyA');
+ down('drag',21,primary);touch('touchend',[other],[]);
+ assert.equal(v.holdingReel,true);assert.equal(v.holdingDrag,false);
+ controls.release('KeyA');
+ down('drag',1,{pointerType:'mouse',isPrimary:true});
+ send('window','pointermove',1,1,{pointerType:'mouse',buttons:0});
+ assert.equal(v.holdingDrag,false);
+});
+test('rapid alternation survives dropped releases without allowing a second finger to take over',async()=>{
+ const {live:v}=await fight('범고래');
+ const {down,up,send}=bindControls(v);
+ for(let i=0;i<1000;i++){
+  const id=i%4+1,action=i%2?'reel':'drag';
+  down(action,id,primary);
+  down(i%2?'drag':'reel',9,second);
+  assert.equal(v.holdingReel,action==='reel');
+  assert.equal(v.holdingDrag,action==='drag');
+  up(9,second);
+  if(i%5===0)continue;
+  if(i%3===0)send('window','pointercancel',id);else up(id,primary);
+  assert.equal(v.holdingReel,false);assert.equal(v.holdingDrag,false);
+ }
+ assert.equal(v.charge,v.powerCooldown());
 });

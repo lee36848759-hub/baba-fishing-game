@@ -46,7 +46,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
  const ui=Object.fromEntries(Array.from(dlg.querySelectorAll('[data-part]'),el=>[el.dataset.part,el]));
  const buttons=Array.from(dlg.querySelectorAll('[data-input]'));
  const controls=[...buttons,ui.soul],calm=matchMedia('(prefers-reduced-motion: reduce)');
- let owner=null,held=null,pulse=0;
+ let owner=null,held=null,pulse=0,tap=0;
  const tell=(el,value)=>{if(el.textContent!==value)el.textContent=value};
  function fishLabel(el,fish,prefix=''){
   const grade=RPG.rushGrade(fish)||(fish.champion?'챔피언':'');
@@ -60,7 +60,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   try{if(value)session().setItem(storageKey,JSON.stringify(value));else session().removeItem(storageKey)}catch{}
  }
  function clear(){
-  owner=held=null;pulse=0;
+  owner=held=null;pulse=tap=0;
   for(const b of controls)b.classList.remove('down');
  }
  function screen(state,label,title,copy,primary,action,secondary='돌아가기',cancel=close){
@@ -219,16 +219,16 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   while(game.t<target){
    // A quick tap and a new hold can land in the same simulation tick.
    // Finish the tap first so replay never receives combined actions.
-   const bits=pulse||control;pulse=0;
+   const bits=pulse||control||tap;pulse=tap=0;
    if(bits!==game.mode)trace.push([game.t,bits]);
    T.step(game,bits);
   }
   if(game.t===T.ticks)settle(false);
  }
- function input(id,control){
+ function input(id,control,{pointerType,target,completed}={}){
   // Ignore a second finger or key entirely. Releasing the first input
   // cannot activate anything that was pressed while it was held.
-  if(mode!=='running'||(control?owner!==null:owner!==id))return false;
+  if(mode!=='running'||(control?owner!==null:!owner||owner.id!==id))return false;
   advance(performance.now());if(mode!=='running')return false;
   if(control){
    if(control==='power'){
@@ -238,19 +238,45 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
     if(pulse||!T.soulReady(game))return false;
     pulse=8;
    }
-   owner=id;held=control;
-  }else owner=held=null;
+   owner={id,pointerType,target,tick:game.t,start:clock};held=control;
+  }else{
+   // Sample a completed short hold once if it fell entirely between two
+   // 50 ms ticks. A new active control or a hook always takes priority.
+   if(completed&&owner.tick===game.t&&clock>owner.start&&(held==='drag'||held==='reel'))
+    tap=held==='drag'?2:1;
+   owner=held=null;
+  }
   for(const b of controls)b.classList.toggle('down',held===(b.dataset.input||b.dataset.part));
   return true;
  }
+ // WebViews may lose the release when capture fails or a finger leaves
+ // the button. A new primary pointer of the same type starts a new gesture.
+ const endPointer=e=>input(e.pointerId);
+ const lift=e=>input(e.pointerId,null,{completed:true});
+ window.addEventListener('pointerup',lift,true);
+ window.addEventListener('pointercancel',endPointer,true);
+ window.addEventListener('pointermove',e=>{
+  if(owner?.pointerType==='mouse'&&e.buttons===0)endPointer(e);
+ },true);
+ function endTouches(e){
+  if(owner?.pointerType==='touch'&&e.touches.length===0)input(owner.id,null,{completed:e.type==='touchend'});
+ }
+ for(const type of ['touchend','touchcancel'])window.addEventListener(type,endTouches,{capture:true,passive:true});
  for(const b of controls){
   const action=b.dataset.input||b.dataset.part;
   b.onpointerdown=e=>{
    if(e.button!==0)return;
    e.preventDefault();
-   if(input(e.pointerId,action))b.setPointerCapture(e.pointerId);
+   if(typeof owner?.id==='number'&&(owner.id===e.pointerId||
+      e.isPrimary&&e.pointerType&&owner.pointerType===e.pointerType))input(owner.id);
+   if(!input(e.pointerId,action,{pointerType:e.pointerType,target:b}))return;
+   try{b.setPointerCapture(e.pointerId)}catch{}
   };
-  b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>input(e.pointerId);
+  b.onpointercancel=endPointer;b.onpointerup=lift;
+  b.onlostpointercapture=e=>{
+   // A late capture loss from the previous button can reuse this ID.
+   if(owner?.target===b&&(!e.target||e.target===b))endPointer(e);
+  };
   b.oncontextmenu=e=>e.preventDefault();
   if(action==='power'||action==='soul')b.onclick=e=>{
    if(e.detail===0&&input('activate',action))input('activate');
@@ -261,7 +287,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   const control=e.code==='Digit1'?'soul':['drag','reel','power'].find(k=>bindings[k]===e.code);
   if(control){e.preventDefault();if(!e.repeat)input(e.code,control)}
  });
- dlg.addEventListener('keyup',e=>input(e.code));
+ dlg.addEventListener('keyup',e=>input(e.code,null,{completed:true}));
  ui.pause.onclick=pause;
  dlg.addEventListener('cancel',e=>{
   e.preventDefault();

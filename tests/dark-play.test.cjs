@@ -134,6 +134,63 @@ test('first held control wins across touch and keyboard without queuing rejected
  assert.equal(g.soul.attempts,1);assert.equal(g.mode,0);
  c.key('soul',false);c.step(50);assert.equal(g.mode,0);
 });
+function pointer(pointerId,pointerType='touch',isPrimary=true){
+ return {pointerId,pointerType,isPrimary,button:0,buttons:1,preventDefault(){}};
+}
+test('fresh primary touches recover missed releases without stealing a live key or another pointer type',async()=>{
+ const c=client();await c.parts.go.onclick();
+ const [drag,,reel]=c.buttons;
+ const expectMode=n=>{c.step(50);assert.equal(c.game().mode,n)};
+ reel.onpointerdown(pointer(2));expectMode(1);
+ drag.onpointerdown(pointer(3,'touch',false));expectMode(1);
+ drag.onpointerdown(pointer(4,'pen'));expectMode(1);
+ // No release for 2. A new primary means all previous fingers left.
+ drag.onpointerdown(pointer(5));expectMode(2);
+ c.events.pointerup(pointer(2));expectMode(2);
+ reel.onpointerdown(pointer(6));expectMode(1);
+ c.events.pointercancel(pointer(6));expectMode(0);
+ c.key('drag',true);reel.onpointerdown(pointer(7));expectMode(2);
+ c.events.touchend({touches:[]});expectMode(2);
+ c.key('drag',false);expectMode(0);
+});
+test('rapid button changes tolerate refused capture, off-button releases and late capture loss',async()=>{
+ const c=client();await c.parts.go.onclick();
+ const [drag,,reel]=c.buttons;
+ for(const b of [drag,reel])b.setPointerCapture=()=>{throw Error('capture unavailable')};
+ for(let i=0;i<8;i++){
+  const first=i%2?drag:reel,second=i%2?reel:drag,e=pointer(8,'touch',false);
+  first.onpointerdown(e);
+  second.onpointerdown(e); // the device has reused the pointer ID
+  first.onlostpointercapture({...e,target:first});
+  second.onlostpointercapture({...e,target:first});
+  c.step(50);assert.equal(c.game().mode,i%2?1:2);
+  c.events[i%2?'pointerup':'pointercancel']({...e,target:c.parts.pause});
+  c.step(50);assert.equal(c.game().mode,0);
+ }
+});
+test('zero buttons only releases the mouse, and all touches ending clears a missed touch release',async()=>{
+ const c=client();await c.parts.go.onclick();
+ const [drag,power,reel]=c.buttons,g=c.game();
+ const expectMode=n=>{c.step(50);assert.equal(g.mode,n)};
+ const mouse=pointer(1,'mouse'),touch=pointer(2);
+ reel.onpointerdown(mouse);expectMode(1);
+ c.events.touchcancel({touches:[]});expectMode(1);
+ c.events.pointermove({...mouse,buttons:0});expectMode(0);
+ for(const type of ['touchend','touchcancel']){
+  drag.onpointerdown(touch);
+  c.events.pointermove({...touch,buttons:0});expectMode(2);
+  c.events[type]({touches:[{}]});expectMode(2);
+  c.events[type]({touches:[]});expectMode(0);
+ }
+ g.charge=g.config.cooldown;
+ reel.onpointerdown(touch);
+ power.onpointerdown(pointer(3,'touch',false));
+ c.events.touchend({touches:[]});power.onclick({detail:1});expectMode(0);
+ assert.equal(g.charge,g.config.cooldown);
+ power.onpointerdown(pointer(4));c.events.pointerup(pointer(4));
+ power.onclick({detail:1});expectMode(0);
+ assert.ok(g.charge<g.config.cooldown);
+});
 test('active time, pause, keyboard, touch and a retry after pagehide yield one confirmed batch',async()=>{
  const c=client();await c.parts.go.onclick();
  assert.equal(c.parts.clock.textContent,'02:00');
@@ -193,4 +250,16 @@ test('no controls times out without rewards and a paused trip may be forfeited',
   if(!quit)assert.match(c.parts.p.textContent,/6마리 이상/);
   assert.deepEqual(c.calls,['start','darkFinish']);
  }
+});
+test('a short press between 20 Hz ticks registers once and does not override a new hold',async()=>{
+ const c=client();await c.parts.go.onclick();
+ const [drag,,reel]=c.buttons;
+ const check=(ms,n)=>{c.step(ms);assert.equal(c.game().mode,n)};
+ reel.onpointerdown(pointer(1));c.step(12);c.events.pointerup(pointer(1));
+ check(38,1);check(50,0);
+ drag.onpointerdown(pointer(2));c.step(16);c.events.pointerup(pointer(2));
+ check(34,2);check(50,0);
+ reel.onpointerdown(pointer(3));c.step(9);c.events.pointerup(pointer(3));
+ drag.onpointerdown(pointer(4));check(41,2);c.events.pointerup(pointer(4));check(50,0);
+ reel.onpointerdown(pointer(5));c.step(18);c.events.pointercancel(pointer(5));check(32,0);
 });

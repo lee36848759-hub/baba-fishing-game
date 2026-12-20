@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Team BABA | 대물낚시</title><style>
-*{box-sizing:border-box}body{margin:0;background:#071a2c;color:#fff;font-family:system-ui,'Malgun Gothic',sans-serif;overflow:hidden;touch-action:manipulation}#game{display:block;width:100vw;height:100dvh}#hud{position:fixed;inset:0;pointer-events:none}header{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;gap:10px;align-items:start}.brand{font-weight:900;font-size:clamp(15px,3vw,23px);text-shadow:0 2px 8px #000}.sub{font-size:11px;color:#c5e8ff}.pill{background:#092b45cc;border:1px solid #ffffff44;border-radius:14px;padding:8px 12px;font-size:13px;text-align:right}#info{position:absolute;top:78px;left:14px;background:#06263ac9;border:1px solid #ffffff33;border-radius:13px;padding:10px 13px;font-size:13px;line-height:1.8}#info b{color:#ffdf86}#message{position:absolute;top:27%;left:50%;transform:translateX(-50%);font-size:clamp(18px,4vw,32px);font-weight:900;text-shadow:0 3px 9px #001;white-space:nowrap;text-align:center}#controls{position:absolute;bottom:18px;left:0;right:0;display:flex;align-items:end;justify-content:flex-end;padding:0 18px;gap:14px;pointer-events:auto}.panel{position:fixed;top:205px;left:14px;width:190px;min-width:0;max-width:190px;background:#052238df;border:1px solid #ffffff44;border-radius:17px;padding:12px;min-width:165px;max-width:260px;flex:1}.meter{height:12px;border-radius:8px;background:#203b4b;overflow:hidden;margin:6px 0 10px}.fill{height:100%;width:0%;background:linear-gradient(90deg,#36d7a6,#ffe164,#f25755);transition:width .12s}.label{font-size:12px;display:flex;justify-content:space-between}.actions{display:flex;gap:10px;align-items:end}button{border:0;border-radius:18px;background:#ffcf53;color:#172438;font-weight:900;padding:19px 21px;font-size:17px;cursor:pointer;touch-action:none;box-shadow:0 5px 0 #9d7429;user-select:none}button:active{transform:translateY(3px);box-shadow:0 2px 0 #9d7429}#drag{background:#6ce0e5;box-shadow:0 5px 0 #24888b}#cast{background:#f9f5ed;box-shadow:0 5px 0 #8d8b83}#menu{position:fixed;inset:0;background:#031522d9;display:flex;align-items:center;justify-content:center;padding:18px;z-index:3}#menu.hidden{display:none}.modal{width:min(490px,100%);background:#10334d;border:1px solid #5e8caa;border-radius:22px;padding:26px;text-align:center;box-shadow:0 20px 80px #0008}.modal h1{margin:0 0 10px;font-size:29px}.modal p{color:#d4eaf8;line-height:1.7}.modal select{width:100%;padding:13px;margin:9px 0 17px;border-radius:12px;font-size:16px;background:#e9f7ff;color:#123}.modal button{width:100%}#score{font-size:13px;color:#cce9fa;line-height:1.8;margin-top:13px}#hint{position:absolute;bottom:128px;right:20px;color:#e0f4ff;font-size:12px;text-shadow:0 2px 5px #000}@media(max-width:640px){#controls{padding:0 9px 12px;gap:7px}.panel{top:177px;left:9px;width:150px;min-width:0;max-width:150px}.panel{min-width:118px;padding:9px}.actions{gap:6px}button{font-size:13px;padding:16px 10px;border-radius:12px}#info{top:70px;font-size:11px;padding:7px 9px}#hint{bottom:120px;right:10px;font-size:10px}header{top:8px;left:9px;right:9px}.pill{font-size:11px}}
+*{box-sizing:border-box}body{margin:0;background:#071a2c;color:#fff;font-family:system-ui,'Malgun Gothic',sans-serif;overflow:hidden;touch-action:manipulation}#game{display:block;width:100vw;height:100dvh}#hud{position:fixed;inset:0;pointer-events:none}header{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;gap:10px;align-items:start}.brand{font-weight:900;font-size:clamp(15px,3vw,23px);text-shadow:0 2px 8px #000}.sub{font-size:11px;color:#c5e8ff}.pill{background:#092b45cc;border:1px solid #ffffff44;border-radius:14px;padding:8px 12px;font-size:13px;text-align:right}#info{position:absolute;top:78px;left:14px;background:#06263ac9;border:1px solid #ffffff33;border-radius:13px;padding:10px 13px;font-size:13px;line-height:1.8}#info b{color:#ffdf86}#message{position:absolute;top:27%;left:50%;transform:translateX(-50%);font-size:clamp(18px,4vw,32px);font-weight:900;text-shadow:0 3px 9px #001;white-space:nowrap;text-align:center}#controls{position:absolute;bottom:18px;left:0;right:0;display:flex;align-items:end;justify-content:flex-end;padding:0 18px;gap:14px;pointer-events:auto}.panel{position:fixed;top:205px;left:14px;width:190px;min-width:0;max-width:190px;background:#052238df;border:1px solid #ffffff44;border-radius:17px;padding:12px;min-width:165px;max-width:260px;flex:1}.meter{height:12px;border-radius:8px;background:#203b4b;overflow:hidden;margin:6px 0 10px}.fill{height:100%;width:0%;background:linear-gradient(90deg,#36d7a6,#ffe164,#f25755);transition:width .12s}.label{font-size:12px;display:flex;justify-content:space-between}.actions{display:flex;gap:10px;align-items:end}button{border:0;border-radius:18px;background:#ffcf53;color:#172438;font-weight:900;padding:19px 21px;font-size:17px;cursor:pointer;touch-action:none;box-shadow:0 5px 0 #9d7429;user-select:none}button:where(:not(#reel,#drag,#power,#soulDrain,.ds-controls button)):active{transform:translateY(3px);box-shadow:0 2px 0 #9d7429}#drag{background:#6ce0e5;box-shadow:0 5px 0 #24888b}#cast{background:#f9f5ed;box-shadow:0 5px 0 #8d8b83}#menu{position:fixed;inset:0;background:#031522d9;display:flex;align-items:center;justify-content:center;padding:18px;z-index:3}#menu.hidden{display:none}.modal{width:min(490px,100%);background:#10334d;border:1px solid #5e8caa;border-radius:22px;padding:26px;text-align:center;box-shadow:0 20px 80px #0008}.modal h1{margin:0 0 10px;font-size:29px}.modal p{color:#d4eaf8;line-height:1.7}.modal select{width:100%;padding:13px;margin:9px 0 17px;border-radius:12px;font-size:16px;background:#e9f7ff;color:#123}.modal button{width:100%}#score{font-size:13px;color:#cce9fa;line-height:1.8;margin-top:13px}#hint{position:absolute;bottom:128px;right:20px;color:#e0f4ff;font-size:12px;text-shadow:0 2px 5px #000}@media(max-width:640px){#controls{padding:0 9px 12px;gap:7px}.panel{top:177px;left:9px;width:150px;min-width:0;max-width:150px}.panel{min-width:118px;padding:9px}.actions{gap:6px}button{font-size:13px;padding:16px 10px;border-radius:12px}#info{top:70px;font-size:11px;padding:7px 9px}#hint{bottom:120px;right:10px;font-size:10px}header{top:8px;left:9px;right:9px}.pill{font-size:11px}}
 
 /* v1.4: 장력/제압 게이지를 메인 게임 화면 좌측 상단에 고정 */
 #controls{position:fixed;inset:0;display:block;padding:0;pointer-events:none}
@@ -148,9 +148,10 @@ header{top:0;left:8px;right:8px}header .pill{margin-top:4px}
 #controls .actions button,#blackRaid .cv-buttons [data-key]{border-radius:12px;min-height:46px;font-size:16px;font-weight:850;padding:10px}
 #drag,#reel{background:linear-gradient(#19475c,#0a293b);border:1px solid #8ad7d5;color:#fff;box-shadow:0 3px 0 #062034}
 #power,#blackRaid .cv-buttons [data-key=power]{grid-column:1/-1;position:relative;overflow:hidden}
-#power:disabled{background:#163748;color:#e2efed;border-color:#7a9fa7;box-shadow:none}
+#power:is(:disabled,[aria-disabled="true"]){background:#163748;color:#e2efed;border-color:#7a9fa7;box-shadow:none}
 #power::after{content:'';position:absolute;left:0;bottom:0;height:4px;width:var(--charge,0%);background:#ffcc48}
-body[data-phase="fight"] #controls :is(#reel,#drag,#power):is(.inputPressed,:enabled:active){
+body[data-phase="fight"] #controls .actions{touch-action:none}
+body[data-phase="fight"] #controls :is(#reel,#drag,#power).inputPressed{
  background:var(--pressed-fill);color:#251b10;border-color:#fff1cb;
  box-shadow:inset 0 2px 4px #38231355,0 1px 0 #573c23;transform:translateY(2px)
 }
@@ -474,7 +475,7 @@ body[data-road-whiteout] #exitOverlay{z-index:102}
 #catchTreasure[data-crafted] button{grid-area:ok;width:100%;min-height:44px;margin-top:.55rem;border:0;border-radius:9px;background:#f4cd80;color:#322411;font-weight:700}
 #portShop .portStatus .craftReplay,#islandLab #labStatus .craftReplay{display:block;margin-top:.6rem;min-height:44px;width:100%}
 </style><link rel="stylesheet" href="rpg/port/shops.css?v=menu-grid-1"><link rel="stylesheet" href="rpg/pets/ui.css?v=pet-growth-1"><link rel="stylesheet" href="rpg/fight-feedback.css?v=1">
-<link rel="stylesheet" href="rpg/ghost/combat.css?v=paint-3"><style>
+<link rel="stylesheet" href="rpg/ghost/combat.css?v=touch-release-2"><style>
 #saleNotice{width:min(92vw,420px);max-height:85dvh;padding:18px;border:2px solid #c19662;border-radius:14px;background:#482b18;color:#fff3da;font:inherit}
 #saleNotice::backdrop{background:#140e09ae}
 #saleNotice h2{margin:0 0 12px;color:#ffdfa5;font-size:1.25em}
@@ -852,7 +853,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=item-copy-1"></script><script src="rpg/admin/test-play.js?v=trial-gear-1"></script><script src="rpg/admin/test-gear.js?v=1"></script><script src="rpg/standby-wear.js?v=rod-condition-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=glacier-123-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=single-action-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=item-copy-1"></script><script src="rpg/admin/test-play.js?v=trial-gear-1"></script><script src="rpg/admin/test-gear.js?v=1"></script><script src="rpg/standby-wear.js?v=rod-condition-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=glacier-123-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=touch-release-2"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -4265,7 +4266,12 @@ function cameraUpdate(dt){
 function syncPowerButton(cooldown=powerCooldown()){
   const filled=charge>=cooldown&&!(assignedCatch?.knights&&fightAge<3);
   const locked=controlsLocked(),held=holdingDrag||holdingReel;
-  $('power').disabled=!filled||locked||held;
+  // A ready hook still needs a pointerdown to recover a lost release.
+  // The shared input owner rejects simultaneous taps without spending charge.
+  const power=$('power');
+  power.disabled=!filled||locked;
+  const unavailable=String(power.disabled||held);
+  if(power.ariaDisabled!==unavailable)power.ariaDisabled=unavailable;
   $('power').style.setProperty('--charge',(100*charge/cooldown)+'%');
   $('powerValue').textContent=!filled?Math.floor(100*charge/cooldown)+'%':
     locked?'조작 불가':held?(holdingDrag?'드랙 놓고 사용':'릴 놓고 사용'):'사용 가능';
@@ -4325,7 +4331,7 @@ function syncFightButtons(){
   const call=$('knightCall');
   if(assignedCatch?.knights||!call.hidden)CastleBattle.banner(call,phase==='fight'?assignedCatch?.knights:null,time);
   const locked=controlsLocked();
-  if(phase!=='fight'||fishingPaused||locked||criticalReel)fightInput.clear();
+  if(phase!=='fight'||fishingPaused||locked||criticalReel||$('exitOverlay').classList.contains('open'))fightInput.clear();
   const failure=phase==='outcome'&&!resultWon&&resultReason===CrystalCombat.failure;
   const guard=phase==='fight'&&time<(assignedCatch?.guardedUntil??0);
   CrystalCombat.display(failure?'death':locked?'stun':guard?'guard':'',locked?Math.ceil(assignedCatch.chaosUntil-fightAge):0,time,calmMotion.matches,assignedCatch?.guardedEffect);
@@ -4335,7 +4341,7 @@ function syncFightButtons(){
   }
   $('reel').classList.toggle('inputPressed',!fishingPaused&&phase==='fight'&&holdingReel);
   $('drag').classList.toggle('inputPressed',!fishingPaused&&phase==='fight'&&holdingDrag);
-  $('power').classList.toggle('inputPressed',!fishingPaused&&phase==='fight'&&time<powerPressUntil);
+  $('power').classList.toggle('inputPressed',!fishingPaused&&phase==='fight'&&!holdingDrag&&!holdingReel&&time<powerPressUntil);
 }
 // A MAX instant kill wins immediately. Only the line and landing animation
 // advance until the remaining distance reaches zero, even during a rush.
@@ -5957,7 +5963,25 @@ $('pauseGame').addEventListener('click',()=>pauseFishing());
 $('resumeFishing').addEventListener('click',resumeFishing);
 fishingPauseDialog.addEventListener('cancel',event=>event.preventDefault());
 // End fishing pause.
-function frame(t){const began=performance.now();if(document.hidden)pauseFishing('away');if(fishingPaused){last=t;requestAnimationFrame(frame);return}if(resumeFramePending){last=t;resumeFramePending=false;}if($('darkTrip')?.open){last=t;requestAnimationFrame(frame);return}if(phase==='menu'&&wingPending)offerWings();syncBungman();if($('pointPicker')?.open||$('blackRaid')?.open||$('wingPicker')?.open||$('roadStage').open||$('islandLab')?.open||$('crystalCourt')?.open||$('snowWorkshop')?.open||$('tradeConfirm').open||$('catchTreasure').open||$('portShop').open){last=t;requestAnimationFrame(frame);return}const dt=Math.max(0,Math.min(.25,(t-last)/1000||0));last=t;const steps=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<steps;i++)update(dt/steps);draw();frameBudget(performance.now()-began,dt*1000);requestAnimationFrame(frame)}
+function frame(t){const began=performance.now();if(document.hidden)pauseFishing('away');if(fishingPaused){last=t;requestAnimationFrame(frame);return}if(resumeFramePending){last=t;resumeFramePending=false;}if($('darkTrip')?.open){last=t;requestAnimationFrame(frame);return}if(phase==='menu'&&wingPending)offerWings();syncBungman();if($('pointPicker')?.open||$('blackRaid')?.open||$('wingPicker')?.open||$('roadStage').open||$('islandLab')?.open||$('crystalCourt')?.open||$('snowWorkshop')?.open||$('tradeConfirm').open||$('catchTreasure').open||$('portShop').open){last=t;requestAnimationFrame(frame);return}
+ const dt=advanceTo(t);
+ draw();frameBudget(performance.now()-began,dt*1000);requestAnimationFrame(frame)
+}
+// Events and animation frames share one monotonic simulation clock. A
+// frame timestamp can be older than the input event dispatched before it.
+function advanceTo(t){
+ if(t<=last)return 0;
+ const dt=Math.min(.25,(t-last)/1000);
+ last=t;
+ const steps=Math.ceil(dt/.05);
+ for(let i=0;i<steps;i++)update(dt/steps);
+ return dt;
+}
+function advanceFightInput(stamp){
+ if(phase!=='fight'||fishingPaused||criticalReel||document.hidden||resumeFramePending)return;
+ const now=performance.now();
+ advanceTo(stamp>last&&stamp<=now?stamp:now);
+}
 const rankSpecies=Object.keys(speciesData).map(id=>({id,label:fishDisplayName(id)}));
 rankSpecies.sort((a,b)=>a.label.localeCompare(b.label,'ko'));
 for(const {id,label} of rankSpecies){
@@ -5999,25 +6023,35 @@ for(const type of ['selectstart','contextmenu']){
 }
 // One physical press owns the fight controls until that same finger, mouse
 // button or key is released. An overlapping press is never queued.
-function bindFightInput(){
+function bindFightInput(advance){
  let owner=null;
  function clear(){
   if(!owner)return;
-  if(owner.id==='reel')holdingReel=false;
-  if(owner.id==='drag')holdingDrag=false;
+  const {id}=owner;
   owner=null;
-  // Accept a new tap even if the two fingers switch between animation frames.
+  if(id==='reel')holdingReel=false;
+  if(id==='drag')holdingDrag=false;
+  $(id).classList.remove('inputPressed');
   if(phase==='fight'&&!fishingPaused&&!criticalReel)syncPowerButton();
  }
- function release(token){
-  if(owner?.token===token)clear();
+ function release(token,stamp){
+  if(!owner||owner.token!==token)return;
+  // Apply even a short reel/drag tap that began and ended between renders.
+  try{if(owner.id==='reel'||owner.id==='drag')advance(stamp)}
+  finally{clear()}
  }
- function press(id,token){
-  if(owner||holdingReel||holdingDrag||criticalReel||fishingPaused||phase!=='fight'||
-     controlsLocked()||$('exitOverlay').classList.contains('open'))return false;
+ function blocked(){
+  return criticalReel||fishingPaused||phase!=='fight'||controlsLocked()||$('exitOverlay').classList.contains('open');
+ }
+ function press(id,token,event){
+  if(owner||holdingReel||holdingDrag||blocked())return false;
+  advance(event?.timeStamp);
+  // The prior interval can finish the fight or trigger a stun.
+  if(blocked())return false;
   if(id==='power'&&(charge<powerCooldown()||assignedCatch?.knights&&fightAge<3))return false;
   if(id==='soulDrain'&&($('soulDrain').hidden||$('soulDrain').disabled))return false;
-  owner={id,token};
+  owner={id,token,type:event?.pointerType};
+  $(id).classList.add('inputPressed');
   if(id==='power')usePower();
   else if(id==='soulDrain')useSoulDrain();
   else if(id==='reel')holdingReel=true;
@@ -6030,25 +6064,50 @@ function bindFightInput(){
   button.addEventListener('pointerdown',e=>{
    if(e.button!==0)return;
    e.preventDefault();
-   if(!press(id,e.pointerId))return;
-   // Keep capture on the container when spending the charge disables a button.
-   try{gameActions.setPointerCapture(e.pointerId)}catch{}
+   // A recycled ID or a new primary contact means that the old contact
+   // ended, even if the WebView never sent its up/cancel. Never steal a key.
+   if(typeof owner?.token==='number'&&(owner.token===e.pointerId||
+      e.isPrimary&&e.pointerType&&owner.type===e.pointerType))clear();
+   if(!press(id,e.pointerId,e))return;
+   // Keep continuous controls on their own button. Instant actions may
+   // disable themselves, so their capture belongs to the stable container.
+   const target=id==='reel'||id==='drag'?button:gameActions;
+   try{target.setPointerCapture(e.pointerId);owner.capture=target}catch{}
   });
   if(id==='power'||id==='soulDrain')button.addEventListener('click',e=>{
-   // A compatibility click must not fire a rejected second touch after release.
    if(e.detail!==0&&'PointerEvent' in window)return;
-   if(press(id,e))release(e);
+   if(press(id,e,e))release(e,e.timeStamp);
   });
  }
- for(const type of ['pointerup','pointercancel','lostpointercapture']){
-  window.addEventListener(type,e=>release(e.pointerId),true);
+ const end=e=>release(e.pointerId,e.timeStamp);
+ for(const type of ['pointerup','pointercancel'])window.addEventListener(type,end,true);
+ window.addEventListener('lostpointercapture',e=>{
+  if(!owner||owner.capture&&e.target&&e.target!==owner.capture)return;
+  end(e);
+ },true);
+ window.addEventListener('pointermove',e=>{
+  if(e.buttons===0&&e.pointerType!=='touch')end(e);
+ },true);
+ // Touch.identifier and pointerId use different numbering on mobile.
+ // Track the actual initiating touch so another finger cannot release it.
+ window.addEventListener('touchstart',e=>{
+  if(owner?.type!=='touch'||owner.touch!=null)return;
+  const button=$(owner.id);
+  for(const touch of e.changedTouches){
+   if(button.contains(touch.target)){owner.touch=touch.identifier;break}
+  }
+ },{capture:true,passive:true});
+ function touchEnd(e){
+  if(owner?.type!=='touch')return;
+  if(!e.touches.length||owner.touch!=null&&Array.from(e.changedTouches).some(t=>t.identifier===owner.touch))
+   release(owner.token,e.timeStamp);
  }
- window.addEventListener('pointermove',e=>{if(e.buttons===0)release(e.pointerId)},true);
+ for(const type of ['touchend','touchcancel'])window.addEventListener(type,touchEnd,{capture:true,passive:true});
  window.addEventListener('blur',clear);
  window.addEventListener('pagehide',clear);
  return {press,release,clear};
 }
-const fightInput=bindFightInput();
+const fightInput=bindFightInput(advanceFightInput);
 $('rankMonth').addEventListener('change',()=>{selectedMonth=$('rankMonth').value===kstMonth()?'':$('rankMonth').value;refreshRank()});$('rankDetails').addEventListener('toggle',()=>{if($('rankDetails').open)refreshRank()});updateSpot();$('speciesRank').addEventListener('change',refreshRank);$('refreshRank').addEventListener('click',refreshRank);$('start').addEventListener('click',start);$('cast').addEventListener('click',cast);
 const keyDefaults={cast:'Enter',reel:'Space',drag:'KeyD',power:'KeyF'};
 const actionLabels={cast:'투하 · 챔질',reel:'릴 감기 (누르고 있기)',drag:'드랙 풀기 (누르고 있기)',power:'파워후킹'};
@@ -6087,7 +6146,7 @@ addEventListener('keydown',e=>{
  if((e.target===$('islandScholar')||e.target===$('glacierTailor')||e.target===$('castleQueen')||e.target===$('queenGreeting'))&&['Enter','Space'].includes(e.code))return;
  if(e.code==='Escape'&&canPauseFishing()){e.preventDefault();if(!e.repeat)pauseFishing();return;}
  if(e.code==='Digit1'&&phase==='fight'&&assignedCatch?.soulAttempts){
-  e.preventDefault();if(!e.repeat)fightInput.press('soulDrain',e.code);return;
+  e.preventDefault();if(!e.repeat)fightInput.press('soulDrain',e.code,e);return;
  }
  const id=Object.keys(bindings).find(k=>bindings[k]===e.code);
  if(!id)return;
@@ -6095,9 +6154,9 @@ addEventListener('keydown',e=>{
  if(e.repeat)return;
  if(id==='cast'&&(phase==='ready'||phase==='bite'))cast();
  if(criticalReel||controlsLocked()||phase!=='fight')return;
- if(id!=='cast')fightInput.press(id,e.code);
+ if(id!=='cast')fightInput.press(id,e.code,e);
 });
-addEventListener('keyup',e=>{fightInput.release(e.code)});
+addEventListener('keyup',e=>{fightInput.release(e.code,e.timeStamp)});
 addEventListener('blur',()=>{vibrationFocused=false;holdingReel=false;holdingDrag=false;vibrate(0);pauseFishing('away');});
 addEventListener('focus',()=>{vibrationFocused=true;});
 addEventListener('pagehide',()=>{vibrate(0);pauseFishing('away');});

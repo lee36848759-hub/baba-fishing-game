@@ -9,14 +9,14 @@ body:not([data-phase="fight"]) #captainArrival{display:none!important}
  padding:4px 6px;line-height:1.18;white-space:nowrap;min-width:0;
  color:#eefff7;border:1px solid #99f8df;
  background:radial-gradient(ellipse at 16% 0%,#116d6d,transparent 75%),linear-gradient(#134157,#0c1d35);
- box-shadow:inset 0 2px 1px #dcf9d51f,0 3px #041723;touch-action:manipulation
+ box-shadow:inset 0 2px 1px #dcf9d51f,0 3px #041723;touch-action:none
 }
 #soulDrain .soulName{font-size:clamp(13px,3.7vw,16px);font-weight:850}
 #soulCount{display:block;color:#a5fbe0;font-size:11px;letter-spacing:.02em;font-variant-numeric:tabular-nums;margin-top:2px}
 #controls .actions #soulDrain:disabled{opacity:1;color:#adc2c9;border-color:#739ba7;box-shadow:none;background:#142f40}
 #controls .actions #soulDrain[data-boost]{border-color:#ffdb88}
 #soulDrain[data-boost] #soulCount{color:#ffe29c}
-#controls .actions #soulDrain:enabled:active{transform:translateY(2px);box-shadow:none;background:#145954}
+#controls .actions #soulDrain.inputPressed{transform:translateY(2px);box-shadow:none;background:#145954}
 #controls .actions #soulDrain:not([hidden])+#power{grid-column:auto;min-width:0;padding:4px 2px;line-height:1.16;font-size:clamp(13px,3.7vw,16px)}
 #controls #soulDrain:not([hidden])+#power #powerValue{display:block;margin:2px 0 0;font-size:11px}
 #controls #soulDrain:not([hidden])+#power::after{
