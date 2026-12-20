@@ -15,6 +15,10 @@ const PointPicker=(()=>{
   return {key:option.value,title,stars,level,detail,label,
    recommended:label.includes('추천'),chapter:level>100?2:1};
  }
+ function lockFor(point,state,hero){
+  if(point.key!=='glacierRoad')return RPG.crystalGateLock(state,point.key);
+  return !hero||RPG.level(hero)<point.level?'🔒 Lv.'+point.level+'부터 입장':'';
+ }
  function setup(){
   const byId=id=>document.getElementById(id);
   const select=byId('location'),dialog=byId('pointPicker');
@@ -76,9 +80,25 @@ const PointPicker=(()=>{
    for(const button of dialog.querySelectorAll('.pointRow'))markPoint(button,button.value);
   }
   BABA.showBungman=showBungman;
+  let glacierThumb;
   function picture(key){
    const thumb=span('pointView');
    thumb.setAttribute('aria-hidden','true');
+   if(key==='glacierRoad'){
+    // Capture the real ice and boat scene once, never animate inside the picker.
+    if(!glacierThumb&&typeof GlacierScene!=='undefined'){
+     const frame=document.createElement('canvas');
+     frame.width=288;frame.height=192;
+     const ctx=frame.getContext('2d');
+     if(ctx){
+      GlacierScene.draw(ctx,frame.width,frame.height,2,{reduced:true});
+      glacierThumb=frame.toDataURL('image/webp',.90);
+     }
+    }
+    thumb.style.background=glacierThumb?'url("'+glacierThumb+'") center / cover no-repeat':
+     'linear-gradient(#9bc2e7,#ffdec7 41%,#f5fdff 42% 53%,#519ab8 54%,#16466c)';
+    return thumb;
+   }
    if(key==='crystalCastle'){
     const image=BABA.shopState().crystalCastleUnlocked?'open':'front';
     thumb.style.background='url("rpg/castle/'+image+'.webp") center / cover no-repeat';
@@ -109,9 +129,11 @@ const PointPicker=(()=>{
   function row(option,point){
    const button=document.createElement('button');
    button.type='button';button.className='pointRow';button.value=option.value;
-   const state=BABA.shopState(),lock=RPG.crystalGateLock(state,point.key);
+   const state=BABA.shopState(),hero=BABA.hero();
+   const lock=lockFor(point,state,hero);
    button.disabled=option.disabled||!!lock;
    if(lock)point.detail=lock;
+   else if(point.key==='glacierRoad')point.detail=RPG.snowCount(hero)===4?'빙하의 가호 · 결빙 면역':'60초 결빙 · 울트라 보스 2종 중 1마리';
    if(point.key==='crystalGate')point.detail='챔피언 이상 · '+(state.crystalGateUnlocked?'성문 열림':'성문 닫힘');
    if(point.key==='crystalCastle'&&!lock){
     point.detail=state.crystalCastleUnlocked?'뿔고래 30종 · 여왕의 연구실':'뿔고래 30종 · 문지기 라울과 뮤즈';
@@ -216,6 +238,6 @@ const PointPicker=(()=>{
   document.querySelector('label[for="location"]').htmlFor=opener.id;
   select.hidden=true;
  }
- return {describe,setup};
+ return {describe,lockFor,setup};
 })();
 PointPicker.setup();

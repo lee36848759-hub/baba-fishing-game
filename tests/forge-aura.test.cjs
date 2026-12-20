@@ -13,6 +13,7 @@ const epics=Object.keys(RPG.epicEquipment).map(kind=>RPG.rollEpic(kind,()=>.99))
 test('every forged bag item keeps the matching original artwork, including S grade and research',()=>{
  const assets={};
  const thumbnail=vm.runInNewContext([
+  read('rpg/glacier/tailor.js'),
   slice(' function lazyAsset(', ' const breadArt='),
   slice(' function thumbnail(', ' // Grip positions'),
   'thumbnail'

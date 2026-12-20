@@ -221,7 +221,10 @@ function createFishingTrial({duration=120,drawIndex}={}){
  }
  function spend(g,effort){
   const k=g.kit,before=g.health,max=g.maxHealth;
-  g.health=Math.max(0,before-1.54*effort);
+  g.health=Math.max(0,before-1.54*effort*(k.snowSaver?.9:1));
+  if(k.snowRecovery&&before>max*.5&&g.health<=max*.5){
+   k.snowRecovery=false;recover(g,max*.3);return;
+  }
   if(k.poseidonGuard&&before>max*.3&&g.health<=max*.3){
    k.poseidonGuard=false;recover(g,max*.5);return;
   }
@@ -332,6 +335,15 @@ function createFishingTrial({duration=120,drawIndex}={}){
    if(random(g)<f.holdStunChance){stun(g,f.holdStunSeconds);signal(g,'stun')}
   }
   const mode=stage(g),rush=mode==='rush',stunned=mode==='stun';
+  // The kit is fresh for each fish and shared by a paired catch. No extra
+  // RNG calls, so old tickets without this gear retain their exact replay.
+  const kit=g.kit;
+  if(kit.snowRush&&!rush){
+   kit.snowRush=false;
+   kit.snowSpent=true;
+   if(cfg.angler.boots==='snowBoots')kit.snowUntil=g.t+5*rate;
+  }
+  if(rush&&(cfg.angler.shirt==='snowShirt'||cfg.angler.boots==='snowBoots'))kit.snowRush=true;
   if(g.t>=g.rush&&g.t<g.until){
    if(!rush||drag)g.needsDrag=false;
    if(rush&&(g.overload||(g.needsDrag&&g.t-g.rush>=Math.round(.8*rate)))){
@@ -348,7 +360,8 @@ function createFishingTrial({duration=120,drawIndex}={}){
   }
   const strength=g.energy===0?.6:1;
   if(rush){
-   const pressure=(66*(cfg.rules>=3?rushMultiplier:1)+g.power*13)*(pull?1+.38*(1-.2*f.manica):1)*f.rush*f.rushTension*strength;
+   const snowGuard=cfg.angler.shirt==='snowShirt'&&!kit.snowSpent?.7:1;
+   const pressure=(66*(cfg.rules>=3?rushMultiplier:1)+g.power*13)*(pull?1+.38*(1-.2*f.manica):1)*f.rush*f.rushTension*strength*snowGuard;
    // Preserve the electric reel's reset and give the player time to switch.
    // Winding against the rush after its first half-second adds pressure.
    const windingLoad=cfg.cupRules>=2&&g.t-g.rush>=rate/2?1.25:1;
@@ -361,7 +374,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   if(pull&&!g.reelMiss){
    const finish=(g.energy<=30||g.distance<=g.initial*.3)?f.predatorFinish:1;
    const recovery=rush?(cfg.cupRules>=2?0:.25):stunned?1.32:1;
-   g.distance-=g.speed*finish*fatigue(g)*(g.energy===0?1.27:1)*recovery*(g.tension>83?.46:1)/rate;
+   g.distance-=g.speed*finish*fatigue(g)*(g.energy===0?1.27:1)*recovery*(g.tension>83?.46:1)*(g.t<kit.snowUntil?1.3:1)/rate;
    if(!rush)g.tension+=5.3*f.tension/rate;
   }
   tickKit(g);

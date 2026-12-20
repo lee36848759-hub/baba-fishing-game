@@ -138,7 +138,7 @@
     "친구 녀석의 젖은 어깨 너머로 해가 떠오르고 있었다. 나는 밤새 펴 둔 항해일지를 가져와 날짜를 비워 둔 자리에 한 줄을 적었다.",
     "‘오늘 아침, 우리 배는 아직 떠 있다.’"
    ],
-   hint: "Lv.97부터 소형 포식어 50종에 도전합니다. 2분 안에 6마리 이상 잡으세요. 평균 20초에 1마리꼴입니다. 첫 거리가 길고 돌진 0.4초 전에 예고가 뜹니다. 챔피언은 30%, 메가급은 5%, 울트라급은 "+(DarkTrial.ultraChance*100)+"% 확률로 등장합니다. 돌진력이 1.5배이므로 돌진 예고가 뜨면 드랙을 누르고, 멈추면 릴을 감으세요. 성공하면 마릿수와 등급에 관계없이 출조당 경험치 3점을 받습니다. 5마리 이하이거나 중도 포기하면 보상이 없습니다. 6~7마리는 달빛 비늘 1개, 8~11마리는 2개, 12마리 이상은 3개를 받습니다. 보관함의 지그 탭에서 비늘 30개를 보름달의 지그로 교환할 수 있습니다. 성공하면 월식의 반지와 포식자의 목걸이는 각 "+(RPG.darkLoot.eclipseRing*100)+"%, 보름달의 지그는 "+(RPG.darkLoot.fullMoonJig*100)+"%의 기본 확률로 한 판에 한 번씩 따로 추첨합니다.",
+   hint: "Lv.97부터 소형 포식어 50종에 도전합니다. 2분 안에 6마리 이상 잡으세요. 평균 20초에 1마리꼴입니다. 첫 거리가 길고 돌진 0.4초 전에 예고가 뜹니다. 챔피언은 30%, 메가급은 5%"+(typeof DarkTrial!=='undefined'?", 울트라급은 "+DarkTrial.ultraChance*100+"%":"")+" 확률로 등장합니다. 돌진력이 1.5배이므로 돌진 예고가 뜨면 드랙을 누르고, 멈추면 릴을 감으세요. 성공하면 마릿수와 등급에 관계없이 출조당 경험치 3점을 받습니다. 5마리 이하이거나 중도 포기하면 보상이 없습니다. 6~7마리는 달빛 비늘 1개, 8~11마리는 2개, 12마리 이상은 3개를 받습니다. 보관함의 지그 탭에서 비늘 30개를 보름달의 지그로 교환할 수 있습니다. 성공하면 월식의 반지와 포식자의 목걸이는 각 "+(RPG.darkLoot.eclipseRing*100)+"%, 보름달의 지그는 "+(RPG.darkLoot.fullMoonJig*100)+"%의 기본 확률로 한 판에 한 번씩 따로 추첨합니다.",
    items: ["moonScale","eclipseRing","predatorNecklace","fullMoonJig"]
   },
   poseidonSea: {
@@ -191,6 +191,18 @@
    ],
    hint: "Lv.105 포인트에서 유리 고래를 낚아 성문을 열고 Lv.111부터 입장하세요. 투명한 뿔고래 30종은 모두 챔피언 이상입니다. 한 마리라도 잡으면 이후 출조에서 문지기를 만날 수 있습니다. 고래와 기사 모두 스턴·즉사에 50% 확률로 카운터를 시도합니다."
   },
+  glacierRoad: {
+   title: "빙하의 길, 북극성을 따라",
+   story: [
+    "밤새 돛대 끝에 북극성을 걸어 두고 달렸다. 새벽녘에야 키를 친구에게 넘겨주고 눈을 붙였다.",
+    "뺨을 찌르는 한기에 눈을 떴다. 아침 햇살이 눈부셨다. 내 베개였던 밧줄에는 하얗게 서리가 내려 있었다.",
+    "배 옆으로 푸른 벽 하나가 소리 없이 지나갔다. 뱃전에 기대어 고개를 한껏 젖혔다. 빙하였다. 그 너머에도, 또 그 너머에도 빙하가 떠다녔다.",
+    "얼음 사이로 작은 배 세 척이 보였다. 배마다 이누이트 어부 두 명이 나란히 앉아 낚싯줄을 드리우고 있었다. 가까이 다가온 어부가 내 손을 가리켰다.",
+    "“줄이 팽팽해지거든 서두르게. 여기선 손이 어는 데 딱 1분이면 충분하니까.”"
+   ],
+   hint: "Lv.123부터 입장합니다. 파이팅이 시작될 때마다 성에가 번지고 결빙률만큼 로드 버티기, 릴링과 회수량, 후킹과 파워후킹 회수 거리, MAX 확률이 줄어듭니다. 30초에는 절반으로 떨어지고 60초에는 낚시 조작이 멈춥니다. 설원 방한복 네 부위를 모두 착용하면 결빙을 막을 수 있습니다.",
+   items:['whaleLeather','whaleBaleen']
+  },
  };
  const spot=document.getElementById('location');
  const book=document.createElement('dialog');
@@ -228,7 +240,7 @@
   <details class="castleRewards" hidden>
    <summary>문지기 공략과 크리스탈 연구실</summary>
    <p>메가급 라울과 뮤즈 중 한 명이 먼저 물에 뛰어듭니다. 남은 체력이 20% 이하가 되거나 거리를 80% 이상 좁히면 동료를 부릅니다. 스턴이나 즉사에도 지원 요청은 막을 수 없습니다. 내 체력은 두 번째 대결까지 이어집니다.</p>
-   <p>첫 돌진 때 라울은 검을, 뮤즈는 창을 한 번씩 던집니다. 무기가 부딪히면 화면에 3초 동안 금이 가고 그동안 최대 체력의 20%가 줄어듭니다. 릴과 드랙은 계속 조작할 수 있습니다.</p>
+   <p>두 기사는 처음 돌진할 때 각각 무기를 한 번씩 던집니다. 라울은 검을, 뮤즈는 창을 던집니다. 무기가 부딪히면 화면에 3초 동안 금이 가고 그동안 최대 체력의 20%가 줄어듭니다. 릴과 드랙은 계속 조작할 수 있습니다.</p>
    <p>두 기사를 모두 잡으면 라울의 수호 반지와 뮤즈의 공명 목걸이를 각각 기본 0.05% 확률로 얻습니다. 보물 발견 효과가 적용되며, 한 번에 두 개 모두 나올 수 있습니다.</p>
    <p>뿔고래 한 마리당 백수정 20%, 흑수정·자수정·장미수정 각 10% 확률로 한 개를 얻습니다. 50% 확률로 수정이 나오지 않습니다. 쌍걸이는 한 마리씩 판정하며 보물 발견 효과는 적용되지 않습니다.</p>
    <p>문지기 둘을 잡은 뒤 대기 화면에서 여왕을 누르세요. 수정 네 종류와 100,000코인으로 로드 또는 릴을 제작할 수 있습니다.</p>
@@ -236,9 +248,17 @@
    <p>카운터 무효가 발동하면 스턴·즉사 효과와 반사가 모두 사라집니다. 장비마다 독립적으로 판정합니다. 티아라를 포함한 다섯 장비가 모두 15%라면 카운터를 막을 확률은 약 55.63%입니다.</p>
    <div class="gearList"></div>
   </details>
+  <details class="glacierRewards" hidden>
+   <summary>울트라급 고래와 설원 방한복</summary>
+   <p>북극과 남극에서 온 물고기 50종은 모두 챔피언급입니다. 보스가 출현하면 범고래와 흰긴수염고래 중 한 마리만 같은 확률로 등장합니다. 유혹 지그를 사용해도 보스는 단독으로 등장합니다. 둘 다 울트라급입니다. 범고래는 10~12초간 강하게, 흰긴수염고래는 14~16초간 길게 돌진합니다. 잠깐 멈춘 뒤 3초간 다시 돌진하니 드랙을 준비하세요.</p>
+   <p>범고래를 낚으면 고래가죽, 흰긴수염고래를 낚으면 고래수염을 마리당 1개씩 얻습니다. 이와 별개로 범고래는 범고래의 이빨을, 흰긴수염고래는 수염고래의 날개를 기본 0.05% 확률로 줍니다. 보물 발견 효과로 최대 0.75%까지 오릅니다.</p>
+   <p>대기 화면 오른쪽의 이누이트 장인에게 고래가죽과 고래수염을 1개씩 건네면 원하는 부위 하나를 만들 수 있습니다. 설원 모자, 상의, 하의, 부츠를 모두 갖추면 옷이 순백색으로 변하고 <b>빙하의 가호</b>가 발동합니다.</p>
+   <div class="gearList"></div>
+  </details>
+  <form method="dialog" class="glacierDepart"><button value="sail">빙하의 길로 출항</button></form>
   <details class="commonControls"><summary>공통 낚시 조작</summary>
    <p>파워후킹이 적중하면 등급별 기본 확률로 MAX가 발동합니다. 일반·대어·챔피언 ${RPG.hookMaxBase.normal*100}%, 보스 ${RPG.hookMaxBase.boss*100}%, 메가급 ${RPG.hookMaxBase.mega*100}%, 울트라급 ${RPG.hookMaxBase.ultra*100}%입니다. 장비와 성장 보너스를 더한 뒤 적용하는 기본 상한은 각각 40%, 35%, 30%, 25%입니다. 메가급과 울트라급은 보스여도 해당 등급을 따릅니다. 동반 펫은 레벨에 따라 모든 등급의 상한을 1레벨 +1%p부터 200레벨 +5%p까지 올립니다. 장비와 성장 보너스로 기본 상한을 넘을 때 이 효과를 받습니다.</p>
-   <p>일반 포인트에서는 메가급이 2%, 울트라급이 0.5% 확률로 등장합니다. 울트라급은 첫 돌진 후 잠시 멈췄다가 3초간 다시 돌진합니다. 기본 경험치는 10이며 같은 무게의 일반어보다 판매가가 3배입니다. 보스는 4배를 유지합니다. 특수 포인트의 별도 보상 규칙은 그대로 적용됩니다.</p><p>입질에 맞춰 챔질하세요. 돌진할 때는 드랙을 풀어 장력을 낮추세요. 릴링 능력치가 높을수록 한 번에 더 많이 감고, 돌진 중 드랙을 풀었을 때 물고기가 가져가는 줄도 줄어듭니다. 물고기와 내 체력은 매 파이팅에서 100%로 시작합니다. 돌진 중에는 양쪽 모두 체력을 더 많이 소모합니다. 릴링보다 파워후킹 한 번의 체력 소모가 조금 더 큽니다. 체력 회복 장비는 실제 파이팅 시간 동안 작동합니다. 물고기가 0%가 되면 지쳐서 돌진이 약해지고 릴로 끌어오기 쉬워집니다. 내 체력이 50% 이하로 내려가면 릴링과 파워후킹의 회수 거리가 25% 줄어듭니다. 보관함에서 체력에 성장 포인트를 배분하면 1P당 기본 최대 체력이 ${RPG.healthPerPoint} HP 늘어납니다. 장력이 100%에 닿으면 줄이 끊어집니다. 장비 내구도는 동아Inc.에서 수리할 수 있습니다.</p></details>
+   <p>일반 포인트에서는 메가급이 2%, 울트라급이 0.5% 확률로 등장합니다. 울트라급은 한 차례 돌진한 뒤 잠시 멈췄다가 3초간 다시 돌진합니다. 기본 경험치는 10이며 같은 무게의 일반어보다 판매가가 3배입니다. 보스는 4배를 유지합니다. 특수 포인트의 별도 보상 규칙은 그대로 적용됩니다.</p><p>입질에 맞춰 챔질하세요. 돌진할 때는 드랙을 풀어 장력을 낮추세요. 릴링 능력치가 높을수록 한 번에 더 많이 감고, 돌진 중 드랙을 풀었을 때 물고기가 가져가는 줄도 줄어듭니다. 물고기와 내 체력은 매 파이팅에서 100%로 시작합니다. 돌진 중에는 양쪽 모두 체력을 더 많이 소모합니다. 릴링보다 파워후킹 한 번의 체력 소모가 조금 더 큽니다. 체력 회복 장비는 실제 파이팅 시간 동안 작동합니다. 물고기가 0%가 되면 지쳐서 돌진이 약해지고 릴로 끌어오기 쉬워집니다. 내 체력이 50% 이하로 내려가면 릴링과 파워후킹의 회수 거리가 25% 줄어듭니다. 보관함에서 체력에 성장 포인트를 배분하면 1P당 기본 최대 체력이 ${RPG.healthPerPoint} HP 늘어납니다. 장력이 100%에 닿으면 줄이 끊어집니다. 장비 내구도는 동아Inc.에서 수리할 수 있습니다.</p></details>
   <details class="islandRecipes" hidden>
    <summary>과학자의 연구 노트 · 강화와 제작</summary>
    <p><b>장비 강화</b>는 캐릭터마다 평생 한 번만 가능합니다. 50,000코인을 내고 로드·릴·장신구 중 하나를 선택하면 그 장비의 기존 능력치가 20% 오릅니다. 에픽 장비는 강화 후에도 처음 받은 등급을 유지합니다.</p>
@@ -261,8 +281,12 @@
   #voyageLog .entry p{margin:.8em 0;overflow-wrap:break-word}
   #voyageLog .pencil{color:#63533f;border-left:2px solid #917856;padding-left:12px}
   #voyageLog .keepsakes img{width:48px;height:48px;object-fit:contain;vertical-align:middle}
-  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards){margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
-  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards) summary{cursor:pointer;font-weight:bold}
+  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards){margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
+  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards) summary{cursor:pointer;font-weight:bold}
+  #voyageLog .glacierDepart,#voyageLog.glacierIntro :is(.logHeader label,.commonControls,.logNav){display:none}
+  #voyageLog.glacierIntro .logHeader::before{content:'첫 항해   ·   Lv.123';font-weight:bold;color:#265475}
+  #voyageLog.glacierIntro .glacierDepart{display:block;position:sticky;bottom:0;margin:1em 0 0}
+  #voyageLog .glacierDepart button{width:100%;font-weight:bold;background:#174366;color:#f2fcff;border:1px solid #17324a;padding:.5em}
   #voyageLog .gearList p{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:0 12px;font-size:14px;line-height:1.55;padding:.7em 0;border-top:1px solid #bd9e72}
   #voyageLog .gearList img{grid-row:span 2;width:64px;height:64px;object-fit:contain}
   #voyageLog .gearList strong{font-size:16px;color:#674421}
@@ -281,6 +305,8 @@
  crystal.ontoggle=()=>showGear(crystal,RPG.crystalGear);
  const court=book.querySelector('.castleRewards');
  court.ontoggle=()=>showGear(court,[...RPG.castleAccessories,...Object.keys(RPG.crystalRecipes)]);
+ const glacier=book.querySelector('.glacierRewards');
+ glacier.ontoggle=()=>showGear(glacier,[...RPG.glacierAccessories,...RPG.glacierRecipes]);
  function showGear(section,keys){
   const list=section.querySelector('.gearList');
   if(!section.open||section.hidden||list.childElementCount)return;
@@ -350,6 +376,16 @@
    }
   }
   if(key==='ghostIsland')art.alt='초승달 아래 유령섬과 바다에 반쯤 잠긴 난파선';
+  glacier.hidden=key!=='glacierRoad';glacier.open=false;
+  if(key==='glacierRoad'){
+   art.alt='아침 햇살을 받은 빙하 사이에서 어부 두 명씩 탄 배 세 척이 낚시하는 모습';
+   if(!page.art){
+    const scene=document.createElement('canvas');
+    scene.width=960;scene.height=540;
+    GlacierScene.draw(scene.getContext('2d'),scene.width,scene.height,2,{reduced:true});
+    page.art=scene.toDataURL('image/webp',.92);
+   }
+  }
   const gateOpen=!!BABA.shopState().crystalGateUnlocked;
   const castleOpen=!!BABA.shopState().crystalCastleUnlocked;
   court.hidden=key!=='crystalCastle';court.open=false;
@@ -372,7 +408,7 @@
   }
   if(key==='crystalGate'){
    if(gateOpen)entry.append(paragraph('추신. 유리 고래를 낚은 순간 두 빗장이 풀렸다. 성문이 양옆으로 미끄러지고, 며칠 만에 처음으로 뱃머리에서 하얀 물살이 갈라졌다.'));
-   hint.textContent+=gateOpen?' 성문이 열렸습니다. 다음 포인트의 성문 통과 조건을 달성했습니다.':' 유리 고래를 낚아야 성문이 열리고 다음 포인트로 갈 수 있습니다.';
+   hint.textContent+=gateOpen?' 성문이 열렸습니다. 크리스탈성 정문의 성문 통과 조건을 달성했습니다.':' 유리 고래를 낚아야 성문이 열리고 크리스탈성 정문으로 갈 수 있습니다.';
   }
   hint.hidden=!page.hint;
   controls.hidden=key==='darkSea'||key==='poseidonSea'||!playable.has(key);
@@ -403,6 +439,28 @@
  select.onchange=render;
  prev.onclick=()=>{select.selectedIndex--;render()};
  next.onclick=()=>{select.selectedIndex++;render()};
+ // Keep the first landing and the rereadable log in sync. A cancelled
+ // departure must neither start a cast nor consume the introduction.
+ const visited=new Set();
+ BABA.glacierIntroduction=async member=>{
+  const key='baba.glacierRoad.intro.'+(member||'device');
+  const storage=()=>BABA.testPlay?.storage||window.localStorage;
+  if(visited.has(key))return true;
+  try{if(storage().getItem(key)==='1')return true}catch{}
+  if(book.open)return false;
+  select.value='glacierRoad';
+  render();
+  book.classList.add('glacierIntro');
+  book.returnValue='';
+  book.showModal();
+  book.scrollTop=0;
+  await new Promise(done=>book.addEventListener('close',done,{once:true}));
+  book.classList.remove('glacierIntro');
+  if(book.returnValue!=='sail')return false;
+  visited.add(key);
+  try{storage().setItem(key,'1')}catch{}
+  return true;
+ };
  document.getElementById('openLogbook').onclick=()=>{
   select.value=spot.value;
   if(select.selectedIndex<0)select.selectedIndex=0;

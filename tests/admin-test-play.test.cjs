@@ -11,7 +11,7 @@ function part(a,b){
 }
 const engine=new vm.Script([
  ...['model','admin/test-play','fish','fish-labels','dark/species','dark/engine','poseidon/species',
-     'poseidon/chain','ghost/species','crystal/species','castle/species'].map(name=>read('rpg/'+name+'.js')),
+     'poseidon/chain','ghost/species','crystal/species','castle/species','glacier/species'].map(name=>read('rpg/'+name+'.js')),
  part('function formatTripQuota(', '</script>'),
  part('const locationNames=', 'async function postGame('),
  part('async function getSession()', 'let adminConfirming=false;'),
@@ -128,7 +128,7 @@ test('test casts, journal, settlement and retry queue never write to device or s
  assert.ok(await refreshQuota());
  for(const action of ['mail','market','contest','adminEquipment','grant','resetAllQuota'])
   await assert.rejects(gameApi(action));
- for(const location of ['fishing','blackRoad','darkSea','poseidonSea','crystalGate','crystalCastle']){
+ for(const location of ['fishing','blackRoad','darkSea','poseidonSea','crystalGate','crystalCastle','glacierRoad']){
   const playId=location;
   const trip=await gameApi('start',{location,playId});
   assert.equal(trip.catch.hero,'luffy');
@@ -156,7 +156,7 @@ test('every boss choice opens at its own point on the first cast with no live ac
   assert.ok(await refreshQuota());
   const picker=$('testBoss'),point=$('location');
   const options=picker.options.filter(o=>/^(blackRoad\/)/.test(o.value)===road&&!o.value.startsWith('poseidonSea/'));
-  assert.equal(options.length,road?12:17);
+  assert.equal(options.length,road?12:19);
   assert.equal(new Set(options.map(o=>o.value)).size,options.length);
   for(const {value} of options){
    const [location,name]=value.split('/');
@@ -168,6 +168,10 @@ test('every boss choice opens at its own point on the first cast with no live ac
    assert.equal(f.name,name);
    assert.equal(f.boss,true);
    assert.equal(f.petLevel,200);
+   if(location==='glacierRoad'){
+    assert.ok(f.ultra&&!f.mega&&!f.doubleHit);
+    assert.ok(f.kingdomDrops.includes(name==='범고래'?'whaleLeather':'whaleBaleen'));
+   }
    if(location==='crystalCastle'){
     assert.equal(f.doubleHit,true);
     assert.notEqual(f.secondFish.name,name);

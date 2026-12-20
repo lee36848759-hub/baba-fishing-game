@@ -86,6 +86,10 @@ function forgeAccessoryStats(id){
   case 'a4':case 'chefKnife':add('물고기 판매가',15*rate);break;
   case 'a5':change('후킹',RPG.stats(equipped).hook/RPG.stats(bare).hook);break;
   case 'a6':add('5마리당 경험치',rate,'');break;
+  case 'orcaTooth':
+   change('MAX 회수 거리',fight.keeperMaxRecovery);break;
+  case 'whaleWing':
+   add('릴링 회수량',20*rate);change('돌진 장력 증가량',fight.rushTension);break;
   case 'crystalTiara':chance('카운터 무효 확률',item.reflectGuard);break;
   case 'raulRing':
    limit();add('최대 체력',15*rate);add('후킹',10*rate,'%p');chance('카운터 무효 확률',item.reflectGuard);break;

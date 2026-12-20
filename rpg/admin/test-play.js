@@ -40,6 +40,10 @@ function createAdminTestProfile(RPG){
  wear(bestGuard('raulRing'),0);
  wear(bestGuard('crystalTiara'),2);
  RPG.command(s,'saveEquipmentPreset',c.hero,1);
+ // Leave both existing presets intact. The temporary test inventory can
+ // craft a complete set, try the two relics or fight without protection.
+ for(const id of RPG.glacierMaterials)c.bag[id]=4;
+ for(const id of RPG.glacierAccessories)c.bag[RPG.grantItemKey(id,stage)]=1;
  return s;
 }
 
@@ -65,7 +69,7 @@ function createAdminTestSession(RPG,owner){
   for(const {value:location} of point.options){
    if(location==='descendantsSea'||location==='darkSea')continue;
    const bosses=location==='poseidonSea'?['포세이돈']:location==='blackRoad'?blackRoadBosses:
-    waters[location].slice(0,['scylla','crystalCastle'].includes(location)?2:1);
+    waters[location].slice(0,['scylla','crystalCastle','glacierRoad'].includes(location)?2:1);
    for(const name of bosses){
     const key=location+'/'+name;
     choices.set(key,{location,name});

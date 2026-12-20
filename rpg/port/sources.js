@@ -81,6 +81,12 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
   add([id],['crystalCastle'],{craft:'크리스탈성 정문 · 크리스탈 연구실 제작',
    extra:'Lv.111부터 두 기사를 잡고 여왕을 누르세요. '+parts.join(' · ')+' · '+RPG.crystalCraftCost.toLocaleString('ko-KR')+'코인 · 카운터 무효 '+RPG.castleGuardRanges[id].join('~')+'% 무작위'});
  }
+ for(const [boss,material,relic] of [['범고래','whaleLeather','orcaTooth'],['흰긴수염고래','whaleBaleen','whaleWing']]){
+  add([material],['glacierRoad'],{boss,extra:'마리당 1개 확정 · 설원 방한복 제작 재료'});
+  add([relic],['glacierRoad'],{boss,extra:'기본 0.05% · 보물 발견 적용 (최대 0.75%) · 착용 Lv.123 · '+RPG.accessoryEffect(relic,1)});
+ }
+ add(RPG.glacierRecipes,['glacierRoad'],{craft:'빙하의 길 · 방한복 장인에게 제작',
+  extra:'Lv.123부터 대기 화면 오른쪽 장인을 누르세요. 한 부위당 고래가죽과 고래수염 각 1개 · 4부위 착용 시 결빙 면역'});
  for(const id of RPG.poseidonGear){
   const item=RPG.goods[id];
   add([id],['poseidonSea'],{extra:'첫 번째부터 세 번째까지 백옥빛 물고기를 낚을 때마다 기본 '+
