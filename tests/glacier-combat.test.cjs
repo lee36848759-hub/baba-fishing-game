@@ -48,7 +48,7 @@ async function fight(name,gear={},seed=42){
  return {live,hero,vibrations,kit:live.assignedCatch.healthKit};
 }
 function play(v){
- while(v.phase==='fight'&&v.fightAge<v.assignedCatch.healthKit.winter.duration+5){
+ while(v.phase==='fight'&&v.fightAge<120){
   const rush=RPG.megaRush(v.assignedCatch,v.fightAge)?.inRush??v.runningFish;
   const stunned=v.fightAge<v.stunEnd;
   if(v.charge>=v.powerCooldown()){v.holdingReel=v.holdingDrag=false;v.usePower()}
@@ -98,43 +98,57 @@ for(const [name,seconds] of [[null,30],['범고래',60],['흰긴수염고래',60
   if(!name)assert.equal(live.assignedCatch.champion,true);
   assert.equal(winter.duration,seconds);
   const nodes={freezeGauge:{hidden:true,toggleAttribute(k,v){this[k]=v}},freezeFill:{style:{}},freezeReadout:{},glacierCall:{}};
-  for(const [age,pct] of [[0,0],[seconds/4,25],[seconds/2,50],[seconds*.8,80],[seconds-.01,99]]){
+  for(const [age,pct,loss] of [[0,0,0],[seconds/4,25,15],[seconds/2,50,30],[seconds*.8,80,48],[seconds,100,60],[seconds*4,100,60]]){
    GlacierCombat.chill(winter,age);
-   GlacierCombat.readout(id=>nodes[id],winter,age,false);
-   assert.equal(nodes.freezeReadout.textContent,'❄ 결빙 '+pct+'% · 능력치 −'+pct+'% · '+Math.ceil(seconds-age)+'초');
+   GlacierCombat.readout(id=>nodes[id],winter,age);
+   const suffix=age>=seconds?'조작 가능':Math.ceil(seconds-age)+'초';
+   assert.equal(nodes.freezeReadout.textContent,'❄ 결빙 '+pct+'% · 능력치 −'+loss+'% · '+suffix);
    assert.equal(nodes.freezeFill.style.width,pct+'%');
    assert.equal(nodes.freezeGauge['data-warning'],pct>=80);
-   approx(winter.ability,1-age/seconds);
+   approx(winter.ratio,pct/100);
+   approx(winter.loss,loss/100);
+   approx(winter.ability,1-loss/100);
   }
-  assert.ok(winter.failure.includes(seconds+'초'));
  });
- test(title+' pauses, warns once at 80%, locks at the deadline and starts fresh next fight',async()=>{
+ test(title+' pauses, warns once at 80%, retains control at full frost and starts fresh next fight',async()=>{
   const {live:v,kit,vibrations}=await fight(name);
+  const {down,up}=bindControls(v);
   assert.equal(kit.winter.ability,1);
-  v.fightAge=seconds/2-.05;v.stunEnd=99;v.update(.05);
+  // Keep the fish stunned and partly landed so unrelated escape rules do not fire.
+  v.dist*=.8;v.stunEnd=300;
+  v.fightAge=seconds/2-.05;v.update(.05);
   assert.equal(v.phase,'fight');
-  approx(kit.winter.ability,.5);
+  approx(kit.winter.ability,.7);
   v.fishingPaused=true;v.update(500);
   approx(v.fightAge,seconds/2);approx(kit.winter.ratio,.5);
   v.fishingPaused=false;v.fightAge=seconds*.8-.02;v.update(.01);
   assert.equal(vibrations.filter(src=>src==='freeze').length,0);
   v.update(.02);v.update(.05);
   assert.equal(vibrations.filter(src=>src==='freeze').length,1);
-  v.fightAge=seconds-.05;v.holdingReel=v.holdingDrag=true;
+  v.fightAge=seconds-.05;down('reel',1);
   const distance=v.dist;
   v.update(.05);
-  assert.equal(v.won,false);assert.equal(v.resultReason,kit.winter.failure);
-  assert.equal(GlacierCombat.isFailure(v.resultReason),true);
-  assert.equal(GlacierCombat.isFailure('입질 타이밍을 놓쳤습니다.'),false);
+  assert.equal(v.phase,'fight');
+  assert.equal(v.holdingReel,true);assert.ok(v.dist<distance);
   assert.equal(kit.winter.ratio,1);
-  assert.equal(v.holdingReel,false);assert.equal(v.holdingDrag,false);
-  v.charge=20;v.usePower();assert.equal(v.dist,distance);
+  approx(kit.winter.ability,.4);
+  up(1);down('drag',2);v.fightAge=seconds*2;v.update(.05);
+  assert.equal(v.phase,'fight');assert.equal(v.holdingDrag,true);
+  assert.equal(kit.winter.ratio,1);approx(kit.winter.ability,.4);
+  assert.equal(vibrations.filter(src=>src==='freeze').length,1);
+  up(2);
+  const before=v.dist;
+  down('power',3);up(3);
+  assert.equal(v.charge,0);assert.ok(v.dist<before);
+  assert.equal(v.resultReason,'');
+  v.dist=.1;v.time+=.5;down('reel',4);v.update(.05);up(4);
+  assert.equal(v.won,true);
   const fresh=await fight(name?null:'흰긴수염고래');
   assert.equal(fresh.kit.winter.ratio,0);
   assert.equal(fresh.kit.winter.duration,name?30:60);
   assert.equal(fresh.live.fightAge,0);
  });
- test(title+' automatic reel finishes a MAX kill confirmed just before the deadline',async()=>{
+ test(title+' automatic reel finishes a MAX kill confirmed just before full frost',async()=>{
   const {live:v}=await fight(name);
   v.fightAge=seconds-.04;
   v.beginCriticalReel();
@@ -146,8 +160,10 @@ for(const [name,seconds] of [[null,30],['범고래',60],['흰긴수염고래',60
    const {live:v,kit}=await fight(name,gear);
    v.fightAge=seconds-.02;v.stunEnd=99;v.holdingReel=true;v.update(.05);
    assert.equal(kit.winter.immune,count===4);
-   assert.equal(v.phase,count===4?'fight':'outcome');
-   assert.equal(kit.winter.ability,count===4?1:0);
+   assert.equal(v.phase,'fight');
+   assert.equal(kit.winter.ratio,count===4?0:1);
+   approx(kit.winter.loss,count===4?0:.6);
+   approx(kit.winter.ability,count===4?1:.4);
   }
  });
 }
@@ -156,11 +172,12 @@ test('other waters never freeze',()=>{
  assert.equal(GlacierCombat.chill(elsewhere,130),false);
  assert.equal(elsewhere.ability,1);
 });
-test('at 50% frost the final winding distance and hook distance each halve exactly once',async()=>{
+for(const [age,multiplier] of [[30,.7],[60,.4],[120,.4]]){
+test('winding and power hook distance scale once at '+age+'s into a boss fight',async()=>{
  const results=[];
  for(const exposed of [false,true]){
   const {live:v,kit}=await fight('범고래');
-  v.fightAge=30;v.stunEnd=99;v.holdingReel=true;v.Math.random=()=>.75;
+  v.fightAge=age;v.stunEnd=300;v.holdingReel=true;v.Math.random=()=>.75;
   kit.winter.exposed=exposed;
   v.update(0);
   const before=v.dist;
@@ -169,13 +186,16 @@ test('at 50% frost the final winding distance and hook distance each halve exact
   results.push([v.lastReelRecovery,before-v.dist]);
  }
  assert.ok(results[0][0]>0&&results[0][1]>0);
- approx(results[1][0],results[0][0]*.5);
- approx(results[1][1],results[0][1]*.5);
+ approx(results[1][0],results[0][0]*multiplier);
+ approx(results[1][1],results[0][1]*multiplier);
 });
+}
 test('weaker holding limit triggers pressure, and a hit near the hook threshold becomes a miss',async()=>{
  const {live:v,kit}=await fight('범고래');
  assert.equal(GlacierCombat.pressure(kit.winter,1000,700),1);
  v.fightAge=30;v.stunEnd=99;v.update(0);
+ assert.equal(GlacierCombat.pressure(kit.winter,1000,700),1);
+ v.fightAge=60;v.update(0);
  assert.equal(GlacierCombat.pressure(kit.winter,1000,700),1.35);
  v.charge=10;v.Math.random=()=>.25;
  const before=v.dist;

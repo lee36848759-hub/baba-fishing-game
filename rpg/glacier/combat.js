@@ -2,24 +2,22 @@
 // Fight-local only. Both the frost and the boot window use simulation time.
 // No reduction is written back to a character, an item or its durability.
 const GlacierCombat=(()=>{
- const duration=30,bossDuration=60,warning=.8;
- const limits='결빙까지 일반 어종 '+duration+'초 · 보스 '+bossDuration+'초';
- const timeout=seconds=>'완전 결빙 · '+seconds+'초가 지나 낚시를 계속할 수 없습니다.';
- const failure=timeout(duration),bossFailure=timeout(bossDuration);
- // The outcome screen outlives the catch object.
- const isFailure=reason=>reason===failure||reason===bossFailure;
+ const duration=30,bossDuration=60,warning=.8,maxLoss=.6;
+ const limits='일반 '+duration+'초 · 보스 '+bossDuration+'초에 능력치 최대 −'+(maxLoss*100)+'%';
  function begin(c,loc,count,boss=false){
   const immune=count===4;
   return {exposed:loc==='glacierRoad'&&!immune,immune,
-   duration:boss?bossDuration:duration,failure:boss?bossFailure:failure,
+   duration:boss?bossDuration:duration,
    shirt:c.shirt==='snowShirt',boots:c.boots==='snowBoots',
-   ratio:0,ability:1,running:false,first:true,boostUntil:0};
+   ratio:0,loss:0,ability:1,running:false,first:true,boostUntil:0};
  }
  function chill(state,age){
   if(!state.exposed)return false;
   const {duration,ratio:previous}=state;
   state.ratio=age+1e-8>=duration?1:Math.max(0,age/duration);
-  state.ability=1-state.ratio;
+  // A full gauge caps the penalty. The fight continues with normal input.
+  state.loss=maxLoss*state.ratio;
+  state.ability=1-state.loss;
   return previous<warning&&state.ratio>=warning;
  }
  // Preserve the original force roll and compare it against the current
@@ -38,23 +36,24 @@ const GlacierCombat=(()=>{
   state.running=running;
   return state.shirt&&state.first&&running?.7:1;
  }
- function readout($,state,age,failed){
+ function readout($,state,age){
   const bar=$('freezeGauge'),sign=$('glacierCall');
   const show=!!state?.exposed;
   if(bar.hidden===show)bar.hidden=!show;
   if(show){
-   const pct=Math.min(99,Math.floor(state.ratio*100+1e-7)),remain=Math.max(1,Math.ceil(state.duration-age-1e-8));
-   const label='❄ 결빙 '+pct+'% · 능력치 −'+pct+'% · '+remain+'초';
+   const pct=Math.floor(state.ratio*100+1e-7),loss=Math.floor(state.loss*100+1e-7);
+   const remaining=state.ratio===1?'조작 가능':Math.max(1,Math.ceil(state.duration-age-1e-8))+'초';
+   const label='❄ 결빙 '+pct+'% · 능력치 −'+loss+'% · '+remaining;
    if($('freezeReadout').textContent!==label){
     $('freezeReadout').textContent=label;
     $('freezeFill').style.width=pct+'%';
     bar.toggleAttribute('data-warning',state.ratio>=warning);
    }
   }
-  const line=failed?'완전 결빙':state?.immune&&age<2?'빙하의 가호':'';
+  const line=state?.immune&&age<2?'빙하의 가호':'';
   if(sign.hidden===!!line)sign.hidden=!line;
   if(line&&sign.textContent!==line)sign.textContent=line;
  }
- return {begin,duration,bossDuration,limits,warning,isFailure,chill,pressure,rush,readout};
+ return {begin,duration,bossDuration,limits,warning,maxLoss,chill,pressure,rush,readout};
 })();
 if(typeof module==='object'&&module.exports)module.exports=GlacierCombat;

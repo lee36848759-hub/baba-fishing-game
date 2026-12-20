@@ -61,8 +61,8 @@ test('the bag header follows the active hero across tabs without duplicating the
   $('cabinHero').parentElement = element('div');
   const ctx = {
     document, RPG, state, $, hero: () => RPG.current(state), labels: {},
-    assets: {}, breadArt: {}, setEpicItemText() {}, busy: false,
-    BABA: {canSwitchPreset: () => true},
+    assets: {}, breadArt: {}, breadDisplayName: id => id, setEpicItemText() {}, busy: false, testPlay: null,
+    BABA: {canSwitchPreset: () => true, wingLocker: {eligible: () => false}},
     section: 'bag', category: 'status', scheduleTackle() {}, renderShelves() {},
   };
   const render = runInNewContext(html.slice(html.indexOf('const button=(text,fn'),
@@ -97,4 +97,45 @@ test('the bag header follows the active hero across tabs without duplicating the
   render();
   assert.equal(gauges().length, 0);
   assert.equal(presets().length, 0);
+});
+
+test('the locker and crew rows follow each hero’s worn snow set across preset changes', async () => {
+  const state = RPG.fresh();
+  RPG.command(state, 'create', 'nami');
+  RPG.command(state, 'create', 'luffy');
+  RPG.command(state, 'select', 'luffy');
+  const c = RPG.current(state), nodes = {};
+  c.xp = xp(200);
+  const $ = id => nodes[id] ??= element(id);
+  const actor = $('cabinHero');
+  actor.parentElement = element('div');
+  const ctx = {
+    document, RPG, state, $, hero: () => RPG.current(state), labels: {},
+    Image: class { dataset = {}; }, assets: {luffy:{src:'rear-luffy'},nami:{src:'rear-nami'}},
+    setEpicItemText() {}, busy: false, testPlay: null, picker: false, crewOrigin: 'bag',
+    BABA: {canSwitchPreset: () => true, wingLocker: {eligible: () => false}},
+    GlacierTailor: {portrait: async (hero, src, face) => hero + (face ? '-front-white' : '-back-white')},
+    section: 'bag', category: 'status', scheduleTackle() {}, renderShelves() {},
+  };
+  const render = runInNewContext(html.slice(html.indexOf('const button=(text,fn'),
+    html.indexOf('function gearEffect(')) + '\nrenderContents', ctx);
+  for (const id of RPG.glacierRecipes) {
+    c.bag[id] = 1;
+    RPG.command(state, 'equip', id);
+    render();
+    await Promise.resolve();
+    if (RPG.snowCount(c) < 4) assert.match(actor.src, /front\/luffy\.webp/);
+  }
+  assert.equal(actor.src, 'luffy-front-white');
+  RPG.command(state, 'switchPreset', c.hero, 2);
+  render();
+  assert.match(actor.src, /front\/luffy\.webp/);
+  RPG.command(state, 'switchPreset', c.hero, 1);
+  render();
+  await Promise.resolve();
+  assert.equal(actor.src, 'luffy-front-white');
+  ctx.section = 'crew';
+  render();
+  await Promise.resolve();
+  assert.deepEqual($('rpgRows').children.map(row => row.children[0].src).sort(), ['luffy-back-white','rear-nami']);
 });
