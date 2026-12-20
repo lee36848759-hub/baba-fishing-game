@@ -24,7 +24,7 @@ const engine=new vm.Script([
 // with a signed-in member's existing low-level character as the server fixture.
 function load({authorized=true,owner='member',marker='member',version=5}={}){
  const nodes={},calls=[],saved=new Map(),noop=()=>{};
- const element=()=>({hidden:true,open:false,dataset:{},replaceChildren:noop,querySelector:()=>({}),
+ const element=()=>({hidden:true,open:false,dataset:{},replaceChildren:noop,querySelector:()=>({}),querySelectorAll:()=>[],
   options:[],add(option){this.options.push(option)},addEventListener(type,fn){this['on'+type]=fn},
   dispatchEvent(event){this['on'+event.type]?.(event)}});
  const $=id=>nodes[id]??=element();
@@ -36,7 +36,7 @@ function load({authorized=true,owner='member',marker='member',version=5}={}){
  const window={sessionStorage:{getItem:()=> 'signed-in'},location:{reload(){this.reloaded=true}}};
  const localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
  const ctx=vm.createContext({
-  $,document,history,window,location:{hash:''},localStorage,URLSearchParams,crypto:require('node:crypto').webcrypto,
+  $,document,history,window,location:{hash:''},localStorage,URLSearchParams,crypto:require('node:crypto').webcrypto,BabaDialog:{picker:noop},
   ResizeObserver:class{observe(){}},StandbyWear:{render:noop},FightRig:{reducedMotion:element()},
   updateSpot:noop,Event:class{constructor(type){this.type=type}},Option:class{constructor(text,value){this.text=text;this.value=value}},
   showResetTimes:noop,showGift:noop,gateOpen:false,phase:'menu',
@@ -52,8 +52,72 @@ function load({authorized=true,owner='member',marker='member',version=5}={}){
  const {RPG}=ctx.api,real=RPG.fresh();
  RPG.command(real,'create','luffy');real.used=18;
  Object.assign(RPG.current(real),{xp:1,coins:12345});
- return {...ctx.api,calls,saved,real,history,window,$};
+ return {...ctx.api,calls,saved,real,history,window,$,ctx};
 }
+
+test('the trial can inspect every journal card before catching anything, without mastery or extra records',async()=>{
+ const {ctx,BABA,refreshQuota,gameApi,$,calls,saved}=load();
+ assert.ok(await refreshQuota());
+ const data=await gameApi('journal');
+ assert.equal(data.caught.length,0);
+ assert.equal(data.badges.length,0);
+ assert.equal(BABA.hero().count,0);
+ const journal=vm.runInContext([
+  ...['rpg/landing-fish','windmill/fish-art','rpg/ghost/fish-art','rpg/crystal/fish-art',
+    'rpg/castle/whales','rpg/glacier/fish-art'].map(name=>read(name+'.js')),
+  part('function escapeRank(s){','async function refreshJournal()'),
+  'const speciesData={};',part('const straitArt=', 'function displayFishArt('),
+  '({waters,render(data){journalData=data;renderJournal()}})'
+ ].join('\n'),ctx);
+ let total=0;
+ for(const {value:loc} of $('journalSpot').options){
+  $('journalSpot').value=loc;
+  const size=journal.waters[loc].length;
+  total+=size;
+  journal.render(data);
+  const html=$('journalContent').innerHTML;
+  assert.ok(html.includes('전체 '+size+'종 공개 · 직접 발견 0종'),loc);
+  assert.equal((html.match(/<img /g)||[]).length,size,loc);
+  assert.doesNotMatch(html,/미발견|마스터 달성|="(?:undefined|null)"/,loc);
+  if(loc==='glacierRoad'){assert.match(html,/범고래/);assert.match(html,/흰긴수염고래/)}
+  journal.render({...data,revealAll:false});
+  assert.equal(($('journalContent').innerHTML.match(/미발견/g)||[]).length,size,loc);
+ }
+ assert.equal($('journalSpot').options.length,20);
+ assert.equal(total,853);
+ assert.equal(Object.keys(BABA.hero().seen).length,0);
+ assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
+});
+
+test('trial balance stays exact after debits, credits, retries, transfers of the shared wallet and landing',async()=>{
+ const {BABA,gameApi,refreshQuota,real,calls,saved}=load();
+ const before=JSON.stringify(real);
+ assert.ok(await refreshQuota());
+ const check=()=>{
+  assert.equal(BABA.hero().coins,100_000_000);
+  const state=JSON.parse(BABA.testPlay.storage.getItem('baba.rpg.local.1'));
+  assert.equal(state.crew[state.active].coins,100_000_000);
+ };
+ check();
+ const send=async(action,p)=>{const data=await gameApi(action,p);check();return data};
+ await send('rpg',{op:'buy',id:'rodS0'});
+ assert.equal(BABA.hero().bag.rodS0,1);
+ await send('rpg',{op:'sell',id:'rodS0'});
+ assert.equal(BABA.hero().bag.rodS0,0);
+ for(let i=0;i<2;i++)await send('port',{op:'tickets',qty:2,requestId:'ticket'});
+ assert.equal(BABA.shopState().ticketCount,2);
+ await send('rpg',{op:'create',id:'nami'});
+ assert.equal((await send('journal')).revealAll,true);
+ await send('rpg',{op:'select',id:'luffy'});
+ await send('start',{location:'fishing',playId:'trip'});
+ await send('saveCatch',{playId:'trip'});
+ assert.equal(BABA.hero().count,1);
+ await send('rpg',{op:'settle'});
+ assert.equal(BABA.hero().fish.length,0);
+ assert.ok(await refreshQuota());check();
+ assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
+ assert.equal(JSON.stringify(real),before);
+});
 
 test('real administrator opens a fresh test once and reload restores the original character',async()=>{
  const live=load({marker:null});

@@ -1,5 +1,7 @@
 'use strict';
 
+const adminTestCoins=100_000_000;
+
 // Build a new inventory, never a copy of a member profile. Use the same
 // equipment, enhancement and preset checks that apply in the locker.
 function createAdminTestProfile(RPG){
@@ -44,6 +46,7 @@ function createAdminTestProfile(RPG){
  // craft a complete set, try the two relics or fight without protection.
  for(const id of RPG.glacierMaterials)c.bag[id]=4;
  for(const id of RPG.glacierAccessories)c.bag[RPG.grantItemKey(id,stage)]=1;
+ c.coins=adminTestCoins;
  return s;
 }
 
@@ -100,7 +103,7 @@ function createAdminTestSession(RPG,owner){
    ready=true;
   }
   const boss=action==='start'&&p.location!=='poseidonSea'?bossAt(p.location):null;
-  return runLocal(action,p,storage,'admin-test',boss);
+  return runLocal(action,p,storage,'admin-test',{boss,coins:adminTestCoins});
  }
  return {storage,request,bindBossPicker,bossAt};
 }

@@ -742,7 +742,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
  <span class="soulName">영혼 흡수<span id="soulCount">2/2</span></span>
 </button><button id="power" disabled>⚡ 파워후킹 <span id="powerValue">0%</span></button><button id="drag">드랙 풀기</button><button id="reel">릴 감기</button><button id="readyMain" type="button">메인으로</button><button id="cast">채비 투하</button></div></div></div><dialog id="gameAdmin" aria-labelledby="gameAdminTitle"><header><h2 id="gameAdminTitle">관리자 설정</h2><form method="dialog" class="adminDismiss"><button id="closeGameAdmin" type="submit">닫기</button></form></header><section id="adminTestCard">
 <h3>테스트 캐릭터</h3>
-<small>루피 Lv.200 · 에픽 S급 크리스탈 로드와 릴 7강<br>장비 1번은 카운터 방어, 2번은 파워후킹 속공에 맞췄습니다.</small>
+<small>루피 Lv.200 · 에픽 S급 크리스탈 로드와 릴 7강<br>어종도감 전체 공개 · 잔액 1억 코인 고정<br>장비 1번은 카운터 방어, 2번은 파워후킹 속공에 맞췄습니다.</small>
 <button class="grantAction" type="button" id="adminTestStart">루피로 테스트 시작</button>
 <small id="adminTestHint" role="status">테스트 화면 상단에서 보스전을 선택할 수 있습니다. 테스트 출조와 조과는 회원 기록과 분리됩니다. 종료하거나 새로고침하면 원래 캐릭터로 돌아갑니다.</small>
 </section><section id="adminNotice"></section><section><details id="memberRoster"><summary>게임 회원 명단 <span id="rosterCount"></span></summary><label>닉네임 검색<input type="search" id="rosterSearch" placeholder="닉네임 입력"></label><div id="rosterList"></div></details></section><section><h3>회원별 관리</h3><label>회원 검색<input id="grantSearch" type="search" placeholder="닉네임 입력"></label><label>대상 회원<select id="grantTarget"></select></label><label>캐릭터<select id="levelHero"></select></label><div class="ac-shortcuts"><button type="button" id="adminGearOpen" disabled>장비 현황</button><button type="button" id="adminJournalOpen" disabled>도감 관리</button></div><h3>계정 지급</h3><div class="amounts"><label>오늘 추가 출조 횟수<input id="grantTrips" type="number" min="0" step="1" placeholder="0"></label><label>지급 코인<input id="grantCoins" type="number" min="0" step="1" placeholder="0"></label></div><label>아이템 검색<input id="grantItemSearch" type="search" placeholder="아이템 이름 또는 종류" autocomplete="off"></label><label>지급할 아이템<select id="grantItem"><option value="">선택 안 함</option></select></label><div id="grantItemOptions" hidden><div class="grantStock"><label id="grantForgeField" hidden>강화 단계<select id="grantForgeLevel" disabled></select></label><label>지급 수량<input id="grantQuantity" type="number" min="1" max="2147483647" step="1" inputmode="numeric" value="1" required></label></div><small id="grantForgePreview" aria-live="polite"></small><button id="grantNewsToggle" type="button" aria-pressed="false" aria-controls="grantMessageField">보물소식 알림 꺼짐</button><label id="grantMessageField" hidden>보물소식 멘트 (선택)<input id="grantNewsMessage" type="text" maxlength="200" placeholder="비워 두면 기본 획득 문구로 표시"></label></div><small>추가 출조는 다음 리셋까지 사용할 수 있습니다. 스태미나는 별도로 소모됩니다.</small><button id="grantSubmit" class="grantAction" type="button">선택 회원에게 지급</button><small id="grantStatus" role="status"></small><fieldset id="bossSettings" disabled><legend>회원별 보스 출현</legend>
@@ -852,7 +852,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=glacier-123-1"></script><script src="rpg/admin/test-play.js?v=glacier-123-1"></script><script src="rpg/standby-wear.js?v=rod-condition-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=glacier-123-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=admin-test-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=glacier-123-1"></script><script src="rpg/admin/test-play.js?v=journal-wallet-1"></script><script src="rpg/standby-wear.js?v=rod-condition-1"></script><script src="rpg/landing-fish.js?v=mystery-octopus-1"></script><script src="rpg/fish.js?v=descendants-3.18.0"></script><script src="rpg/fish-labels.js?v=1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/dark/engine.js?v=glacier-123-1"></script><script src="rpg/dark/sea.js?v=storm-2"></script><script src="rpg/dark/play.js?v=admin-test-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -1223,7 +1223,8 @@ const BABA = (() => {
  function localOp(action,p){
   return runLocalOp(action,p,localStorage,'device');
  }
- function runLocalOp(action,p,storage,memberId,testBoss=null){
+ function runLocalOp(action,p,storage,memberId,trial=null){
+  const testBoss=trial?.boss??null;
   let s=JSON.parse(storage.getItem(store)||'null')||RPG.fresh();
   retireLocalBait(s);
   RPG.poolInventory(s);
@@ -1352,11 +1353,18 @@ const BABA = (() => {
    f.landed=true;const month=day().slice(0,7);s.history??={};const perHero=s.history[month]??={};const catches=perHero[f.hero]??={};for(const item of RPG.landedFish(f)){const prev=catches[item.name];if(!prev||item.score>prev.score)catches[item.name]={species:item.name,weight_kg:item.kg,length_cm:item.cm,score:item.score,nickname:RPG.heroes[f.hero][0],hero:f.hero}}}
    if(f.nextPlayId){out.nextPlayId=f.nextPlayId;out.nextFight=s.trips[f.nextPlayId]}
    out.saved=true;out.landedDrop=f.drop;out.landedExtraDrop=f.extraDrop;out.kingdomDrops=RPG.landedFish(f).flatMap(item=>item.kingdomDrops||[])}
-  if(action==='journal')out=localJournal(s);
+  if(action==='journal'){
+   out=localJournal(s);
+   // Reveal cards without awarding catches, mastery bonuses or ranks.
+   if(trial)out.revealAll=true;
+  }
   if(action==='leaderboard'){
    const rows=Object.values(s.history?.[p.month]||{}).flatMap(Object.values).sort((a,b)=>b.score-a.score);
    const mine=rows.filter(f=>f.hero===s.active);out={mine,top:rows.slice(0,10),speciesTop:rows.filter(f=>f.species===p.species).sort((a,b)=>b.weight_kg-a.weight_kg).slice(0,10),myOverall:mine.length?{...mine[0],rank:rows.indexOf(mine[0])+1}:null}
   }
+  // The verified trial uses a separate in-memory wallet. Apply the fixed
+  // balance after settlement so storage and the returned state always agree.
+  if(trial)RPG.current(s).coins=trial.coins;
   storage.setItem(store,JSON.stringify(s));return {...out,memberId,version:5,limit:20,stamina:RPG.remaining(s,s.used,s.day,0),ticketCount:s.ticketDay===s.day?s.ticketCount:0,dailyLimit:tripLimit(),remaining:Math.max(0,tripLimit()-s.used),day:s.day,ok:true,rpg:s}
  }
  // Only the device preview stores its own inventory. Online refunds are
@@ -2895,7 +2903,7 @@ function refreshQuota(){
       if(s.version!==5||s.limit!==20||typeof s.memberId!=='string'||!s.memberId)throw apiError('GAME_UPDATE_REQUIRED');
       memberId=s.memberId;quotaDay=s.day;canResetQuota=s.canResetQuota===true;
       if(BABA.testPlay){
-        $('testFlag').textContent='관리자 테스트 · 루피 Lv.'+RPG.maxLevel+' · 종료 시 초기화';
+        $('testFlag').textContent='관리자 테스트 · 루피 Lv.'+RPG.maxLevel+' · 도감 전체 공개 · 1억 코인 고정 · 종료 시 초기화';
         $('testBossRow').hidden=false;
       }
       showResetTimes(s.resetTimes);
@@ -3043,9 +3051,10 @@ function renderJournal(){
  const caughtHere=data.caught.filter(r=>r.location===k);
  const seen=new Set(caughtHere.map(r=>r.species));
  const count=catalog[k].filter(name=>seen.has(name)).length;
+ const progress=data.revealAll?'전체 '+catalog[k].length+'종 공개 · 직접 발견 '+count+'종':count+' / '+catalog[k].length;
  const grid=k==='ghostIsland'?'<div class="journalGrid ghostPairs"><strong>일반어</strong><strong>유령어</strong>':'<div class="journalGrid">';
  const cards=catalog[k].map(n=>{
-  if(!seen.has(n))return '<div><b>?</b>미발견</div>';
+  if(!data.revealAll&&!seen.has(n))return '<div><b>?</b>미발견</div>';
   const path=catchArtPath(n,k);
   const art=fishArtClips.has(path)?'data-journal-clip="'+path+'"':'src="'+path+'"';
   return '<div><img alt="" '+art+'>'+escapeRank(fishDisplayName(n))+'</div>';
@@ -3055,7 +3064,7 @@ function renderJournal(){
  const myRank=data.myRanks[k];
  const standings='<h4>'+badges[k]+' '+locationNames[k]+' 도감 완성자 · '+(data.totals[k]||0)+'명</h4>'+
   (names||'아직 완성한 회원이 없습니다.')+'<p><strong>내 순위</strong> · '+(myRank?myRank+'위':'미달성')+'</p>';
- $('journalContent').innerHTML='<p>'+escapeRank(data.nickname)+' '+badgeRow(data.badges)+'</p><b>'+locationNames[k]+' 도감 · '+count+' / '+catalog[k].length+'</b>'+(data.badges.includes(k)?'<p><strong>'+badges[k]+' '+locationNames[k]+' 마스터 달성</strong>'+(['blackRoad','blackSea','dreamIsland','darkSea','poseidonSea','crystalGate','crystalCastle','glacierRoad'].includes(k)?'':' · 이 포인트 대어 확률 +50%')+'</p>':'')+(k==='darkSea'?darkRankBoards(data):'')+grid+cards+'</div>'+standings;
+ $('journalContent').innerHTML='<p>'+escapeRank(data.nickname)+' '+badgeRow(data.badges)+'</p><b>'+locationNames[k]+' 도감 · '+progress+'</b>'+(data.badges.includes(k)?'<p><strong>'+badges[k]+' '+locationNames[k]+' 마스터 달성</strong>'+(['blackRoad','blackSea','dreamIsland','darkSea','poseidonSea','crystalGate','crystalCastle','glacierRoad'].includes(k)?'':' · 이 포인트 대어 확률 +50%')+'</p>':'')+(k==='darkSea'?darkRankBoards(data):'')+grid+cards+'</div>'+standings;
  for(const img of $('journalContent').querySelectorAll('[data-journal-clip]')){
   displayFishArt(img,img.dataset.journalClip);
  }
