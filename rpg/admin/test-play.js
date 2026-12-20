@@ -110,7 +110,7 @@ function createAdminTestSession(RPG,owner,initialHero){
   setItem:(key,value)=>values.set(key,String(value)),
   removeItem:key=>values.delete(key)
  };
- const actions=new Set(['status','start','saveCatch','darkFinish','rpg','journal','leaderboard',
+ const actions=new Set(['status','start','saveCatch','darkFinish','oceanFinish','oceanRank','rpg','journal','leaderboard',
   'port','portNews','lotteryStatus','diceStatus']);
  let ready=false,selected=null;
  function bossAt(location){
@@ -121,7 +121,7 @@ function createAdminTestSession(RPG,owner,initialHero){
   // Poseidon is a scripted encounter and never enters the catch table.
   const choices=new Map();
   for(const {value:location} of point.options){
-   if(location==='descendantsSea'||location==='darkSea'||location==='kuwaIsland')continue;
+   if(location==='descendantsSea'||location==='darkSea'||location==='kuwaIsland'||location==='oceanLight')continue;
    const bosses=location==='poseidonSea'?['포세이돈']:location==='blackRoad'?blackRoadBosses:
     waters[location].slice(0,['scylla','crystalCastle','glacierRoad'].includes(location)?2:1);
    for(const name of bosses){

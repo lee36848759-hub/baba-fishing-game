@@ -16,7 +16,7 @@ const PointPicker=(()=>{
    recommended:label.includes('추천'),chapter:level>100?2:1};
  }
  function lockFor(point,state,hero){
-  if(point.key!=='glacierRoad'&&point.key!=='kuwaIsland')return RPG.crystalGateLock(state,point.key);
+  if(point.key!=='glacierRoad'&&point.key!=='kuwaIsland'&&point.key!=='oceanLight')return RPG.crystalGateLock(state,point.key);
   return !hero||RPG.level(hero)<point.level?'🔒 Lv.'+point.level+'부터 입장':'';
  }
  function setup(){
@@ -83,6 +83,10 @@ const PointPicker=(()=>{
   function picture(key){
    const thumb=span('pointView');
    thumb.setAttribute('aria-hidden','true');
+   if(key==='oceanLight'){
+    thumb.style.background='url("rpg/ocean/cover.webp") center 30% / cover no-repeat';
+    return thumb;
+   }
    if(key==='kuwaIsland'){
     thumb.style.background='url("rpg/kuwa/island.webp") center 14% / cover no-repeat';
     return thumb;

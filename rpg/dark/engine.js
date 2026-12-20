@@ -4,9 +4,10 @@ waters.darkSea=darkSpecies.map(row=>row.name);
 for(const {name,minCm,maxCm} of darkSpecies){
  profiles[name]=[minCm,maxCm,Math.max(.04,minCm**3*.000016),maxCm**3*.000022];
 }
-// The competitive table can set a different clock and species order.
-// The solo ticket always uses the original 120-second defaults.
-function createFishingTrial({duration=120,drawIndex}={}){
+// Keep every previously issued Dark Sea and Cup ticket on its original
+// species, clock and RNG stream. Other timed points supply their own course.
+function createFishingTrial({duration=120,drawIndex,course}={}){
+ const species=course?.species??darkSpecies,loc=course?.location??'darkSea';
  // Ticket v2 saves six catches. Rules 3 added grades and stronger rushes,
  // 4 added the keeper pair, 5 the brooch stun and 6 the shared pet MAX bonus.
  // Rules 7 include pet bonuses within the normal MAX ceiling.
@@ -16,8 +17,9 @@ function createFishingTrial({duration=120,drawIndex}={}){
  // Rules 12 raise only the MAX ceiling for an active pet.
  // Rules 13 use grade-specific MAX odds and Christopher's ring stun.
  // Rules 14 lower Mega and Ultra base MAX chances. Replay older tickets at their issued rates.
- const rules=14,successXp=3,championChance=.30,megaChance=.05,ultraChance=RPG.ultraChance*2.5,rushMultiplier=1.5;
- const rate=20, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
+ const rules=14,successXp=3,championChance=course?.championChance??.30,megaChance=.05;
+ const ultraChance=course?.ultraChance??RPG.ultraChance*2.5,rushMultiplier=course?.rushMultiplier??1.5;
+ const rate=20, ticks=rate*duration, target=course?.target??6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;
   return g.seed/4294967296;
@@ -85,9 +87,10 @@ function createFishingTrial({duration=120,drawIndex}={}){
    g.reelMiss=g.held=false;
    g.critical=null;
   }
-  g.power=darkSpecies[g.index].power*(g.strength??1)*force;
+  g.power=species[g.index].power*(g.strength??1)*force;
   if(g.fish.ultra)g.power*=1.10;
-  g.initial=g.distance=(cfg.rules>=3?65:45)+Math.round(8*r()+g.fish.cm*.15);
+  if(course)course.prepareFight(g,species[g.index],r);
+  else g.initial=g.distance=(cfg.rules>=3?65:45)+Math.round(8*r()+g.fish.cm*.15);
   g.tension=18;
   g.arrived=g.t;
   scheduleRush(g,true);
@@ -97,6 +100,8 @@ function createFishingTrial({duration=120,drawIndex}={}){
   g.wave++;
  }
  function create(config){
+  if((course||config.context?.loc)&&config.context?.loc!==loc)throw Error('INVALID_DARK_INPUT');
+  if(course&&(config.v!==2||!Number.isInteger(config.rules)||config.rules<14))throw Error('INVALID_DARK_INPUT');
   // An outstanding ticket may still store the captain's hat in either top
   // slot. Replay a migrated copy without changing the issued snapshot.
   if(config.v===2&&('shirt2' in config.angler||config.angler.shirt==='captainHat')){
@@ -117,7 +122,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   if(unseenWeight>1||unseenMultiplier>1){
    config.unseenWeight=unseenWeight;
    config.discovery=unseenMultiplier;
-   config.unseen=darkSpecies.flatMap(({name},i)=>c.seen?.['darkSea/'+name]?[]:[i]);
+   config.unseen=species.flatMap(({name},i)=>c.seen?.[loc+'/'+name]?[]:[i]);
   }
  }
  function darkSpeciesIndex(g,r){
@@ -127,26 +132,26 @@ function createFishingTrial({duration=120,drawIndex}={}){
    // Only the journal at launch and fish landed during this run count.
    // Weight the unrecorded pool before applying direct discovery boosts.
    const known=[],unseen=[];
-   for(let i=0;i<darkSpecies.length;i++){
+   for(let i=0;i<species.length;i++){
     if(i===g.index)continue;
-    const newFish=cfg.unseen.includes(i)&&!g.caught.some(f=>f.name===darkSpecies[i].name);
+    const newFish=cfg.unseen.includes(i)&&!g.caught.some(f=>f.name===species[i].name);
     (newFish?unseen:known).push(i);
    }
    const weight=unseen.length*(cfg.unseenWeight??1);
    const pool=r()<weight*cfg.discovery/(weight+known.length)?unseen:known;
    return pool[Math.floor(r()*pool.length)];
   }
-  const index=Math.floor(r()*darkSpecies.length);
+  const index=Math.floor(r()*species.length);
   // Preserve the draw order for active v1 tickets.
-  return index===g.index?(index+1+Math.floor(r()*(darkSpecies.length-1)))%darkSpecies.length:index;
+  return index===g.index?(index+1+Math.floor(r()*(species.length-1)))%species.length:index;
  }
  function rollDarkFish(g,r){
   const cfg=g.config,index=darkSpeciesIndex(g,r);
-  const {name,minCm,maxCm}=darkSpecies[index];
+  const {name,minCm,maxCm}=species[index];
   const large=r()<cfg.largeChance,trophy=r()<.005;
   const cm=trophy?Math.round(maxCm*(.98+.08*r())):
    Math.round(minCm+(maxCm-minCm)*(large?.78+.22*r():r()**1.6));
-  const kg=Math.max(.04,Math.round(cm**3*(.000014+r()*.000009)*100)/100);
+  const kg=course?course.mass(species[index],cm,r):Math.max(.04,Math.round(cm**3*(.000014+r()*.000009)*100)/100);
   const fish={name,kg,cm,large:large||trophy,trophy,score:Math.round(kg*100)+cm*10};
   if(cfg.rules>=3){
    // One exclusive roll per fish, including the second fish on a lure.
@@ -173,7 +178,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   angler.tripPet=RPG.readyPet(c);
   if(angler.tripPet)angler.tripPetLevel=RPG.petLevel(c,angler.tripPet);
   const meal=c.meal?.left>0?c.meal.id:null;
-  const context={loc:'darkSea',meal,powerBread:!!bonuses.powerBread};
+  const context={loc,meal,powerBread:!!bonuses.powerBread};
   const stats=RPG.stats(angler,context),fight=RPG.fightStats(angler,context);
   const config={v:2,rules,target,seed:Math.floor(rand()*4294967296)>>>0,angler,context,championWear:!RPG.isStaff(c),
    cooldown:RPG.powerHookCooldown(angler)*rate,limit:RPG.rodLimit(angler),maxHealth:stats.maxHealth,
@@ -185,7 +190,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   // The plays table reserves second_fish for ordinary casts. A lure pair
   // is replayed from the seed and credited only in the timed catch batch.
   const {doubleHit,secondFish,...first}=create(config).fish;
-  return {...first,loc:'darkSea',hero,castRod:rod,castReel:reel,
+  return {...first,loc,hero,castRod:rod,castReel:reel,
    dark:config,book:bonuses.book,meal,powerBread:bonuses.powerBread,
    luckyBread:bonuses.luckyBread,boss:false,bungman:false};
  }
@@ -209,7 +214,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   else g.missed++;
   // resolve runs before step advances the clock. A pair can cross the
   // six-fish mark in one step, and later landings must keep that first time.
-  if(success&&g.config.v===2&&g.caught.length>=target)g.sixTicks??=g.t+1;
+  if(!course&&success&&g.config.v===2&&g.caught.length>=target)g.sixTicks??=g.t+1;
   signal(g,success?'caught':'lost');
   g.wait=16;
  }
@@ -285,7 +290,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   // tier interpolation and equipment bonuses to scale it.
   const length=f.hookMin+(f.hookMax-f.hookMin)*tier/15;
   const keeperRecovery=cfg.rules>=4&&tier===15?f.keeperMaxRecovery:1;
-  const amount=Math.min(Math.max(0,g.distance-2),cfg.hook*length/.075*factor*keeperRecovery*fatigue(g));
+  const amount=Math.min(Math.max(0,g.distance-2),cfg.hook*length/.075*factor*keeperRecovery*fatigue(g)*(course?.wave(g.t)?1.3:1));
   g.distance-=amount;
   g.tension=Math.max(0,g.tension-18);
   exhaust(g,tier===15?2.75:2.5);
@@ -293,10 +298,10 @@ function createFishingTrial({duration=120,drawIndex}={}){
   if(f.instantLandChance>0&&r()<f.instantLandChance){
    // A Cup MAX kill must not take longer than winding the remaining line.
    // Keep the original animation and replay timing for solo and older seats.
-   const duration=cfg.cupRules>=2
+   const duration=course||cfg.cupRules>=2
     ?Math.min(rate/2,Math.max(1,Math.floor(rate*g.distance/(1.5*g.speed*f.predatorFinish))))
     :Math.round(rate*(2+3*Math.min(1,g.distance/162)));
-   const total=Math.min(ticks-g.t,duration);
+   const total=course?duration:Math.min(ticks-g.t,duration);
    g.critical={start:g.distance,at:g.t,total};
    g.energy=0;signal(g,'critical');return;
   }
@@ -320,7 +325,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   }
   if(g.critical){
    const {at,start,total}=g.critical,elapsed=g.t-at+1;
-   const part=Math.min(1,elapsed/(cfg.cupRules>=2?total:Math.max(1,total-3)));
+   const part=Math.min(1,elapsed/(course||cfg.cupRules>=2?total:Math.max(1,total-3)));
    g.distance=start*(1-part)*(1-.35*part);
    if(elapsed>=total){
     g.critical=null;resolve(g,true);
@@ -336,6 +341,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
    if(random(g)<f.holdStunChance){stun(g,f.holdStunSeconds);signal(g,'stun')}
   }
   const mode=stage(g),rush=mode==='rush',stunned=mode==='stun';
+  const wave=course?.wave(g.t),reelRate=wave?1.3:1,rushRate=wave?1.2:1;
   // The kit is fresh for each fish and shared by a paired catch. No extra
   // RNG calls, so old tickets without this gear retain their exact replay.
   const kit=g.kit;
@@ -346,6 +352,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   }
   if(rush&&(cfg.angler.shirt==='snowShirt'||cfg.angler.boots==='snowBoots'))kit.snowRush=true;
   if(g.t>=g.rush&&g.t<g.until){
+   if(wave&&g.t===g.rush&&g.rushPower*rushRate>g.limit)g.needsDrag=true;
    if(!rush||drag)g.needsDrag=false;
    if(rush&&(g.overload||(g.needsDrag&&g.t-g.rush>=Math.round(.8*rate)))){
     resolve(g,false);signal(g,'snap');return;
@@ -354,7 +361,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   spend(g,((rush?2:.3)+(drag?.2:0))/rate);
   exhaust(g,(stunned?0:rush?2.4:.3)/rate);
   if(pull&&g.t>=g.nextTurn){
-   g.nextTurn=g.t+Math.round(.39*rate);
+   g.nextTurn=g.t+Math.round(.39*rate/reelRate);
    spend(g,1);
    g.reelMiss=random(g)<(g.t<g.afterRush?g.afterMiss:f.reelMiss);
    if(g.reelMiss)signal(g,'reelMiss');else exhaust(g,2);
@@ -366,8 +373,8 @@ function createFishingTrial({duration=120,drawIndex}={}){
    // Preserve the electric reel's reset and give the player time to switch.
    // Winding against the rush after its first half-second adds pressure.
    const windingLoad=cfg.cupRules>=2&&g.t-g.rush>=rate/2?1.25:1;
-   g.tension+=(drag?-68*f.drag:pressure*(pull?windingLoad:f.holdTension))/rate;
-   g.distance+=(drag?3.1*f.dragDistance*f.line:6.4*g.rushLine)*g.power*strength/3.5/rate;
+   g.tension+=(drag?-68*f.drag:pressure*rushRate*(pull?windingLoad:f.holdTension))/rate;
+   g.distance+=(drag?3.1*f.dragDistance*f.line:6.4*g.rushLine)*g.power*strength*rushRate/3.5/rate;
   }else if(drag){
    g.tension-=45*f.drag/rate;
    g.distance+=.7*f.dragDistance/rate;
@@ -375,7 +382,8 @@ function createFishingTrial({duration=120,drawIndex}={}){
   if(pull&&!g.reelMiss){
    const finish=(g.energy<=30||g.distance<=g.initial*.3)?f.predatorFinish:1;
    const recovery=rush?(cfg.cupRules>=2?0:.25):stunned?1.32:1;
-   g.distance-=g.speed*finish*fatigue(g)*(g.energy===0?1.27:1)*recovery*(g.tension>83?.46:1)*(g.t<kit.snowUntil?1.3:1)/rate;
+   // Faster turns and greater recovery per turn stack during a light wave.
+   g.distance-=g.speed*reelRate*reelRate*finish*fatigue(g)*(g.energy===0?1.27:1)*recovery*(g.tension>83?.46:1)*(g.t<kit.snowUntil?1.3:1)/rate;
    if(!rush)g.tension+=5.3*f.tension/rate;
   }
   tickKit(g);

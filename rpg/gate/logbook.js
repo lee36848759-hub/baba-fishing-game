@@ -191,6 +191,18 @@
    ],
    hint: "Lv.105 포인트에서 유리 고래를 낚아 성문을 열고 Lv.111부터 입장하세요. 투명한 뿔고래 30종은 모두 챔피언 이상입니다. 한 마리라도 잡으면 이후 출조에서 문지기를 만날 수 있습니다. 고래와 기사 모두 스턴·즉사에 50% 확률로 카운터를 시도합니다."
   },
+  oceanLight: {
+   title: "대양을 가르는 빛",art:'rpg/ocean/cover.webp',
+   story: [
+    "쿠와섬을 떠난 지 며칠째인지, 돛대에 걸린 북극성만이 우리가 가는 길을 알고 있었다.",
+    "“선장님, 바다 한가운데에 길이 나 있어요!”",
+    "동이 트기 직전이었다. 은빛 길 하나가 저 멀리 수평선에서 뱃머리까지 곧게 뻗어 있었다. 그런데 그 길이 통째로 오른쪽으로 휘었다.",
+    "뱃전 바로 옆에서 내 키보다 큰 참치가 솟구쳤다. 뒤이어 새치가 돛처럼 커다란 등지느러미를 활짝 폈다. 수만 마리가 일제히 몸을 돌릴 때마다 비늘에 새벽빛이 부서졌다.",
+    "“돛을 내려! 저 무리가 지나가기 전에 한 마리라도 더 낚아 보자고!”"
+   ],
+   hint: "Lv.140부터 출조권 1장으로 90초간 도전합니다. 참치와 새치 40종 중 5마리 이상 낚으면 총무게를 기록하고 등급이 가장 높은 두 마리의 경험치를 얻습니다. 30초와 60초에 빛의 물결이 8초 동안 일어납니다. 릴링과 회수량이 30% 늘고 물고기의 돌진도 20% 강해집니다.",
+   items:['oceanCompass']
+  },
   glacierRoad: {
    title: "빙하의 길, 북극성을 따라",
    story: [
@@ -407,7 +419,7 @@
    hint.textContent+=gateOpen?' 성문이 열렸습니다. 크리스탈성 정문의 성문 통과 조건을 달성했습니다.':' 유리 고래를 낚아야 성문이 열리고 크리스탈성 정문으로 갈 수 있습니다.';
   }
   hint.hidden=!page.hint;
-  controls.hidden=key==='darkSea'||key==='poseidonSea'||!playable.has(key);
+  controls.hidden=key==='oceanLight'||key==='darkSea'||key==='poseidonSea'||!playable.has(key);
   recipes.hidden=key!=='descendantsSea';
   recipes.open=false;
   treasures.hidden=key!=='poseidonSea';

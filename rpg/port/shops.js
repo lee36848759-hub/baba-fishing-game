@@ -88,8 +88,10 @@ function forgeAccessoryStats(id){
   case 'a6':add('5마리당 경험치',rate,'');break;
   case 'orcaTooth':
    change('MAX 회수 거리',fight.keeperMaxRecovery);break;
-  case 'whaleWing':
-   add('릴링 회수량',20*rate);change('돌진 장력 증가량',fight.rushTension);break;
+  case 'oceanCompass':case 'whaleWing':
+   if(key==='oceanCompass')wind();
+   change('릴링 회수량',fight.reel/RPG.fightStats(bare).reel);
+   change('돌진 장력 증가량',fight.rushTension);break;
   case 'crystalTiara':chance('카운터 무효 확률',item.reflectGuard);break;
   case 'raulRing':
    limit();add('최대 체력',15*rate);add('후킹',10*rate,'%p');chance('카운터 무효 확률',item.reflectGuard);break;

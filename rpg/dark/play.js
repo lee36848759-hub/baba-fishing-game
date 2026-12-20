@@ -1,8 +1,13 @@
 // The clock and controls run entirely on this device. The server replays the
 // changes in input at settlement, including all missed or broken lines.
-function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibrate}){
+function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibrate,
+ oceanBest=()=>0,fishingGear,animateRodMotion,paintFirstPerson}){
  const session=()=>storage??sessionStorage;
- const T=DarkTrial,dlg=document.createElement('dialog');
+ const dlg=document.createElement('dialog');
+ let T,spot,title,ocean,best;
+ const mass=new Intl.NumberFormat('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const kg=weight=>mass.format(weight)+' kg';
+ const record=()=>best?kg(best):'기록 없음';
  dlg.id='darkTrip';dlg.setAttribute('aria-label','암흑의 공포');
  dlg.innerHTML=`
   <canvas aria-hidden="true"></canvas>
@@ -10,11 +15,16 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
    <div class="ds-top">
     <div><small>남은 시간</small><b data-part="clock">02:00</b></div>
     <div class="ds-goal"><small data-part="goal"></small><b data-part="score"></b></div>
+    <div data-part="weight" hidden><small>총무게</small><b data-part="total"></b></div>
+    <div class="ds-record" data-part="stats" hidden>
+     <span>이달 최고 <strong data-part="best"></strong></span><span>상위 2마리 경험치 <strong data-part="xp"></strong></span>
+    </div>
     <button data-part="pause" aria-label="일시정지">Ⅱ</button>
     <div class="ds-health" data-part="vitals" hidden>
      <div><span data-part="condition">내 체력</span><b data-part="health"></b><div><i data-part="healthBar"></i></div></div>
      <div><span>물고기 체력</span><b data-part="energy"></b><div><i data-part="energyBar"></i></div></div>
     </div>
+    <div data-part="wave" role="status" hidden></div>
    </div>
    <div class="ds-feedback" role="status"></div>
    <div class="ds-tackle">
@@ -78,6 +88,16 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   cancelAnimationFrame(frame);clear();mode='closed';dlg.close();onClose(confirmed);
  }
  function intro(){
+  if(ocean){
+   screen('intro','LV. 140   /   참치와 새치 40종',title,
+    '북극성을 따라 항해하던 밤, 대양 한가운데 빛나는 길이 나타났습니다. 가까이 다가가니 참치와 새치가 떼 지어 만든 물결이었습니다.\n\n'+
+    '챔피언 '+Math.round(T.championChance*100)+'% · 메가급 '+Math.round(T.megaChance*100)+'% · 울트라급 '+Math.round(T.ultraChance*100)+'%\n'+
+    T.duration+'초 안에 '+T.target+'마리 이상 잡고 총무게에 도전하세요.\n'+
+    '등급이 가장 높은 두 마리의 경험치를 받습니다. '+T.target+'마리 미만은 보상이 없습니다.\n'+
+    '30초와 60초에 빛의 물결이 8초간 일어납니다. 드랙으로 돌진을 막고 릴을 감으세요. 일시정지는 할 수 없습니다.\n\n'+
+    (best?'이달 최고 기록  ·  '+record():'이달의 최고 기록에 도전하세요.'),'출조 시작 · 1회',begin);
+   return;
+  }
   screen('intro','LV. 97   /   소형 포식어 50종','암흑의 공포',
    '2분 동안 '+T.target+'마리 이상 잡으세요. 평균 '+(T.duration/T.target)+'초에 1마리꼴입니다.\n'+
    '성공 시 기본 경험치 +'+T.successXp+' (마릿수·등급 무관)\n'+
@@ -87,26 +107,34 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
    '돌진력 '+T.rushMultiplier+'배 · 돌진 0.4초 전 예고가 뜨면 드랙을 누르세요.\n물고기를 놓쳐도 도전은 계속됩니다.\n\n달빛 비늘 확정 보상\n'+T.target+'~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개',
    '출조 시작 · 1회',begin);
  }
- function open(){
+ function open(point='darkSea'){
   if(dlg.open)return;
-  storageKey='baba.darkSea.'+member()+'.'+hero().hero;
+  ocean=point==='oceanLight';
+  spot=dlg.dataset.spot=ocean?'oceanLight':'darkSea';
+  T=ocean?OceanTrial:DarkTrial;
+  title=ocean?'대양을 가르는 빛':'암흑의 공포';
+  best=ocean?oceanBest():0;
+  dlg.setAttribute('aria-label',title);
+  ui.pause.hidden=ocean;ui.stats.hidden=ui.weight.hidden=!ocean;ui.wave.hidden=true;
+  storageKey='baba.'+spot+'.'+member()+'.'+hero().hero;
   pending=null;confirmed=null;game=null;drawAt=nextPaint=-Infinity;
   try{pending=JSON.parse(session().getItem(storageKey)||'null')}catch{}
   dlg.showModal();
-  if(pending?.finish)screen('resume','암흑의 공포','결과 확인 대기 중','이전 출조를 정산합니다. 추가 출조 횟수는 사용하지 않습니다.','결과 확인',finish);
-  else if(pending?.playId)screen('resume','암흑의 공포','출조 요청 확인','이전 요청으로 이어서 시작합니다.','이어서 시작',begin);
+  if(pending?.finish)screen('resume',title,'결과 확인 대기 중','이전 출조를 정산합니다. 추가 출조 횟수는 사용하지 않습니다.','결과 확인',finish);
+  else if(ocean&&pending?.playId&&pending.checkpoint)begin();
+  else if(pending?.playId)screen('resume',title,'출조 요청 확인','이전 요청으로 이어서 시작합니다.','이어서 시작',begin);
   else intro();
   frame=requestAnimationFrame(render);
  }
  async function begin(){
   if(!pending&&!RPG.tackleReady(hero())){
-   screen('error','암흑의 공포','장비 확인',RPG.tackleMessage,null,null);return;
+   screen('error',title,'장비 확인',RPG.tackleMessage,null,null);return;
   }
   if(!pending)save({playId:crypto.randomUUID()});
-  screen('busy','암흑의 공포','출조 준비 중','물고기 떼가 다가옵니다.',null,null,null);
+  screen('busy',title,'출조 준비 중','물고기 떼가 다가옵니다.',null,null,null);
   tone('cast');
   try{
-   const data=await api('start',{location:'darkSea',darkRules:T.rules,playId:pending.playId});
+   const data=await api('start',{location:spot,darkRules:T.rules,playId:pending.playId});
    quota(data);game=T.create(data.catch.dark);trace=[];clock=0;
    // Reopening the same tab resumes its elapsed time, including missed fish.
    if(pending.checkpoint){
@@ -121,56 +149,78 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
      trace=point.trace;clock=game.t*1000/T.rate;
     }
    }
+   if(ocean){
+    best=data.oceanBest??best;
+    initOceanRig();
+    checkpoint();
+   }
    prevFlash=prevStage=null;feedback.textContent='';
    for(const b of buttons)b.querySelector('small').textContent=bindings[b.dataset.input].replace(/^Key/,'');
    resume();if(document.hidden)pause();
   }catch(e){
    const retry=['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code);
    if(!retry)save(null);
-   screen('error','암흑의 공포','출조를 시작할 수 없습니다',e.message,retry?'다시 연결':null,begin);
+   screen('error',title,'출조를 시작할 수 없습니다',e.message,retry?'다시 연결':null,begin);
   }
  }
  function resume(){
   clear();last=performance.now();nextPaint=-Infinity;panel.hidden=true;hud.hidden=false;
-  mode=dlg.dataset.state='running';dlg.focus({preventScroll:true});paintHUD();
+  mode=dlg.dataset.state='running';dlg.focus({preventScroll:true});
+  if(ocean)advance(last);
+  if(mode==='running')paintHUD();
  }
  // Runs started before the six-fish update retain their original goal.
  const runTarget=()=>game.config.target??(game.config.v===1?5:T.target);
  const runCooldown=()=>game.config.cooldown??(game.config.v===1?T.legacyCooldown:T.cooldown);
+ function checkpoint(){
+  save({playId:pending.playId,startedAt:pending.startedAt??Date.now(),checkpoint:{t:game.t,trace}});
+ }
  function pause(){
   if(mode!=='running')return;
   advance(performance.now());
   if(mode!=='running')return;
+  // Ocean runs continue while a mobile browser is suspended. Never retain
+  // a pressed button across an interruption or grant extra fishing time.
+  if(ocean){clear();checkpoint();return}
   save({playId:pending.playId,checkpoint:{t:game.t,trace}});
   screen('paused','암흑의 공포 · '+game.caught.length+'마리 / 목표 '+runTarget()+'마리','일시정지',
    '남은 시간 '+timeText()+'\n지금 포기하면 잡은 물고기와 보상을 잃습니다.',
    '계속하기',resume,'포기하기',()=>settle(true));
  }
  function settle(abandoned){
-  save({playId:pending.playId,finish:true,target:runTarget(),trace,abandoned,endTick:game.t});
+  save({playId:pending.playId,finish:true,target:runTarget(),trace,abandoned,endTick:game.t,
+   ...(ocean?{best}:{})});
   finish();
  }
  async function finish(){
-  screen('busy','암흑의 공포','결과 확인 중','잠시만 기다려 주세요.',null,null,null);
+  screen('busy',title,'결과 확인 중','잠시만 기다려 주세요.',null,null,null);
   const {playId,trace,abandoned,endTick}=pending;
   try{
    let result;
    for(let n=0;;n++){
-    try{result=await api('darkFinish',{playId,trace,abandoned,endTick});break}
+    try{result=await api(ocean?'oceanFinish':'darkFinish',{playId,trace,abandoned,endTick});break}
     catch(e){
-     if(n>=2||!['DARK_TOO_EARLY','NETWORK'].includes(e.code))throw e;
+     if(n>=2||!['DARK_TOO_EARLY','OCEAN_TOO_EARLY','NETWORK'].includes(e.code))throw e;
      await new Promise(resolve=>setTimeout(resolve,800));
     }
    }
-   const goal=result.target??pending.target??5;
+   const goal=result.target??pending.target??5,previous=pending.best??best;
    save(null);confirmed=result;
    const {count,catches,xp,bookXp=0,completed,championWear,rodWear=championWear}=result;
    const xpText='경험치 +'+xp+(bookXp?' (기본 +'+(xp-bookXp)+' · 도서 +'+bookXp+')':'');
    const wear=rodWear===championWear?'로드와 릴 내구도 각각 −'+championWear:
     (rodWear?'로드 −'+rodWear:'로드 추가 감소 없음')+' · 릴 −'+championWear;
-   const sixth=T.sixTime(result.sixTicks);
+   const sixth=!ocean&&T.sixTime(result.sixTicks);
    tone(completed?'landHigh':'lost');
-   screen('result','암흑의 공포 · '+(abandoned?'출조 포기':count+'마리 / 목표 '+goal+'마리'),
+   if(ocean){
+    const updated=completed&&result.totalWeight>previous&&result.totalWeight>=result.oceanBest;
+    best=result.oceanBest??best;
+    screen('result',title+' · '+count+'마리 / 목표 '+goal+'마리',
+     completed?(updated?'이달 신기록!':'도전 완료'):'도전 실패',
+     (completed?'총무게 '+kg(result.totalWeight)+'\n'+xpText+' · 상점에서 '+count+'마리를 정산하세요.':goal+'마리 미만으로 기록과 보상이 없습니다.')+
+     '\n이달 최고 기록 '+record()+(championWear?'\n챔피언 파이팅 · '+wear:''),
+     '메인으로',close,null);
+   }else screen('result','암흑의 공포 · '+(abandoned?'출조 포기':count+'마리 / 목표 '+goal+'마리'),
     completed?'도전 완료':'도전 실패',
     (completed?(sixth?'6마리 달성 시간 '+sixth+'\n':'')+xpText+' · 미정산 물고기 '+count+'마리\n상점에서 물고기를 정산할 수 있습니다.':
      (abandoned?'출조를 포기했습니다.':goal+'마리 이상 잡아야 완료됩니다.')+'\n물고기와 보상, 도감 기록을 얻지 못했습니다.')+
@@ -182,7 +232,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
     function addReward(id,title,description){
      const row=document.createElement('div'),img=document.createElement('img');
      const copy=document.createElement('div'),name=document.createElement('b'),effect=document.createElement('small');
-     img.src=id==='christopherRing'?BABA.shopImage(id):RPG.cursedGear.includes(id)?'rpg/treasures/'+id+'.webp':id==='forgeStone'?'rpg/port/forgeStone.svg':'rpg/dark/'+id+'.webp';img.alt=RPG.goods[id].name;
+     img.src=id==='forgeStone'?'rpg/port/forgeStone.svg':ocean||id==='christopherRing'?BABA.shopImage(id):RPG.cursedGear.includes(id)?'rpg/treasures/'+id+'.webp':'rpg/dark/'+id+'.webp';img.alt=RPG.goods[id].name;
      name.textContent=title;effect.textContent=description;
      copy.append(name,effect);row.append(img,copy);rewards.append(row);rewards.hidden=false;
     }
@@ -199,22 +249,23 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
     }
     for(const f of catches){
      const row=document.createElement('div'),img=document.createElement('img'),name=document.createElement('span'),size=document.createElement('b');
-     img.src=darkFishPortrait(waters.darkSea.indexOf(f.name));img.alt='';
+     img.src=ocean?OceanFish.url(f.name):darkFishPortrait(waters.darkSea.indexOf(f.name));img.alt='';
      fishLabel(name,f);
-     size.textContent=f.cm+' cm';row.append(img,name,size);haul.append(row);
+     size.textContent=ocean?kg(f.kg):f.cm+' cm';row.append(img,name,size);haul.append(row);
     }
     haul.hidden=false;
    }
   }catch(e){
-   const expired=['INVALID_OR_EXPIRED_PLAY','INVALID_DARK_INPUT'].includes(e.code);
+   const expired=['INVALID_OR_EXPIRED_PLAY','INVALID_DARK_INPUT','INVALID_OCEAN_INPUT'].includes(e.code);
    if(expired)save(null);
-   screen('error','암흑의 공포','결과 확인 실패',expired?'출조 기록이 만료되었거나 올바르지 않습니다.':
+   screen('error',title,'결과 확인 실패',expired?'출조 기록이 만료되었거나 올바르지 않습니다.':
     e.message+'\n같은 기록으로 다시 확인할 수 있습니다.',expired?null:'다시 확인',finish);
   }
  }
  function advance(now){
   if(mode!=='running')return;
   clock+=Math.max(0,now-last);last=Math.max(last,now);
+  if(ocean)clock=Math.max(clock,Date.now()-pending.startedAt);
   const target=Math.min(T.ticks,Math.floor(clock*T.rate/1000));
   if(game.t>=target)return;
   const control=held==='drag'?2:held==='reel'?1:0;
@@ -226,6 +277,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
    T.step(game,bits);
   }
   if(game.t===T.ticks)settle(false);
+  else if(ocean&&game.t-pending.checkpoint.t>=T.rate)checkpoint();
  }
  const powerReady=()=>!pulse&&game.charge>=runCooldown()&&!game.wait&&T.stage(game)!=='critical';
  function input(id,control,{pointerType,target,touch,completed}={},now=performance.now()){
@@ -358,6 +410,26 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   tell(ui.limit,'· 돌진 '+g.rushPower.toFixed(2)+' / 버티기 '+Math.floor(g.limit));
   ui.limit.classList.toggle('excess',overload);
  }
+ function oceanStats(g,complete){
+  if(g.caught.length!==rig.count){
+   rig.count=g.caught.length;
+   ui.score.classList.toggle('ready',complete);
+   tell(ui.best,record());
+   tell(ui.total,kg(T.weight(g.caught)));
+   tell(ui.xp,'+'+T.rewardXp(g.caught)+(complete?'':' 예정'));
+  }
+  const wave=T.wave(g.t),seconds=Math.floor(g.t/T.rate);
+  ui.wave.hidden=!wave;
+  if(wave){
+   const onset=seconds>=60?60:30;
+   if(rig.wave!==onset){
+    rig.wave=onset;
+    tone('cast');tone('biteEcho',.17);tone('landHigh',.32);
+    vibrate([70,65,100]);
+   }
+   tell(ui.wave,'빛의 물결! · 릴링·회수 +30% / 돌진 +20% · '+(onset+8-seconds)+'초');
+  }
+ }
  function paintHUD(){
   const g=game,stage=T.stage(g),count=g.caught.length,target=runTarget(),complete=count>=target;
   hudTick=g.t;hudHold=held;
@@ -366,6 +438,8 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
    dlg.dataset.stage=stage;prevStage=stage;tell(ui.signal,signals[stage]);
   }
   tell(ui.clock,timeText());tell(ui.goal,complete?'목표 달성':'목표 '+target+'마리');tell(ui.score,count+'마리');
+  if(ocean)oceanStats(g,complete);
+  else ui.score.classList.remove('ready');
   paintVitals(g);
   fishLabel(ui.fish,g.fish,g.fish.doubleHit?'쌍걸이 · ':'');
   ui.second.hidden=!g.fish.secondFish;
@@ -443,6 +517,76 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   }
   ctx.restore();
  }
+ // The ocean uses the equipped angler and the same hand, reel and rod
+ // animation as a normal cast. No drawing state is part of a server replay.
+ let rig;
+ function initOceanRig(){
+  const angler=game.config.angler,gear=fishingGear(angler,spot);
+  FightRig.prepareGear(gear,angler.hero);
+  rig={angler,gear,pose:{age:0,crank:0,spool:0},kick:0,time:0,count:-1,wave:0};
+ }
+ function oceanContact(w,h,t,reduced,rush){
+  const g=game,img=rig.image;
+  const near=Math.max(0,Math.min(1,1-g.distance/g.initial));
+  const side=g.index%2?1:-1;
+  const phase=rush?(t*T.rate-g.rush)/(g.until-g.rush):0;
+  const leap=reduced?0:Math.sin(Math.PI*phase);
+  const len=Math.min(w*.68,h*.44,520)*(.79+.16*near+.08*leap);
+  const x=w*.4+len*(reduced?0:.055*Math.sin(t*2.1)+side*.05*leap);
+  const water=h*(.51+.045*near),at={x,y:water+len*.09};
+  if(g.wait||!img.naturalWidth)return {at,mouth:at};
+  const height=img.naturalHeight*len/img.naturalWidth;
+  const angle=side*(reduced?-.1:-.11+Math.sin(t*4.6)*.08-.34*Math.cos(phase*Math.PI)*leap);
+  const y=water+len*(reduced?0:Math.sin(t*6)*.028-leap*.24);
+  const [jawX,jawY]=rig.jaw,dx=(jawX-.5)*len*side,dy=(jawY-.5)*height;
+  const mouth={x:x+dx*Math.cos(angle)-dy*Math.sin(angle),y:y+dx*Math.sin(angle)+dy*Math.cos(angle)};
+  ctx.save();
+  ctx.translate(x,y);ctx.rotate(angle);ctx.scale(side,1);
+  ctx.shadowColor='#041c49bf';ctx.shadowBlur=8;ctx.shadowOffsetY=5;
+  ctx.drawImage(img,-len/2,-height/2,len,height);
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle='#cefbff';ctx.fillStyle='#f4feff';
+  for(let i=0;i<3;i++){
+   const u=reduced?i/3:(t*.87+i/3)%1;
+   ctx.globalAlpha=(1-u)*.8;
+   ctx.beginPath();ctx.ellipse(x,at.y,len*(.36+u*.24),len*(.035+.056*u),0,0,Math.PI);ctx.stroke();
+  }
+  if(!reduced){
+   const wave=T.wave(g.t);
+   for(let i=0;i<(wave?56:rush?36:15);i++){
+    const u=(i*.618+t*1.63)%1;
+    const sx=len*(i%2?-1:1)*(.2+u*.31+(i%5)*.026);
+    const sy=Math.sin(u*Math.PI)*len*(wave?.36:rush?.28:.13)*(.39+(i%7)*.1);
+    ctx.globalAlpha=1-u;ctx.beginPath();ctx.arc(x+sx,at.y-sy,1+i%3*.58,0,Math.PI*2);ctx.fill();
+   }
+  }
+  ctx.restore();
+  return {at,mouth};
+ }
+ function drawOceanFight(w,h,t,reduced){
+  const g=game,{pose,gear,angler}=rig;
+  const dt=Math.max(.001,Math.min(.08,t-rig.time)||.016);rig.time=t;
+  if(rig.fish!==g.fish){
+   rig.fish=g.fish;rig.image=BabaArt.image(OceanFish.url(g.fish.name));
+   rig.jaw=OceanFish.pose(g.fish.name);pose.age=0;rig.kick=0;
+  }
+  if(rig.flash!==g.flash){
+   rig.flash=g.flash;
+   if(!reduced&&['power','moonMax','max','doubleMax','critical'].includes(g.flash?.key)&&g.t-g.flash.at<6)rig.kick=1;
+  }
+  const stage=T.stage(g),rush=stage==='rush',drag=!g.wait&&g.mode===2;
+  const reel=!g.wait&&g.mode===1&&!g.reelMiss,critical=stage==='critical';
+  const {at,mouth}=oceanContact(w,h,t,reduced,rush);
+  const time=reduced?0:t;
+  const motionDt=reel&&T.wave(g.t)?dt*1.3:dt;
+  animateRodMotion(pose,motionDt,time,gear,g.wait?0:g.tension,rush?1.5:0,
+   drag,reel,critical,rig.kick,(mouth.x/w-.5)*2);
+  rig.kick=Math.max(0,rig.kick-dt*2.3);
+  const frame={ctx,span:Math.min(w,h),time,drag,critical,splashes:[],
+   glow:Math.min(1,(g.glow||0)/(12*T.rate)),burst:g.flash?.key==='doubleMax'&&g.t-g.flash.at<12};
+  paintFirstPerson(ctx,w,h,time,pose,gear,angler,at,mouth,null,frame);
+ }
  function render(now){
   if(!dlg.open)return;
   frame=requestAnimationFrame(render);
@@ -466,10 +610,14 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
    ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);cw=w;ch=h;
   }
   sceneTime+=Math.min(100,now-drawAt)/1000;drawAt=now;
-  DarkSea.draw(ctx,w,h,sceneTime,{reduced,intensity:active?1:.7});
-  SailingShip.bow(ctx,w,h,'darkSea',active);
+  if(ocean)OceanScene.draw(ctx,w,h,sceneTime,{reduced,fight:active,wave:active&&T.wave(game.t)});
+  else{
+   DarkSea.draw(ctx,w,h,sceneTime,{reduced,intensity:active?1:.7});
+   SailingShip.bow(ctx,w,h,'darkSea',active);
+  }
   if(active){
-   drawFight(w,h,reduced?game.t/T.rate:clock/1000,reduced);
+   const t=reduced?game.t/T.rate:clock/1000;
+   if(ocean)drawOceanFight(w,h,t,reduced);else drawFight(w,h,t,reduced);
    if(game.t!==hudTick||held!==hudHold)paintHUD();
   }
  }

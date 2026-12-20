@@ -11,7 +11,7 @@ function part(a,b){
 }
 const engine=new vm.Script([
  ...['model','admin/test-play','fish','fish-labels','dark/species','dark/engine','poseidon/species',
-     'poseidon/chain','ghost/species','crystal/species','castle/species','glacier/species','kuwa/species','kuwa/flight','kuwa/hunt','kuwa/fish-art'].map(name=>read('rpg/'+name+'.js')),
+     'poseidon/chain','ghost/species','crystal/species','castle/species','glacier/species','kuwa/species','kuwa/flight','kuwa/hunt','kuwa/fish-art','ocean/species','ocean/trial','ocean/fish-art'].map(name=>read('rpg/'+name+'.js')),
  part('function formatTripQuota(', '</script>'),
  part('const locationNames=', 'async function postGame('),
  part('async function getSession()', 'let adminConfirming=false;'),
@@ -83,8 +83,8 @@ test('the trial can inspect every journal card before catching anything, without
   journal.render({...data,revealAll:false});
   assert.equal(($('journalContent').innerHTML.match(/미발견/g)||[]).length,size,loc);
  }
- assert.equal($('journalSpot').options.length,21);
- assert.equal(total,903);
+ assert.equal($('journalSpot').options.length,22);
+ assert.equal(total,943);
  assert.equal(Object.keys(BABA.hero().seen).length,0);
  assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
 });
@@ -289,13 +289,13 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   for(let slot=0;slot<4;slot++)await gameApi('rpg',{op:'clear',id:null,slot});
   const types=new Set(['rod','reel','jig','hat','shirt','pants','boots','acc']);
   const ids=Object.keys(RPG.goods).filter(id=>types.has(RPG.goods[id].type));
-  assert.equal(ids.length,273);
+  assert.equal(ids.length,274);assert.ok(ids.includes('oceanCompass'));
   for(const family of Object.keys(RPG.epicEquipment)){
    const rolls=[1-Number.EPSILON,.70,.50,.10].map(r=>RPG.rollEpic(family,()=>r));
    assert.deepEqual(rolls.map(id=>RPG.goods[id].grade),['S','A','B','C']);
    ids.push(...rolls);
   }
-  assert.equal(new Set(ids).size,297);
+  assert.equal(new Set(ids).size,298);
   for(const id of ids){
    const key=RPG.grantItemKey(id,stage);
    if(!key)continue;
@@ -313,8 +313,8 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
   assert.equal(JSON.stringify(real),before);
  }
- // 268 upgradeable pieces × 8 stages, plus 29 fixed items.
- assert.equal(checks,2173);
+ // 269 upgradeable pieces × 8 stages, plus 29 fixed items.
+ assert.equal(checks,2181);
 });
 
 test('every wearable option is selectable in its own test gear category, including both starters',()=>{
@@ -327,7 +327,7 @@ test('every wearable option is selectable in its own test gear category, includi
  }));
  const available=new Set(entries);
  assert.equal(entries.length,available.size);
- assert.equal(available.size,299);
+ assert.equal(available.size,300);assert.ok(available.has('oceanCompass'));
  assert.ok(available.has('starterRod')&&available.has('starterReel'));
  for(const [id,g] of Object.entries(RPG.goods)){
   assert.equal(available.has(id),['rod','reel','jig','acc','hat','shirt','pants','boots'].includes(g.type),id);
@@ -564,4 +564,37 @@ test('Kuwa slingshot and dock have separate costs, replay-safe exchange and zero
  await assert.rejects(cast('k3'),/쿠와 지그/);
  await assert.rejects(request('kuwaStart','another'),/출조권/);
  assert.deepEqual(calls,['status']);
+});
+
+test('Ocean trial starts once in the admin sandbox and only submits its own catches locally',async()=>{
+ const {BABA,gameApi,refreshQuota,real,calls,saved,ctx}=load();
+ const before=JSON.stringify(real);
+ assert.ok(await refreshQuota());
+ const T=vm.runInContext('OceanTrial',ctx);
+ assert.equal(BABA.testPlay.bossAt('oceanLight'),null);
+ const playId=crypto.randomUUID(),packet={playId,location:'oceanLight',darkRules:T.rules};
+ const data=await gameApi('start',packet);
+ assert.equal(data.remaining,19);
+ assert.equal(data.oceanBest,0);
+ assert.equal((await gameApi('start',packet)).remaining,19);
+ await assert.rejects(gameApi('saveCatch',{playId}),/기록/);
+ const g=T.create(data.catch.dark),trace=[];
+ while(g.t<T.ticks){
+  let bits=['warning','rush'].includes(T.stage(g))?2:1;
+  if(!g.wait&&g.charge>=g.config.cooldown)bits|=4;
+  if(bits!==g.mode)trace.push([g.t,bits]);
+  T.step(g,bits);
+ }
+ const finish=()=>gameApi('oceanFinish',{playId,trace,abandoned:false,endTick:g.t});
+ const result=await finish();
+ assert.equal(result.count,g.caught.length);assert.ok(result.completed);
+ assert.equal(result.totalWeight,T.weight(g.caught));
+ const xp=BABA.hero().xp;
+ assert.equal((await finish()).oceanBest,result.totalWeight);
+ assert.equal(BABA.hero().xp,xp);
+ const board=await gameApi('oceanRank');
+ assert.equal(board.rank,1);assert.equal(board.best,result.totalWeight);
+ assert.equal(board.rows[0].count,g.caught.length);
+ assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
+ assert.equal(JSON.stringify(real),before);
 });

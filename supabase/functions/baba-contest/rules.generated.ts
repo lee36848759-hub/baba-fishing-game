@@ -47,7 +47,8 @@ const RPG = (() => {
  }
  // Keep the health item pool separate from the entry levels of special encounters.
  const healthPointLevels={scylla:40,egghead:55,kingdom:65,lighthouse:73,sunkenGate:80,dreamIsland:85,blackSea:90,descendantsSea:95};
- const pointLevels={fishing:1,rocks:10,deep:15,windmill:25,mystery:30,...healthPointLevels,blackRoad:85,darkSea:97,poseidonSea:99,ghostIsland:100,crystalGate:105,crystalCastle:111,glacierRoad:123,kuwaIsland:130};
+ const pointLevels={fishing:1,rocks:10,deep:15,windmill:25,mystery:30,...healthPointLevels,blackRoad:85,darkSea:97,poseidonSea:99,ghostIsland:100,crystalGate:105,crystalCastle:111,glacierRoad:123,kuwaIsland:130,oceanLight:140};
+ const timedTrial=loc=>loc==='darkSea'||loc==='oceanLight';
  const cursedGear=Object.freeze(['cursedRod','cursedReel','cursedRing']);
  const cursedPoint=loc=>pointLevels[loc]>=10;
  const cursedRate=.0003;
@@ -555,6 +556,7 @@ const RPG = (() => {
   effect:'쿠와 열매 씨앗으로 만든 소모품 · 쿠와섬의 비밀에서 낚시할 때마다 1개 사용 · 출조권 추가 소모 없음'};
  goods.kuwaPendant={...kuwaItem,name:'쿠와새 팬던트',art:'kuwaPendant',singleEquipKind:'kuwaPendant',bound:true};
  goods.kuwaTreasure={...kuwaItem,name:'쿠와섬의 지그',art:'kuwaTreasure',singleEquipKind:'kuwaTreasure'};
+ goods.oceanCompass={name:'대양의 나침반',art:'oceanCompass',type:'acc',level:pointLevels.oceanLight,treasure:true,epic:true,buybackOnly:true,singleEquipKind:'oceanCompass'};
  const captainGear=Object.freeze(['captainHat','captainJacket','captainBoots','soulNecklace']);
  const captainItem={treasure:true,epic:true,level:100};
  const captainBonus='선장 의류 3종 착용 시 파워후킹 MAX 확률 +50% · 붉은 오로라';
@@ -789,6 +791,7 @@ const RPG = (() => {
   const accrued=rate>1?' (소수점은 누적 지급)':'';
   if(id==='kuwaPendant')return '에픽 장신구 · 쿠와섬의 비밀에서만 경험치 2배 (고정) · 코인 +'+boost(100)+'% · 캐릭터당 1회 제작, 1개 착용 · 거래 불가';
   if(id==='kuwaTreasure')return '에픽 장신구 · 모든 포인트에서 쌍걸이 30% (고정, 유혹의 지그와 합산 40%) · 코인 +'+boost(20)+'% · 캐릭터당 1개 착용 · 출조 시 소모되지 않음';
+  if(id==='oceanCompass')return '에픽 장신구 · 모든 포인트에서 릴링 +'+boost(25)+'% · 릴링 회수량 +'+boost(20)+'% · 돌진 중 장력 증가량 −'+boost(20)+'% · 캐릭터당 1개 착용';
   if(id==='orcaTooth')return '에픽 장신구 · 파워후킹 MAX 확률 +'+boost(80)+'% · MAX 회수 거리 +'+boost(35)+'% · 캐릭터당 1개 착용';
   if(id==='whaleWing')return '에픽 장신구 · 릴링 회수량 +'+boost(20)+'% · 돌진 중 장력 증가량 −'+boost(20)+'% · 캐릭터당 1개 착용';
   if((item?.art??id)==='raulRing')return '에픽 장신구 · 로드 버티기 한도 +'+boost(15)+'% · 최대 체력 +'+boost(15)+'% · 후킹 +'+boost(10)+'%p · '+guardEffect(item)+' · 캐릭터당 1개 착용';
@@ -993,7 +996,7 @@ const RPG = (() => {
  // Treasure announcements are independent of which registered items admins can grant.
  function canAnnounceItem(id){return newsItem(id)||Object.hasOwn(gemNames,id)}
  function bossChance(c,loc){
-  if(loc==='descendantsSea'||loc==='darkSea'||loc==='poseidonSea'||loc==='kuwaIsland')return 0;
+  if(loc==='descendantsSea'||timedTrial(loc)||loc==='poseidonSea'||loc==='kuwaIsland')return 0;
   if(loc==='blackRoad')return 1;
   const base=loc==='scylla'?.01:Math.min(.01,.001+level(c)*.00034);
   const matching=c.slots.reduce((n,id)=>n+(goods[id]?.owner===c.hero?labRate(id):0),0);
@@ -1102,13 +1105,13 @@ const RPG = (() => {
   return Math.min(combatLimits.eclipseReduction,scaledValue(.30,rate));
  }
  function reelTurnRecovery(c,reel,speed=traits[c.hero][4]){
-  return speed*(goods[baseId(c.reel)]?.wind!=null?reel.value/180:labRate(c.reel))*(1+(benefit(c,'salt')+benefit(c,'gearBun'))*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1)*loafRate(c,'flyingBun')*(1+.20*relicRate(c,'whaleWing'));
+  return speed*(goods[baseId(c.reel)]?.wind!=null?reel.value/180:labRate(c.reel))*(1+(benefit(c,'salt')+benefit(c,'gearBun'))*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1)*loafRate(c,'flyingBun')*(1+.20*relicRate(c,'whaleWing'))*(1+.20*uniqueRate(c,'oceanCompass'));
  }
  function rawReelingPower(c,reel,multiplier,energy,fish){
   const predator=uniqueRate(c,'predatorNecklace');
   const reelBonus=isElectric(c)?50*labRate(c.reel):(reel?.wind??(reel?reel.rank*2+reel.value/12:0));
   return multiplier*(heroes[c.hero][2]+c.stats[1]+reelBonus)/100*(1+.2*relicRate(c,'knightBelt'))*(1+.2*uniqueRate(c,'ancientRoyalCrown'))*(1+(goods[c.jig]?.wind||0)/100)*(activeWing(c)==='harmony'?(fish?.legacyWingRates?1.5:1.25):1)
-   *(c?.hat==='captainHat'?1.2:1)*(c.boots==='snowBoots'?1.15:1)*predatorWind(predator)*(energy<=30?predatorFinish(predator):1)*loafRate(c,'peachDanish','dreamChiffon')*(1+.15*relicRate(c,'museNecklace'));
+   *(c?.hat==='captainHat'?1.2:1)*(c.boots==='snowBoots'?1.15:1)*predatorWind(predator)*(energy<=30?predatorFinish(predator):1)*loafRate(c,'peachDanish','dreamChiffon')*(1+.15*relicRate(c,'museNecklace'))*(1+.25*uniqueRate(c,'oceanCompass'));
  }
  function reelingPower(c,reel,multiplier,energy,fish){
   const power=rawReelingPower(c,reel,multiplier,energy,fish);
@@ -1143,7 +1146,7 @@ const RPG = (() => {
   const instantLand=(hasShirt(c,'captainJacket')?20:0)+(r?.instantKill||(c.rod==='deepSeaRod'?20:0))*rodRate+(e?.instantKill||(c.reel==='rainbowReel'?10:0))+(goods[c.jig]?.instantKill||0)+fangInstant+spearInstant+(guardian?accessoryInstantLand(10,guardian):0)+scaledValue(100,broochDeathChance)+christopherInstant;
   const medicineReduction=Math.min(combatLimits.medicineMissReduction,.20*activeItem(c,'medicineCase'));
   const reelMiss=cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20*labRate(c.reel):e?.miss?e.miss/100:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-medicineReduction)*(c.jig==='j4'?.8:1)*(1-.20*predator)*(c?.hat==='captainHat'||c?.hat==='snowHat'?.8:1);
-  return {rushTension:eclipse*(1-.20*relicRate(c,'whaleWing')),dragDistance:eclipse*(c.pants==='poseidonPants'?.8:c.pants==='snowPants'?.75:1)*loafRate(c,'pistonPretzel','ivoryHorn'),rushBlockSeconds:goods[c.jig]?.rushBlockSeconds||0,
+  return {rushTension:eclipse*(1-.20*relicRate(c,'whaleWing'))*(1-.20*uniqueRate(c,'oceanCompass')),dragDistance:eclipse*(c.pants==='poseidonPants'?.8:c.pants==='snowPants'?.75:1)*loafRate(c,'pistonPretzel','ivoryHorn'),rushBlockSeconds:goods[c.jig]?.rushBlockSeconds||0,
    predatorWind:predatorWind(predator),predatorFinish:predatorFinish(predator),load,trait,guardianRing,beltStunSeconds:belt?.stunSeconds||0,beltStunChance:beltStunChance*relicRate(c,'knightBelt'),
    spearStunChance:spearBaseChance*spear/100,spearStunSeconds:spear?spearStunSeconds:0,broochStunChance,broochDeathChance,
    christopherStunChance:christopher?scaledValue(christopher.stunChance,christopher.enhancementRate||1):0,
@@ -1237,6 +1240,7 @@ const RPG = (() => {
    clearDuplicateHealthTreasures(source.slots);
    normalizeClothing(source);
    if(level(source)<pointLevels.kuwaIsland)source.slots=source.slots.map(id=>kuwaAccessories.includes(baseId(id))?null:id);
+   if(level(source)<pointLevels.oceanLight)source.slots=source.slots.map(id=>baseId(id)==='oceanCompass'?null:id);
    if(level(source)<glacierItem.level)source.slots=source.slots.map(id=>glacierAccessories.includes(baseId(id))?null:id);
    if(level(source)<captainItem.level&&hasSoulNecklace(source))
     source.slots=source.slots.map(id=>baseId(id)==='soulNecklace'?null:id);
@@ -2380,7 +2384,7 @@ const RPG = (() => {
   return s.blackRoadUnlocked===true?'':'몽환의 섬에서 보스 몽환섬지기를 한 번 잡으세요. 몽환섬지기가 배를 이끌고 흑해로 가는 길을 열어 줍니다.';
  }
  function crystalGateLock(s,loc){
-  return loc!=='glacierRoad'&&loc!=='kuwaIsland'&&pointLevels[loc]>pointLevels.crystalGate&&s.crystalGateUnlocked!==true
+  return loc!=='glacierRoad'&&loc!=='kuwaIsland'&&loc!=='oceanLight'&&pointLevels[loc]>pointLevels.crystalGate&&s.crystalGateUnlocked!==true
    ?'크리스탈성 입구에서 유리 고래를 잡아 성문을 먼저 여세요.':'';
  }
  function roll(s,loc,pools,profiles,rand=Math.random,master=false,megaRand=rand,forcedBoss=null){
@@ -2390,6 +2394,10 @@ const RPG = (() => {
   if(loc==='kuwaIsland'){
    checkKuwaLevel(c);
    if(forcedBoss!=null)throw Error('쿠와섬의 비밀에는 보스가 없습니다.');
+  }
+  if(loc==='oceanLight'){
+   if(lv<pointLevels.oceanLight)throw Error('대양을 가르는 빛은 Lv.140부터 입장할 수 있습니다.');
+   if(forcedBoss!=null)throw Error('대양을 가르는 빛에는 보스가 없습니다.');
   }
   if(loc==='glacierRoad'&&lv<pointLevels.glacierRoad)throw Error('빙하의 길은 Lv.123부터 입장할 수 있습니다.');
   const gateLock=crystalGateLock(s,loc);
@@ -2432,11 +2440,11 @@ const RPG = (() => {
     if(tail)tail.nextFight=next;else result=next;
     tail=next;
    }
-  }else if(loc==='darkSea'){
-   const special=specialtyBread(c);
-   result=DarkTrial.entry(c,rand,{
+  }else if(timedTrial(loc)){
+   const trial=loc==='oceanLight'?OceanTrial:DarkTrial,special=specialtyBread(c);
+   result=trial.entry(c,rand,{
     powerBread:special==='power'&&buffTrips(c,'power')>0,luckyBread:special==='luck'&&buffTrips(c,'luck')>0,
-    price:fishSaleRate(c),metal:metalCoinCopies(c),book:copies(c,'a6'),master
+    price:fishSaleRate(c,loc),metal:metalCoinCopies(c),book:copies(c,'a6'),master
    });
   }else if(loc==='blackRoad'){
    const champion=pickSpecies(c,loc,pool.slice(-40),rand);
@@ -2445,8 +2453,8 @@ const RPG = (() => {
    result.nextFight=rollEncounter(c,blackRoadSources[guardian],pools,profiles,rand,master,megaRand,{name:guardian,boss:true});
   }else result=rollEncounter(c,loc,pools,profiles,rand,master,megaRand,null,forcedBoss);
   // Roll after the entire encounter chain, then credit only the fish landed.
-  // Dark Sea settles separately after validating the player's trace.
-  if(loc!=='darkSea'){
+  // Timed trials settle separately after validating the player's trace.
+  if(!timedTrial(loc)){
    const ringChance=christopherRingChance(loc,encounterBonuses(c,result.luckyBread,master).bonus);
    for(let f=result;f;f=f.nextFight){
     for(const item of landedFish(f))if(rand()<ringChance)(item.kingdomDrops??=[]).push('christopherRing');
@@ -2460,8 +2468,8 @@ const RPG = (() => {
   // stamina point also powers the cast, including every stage or paired fish.
   const companionLevel=pet?petLevel(c,pet):null;
   for(let f=result;f;f=f.nextFight){
-   // All stages use the durability shown before casting. Dark Trial stores it in its angler.
-   if(loc!=='darkSea')f.castRodCondition=Math.max(0,c.condition?.rod??100);
+   // Timed trials already snapshot the angler's durability before casting.
+   if(!timedTrial(loc))f.castRodCondition=Math.max(0,c.condition?.rod??100);
    for(const item of landedFish(f)){
     item.pet=pet;
     if(pet)item.petLevel=companionLevel;
@@ -2523,6 +2531,27 @@ const RPG = (() => {
   const factor=5+2*rand();
   sizeRushFish(item,profile,scale,factor,2);
   item.ultra=true;item.megaPower=7+(factor-5);
+ }
+ function commonAccessory(loc,pick){
+  const cuts=[.002,.0025,.003,.0034,.0038,.0042,.0046],i=cuts.findIndex(v=>pick<v);
+  if(i>=0)return 'a'+i;
+  const index=Math.floor((pick-.0046)/.0004);
+  return keepsakes[index]?.[0]??eligibleHealthTreasures(loc)[index-keepsakes.length]??null;
+ }
+ // Keep the original odds for scrap and gear equippable below Lv.50.
+ // Parts can have a catalog level but no equip requirement.
+ function keepTreasure(id,keepChance,treasureRate,rand){
+  const treasure=newsItem(id);
+  if(!treasure&&!rodMaterials.includes(id))return true;
+  const item=goods[id];
+  const lowLevelGear=equipTypes.includes(item.type)&&item.level<50;
+  const rate=treasure&&item.type!=='scrap'&&!lowLevelGear?treasureRate:1;
+  return rand()<keepChance*rate;
+ }
+ // The timed trial freezes discovery at entry and draws independently per verified fish.
+ function rollOceanLoot(config,rand=Math.random){
+  const loc='oceanLight',id=commonAccessory(loc,rand()/cappedTreasureBonus(config.find??1));
+  return id&&keepTreasure(id,.5*pointDropBonus(loc),pointTreasureRate(loc),rand)?[id]:[];
  }
  function rollEncounter(c,loc,pools,profiles,rand,master,megaRand,road=null,forcedBoss=null){
   const lv=level(c),pool=pools[loc],arena=road&&!road.poseidon?'blackRoad':loc;
@@ -2594,14 +2623,9 @@ const RPG = (() => {
   let reward;
   if(dreamIsland)reward=rollDreamReward(treasureBonus,findBonus,jigFind,rand);
   else{
-   const pick=rand()/itemFind/findBonus,cuts=[.002,.0025,.003,.0034,.0038,.0042,.0046],i=cuts.findIndex(v=>pick<v);
-   const keepsakeIndex=Math.floor((pick-.0046)/.0004);
-   const healthId=eligibleHealthTreasures(loc)[keepsakeIndex-keepsakes.length];
+   reward=commonAccessory(loc,rand()/itemFind/findBonus);
    const extra=rand()/itemFind;
-   if(i>=0)reward='a'+i;
-   else if(keepsakes[keepsakeIndex])reward=keepsakes[keepsakeIndex][0];
-   else if(healthId)reward=healthId;
-   else reward=extra<.0012*findBonus?'ancient'+(rand()<.5?'rod':'reel')+'0':extra<.06/jigFind?(rand()<.5?'rustRod':'rustReel'):null;
+   if(!reward)reward=extra<.0012*findBonus?'ancient'+(rand()<.5?'rod':'reel')+'0':extra<.06/jigFind?(rand()<.5?'rustRod':'rustReel'):null;
   }
   if(coinBag){
    reward=name==='스킬라'?(rand()<cappedBossLootChance(.25*bossLootBonus)?'ruby':null):(rand()<cappedBossLootChance(.5*bossLootBonus)?(rand()<.5?'staffUpper':'staffLower'):null);
@@ -2668,17 +2692,8 @@ const RPG = (() => {
   }
   // Each awarded treasure gets one final roll after equipment bonuses and item substitutions.
   // Persist the result with the catch so landing or retrying never rerolls an item.
-  // Restore the original odds for scrap and gear equippable below Lv.50.
-  // Parts can have a catalog level but no equip requirement.
   const keepChance=Math.min(1,.5*itemDropMultiplier*pointDropBonus(loc));
-  function keepDrop(id){
-   const treasure=newsItem(id);
-   if(!treasure&&!rodMaterials.includes(id))return true;
-   const item=goods[id];
-   const lowLevelGear=equipTypes.includes(item.type)&&item.level<50;
-   const rate=treasure&&item.type!=='scrap'&&!lowLevelGear?treasureRate:1;
-   return rand()<keepChance*rate;
-  }
+  const keepDrop=id=>keepTreasure(id,keepChance,treasureRate,rand);
   if(reward==='ambrosia')reward='ambrosia'+(30+Math.floor(rand()*21));
   if(reward&&!keepDrop(reward))reward=null;
   if(extraDrop&&!keepDrop(extraDrop))extraDrop=null;
@@ -2814,8 +2829,8 @@ const RPG = (() => {
    if(f.loc==='dreamIsland'&&item.boss===true&&item.name===dreamKeeper)s.blackRoadUnlocked=true;
    if(f.loc==='crystalGate'&&item.boss===true&&item.name==='유리 고래')s.crystalGateUnlocked=true;
    c.count++;
-   // DarkTrial counts the verified haul once at settlement.
-   if(f.loc!=='darkSea')c.xp+=catchXp(item)+fishingBookXp(c,f.book)*(item.kuwaXp===2?2:1);
+   // Timed trials count the verified haul once at settlement.
+   if(!timedTrial(f.loc))c.xp+=catchXp(item)+fishingBookXp(c,f.book)*(item.kuwaXp===2?2:1);
    if(item.gemPouch){
     stock.coins+=item.gemPouch.coins;
     for(const id of item.gemPouch.gems)stock.bag[id]=(stock.bag[id]||0)+1;
@@ -2833,7 +2848,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -3279,9 +3294,10 @@ waters.darkSea=darkSpecies.map(row=>row.name);
 for(const {name,minCm,maxCm} of darkSpecies){
  profiles[name]=[minCm,maxCm,Math.max(.04,minCm**3*.000016),maxCm**3*.000022];
 }
-// The competitive table can set a different clock and species order.
-// The solo ticket always uses the original 120-second defaults.
-function createFishingTrial({duration=120,drawIndex}={}){
+// Keep every previously issued Dark Sea and Cup ticket on its original
+// species, clock and RNG stream. Other timed points supply their own course.
+function createFishingTrial({duration=120,drawIndex,course}={}){
+ const species=course?.species??darkSpecies,loc=course?.location??'darkSea';
  // Ticket v2 saves six catches. Rules 3 added grades and stronger rushes,
  // 4 added the keeper pair, 5 the brooch stun and 6 the shared pet MAX bonus.
  // Rules 7 include pet bonuses within the normal MAX ceiling.
@@ -3291,8 +3307,9 @@ function createFishingTrial({duration=120,drawIndex}={}){
  // Rules 12 raise only the MAX ceiling for an active pet.
  // Rules 13 use grade-specific MAX odds and Christopher's ring stun.
  // Rules 14 lower Mega and Ultra base MAX chances. Replay older tickets at their issued rates.
- const rules=14,successXp=3,championChance=.30,megaChance=.05,ultraChance=RPG.ultraChance*2.5,rushMultiplier=1.5;
- const rate=20, ticks=rate*duration, target=6, cooldown=8*rate, legacyCooldown=110;
+ const rules=14,successXp=3,championChance=course?.championChance??.30,megaChance=.05;
+ const ultraChance=course?.ultraChance??RPG.ultraChance*2.5,rushMultiplier=course?.rushMultiplier??1.5;
+ const rate=20, ticks=rate*duration, target=course?.target??6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;
   return g.seed/4294967296;
@@ -3360,9 +3377,10 @@ function createFishingTrial({duration=120,drawIndex}={}){
    g.reelMiss=g.held=false;
    g.critical=null;
   }
-  g.power=darkSpecies[g.index].power*(g.strength??1)*force;
+  g.power=species[g.index].power*(g.strength??1)*force;
   if(g.fish.ultra)g.power*=1.10;
-  g.initial=g.distance=(cfg.rules>=3?65:45)+Math.round(8*r()+g.fish.cm*.15);
+  if(course)course.prepareFight(g,species[g.index],r);
+  else g.initial=g.distance=(cfg.rules>=3?65:45)+Math.round(8*r()+g.fish.cm*.15);
   g.tension=18;
   g.arrived=g.t;
   scheduleRush(g,true);
@@ -3372,6 +3390,8 @@ function createFishingTrial({duration=120,drawIndex}={}){
   g.wave++;
  }
  function create(config){
+  if((course||config.context?.loc)&&config.context?.loc!==loc)throw Error('INVALID_DARK_INPUT');
+  if(course&&(config.v!==2||!Number.isInteger(config.rules)||config.rules<14))throw Error('INVALID_DARK_INPUT');
   // An outstanding ticket may still store the captain's hat in either top
   // slot. Replay a migrated copy without changing the issued snapshot.
   if(config.v===2&&('shirt2' in config.angler||config.angler.shirt==='captainHat')){
@@ -3392,7 +3412,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   if(unseenWeight>1||unseenMultiplier>1){
    config.unseenWeight=unseenWeight;
    config.discovery=unseenMultiplier;
-   config.unseen=darkSpecies.flatMap(({name},i)=>c.seen?.['darkSea/'+name]?[]:[i]);
+   config.unseen=species.flatMap(({name},i)=>c.seen?.[loc+'/'+name]?[]:[i]);
   }
  }
  function darkSpeciesIndex(g,r){
@@ -3402,26 +3422,26 @@ function createFishingTrial({duration=120,drawIndex}={}){
    // Only the journal at launch and fish landed during this run count.
    // Weight the unrecorded pool before applying direct discovery boosts.
    const known=[],unseen=[];
-   for(let i=0;i<darkSpecies.length;i++){
+   for(let i=0;i<species.length;i++){
     if(i===g.index)continue;
-    const newFish=cfg.unseen.includes(i)&&!g.caught.some(f=>f.name===darkSpecies[i].name);
+    const newFish=cfg.unseen.includes(i)&&!g.caught.some(f=>f.name===species[i].name);
     (newFish?unseen:known).push(i);
    }
    const weight=unseen.length*(cfg.unseenWeight??1);
    const pool=r()<weight*cfg.discovery/(weight+known.length)?unseen:known;
    return pool[Math.floor(r()*pool.length)];
   }
-  const index=Math.floor(r()*darkSpecies.length);
+  const index=Math.floor(r()*species.length);
   // Preserve the draw order for active v1 tickets.
-  return index===g.index?(index+1+Math.floor(r()*(darkSpecies.length-1)))%darkSpecies.length:index;
+  return index===g.index?(index+1+Math.floor(r()*(species.length-1)))%species.length:index;
  }
  function rollDarkFish(g,r){
   const cfg=g.config,index=darkSpeciesIndex(g,r);
-  const {name,minCm,maxCm}=darkSpecies[index];
+  const {name,minCm,maxCm}=species[index];
   const large=r()<cfg.largeChance,trophy=r()<.005;
   const cm=trophy?Math.round(maxCm*(.98+.08*r())):
    Math.round(minCm+(maxCm-minCm)*(large?.78+.22*r():r()**1.6));
-  const kg=Math.max(.04,Math.round(cm**3*(.000014+r()*.000009)*100)/100);
+  const kg=course?course.mass(species[index],cm,r):Math.max(.04,Math.round(cm**3*(.000014+r()*.000009)*100)/100);
   const fish={name,kg,cm,large:large||trophy,trophy,score:Math.round(kg*100)+cm*10};
   if(cfg.rules>=3){
    // One exclusive roll per fish, including the second fish on a lure.
@@ -3448,7 +3468,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   angler.tripPet=RPG.readyPet(c);
   if(angler.tripPet)angler.tripPetLevel=RPG.petLevel(c,angler.tripPet);
   const meal=c.meal?.left>0?c.meal.id:null;
-  const context={loc:'darkSea',meal,powerBread:!!bonuses.powerBread};
+  const context={loc,meal,powerBread:!!bonuses.powerBread};
   const stats=RPG.stats(angler,context),fight=RPG.fightStats(angler,context);
   const config={v:2,rules,target,seed:Math.floor(rand()*4294967296)>>>0,angler,context,championWear:!RPG.isStaff(c),
    cooldown:RPG.powerHookCooldown(angler)*rate,limit:RPG.rodLimit(angler),maxHealth:stats.maxHealth,
@@ -3460,7 +3480,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   // The plays table reserves second_fish for ordinary casts. A lure pair
   // is replayed from the seed and credited only in the timed catch batch.
   const {doubleHit,secondFish,...first}=create(config).fish;
-  return {...first,loc:'darkSea',hero,castRod:rod,castReel:reel,
+  return {...first,loc,hero,castRod:rod,castReel:reel,
    dark:config,book:bonuses.book,meal,powerBread:bonuses.powerBread,
    luckyBread:bonuses.luckyBread,boss:false,bungman:false};
  }
@@ -3484,7 +3504,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   else g.missed++;
   // resolve runs before step advances the clock. A pair can cross the
   // six-fish mark in one step, and later landings must keep that first time.
-  if(success&&g.config.v===2&&g.caught.length>=target)g.sixTicks??=g.t+1;
+  if(!course&&success&&g.config.v===2&&g.caught.length>=target)g.sixTicks??=g.t+1;
   signal(g,success?'caught':'lost');
   g.wait=16;
  }
@@ -3560,7 +3580,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   // tier interpolation and equipment bonuses to scale it.
   const length=f.hookMin+(f.hookMax-f.hookMin)*tier/15;
   const keeperRecovery=cfg.rules>=4&&tier===15?f.keeperMaxRecovery:1;
-  const amount=Math.min(Math.max(0,g.distance-2),cfg.hook*length/.075*factor*keeperRecovery*fatigue(g));
+  const amount=Math.min(Math.max(0,g.distance-2),cfg.hook*length/.075*factor*keeperRecovery*fatigue(g)*(course?.wave(g.t)?1.3:1));
   g.distance-=amount;
   g.tension=Math.max(0,g.tension-18);
   exhaust(g,tier===15?2.75:2.5);
@@ -3568,10 +3588,10 @@ function createFishingTrial({duration=120,drawIndex}={}){
   if(f.instantLandChance>0&&r()<f.instantLandChance){
    // A Cup MAX kill must not take longer than winding the remaining line.
    // Keep the original animation and replay timing for solo and older seats.
-   const duration=cfg.cupRules>=2
+   const duration=course||cfg.cupRules>=2
     ?Math.min(rate/2,Math.max(1,Math.floor(rate*g.distance/(1.5*g.speed*f.predatorFinish))))
     :Math.round(rate*(2+3*Math.min(1,g.distance/162)));
-   const total=Math.min(ticks-g.t,duration);
+   const total=course?duration:Math.min(ticks-g.t,duration);
    g.critical={start:g.distance,at:g.t,total};
    g.energy=0;signal(g,'critical');return;
   }
@@ -3595,7 +3615,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   }
   if(g.critical){
    const {at,start,total}=g.critical,elapsed=g.t-at+1;
-   const part=Math.min(1,elapsed/(cfg.cupRules>=2?total:Math.max(1,total-3)));
+   const part=Math.min(1,elapsed/(course||cfg.cupRules>=2?total:Math.max(1,total-3)));
    g.distance=start*(1-part)*(1-.35*part);
    if(elapsed>=total){
     g.critical=null;resolve(g,true);
@@ -3611,6 +3631,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
    if(random(g)<f.holdStunChance){stun(g,f.holdStunSeconds);signal(g,'stun')}
   }
   const mode=stage(g),rush=mode==='rush',stunned=mode==='stun';
+  const wave=course?.wave(g.t),reelRate=wave?1.3:1,rushRate=wave?1.2:1;
   // The kit is fresh for each fish and shared by a paired catch. No extra
   // RNG calls, so old tickets without this gear retain their exact replay.
   const kit=g.kit;
@@ -3621,6 +3642,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   }
   if(rush&&(cfg.angler.shirt==='snowShirt'||cfg.angler.boots==='snowBoots'))kit.snowRush=true;
   if(g.t>=g.rush&&g.t<g.until){
+   if(wave&&g.t===g.rush&&g.rushPower*rushRate>g.limit)g.needsDrag=true;
    if(!rush||drag)g.needsDrag=false;
    if(rush&&(g.overload||(g.needsDrag&&g.t-g.rush>=Math.round(.8*rate)))){
     resolve(g,false);signal(g,'snap');return;
@@ -3629,7 +3651,7 @@ function createFishingTrial({duration=120,drawIndex}={}){
   spend(g,((rush?2:.3)+(drag?.2:0))/rate);
   exhaust(g,(stunned?0:rush?2.4:.3)/rate);
   if(pull&&g.t>=g.nextTurn){
-   g.nextTurn=g.t+Math.round(.39*rate);
+   g.nextTurn=g.t+Math.round(.39*rate/reelRate);
    spend(g,1);
    g.reelMiss=random(g)<(g.t<g.afterRush?g.afterMiss:f.reelMiss);
    if(g.reelMiss)signal(g,'reelMiss');else exhaust(g,2);
@@ -3641,8 +3663,8 @@ function createFishingTrial({duration=120,drawIndex}={}){
    // Preserve the electric reel's reset and give the player time to switch.
    // Winding against the rush after its first half-second adds pressure.
    const windingLoad=cfg.cupRules>=2&&g.t-g.rush>=rate/2?1.25:1;
-   g.tension+=(drag?-68*f.drag:pressure*(pull?windingLoad:f.holdTension))/rate;
-   g.distance+=(drag?3.1*f.dragDistance*f.line:6.4*g.rushLine)*g.power*strength/3.5/rate;
+   g.tension+=(drag?-68*f.drag:pressure*rushRate*(pull?windingLoad:f.holdTension))/rate;
+   g.distance+=(drag?3.1*f.dragDistance*f.line:6.4*g.rushLine)*g.power*strength*rushRate/3.5/rate;
   }else if(drag){
    g.tension-=45*f.drag/rate;
    g.distance+=.7*f.dragDistance/rate;
@@ -3650,7 +3672,8 @@ function createFishingTrial({duration=120,drawIndex}={}){
   if(pull&&!g.reelMiss){
    const finish=(g.energy<=30||g.distance<=g.initial*.3)?f.predatorFinish:1;
    const recovery=rush?(cfg.cupRules>=2?0:.25):stunned?1.32:1;
-   g.distance-=g.speed*finish*fatigue(g)*(g.energy===0?1.27:1)*recovery*(g.tension>83?.46:1)*(g.t<kit.snowUntil?1.3:1)/rate;
+   // Faster turns and greater recovery per turn stack during a light wave.
+   g.distance-=g.speed*reelRate*reelRate*finish*fatigue(g)*(g.energy===0?1.27:1)*recovery*(g.tension>83?.46:1)*(g.t<kit.snowUntil?1.3:1)/rate;
    if(!rush)g.tension+=5.3*f.tension/rate;
   }
   tickKit(g);
@@ -4463,6 +4486,135 @@ const KuwaHunt=(()=>{
   return 'kuwaFruit';
  }
  return {run};
+})();
+
+// Shared with the timed replay. Every entry is catchable, including the first.
+// Portrait numbers remain stable when journal order changes. Size precedes grade.
+const oceanSpecies = [
+ // Name, portrait, length in cm, rush power, weight factor, colour, journal note.
+ ['번개참다랑어',  1,224,347,3.15,11.5,'#48caff','무리가 방향을 틀면 옆구리에서 푸른 번개가 친다.'],
+ ['은띠참다랑어',  2,233,359,3.19,11.8,'#bee2ff','넓은 은빛 띠가 꼬리에서 아가미까지 휘어 오른다.'],
+ ['물안개참다랑어',3,218,332,3.01,11.4,'#91dbff','동이 트기 직전 엷은 물안개 아래로 모여든다.'],
+ ['금점참다랑어',  4,228,351,3.08,11.7,'#ffda67','꼬리 앞에 늘어선 작은 지느러미가 금빛으로 빛난다.'],
+ ['초승달참다랑어',5,237,364,3.26,11.9,'#87bfff','아가미 뒤에 초승달을 닮은 흰 무늬가 있다.'],
+ ['물결참다랑어',  6,231,357,3.22,11.2,'#44f1ff','옆구리를 타고 흐르는 푸른 물결로 짝을 찾는다.'],
+ ['금낫황다랑어',  7,193,294,2.82, 9.2,'#ffcd48','몸을 돌릴 때 긴 지느러미 두 개가 금낫처럼 휜다.'],
+ ['햇살황다랑어',  8,207,321,2.91,10.4,'#ffe195','깊은 곳까지 내려가도 두 줄의 금빛이 남는다.'],
+ ['새벽별황다랑어',9,205,315,2.97,10.3,'#ffeb92','수평선에 마지막 별이 남을 때 수면 위로 뛰어오른다.'],
+ ['북두황다랑어', 10,212,329,3.05,10.1,'#73defa','등에 새겨진 일곱 별이 북극성이 있는 쪽을 가리킨다.'],
+ ['흰줄가다랑어', 11,180,271,2.60, 9.6,'#caefff','작은 무리가 나란히 헤엄쳐 바다에 흰 선을 긋는다.'],
+ ['별가루가다랑어',12,184,279,2.64, 9.8,'#7bcaff','밤바다에 별가루 같은 비늘을 흩뿌리고 지나간다.'],
+ ['금실가다랑어', 13,186,285,2.73, 9.7,'#ffda71','가느다란 금빛 줄이 물살에 따라 구불구불 일렁인다.'],
+ ['달그림자가다랑어',14,191,287,2.79,10.2,'#adaeff','달빛이 비친 배 그림자에 숨어 먹잇감을 노린다.'],
+ ['비취날개다랑어',15,196,297,2.84, 9.4,'#41f2d6','긴 가슴지느러미를 펼치면 비취빛이 번진다.'],
+ ['눈꽃날개다랑어',16,203,306,2.88, 9.6,'#d4f1ff','찬 해류에 실려 와 하얀 포말 속에서 날개를 편다.'],
+ ['자수정눈다랑어',17,214,332,3.04,10.9,'#b49cff','깊은 바다의 희미한 빛까지 커다란 눈에 모은다.'],
+ ['여명눈다랑어', 18,221,344,3.12,11.2,'#ffa363','거센 물살을 거슬러 해 뜨는 쪽으로 가장 먼저 나아간다.'],
+ ['밤바다참다랑어',19,238,363,3.30,12.0,'#7190ea','달이 숨으면 검푸른 등이 밤바다 속으로 사라진다.'],
+ ['북극성참다랑어',20,243,370,3.35,12.2,'#fff2a2','길을 잃은 뱃사람들이 이 무리를 따라 북쪽을 찾았다고 한다.'],
+
+ ['푸른줄청새치', 21,262,418,3.66,4.3,'#53e2ff','먹잇감을 쫓을 때 푸른 세로줄이 한꺼번에 밝아진다.'],
+ ['은실청새치',   22,249,391,3.54,4.1,'#a1c7ff','옆구리의 은빛 줄이 수면에 비친 별빛과 이어진다.'],
+ ['보라안개청새치',23,268,423,3.70,4.2,'#a591ff','황혼의 마지막 빛을 받아 등지느러미가 보랏빛으로 물든다.'],
+ ['해류청새치',   24,279,439,3.82,4.4,'#53f5dd','두 해류가 만나는 거친 물살에서 속도를 더 낸다.'],
+ ['금모래청새치', 25,283,442,3.86,4.5,'#ffce71','금빛 반점이 꼬리까지 이어져 모래톱처럼 보인다.'],
+ ['달무리청새치', 26,271,427,3.75,4.3,'#c0dfff','달이 뜨면 무리를 감싸듯 커다란 원을 그린다.'],
+ ['은하돛새치',   27,244,378,3.52,3.7,'#8c9eff','활짝 편 돛 위로 작은 별들이 강을 이룬다.'],
+ ['물빛돛새치',   28,230,369,3.40,3.6,'#68ecff','햇빛이 얇은 돛을 통과하면 푸른 점들이 드러난다.'],
+ ['오로라돛새치', 29,246,386,3.57,3.8,'#ca83fb','파란빛과 보랏빛이 돛의 주름을 따라 번갈아 흐른다.'],
+ ['금테돛새치',   30,252,397,3.62,3.9,'#ffda7e','파도 위로 금테 두른 돛을 내밀고 먹잇감을 몰아간다.'],
+ ['흑진주녹새치', 31,285,451,3.90,4.8,'#6f9fcd','검은 등에서 진주처럼 은은한 광택이 난다.'],
+ ['천둥녹새치',   32,296,463,3.96,4.9,'#70ccff','수면을 내리치는 육중한 몸통이 천둥소리를 낸다.'],
+ ['서리백새치',   33,239,373,3.45,3.8,'#dffaff','한밤중에도 하얀 등지느러미가 서리처럼 빛난다.'],
+ ['산호빛백새치', 34,248,385,3.56,3.9,'#ffaba7','먼 산호초에서 떠나온 무리가 따뜻한 물길을 따른다.'],
+ ['바람깃청새치',35,235,367,3.42,3.7,'#73eacc','바람이 바뀌는 순간 수면을 스치듯 가속한다.'],
+ ['유성청새치',36,250,393,3.60,3.8,'#98deff','수평선 아래로 뛰어들 때 하얀 꼬리 자국이 길게 남는다.'],
+ ['달검황새치',   37,268,420,3.74,4.1,'#c2e3ff','달이 바다 한가운데 비칠 때 긴 칼끝을 드러낸다.'],
+ ['태양황새치',   38,277,438,3.81,4.3,'#ffbf5f','해 뜨는 수평선을 향해 뻗은 주둥이에 금빛이 번진다.'],
+ ['혜성황새치',   39,289,458,3.94,4.4,'#92b8ff','한 번의 도약으로 긴 다랑어 대열을 가로지른다.'],
+ ['극광황새치',   40,302,475,4.00,4.6,'#69ffde','큰 무리의 끝을 지키며 긴 주둥이로 빛의 길을 가른다.']
+].map(([name,portrait,minCm,maxCm,power,density,color,note])=>{
+ const kg=cm=>Math.round(cm**3*density/10000)/100;
+ return {name,portrait,family:name.endsWith('다랑어')?'tuna':'billfish',
+  minCm,maxCm,minKg:kg(minCm),maxKg:kg(maxCm),power,color,note};
+});
+if(typeof waters!=='undefined')waters.oceanLight=oceanSpecies.map(row=>row.name);
+if(typeof profiles!=='undefined'){
+ for(const {name,minCm,maxCm,minKg,maxKg} of oceanSpecies)profiles[name]=[minCm,maxCm,minKg,maxKg];
+}
+
+// Shared by the browser and the server. Only the server supplies reward rolls.
+const OceanTrial=(()=>{
+ 'use strict';
+ const location='oceanLight',rate=DarkTrial.rate;
+ function wave(t){
+  return (t>=30*rate&&t<38*rate)||(t>=60*rate&&t<68*rate);
+ }
+ function mass({minCm,maxCm,minKg,maxKg},cm,r){
+  // Fit a length-weight curve to each species before applying its grade.
+  const exponent=Math.log(maxKg/minKg)/Math.log(maxCm/minCm);
+  return Math.round(minKg*(cm/minCm)**exponent*(.93+.14*r())*100)/100;
+ }
+ function prepareFight(g,row,r){
+  // Tuna tire more slowly. Billfish have a stronger initial rush.
+  if(row.family==='tuna')g.strength*=1.15;
+  // Even an oversized Ultra can be saved by releasing the drag in time.
+  g.needsDrag||=g.overload;
+  g.overload=false;
+  g.initial=g.distance=40+Math.round(8*r()+15*Math.log1p(g.fish.cm/220));
+ }
+ const engine=createFishingTrial({duration:90,course:{location,species:oceanSpecies,target:5,
+  championChance:.94,ultraChance:.01,rushMultiplier:1.3,mass,prepareFight,wave}});
+ function weight(fish){
+  return fish.reduce((sum,f)=>sum+Math.round(f.kg*100),0)/100;
+ }
+ function rewardXp(fish){
+  let first=0,second=0;
+  for(const item of fish){
+   const xp=RPG.catchXp(item);
+   if(xp>=first){second=first;first=xp}
+   else if(xp>second)second=xp;
+  }
+  return first+second;
+ }
+ function settle(state,id,trace,abandoned=false,roll=Math.random,endTick){
+  const ticket=state.trips?.[id],cfg=ticket?.dark;
+  if(ticket?.loc!==location||cfg?.v!==2||cfg.context?.loc!==location||!state.crew[ticket.hero])
+   throw Error('INVALID_OR_EXPIRED_PLAY');
+  if(typeof abandoned!=='boolean')throw Error('INVALID_DARK_INPUT');
+  // A forfeit pays wear up to its final input. Only a full replay can pay rewards.
+  const run=engine.replay(cfg,trace,abandoned?(endTick??0):engine.ticks);
+  const caught=abandoned?[]:run.caught,count=caught.length,completed=count>=engine.target;
+  const championWear=run.championWear||0;
+  const rodWear=championWear&&RPG.applyFightWear(state,{...ticket,rodDamage:championWear,reelDamage:championWear});
+  const crew=state.crew[ticket.hero],bookXp=completed?RPG.fishingBookXp(crew,ticket.book,count):0;
+  const xp=completed?rewardXp(caught)+bookXp:0,darkDrops=[];
+  let forgeStones=0;
+  if(completed){
+   const find=cfg.find??1;
+   for(const item of caught){
+    const drops=RPG.rollOceanLoot(cfg,roll);
+    if(roll()<.0005*find)drops.push('oceanCompass');
+    const piece=RPG.rollCursedGear(location,cfg.cursedFind??find,roll);
+    if(piece)drops.push(piece);
+    if(roll()<RPG.christopherRingChance(location,find))drops.push('christopherRing');
+    darkDrops.push(...drops);
+    if(roll()<RPG.forgeStoneChance(location)){forgeStones++;drops.push('forgeStone')}
+    RPG.land(state,{...item,hero:ticket.hero,loc:location,kingdomDrops:drops,recoverWear:cfg.recoverWear,
+     castRod:ticket.castRod,castReel:ticket.castReel,rodDestroyed:ticket.rodDestroyed,reelDestroyed:ticket.reelDestroyed});
+   }
+   crew.xp+=xp;
+   RPG.grantPetXp(RPG.current(state),ticket.pet??cfg.angler.tripPet,xp);
+  }
+  delete state.trips[id];
+  return {completed,count,target:engine.target,totalWeight:completed?weight(caught):0,
+   ...(championWear?{championWear,rodWear}:{}),catches:completed?caught.sort((a,b)=>b.score-a.score):[],
+   xp,bookXp,abandoned,moonScales:0,darkDrops,kingdomDrops:darkDrops,forgeStones};
+ }
+ const {rules,championChance,megaChance,ultraChance,rushMultiplier,duration,ticks,target,
+  cooldown,entry,create,stage,step,soulReady,replay}=engine;
+ return {rules,championChance,megaChance,ultraChance,rushMultiplier,rate,duration,ticks,target,
+  cooldown,entry,create,stage,step,soulReady,replay,settle,wave,weight,rewardXp};
 })();
 
 

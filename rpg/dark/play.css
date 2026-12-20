@@ -110,3 +110,78 @@
 #rpgRows .moonExchange div{flex:1 1 138px}
 #rpgRows .moonExchange small{display:block;margin-top:3px;color:#c0e8ef}
 #rpgRows .moonExchange button{flex:1 1 auto;min-height:42px;background:#fee1a1;color:#2a201c}
+/* Ocean light. Keep the horizon and the angler visible between the two panels. */
+#darkTrip[data-spot=oceanLight] section{
+ bottom:max(3%,var(--ds-base));padding:clamp(16px,4vw,24px);
+ background:linear-gradient(160deg,#103969f5,#071d3ff5 53%,#07142cf7);
+ border-color:#f6ce8e9e;box-shadow:0 18px 64px #00143899,inset 0 1px #fff0c835
+}
+#darkTrip[data-spot=oceanLight] section h2{color:#fff2c6;text-shadow:0 2px 9px #725233}
+#darkTrip[data-spot=oceanLight] section p{line-height:1.55}
+#darkTrip[data-spot=oceanLight] [data-part=label]{color:#b5f4ff}
+#darkTrip[data-spot=oceanLight] button[data-part=go],#darkTrip[data-spot=oceanLight] [data-input=reel]{
+ color:#352008;border-color:#ffe8aa;background:linear-gradient(#ffecae,#ffbd51);
+ box-shadow:inset 0 -3px #cb853b,0 4px 9px #04143766
+}
+#darkTrip[data-spot=oceanLight] [data-input=reel].down{box-shadow:0 0 0 3px #ffefcc,0 0 20px #ffe49f77}
+#darkTrip[data-spot=oceanLight] .ds-top{
+ max-width:456px;gap:6px 10px;justify-content:space-between;padding:10px 14px 12px;
+ background:#061634ca;border:1px solid #b0deff55;
+ border-radius:18px;box-shadow:0 6px 24px #0310314d
+}
+#darkTrip[data-spot=oceanLight] .ds-goal{margin:0}
+#darkTrip[data-spot=oceanLight] [data-part=weight]{text-align:right;color:#ffe3a3}
+#darkTrip[data-spot=oceanLight] .ds-top>div>b{font-size:clamp(17px,5.3vw,25px)}
+#darkTrip .ds-record{
+ flex-basis:100%;display:flex;flex-wrap:wrap;gap:3px 10px;justify-content:space-between;
+ font-size:clamp(11px,3.05vw,13px);color:#c0e3ff;border-top:1px solid #8ad4ff36;padding-top:5px
+}
+#darkTrip .ds-record strong{color:#ffedbf}
+#darkTrip[data-spot=oceanLight] .ds-health{flex-basis:100%;gap:12px}
+@media(orientation:portrait){
+ #darkTrip[data-spot=oceanLight] .ds-top{
+  background:radial-gradient(ellipse 26% 66px at 50% calc(14dvh - max(14px,env(safe-area-inset-top))),#0714320a 12%,#0a20477d 65%,#061634d9);
+  text-shadow:0 1px 5px #02112e,0 1px 2px #02112e
+ }
+ #darkTrip[data-spot=oceanLight] .ds-health{gap:clamp(32px,15vw,80px)}
+}
+#darkTrip [data-part=wave]{
+ flex-basis:100%;padding:5px;border-radius:9px;text-align:center;line-height:1.35;
+ background:linear-gradient(110deg,#edac39,#fff0a4,#efb23d);color:#382008;
+ font-size:clamp(11px,3.35vw,15px);font-weight:850;box-shadow:inset 0 1px 1px #b5eeff9e
+}
+#darkTrip[data-spot=oceanLight] .ds-tackle{display:flex;flex-direction:column}
+#darkTrip[data-spot=oceanLight] .ds-meters{background:#061b3bdd;border-color:#afdeff80;padding:7px 12px;gap:2px 8px}
+#darkTrip[data-spot=oceanLight] .ds-signal{font-size:14px;padding:5px 14px;margin-bottom:5px}
+#darkTrip[data-spot=oceanLight] .ds-feedback{top:max(24%,calc(166px + env(safe-area-inset-top)))}
+#darkTrip[data-spot=oceanLight] .ds-haul div{padding-inline:3px;gap:7px}
+#darkTrip[data-spot=oceanLight] .ds-haul img{width:68px}
+#darkTrip[data-spot=oceanLight] .ds-haul b{color:#ffe9a7}
+@media(max-width:365px),(max-height:640px){
+ #darkTrip[data-spot=oceanLight] .ds-top{padding:7px 9px;gap:4px}
+ #darkTrip[data-spot=oceanLight] .ds-top small{letter-spacing:0;font-size:11px}
+ #darkTrip[data-spot=oceanLight] .ds-feedback{top:max(22%,calc(147px + env(safe-area-inset-top)))}
+ #darkTrip[data-spot=oceanLight] .ds-haul img{width:48px}
+}
+@media(min-width:560px) and (max-width:1023px){
+ #darkTrip[data-spot=oceanLight] .ds-top{margin-inline:auto}
+}
+@media(orientation:landscape) and (max-height:630px){
+ #darkTrip[data-spot=oceanLight] .ds-top{margin:0;max-width:none;column-gap:12px;padding:6px 10px}
+ #darkTrip[data-spot=oceanLight] .ds-top>div>b{font-size:18px}
+ #darkTrip[data-spot=oceanLight] .ds-health{flex:1 1 205px;max-width:380px}
+ #darkTrip[data-spot=oceanLight] .ds-record{flex-basis:auto;flex-direction:column;border:0;gap:1px;padding:0;font-size:11px}
+ #darkTrip[data-spot=oceanLight] [data-part=wave]{padding:2px;font-size:12px}
+ #darkTrip[data-spot=oceanLight] .ds-tackle{display:grid}
+ #darkTrip[data-spot=oceanLight] .ds-feedback{top:max(25%,calc(85px + env(safe-area-inset-top)))}
+ #darkTrip[data-spot=oceanLight] section{padding:12px;bottom:var(--ds-base)}
+ #darkTrip[data-spot=oceanLight] section p{font-size:12px;line-height:1.35}
+}
+@media(orientation:landscape) and (max-width:680px) and (max-height:430px){
+ #darkTrip[data-spot=oceanLight] .ds-top{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.4fr;gap:4px 8px}
+ #darkTrip[data-spot=oceanLight] [data-part=weight]{text-align:left}
+ #darkTrip[data-spot=oceanLight] .ds-health{grid-column:span 2;gap:8px}
+ #darkTrip[data-spot=oceanLight] .ds-health :is(span,b){font-size:11px}
+ #darkTrip[data-spot=oceanLight] [data-part=wave]{grid-column:span 2;font-size:11px}
+ #darkTrip[data-spot=oceanLight] .ds-feedback{top:calc(96px + env(safe-area-inset-top))}
+}

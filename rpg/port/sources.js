@@ -5,7 +5,9 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  const common=['egghead','kingdom','lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'];
  const kingdom=common.slice(1),gate=common.slice(3);
  const allPoints=Object.keys(waters).filter(k=>k!=='blackRoad');
- const every=allPoints.filter(k=>k!=='darkSea');
+ const accessoryPoints=allPoints.filter(k=>k!=='darkSea');
+ const ordinary=accessoryPoints.filter(k=>k!=='oceanLight');
+ const timed='암흑의 공포와 대양을 가르는 빛에서는 성공 시에만 획득 가능';
  const aliases={knight:'knightReel',royalrod:'royalRod'};
  const prototypes={
   knightReel:[RPG.epicEquipment.knight.name,'reel'],royalRod:[RPG.epicEquipment.royalrod.name,'rod'],
@@ -19,7 +21,8 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
   const crossing=boss?!!blackRoadSources[boss]:points.some(k=>road.has(k));
   const keys=crossing?[...points,'blackRoad']:points;
   const locations=keys.map(k=>locationNames[k]);
-  const water=points===allPoints?'전포인트':points===every?'일반 낚시터 전체':locations.join(', ');
+  const water=points===allPoints?'전포인트':points===ordinary?'일반 낚시터 전체':
+   points===accessoryPoints?'일반 낚시터 전체 · 대양을 가르는 빛 성공 시':locations.join(', ');
   const condition=boss?'보스 '+fishDisplayName(boss):'';
   const detail=[condition,extra].filter(Boolean).join(' · ');
   const brief=[craft||short||water,condition].filter(Boolean).join(' · ');
@@ -33,11 +36,11 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  const port={extra:'항구 낚시 상점에서도 구매 가능'};
  const alley='으슥한 골목길에서도 구매 가능';
  const fromEgg='에그헤드 해역부터',fromKingdom='가라앉은 왕국부터',fromGate='백각기사의 침수 성문부터';
- add(['a0','a1','a2','a3','a4','a5','a6','biscuitPouch'],every,port);
- add(Object.keys(RPG.goods).filter(id=>RPG.goods[id].owner),every);
+ add(['a0','a1','a2','a3','a4','a5','a6','biscuitPouch'],accessoryPoints,port);
+ add(Object.keys(RPG.goods).filter(id=>RPG.goods[id].owner),accessoryPoints);
  add(['nectar'],common,{short:fromEgg});
  add(['ambrosia','hebeBlessing'],kingdom,{short:fromKingdom});
- add(['christopherRing'],allPoints,{extra:'착용 Lv.1 · 암흑의 공포에서는 성공 시 획득 가능 · 상점 매입 전용'});
+ add(['christopherRing'],allPoints,{extra:'착용 Lv.1 · '+timed+' · 상점 매입 전용'});
  add(['heraclesRing'],gate,{short:fromGate});
  add(['blackKnightSpearTip'],kingdom,{short:fromKingdom});
  add(['ruby'],['scylla'],{boss:waters.scylla[0]});
@@ -47,9 +50,9 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(['keeperFang','keeperScale'],['dreamIsland'],{boss:waters.dreamIsland[0]});
  add(['guardianRing','knightBelt'],['blackSea'],{boss:waters.blackSea[0]});
 
- add(['ancientrod0','ancientreel0'],every);
+ add(['ancientrod0','ancientreel0'],ordinary);
  add(RPG.cursedGear,allPoints.filter(RPG.cursedPoint),{short:'갯바위부터 · Lv.10 이상 포인트',
-  extra:'암흑의 공포에서는 성공 시 획득 가능 · 장비당 최대 체력 10% 감소'});
+  extra:timed+' · 장비당 최대 체력 10% 감소'});
  add(['staffUpper','staffLower'],['scylla'],{boss:waters.scylla[1]});
  add(['afterglowRod'],['lighthouse'],{boss:waters.lighthouse[0]});
  add(['blackKnightRod','blackKnightReel'],common.filter(k=>k!=='dreamIsland'),{short:fromEgg+' · 몽환의 섬 제외'});
@@ -89,6 +92,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(['kuwaFruit'],['kuwaIsland'],{extra:'이장님의 새총 도전에서 5마리 명중'});
  add(['kuwaJig'],['kuwaIsland'],{craft:'쿠와 열매 5개로 소모용 지그 2개 교환'});
  add(['kuwaPendant'],['kuwaIsland'],{craft:'쿠와 열매 100개로 이장님에게 제작 · 캐릭터당 1회'});
+ add(['oceanCompass'],['oceanLight'],{extra:'90초 안에 5마리 이상 낚으면 획득 가능 · 착용 Lv.140 · '+RPG.accessoryEffect('oceanCompass',1)});
  add(RPG.glacierRecipes,['glacierRoad'],{craft:'빙하의 길 · 방한복 장인에게 제작',
   extra:'Lv.123부터 대기 화면 오른쪽 장인을 누르세요. 한 부위당 고래가죽과 고래수염 각 1개 · 4부위 착용 시 결빙 면역'});
  for(const id of RPG.poseidonGear){
@@ -98,7 +102,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(['fusionRod','fusionReel','scholarJig'],[],{craft:locationNames.descendantsSea+' 연구소 제작',
   extra:'Lv.95부터 연구소에서만 제작 · 보석 6종 각 20개와 50,000코인 필요 · 트라니륨은 후손들의 섬에서 획득'});
 
- add(['rustRod','rustReel'],every);
+ add(['rustRod','rustReel'],ordinary);
  add(Object.values(RPG.recipes).flat(),['egghead']);
  add(['secretScroll'],['kingdom'],{boss:waters.kingdom[0],extra:alley});
  add(['rodScroll'],['sunkenGate'],{boss:waters.sunkenGate[0],extra:'왕국기사의 로드 조합 재료 · '+alley});
@@ -106,7 +110,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(Object.keys(RPG.gemNames).filter(id=>id!=='sapphireGem'),kingdom,{short:fromKingdom,extra:alley});
  add(['sapphireGem'],gate,{short:fromGate,extra:alley});
  add(['tranium'],['descendantsSea'],{extra:'일반 낚시로 획득 · 상점 구매·판매 불가'});
- add(['forgeStone'],allPoints,{extra:'낚시로 획득 · 암흑의 공포에서는 성공 시 획득 가능 · Mr.대장간 매입가 개당 '+RPG.forgeStoneSellPrice+'코인'});
+ add(['forgeStone'],allPoints,{extra:'낚시로 획득 · '+timed+' · Mr.대장간 매입가 개당 '+RPG.forgeStoneSellPrice+'코인'});
 
  function lookup(itemId){
   const id=RPG.canonicalAncient(RPG.baseId(itemId));
