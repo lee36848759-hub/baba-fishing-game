@@ -43,6 +43,9 @@ test('moonlit ocean caches its sky, moves the water and keeps the horizon when r
     assert.equal(c.depth,0);
     assert.ok(c.calls.some(([name,x,y])=>name==='drawImage'&&y===h*.38));
     assert.ok(c.calls.filter(([name])=>name==='rotate').length>=3,'a shoal is airborne');
+    const fight=context();
+    sea.draw(fight,w,h,.25,{fight:true});
+    assert.ok(!fight.calls.some(([name])=>name==='rotate'),'no airborne shoal in first person');
     sea.draw(c,w,h,.26);
     assert.equal(water.uploads,1);
     sea.draw(c,w,h,.81);

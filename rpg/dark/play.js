@@ -1,7 +1,7 @@
 // The clock and controls run entirely on this device. The server replays the
 // changes in input at settlement, including all missed or broken lines.
 function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibrate,
- oceanBest=()=>0,fishingGear,animateRodMotion,paintFirstPerson,keyNames={},soundToggle,vibrationToggle}){
+ oceanBest=()=>0,fishingGear,animateRodMotion,paintFirstPerson,syncFightReelSounds,keyNames={},soundToggle,vibrationToggle}){
  const session=()=>storage??sessionStorage;
  const dlg=document.createElement('dialog');
  let T,spot,title,ocean,best;
@@ -101,6 +101,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
  }
  function clear(){
   owner=held=null;pulse=tap=0;
+  syncFightReelSounds?.();
   for(const b of controls)b.classList.remove('down','queued');
  }
  function screen(state,label,title,copy,primary,action,secondary='돌아가기',cancel=close){
@@ -354,6 +355,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
    forgetNext();owner=held=null;
   }
   for(const b of controls)b.classList.toggle('down',held===(b.dataset.input||b.dataset.part));
+  syncTrialReel();
   return true;
  }
  // WebViews may lose the release when capture fails or a finger leaves
@@ -564,89 +566,76 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   }
   feedback.hidden=!feedback.textContent||!g.flash||g.t-g.flash.at>23;
  }
- function darkContact(w,h,t,reduced){
-  const g=game;
-  if(g.wait){const at={x:w*.42,y:h*.53};return {at,mouth:at}}
-  const stage=T.stage(g),rush=stage==='rush',alert=stage==='warning';
-  const near=Math.max(0,1-g.distance/g.initial),side=g.index%2?-1:1;
-  // Interpolate the pose between replay ticks without advancing the engine.
-  const tick=t*T.rate;
-  const p=rush?(tick-g.rush)/(g.until-g.rush):0,leap=reduced?0:Math.sin(Math.PI*p);
-  const strike=reduced?0:Math.min(1,(tick-g.arrived)/12);
-  const x=w*(.415+side*(.03+.09*Math.sin(t*1.3)+.10*(1-strike)-leap*.11));
-  const y=h*(.49+.06*near+.04*leap),len=Math.min(w*.48,h*.31,260)*(.5+.43*near+.37*leap);
-  const fy=y-h*.10*leap+(reduced?0:Math.sin(t*6)*len*.032);
-  const facing=side===1?Math.PI:0;
-  ctx.save();
-  for(let i=0;i<3;i++){
-   ctx.beginPath();ctx.ellipse(x,y+len*.12,len*(.48+i*.17),len*(.054+i*.04),0,0,Math.PI*2);
-   ctx.strokeStyle='rgba(165,229,255,'+(.74-i*.21)+')';ctx.lineWidth=1.5;ctx.stroke();
-  }
-  for(let i=0;i<4;i++){
-   const a=(i%2?1:-1),u=reduced?.5:(t*.65+i*.31)%1;
-   DarkSea.fish(ctx,x+a*w*(.17+.19*u),y+len*(.18*Math.sin(i*2)-.04),len*(.38-.18*u),
-    (a>0?Math.PI:0)+a*.12,(g.index+i+1)%50,t,{alpha:.5*(1-u),reduced,bite:rush});
-  }
-  const angle=facing+(reduced?0:side*(Math.sin(t*4)*.12+Math.cos(p*Math.PI)*leap*.62));
-  DarkSea.fish(ctx,x,fy,len,angle,g.index,t,{reduced,bite:rush||alert});
-  const mouth=len*(darkFishPortrait.poses[g.index][0]-.5);
-  if(!reduced){
-   ctx.fillStyle='#dcf8ff';
-   for(let i=0;i<(rush?32:10);i++){
-    const u=(i*.177+t*1.8)%1,dx=(i%2?1:-1)*len*(.26+u*.55);
-    const dy=Math.sin(u*Math.PI)*len*(rush?.44:.15)*(.4+.6*(i%7)/7);
-    ctx.beginPath();ctx.arc(x+dx,y+len*.1-dy,1+i%3*.54,0,Math.PI*2);ctx.fill();
-   }
-  }
-  ctx.restore();
-  return {at:{x,y:y+len*.12},mouth:{x:x+Math.cos(angle)*mouth,y:fy+Math.sin(angle)*mouth}};
- }
  // Both courses use the ordinary equipped angler, rod and crank. A legacy
  // ticket can predate the frozen angler snapshot. Art never affects replay.
  let rig;
+ // A button can change between two simulation ticks. Follow the accepted
+ // hold immediately, then follow the spool and the fish on each frame.
+ function syncTrialReel(stage=T.stage(game)){
+  if(game.wait)return syncFightReelSounds?.();
+  const critical=stage==='critical';
+  const drag=!critical&&(stage==='rush'||held==='drag');
+  const wind=critical||(held==='reel'&&!game.reelMiss);
+  syncFightReelSounds?.(rig.pose,clock/1000,drag,wind);
+ }
  function initRig(){
   const angler=game.config.angler||hero(),gear=fishingGear(angler,spot);
   FightRig.prepareGear(gear,angler.hero);
-  rig={angler,gear,pose:{age:0,crank:0,spool:0},kick:0,time:0,count:-1,wave:0};
+  rig={angler,gear,pose:{age:0,crank:0,spool:0,run:0,load:0,slip:0,rpm:0},kick:0,time:0,count:-1,wave:0};
  }
- function oceanContact(w,h,t,reduced,rush){
-  const g=game,img=rig.image;
+ // The rod ends at the ripple. Draw the submerged line to the actual jaw
+ // separately, so a fish can run and dive without lifting out of the water.
+ function waterContact(w,h,t,reduced,stage){
+  const g=game,rush=stage==='rush',dir=g.index%2?1:-1;
+  if(g.wait||(ocean&&!rig.image.naturalWidth))return {x:w*.35,y:h*.53};
   const near=Math.max(0,Math.min(1,1-g.distance/g.initial));
-  const side=g.index%2?1:-1;
-  const phase=rush?(t*T.rate-g.rush)/(g.until-g.rush):0;
-  const leap=reduced?0:Math.sin(Math.PI*phase);
-  const len=Math.min(w*.68,h*.44,520)*(.79+.16*near+.08*leap);
-  const x=w*.4+len*(reduced?0:.055*Math.sin(t*2.1)+side*.05*leap);
-  const water=h*(.51+.045*near),at={x,y:water+len*.09};
-  if(g.wait||!img.naturalWidth)return {at,mouth:at};
-  const height=img.naturalHeight*len/img.naturalWidth;
-  const angle=side*(reduced?-.1:-.11+Math.sin(t*4.6)*.08-.34*Math.cos(phase*Math.PI)*leap);
-  const y=water+len*(reduced?0:Math.sin(t*6)*.028-leap*.24);
-  const [jawX,jawY]=rig.jaw,dx=(jawX-.5)*len*side,dy=(jawY-.5)*height;
-  const mouth={x:x+dx*Math.cos(angle)-dy*Math.sin(angle),y:y+dx*Math.sin(angle)+dy*Math.cos(angle)};
+  const phase=rush?Math.max(0,Math.min(1,(t*T.rate-g.rush)/(g.until-g.rush))):0;
+  const dive=reduced?0:Math.sin(Math.PI*phase),time=reduced?0:t;
+  const len=ocean?Math.min(w*.68,h*.40,520)*(.79+.16*near+.08*dive):
+   Math.min(w*.48,h*.31,260)*(.5+.43*near+.22*dive);
+  const sway=ocean?.04*Math.sin(time*2.1):.085*Math.sin(time*1.3);
+  const x=Math.max(len*.52,w*((ocean?.365:.335)+dir*(sway+.06*dive)));
+  const water=h*(.495+.045*near);
+  const y=water+len*((ocean?.35:.42)+.025*Math.sin(time*6)+.055*dive);
+  const pitch=dir*(-.075+.065*Math.sin(time*4.6)+.16*Math.cos(phase*Math.PI)*dive);
+  const height=ocean?len*rig.image.naturalHeight/rig.image.naturalWidth:len*252/408;
+  const [jawX,jawY]=ocean?rig.jaw:darkFishPortrait.poses[g.index];
+  // DarkSea.fish already translates its portrait to the jaw's vertical pivot.
+  const dx=dir*(jawX-.5)*len,dy=ocean?(jawY-.5)*height:0;
+  const mouth={x:x+dx*Math.cos(pitch)-dy*Math.sin(pitch),y:y+dx*Math.sin(pitch)+dy*Math.cos(pitch)};
+  const at={x:Math.min(w*.45,x+(mouth.x-x)*.66),y:water};
   ctx.save();
-  ctx.translate(x,y);ctx.rotate(angle);ctx.scale(side,1);
-  ctx.shadowColor='#041c49bf';ctx.shadowBlur=8;ctx.shadowOffsetY=5;
-  ctx.drawImage(img,-len/2,-height/2,len,height);
+  ctx.beginPath();ctx.rect(0,water,w,h-water);ctx.clip();
+  // Let the moving surface highlights show through the fish, including
+  // during a rush. The dark shoal stays deeper than the hooked fish.
+  if(ocean){
+   ctx.globalAlpha=.45+.06*near-.08*dive;
+   ctx.translate(x,y);ctx.rotate(pitch);ctx.scale(dir,1);
+   ctx.drawImage(rig.image,-len/2,-height/2,len,height);
+  }else{
+   for(let i=0;i<4;i++){
+    const a=i%2?1:-1,u=reduced?.5:(time*.65+i*.31)%1;
+    DarkSea.fish(ctx,x+a*w*(.17+.19*u),y+len*(.22+.16*Math.sin(i*2)),len*(.38-.18*u),
+     (a>0?Math.PI:0)+a*.12,(g.index+i+1)%50,time,{alpha:.26*(1-u),reduced,bite:rush});
+   }
+   ctx.globalAlpha=.49+.06*near-.08*dive;
+   DarkSea.fish(ctx,x,y,len,pitch+(dir<0?Math.PI:0),g.index,time,{reduced,bite:rush||stage==='warning'});
+  }
   ctx.restore();
   ctx.save();
-  ctx.strokeStyle='#cefbff';ctx.fillStyle='#f4feff';
-  for(let i=0;i<3;i++){
-   const u=reduced?i/3:(t*.87+i/3)%1;
-   ctx.globalAlpha=(1-u)*.8;
-   ctx.beginPath();ctx.ellipse(x,at.y,len*(.36+u*.24),len*(.035+.056*u),0,0,Math.PI);ctx.stroke();
-  }
-  if(!reduced){
-   const wave=T.wave(g.t);
-   for(let i=0;i<(wave?56:rush?36:15);i++){
-    const u=(i*.618+t*1.63)%1;
-    const sx=len*(i%2?-1:1)*(.2+u*.31+(i%5)*.026);
-    const sy=Math.sin(u*Math.PI)*len*(wave?.36:rush?.28:.13)*(.39+(i%7)*.1);
-    ctx.globalAlpha=1-u;ctx.beginPath();ctx.arc(x+sx,at.y-sy,1+i%3*.58,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(165,233,247,.32)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(at.x,at.y);ctx.lineTo(mouth.x,mouth.y);ctx.stroke();
+  if(rush&&!reduced){
+   ctx.fillStyle='#dcf8ff';
+   for(let i=0;i<18;i++){
+    const u=(i*.618+time*1.8)%1,span=Math.min(w,h)*.17;
+    const sx=span*(i%2?-1:1)*(.12+.88*u);
+    const sy=Math.sin(u*Math.PI)*span*(.12+.06*(i%7));
+    ctx.globalAlpha=1-u;ctx.beginPath();ctx.arc(at.x+sx,at.y-sy,1+i%3*.54,0,Math.PI*2);ctx.fill();
    }
   }
   ctx.restore();
-  return {at,mouth};
+  return at;
  }
  function drawFight(w,h,t,reduced){
   const g=game,{pose,gear,angler}=rig;
@@ -664,15 +653,16 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   }
   const stage=T.stage(g),rush=stage==='rush',drag=!g.wait&&g.mode===2;
   const reel=!g.wait&&g.mode===1&&!g.reelMiss,critical=stage==='critical';
-  const {at,mouth}=ocean?oceanContact(w,h,t,reduced,rush):darkContact(w,h,t,reduced);
+  const at=waterContact(w,h,t,reduced,stage);
   const time=reduced?0:t;
   const motionDt=ocean&&reel&&T.wave(g.t)?dt*1.3:dt;
   animateRodMotion(pose,motionDt,time,gear,g.wait?0:g.tension,rush?1.5:0,
-   drag,reel,critical,rig.kick,(mouth.x/w-.5)*2);
+   drag,reel,critical,rig.kick,(at.x/w-.5)*2);
+  syncTrialReel(stage);
   rig.kick=Math.max(0,rig.kick-dt*2.3);
   const frame={ctx,span:Math.min(w,h),time,drag,critical,splashes:[],
    glow:Math.min(1,(g.glow||0)/(12*T.rate)),burst:g.flash?.key==='doubleMax'&&g.t-g.flash.at<12};
-  paintFirstPerson(ctx,w,h,time,pose,gear,angler,at,mouth,null,frame);
+  paintFirstPerson(ctx,w,h,time,pose,gear,angler,at,at,null,frame);
  }
  function render(now){
   if(!dlg.open)return;
@@ -699,7 +689,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   sceneTime+=Math.min(100,now-drawAt)/1000;drawAt=now;
   if(ocean)OceanScene.draw(ctx,w,h,sceneTime,{reduced,fight:active,wave:active&&T.wave(game.t)});
   else{
-   DarkSea.draw(ctx,w,h,sceneTime,{reduced,intensity:active?1:.7});
+   DarkSea.draw(ctx,w,h,sceneTime,{reduced,fight:active,intensity:active?1:.7});
    SailingShip.bow(ctx,w,h,'darkSea',active);
   }
   if(active){

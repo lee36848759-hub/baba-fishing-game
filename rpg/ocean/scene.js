@@ -128,7 +128,7 @@ const OceanScene=(()=>{
   [.58,.373,.087,8.7,1],[.467,.327,.084,7.2,1],[.636,.307,.066,7.5,-1],
   [.393,.228,.066,7.6,1],[.527,.215,.053,8.4,-1],[.51,.124,.044,7.9,1]
  ];
- function school(c,w,h,view,t,wave,near){
+ function school(c,w,h,view,t,wave,near,submerged){
   const span=h*.344,unit=min(w,h*.98);
   for(let i=0;i<lanes.length;i++){
    const [start,d0,size,period,dir]=lanes[i],d=cycle(d0-t/period);
@@ -145,6 +145,16 @@ const OceanScene=(()=>{
    const y=water+len*(.069-.092*breach);
    const opacity=min(1,11*d,13*(1-d));
    c.save();c.globalAlpha*=opacity;
+   if(submerged){
+    // Keep the moving lanes in the fight, with the surface visible over
+    // each back. Reserve the aerial arcs and breaking wakes for the approach.
+    c.globalAlpha*=.22+.07*breach;
+    c.translate(x,water+len*(.42+.035*sin(beat)));
+    c.scale(dir,1);c.rotate(-.12-.07*sin(beat));
+    body(c,img,len,false,beat*3);
+    c.restore();
+    continue;
+   }
    c.save();waterline(c,x,water,len,t*5+i);
    c.translate(x,y);c.scale(dir,1);c.rotate(-.354-.081*sin(beat));
    if(len>unit*.16)body(c,img,len,false,beat*3);
@@ -278,14 +288,19 @@ const OceanScene=(()=>{
   const t=reduced?0:time;
   c.save();
   const view=background(c,w,h);
-  c.globalCompositeOperation='lighter';
+  c.globalCompositeOperation=fight?'source-over':'lighter';
   swim(c,w,h,t,wave);
+  c.globalCompositeOperation='lighter';
   path(c,w,h,view,t,wave);
   c.globalCompositeOperation='source-over';
-  school(c,w,h,view,t,wave,false);
-  leap(c,w,h,view,t,wave,true);
-  leap(c,w,h,view,t,wave,false);
-  school(c,w,h,view,t,wave,true);
+  school(c,w,h,view,t,wave,false,fight);
+  if(!fight){
+   leap(c,w,h,view,t,wave,true);
+   leap(c,w,h,view,t,wave,false);
+  }else if(wave){
+   spray(c,w*.5,view.horizon+h*.1,min(w,h)*.12,t,true);
+  }
+  school(c,w,h,view,t,wave,true,fight);
   c.restore();
   const box=SailingShip.bow(c,w,h,'oceanLight',fight);
   return {...view,castX:w*.55,castY:view.horizon+(h*.69-view.horizon)*.68,deckY:box.ground};

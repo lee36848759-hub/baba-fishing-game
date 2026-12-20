@@ -38,7 +38,7 @@ function fixture(){
  return {scene,frame,loads,load(){BabaArt.ready=()=>true;}};
 }
 
-test('the ocean keeps Polaris, both leaping fish and the cast in frame in both cameras',()=>{
+test('the ocean keeps Polaris, the water and the cast in frame in both cameras',()=>{
  const {scene,frame,loads,load}=fixture();
  scene.preload();assert.equal(scene.ready(),false);
  const before=frame(390,844,0,{});
@@ -68,11 +68,11 @@ test('light waves add spray without shifting the bow or the cast, reduced motion
  for(const on of [true,false])assert.deepEqual(render(1,on,true),render(4,on,true));
 });
 
-test('the tuna and sailfish leave the water on independent arcs, bank and re-enter nose first',()=>{
+test('the tuna and sailfish leap on the approach and stay submerged during the fight',()=>{
  const {frame,load}=fixture();load();
  const width=430;
- function leaps(t){
-  const {calls}=frame(width,770,t,{fight:true});
+ function leaps(t,fight=false){
+  const {calls}=frame(width,770,t,{fight});
   const fish={};
   for(let i=0;i<calls.length;i++){
    const [key,img,sx,,,,,,length]=calls[i];
@@ -97,9 +97,10 @@ test('the tuna and sailfish leave the water on independent arcs, bank and re-ent
  assert.deepEqual(leaps(1.84),{});
  assert.deepEqual(Object.keys(leaps(2.35)),['001']);
  assert.ok(leaps(3.71)['027']);
+ for(const t of [0,.16,.63,2.35,3.71])assert.deepEqual(leaps(t,true),{});
 });
 
-test('both the surface school and the submerged fish move independently of the camera',()=>{
+test('both schools keep swimming below the surface during the fight',()=>{
  const {frame,load}=fixture();load();
  function positions(t){
   const {calls}=frame(390,844,t,{fight:true});

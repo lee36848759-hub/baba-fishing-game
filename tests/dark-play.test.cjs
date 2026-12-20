@@ -8,7 +8,7 @@ const html=read('index.html');
 const order=Array.from(html.matchAll(/<script src="(rpg\/(?:model|fish|fish-labels|dark\/\w+)\.js)\?/g),m=>m[1]);
 const next=()=>new Promise(resolve=>setImmediate(resolve));
 
-function client({legacy=false,reduced=false,fishFrame=()=>{},rigFrame=()=>{}}={}){
+function client({legacy=false,reduced=false,fishFrame=()=>{},rigFrame=()=>{},syncFightReelSounds}={}){
  let now=0,frame,dialog,response,settled,game;
  const saved=new Map(),calls=[],events={},parts={},keys={reel:'Space',drag:'KeyD',power:'KeyF'};
  const fakeContext=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(obj,key)=>obj[key]||(()=>{})});
@@ -53,7 +53,7 @@ function client({legacy=false,reduced=false,fishFrame=()=>{},rigFrame=()=>{}}={}
  };
  function open(){
   setup({member:()=>1,api,hero,bindings:keys,quota(){},onClose:result=>settled=result,tone(){},vibrate(){},
-   fishingGear:(angler,spot)=>({angler,spot}),animateRodMotion(){},paintFirstPerson:rigFrame}).open();
+   fishingGear:(angler,spot)=>({angler,spot}),animateRodMotion(){},paintFirstPerson:rigFrame,syncFightReelSounds}).open();
  }
  open();
  return {hero,calls,parts,buttons,saved,events,open,game:()=>game,mode:()=>dialog.dataset.state,stage:()=>dialog.dataset.stage,
@@ -354,4 +354,35 @@ test('Dark Sea uses standard first-person tackle with live tension, landing and 
  assert.equal(c.buttons[1].child.textContent,Math.floor(g.charge*100/g.config.cooldown)+'%');
  assert.equal(c.buttons[2].dataset.key,'Space');
  assert.ok(p.distance.textContent.includes('회수'));
+});
+
+test('dark drag and winding follow touch handoff, pause and automatic retrieval',async()=>{
+ let sound;
+ const c=client({syncFightReelSounds:(pose,time,drag,wind)=>sound=pose?[drag,wind]:null});
+ await c.parts.go.onclick();
+ const [drag,,reel]=c.buttons;
+ drag.onpointerdown(pointer(1));assert.deepEqual(sound,[true,false]);
+ c.step(50);c.events.pointerup(pointer(1));assert.deepEqual(sound,[false,false]);
+ reel.onpointerdown(pointer(2));assert.deepEqual(sound,[false,true]);
+ c.events.blur();assert.equal(sound,null);
+ c.parts.go.onclick();c.step(25);assert.deepEqual(sound,[false,false]);
+ const g=c.game();
+ g.critical={at:g.t,start:g.distance,total:10};c.step(50);
+ assert.deepEqual(sound,[false,true]);
+ c.parts.quit.onclick();assert.equal(sound,null);
+});
+
+test('dark target stays below the point where the line enters the sea throughout a rush',async()=>{
+ for(const reduced of [false,true]){
+  let y,contact;
+  const c=client({reduced,fishFrame:(t,x,fy)=>y=fy,
+   rigFrame:(_ctx,w,h,t,p,gear,a,at,end)=>{assert.equal(at,end);contact=at}});
+  await c.parts.go.onclick();
+  const g=c.game();
+  g.rush=2;g.until=14;c.key('drag',true);
+  for(let i=0;i<16;i++){
+   c.step(50);
+   assert.ok(y>contact.y&&contact.y>820*.38);
+  }
+ }
 });

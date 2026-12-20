@@ -8,10 +8,10 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
 
 // Real timed engine and dialog with a controlled animation clock. Reloading the
 // view drops only local UI state, just like a tab restored after a suspension.
-function client(){
+function client({syncFightReelSounds,paint={},contact}={}){
  let now=0,frame,dialog,game,receipt,instance,rig,scene,fail=false;
  const saved=new Map(),events={},parts={},calls=[],sounds=[],bindings={reel:'Space',drag:'KeyD',power:'KeyF'};
- const canvas=new Proxy({},{get:(obj,key)=>obj[key]??(()=>{})});
+ const canvas=new Proxy(paint,{get:(obj,key)=>obj[key]??(()=>{})});
  function node(){
   const active=new Set();
   return {style:{},dataset:{},children:[],textContent:'',active,
@@ -59,7 +59,8 @@ function client(){
   instance=setup({storage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)},
    api,member:()=>7,hero,bindings,quota(){},onClose(){},tone:cue=>sounds.push(cue),vibrate(){},
    oceanBest:()=>110,fishingGear:(angler,spot)=>({angler,spot}),animateRodMotion(){},
-   paintFirstPerson:(_c,_w,_h,_t,_p,gear)=>rig=gear});
+   syncFightReelSounds,
+   paintFirstPerson:(_c,_w,_h,_t,_p,gear,angler,at,end)=>{rig=gear;contact?.(at,end)}});
  }
  reload();
  return {T,parts,events,saved,calls,sounds,reload,document,open:spot=>instance.open(spot),
@@ -67,6 +68,35 @@ function client(){
   step(ms){now+=ms;frame(now)},fail(){fail=true},
   key(k,down){events[down?'keydown':'keyup']({code:bindings[k],preventDefault(){}})}};
 }
+
+test('ocean plays drag and winding from the first hold and silences both on exit or missed turns',async()=>{
+ let sound;
+ const c=client({syncFightReelSounds:(pose,time,drag,wind)=>sound=pose?[drag,wind]:null});
+ c.open('oceanLight');await c.parts.go.onclick();
+ c.key('drag',true);assert.deepEqual(sound,[true,false]);
+ c.key('drag',false);c.key('reel',true);assert.deepEqual(sound,[false,true]);
+ const g=c.play();
+ g.nextTurn=20;g.reelMiss=true;c.step(50);assert.deepEqual(sound,[false,false]);
+ g.reelMiss=false;c.step(50);assert.deepEqual(sound,[false,true]);
+ c.parts.pause.onclick();assert.equal(sound,null);
+ c.parts.go.onclick();c.step(25);assert.deepEqual(sound,[false,false]);
+ g.rush=g.t+1;g.until=g.rush+10;c.step(50);assert.deepEqual(sound,[true,false]);
+ c.parts.quit.onclick();assert.equal(sound,null);
+ c.parts.back.onclick();await flush();assert.equal(sound,null);
+});
+
+test('the ocean target dives beneath the line entry point, with water visible across its body',async()=>{
+ let y,entry,clip,alpha;
+ const paint={rect:(x,top)=>clip=top,translate:(x,cy)=>y=cy,drawImage:()=>alpha=paint.globalAlpha};
+ const c=client({paint,contact:(at,end)=>{assert.equal(at,end);entry=at}});
+ c.open('oceanLight');await c.parts.go.onclick();
+ const g=c.play();g.rush=2;g.until=14;c.key('drag',true);
+ for(let i=0;i<16;i++){
+  c.step(50);
+  assert.equal(clip,entry.y);assert.ok(y>entry.y&&entry.y>844*.281);
+  assert.ok(alpha>0&&alpha<.7);
+ }
+});
 
 test('one dialog can switch between dark and ocean, with two live wave windows and a frozen pause',async()=>{
  const c=client(),p=c.parts;

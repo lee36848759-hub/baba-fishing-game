@@ -483,7 +483,8 @@ const DarkSea = (() => {
       rect(c,stops(c.createLinearGradient(0,seam,0,h),[[0,'#2c6286'],[1,'#020716']]),0,seam,w,h-seam);
       fog(c,s.mx,seam,w*.25,h*.67,'rgba(165,214,244,.62)');
     }
-    for(let i=0;i<3;i++)school(c,w,h,t,i,intensity,reduced);
+    // During a fight the hooked fish and its submerged shoal are drawn by play.js.
+    if(!opts.fight)for(let i=0;i<3;i++)school(c,w,h,t,i,intensity,reduced);
     c.restore();
   }
   return {draw,fish,prepare,prepareScene};
