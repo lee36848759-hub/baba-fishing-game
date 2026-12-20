@@ -195,8 +195,8 @@
  // the vein network once, then reveal it from the corners towards the line.
  function* hoarfrost(w,h,r){
   const c=layer(w,h,r),rand=random(842),s=Math.min(w,h);
-  c.fillStyle=linear(c,0,0,w,h,'#dbfbffe0','#6cc1e5b0','#74ceffc0','#509bd8a8','#ebffffe0');
-  c.fillRect(0,0,w,h);
+  // Only fine detail lives in the transferable bitmap. The lens itself is
+  // drawn on the game's canvas even if the bitmap arrives transparent.
   function vein(x,y,a,len,depth){
    const dx=cos(a),dy=sin(a),u=x+dx*len,v=y+dy*len,b=.16+len*.024;
    poly(c,depth?'#baf9ff95':'#dcfaff9a',[x+dy*b,y-dx*b,u,v,x-dy*b,y+dx*b]);
@@ -261,10 +261,10 @@
  const now=()=>root.performance?.now()??Date.now();
  function useSheet(job,sheet){
   if(job!==building){sheet.close?.();return}
-  const {w,h,scale,warming}=job;
+  const {w,h,warming}=job;
   const fadeStart=warming||frostCache?null:now();
   frostCache?.sheet.close?.();
-  frostCache={w,h,sheet,cut:layer(w,h,scale),mask:layer(256,256),step:-1,fadeStart};
+  frostCache={w,h,sheet,fadeStart};
   building=null;
  }
  function startWorker(job){
@@ -302,67 +302,78 @@
    if(now()>=deadline)return;
   }
  }
- // Paint a translucent film across the whole view even if the detailed
- // crystals haven't finished loading when the hook lands.
- let firstIce;
- function initialFrost(){
-  if(firstIce)return firstIce;
-  const c=layer(192,192),rand=random(842);
-  c.fillStyle=linear(c,0,0,192,192,'#dffbff8a','#86dbff57','#bcf3ff7a');
-  c.fillRect(0,0,192,192);
-  for(let i=0;i<12;i++){
-   const x=22+rand()*148,y=18+rand()*156,r=3+rand()*10;
-   for(let j=0;j<6;j++){
-    const a=i+j*TAU/6;
-    line(c,'#e8ffff99',.65,[x,y,x+r*cos(a),y+r*sin(a)]);
+ // Draw the cold tint and growing crystals directly on the same surface
+ // as the rod. No transfer, intermediate canvas or mask is needed for them.
+ // Keep a few fixed growth patterns so the ice doesn't flicker or require
+ // rebuilding thousands of small paths while reeling.
+ const branches=[];
+ function iceBranch(index){
+  if(branches[index])return branches[index];
+  const shape=new Path2D(),rand=random(303+index*929);
+  function needle(x,y,a,len,b,depth){
+   const dx=cos(a),dy=sin(a);
+   shape.moveTo(x-dy*b,y+dx*b);
+   shape.lineTo(x+dx*len,y+dy*len);
+   shape.lineTo(x+dy*b,y-dx*b);
+   shape.closePath();
+   if(!depth)return;
+   const n=depth===2?9:3;
+   for(const side of [-1,1])for(let i=0;i<n;i++){
+    const t=(i+.45+rand()*.5)/n;
+    if(rand()<.18)continue;
+    const reach=len*(1-.84*t)*(.22+.41*rand());
+    needle(x+dx*t*len,y+dy*t*len,a+side*(.74+rand()*.25),reach,b*(.77-.43*t),depth-1);
    }
   }
-  for(let side=0;side<4;side++){
-   c.fillStyle=linear(c,0,0,0,35,'#ecffffef','#9fe2ff69','#84defe00');
-   c.fillRect(0,0,192,35);
-   for(let i=0;i<16;i++){
-    const x=12*i,tip=x+rand()*24-6,y=9+rand()*26;
-    poly(c,'#d7fbff65',[x,0,tip,y,x+12,0]);
-    line(c,'#f2ffffaf',.6,[x,0,tip,y]);
-   }
-   c.translate(192,0);c.rotate(Math.PI/2);
-  }
-  return firstIce=c.canvas;
+  needle(0,0,0,100,1.17,2);
+  return branches[index]=shape;
  }
+ // Each cluster grows from the rim towards the water and hands.
+ const crystals=[
+  [0,.41,-.91,.37],[0,.41,-.12,.24],[0,.41,.66,.18],
+  [0,.66,-.77,.24],[0,.66,-.2,.39],[0,.66,.64,.16],
+  [0,.81,.53,.26],[.21,1,-1.22,.4],[.21,1,-2.04,.26],
+  [1,.25,2.23,.28],[1,.44,3.59,.32],[1,.44,2.7,.23],
+  [1,.73,3.88,.42],[1,.73,3.21,.27],[1,.73,2.29,.34],
+  [.23,0,1.13,.33],[.69,0,2.26,.36],[.81,1,-1.74,.38]
+ ];
  function frost(c,w,h,progress,time=0){
   if(w<=0||h<=0)return;
   const p=clamp(progress);
+  c.save();
+  c.globalCompositeOperation='source-over';
+  c.save();c.scale(w,h);
+  const fog=c.createRadialGradient(.5,.52,0,.5,.52,.68);
+  fog.addColorStop(0,'#91d3ff78');
+  fog.addColorStop(.46-.17*p,'#75c7fc92');
+  fog.addColorStop(.78-.13*p,'#c6f2fff0');
+  fog.addColorStop(1,'#f5ffff');
+  c.globalAlpha=.29+.59*p;
+  c.fillStyle=fog;c.fillRect(0,0,1,1);c.restore();
+
+  // Composite the static fine detail once per frame, without re-cutting a
+  // full-size texture on every change to the gauge.
   prepareFrost(w,h);
-  const fade=!frostCache?0:frostCache.fadeStart===null?1:clamp((now()-frostCache.fadeStart)/160);
-  if(fade<1){
-   c.save();c.globalAlpha=(1-fade)*(.46+.4*p);
-   c.drawImage(initialFrost(),0,0,w,h);c.restore();
-   if(!fade)return;
-  }else frostCache.fadeStart=null;
-  const {sheet,cut,mask,w:sw,h:sh}=frostCache;
-  // Only the soft eroding edge must be recomputed. Keep the crystals
-  // fixed to the lens even while the angler's camera twists and surges.
-  const step=Math.floor(p*600);
-  if(step!==frostCache.step){
-   frostCache.step=step;
-   cut.save();cut.clearRect(0,0,sw,sh);cut.drawImage(sheet,0,0,sw,sh);
-   // From the first frame leave some of the crystals over the line, too.
-   // The frosted area and its density increase together until the gauge caps.
-   cut.globalCompositeOperation='destination-out';
-   mask.clearRect(0,0,256,256);
-   const radius=.96-.46*p;
-   const g=mask.createRadialGradient(128,128,(radius-.29)*128,128,128,radius*128);
-   g.addColorStop(0,'#000');g.addColorStop(.74,'#0004');g.addColorStop(1,'#0000');
-   cut.globalAlpha=.70-.22*p;
-   mask.fillStyle=g;mask.fillRect(0,0,256,256);cut.drawImage(mask.canvas,0,0,sw,sh);
-   cut.restore();
+  if(frostCache){
+   const {sheet,fadeStart}=frostCache;
+   const fade=fadeStart===null?1:clamp((now()-fadeStart)/160);
+   if(fade===1)frostCache.fadeStart=null;
+   c.globalAlpha=fade*(.24+.47*p);
+   c.drawImage(sheet,0,0,w,h);
   }
-  c.save();c.globalAlpha=fade*(.54+.30*p);c.drawImage(cut.canvas,0,0,w,h);
+  c.fillStyle='#f3feff';
+  c.globalAlpha=.55+.4*p;
+  const reach=Math.min(w,h)*(.36+.64*p)/100;
+  for(let i=0;i<crystals.length;i++){
+   const [x,y,angle,size]=crystals[i];
+   c.save();c.translate(w*x,h*y);c.rotate(angle);c.scale(reach*size,reach*size);
+   c.fill(iceBranch(i%4));c.restore();
+  }
   if(time>0)for(let j=0;j<35;j++){
    const x=(.14+j*.75488)%1,y=(.03+j*.38197)%1;
    if((x-.5)**2+(y-.5)**2<.43*(1-p)**1.52)continue;
    const pulse=sin(time*1.7+j*4.575)**12;
-   if(pulse>.1)glint(c,x*w,y*h,Math.min(w,h)*.021,fade*pulse*clamp(p*4));
+   if(pulse>.1)glint(c,x*w,y*h,Math.min(w,h)*.021,pulse*clamp(p*4));
   }
   c.restore();
  }
