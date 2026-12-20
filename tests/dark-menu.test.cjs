@@ -19,7 +19,7 @@ function locationMenu() {
 }
 
 test('the fifteenth point states the two-minute cut-off, the minimum catch and the loss condition', () => {
-  const nodes = { location:locationMenu(), spotName:{}, spotBoss:{}, start:{} };
+  const nodes = { location:locationMenu(), seriHouseBtn:{}, spotName:{}, spotBoss:{}, start:{} };
   vm.runInNewContext([
     read('rpg/model.js'),read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),
     section('const locationNames=', 'const officialRecordsKey='),

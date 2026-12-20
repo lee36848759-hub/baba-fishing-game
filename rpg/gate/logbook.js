@@ -216,6 +216,22 @@
    hint: "Lv.140부터 출조권 1장으로 90초간 도전합니다. 참치와 새치 40종 중 5마리 이상 낚으면 총무게를 기록하고 등급이 가장 높은 두 마리의 경험치를 얻습니다. 30초와 60초에 빛의 물결이 8초 동안 일어납니다. 릴링과 회수량이 30% 늘고 물고기의 돌진도 20% 강해집니다.",
    items:['oceanCompass']
   },
+  witchIsland: {
+   title: "마녀의 섬, 세리의 초대",art:'rpg/witch/island.webp',
+   story: [
+    "참치 떼를 보낸 뒤로 바람이 뚝 끊겼다. 돛은 축 늘어지고, 파도 한 점 없는 바다에 뜬 우리 배는 해가 질 때까지 한 뼘도 나아가지 못했다.",
+    "밤이 되자 물속에 노란 불빛이 하나둘 켜졌다. 고개를 들었다. 조금 전까지 텅 비어 있던 바다에 섬이 솟아 있었다. 불빛은 섬에 옹기종기 모여 있는 집들의 창문에서 새어 나온 것이었다.",
+    "부두에 발을 딛자 빗자루를 탄 마녀들이 저녁 인사를 나누며 지붕 위를 날아갔다. 그중 가장 작은 마녀가 모자를 두 손으로 꼭 붙들고 우리 앞에 사뿐히 내려앉았다.",
+    "“난 세리야! 저기 보라색 지붕이 우리 집이야. 차 마시면서 바다 얘기 좀 들려줄래?”",
+    "크리스토퍼의 반지를 보느라 첫 입질을 놓친 이야기부터 빙하 사이로 솟구친 고래 이야기까지, 차를 세 잔이나 마시며 떠들었다. 세리가 찻잔 사이에 동그란 구슬을 꺼내 놓았다. 그 안에서 조그만 고래 한 마리가 꼬리를 쳤다.",
+    {art:'rpg/witch/house.webp',alt:'벽난로 앞에서 웃으며 고래가 헤엄치는 구슬을 보여 주는 꼬마 마녀 세리와 곁에 앉은 검은 고양이'},
+    "“이번엔 내가 신기한 걸 보여 줄게. 구슬에 손을 대고 눈을 감아 봐.”",
+    "손끝에 차가운 물보라가 튀었다. 눈을 뜨니 한 손에 낚싯대가 들려 있었다. 저 멀리 빨간 찌가 쏙 잠겼다.",
+    "“이번엔 놓치지 마!” 귓가에서 세리가 깔깔 웃었다."
+   ],
+   hint: "Lv.150부터 세리의 집에서 구슬에 손을 대면 지난 항해의 보스 19종 중 하나가 무작위로 등장합니다. 낚싯줄을 던질 때 출조권 1장을 씁니다. 메가급·울트라급 출현 확률은 각 보스의 원래 포인트와 같습니다. 보스를 낚으면 영혼의 정수를 얻고, 30% 확률로 마녀의 의류 조각 1개를 추가로 얻습니다.",
+   items:['soulEssence','witchFragment','seriOrb','witchHat','witchCloak']
+  },
   glacierRoad: {
    title: "빙하의 길, 북극성을 따라",
    story: [
@@ -280,6 +296,13 @@
    <p>대기 화면 오른쪽의 이누이트 장인에게 고래가죽과 고래수염을 1개씩 건네면 원하는 부위 하나를 만들 수 있습니다. 설원 모자, 상의, 하의, 부츠를 모두 갖추면 옷이 순백색으로 변하고 <b>빙하의 가호</b>가 발동합니다.</p>
    <div class="gearList"></div>
   </details>
+  <details class="witchRewards" hidden>
+   <summary>세리의 공방 · 구슬과 마녀 의상 제작</summary>
+   <p>낚시에 성공할 때마다 가장 높은 등급에 따라 영혼의 정수를 받습니다. 일반 보스는 1개, 챔피언급은 2개, 메가급은 3개, 울트라급은 5개입니다.</p>
+   <p><b>세리의 구슬</b>은 계정당 하나만 만들 수 있는 영구 장신구입니다. 출조권이 초기화될 때마다 한 번, 구슬을 착용하면 출조권 5장이 추가됩니다. 받은 뒤에는 다른 장신구로 바꿔도 됩니다.</p>
+   <p><b>마녀의 모자와 마녀의 망토</b>를 함께 착용하면 의상이 보랏빛으로 물듭니다. 공방에서 만든 장비는 거래할 수 없습니다.</p>
+   <div class="gearList"></div>
+  </details>
   <form method="dialog" class="glacierDepart"><button value="sail">빙하의 길로 출항</button></form>
   <details class="commonControls"><summary>공통 낚시 조작</summary>
    <p>파워후킹이 적중하면 등급별 기본 확률로 MAX가 발동합니다. 일반·대어·챔피언 ${RPG.hookMaxBase.normal*100}%, 보스 ${RPG.hookMaxBase.boss*100}%, 메가급 ${RPG.hookMaxBase.mega*100}%, 울트라급 ${RPG.hookMaxBase.ultra*100}%입니다. 장비와 성장 보너스를 더한 뒤 적용하는 기본 상한은 각각 40%, 35%, 30%, 25%입니다. 메가급과 울트라급은 보스여도 해당 등급을 따릅니다. 동반 펫은 레벨에 따라 모든 등급의 상한을 1레벨 +1%p부터 200레벨 +5%p까지 올립니다. 장비와 성장 보너스로 기본 상한을 넘을 때 이 효과를 받습니다.</p>
@@ -305,11 +328,12 @@
   #voyageLog .logScene{display:block;width:100%;height:auto;border-radius:4px}
   #voyageLog .logScene:is([data-spot=kuwaIsland],[data-spot=oceanLight]){aspect-ratio:16/9;object-fit:cover;object-position:center 12%}
   #voyageLog .logScene[data-spot=oceanLight]{object-position:center 22%}
+  #voyageLog .logScene[data-spot=witchIsland]{aspect-ratio:1;object-fit:cover;object-position:center top}
   #voyageLog .entry p{margin:.8em 0;overflow-wrap:break-word}
   #voyageLog .pencil{color:#63533f;border-left:2px solid #917856;padding-left:12px}
   #voyageLog .keepsakes img{width:48px;height:48px;object-fit:contain;vertical-align:middle}
-  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards){margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
-  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards) summary{cursor:pointer;font-weight:bold}
+  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards,.witchRewards){margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
+  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards,.witchRewards) summary{cursor:pointer;font-weight:bold}
   #voyageLog .glacierDepart,#voyageLog.glacierIntro :is(.logHeader label,.commonControls,.logNav){display:none}
   #voyageLog.glacierIntro .logHeader::before{content:'첫 항해   ·   Lv.123';font-weight:bold;color:#265475}
   #voyageLog.glacierIntro .glacierDepart{display:block;position:sticky;bottom:0;margin:1em 0 0}
@@ -334,6 +358,8 @@
  court.ontoggle=()=>showGear(court,[...RPG.castleAccessories,...Object.keys(RPG.crystalRecipes)]);
  const glacier=book.querySelector('.glacierRewards');
  glacier.ontoggle=()=>showGear(glacier,[...RPG.glacierAccessories,...RPG.glacierRecipes]);
+ const witch=book.querySelector('.witchRewards');
+ witch.ontoggle=()=>showGear(witch,Object.keys(RPG.witchRecipes));
  function showGear(section,keys){
   const list=section.querySelector('.gearList');
   if(!section.open||section.hidden||list.childElementCount)return;
@@ -343,8 +369,9 @@
    const row=document.createElement('p'),name=document.createElement('strong'),effect=document.createElement('span');
    const img=new Image();img.src=section===court?'rpg/castle/'+key+'.webp':gear?BABA.shopImage(key):'rpg/island/'+key+'.webp';img.alt='';
    name.textContent=(item.previewName||item.name)+(gear||section===court?' · 착용 Lv.'+item.level:'');
-   effect.textContent=item.previewEffect||item.options||(item.type==='acc'?RPG.accessoryEffect(key):item.effect);
-   if(section===court&&!gear)effect.textContent+=' · '+Object.entries(RPG.crystalRecipes[key]).map(([id,n])=>RPG.goods[id].name+' '+n+'개').join(' · ');
+   effect.textContent=section===witch?'제작 재료':item.previewEffect||item.options||(item.type==='acc'?RPG.accessoryEffect(key):item.effect);
+   const cost=section===witch?RPG.witchRecipes[key]:section===court&&!gear?RPG.crystalRecipes[key]:null;
+   if(cost)effect.textContent+=' · '+Object.entries(cost).filter(([,n])=>n>0).map(([id,n])=>RPG.goods[id].name+' '+n+'개').join(' · ');
    row.append(img,name,effect);
    list.append(row);
   }
@@ -374,6 +401,11 @@
   return scene.toDataURL('image/webp',.92);
  }
  function paragraph(text){
+  if(text.art){
+   const img=document.createElement('img');
+   img.className='logScene';img.src=text.art;img.alt=text.alt;
+   return img;
+  }
   const p=document.createElement('p');p.textContent=text;return p;
  }
 
@@ -406,6 +438,8 @@
    }
   }
   if(key==='ghostIsland')art.alt='초승달 아래 유령섬과 바다에 반쯤 잠긴 난파선';
+  witch.hidden=key!=='witchIsland';witch.open=false;
+  if(key==='witchIsland')art.alt='고요한 밤바다에 나타난 마녀의 섬과 달빛 아래 불이 켜진 마을';
   glacier.hidden=key!=='glacierRoad';glacier.open=false;
   if(key==='glacierRoad'){
    art.alt='아침 햇살을 받은 빙하 사이에서 어부 두 명씩 탄 배 세 척이 낚시하는 모습';

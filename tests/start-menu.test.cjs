@@ -190,14 +190,14 @@ test('Black Road always admits visitors but only allows fishing at Lv85 after th
   assert.equal(calls.length,0);
 });
 
-test('all 22 scenery previews skip timed dialogs, tickets, NPC challenges and play locks',async()=>{
+test('all 23 scenery previews skip timed dialogs, tickets, NPC challenges and play locks',async()=>{
  const {ctx,$,calls,hero}=lobby();
  ctx.PoseidonSea={prepare:async()=>{}};
  ctx.DarkSea={prepareScene:async()=>{}};
  ctx.BABA.blackRoadLock=()=> '몽환섬지기';
  let reads=0;$('openLogbook').click=()=>reads++;
  const points=[...section('<select id="location"','</select>').matchAll(/<option value="([^"]+)">[^<]*Lv\.(\d+)/g)];
- assert.equal(points.length,22);
+ assert.equal(points.length,23);
  const RPG=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../rpg/model.js'),'utf8')+'\nRPG');
  for(const [,spot,level] of points){
   $('location').value=spot;
@@ -214,5 +214,22 @@ test('all 22 scenery previews skip timed dialogs, tickets, NPC challenges and pl
   assert.equal($('cast').textContent,'📖 항해일지');
   await ctx.cast();$('readyMain').click();
  }
- assert.equal(reads,43);assert.deepEqual(calls,[]);
+ assert.equal(reads,45);assert.deepEqual(calls,[]);
+});
+
+test('the house can be visited before paying and the orb opens one ready scene',async()=>{
+ const {ctx,$,hero,calls}=lobby();
+ let visits=0;
+ const RPG=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../rpg/model.js'),'utf8')+'\nRPG');
+ $('location').value='witchIsland';hero.xp=RPG.xpForLevel(150);
+ ctx.WitchHouse={setup:({onFish})=>({open(){visits++},onFish})};
+ vm.runInContext(section('BABA.witchHouse=WitchHouse.setup','BABA.syncGlacierTailor=GlacierTailor.setup'),ctx);
+ ctx.quotaRemaining=0;
+ await ctx.start();assert.equal(visits,1);assert.equal(ctx.phase,'menu');
+ ctx.quotaRemaining=1;
+ await ctx.BABA.witchHouse.onFish();
+ assert.equal(visits,1);assert.equal(ctx.phase,'ready');assert.deepEqual(calls,[]);
+ $('seriHouseBtn').onclick();assert.equal(visits,2);
+ await ctx.BABA.witchHouse.onFish();assert.deepEqual(calls,[]);
+ await ctx.cast();assert.equal(calls.length,1);
 });

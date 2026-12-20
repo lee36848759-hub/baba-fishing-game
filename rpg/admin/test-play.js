@@ -53,6 +53,7 @@ function createAdminTestProfile(RPG,hero='luffy'){
  c.pets={owned:{kkoko:20},xp:{kkoko:c.xp},active:'kkoko',food:0};
  s.blackRoadUnlocked=s.crystalGateUnlocked=s.crystalCastleUnlocked=true;
  // Pets, crafting supplies and relics belong to the shared test bag.
+ c.bag.soulEssence=160;c.bag.witchFragment=20;
  c.bag.kuwaFruit=100;c.bag.kuwaJig=2;
  for(const id of RPG.glacierMaterials)c.bag[id]=4;
  for(const id of RPG.glacierAccessories)c.bag[RPG.grantItemKey(id,RPG.forgeRules.length-1)]=1;
@@ -122,7 +123,7 @@ function createAdminTestSession(RPG,owner,initialHero){
   const choices=new Map();
   for(const {value:location} of point.options){
    if(location==='descendantsSea'||location==='darkSea'||location==='kuwaIsland'||location==='oceanLight')continue;
-   const bosses=location==='poseidonSea'?['포세이돈']:location==='blackRoad'?blackRoadBosses:
+   const bosses=location==='witchIsland'?waters.witchIsland:location==='poseidonSea'?['포세이돈']:location==='blackRoad'?blackRoadBosses:
     waters[location].slice(0,['scylla','crystalCastle','glacierRoad'].includes(location)?2:1);
    for(const name of bosses){
     const key=location+'/'+name;

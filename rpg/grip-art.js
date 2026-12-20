@@ -302,15 +302,24 @@ const GripArt = (() => {
  // inside the knob. Both are in source pixels, independent of reel size.
  const handScale={luffy:.316,zoro:.317,sanji:.310,nami:.290,robin:.295,usopp:.310,chopper:.286};
  let spinSheet,spinStyle;
- function prepareSpin(hero,snow,scene){
+ // Keep the composite callback stable for the idle pass, the first frame
+ // and both fixed grips. The same original sleeve sheet can carry two dyes.
+ const tintedGrips=new WeakMap();
+ function spinPainter(hero,sleeves){
+  const clear=hero==='chopper'?hoofGrip:humanGrip,dye=sleeves?.painted;
+  if(!dye)return clear;
+  if(!tintedGrips.has(dye))tintedGrips.set(dye,ctx=>{clear(ctx);dye(ctx)});
+  return tintedGrips.get(dye);
+ }
+ function prepareSpin(hero,sleeves,scene){
   const id=Object.hasOwn(handScale,hero)?hero:'luffy';
-  const style=snow?(id==='chopper'?'snow-hooves':id==='usopp'?'snow-usopp':'snow'):
+  const style=sleeves?(id==='chopper'?'snow-hooves':id==='usopp'?'snow-usopp':'snow'):
    id==='chopper'?'chopper-hooves':id;
   if(spinStyle!==style){
    spinStyle=style;
    spinSheet=BabaArt.image('rpg/hands/painted/'+style+'.webp');
   }
-  if(scene)BabaArt.prime?.(spinSheet,scene,.9,id==='chopper'?hoofGrip:humanGrip,'hands');
+  if(scene)BabaArt.prime?.(spinSheet,scene,.9,spinPainter(id,sleeves),'hands');
   return spinSheet;
  }
  // Only expose the shaft between the fingers and at the top of the
@@ -331,7 +340,7 @@ const GripArt = (() => {
   const src=prepareSpin(hero,gear.sleeves);
   if(!BabaArt.ready(src))return null;
   const scale=handScale[hero]||handScale.luffy;
-  const art=BabaArt.material(src,gear.scene,.9,hero==='chopper'?hoofGrip:humanGrip,'hands');
+  const art=BabaArt.material(src,gear.scene,.9,spinPainter(hero,gear.sleeves),'hands');
   return {art,scale,hoof:hero==='chopper'};
  }
  function spinningRod(ctx,pair){
@@ -350,8 +359,8 @@ const GripArt = (() => {
  // Both fixed grips use the same lit sleeves as the spinning set. Only the
  // supporting palm changes with the implement held in the left hand.
  let supportImage,supportKey,heldPose;
- function prepareHeld(hero,snow,scene){
-  prepareSpin(hero,snow,scene);
+ function prepareHeld(hero,sleeves,scene){
+  prepareSpin(hero,sleeves,scene);
   const key=hero==='chopper'?'support-hooves':hero==='usopp'?'support-tan':'support';
   if(key!==supportKey){
    supportKey=key;supportImage=BabaArt.image('rpg/hands/painted/'+key+'.webp');

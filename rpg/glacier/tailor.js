@@ -65,13 +65,18 @@ const GlacierTailor=(()=>{
    'M29.5 6L110 6L103 60L92.5 58.5L90.5 49.5Q68.5 59.5 52 50.5L51.5 57.5L33.5 60.5ZM54 100L65 101.5L66.5 112L83.5 110.5L88.5 98L98 93L101.5 99L101.5 106.5Q108.5 117 116.5 119L118 101L164.5 256L160 282.5L125 281.5L89.5 275L66.5 288.5L45 289.5L52.5 281Q39.5 269.5 29 273L27.5 281.5L8.5 274.5L5 167.5L60 138.5ZM100 43.5L110 39Q118 40.5 122.5 50.5L114.5 62.5Q115.5 48 101 46ZM2.5 291.5L26 289.5L26 295Q40.5 293 48 304L58.5 304.5L110 297L121 300.5L123.5 307L139.5 307L142 299L168.5 300.5L169 358.5L3 358.5Z',
    'M31.5 20L109 20L112.5 68.5L92.5 68L92 57.5Q74.5 70 50 66L49.5 75L34 78.5ZM54 113L66.5 113.5L70 119.5L84.5 116L88 105L99 96L100.5 111Q106.5 120.5 117.5 124.5L118.5 114.5L124.5 141.5L155 240.5L156 275L124.5 283.5L80 282.5Q73.5 259.5 46.5 267L43.5 278L24 270L22 148.5L61.5 136.5ZM4 283L39 289Q53 287.5 59.5 301.5L69 298L112 295L121 307L135 305L137.5 294.5L167.5 297.5L167.5 358L3 358Z']
  };
- // Precompute the snow palette. Each large cast strip is shaded in one pass.
+ // Precompute both palettes. Each large cast strip is shaded in one pass.
  const snowPalette=Array.from({length:256},(_,light)=>{
   const amount=Math.min(1,Math.max(0,(light-14)/35))/255;
   const lit=1-Math.exp(-Math.max(light-32,0)/54),pearl=144+108*lit;
   return {amount,r:pearl-15+19*lit,g:pearl+2,b:pearl+20-18*lit};
  });
- function fabric(hero,view,width,height,paths){
+ // Ink-purple shadows, amethyst midtones and soft lilac highlights.
+ const witchPalette=snowPalette.map(({amount},level)=>{
+  const v=level/255,shine=v**4;
+  return {amount,r:32+195*v+12*shine,g:7+55*v+130*shine,b:45+180*v+30*shine};
+ });
+ function fabric(hero,view,width,height,paths,palette){
   return ctx=>{
    const w=ctx.canvas.width,h=ctx.canvas.height;
    let data;
@@ -100,7 +105,7 @@ const GlacierTailor=(()=>{
      if(hero==='zoro'&&skin&&y<.47)continue;
     }
     const level=((.36*r+.45*g+.19*b)*tone+.5)|0;
-    const dye=snowPalette[level>255?255:level],a=alpha[i+3]*dye.amount;
+    const dye=palette[level>255?255:level],a=alpha[i+3]*dye.amount;
     const fibre=((((i>>2)*2654435761)>>>24)/255-.5)*9;
     p[i]=r+(dye.r+fibre-r)*a;
     p[i+1]=g+(dye.g+fibre-g)*a;
@@ -110,15 +115,19 @@ const GlacierTailor=(()=>{
   };
  }
  // Stable callbacks let BabaArt reuse the painted atlas for every frame.
- const painters=(data,view)=>Object.fromEntries(Object.entries(data).map(([id,[w,h,path]])=>[id,fabric(id,view,w,h,[path])]));
- const coat=painters(cuts,'back'),front=painters(frontCuts,'front'),strip={},poster={};
- for(const [id,[w,...paths]] of Object.entries(castCuts)){
-  strip[id]=fabric(id,'cast',w,360,paths);
-  poster[id]=fabric(id,'cast',w,360,[paths[0]]);
+ function wardrobe(palette){
+  const painters=(data,view)=>Object.fromEntries(Object.entries(data).map(([id,[w,h,path]])=>[id,fabric(id,view,w,h,[path],palette)]));
+  const coat=painters(cuts,'back'),front=painters(frontCuts,'front'),strip={},poster={};
+  for(const [id,[w,...paths]] of Object.entries(castCuts)){
+   strip[id]=fabric(id,'cast',w,360,paths,palette);
+   poster[id]=fabric(id,'cast',w,360,[paths[0]],palette);
+  }
+  function dyeFor(p){
+   return (p.front?front:p.original?coat:p.inStrip?strip:poster)[p.hero];
+  }
+  return {coat,front,dyeFor};
  }
- function dyeFor(p){
-  return (p.front?front:p.original?coat:p.inStrip?strip:poster)[p.hero];
- }
+ const snow=wardrobe(snowPalette),witch=wardrobe(witchPalette);
  // Wrist centre, height, half-width and horizontal travel per pixel down the
  // forearm. Hand atlases have 512 × 640 cells. Never paint the rear palm.
  const wrists={
@@ -130,10 +139,10 @@ const GlacierTailor=(()=>{
   usopp:  [[262,378,100,-.12],[252,441,115,-.03],[245,432,115,0],[269,368,130,-.13]],
   chopper:[[252,263,81,0],[254,258,80,0]]
  };
- // Paint the white parka, embroidered band and fur as one material before
+ // Paint the cloth, embroidered band and fur as one material before
  // scene lighting. Keep the trim above the stretchable end of each cell.
- function sleeve(ctx,long=false){
-  const ink='#344563',gold='#f9ce6d';
+ function sleeve(ctx,long,plum){
+  const ink=plum?'#29113d':'#344563',gold='#f9ce6d';
   function gradient(colors){
    const g=ctx.createLinearGradient(-120,0,120,0);
    colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
@@ -145,27 +154,27 @@ const GlacierTailor=(()=>{
    if(stroke){ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.stroke(p)}
   }
   ctx.lineJoin='round';
-  const pearl=gradient(['#7794b7','#cbdff1','#ffffff','#eef6ff','#c7d9ee','#7f9ac0']);
+  const pearl=gradient(plum?['#40114d','#812a94','#d270e3','#ab43bc','#702481','#460f56']:['#7794b7','#cbdff1','#ffffff','#eef6ff','#c7d9ee','#7f9ac0']);
   shape('M-96 65 Q-118 93 -107 120 Q-125 143 -119 180 L-127 1100 H127 L119 180 Q124 145 107 113 Q115 92 96 65Z',pearl);
-  shape('M-108 123 Q-49 92 31 112 Q-53 110 -118 159 L-77 126Z M108 110 Q46 123 6 162 Q72 126 111 134Z','#7a96be88',null);
+  shape('M-108 123 Q-49 92 31 112 Q-53 110 -118 159 L-77 126Z M108 110 Q46 123 6 162 Q72 126 111 134Z',plum?'#35125488':'#7a96be88',null);
   if(long){
    // Folds lie below the cuff on the continuous staff painting only.
    shape('M-115 368 Q-91 300 18 263 Q-47 265 -98 294 L-66 261 Q-94 272 -116 305Z M116 420 Q87 364 25 348 L62 374 Q-16 350 -46 366 Q76 387 114 471Z M-116 617 Q-57 537 46 521 Q-43 508 -87 543 L-66 504 Q-114 552 -116 617Z','#7995b970',null);
    shape('M-91 362 Q-5 287 63 302 Q-27 316 -91 362 M87 470 Q33 413 -71 405 Q25 429 87 470','#ffffffae',null);
   }
-  shape('M-105 31 Q-6 3 105 31 L108 104 Q0 74 -108 104Z',gradient(['#113753','#227796','#154870']),ink,5);
+  shape('M-105 31 Q-6 3 105 31 L108 104 Q0 74 -108 104Z',gradient(plum?['#271043','#63308c','#36134c']:['#113753','#227796','#154870']),ink,5);
   shape('M-108 85 Q0 55 108 85 L108 98 Q0 68 -108 98Z',gold,'#78421c',3);
   for(let x=-84;x<=84;x+=42){
    const y=54+.00125*x*x;
    ctx.save();ctx.translate(x,y);ctx.rotate(.0025*x);
-   shape('M-21 0 L0 -17 L21 0 L0 17Z','#16536a',gold,4);
+   shape('M-21 0 L0 -17 L21 0 L0 17Z',plum?'#542076':'#16536a',gold,4);
    shape('M-6 0 L0 -8 L6 0 L0 8Z','#dbffff',null);
    ctx.restore();
   }
   shape('M-112 13 Q-109 -2 -86 -1 Q-72 -14 -53 -8 Q-29 -20 -9 -13 Q12 -22 32 -13 Q60 -19 74 -6 Q98 -9 112 11 L115 31 Q119 56 98 58 L101 66 Q74 64 61 52 L54 58 Q37 55 25 45 L21 53 Q-2 51 -14 43 L-23 53 L-44 48 Q-56 59 -70 55 L-98 66 L-96 59 Q-118 57 -115 35Z',pearl);
   shape('M-113 18 L-98 38 L-95 18 L-77 49 L-83 30 L-53 49 L-70 50 L-91 59 L-87 50 Q-112 57 -113 18 M112 14 L98 39 L98 22 L78 53 L80 37 L57 51 L66 46 L95 59 L92 52 Q116 54 112 14','#849fc295',null);
  }
- function gripSleeves(ctx,hero){
+ function gripSleeves(ctx,hero,plum){
   const cells=wrists[hero],count=ctx.canvas.width/512;
   // The alternate palm has one cell. The last two are mirrored grips.
   const poses=count===1?[1]:count===2?[0,1]:[0,1,2,null,3,0];
@@ -176,10 +185,10 @@ const GlacierTailor=(()=>{
    ctx.beginPath();ctx.rect(0,0,512,640);ctx.clip();
    ctx.clearRect(0,y+55,512,640-y-55);
    ctx.transform(r/100,-drift*.55,drift,1,x,y);
-   sleeve(ctx);ctx.restore();
+   sleeve(ctx,false,plum);ctx.restore();
   }
  }
- function staffSleeves(ctx,hero){
+ function staffSleeves(ctx,hero,plum){
   // The staff is painted in one piece. Its two wrists use the same landmarks
   // in the 960 × 1280 WebP and the higher resolution AVIF.
   ctx.save();ctx.scale(ctx.canvas.width/960,ctx.canvas.height/1280);
@@ -190,18 +199,46 @@ const GlacierTailor=(()=>{
    ctx.translate(x,y);ctx.rotate(tilt);
    ctx.clearRect(-180,46,410,740);
    ctx.scale(hero==='nami'?.64:.74,.8);
-   sleeve(ctx,true);ctx.restore();
+   sleeve(ctx,true,plum);ctx.restore();
   }
   ctx.restore();
  }
- const sleeves=Object.fromEntries(Object.keys(wrists).map(hero=>[hero,{
-  grip:ctx=>gripSleeves(ctx,hero),staff:ctx=>staffSleeves(ctx,hero)
- }]));
+ // The painted pair has a separate palm on each side and a longer fur
+ // wrist on the hoof atlas. Protect skin and gold embroidery at both seams.
+ function dyeSleeves(ctx,hoof){
+  const w=ctx.canvas.width,top=hoof?409:245,h=ctx.canvas.height-top;
+  if(h<=0)return;
+  let pixels;
+  try{pixels=ctx.getImageData(0,top,w,h)}catch{return}
+  const p=pixels.data;
+  for(let i=0;i<p.length;i+=4){
+   if(!p[i+3])continue;
+   const r=p[i],g=p[i+1],b=p[i+2],warmth=r-b;
+   if(warmth>=62)continue;
+   const a=warmth<=38?1:(62-warmth)/24,light=.36*r+.45*g+.19*b;
+   // Keep a continuous ramp across the curved hem and the folded cloth.
+   const v=light<128?light*.45:(light-128)*1.45+57.6;
+   const dye=witchPalette[v|0];
+   p[i]=r+(dye.r-r)*a;
+   p[i+1]=g+(dye.g-g)*a;
+   p[i+2]=b+(dye.b-b)*a;
+  }
+  ctx.putImageData(pixels,0,top);
+ }
+ const humanCuffs=ctx=>dyeSleeves(ctx,false),hoofCuffs=ctx=>dyeSleeves(ctx,true);
+ function makeSleeves(plum){
+  return Object.fromEntries(Object.keys(wrists).map(hero=>[hero,{
+   grip:ctx=>gripSleeves(ctx,hero,plum),staff:ctx=>staffSleeves(ctx,hero,plum),
+   painted:plum?(hero==='chopper'?hoofCuffs:humanCuffs):undefined
+  }]));
+ }
+ const sleeves=makeSleeves(false);
+ witch.sleeves=makeSleeves(true);
  // The locker needs an actual image so wings, grips and shadows can use
  // its natural dimensions. Never replace or tint the shared base asset.
  const portraits=new Map();
- function portrait(hero,src,face){
-  const paint=face?front[hero]:coat[hero];
+ function portrait(hero,src,face,plum=false){
+  const paint=(plum?witch:snow).dyeFor({hero,front:face,original:true});
   if(!portraits.has(paint)){
    const result=new Promise((resolve,reject)=>{
     const image=new Image();
@@ -221,22 +258,22 @@ const GlacierTailor=(()=>{
   }
   return portraits.get(paint);
  }
- function aurora(ctx,p,time,reduced){
+ function aurora(ctx,p,time,reduced,plum=false){
   const H=p.height,W=Math.max(H*.41,p.width),clock=reduced?0:time;
   ctx.save();
   ctx.translate(0,-H*.009);ctx.scale(W,H);
   const glow=ctx.createRadialGradient(0,0,0,0,0,.78);
-  glow.addColorStop(0,'#e9ffff');glow.addColorStop(.44,'#55f8ffbb');
-  glow.addColorStop(.67,'#47b6ff64');glow.addColorStop(1,'#498dff00');
+  glow.addColorStop(0,plum?'#ffedff':'#e9ffff');glow.addColorStop(.44,plum?'#de8cffbb':'#55f8ffbb');
+  glow.addColorStop(.67,plum?'#8e47ff64':'#47b6ff64');glow.addColorStop(1,plum?'#8349ff00':'#498dff00');
   ctx.save();ctx.scale(1,.18);ctx.fillStyle=glow;ctx.fillRect(-.82,-.8,1.64,1.6);ctx.restore();
   ctx.lineWidth=.0048;
   for(let j=0;j<3;j++){
    const radius=.51+.07*j+.03*Math.sin(clock*2+j);
    ctx.beginPath();ctx.ellipse(0,0,radius,.038+.013*j,0,0,Math.PI*2);
-   ctx.strokeStyle=['#eaffffcf','#6dffffaa','#81deff77'][j];ctx.stroke();
+   ctx.strokeStyle=(plum?['#ffe7ffcf','#d28fffaa','#a17bff77']:['#eaffffcf','#6dffffaa','#81deff77'])[j];ctx.stroke();
   }
   const mist=ctx.createLinearGradient(0,-.35,0,.03);
-  mist.addColorStop(0,'#4bdeff00');mist.addColorStop(.75,'#6ceaff68');mist.addColorStop(1,'#ebffffcf');
+  mist.addColorStop(0,plum?'#9a4bff00':'#4bdeff00');mist.addColorStop(.75,plum?'#c16cff68':'#6ceaff68');mist.addColorStop(1,plum?'#ffebffcf':'#ebffffcf');
   for(let i=0;i<16;i++){
    const x=Math.sin(i*2.3+clock*.6)*.6;
    const rise=.23+.12*Math.sin(clock*1.7+i*4);
@@ -247,13 +284,20 @@ const GlacierTailor=(()=>{
   ctx.restore();
   ctx.save();ctx.fillStyle='#ffffff';ctx.lineWidth=Math.max(.75,H*.004);
   for(let i=0;i<24;i++){
-   const u=(clock*(.10+.016*(i%6))+i*.618034)%1;
+   let u=(clock*(.10+.016*(i%6))+i*.618034)%1;
+   if(plum)u=1-u;
    const x=W*(i%2?1:-1)*(.37+.26*Math.cos(i*5.3+u*4));
    ctx.globalAlpha=.81*Math.sin(Math.PI*u);
    ctx.save();ctx.translate(x,H*(u-1.015));ctx.rotate(i+clock*.3);
    const r=H*(.008+.005*(i%3));
    if(i%3){
     ctx.beginPath();ctx.arc(0,0,r*.41,0,Math.PI*2);ctx.fill();
+   }else if(plum){
+    ctx.fillStyle='#ffe5a4';ctx.beginPath();ctx.moveTo(0,-2*r);
+    for(let j=0;j<4;j++){
+     ctx.quadraticCurveTo(0,0,2*r,0);ctx.rotate(Math.PI/2);
+    }
+    ctx.fill();
    }else{
     ctx.strokeStyle='#e9ffff';ctx.beginPath();
     for(let j=0;j<6;j++){
@@ -395,5 +439,5 @@ const GlacierTailor=(()=>{
   $('location').addEventListener('change',sync);
   sync();return sync;
  }
- return {icon,setup,aurora,coat,dyeFor,portrait,sleeves};
+ return {icon,setup,aurora,coat:snow.coat,dyeFor:snow.dyeFor,portrait,sleeves,witch};
 })();

@@ -4,7 +4,7 @@ const GhostCaptain=(()=>{
  const duration=3.45,cell=384;
  let sheet,glass;
  function count(f){
-  if(f?.loc!=='ghostIsland')return 0;
+  if((f?.witchSource||f?.loc)!=='ghostIsland')return 0;
   return Number(!!f.boss)+Number(!!(f.doubleHit&&f.secondFish?.boss));
  }
  function onLine(f){

@@ -83,3 +83,50 @@ test('switching presets or characters while a white portrait loads discards the 
  pending.pop().resolve('robin-snow');await Promise.resolve();
  assert.equal(img.src,'nami-snow');
 });
+
+test('the two witch pieces dye every hero on every shore without activating the snow palette',()=>{
+ const {hero,assets,draw,RPG,GlacierTailor:T,v}=stage();
+ for(const id of Object.keys(RPG.heroes)){
+  Object.assign(hero,{hero:id,hat:'witchHat',shirt:'witchCloak'});
+  v.currentLocation='witchIsland';
+  const back=draw('ready').paint;
+  assert.equal(typeof back,'function');
+  assert.equal(back,T.witch.coat[id]);
+  assert.notEqual(back,T.coat[id]);
+  v.currentLocation='fishing';
+  assert.equal(draw('menu').paint,back);
+  const cast=draw('waiting').paint;
+  assert.equal(typeof cast,'function');
+  assert.notEqual(cast,back);
+  for(const age of [0,.26,.53,.9])assert.equal(draw('waiting',age).paint,cast);
+  assert.equal(draw('bite',9).paint,cast);
+  assert.equal(draw('outcome',0,true,true).paint,T.witch.front[id]);
+  assert.equal(draw('outcome',0,true,false).paint,back);
+  assert.equal(draw('fight').paint,undefined);
+  assets[id].complete=false;
+  draw('menu').img.complete=false;
+  const poster=draw('bite');
+  assert.equal(poster.paint,T.witch.dyeFor(poster));
+  assert.notEqual(poster.paint,cast);
+  hero.hat='snowHat';
+  assert.equal(draw('ready').paint,undefined);
+  hero.hat='witchHat';hero.shirt='snowShirt';
+  assert.equal(draw('ready').paint,undefined);
+ }
+});
+
+test('portraits distinguish snow, violet and undyed faces despite out-of-order loads',async()=>{
+ const pending=[],img={dataset:{}};
+ const set=vm.runInNewContext([read('rpg/model.js'),part('function setHeroImage(','function renderContents('),'setHeroImage'].join('\n'),{
+  GlacierTailor:{portrait:(id,src,face,plum)=>new Promise(resolve=>pending.push({plum,resolve}))}
+ });
+ const c={hero:'nami',...gear};
+ set(img,c,'base',true);
+ Object.assign(c,{hat:'witchHat',shirt:'witchCloak'});
+ set(img,c,'base',true);
+ assert.deepEqual(pending.map(p=>p.plum),[false,true]);
+ pending[1].resolve('violet');pending[0].resolve('white');await Promise.resolve();
+ assert.equal(img.src,'violet');
+ c.shirt=null;set(img,c,'base',true);
+ assert.equal(img.src,'base');
+});

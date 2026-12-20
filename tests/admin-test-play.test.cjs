@@ -11,7 +11,7 @@ function part(a,b){
 }
 const engine=new vm.Script([
  ...['model','admin/test-play','fish','fish-labels','dark/species','dark/engine','poseidon/species',
-     'poseidon/chain','ghost/species','crystal/species','castle/species','glacier/species','kuwa/species','kuwa/flight','kuwa/hunt','kuwa/fish-art','ocean/species','ocean/trial','ocean/fish-art'].map(name=>read('rpg/'+name+'.js')),
+     'poseidon/chain','ghost/species','crystal/species','castle/species','glacier/species','kuwa/species','kuwa/flight','kuwa/hunt','kuwa/fish-art','ocean/species','ocean/trial','ocean/fish-art','witch/species'].map(name=>read('rpg/'+name+'.js')),
  part('function formatTripQuota(', '</script>'),
  part('const locationNames=', 'async function postGame('),
  part('async function getSession()', 'let adminConfirming=false;'),
@@ -83,8 +83,8 @@ test('the trial can inspect every journal card before catching anything, without
   journal.render({...data,revealAll:false});
   assert.equal(($('journalContent').innerHTML.match(/미발견/g)||[]).length,size,loc);
  }
- assert.equal($('journalSpot').options.length,22);
- assert.equal(total,943);
+ assert.equal($('journalSpot').options.length,23);
+ assert.equal(total,962);
  assert.equal(Object.keys(BABA.hero().seen).length,0);
  assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
 });
@@ -215,13 +215,13 @@ test('test casts, journal, settlement and retry queue never write to device or s
 });
 
 test('every boss choice opens at its own point on the first cast with no live account writes',async()=>{
- for(const road of [false,true]){
+ for(const group of ['native','blackRoad','witchIsland']){
   const {BABA,gameApi,refreshQuota,$,calls,saved,real}=load();
   const before=JSON.stringify(real);
   assert.ok(await refreshQuota());
   const picker=$('testBoss'),point=$('location');
-  const options=picker.options.filter(o=>/^(blackRoad\/)/.test(o.value)===road&&!o.value.startsWith('poseidonSea/'));
-  assert.equal(options.length,road?12:19);
+  const options=picker.options.filter(o=>!o.value.startsWith('poseidonSea/')&&(group==='native'?!/^(blackRoad|witchIsland)\//.test(o.value):o.value.startsWith(group+'/')));
+  assert.equal(options.length,group==='blackRoad'?12:19);
   assert.equal(new Set(options.map(o=>o.value)).size,options.length);
   for(const {value} of options){
    const [location,name]=value.split('/');
@@ -289,13 +289,13 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   for(let slot=0;slot<4;slot++)await gameApi('rpg',{op:'clear',id:null,slot});
   const types=new Set(['rod','reel','jig','hat','shirt','pants','boots','acc']);
   const ids=Object.keys(RPG.goods).filter(id=>types.has(RPG.goods[id].type));
-  assert.equal(ids.length,274);assert.ok(ids.includes('oceanCompass'));
+  assert.equal(ids.length,277);assert.ok(ids.includes('oceanCompass'));
   for(const family of Object.keys(RPG.epicEquipment)){
    const rolls=[1-Number.EPSILON,.70,.50,.10].map(r=>RPG.rollEpic(family,()=>r));
    assert.deepEqual(rolls.map(id=>RPG.goods[id].grade),['S','A','B','C']);
    ids.push(...rolls);
   }
-  assert.equal(new Set(ids).size,298);
+  assert.equal(new Set(ids).size,301);
   for(const id of ids){
    const key=RPG.grantItemKey(id,stage);
    if(!key)continue;
@@ -313,8 +313,8 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
   assert.equal(JSON.stringify(real),before);
  }
- // 269 upgradeable pieces × 8 stages, plus 29 fixed items.
- assert.equal(checks,2181);
+ // 269 upgradeable pieces × 8 stages, plus 32 fixed items.
+ assert.equal(checks,2184);
 });
 
 test('every wearable option is selectable in its own test gear category, including both starters',()=>{
@@ -327,7 +327,7 @@ test('every wearable option is selectable in its own test gear category, includi
  }));
  const available=new Set(entries);
  assert.equal(entries.length,available.size);
- assert.equal(available.size,300);assert.ok(available.has('oceanCompass'));
+ assert.equal(available.size,303);assert.ok(available.has('oceanCompass'));
  assert.ok(available.has('starterRod')&&available.has('starterReel'));
  for(const [id,g] of Object.entries(RPG.goods)){
   assert.equal(available.has(id),['rod','reel','jig','acc','hat','shirt','pants','boots'].includes(g.type),id);
@@ -597,4 +597,38 @@ test('Ocean trial starts once in the admin sandbox and only submits its own catc
  assert.equal(board.rows[0].count,g.caught.length);
  assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
  assert.equal(JSON.stringify(real),before);
+});
+
+test('Seri workshop, wardrobe, reusable quota and landing use the shared trial bag with no live writes',async()=>{
+ const {BABA,RPG,gameApi,refreshQuota,$,calls,saved}=load();
+ assert.ok(await refreshQuota());
+ const cmd=(op,id,slot)=>gameApi('rpg',{op,id,slot,expectedHero:'luffy',requestId:crypto.randomUUID()});
+ const status=()=>gameApi('status');
+ assert.equal((await status()).remaining,20);
+ for(const id of ['witchHat','witchCloak','seriOrb']){
+  const job={op:'witchCraft',id,requestId:crypto.randomUUID(),expectedHero:'luffy'};
+  assert.equal((await gameApi('rpg',job)).crafted,id);
+  assert.equal((await gameApi('rpg',job)).crafted,id);
+  assert.equal(BABA.hero().bag[id],1);
+ }
+ assert.equal(BABA.hero().bag.soulEssence,0);assert.equal(BABA.hero().bag.witchFragment,0);
+ await cmd('equip','witchHat');await cmd('equip','witchCloak');
+ assert.equal(RPG.witchSet(BABA.hero()),true);
+ await cmd('equip','seriOrb',0);
+ assert.match($('quotaHud').textContent,/25\/25/);
+ const playId=crypto.randomUUID();
+ const packet=await gameApi('start',{location:'witchIsland',playId});
+ assert.equal(packet.remaining,24);
+ assert.ok(packet.catch.boss&&packet.catch.witchSource);
+ assert.equal(BABA.hero().bag.soulEssence,0);
+ await gameApi('saveCatch',{playId});
+ assert.equal(BABA.hero().bag.soulEssence,packet.catch.witchEssence);
+ assert.equal(BABA.hero().bag.witchFragment,packet.catch.witchFragment);
+ assert.equal(BABA.hero().seen['witchIsland/'+packet.catch.name],true);
+ await cmd('clear',null,0);
+ assert.ok(!BABA.hero().slots.includes('seriOrb'));
+ assert.equal((await status()).remaining,24);
+ await cmd('equip','seriOrb',0);
+ assert.equal((await status()).remaining,24);
+ assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
 });

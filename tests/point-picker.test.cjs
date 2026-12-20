@@ -39,10 +39,10 @@ test('the picker preserves numbers, ratings, fishing levels and extra conditions
  assert.equal(byKey('blackRoad').stars,'★★★★★★★');
 });
 
-test('a new player can visit all 22 destinations and read each corresponding log without starting a trip',()=>{
+test('a new player can visit all 23 destinations and read each corresponding log without starting a trip',()=>{
  const RPG=vm.runInNewContext(read('rpg/model.js')+';RPG');
  const state=RPG.fresh();RPG.command(state,'create','nami');
- const BABA={shopState:()=>state,hero:()=>RPG.current(state)};
+ const BABA={shopState:()=>state,hero:()=>RPG.current(state),shopImage:key=>key+'.webp'};
  const before=JSON.stringify(state);
  class Element {
   children=[];nodes={};events={};style={setProperty(){}};classList={toggle(){},add(){}};
@@ -73,12 +73,12 @@ test('a new player can visit all 22 destinations and read each corresponding log
  spot.selectedIndex=0;
  const document={getElementById:byId,head:new Element(),body:new Element(),querySelector:byId,
   createElement:tag=>tag==='dialog'?book:new Element()};
- const context=vm.createContext({RPG,BABA,document,Event,window:new Element(),BabaDialog:{picker(){}},
+ const context=vm.createContext({RPG,BABA,document,Event,Image:class{},window:new Element(),BabaDialog:{picker(){}},
   Option:class{constructor(label,key){this.textContent=label;this.value=key}},
   GlacierCombat:{limits:'30초'},DarkSea:{draw(){}},PoseidonSea:{draw(){}},DarkTrial:{ultraChance:.0125}});
  for(const file of ['rpg/points/picker.js','rpg/gate/logbook.js'])vm.runInContext(read(file),context);
  const page=book.querySelector('select'),nav=book.querySelector('.logNav');
- assert.equal(page.length,22);
+ assert.equal(page.length,23);
  assert.deepEqual(page.options.map(o=>o.value),points.map(p=>p.key));
  for(const p of points){
   ids.choosePoint.dispatchEvent(new Event('click'));
@@ -92,15 +92,41 @@ test('a new player can visit all 22 destinations and read each corresponding log
   assert.ok(book.querySelector('.entry').children.length,p.key);
   assert.ok(book.querySelector('.logScene').src,p.key);
   if(p.key==='kuwaIsland')assert.match(book.querySelector('.pencil').textContent,/출조권 1장.*쿠와 지그 2개/);
+  const rewards=book.querySelector('.witchRewards');
+  assert.equal(rewards.hidden,p.key!=='witchIsland');
+  if(p.key==='witchIsland'){
+   assert.equal(p.level,150);
+   assert.match(row['aria-label'],/보스 19종.*정수 0개.*의류 조각 0개/);
+   assert.ok(row.children[0].style.background.includes('rpg/witch/island.webp'));
+   assert.equal(book.querySelector('.logScene').src,'rpg/witch/island.webp');
+   assert.ok(book.querySelector('.entry').children.some(el=>el.src==='rpg/witch/house.webp'));
+   assert.match(book.querySelector('.pencil').textContent,/보스 19종.*30%/);
+   rewards.open=true;rewards.ontoggle();
+   const gear=rewards.querySelector('.gearList').children;
+   assert.equal(gear.length,3);
+   for(const key of ['seriOrb','witchHat','witchCloak']){
+    const [,name,effect]=gear.find(row=>row.children[0].src===BABA.shopImage(key)).children;
+    assert.ok(name.textContent.includes(RPG.goods[key].name));
+    assert.match(effect.textContent,key==='seriOrb'?/정수 100개/:/정수 30개/);
+    if(key!=='seriOrb')assert.match(effect.textContent,/조각 10개/);
+   }
+  }
   book.close();
  }
  ids.openLogbook.onclick();
+ nav.querySelector('.prev').onclick();assert.equal(page.value,'oceanLight');
+ assert.equal(book.querySelector('.witchRewards').hidden,true);
  nav.querySelector('.prev').onclick();assert.equal(page.value,'kuwaIsland');
  nav.querySelector('.prev').onclick();assert.equal(page.value,'glacierRoad');
  nav.querySelector('.next').onclick();assert.equal(page.value,'kuwaIsland');
- assert.equal(spot.value,'oceanLight');
+ assert.equal(spot.value,'witchIsland');
+ book.close();
  assert.equal(JSON.stringify(state),before);
- BABA.hero().xp=RPG.xpForLevel(140);
+ BABA.hero().xp=RPG.xpForLevel(149);
+ ids.choosePoint.dispatchEvent(new Event('click'));
+ assert.match(ids.two.children.find(row=>row.value==='witchIsland')['aria-label'],/둘러보기/);
+ ids.pointPicker.close();
+ BABA.hero().xp=RPG.xpForLevel(150);
  ids.choosePoint.dispatchEvent(new Event('click'));
  const stillLocked=[...ids.one.children,...ids.two.children].filter(row=>row['aria-label'].includes('둘러보기'));
  assert.deepEqual(stillLocked.map(row=>row.value),['blackRoad','crystalCastle']);

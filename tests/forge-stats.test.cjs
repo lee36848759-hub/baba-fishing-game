@@ -31,7 +31,7 @@ test('only one canonical stage and one optional research prefix can describe eli
  for(const [id,item] of Object.entries(RPG.goods)){
   if(!['rod','reel','acc'].includes(item.type))continue;
   if(item.fixedOptions){
-   assert.equal(id,'soulNecklace');
+   assert.ok(['soulNecklace','seriOrb'].includes(id),id);
    for(const prefix of ['forge1_','lab_','forge7_lab_'])assert.equal(RPG.goods[prefix+id],undefined);
    continue;
   }

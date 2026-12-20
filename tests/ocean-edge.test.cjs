@@ -102,7 +102,7 @@ test('level previews cannot start a paid trip through an old client or bypass th
  const page=read('index.html');
  const points=Array.from(page.matchAll(/<option value="(\w+)">[^<]+★[^<]*?Lv\.(\d+)/g),
   ([,key,level])=>[key,Number(level)]);
- assert.equal(points.length,22);
+ assert.equal(points.length,23);
  for(const [location,level] of points){
   if(level===1)continue;
   const {call,commits}=fixture(level-1);
@@ -160,4 +160,15 @@ test('the server assigns the fifth fruit shot time from a replay, ignores client
   runId:startId,shots,ms:1,p_ms:1,xpCurveVersion:RPG.xpCurveVersion},()=>.5);
  assert.equal((await finish()).crafted,'kuwaFruit');assert.equal((await finish()).crafted,'kuwaFruit');
  assert.equal(RPG.current(state).bag.kuwaFruit,5);assert.equal(awarded,1);
+});
+
+test('production solo handler issues one reusable witch boss ticket at level 150 without the castle unlock',async()=>{
+ const {call,commits}=fixture(150);
+ const packet=await call('start',{location:'witchIsland'});
+ assert.equal(selectableBosses.witchIsland.length,19);
+ assert.ok(selectableBosses.witchIsland.includes(packet.catch.name));
+ assert.equal(packet.catch.loc,'witchIsland');assert.equal(packet.catch.boss,true);
+ assert.ok(packet.catch.witchSource);assert.ok(packet.catch.witchEssence>0);
+ assert.equal((await call('start',{location:'witchIsland'})).catch.name,packet.catch.name);
+ assert.equal(commits.length,1);
 });
