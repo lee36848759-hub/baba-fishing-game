@@ -16,7 +16,7 @@ const PointPicker=(()=>{
    recommended:label.includes('추천'),chapter:level>100?2:1};
  }
  function lockFor(point,state,hero){
-  if(point.key!=='glacierRoad')return RPG.crystalGateLock(state,point.key);
+  if(point.key!=='glacierRoad'&&point.key!=='kuwaIsland')return RPG.crystalGateLock(state,point.key);
   return !hero||RPG.level(hero)<point.level?'🔒 Lv.'+point.level+'부터 입장':'';
  }
  function setup(){
@@ -83,6 +83,10 @@ const PointPicker=(()=>{
   function picture(key){
    const thumb=span('pointView');
    thumb.setAttribute('aria-hidden','true');
+   if(key==='kuwaIsland'){
+    thumb.style.background='url("rpg/kuwa/island.webp") center 14% / cover no-repeat';
+    return thumb;
+   }
    if(key==='glacierRoad'){
     thumb.style.background='url("rpg/glacier/voyage.webp") center / cover no-repeat';
     return thumb;
@@ -121,6 +125,7 @@ const PointPicker=(()=>{
    const lock=lockFor(point,state,hero);
    button.disabled=option.disabled||!!lock;
    if(lock)point.detail=lock;
+   else if(point.key==='kuwaIsland')point.detail='무지갯빛 어종 50종 · 쿠와 지그 '+(hero?.bag?.kuwaJig||0)+'개';
    else if(point.key==='glacierRoad')point.detail=RPG.snowCount(hero)===4?GlacierCombat.protection:GlacierCombat.limits+' · 울트라 보스 2종 중 1마리';
    if(point.key==='crystalGate')point.detail='챔피언 이상 · '+(state.crystalGateUnlocked?'성문 열림':'성문 닫힘');
    if(point.key==='crystalCastle'&&!lock){

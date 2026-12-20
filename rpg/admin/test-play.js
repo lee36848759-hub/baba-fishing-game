@@ -53,6 +53,7 @@ function createAdminTestProfile(RPG,hero='luffy'){
  c.pets={owned:{kkoko:20},xp:{kkoko:c.xp},active:'kkoko',food:0};
  s.blackRoadUnlocked=s.crystalGateUnlocked=s.crystalCastleUnlocked=true;
  // Pets, crafting supplies and relics belong to the shared test bag.
+ c.bag.kuwaFruit=100;c.bag.kuwaJig=2;
  for(const id of RPG.glacierMaterials)c.bag[id]=4;
  for(const id of RPG.glacierAccessories)c.bag[RPG.grantItemKey(id,RPG.forgeRules.length-1)]=1;
  return s;
@@ -120,7 +121,7 @@ function createAdminTestSession(RPG,owner,initialHero){
   // Poseidon is a scripted encounter and never enters the catch table.
   const choices=new Map();
   for(const {value:location} of point.options){
-   if(location==='descendantsSea'||location==='darkSea')continue;
+   if(location==='descendantsSea'||location==='darkSea'||location==='kuwaIsland')continue;
    const bosses=location==='poseidonSea'?['포세이돈']:location==='blackRoad'?blackRoadBosses:
     waters[location].slice(0,['scylla','crystalCastle','glacierRoad'].includes(location)?2:1);
    for(const name of bosses){

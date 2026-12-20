@@ -102,7 +102,7 @@ const fishArtClips=new Map([
 const clippedFishCache=new Map();
 function getClippedFishArt(path){
   if(clippedFishCache.has(path))return clippedFishCache.get(path);
-  const [left,top,width,height,outline]=fishArtClips.get(path);
+  const clip=fishArtClips.get(path);
   const art={image:new Image(),url:null,ready:null};
   art.image.dataset.landingArt=path;
   art.ready=new Promise(resolve=>{
@@ -111,16 +111,27 @@ function getClippedFishArt(path){
     source.onerror=fail;
     source.onload=()=>{
       const canvas=document.createElement('canvas');
+      art.image.onerror=fail;
+      art.image.onload=()=>resolve(art);
+      function send(url){art.url=url;art.image.src=url;}
+      // A whole-frame material can reuse the same lazy cache and mouth pose.
+      if(typeof clip==='function'){
+        try{
+          clip(canvas,source);
+          if(canvas.toBlob&&typeof globalThis.URL?.createObjectURL==='function'){
+            canvas.toBlob(blob=>send(blob?URL.createObjectURL(blob):path));
+          }else send(canvas.toDataURL());
+        }catch{send(path)}
+        return;
+      }
+      const [left,top,width,height,outline]=clip;
       canvas.width=width;
       canvas.height=height;
       const context=canvas.getContext('2d');
       context.translate(-left,-top);
       context.clip(new Path2D(outline));
       context.drawImage(source,0,0);
-      art.url=canvas.toDataURL();
-      art.image.onerror=fail;
-      art.image.onload=()=>resolve(art);
-      art.image.src=art.url;
+      send(canvas.toDataURL());
     };
     source.src=path;
   });

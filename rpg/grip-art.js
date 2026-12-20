@@ -94,6 +94,83 @@ const GripArt = (() => {
   if(Math.abs(direction)<1e-6)return Infinity;
   return ((direction>0?limit+margin:-margin)-value)/direction;
  }
+ // The hand grips a moving pivot. The forearm has its own bearing toward
+ // the elbow below frame. Each pair is the wrist height and radius on the cel.
+ const cuffs={
+  luffy:[409,119,430,123],robin:[388,102,399,102],sanji:[391,106,430,120],
+  zoro:[397,110,407,114],nami:[411,104,419,104],usopp:[378,100,368,126]
+ };
+ // Two shaped leather guards at the wrist, with a brass leaf and edging.
+ // Bake the small overlay once. It stays clear of the snow suit's fur cuff.
+ let guard;
+ function wristGuard(){
+  if(guard)return guard;
+  const tile=document.createElement('canvas');tile.width=304;tile.height=306;
+  const c=tile.getContext('2d');c.translate(152,40);
+  function shade(colors){
+   const g=c.createLinearGradient(-130,0,130,0);
+   colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g;
+  }
+  function panel(d,color,edge='#2f1b21',width=3){
+   const p=new Path2D(d);c.fillStyle=color;c.fill(p);
+   c.strokeStyle=edge;c.lineWidth=width;c.stroke(p);
+  }
+  const hide=shade(['#29181b','#66392a','#a4663e','#693b25','#351e20','#231419']);
+  const cuff=shade(['#301e24','#663929','#764026','#422421','#26151a','#140e14']);
+  const gold=shade(['#6d4026','#f6b457','#fff1b3','#da8d30','#935021','#3c2320']);
+  panel('M-115 14 Q0 -30 115 14 L132 201 Q0 149 -132 201Z',hide);
+  panel('M-117 38 Q0 -6 117 38 L124 147 Q0 96 -124 147Z',cuff);
+  for(const [dy,r] of [[0,121],[147,137]]){
+   c.save();c.translate(0,dy);c.scale(r/120,1);
+   panel('M-119 5 Q0 -44 119 5 L121 31 Q0 -14 -121 31Z',hide);
+   panel('M-119 10 Q0 -39 119 10 L119 16 Q0 -33 -119 16Z',gold,'#4a2a20',1);
+   panel('M-120 27 Q0 -19 120 27 L120 36 Q0 -10 -120 36Z',gold,'#4a2a20',2);
+   c.restore();
+  }
+  c.fillStyle='#f7c274';
+  for(const x of [-96,-72,-48,-24,0,24,48,72,96]){
+   for(const y of [24,112]){c.beginPath();c.arc(x,y+x*x*.0015,2.5,0,7);c.fill()}
+  }
+  c.save();c.translate(-8,66);
+  for(let i=0;i<5;i++){
+   c.rotate(Math.PI*.4);
+   panel('M0 2 Q-23 -18 0 -39 Q19 -16 0 2Z','#efa63d','#733a14',2);
+   panel('M0 0 Q-14 -17 0 -33 L-3 -16Z','#fff2b7','#da8735',1);
+  }
+  c.restore();
+  guard=tile;return guard;
+ }
+ function sleeveJoint(ctx,art,column,hero,kind,view,elbowX,split,drift,end){
+  const right=kind==='spin';
+  const [ry,rr,ly,lr]=cuffs[hero];
+  const y=right?ry:ly,r=right?rr:lr,x=elbowX+(y-split)*drift;
+  const m=ctx.getTransform();
+  const sx=m.a*x+m.c*y+m.e,sy=m.b*x+m.d*y+m.f;
+  const scale=Math.hypot(m.a,m.b);
+  const shoulder=ctx.canvas.width*(right?1.02:.055);
+  const fall=Math.max(ctx.canvas.height-sy,scale*280);
+  const span=Math.max(-fall,Math.min(.86*fall,shoulder-sx));
+  const heading=Math.atan2(fall,span);
+  const bearing=Math.atan2(m.b,m.a);
+  // The forearm can swing at the wrist while the fingers stay locked around
+  // the rotating handle. Keep the cuff round and fit long sleeves to the edge.
+  const turn=heading-Math.PI/2-bearing;
+  const h=Math.hypot(fall,span)/scale+180;
+  const tail=end-53,offset=18;
+  ctx.save();ctx.translate(x,y);
+  ctx.rotate(turn);ctx.transform(1,0,-drift,1,0,0);
+  ctx.drawImage(art,column,y-offset,cellWidth,tail-y+offset+.5,-x,-offset,cellWidth,tail-y+offset+.5);
+  ctx.save();ctx.translate(0,tail-y);
+  ctx.transform(1,0,drift*(h-tail+y-53)/53,(h-tail+y)/53,0,0);
+  ctx.drawImage(art,column,tail,cellWidth,53,-x,0,cellWidth,53);ctx.restore();
+  ctx.restore();
+  if(!view.sleeves){
+   ctx.save();ctx.translate(x,y);
+   ctx.rotate(turn*.8);
+   ctx.drawImage(wristGuard(),-r*1.45,-r*.55,r*2.9,r*2.92);
+   ctx.restore();
+  }
+ }
  function draw(ctx,hero,kind,at,size,rotation,flip,view,rightBait=false,behindRod=false){
   const {scene,sleeves}=view;
   const plainPalm=hero==='usopp'&&kind==='bait'&&!rightBait;
@@ -103,6 +180,7 @@ const GripArt = (() => {
   ctx.save();ctx.translate(...at);ctx.rotate(rotation);ctx.scale(flip*size,size);ctx.translate(-ax,-ay);
   const spin=kind==='spin'||kind==='spinLeft';
   const art=BabaArt.material(src,scene,.90,sleeves?.grip),column=plainPalm?0:columns[kind]*cellWidth;
+  const joint=view.spinView&&ctx.canvas?.width&&ctx.canvas.height&&cuffs[hero]&&(spin||kind==='knob'||kind==='knobLeft');
   if(spin){
    if(!behindRod){
     for(const plane of ['tips','thumb']){
@@ -112,7 +190,16 @@ const GripArt = (() => {
     }
     ctx.restore();return true;
    }
+   if(joint)ctx.save();
    spinPlane(ctx,currentHero,'palm',scene);
+  }
+  if(joint){
+   const pivot=cuffs[hero][spin?0:2];
+   const length=pivot+(view.sleeves?-14:28);
+   ctx.drawImage(art,column,0,cellWidth,length,0,0,cellWidth,length);
+   if(spin)ctx.restore();
+   sleeveJoint(ctx,art,column,hero,kind,view,elbowX,split,drift,end);
+   ctx.restore();return true;
   }
   if(kind==='back'){
    ctx.drawImage(art,column,0,cellWidth,split,0,0,cellWidth,split);ctx.restore();return true;

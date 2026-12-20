@@ -1,6 +1,7 @@
 // Scene light, ground contact, and material shading used by both cameras.
 const BabaArt = (() => {
  const lights = {
+  kuwaIsland: {ambient:'#cff4ef',sun:'#ffe9ab',shadow:'#3d3e5d',strength:.16,dx:-.37,dy:.14,opacity:.34},
   glacierRoad: {ambient:'#acd5ff',sun:'#fff0d7',shadow:'#154775',strength:.23,dx:.47,dy:.14,opacity:.34},
   blackRoad: {ambient:'#94aecb',sun:'#ffca8f',shadow:'#162335',strength:.51,dx:.50,dy:.11,opacity:.45},
   blackSea: {ambient:'#859db6',sun:'#bfd9e7',shadow:'#141c2f',strength:.62,dx:-.41,dy:.11,opacity:.46},

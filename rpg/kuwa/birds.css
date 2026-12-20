@@ -1,0 +1,29 @@
+#kuwaBirds{
+ position:fixed;inset:0;margin:0;padding:0;border:none;max-width:none;max-height:none;width:100vw;height:100vh;height:100dvh;
+ overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;
+ color:#fff7e6;background:#062033;font:700 15px/1.25 "Board Body",system-ui,sans-serif;
+}
+#kuwaBirds[open]{display:grid;place-items:center}
+#kuwaBirds::backdrop{background:#061b2a}
+#kuwaBirds::before{content:"";position:absolute;inset:-24px;background:url(sky.webp) center / cover;filter:blur(16px) brightness(.54)}
+#kuwaBirds .ku-air{
+ position:relative;width:min(100vw,56.25vh);width:min(100vw,56.25dvh);aspect-ratio:9/16;
+ container-type:inline-size;background:linear-gradient(#1387e6,#68c7ff 57%,#149dba);box-shadow:0 0 52px #05172d9c;
+}
+#kuwaBirds canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;outline:none}
+#kuwaBirds :is(.ku-readout,.ku-hint){
+ position:absolute;pointer-events:none;left:3%;right:3%;border:1px solid #ffe7a78c;border-radius:3cqw;
+ background:linear-gradient(#0c334ced,#042337ed);box-shadow:inset 0 1px #beeff638,0 2px 8px #02203e4d;
+ font-size:4cqw;text-shadow:0 1px 3px #0009;text-align:center;overflow:hidden
+}
+#kuwaBirds .ku-readout{display:grid;grid-template-columns:1fr 1fr 1fr;top:2%;padding:2.4cqw 0 3cqw;font-variant-numeric:tabular-nums}
+#kuwaBirds .ku-readout span+span{border-left:1px solid #d8f8ff4d}
+#kuwaBirds .ku-readout b{font-size:5.2cqw;vertical-align:middle;color:#ffd46b;padding-left:1cqw}
+#kuwaBirds .ku-readout time{font-size:5.2cqw;vertical-align:middle;color:#a6fff6}
+#kuwaBirds .ku-readout i{position:absolute;left:0;bottom:0;height:1cqw;width:100%;background:#71ece5;transform-origin:left center}
+#kuwaBirds .ku-readout[data-hot] time{color:#ffac85}
+#kuwaBirds .ku-readout[data-hot] i{background:#ff8a52}
+#kuwaBirds .ku-hint{bottom:2.5%;padding:2.5cqw;color:#fff6d9;font-size:4.25cqw}
+#kuwaBirds .ku-hint[data-fast]{color:#ffda78}
+#kuwaBirds .ku-hint[data-result]{bottom:24%;font-size:5.5cqw;color:#ffdb81;padding:4cqw 2cqw}
+#kuwaBirds .ku-hint[data-result=fail]{background:linear-gradient(#6f2d20f2,#401b1bf2);color:#ffe7c6}

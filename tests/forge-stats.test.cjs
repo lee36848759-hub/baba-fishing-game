@@ -46,8 +46,8 @@ test('only one canonical stage and one optional research prefix can describe eli
    assert.match(g.name,/\+7/);assert.doesNotMatch(g.effect,/NaN|undefined/);
    assert.equal(g.price,item.price);assert.equal(g.level,item.level);
    assert.equal(RPG.soldInShop(g),false);
-   assert.equal(RPG.marketCategory(key),item.type==='acc'?'acc':'gear');
-   assert.equal(RPG.requestKey(key),key);
+   assert.equal(RPG.marketCategory(key),id==='kuwaPendant'?null:item.type==='acc'?'acc':'gear');
+   assert.equal(RPG.requestKey(key),id==='kuwaPendant'?null:key);
    if(item.type==='acc')assert.equal(RPG.accessoryEffect(key),g.effect);
   }
   assert.equal(JSON.stringify(item),original,id);

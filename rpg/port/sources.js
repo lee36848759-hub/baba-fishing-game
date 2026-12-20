@@ -85,6 +85,10 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
   add([material],['glacierRoad'],{boss,extra:'마리당 1개 · 설원 방한복 제작 재료'});
   add([relic],['glacierRoad'],{boss,extra:'착용 Lv.123 · '+RPG.accessoryEffect(relic,1)});
  }
+ add(['kuwaTreasure'],['kuwaIsland'],{extra:'영구 장신구 · '+RPG.accessoryEffect('kuwaTreasure',1)});
+ add(['kuwaFruit'],['kuwaIsland'],{extra:'이장님의 새총 도전에서 5마리 명중'});
+ add(['kuwaJig'],['kuwaIsland'],{craft:'쿠와 열매 5개로 소모용 지그 2개 교환'});
+ add(['kuwaPendant'],['kuwaIsland'],{craft:'쿠와 열매 100개로 이장님에게 제작 · 캐릭터당 1회'});
  add(RPG.glacierRecipes,['glacierRoad'],{craft:'빙하의 길 · 방한복 장인에게 제작',
   extra:'Lv.123부터 대기 화면 오른쪽 장인을 누르세요. 한 부위당 고래가죽과 고래수염 각 1개 · 4부위 착용 시 결빙 면역'});
  for(const id of RPG.poseidonGear){

@@ -1,0 +1,38 @@
+#kuwaElder,#kuwaVisit[hidden],#kuwaRetry[hidden]{display:none!important}
+body:is([data-phase=menu],[data-phase=ready]) #kuwaElder:not([hidden]){
+ display:block!important;position:absolute;right:3%;bottom:12%;width:min(31%,25vh);height:39%;
+ background:none;pointer-events:auto;cursor:pointer;touch-action:manipulation;border:0;padding:0;box-shadow:none;overflow:visible
+}
+#kuwaElder img{width:100%;height:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 2px 2px #07172880)}
+#kuwaElder span{position:absolute;bottom:-4%;white-space:nowrap;right:2%;border:1px solid #ffd783;border-radius:18px;background:#39200feb;color:#ffecaa;padding:5px 9px;font-size:clamp(11px,2.8vw,15px);font-weight:850}
+#menu #kuwaVisit{width:100%;background:linear-gradient(#296161,#0f323a);border:1px solid #d7aa61;color:#fff4bd;font-size:14px;margin:4px 0;min-height:40px}
+#kuwaVillage{box-sizing:border-box;max-width:min(95vw,458px);max-height:93dvh;width:458px;padding:clamp(12px,3vw,18px);margin:auto;overflow-y:auto;overscroll-behavior:contain;
+ color:#fff5d4;background:linear-gradient(151deg,#174c54,#092133 50%,#071928);border:2px solid #d2a159;border-radius:19px;box-shadow:inset 0 0 0 3px #051825,0 16px 45px #0009;text-align:left;word-break:keep-all;font-size:14px;line-height:1.43}
+#kuwaVillage::backdrop{background:#031524b5}
+#kuwaVillage :is(header,.ku-stock,.ku-card,.ku-story){display:flex;align-items:center;gap:10px}
+#kuwaVillage :is(header,.ku-stock){justify-content:space-between}
+#kuwaVillage h2{font-size:22px;margin:0;line-height:1.3;color:#ffdc85}
+#kuwaVillage small{color:#b1e5e4;display:block;font-size:12px}
+#kuwaVillage button{cursor:pointer;min-height:41px;border-radius:10px;font-weight:800;font-size:14px;padding:8px 12px;background:linear-gradient(#77512d,#422918);border:1px solid #c69860;color:#ffefce;box-shadow:0 2px 0 #0a1216;touch-action:manipulation}
+#kuwaVillage button:disabled{opacity:.56;cursor:default}
+#kuwaVillage button:active:not(:disabled){transform:translateY(1px)}
+#kuwaVillage .ku-story{margin:10px 0 0;background:#031c2d8c;border-radius:12px;padding:8px 10px 1px 0;overflow:hidden}
+#kuwaVillage .ku-story img{width:25%;max-height:132px;object-fit:contain;align-self:flex-end}
+#kuwaVillage .ku-story p{margin:.3em 0 .65em;font-size:13px;color:#ffedcc}
+#kuwaVillage .ku-stock{color:#d6ffff;background:#06162099;padding:9px;border-radius:9px;margin-top:9px;font-size:13px}
+#kuwaVillage .ku-stock b{color:#ffdb78}
+#kuwaVillage .ku-orders{margin:10px 2px;font-size:13px;color:#e6f4f1}
+#kuwaVillage :is(#kuwaPlay,#kuwaRetry){width:100%;background:linear-gradient(#ffe9a0,#edb649);color:#38220c;border-color:#ffe8a3;font-size:16px}
+#kuwaVillage #kuwaPlay span{display:block;font-size:12px;font-weight:700}
+#kuwaVillage .ku-card{margin-top:9px;padding:8px;background:#2355606e;border:1px solid #47808380;border-radius:11px}
+#kuwaVillage .ku-card img{width:48px;height:48px;object-fit:contain}
+#kuwaVillage .ku-card button{margin-left:auto;white-space:nowrap;font-size:13px;padding:7px}
+#kuwaVillage .ku-relic{background:#543c2985;border-color:#ba914f88;color:#ffdf8a}
+#kuwaVillage #kuwaMessage{color:#ffd373;text-align:center;margin:10px 0;font-size:13px}
+#kuwaVillage #kuwaReturn{width:100%;margin-top:4px;background:linear-gradient(#205463,#0c3442);border-color:#5aa4ae}
+@media(max-width:370px){
+ #kuwaVillage .ku-card{gap:6px;padding:6px;font-size:13px}
+ #kuwaVillage .ku-card img{width:34px;height:38px}
+ #kuwaVillage .ku-card button{font-size:12px}
+ #kuwaVillage .ku-stock{font-size:12px;gap:3px}
+}

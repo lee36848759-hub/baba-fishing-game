@@ -54,7 +54,8 @@ function createFishingTrial({duration=120,drawIndex}={}){
    g.kit=RPG.healthEquipment(cfg.angler);
    const c=cfg.angler;
    if(RPG.hasSoulNecklace(c))g.soul={attempts:2,boost:false,readyAt:0};
-   if(c.jig==='lureJig'&&r()<.10){
+   const pairChance=RPG.doubleHitChance(c);
+   if(pairChance>0&&r()<pairChance){
     fish.doubleHit=true;
     fish.secondFish=rollDarkFish(g,r).fish;
    }

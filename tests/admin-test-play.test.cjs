@@ -11,7 +11,7 @@ function part(a,b){
 }
 const engine=new vm.Script([
  ...['model','admin/test-play','fish','fish-labels','dark/species','dark/engine','poseidon/species',
-     'poseidon/chain','ghost/species','crystal/species','castle/species','glacier/species'].map(name=>read('rpg/'+name+'.js')),
+     'poseidon/chain','ghost/species','crystal/species','castle/species','glacier/species','kuwa/species','kuwa/flight','kuwa/hunt','kuwa/fish-art'].map(name=>read('rpg/'+name+'.js')),
  part('function formatTripQuota(', '</script>'),
  part('const locationNames=', 'async function postGame('),
  part('async function getSession()', 'let adminConfirming=false;'),
@@ -83,8 +83,8 @@ test('the trial can inspect every journal card before catching anything, without
   journal.render({...data,revealAll:false});
   assert.equal(($('journalContent').innerHTML.match(/미발견/g)||[]).length,size,loc);
  }
- assert.equal($('journalSpot').options.length,20);
- assert.equal(total,853);
+ assert.equal($('journalSpot').options.length,21);
+ assert.equal(total,903);
  assert.equal(Object.keys(BABA.hero().seen).length,0);
  assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
 });
@@ -289,13 +289,13 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   for(let slot=0;slot<4;slot++)await gameApi('rpg',{op:'clear',id:null,slot});
   const types=new Set(['rod','reel','jig','hat','shirt','pants','boots','acc']);
   const ids=Object.keys(RPG.goods).filter(id=>types.has(RPG.goods[id].type));
-  assert.equal(ids.length,271);
+  assert.equal(ids.length,273);
   for(const family of Object.keys(RPG.epicEquipment)){
    const rolls=[1-Number.EPSILON,.70,.50,.10].map(r=>RPG.rollEpic(family,()=>r));
    assert.deepEqual(rolls.map(id=>RPG.goods[id].grade),['S','A','B','C']);
    ids.push(...rolls);
   }
-  assert.equal(new Set(ids).size,295);
+  assert.equal(new Set(ids).size,297);
   for(const id of ids){
    const key=RPG.grantItemKey(id,stage);
    if(!key)continue;
@@ -313,8 +313,8 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
   assert.equal(JSON.stringify(real),before);
  }
- // 266 upgradeable pieces × 8 stages, plus 29 fixed items.
- assert.equal(checks,2157);
+ // 268 upgradeable pieces × 8 stages, plus 29 fixed items.
+ assert.equal(checks,2173);
 });
 
 test('every wearable option is selectable in its own test gear category, including both starters',()=>{
@@ -327,7 +327,7 @@ test('every wearable option is selectable in its own test gear category, includi
  }));
  const available=new Set(entries);
  assert.equal(entries.length,available.size);
- assert.equal(available.size,297);
+ assert.equal(available.size,299);
  assert.ok(available.has('starterRod')&&available.has('starterReel'));
  for(const [id,g] of Object.entries(RPG.goods)){
   assert.equal(available.has(id),['rod','reel','jig','acc','hat','shirt','pants','boots'].includes(g.type),id);
@@ -521,5 +521,47 @@ test('mid-fight, pending saves and bad picker values cannot switch the trial her
  BABA.canSwitchPreset=()=>false;await blocked('nami');
  BABA.canSwitchPreset=()=>true;pendingSaves.add('pending');await blocked('robin');
  pendingSaves.clear();await blocked('unknown');
+ assert.deepEqual(calls,['status']);
+});
+
+test('Kuwa slingshot and dock have separate costs, replay-safe exchange and zero-ticket casting',async()=>{
+ const {gameApi,BABA,ctx,refreshQuota,calls}=load();
+ assert.ok(await refreshQuota());
+ const flight=vm.runInContext('KuwaFlight',ctx),storage=BABA.testPlay.storage,key='baba.rpg.local.1';
+ const state=JSON.parse(storage.getItem(key));
+ state.used=19;const c=state.crew[state.active];c.bag.kuwaFruit=0;c.bag.kuwaJig=0;
+ storage.setItem(key,JSON.stringify(state));
+ const hero=c.hero,request=(op,id,args={})=>gameApi('rpg',{op,requestId:id,expectedHero:hero,...args});
+ const cast=id=>gameApi('start',{location:'kuwaIsland',playId:id});
+ await assert.rejects(cast('empty'),/쿠와 지그/);
+ const start=await request('kuwaStart','run');
+ assert.equal(start.remaining,0);
+ assert.equal((await request('kuwaStart','run')).crafted,start.crafted);
+ const shots=[];
+ for(let t=400;t<30000;t+=515){
+  const status=flight.evaluate(start.crafted,shots);
+  if(status.success)break;
+  const bird=flight.frame(start.crafted,t,status).find(b=>b.fruit&&b.x>.15&&b.x<.85);
+  if(bird)shots.push({x:bird.x,y:bird.y,t});
+ }
+ assert.equal(shots.length,5);
+ const started=JSON.parse(storage.getItem(key));
+ started.crew[hero].kuwaRun.at-=shots.at(-1).t+100;
+ storage.setItem(key,JSON.stringify(started));
+ const finish=()=>request('kuwaFinish','reward',{runId:'run',shots});
+ assert.equal((await finish()).crafted,'kuwaFruit');
+ await finish();
+ await assert.rejects(request('kuwaFinish','again',{runId:'run',shots}),/종료/);
+ assert.equal(BABA.hero().bag.kuwaFruit,5);
+ const exchange=()=>request('kuwaExchange','exchange',{id:'kuwaJig',slot:1});
+ await exchange();await exchange();
+ assert.equal(BABA.hero().bag.kuwaFruit,0);assert.equal(BABA.hero().bag.kuwaJig,2);
+ const first=await cast('k1');assert.equal(first.remaining,0);
+ assert.equal(first.stamina,start.stamina);assert.equal(first.catch.boss,false);
+ assert.equal((await cast('k1')).catch.name,first.catch.name);
+ assert.equal(BABA.hero().bag.kuwaJig,1);
+ await cast('k2');assert.equal(BABA.hero().bag.kuwaJig,0);
+ await assert.rejects(cast('k3'),/쿠와 지그/);
+ await assert.rejects(request('kuwaStart','another'),/출조권/);
  assert.deepEqual(calls,['status']);
 });
