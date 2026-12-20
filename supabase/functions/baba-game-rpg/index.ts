@@ -2567,7 +2567,7 @@ const RPG = (() => {
    const rawLength=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
    // Scale the whole species range so capped catches retain individual sizes.
    const sizeFactor=pointLimit&&!boss?Math.min(1,pointLimit/(hi*1.06)):1;
-   const championEligible=boss || ((haunted || strait || egghead || blackSea || island || loc==='kingdom' || loc==='lighthouse' || loc==='sunkenGate') && (large || trophy));
+   const championEligible=boss || ((haunted || strait || egghead || blackSea || island || kuwa || loc==='kingdom' || loc==='lighthouse' || loc==='sunkenGate') && (large || trophy));
    const champion=!!road || dreamIsland || crystal || glacier || (championEligible && rand()<.20);
    const giantBoss=boss && (large || champion);
    let length=rawLength*sizeFactor;
@@ -2727,7 +2727,7 @@ const RPG = (() => {
    // progressively colder rod in combat, never snap on the cast itself.
    first.glacierPeak=peak;
    rush.overload=false;rush.needsDrag=false;deferredOverload=false;
-  }else if(!kuwa&&rollRushGrade(first)){
+  }else if(rollRushGrade(first)){
    burstDuration=10+megaRand()*6;
    if(first.ultra)first.secondBurstDuration=3;
    Object.assign(rush,rushOutcome(c,name,Math.max(first.kg,600+megaRand()*400),boss,megaRand,doubleHit&&!guards,crystal?first.rushPower:1));
@@ -2776,7 +2776,10 @@ const RPG = (() => {
   const drops=item.kingdomDrops??=[];
   if(!drops.includes('whiteHorn'))drops.push('whiteHorn');
  }
- function catchXp(item){return item.kuwaXp===2?2:item.ultra?10:item.mega?5:item.boss?3:item.champion?2:1}
+ function catchXp(item){
+  const base=item.ultra?10:item.mega?5:item.boss?3:item.champion?2:1;
+  return item.kuwaXp===2?base*2:base;
+ }
  function landedFish(f){return f.doubleHit?[f,f.secondFish||f]:[f]}
  function land(s,f){
   if(f.loc==='crystalCastle'&&(f.boss||f.secondFish?.boss)){

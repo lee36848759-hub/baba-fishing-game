@@ -14,7 +14,7 @@ function setup(level=130){
  cmd('create','nami');
  const c=RPG.current(state);
  c.xp=RPG.xpForLevel(level);
- const cast=(rand=()=>.5,spot=loc,boss=null,grade=()=>0)=>RPG.roll(state,spot,waters,profiles,rand,false,grade,boss);
+ const cast=(rand=()=>.5,spot=loc,boss=null,grade=()=>.5)=>RPG.roll(state,spot,waters,profiles,rand,false,grade,boss);
  return {state,c,cast,cmd};
 }
 test('all 50 species including slot zero are ordinary fish and level is the only story gate',()=>{
@@ -30,13 +30,54 @@ test('all 50 species including slot zero are ordinary fish and level is the only
   assert.equal(RPG.crystalGateLock(state,loc),'');
   assert.equal(RPG.bossChance(c,loc),0);
   assert.throws(()=>cast(undefined,loc,name),/보스/);
-  const f=cast(()=>(i+.5)/pool.length);
+  const rolls=[0,(i+.5)/pool.length]; // Zero boss draw, select the species, then use neutral rolls.
+  const f=cast(()=>rolls.shift()??.5);
   assert.equal(f.name,name);
   assert.ok(f.kg>0&&f.cm>0&&!f.boss&&!f.champion&&!f.mega&&!f.ultra);
   assert.equal(RPG.catchXp(f),1);
   RPG.land(state,f);
   assert.ok(c.seen[loc+'/'+name]);
  }
+});
+test('Kuwa uses the 20% champion check only for large or trophy fish',()=>{
+ const {cast}=setup();
+ for(const [large,trophy,champion,expected] of [
+  [.5,.5,0,false],[.05,.5,.199999,true],[.05,.5,.20,false],[.5,.001,.199999,true],[.5,.001,.20,false]
+ ]){
+  const rolls=[0,.5,large,trophy,.5,champion];
+  const f=cast(()=>rolls.shift()??.5);
+  assert.equal(f.boss,false);
+  assert.equal(f.champion,expected);
+ }
+});
+test('Kuwa rolls Mega at 2% and Ultra at 0.5%, with the pendant doubling each grade reward',()=>{
+ for(const [draw,grade,xp] of [[0,'mega',5],[.019999,'mega',5],[.02,'ultra',10],[.024999,'ultra',10],[.025,'normal',1],[.5,'champion',2]]){
+  for(const factor of [1,2]){
+   const {state,c,cast}=setup();
+   if(factor===2)c.slots[0]='kuwaPendant';
+   const before=c.xp;
+   const f=cast(()=>grade==='champion'?.05:.5,loc,null,()=>draw);
+   assert.equal(f.boss,false);
+   assert.equal(!!f.mega,grade==='mega');
+   assert.equal(!!f.ultra,grade==='ultra');
+   assert.equal(f.champion,grade==='champion');
+   assert.equal(f.price,RPG.fishPrice(f,factor));
+   assert.equal(RPG.catchXp(f),xp*factor);
+   c.slots.fill(null);
+   RPG.land(state,JSON.parse(JSON.stringify(f)));
+   assert.equal(c.xp-before,xp*factor);
+  }
+ }
+});
+test('a Kuwa double hit rolls the rush grade on the lead fish only',()=>{
+ const {state,c,cast}=setup();
+ c.slots=['kuwaPendant','kuwaTreasure',null,null];
+ const before=c.xp,f=cast(()=>.29,loc,null,()=>.022);
+ assert.ok(f.doubleHit&&f.ultra);
+ assert.ok(!f.secondFish.boss&&!f.secondFish.mega&&!f.secondFish.ultra);
+ RPG.land(state,f);
+ assert.equal(c.xp-before,22);
+ assert.equal(c.count,2);
 });
 test('five fruits make exactly two casts, without stamina, gear or permanent treasure deductions',()=>{
  const {state,c,cmd,cast}=setup();
