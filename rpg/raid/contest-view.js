@@ -550,7 +550,7 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
  }
  const signals={reel:'릴을 감아 거리를 줄이세요',rush:'⚠ 돌진! 드랙 풀기',warning:'돌진 전조 · 드랙 준비',critical:'자동 회수 중',next:'다음 입질 대기 중',stun:'물고기 기절 중 · 릴을 감으세요',end:'집계 중'};
  const states={reel:'파이팅',rush:'돌진',warning:'돌진 전조',critical:'자동 회수',next:'입질 대기',stun:'기절',end:'집계 중'};
- const effects={caught:['랜딩 성공','land'],lost:['놓쳤습니다','snap'],snap:['로드 한도 초과','snap'],critical:['즉사!','max'],criticalCatch:['즉사! · 회수 완료','max'],max:['MAX!','max'],doubleMax:['더블 MAX!','max'],moonMax:['MAX! 돌진 봉쇄','max'],power:['파워후킹!','power'],soul:['영혼 흡수 성공','power'],soulMiss:['영혼 흡수 실패','miss'],hookMiss:['파워후킹 미스','miss'],reelMiss:['릴링 미스','reelMiss'],heal:['체력 회복','hook'],electric:['장력 초기화','hook'],stun:['기절!','hook']};
+ const effects={caught:['랜딩 성공','land'],lost:['놓쳤습니다','snap'],snap:['로드 한도 초과','snap'],critical:['즉사!','max'],criticalCatch:['즉사! · 회수 완료','max'],max:['MAX!','max'],doubleMax:['더블 MAX!','max'],moonMax:['MAX! 돌진 봉쇄','max'],power:['파워후킹!','power'],soul:['영혼 흡수 성공','power'],soulMiss:['영혼 흡수 실패','miss'],hookMiss:['파워후킹 미스','miss'],reelMiss:['릴링 미스','reelMiss'],heal:['체력 회복','hook'],electric:['전동릴 · 장력 0%','hook'],rewind:['세리의 시간 역행 · 장력 30%','hook'],stun:['기절!','hook']};
  function meter(el,value){el.style.transform='scaleX('+Math.min(1,Math.max(0,value))+')'}
  function fight(g){
   const stage=ContestEngine.stage(g),f=g.fish,flash=g.flash,cooldown=g.config.cooldown;
@@ -577,7 +577,7 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
   text(ui.pressure,Math.round(g.tension)+'%');
   text(ui.progress,Math.round(100*progress)+'%');
   meter(ui.line,progress);meter(ui.tension,g.tension/100);
-  text(ui.state,stage==='reel'&&g.energy===0?'물고기 지침':states[stage]||'파이팅');
+  text(ui.state,!g.wait&&stage!=='critical'&&g.t<g.rewindUntil?'시간 역행 · 물고기 정지 '+Math.ceil((g.rewindUntil-g.t)/g.config.rate)+'초':stage==='reel'&&g.energy===0?'물고기 지침':states[stage]||'파이팅');
   ui.vitals.hidden=!g.maxHealth;
   if(g.maxHealth){
    text(ui.health,Math.ceil(g.health)+'/'+g.maxHealth+' · '+Math.ceil(100*g.health/g.maxHealth)+'%'+(g.health<=g.maxHealth*.5?' · 지침':'')+(g.kit?.maxReady?' · 다음 MAX':''));

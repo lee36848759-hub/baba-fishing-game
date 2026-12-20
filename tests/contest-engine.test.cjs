@@ -159,7 +159,7 @@ function fastAngler(){
 test('a fast Cup reel has time to respond to a warning, but cannot skip all rushes',()=>{
  for(const mode of ['bingo','count']){
   const config=E.make(mode,7,0,fastAngler());
-  assert.equal(config.cupRules,2);
+  assert.equal(config.cupRules,3);
   const old=clone(config);delete old.cupRules;
   const current=E.create(config),prior=E.create(old);
   assert.equal(current.speed,prior.speed);

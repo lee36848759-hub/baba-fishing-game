@@ -300,7 +300,8 @@
    <summary>세리의 공방 · 구슬과 마녀 의상 제작</summary>
    <p>낚시에 성공할 때마다 가장 높은 등급에 따라 영혼의 정수를 받습니다. 일반 보스는 1개, 챔피언급은 2개, 메가급은 3개, 울트라급은 5개입니다.</p>
    <p><b>세리의 구슬</b>은 계정당 하나만 만들 수 있는 영구 장신구입니다. 출조권이 초기화될 때마다 한 번, 구슬을 착용하면 출조권 5장이 추가됩니다. 받은 뒤에는 다른 장신구로 바꿔도 됩니다.</p>
-   <p><b>마녀의 모자와 마녀의 망토</b>를 함께 착용하면 의상이 보랏빛으로 물듭니다. 공방에서 만든 장비는 거래할 수 없습니다.</p>
+   <p><b>마녀의 모자와 마녀의 망토</b>를 함께 착용하면 보랏빛 의상과 함께 파워후킹 MAX 확률 상한이 2%p 오릅니다. 공방에서 만든 장비는 거래할 수 없습니다.</p>
+   <p><b>세리의 시간 역행</b>은 파이팅당 한 번, 장력이 100%를 초과하면 30%로 되돌리고 물고기를 2초간 멈춥니다. 전동릴을 사용 중이라면 다음 초과 때 전동릴이 발동합니다.</p>
    <div class="gearList"></div>
   </details>
   <form method="dialog" class="glacierDepart"><button value="sail">빙하의 길로 출항</button></form>
@@ -369,7 +370,7 @@
    const row=document.createElement('p'),name=document.createElement('strong'),effect=document.createElement('span');
    const img=new Image();img.src=section===court?'rpg/castle/'+key+'.webp':gear?BABA.shopImage(key):'rpg/island/'+key+'.webp';img.alt='';
    name.textContent=(item.previewName||item.name)+(gear||section===court?' · 착용 Lv.'+item.level:'');
-   effect.textContent=section===witch?'제작 재료':item.previewEffect||item.options||(item.type==='acc'?RPG.accessoryEffect(key):item.effect);
+   effect.textContent=section===witch?(item.type==='acc'?RPG.accessoryEffect(key):item.effect.split(' · 마녀의 모자와 망토')[0]):item.previewEffect||item.options||(item.type==='acc'?RPG.accessoryEffect(key):item.effect);
    const cost=section===witch?RPG.witchRecipes[key]:section===court&&!gear?RPG.crystalRecipes[key]:null;
    if(cost)effect.textContent+=' · '+Object.entries(cost).filter(([,n])=>n>0).map(([id,n])=>RPG.goods[id].name+' '+n+'개').join(' · ');
    row.append(img,name,effect);

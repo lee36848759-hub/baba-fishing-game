@@ -453,6 +453,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
  function fightCues(g,stage,remaining){
   const grade=RPG.rushGrade(g.fish)||(g.fish.champion?'챔피언':'');
   const state=stage==='next'?'다음 입질 대기':stage==='critical'?'Critical hit!':
+   g.t<g.rewindUntil?'시간 역행 · 물고기 정지 '+Math.ceil((g.rewindUntil-g.t)/T.rate)+'초':
    g.energy===0?'물고기 지침':stage==='stun'?'기절 · '+Math.ceil((g.hitUntil-g.t)/T.rate)+'초':
    g.t<g.blockUntil?'돌진 봉쇄 · '+Math.ceil((g.blockUntil-g.t)/T.rate)+'초':
    (grade?grade+' ':'')+(stage==='rush'?'폭주':'파이팅');
@@ -479,7 +480,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
  const effects={
   soul:['영혼 흡수 성공 · MAX +500%','power'],soulMiss:['영혼 흡수 실패','miss'],
   lost:['놓침','snap'],caught:['+1','land'],snap:['로드 한도 초과 · 놓침','snap'],
-  power:['파워후킹!','power'],moonMax:['MAX · 돌진 5초 봉쇄!','max'],electric:['전동릴 · 장력 0%','hook'],
+  power:['파워후킹!','power'],moonMax:['MAX · 돌진 5초 봉쇄!','max'],electric:['전동릴 · 장력 0%','hook'],rewind:['세리의 시간 역행 · 장력 30%','hook'],
   max:['MAX!','max'],doubleMax:['더블 MAX!','max'],critical:['Critical hit!','max'],stun:['기절!','hook'],
   hookMiss:['파워후킹 미스','miss'],reelMiss:['릴링 미스','reelMiss'],heal:['체력 회복','hook']
  };
@@ -536,7 +537,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   tell(ui.pressure,Math.round(g.tension)+'%');
   tell(ui.landing,Math.min(retrieving?99:100,Math.round(progress))+'%');
   meter(ui.line,progress,retrieving||progress<=0||progress>=100?0:180);
-  const immediate=g.tension<=0||g.tension>=92||g.t-g.arrived<.1*T.rate;
+  const immediate=g.t+1.9*T.rate<g.rewindUntil||g.tension<=0||g.tension>=92||g.t-g.arrived<.1*T.rate;
   const fast=held==='drag'||stage==='rush'||g.tension>=75;
   meter(ui.tension,g.tension,immediate?0:fast?55:165);
   fightCues(g,stage,distance);
@@ -589,15 +590,18 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   const g=game,rush=stage==='rush',dir=g.index%2?1:-1;
   if(g.wait||(ocean&&!rig.image.naturalWidth))return {x:w*.35,y:h*.53};
   const near=Math.max(0,Math.min(1,1-g.distance/g.initial));
+  // Hold the swimming pose while letting the angler pull the fish closer.
+  const frozen=g.t<g.rewindUntil&&stage!=='critical';
   const phase=rush?Math.max(0,Math.min(1,(t*T.rate-g.rush)/(g.until-g.rush))):0;
-  const dive=reduced?0:Math.sin(Math.PI*phase),time=reduced?0:t;
+  if(!frozen||!rig.swim||rig.swim.fish!==g.fish)rig.swim={time:reduced?0:t,phase,fish:g.fish};
+  const time=rig.swim.time,dive=reduced?0:Math.sin(Math.PI*rig.swim.phase);
   const len=ocean?Math.min(w*.68,h*.40,520)*(.79+.16*near+.08*dive):
    Math.min(w*.48,h*.31,260)*(.5+.43*near+.22*dive);
   const sway=ocean?.04*Math.sin(time*2.1):.085*Math.sin(time*1.3);
   const x=Math.max(len*.52,w*((ocean?.365:.335)+dir*(sway+.06*dive)));
   const water=h*(.495+.045*near);
   const y=water+len*((ocean?.35:.42)+.025*Math.sin(time*6)+.055*dive);
-  const pitch=dir*(-.075+.065*Math.sin(time*4.6)+.16*Math.cos(phase*Math.PI)*dive);
+  const pitch=dir*(-.075+.065*Math.sin(time*4.6)+.16*Math.cos(rig.swim.phase*Math.PI)*dive);
   const height=ocean?len*rig.image.naturalHeight/rig.image.naturalWidth:len*252/408;
   const [jawX,jawY]=ocean?rig.jaw:darkFishPortrait.poses[g.index];
   // DarkSea.fish already translates its portrait to the jaw's vertical pivot.
@@ -663,6 +667,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   const frame={ctx,span:Math.min(w,h),time,drag,critical,splashes:[],
    glow:Math.min(1,(g.glow||0)/(12*T.rate)),burst:g.flash?.key==='doubleMax'&&g.t-g.flash.at<12};
   paintFirstPerson(ctx,w,h,time,pose,gear,angler,at,at,null,frame);
+  if(!g.wait&&!critical&&g.t<g.rewindUntil)SeriRewind.draw(ctx,w,h,2-(g.rewindUntil-g.t)/T.rate,reduced);
  }
  function render(now){
   if(!dlg.open)return;

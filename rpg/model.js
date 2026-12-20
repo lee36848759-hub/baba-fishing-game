@@ -570,13 +570,18 @@ const RPG = (() => {
   witchCloak:Object.freeze({soulEssence:30,witchFragment:10})
  });
  const witchSet=c=>c?.hat==='witchHat'&&c?.shirt==='witchCloak';
+ // Older timed tickets keep their original wardrobe, before it granted combat bonuses.
+ const witchHatActive=c=>c?.hat==='witchHat'&&!c.legacyWitch;
+ const witchCloakActive=c=>c?.shirt==='witchCloak'&&!c.legacyWitch;
  const witchOwned=(c,id)=>(c?.bag?.[id]||0)>0;
  goods.soulEssence={name:'영혼의 정수',type:'part',art:'soulEssence',level:1,price:0,bound:true,effect:'마녀의 섬 보스를 잡으면 등급에 따라 1~5개 획득 · 세리의 공방 제작 재료'};
  goods.witchFragment={name:'마녀의 의류 조각',type:'part',art:'witchFragment',level:1,price:0,bound:true,effect:'마녀의 섬 보스 사냥 성공 시 30% 확률로 1개 획득 · 세리의 공방 의류 제작 재료'};
  goods.seriOrb={...witchItem,name:'세리의 구슬',art:'seriOrb',type:'acc',singleEquipKind:'seriOrb'};
- for(const [id,type,name] of [['witchHat','hat','마녀의 모자'],['witchCloak','shirt','마녀의 망토']]){
-  goods[id]={...witchItem,name,art:id,type,effect:'에픽 의류 · 마녀의 모자와 망토를 함께 착용하면 의상이 보랏빛으로 물듭니다. · 거래 불가'};
- }
+ const witchBonus='마녀의 모자와 망토 동시 착용 시 보랏빛 의상 · 파워후킹 MAX 확률 상한 +2%p · 시간 역행 · 장력 100% 초과 시 30%로 되돌리고 물고기 2초 정지 (파이팅당 1회, 전동릴과 별도) · 거래 불가';
+ goods.witchHat={...witchItem,name:'마녀의 모자',art:'witchHat',type:'hat',maxBoost:70,reflectGuard:.10,
+  effect:'에픽 의류 · 최대 체력 +20% · 파워후킹 MAX 확률 +70% · MAX 회수 거리 +20% · 카운터 무효 10% · '+witchBonus};
+ goods.witchCloak={...witchItem,name:'마녀의 망토',art:'witchCloak',type:'shirt',
+  effect:'에픽 의류 · 로드 버티기 한도 +25% · 릴링 회수량 +15% · '+witchBonus};
  goods.oceanCompass={name:'대양의 나침반',art:'oceanCompass',type:'acc',level:pointLevels.oceanLight,treasure:true,epic:true,buybackOnly:true,singleEquipKind:'oceanCompass'};
  const captainGear=Object.freeze(['captainHat','captainJacket','captainBoots','soulNecklace']);
  const captainItem={treasure:true,epic:true,level:100};
@@ -723,7 +728,7 @@ const RPG = (() => {
  function crystalStats(c){
   const brooch=relic(c,'crystalBrooch');
   // Resolve independent guards together. The original roll survives upgrades.
-  let unblocked=1;
+  let unblocked=witchHatActive(c)?1-goods.witchHat.reflectGuard:1;
   for(const item of [goods[c.rod],goods[c.reel],...guardAccessories.map(kind=>relic(c,kind))]){
    if(item?.reflectGuard)unblocked*=1-item.reflectGuard;
   }
@@ -968,7 +973,8 @@ const RPG = (() => {
   const charms=goods.ruby.maxBoost*copies(c,'ruby')+50*copies(c,'bladeNecklace')+20*copies(c,'keeperFang')+20*copies(c,'heraclesRing')
    +cursedRingStat(c,'maxBoost')+(relic(c,'guardianRing')?.maxBoost||0)+(relic(c,'knightBelt')?.maxBoost||0)
    +(relic(c,'crystalTiara')?.maxBoost||0)+(relic(c,'orcaTooth')?.maxBoost||0);
-  const hat=boss?100*activeItem(c,'strawHat'):0;
+  const magic=witchHatActive(c)&&(trialRules==null||trialRules>=15);
+  const hat=(boss?100*activeItem(c,'strawHat'):0)+(magic?goods.witchHat.maxBoost:0);
   const jig=large&&c.jig==='poseidonShard'?50:goods[c.jig]?.maxBoost||0;
   const captain=(hasShirt(c,'captainJacket')?100:0)+(captainSet(c)?50:0);
   const bonus=rod+reel+charms+hat+jig+captain+(snowCount(c)>=3?50:0);
@@ -995,6 +1001,7 @@ const RPG = (() => {
     cap=(gearCap*100+petCapBonus(lv)*100)/100;
    }
   }
+  if(magic&&witchSet(c))cap=(cap*100+2)/100;
   const chance=Math.min(cap,base*(100+bonus)/100+growthBonus+legacyPetChance);
   const soul=fish.soulBoost&&relic(c,'soulNecklace');
   if(soul){
@@ -1146,7 +1153,7 @@ const RPG = (() => {
   return Math.min(combatLimits.eclipseReduction,scaledValue(.30,rate));
  }
  function reelTurnRecovery(c,reel,speed=traits[c.hero][4]){
-  return speed*(goods[baseId(c.reel)]?.wind!=null?reel.value/180:labRate(c.reel))*(1+(benefit(c,'salt')+benefit(c,'gearBun'))*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1)*loafRate(c,'flyingBun')*(1+.20*relicRate(c,'whaleWing'))*(1+.20*uniqueRate(c,'oceanCompass'));
+  return speed*(goods[baseId(c.reel)]?.wind!=null?reel.value/180:labRate(c.reel))*(1+(benefit(c,'salt')+benefit(c,'gearBun'))*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1)*loafRate(c,'flyingBun')*(1+.20*relicRate(c,'whaleWing'))*(1+.20*uniqueRate(c,'oceanCompass'))*(witchCloakActive(c)?1.15:1);
  }
  function rawReelingPower(c,reel,multiplier,energy,fish){
   const predator=uniqueRate(c,'predatorNecklace');
@@ -1203,7 +1210,7 @@ const RPG = (() => {
    reelMiss:Math.max(combatLimits.reelMissFloor,reelMiss),
    hookMiss:(electric?.05:0)+cap(.40+.18*load-lv*.005-c.stats[0]*.008-quality*.007-trait+hook-benefit(c,'bean')*.01-(fish?.powerBread?.15:0)),
    // Apply after tier selection so tiers below MAX keep their original range.
-   keeperMaxRecovery:(keeperSet(c)?1+keeperMaxBonus/100:1)*(1+.35*relicRate(c,'orcaTooth')),
+   keeperMaxRecovery:(keeperSet(c)?1+keeperMaxBonus/100:1)*(1+.35*relicRate(c,'orcaTooth'))*(witchHatActive(c)?1.20:1),
    hookMin:hookLength*mealBoost*.035*range*(1+trait+(benefit(c,'cheese')+benefit(c,'coralLoaf'))*.01)*loafRate(c,'coralTart'),
    hookMax:hookLength*mealBoost*.115*range*(1+trait+benefit(c,'chocolate')*.02+benefit(c,'mistBagel')*.01)*loafRate(c,'spiralPie'),
    line:payout/reelingPower(c,e,mealBoost,energy,fish)*Math.max(.30,1+trait-.012*lv-quality*.012-benefit(c,'walnut')*.02),
@@ -1452,7 +1459,7 @@ const RPG = (() => {
   const ring=relicRate(c,'raulRing');
   return {hook:bonus*(h[1]+2*c.stats[0]+10*ring+(hasShirt(c,'snowShirt')?15:0)+rodHookBonus(c,r)*rodPerformance(c))/100*(1+.1*copies(c,'a5')),
    wind:reelingPower(c,e,bonus,energy,fish),
-   maxHealth:Math.round(bonus*(hasShirt(c,'poseidonShirt')?1.2:1)*(c?.hat==='captainHat'||c?.hat==='snowHat'?1.2:1)*(1+.2*copies(c,'heraclesRing'))*(1+.1*relicRate(c,'guardianRing'))*(1+.15*ring)*(h[3]+healthPerPoint*(c.stats[3]??0))*(activeWing(c)==='strength'?1.25:1)*loafRate(c,'scarletMuffin','titanBun')*((100-penalty)/100))};
+   maxHealth:Math.round(bonus*(hasShirt(c,'poseidonShirt')?1.2:1)*(c?.hat==='captainHat'||c?.hat==='snowHat'||witchHatActive(c)?1.2:1)*(1+.2*copies(c,'heraclesRing'))*(1+.1*relicRate(c,'guardianRing'))*(1+.15*ring)*(h[3]+healthPerPoint*(c.stats[3]??0))*(activeWing(c)==='strength'?1.25:1)*loafRate(c,'scarletMuffin','titanBun')*((100-penalty)/100))};
  }
  const gearTypes=['rod','reel'];
  const equipTypes=['jig',...gearTypes,'acc','hat','shirt','pants','boots'];
@@ -2262,15 +2269,16 @@ const RPG = (() => {
  function powerHookCooldown(c){
   return 8-(hasShirt(c,'whiteTee')?1:0)-(c?.slots&&uniqueRate(c,'poseidonManica')?1:0)-(c?.slots&&uniqueRate(c,'ancientRoyalCrown')?2:0)-(c?.slots&&relicRate(c,'museNecklace')?2:0)-(snowCount(c)===4?1:0);
  }
- function shirtLimit(id){
-  if(id==='snowShirt')return 1.25;
+ function shirtLimit(c){
+  const id=c.shirt;
+  if(id==='snowShirt'||witchCloakActive(c))return 1.25;
   if(id==='poseidonShirt'||id==='captainJacket')return 1.2;
   return goods[id]?.type==='shirt'?1.1:1;
  }
  function rawRodLimit(c){
   const rank=goods[c.rod]?.rank||0;
   const limits=[9,16,24,38,60,90,135,200,300,480,760,1000,1800,1900];
-  return (isElectric(c)?1500*labRate(c.rod):(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'))*shirtLimit(c.shirt)*(1+.01*benefit(c,'knightScone'))*loafRate(c,'silverLoaf','crownBrioche')*(1+.2*relicRate(c,'knightBelt'))*(1+.1*uniqueRate(c,'ancientRoyalCrown'))*(1+.15*uniqueRate(c,'eclipseRing'))*(1+.15*relicRate(c,'raulRing'));
+  return (isElectric(c)?1500*labRate(c.rod):(goods[c.rod]?.rushLimit??limits[rank]))*(1+.1*activeItem(c,'threeBelt'))*shirtLimit(c)*(1+.01*benefit(c,'knightScone'))*loafRate(c,'silverLoaf','crownBrioche')*(1+.2*relicRate(c,'knightBelt'))*(1+.1*uniqueRate(c,'ancientRoyalCrown'))*(1+.15*uniqueRate(c,'eclipseRing'))*(1+.15*relicRate(c,'raulRing'));
  }
  function rodLimit(c){
   let limit=rawRodLimit(c);

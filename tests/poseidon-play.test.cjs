@@ -15,6 +15,7 @@ const logic=[
   read('rpg/model.js'),read('rpg/fish-labels.js'),read('rpg/poseidon/play.js'),
   code('function escapeRank(s){','function kstMonth(){'),
   code('function fightWearNotice(', 'let megaWarning='),
+  code('function escapeReason(', 'function fishContact('),
   code('function controlsLocked(){','function counterSkill('),
   code('async function flushSaves(){','// One cast. Fish-specific timers'),
   code('function templeCaught(','function gemResult('),
@@ -57,7 +58,7 @@ function trip(){
     resultAge:0,resultReason:'',vibrationFocused:true,fishingPaused:false,
     msgTime:0,bitePulse:0,splashes:[],lighthouseFish:{},kingdomFish:{},
     speciesData:Object.fromEntries(names.map(n=>[n,{max:60,power:3}])),
-    fishStyle:()=>'',fishPattern:()=>({}),getCatchImage(){},fishContact:()=>({x:1,y:1}),
+    fishStyle:()=>'',fishPattern:()=>({frequency:1}),getCatchImage(){},fishContact:()=>({x:1,y:1}),fightVibration(){},
     cameraUpdate(){},stopKingdomBell(){},stopReelSounds(){},tone:k=>sounds.push(k),vibrate(){},
     notice(){},splash(){},tickHealthGear(){},spendFightHealth(){},anglerStrength:()=>1,powerCooldown:()=>5,
     showMenu:(title,copy)=>{menus.push({title,copy});live.phase='menu'},
@@ -93,6 +94,34 @@ test('the next two bites hook automatically and preserve health, tension, status
   assert.equal(v.templeRun,null);
   assert.match(v.resultReason,/2마리/);
   v.openResult();assert.equal(v.phase,'menu');
+  assert.deepEqual(saves,['1','2']);
+});
+
+test('the three Poseidon fights share one witch rewind and one separate electric reset',async()=>{
+  const {live:v,land,saves}=trip();
+  Object.assign(v.BABA.hero(),{hat:'witchHat',shirt:'witchCloak',xp:vm.runInContext('RPG.xpForLevel(150)',v)});
+  v.bite();await v.cast();
+  const kit=v.assignedCatch.healthKit;
+  function exceed(){
+    v.fightAge=4;v.holdingDrag=v.holdingReel=false;v.tension=100;
+    v.update(.05);
+  }
+  exceed();
+  assert.equal(v.tension,30);assert.equal(kit.rewindUsed,true);
+  assert.equal(v.assignedCatch.rewindUntil,v.fightAge+2);
+  assert.equal(v.assignedCatch.electricResetAt,undefined);
+  await land();
+  assert.equal(v.assignedCatch.stage,2);assert.equal(v.assignedCatch.healthKit,kit);
+  assert.equal(v.assignedCatch.rewindUntil,undefined);
+  exceed();
+  assert.equal(v.tension,0);
+  const electricAt=v.assignedCatch.electricResetAt;
+  assert.equal(electricAt,v.fightAge);
+  await land();
+  assert.equal(v.assignedCatch.stage,3);assert.equal(v.assignedCatch.healthKit,kit);
+  assert.equal(v.assignedCatch.electricResetAt,electricAt);
+  exceed();
+  assert.equal(v.phase,'outcome');assert.equal(v.templeRun,null);
   assert.deepEqual(saves,['1','2']);
 });
 
@@ -224,11 +253,12 @@ test('only a prior clear by this hero skips the finale, after all three catches 
 test('the temple waits for both illustrated layers before casting and ignores stale navigation',async()=>{
   const snippet=code('async function start(){','async function cast(){');
   const checks=[],failures=[],nodes={location:{value:'poseidonSea'},start:{textContent:'낚시 시작'}};
-  const hero={hero:'angler'};
+  const RPG=vm.runInNewContext(read('rpg/model.js')+'\nRPG');
+  const hero={hero:'nami',xp:RPG.xpForLevel(99)};
   let ready=false;
   const api=vm.runInNewContext(snippet+'\n;({start,phase:()=>phase})',{
     $:id=>nodes[id]??={classList:{add(){}},textContent:''},BABA:{hero:()=>hero,shopState:()=>({})},
-    RPG:{level:()=>99,crystalGateLock:()=>''},phase:'menu',startNavigation:0,boardScroller:{scrollTop:31},
+    RPG,phase:'menu',startNavigation:0,boardScroller:{scrollTop:31},
     needsLogin:false,FightRig:{prepareGear(){}},gearArt(){},anglerSprites(){},victorySprite(){},
     saving:false,pendingCast:null,pendingSaves:new Set(),quotaRemaining:1,notice(){},syncHarborMusic(){},
     renderSave(){},updateSpot(){},document:{body:{dataset:{}}},

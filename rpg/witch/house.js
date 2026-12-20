@@ -80,7 +80,7 @@ const WitchHouse=(()=>{
    }
    $('seriEffect').textContent=selected==='seriOrb'
     ?'영구 장신구 · 출조권 초기화 후 착용하면 회차당 한 번씩 출조 5회가 추가돼요.'
-    :'마녀의 모자와 망토를 함께 착용하면 대기 중에도, 낚시할 때도 의상이 보랏빛으로 물들어요.';
+    :RPG.goods[selected].effect.replace(/^에픽 의류 · /,'');
    const missing=[];
    for(const id of materials){
     const need=recipe[id]||0,amount=have(c,id);

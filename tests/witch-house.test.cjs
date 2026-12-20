@@ -23,10 +23,9 @@ function house(){
   };
  }
  const document={createElement:element,getElementById:id=>ui[id],body:{append(el){ui[el.id]=el}}};
- const recipes={seriOrb:{soulEssence:100,witchFragment:0},
-  witchHat:{soulEssence:30,witchFragment:10},witchCloak:{soulEssence:30,witchFragment:10}};
- const RPG={witchRecipes:recipes,level:c=>c.lv,witchOwned:(c,id)=>!!c.bag[id],
-  goods:Object.fromEntries([...Object.keys(recipes),'soulEssence','witchFragment'].map(name=>[name,{name}]))};
+ const shared=vm.runInNewContext(readFileSync(path.join(__dirname,'../rpg/model.js'),'utf8')+'\nRPG');
+ const recipes=shared.witchRecipes;
+ const RPG={witchRecipes:recipes,level:c=>c.lv,witchOwned:shared.witchOwned,goods:shared.goods};
  const hero={hero:'luffy',lv:150,bag:{soulEssence:100,witchFragment:10}};
  const confirmation={confirm:async()=>true};
  const BABA={
@@ -63,6 +62,7 @@ test('crafting reflects current materials and ownership and ignores double taps'
  const {ui,hero,open,sync,choose,confirmation,orders,receipts}=house();
  hero.bag.witchFragment=9;open();ui.seriVisit.onclick();
  assert.equal(ui.seriMake.disabled,false);choose('witchHat');
+ assert.match(ui.seriEffect.textContent,/MAX 확률 \+70%.*100% 초과 시 30%.*물고기 2초 정지/);
  assert.ok(ui.seriMake.disabled);assert.match(ui.seriMissing.textContent,/1개 부족/);
  hero.bag.witchFragment=10;sync();assert.equal(ui.seriMissing.textContent,'');
  confirmation.confirm=async()=>false;await ui.seriMake.onclick();assert.equal(orders.length,0);
@@ -70,7 +70,7 @@ test('crafting reflects current materials and ownership and ignores double taps'
  await Promise.all([ui.seriMake.onclick(),ui.seriMake.onclick()]);
  assert.equal(orders.length,1);assert.equal(orders[0].action,'rpg');assert.equal(orders[0].op,'witchCraft');
  assert.deepEqual(receipts,['witchHat']);assert.ok(ui.seriMake.disabled);
- choose('witchCloak');assert.match(ui.seriMissing.textContent,/10개 부족/);
+ choose('witchCloak');assert.match(ui.seriEffect.textContent,/버티기 한도 \+25%.*릴링 회수량 \+15%/);assert.match(ui.seriMissing.textContent,/10개 부족/);
 });
 
 test('an interrupted craft retries the same request and a changed hero cancels confirmation',async()=>{

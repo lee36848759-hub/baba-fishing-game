@@ -13,6 +13,7 @@ function slice(a,b){
  return page.slice(from,to);
 }
 const logic=[
+ slice('function fightWearNotice(', 'let megaWarning='),
  slice('function escapeReason(', 'function fishContact('),
  slice('function controlsLocked(){','function drawCriticalStamp('),
  slice('function useSoulDrain(){','function syncFightButtons(){'),
@@ -28,6 +29,7 @@ function fight({ghost=false,mega=false,boss=false,equipped=true,rolls=[]}={}){
  const nodes={};
  const $=id=>nodes[id]??={
   hidden:true,disabled:true,textContent:'',style:{},classList:{contains:()=>false},
+  querySelector:selector=>$(id+' '+selector),
   flags:new Set(),hasAttribute(key){return this.flags.has(key)},
   toggleAttribute(key,active){if(active)this.flags.add(key);else this.flags.delete(key)}
  };
@@ -35,7 +37,7 @@ function fight({ghost=false,mega=false,boss=false,equipped=true,rolls=[]}={}){
   mega,megaPower:5,megaPressure:1,burstDuration:mega?10:2,soulAttempts:equipped?2:undefined};
  const noop=()=>{};
  const v=vm.createContext({
-  RPG,kingdomFish,BABA:{hero:()=>hero},$,Math:Object.assign(Object.create(Math),{random:()=>rolls.shift()??.95}),
+  RPG,kingdomFish,castAngler:hero,BABA:{hero:()=>hero},$,Math:Object.assign(Object.create(Math),{random:()=>rolls.shift()??.95}),
   document:{body:{setAttribute:noop}},calmMotion:{matches:true},activePlayId:'one',
   phase:'fight',fishingPaused:false,currentLocation:'ghostIsland',time:12,fightAge:4.25,
   assignedCatch:f,fish:{name:f.name,power:3,pattern:{frequency:2.5}},
@@ -110,6 +112,7 @@ test('the captain arrives during preparation; inaccessible states do not consume
  v.phase='bite';await v.cast();
  assert.equal(f.soulAttempts,2);
  v.syncGhostFight();
+ assert.match($('captainArrival small').textContent,/유령섬.*메가급.*보스/);
  assert.equal($('captainArrival').hidden,false);assert.equal($('soulDrain').disabled,true);
  v.useSoulDrain();
  v.fightAge=3;v.syncGhostFight();assert.equal($('captainArrival').hidden,true);
@@ -128,4 +131,76 @@ test('the jacket in the shirt slot can deliver a named MAX critical alongside th
  hero.hat='captainHat';hero.shirt='captainJacket';
  v.usePower();
  assert.equal(f.instantLandSource,'선장의 자켓');assert.equal(v.energy,0);
+});
+
+async function witchCaptain({electric=false,hat=true,cloak=true}={}){
+ const {v,f,hero,$}=fight({boss:true,mega:true});
+ hero.xp=RPG.xpForLevel(150);
+ if(hat)hero.hat='witchHat';
+ if(cloak)hero.shirt='witchCloak';
+ if(electric)Object.assign(hero,{rod:'electricRod',reel:'electricReel'});
+ Object.assign(f,{castRod:hero.rod,castReel:hero.reel});
+ v.phase='bite';await v.cast();
+ v.fightAge=4.25;
+ const outcomes=[];
+ v.finish=(won,reason)=>outcomes.push([won,reason]);
+ return {v,f,$,outcomes};
+}
+
+test('the witch set waits for over 100%, holds the captain at 30% for two seconds, then leaves the electric reset intact',async()=>{
+ const {v,f,$,outcomes}=await witchCaptain({electric:true});
+ v.tension=100;v.update(0);
+ assert.equal(v.tension,100);assert.equal(v.runningFish,true);
+ assert.ok(!f.healthKit.rewindUsed);assert.equal(f.electricResetAt,undefined);
+ const frame=1/32;
+ v.update(frame);
+ const start=v.fightAge,motion=v.fishMotion,distance=v.dist,energy=v.energy;
+ assert.equal(f.healthKit.rewindUsed,true);
+ assert.equal(f.rewindUntil,start+2);assert.equal(f.electricResetAt,undefined);
+ assert.equal(v.tension,30);assert.equal(v.runningFish,false);
+ assert.equal($('tensionText').textContent,'30%');
+ assert.equal($('tensionBar').style.transitionDuration,'0s');
+ assert.match($('state').textContent,/시간 역행.*2초/);
+ for(let i=1;i<64;i++){
+  v.update(frame);
+  assert.equal(v.runningFish,false);assert.equal(v.tension,30);
+  assert.equal(v.fishMotion,motion);assert.equal(v.dist,distance);assert.equal(v.energy,energy);
+ }
+ v.update(frame);
+ assert.equal(v.fightAge,start+2);assert.equal(v.runningFish,true);
+ assert.ok(v.fishMotion>motion&&v.dist>distance&&v.tension>30);
+ v.tension=99;v.update(frame);
+ assert.equal(f.electricResetAt,v.fightAge);assert.equal(v.tension,0);
+ assert.equal(f.rewindUntil,start+2);assert.deepEqual(outcomes,[]);
+ v.tension=99;v.update(frame);
+ assert.deepEqual(outcomes,[[false,'snap']]);
+});
+
+test('the set saves one winding overload without an electric reel and neither single piece can save a line',async()=>{
+ const {v,f,outcomes}=await witchCaptain();
+ v.tension=95;v.holdingReel=true;
+ v.update(.01);
+ assert.ok(v.lastReelRecovery>0);assert.equal(v.tension,30);
+ assert.equal(f.rewindUntil,v.fightAge+2);assert.deepEqual(outcomes,[]);
+ v.holdingReel=false;v.fightAge=f.rewindUntil;v.tension=99;v.update(.05);
+ assert.deepEqual(outcomes,[[false,'snap']]);
+ for(const gear of [{hat:false},{cloak:false}]){
+  const single=await witchCaptain(gear);
+  single.v.tension=99;single.v.update(.05);
+  assert.deepEqual(single.outcomes,[[false,'snap']]);assert.ok(!single.f.healthKit.rewindUsed);
+ }
+});
+
+test('rewind follows the play clock and freezes only the fish while drag and winding stay live',async()=>{
+ const {v,f}=await witchCaptain();
+ v.tension=101;v.update(0);
+ const start=v.fightAge,at=v.fishMotion,distance=v.dist;
+ assert.equal(f.rewindUntil,start+2);assert.equal(v.tension,30);
+ v.fishingPaused=true;v.update(20);v.fishingPaused=false;
+ assert.equal(v.fightAge,start);
+ v.holdingDrag=true;v.update(.05);
+ assert.ok(v.tension<30);assert.equal(v.dist,distance);
+ v.holdingDrag=false;v.holdingReel=true;v.update(.05);
+ assert.ok(v.dist<distance);assert.equal(v.fishMotion,at);
+ assert.equal(f.rewindUntil,start+2);assert.equal(v.runningFish,false);
 });

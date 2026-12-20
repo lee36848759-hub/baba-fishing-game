@@ -11,11 +11,11 @@ const {RPG,waters,profiles}=runInNewContext([
  ';({RPG,waters,profiles})'
 ].join('\n'));
 
-function cast(loc,megaDraw,pools=waters){
+function cast(loc,gradeDraw,pools=waters){
  const s=RPG.fresh();
  RPG.command(s,'create','nami');
  Object.assign(RPG.current(s),{xp:RPG.xpForLevel(99),rod:'deepSeaRod',reel:'rainbowReel'});
- return RPG.roll(s,loc,pools,profiles,()=>.5,false,()=>megaDraw);
+ return RPG.roll(s,loc,pools,profiles,()=>.5,false,()=>gradeDraw);
 }
 
 function checkBursts(f,first,second){
@@ -30,17 +30,21 @@ function checkBursts(f,first,second){
  assert.equal(at(secondEnd+2.801).rushNumber,1);
 }
 
-for(const [draw,mega] of [[.02,false],[.02-1e-12,true]]){
- test('all 60 Poseidon '+(mega?'megas':'champions')+' gain 25% rush force and duration at each stage',()=>{
+// The exclusive Ultra interval starts where the Mega interval ends.
+const grades=[[.025,'champions'],[.02,'ultras'],[.02-1e-12,'megas']];
+for(const [draw,grade] of grades){
+ test('all 60 Poseidon '+grade+' gain 25% rush force and duration at each stage',()=>{
+  const mega=grade==='megas',ultra=grade==='ultras',second=ultra?3:2.5;
   const names=waters.poseidonSea;
   assert.equal(names.length,60);
   const seen=[new Set(),new Set(),new Set()];
-  const base=mega?10+6*draw:2.6+1.4*.5;
+  const base=mega||ultra?10+6*draw:2.6+1.4*.5;
   const other=cast('fishing',draw);
   assert.equal(!!other.mega,mega);
+  assert.equal(!!other.ultra,ultra);
   assert.equal(other.rushPower??1,1);
   assert.equal(other.burstDuration,base);
-  if(mega)checkBursts(other,base,2.5);
+  if(mega||ultra)checkBursts(other,base,second);
 
   // Rotate the full pool under fixed draws so every species appears in each slot.
   for(let i=0;i<names.length;i++){
@@ -51,9 +55,10 @@ for(const [draw,mega] of [[.02,false],[.02-1e-12,true]]){
     assert.equal(f.stage,stage);
     assert.ok(f.champion&&!f.boss);
     assert.equal(!!f.mega,mega);
+    assert.equal(!!f.ultra,ultra);
     assert.equal(f.rushPower,1.25);
     assert.equal(f.burstDuration,base*1.25);
-    if(mega)checkBursts(f,base*1.25,2.5*1.25);
+    if(mega||ultra)checkBursts(f,base*1.25,second*1.25);
     else assert.equal(RPG.megaRush(f,4),null);
     seen[stage-1].add(f.name);
     caught.add(f.name);
@@ -65,22 +70,23 @@ for(const [draw,mega] of [[.02,false],[.02-1e-12,true]]){
  });
 }
 
-test('both mega bursts and the champion burst increase pull and line load only while charging',()=>{
+test('both Mega and Ultra bursts and the champion burst increase pull and line load only while charging',()=>{
  const html=read('index.html');
  const start=html.indexOf('const fishStrength=energy==='),end=html.indexOf('if(winding&&time>=reelNext)',start);
  assert.ok(start>=0&&end>start);
  const measure=runInNewContext(`(assignedCatch,runningFish)=>{
   let tension=0,dist=0;
   const energy=100,dt=.05,holdingDrag=false,holdingReel=false,stunned=false;
+  const fightPoint=assignedCatch.witchSource||assignedCatch.loc,frozen=false;
   const wave=.5,surgeStrength=1,p=5,island=false,fight={rush:1,rushTension:1,holdTension:1};
   ${html.slice(start,end)}
   return [dist,tension];
  }`);
- for(const draw of [.02,.019]){
+ for(const [draw] of grades){
   const f=cast('poseidonSea',draw),base={...f,rushPower:1};
   assert.deepEqual(measure(f,false),measure(base,false));
-  for(const age of f.mega?[4.1,4+f.burstDuration+.8]:[4.1]){
-   const active=f.mega?RPG.megaRush(f,age).inRush:true;
+  for(const age of f.mega||f.ultra?[4.1,4+f.burstDuration+.8]:[4.1]){
+   const active=f.mega||f.ultra?RPG.megaRush(f,age).inRush:true;
    assert.ok(active);
    const current=measure(f,active);
    measure(base,active).forEach((value,i)=>{

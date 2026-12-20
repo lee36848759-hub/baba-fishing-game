@@ -2,6 +2,7 @@
 // Only visual state lives here. Replays use ticks and controls, never frame timing.
 function createCupPainter({fishingGear,animateRodMotion,paintFirstPerson,calmMotion}){
  let previous,gear,pose,arena,stamp=0,nextPaint=-Infinity,wave=-1,kick=0,lastFlash=null;
+ let swimmingAt=0;
  const splashes=[];
  const strokes=new Set(['power','max','doubleMax','moonMax','critical']);
  return function drawFishing(canvas,g){
@@ -47,12 +48,16 @@ function createCupPainter({fishingGear,animateRodMotion,paintFirstPerson,calmMot
    if(!reduced&&strokes.has(lastFlash?.key)&&g.t-lastFlash.at<6)kick=1;
   }
   const near=Math.max(0,Math.min(1,1-g.distance/g.initial));
-  const side=(g.index%2?1:-1)*(.7+.24*Math.sin(time*1.45));
+  const frozen=!g.wait&&!critical&&g.t<g.rewindUntil;
+  if(!frozen)swimmingAt=time;
+  const aim=pose.aim;
+  const side=(g.index%2?1:-1)*(.7+.24*Math.sin(swimmingAt*1.45));
   animateRodMotion(pose,dt,time,gear,g.wait?0:g.tension,run?1.5:0,
     drag,reel,critical,kick,side);
+  if(frozen&&aim!=null)pose.aim=aim;
   kick=Math.max(0,kick-2.3*dt);
-  const point={x:w*(.5+.085*pose.aim+.013*Math.sin(time*1.3)),
-   y:horizon+(h-horizon)*(.23+.16*near+.018*Math.sin(time*.82))};
+  const point={x:w*(.5+.085*pose.aim+.013*Math.sin(swimmingAt*1.3)),
+   y:horizon+(h-horizon)*(.23+.16*near+.018*Math.sin(swimmingAt*.82))};
   for(let i=splashes.length-1;i>=0;i--){
    const drop=splashes[i];
    drop.life-=dt;
@@ -70,5 +75,6 @@ function createCupPainter({fishingGear,animateRodMotion,paintFirstPerson,calmMot
    glow:Math.min(1,(g.glow||0)/(12*g.config.rate)),
    burst:lastFlash?.key==='doubleMax'&&g.t-lastFlash.at<12};
   paintFirstPerson(ctx,w,h,time,pose,gear,angler,point,point,null,frame);
+  if(frozen)SeriRewind.draw(ctx,w,h,2-(g.rewindUntil-g.t)/g.config.rate,reduced);
  };
 }

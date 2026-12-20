@@ -17,7 +17,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
  // Rules 12 raise only the MAX ceiling for an active pet.
  // Rules 13 use grade-specific MAX odds and Christopher's ring stun.
  // Rules 14 lower Mega and Ultra base MAX chances. Replay older tickets at their issued rates.
- const rules=14,successXp=3,championChance=course?.championChance??.30,megaChance=.05;
+ // Rules 15 enable witch gear stats and the once-per-fight tension reset.
+ const rules=15,successXp=3,championChance=course?.championChance??.30,megaChance=.05;
  const ultraChance=course?.ultraChance??RPG.ultraChance*2.5,rushMultiplier=course?.rushMultiplier??1.5;
  const rate=20, ticks=rate*duration, target=course?.target??6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
@@ -95,6 +96,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   g.arrived=g.t;
   scheduleRush(g,true);
   g.reset=false;
+  if(cfg.rules>=15){g.rewindUsed=false;g.rewindUntil=0}
   g.hitUntil=0;
   g.wait=0;
   g.wave++;
@@ -107,6 +109,11 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   if(config.v===2&&('shirt2' in config.angler||config.angler.shirt==='captainHat')){
    config={...config,angler:{...config.angler}};
    RPG.normalizeClothing(config.angler);
+  }
+  // Before rules 15 the same IDs denoted cosmetic clothing. Preserve the
+  // original loadout (including the ordinary shirt limit) for old replays.
+  if(config.v===2&&!(config.rules>=15)&&(config.angler.hat==='witchHat'||config.angler.shirt==='witchCloak')){
+   config={...config,angler:{...config.angler,legacyWitch:true}};
   }
   const g={config,t:0,seed:config.seed,wave:0,caught:[],missed:0,charge:0,mode:0,flash:null};
   if(config.v===2)g.glow=0;
@@ -199,7 +206,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   if(g.wait)return 'next';
   if(g.critical)return 'critical';
   if(g.t<g.hitUntil)return 'stun';
-  if(g.t<g.blockUntil)return 'reel';
+  if(g.t<g.rewindUntil||g.t<g.blockUntil)return 'reel';
   if(g.t>=g.rush&&g.t<g.until)return 'rush';
   const warning=g.config.rules>=3?8:14;
   if(g.t>=g.rush-warning&&g.t<g.rush)return 'warning';
@@ -333,7 +340,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    }
    return;
   }
-  if(g.t===g.rush&&cfg.angler.jig==='devilJig'&&random(g)<.10){
+  const frozen=g.t<g.rewindUntil;
+  if(!frozen&&g.t===g.rush&&cfg.angler.jig==='devilJig'&&random(g)<.10){
    stun(g,5);signal(g,'stun');
   }
   if(stage(g)==='rush'&&!g.mode&&!g.held&&f.holdStunChance>0){
@@ -359,7 +367,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    }
   }
   spend(g,((rush?2:.3)+(drag?.2:0))/rate);
-  exhaust(g,(stunned?0:rush?2.4:.3)/rate);
+  exhaust(g,(stunned||frozen?0:rush?2.4:.3)/rate);
   if(pull&&g.t>=g.nextTurn){
    g.nextTurn=g.t+Math.round(.39*rate/reelRate);
    spend(g,1);
@@ -378,7 +386,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   }else if(drag){
    g.tension-=45*f.drag/rate;
    g.distance+=.7*f.dragDistance/rate;
-  }else if(!pull)g.tension-=12/rate;
+  }else if(!pull&&!frozen)g.tension-=12/rate;
   if(pull&&!g.reelMiss){
    const finish=(g.energy<=30||g.distance<=g.initial*.3)?f.predatorFinish:1;
    const recovery=rush?(cfg.cupRules>=2?0:.25):stunned?1.32:1;
@@ -389,7 +397,15 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   tickKit(g);
   g.charge=Math.min(cfg.cooldown,g.charge+1);
   g.tension=stunned?0:Math.max(0,g.tension);
-  if(g.tension>=100&&cfg.electric&&!g.reset){
+  // A paired catch shares one charge. At exactly 100 a remaining safeguard
+  // can still trigger on the next rise. The next two seconds are calm, not
+  // a stun: reeling works at normal speed and tension is not forced to zero.
+  if(g.tension>=100&&cfg.rules>=15&&!g.rewindUsed&&RPG.witchSet(cfg.angler)){
+   if(g.tension>100){
+    g.rewindUsed=true;g.rewindUntil=g.t+1+2*rate;
+    g.tension=30;signal(g,'rewind');
+   }
+  }else if(g.tension>=100&&cfg.electric&&!g.reset){
    if(g.tension>100){g.reset=true;g.tension=0;signal(g,'electric')}
   }else if(g.tension>=100){resolve(g,false);return}
   if(g.distance<=0)resolve(g,true);
