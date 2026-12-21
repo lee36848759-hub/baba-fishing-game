@@ -537,6 +537,10 @@
    const cost=RPG.mobidonCraftCost.toLocaleString('ko-KR')+'코인';
    hint.textContent+=' 대기 화면에서 박사의 연구실을 여세요. '+RPG.epicEquipment.mobidonReel.name+' 제작에는 '+materials+'와 '+cost+'이 필요합니다.';
   }
+  if(['glacierRoad','witchIsland','scientistIsland','volcanoIsland','tradeHarbor'].includes(key)){
+   const who=key==='tradeHarbor'?'로빈슨은 내 스턴을':key==='witchIsland'?'소환된 보스 19종은 모두 내 스턴과 즉사를':'보스는 내 스턴과 즉사를';
+   hint.textContent+='\n'+who+' '+RPG.counterChance(key,true)*100+'% 확률로 반사합니다. 장비의 카운터 무효가 발동하면 원래 효과와 반사가 함께 취소됩니다.';
+  }
   if(key==='tradeHarbor'){
    const {death,stun,seconds}=HarborDuel.rules;
    hint.textContent+='\n선장이 줄을 당길 때마다 스턴('+seconds+'초) '+Math.round(stun*100)+'%, 데스(즉시 패배) '+Math.round(death*100)+'%입니다. 드랙으로 피할 수 없으며 장비의 카운터 무효가 발동하면 막을 수 있습니다.';

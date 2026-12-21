@@ -44,12 +44,14 @@ test('Lv.150 orb draws all 19 original bosses uniformly and rejects ordinary fis
  }
 });
 
-test('orb bosses retain their own size, rush, counter and fixed or random grades',()=>{
+test('orb bosses use the island counter but retain native size, rush and fixed or random grades',()=>{
  const {cast,state}=setup();
  state.crystalGateUnlocked=true;
  for(const name of pool){
   const f=cast(name),native=cast(name,undefined,undefined,f.witchSource);
-  for(const key of ['kg','cm','champion','mega','ultra','burstDuration','rushPower','counterChance','glacierPeak','coinBag']){
+  assert.equal(f.counterChance,.50,name);
+  assert.equal(native.counterChance,['crystalGate','crystalCastle','glacierRoad'].includes(f.witchSource)?.50:undefined,name);
+  for(const key of ['kg','cm','champion','mega','ultra','burstDuration','rushPower','glacierPeak','coinBag']){
    assert.equal(f[key],native[key],name+' '+key);
   }
   if(f.witchSource==='glacierRoad'){

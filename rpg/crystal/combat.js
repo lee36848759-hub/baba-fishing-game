@@ -2,12 +2,10 @@
 // is known. Unrelated encounters and unequipped guards consume no rolls.
 const CrystalCombat=(()=>{
  function counter(fish,hero,rand=Math.random){
-  const point=fish?.witchSource||fish?.loc;
-  if(point!=='crystalGate'&&point!=='crystalCastle')return null;
-  // One counter check per landed effect, even when both knights are in the water.
-  const chance=point==='crystalCastle'?.50:
-   Math.max(...RPG.landedFish(fish).map(item=>item.counterChance??(item.boss?.50:.30)));
-  if(rand()>=chance)return null;
+  if(!fish)return null;
+  // One roll for a pair. Recompute for old tickets and live tug opponents.
+  const chance=Math.max(...RPG.landedFish(fish).map(item=>RPG.counterChance(fish.loc,item.boss)));
+  if(!chance||rand()>=chance)return null;
   const {reflectGuard}=RPG.crystalStats(hero);
   return reflectGuard>0&&rand()<reflectGuard?'guard':'reflect';
  }
