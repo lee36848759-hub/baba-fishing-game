@@ -232,6 +232,21 @@
    hint: "Lv.150부터 세리의 집에서 구슬에 손을 대면 지난 항해의 보스 19종 중 하나가 무작위로 등장합니다. 낚싯줄을 던질 때 출조권 1장을 씁니다. 메가급·울트라급 출현 확률은 각 보스의 원래 포인트와 같습니다. 보스를 낚으면 영혼의 정수를 얻고, 30% 확률로 마녀의 의류 조각 1개를 추가로 얻습니다.",
    items:['soulEssence','witchFragment','seriOrb','witchHat','witchCloak']
   },
+  scientistIsland: {
+   title: "과학자들의 섬, 바다 밑에서 들려온 박동",art:'rpg/scientist/island.webp',
+   story: [
+    "마녀의 섬을 떠난 이튿날, 망원경으로 부두를 살피던 친구가 소리쳤다. “저기 흰옷 입은 사람들이 손을 흔들어!” 우리도 신이 나서 손을 흔들었다. 조금 더 가까이 가서야 그들이 두 팔로 커다란 가윗자를 그리고 있다는 걸 알았다.",
+    "“배를 돌려! 놈들이 돌아온다!”",
+    "뱃전 바로 옆으로 상어 한 마리가 지나갔다. 꼬리가 둘이었다. 두 꼬리가 번갈아 물을 칠 때마다 등에서 검은 실밥이 쭉 당겨졌다.",
+    "부두 끝에 선 박사가 우리 쪽으로 가죽 수첩을 던졌다. 첫 장엔 물고기 그림과 함께 ‘꼬리를 하나 더 달면 두 배로 빨라질까?’라는 글이 적혀 있었다. 그 아래엔 다른 필체로 짧게 한 줄. ‘수조 벽부터 두껍게 만들 걸 그랬어.’",
+    "박사들은 서로 다른 물고기의 몸을 실로 꿰매 합성어를 만들었다고 했다. 수조를 깨고 달아난 실험체들이 앞바다를 차지한 뒤로는 배 한 척 띄우지 못했다며 우리에게 도움을 청했다.",
+    "그때 발밑에서 쿵, 쿵, 갑판이 울렸다. 수첩 맨 앞에 접혀 있던 큰 종이를 펼쳤다. 향유고래의 몸에 메갈로돈의 턱과 등지느러미를 단 실험체. 가슴에 그려진 톱니바퀴 위로 붉은 잉크가 번져 있었다.",
+    "‘No.000 포식왕 모비돈. 심장이 뛰기 시작하면 배를 묶은 밧줄부터 풀 것.’",
+    "나는 서둘러 매듭을 풀었다. 친구는 벌써 낚싯대를 양손으로 움켜쥐고 있었다."
+   ],
+   hint: "Lv.160부터 낚시할 수 있습니다. 합성어 60종은 모두 메가급 이상입니다. 보스 포식왕 모비돈은 항상 울트라급이며, 낚으면 20% 확률로 기계 심장 1개를 얻습니다.",
+   items:['machineHeart']
+  },
   glacierRoad: {
    title: "빙하의 길, 북극성을 따라",
    story: [
@@ -329,7 +344,7 @@
   #voyageLog .logScene{display:block;width:100%;height:auto;border-radius:4px}
   #voyageLog .logScene:is([data-spot=kuwaIsland],[data-spot=oceanLight]){aspect-ratio:16/9;object-fit:cover;object-position:center 12%}
   #voyageLog .logScene[data-spot=oceanLight]{object-position:center 22%}
-  #voyageLog .logScene[data-spot=witchIsland]{aspect-ratio:1;object-fit:cover;object-position:center top}
+  #voyageLog .logScene:is([data-spot=witchIsland],[data-spot=scientistIsland]){aspect-ratio:1;object-fit:cover;object-position:center top}
   #voyageLog .entry p{margin:.8em 0;overflow-wrap:break-word}
   #voyageLog .pencil{color:#63533f;border-left:2px solid #917856;padding-left:12px}
   #voyageLog .keepsakes img{width:48px;height:48px;object-fit:contain;vertical-align:middle}
@@ -441,6 +456,7 @@
   if(key==='ghostIsland')art.alt='초승달 아래 유령섬과 바다에 반쯤 잠긴 난파선';
   witch.hidden=key!=='witchIsland';witch.open=false;
   if(key==='witchIsland')art.alt='고요한 밤바다에 나타난 마녀의 섬과 달빛 아래 불이 켜진 마을';
+  if(key==='scientistIsland')art.alt='합성어가 연구소를 탈출해 점령한 과학자들의 섬 앞바다';
   glacier.hidden=key!=='glacierRoad';glacier.open=false;
   if(key==='glacierRoad'){
    art.alt='아침 햇살을 받은 빙하 사이에서 어부 두 명씩 탄 배 세 척이 낚시하는 모습';
@@ -462,6 +478,11 @@
   art.src=page.art||'rpg/voyage/'+key+'.webp';
   entry.replaceChildren(...page.story.map(paragraph));
   hint.textContent=page.hint||'';
+  if(key==='scientistIsland'){
+   const materials=Object.entries(RPG.mobidonRecipe).map(([id,n])=>RPG.goods[id].name+' '+n+'개').join(', ');
+   const cost=RPG.mobidonCraftCost.toLocaleString('ko-KR')+'코인';
+   hint.textContent+=' 대기 화면에서 박사의 연구실을 여세요. '+RPG.epicEquipment.mobidonReel.name+' 제작에는 '+materials+'와 '+cost+'이 필요합니다.';
+  }
   if(key==='crystalCastle'&&castleOpen){
    entry.append(paragraph('두 기사를 모두 낚자 정문이 열렸다. 우리를 맞으러 나온 여왕은 옷깃의 무늬를 보더니 성의 도서관에 있는 책을 기억해 냈다. 그림 속 아이들이 우리와 똑같은 옷을 입고 있었다고 한다.'),
     paragraph('“해가 지거든 북쪽을 바라보세요. 북극성을 따라가면 집에 닿을 거예요.”'),

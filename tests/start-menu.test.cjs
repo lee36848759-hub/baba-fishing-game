@@ -32,7 +32,8 @@ function lobby() {
   $('location').value = 'fishing'; $('blockedMain').hidden = true;
   const ctx = vm.createContext({
     $, phase: 'menu', boardScroller: { scrollTop: 91 }, document: { body: { dataset: {} }, hidden: false },
-    BABA: { shopState: () => ({}), hero: () => hero }, RPG: { pointLevelLock:base.pointLevelLock, crystalGateLock: () => '', level: () => 1, tackleReady: () => true, breadStock: () => 0, bungmanLocation: () => null },
+    BABA: { shopState: () => ({}), hero: () => hero }, memberId:'fixture',
+    RPG: { ...base, crystalGateLock: () => '', breadStock: () => 0, bungmanLocation: () => null },
     needsLogin: false, currentLocation: 'fishing', locationNames: { fishing: '앞바다', rocks: '갯바위' }, saving: false,
     FightRig: { prepareGear: noop }, gearArt: noop, anglerSprites: noop, victorySprite: noop, updateSpot: noop,
     syncHarborMusic: noop, updateRecords: noop, refreshTreasureNews: noop, renderSave: noop, displayQuota: noop,
@@ -86,7 +87,7 @@ test('ready lobby exit costs no trip and restores the chosen spot, scroll, and o
 });
 
 test('quota, level and equipment blocks offer a return without sending a cast', async () => {
-  const { $, ctx, calls } = lobby();
+  const { $, ctx, calls, hero } = lobby();
   for (const block of ['level', 'quota', 'gear']) {
     $('location').value = block === 'level' ? 'scylla' : 'fishing';
     ctx.quotaRemaining = block === 'quota' ? 0 : 1;
@@ -99,8 +100,10 @@ test('quota, level and equipment blocks offer a return without sending a cast', 
       $('readyMain').click();assert.equal(ctx.phase,'menu');continue;
     }
     if (block === 'gear') {
-      ctx.RPG.tackleReady = () => false; ctx.RPG.tackleMessage = '장비를 확인해 주세요.';
+      hero.rod='staffUpper';
       await ctx.cast();
+      assert.equal($('modalDesc').textContent,ctx.RPG.tackleMessage);
+      delete hero.rod;
     }
     assert.equal($('blockedMain').hidden, false, block);
     $('blockedMain').click();
@@ -109,6 +112,26 @@ test('quota, level and equipment blocks offer a return without sending a cast', 
   assert.equal(calls.length, 0);
   ctx.quotaRemaining = 0; ctx.RPG.bungmanLocation = () => 'fishing';
   await ctx.start(); assert.equal(ctx.phase, 'ready', '벙맨 keeps its free outing');
+});
+
+test('a broken rod or reel blocks both entering the ready scene and casting from it',async()=>{
+ const {ctx,$,hero,calls}=lobby();
+ for(const slot of ['rod','reel']){
+  hero.condition={rod:1,reel:1,[slot]:0};
+  await ctx.start();
+  assert.equal(ctx.phase,'menu');
+  assert.match($('modalDesc').textContent,/내구도가 0/);
+  $('blockedMain').click();
+  hero.condition[slot]=1;
+  await ctx.start();
+  assert.equal(ctx.phase,'ready');
+  hero.condition[slot]=0;
+  await ctx.cast();
+  assert.equal(ctx.phase,'menu');
+  assert.match($('modalDesc').textContent,/내구도가 0/);
+  $('blockedMain').click();
+ }
+ assert.deepEqual(calls,[]);
 });
 
 test('an unresolved cast cannot navigate away mid-request and reuses its play ID after a lost response', async () => {
@@ -158,7 +181,7 @@ test('point numbers and star ratings follow the selector order without changing 
   assert.ok(o.textContent.startsWith(String(i+1).padStart(2,'0')+'. '));
   assert.equal(o.textContent.split('★')[0].trim(),names[o.value]);
  }
- for(const [i,key,stars,level] of [[11,'blackRoad',7,85],[12,'blackSea',7,90],[13,'descendantsSea',5,95]]){
+ for(const [i,key,stars,level] of [[11,'blackRoad',7,85],[12,'blackSea',7,90],[13,'descendantsSea',5,95],[23,'scientistIsland',7,160]]){
   assert.equal(options[i].value,key);
   assert.equal(options[i].textContent.split('★').length-1,stars);
   assert.ok(options[i].textContent.includes('Lv.'+level));
@@ -190,14 +213,14 @@ test('Black Road always admits visitors but only allows fishing at Lv85 after th
   assert.equal(calls.length,0);
 });
 
-test('all 23 scenery previews skip timed dialogs, tickets, NPC challenges and play locks',async()=>{
+test('all 24 scenery previews skip timed dialogs, tickets, NPC challenges and play locks',async()=>{
  const {ctx,$,calls,hero}=lobby();
  ctx.PoseidonSea={prepare:async()=>{}};
  ctx.DarkSea={prepareScene:async()=>{}};
  ctx.BABA.blackRoadLock=()=> '몽환섬지기';
  let reads=0;$('openLogbook').click=()=>reads++;
  const points=[...section('<select id="location"','</select>').matchAll(/<option value="([^"]+)">[^<]*Lv\.(\d+)/g)];
- assert.equal(points.length,23);
+ assert.equal(points.length,24);
  const RPG=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../rpg/model.js'),'utf8')+'\nRPG');
  for(const [,spot,level] of points){
   $('location').value=spot;
@@ -214,7 +237,32 @@ test('all 23 scenery previews skip timed dialogs, tickets, NPC challenges and pl
   assert.equal($('cast').textContent,'📖 항해일지');
   await ctx.cast();$('readyMain').click();
  }
- assert.equal(reads,45);assert.deepEqual(calls,[]);
+ assert.equal(reads,47);assert.deepEqual(calls,[]);
+});
+
+test('the scientist introduction can be cancelled and opening the lab never casts a line',async()=>{
+ const {ctx,$,hero,calls}=lobby();
+ $('location').value='scientistIsland';
+ hero.xp=ctx.RPG.xpForLevel(160);
+ let accepted=false,visits=0;
+ ctx.BABA.scienceLab={async introduce(member){
+  assert.equal(member,ctx.memberId);
+  visits++;
+  return accepted;
+ }};
+ await ctx.start();
+ assert.equal(visits,1);assert.equal(ctx.phase,'menu');
+ accepted=true;
+ await ctx.start();
+ assert.equal(visits,2);assert.equal(ctx.phase,'ready');
+ assert.equal(ctx.currentLocation,'scientistIsland');
+ assert.equal($('cast').textContent,'채비 투하');
+ $('scienceLab').open=true;
+ await ctx.cast();
+ assert.deepEqual(calls,[]);assert.equal(ctx.phase,'ready');
+ $('scienceLab').open=false;
+ await ctx.cast();
+ assert.equal(calls.length,1);assert.equal(ctx.phase,'waiting');
 });
 
 test('the house can be visited before paying and the orb opens one ready scene',async()=>{

@@ -10,6 +10,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  const timed='암흑의 공포와 대양을 가르는 빛에서는 성공 시에만 획득 가능';
  const aliases={knight:'knightReel',royalrod:'royalRod'};
  const prototypes={
+  mobidonReel:[RPG.epicEquipment.mobidonReel.name,'reel'],
   knightReel:[RPG.epicEquipment.knight.name,'reel'],royalRod:[RPG.epicEquipment.royalrod.name,'rod'],
   fusionRod:[RPG.epicEquipment.fusionRod.name,'rod'],fusionReel:[RPG.epicEquipment.fusionReel.name,'reel'],
   crystalRod:[RPG.epicEquipment.crystalRod.name,'rod'],crystalReel:[RPG.epicEquipment.crystalReel.name,'reel'],
@@ -92,6 +93,8 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(['kuwaFruit'],['kuwaIsland'],{extra:'이장님의 새총 도전에서 5마리 명중'});
  add(['kuwaJig'],['kuwaIsland'],{craft:'쿠와 열매 5개로 소모용 지그 2개 교환'});
  add(['kuwaPendant'],['kuwaIsland'],{craft:'쿠와 열매 100개로 이장님에게 제작 · 캐릭터당 1회'});
+ add(['machineHeart'],['scientistIsland'],{boss:'포식왕 모비돈',extra:'박사의 연구소에서 심장 릴 제작에 사용'});
+ add(['mobidonReel'],['scientistIsland'],{craft:'과학자들의 섬 · 박사의 연구소에서 제작',extra:RPG.epicEquipment.mobidonReel.options});
  add(['oceanCompass'],['oceanLight'],{extra:'90초 안에 5마리 이상 낚으면 획득 가능 · 착용 Lv.140 · '+RPG.accessoryEffect('oceanCompass',1)});
  add(RPG.glacierRecipes,['glacierRoad'],{craft:'빙하의 길 · 방한복 장인에게 제작',
   extra:'Lv.123부터 대기 화면 오른쪽 장인을 누르세요. 한 부위당 고래가죽과 고래수염 각 1개 · 4부위 착용 시 결빙 면역'});

@@ -110,7 +110,8 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
     <button type="button" data-cv="bingoToggle" aria-expanded="false" aria-controls="cvBingoCard" hidden>
      <span data-cv="bingoLabel">빙고판 보기</span><strong data-cv="lines">0 / 3줄</strong>
     </button>
-    <div class="cv-cues"><strong data-cv="signal" role="status"></strong><span data-cv="effect"></span></div>
+    <div class="cv-cues"><strong data-cv="signal" role="status"></strong>
+     <div data-cv="heartbeat" role="status" hidden></div><span data-cv="effect"></span></div>
     <div data-cv="card" id="cvBingoCard" hidden>
      <div class="cv-caption"><strong>내 빙고판</strong><small><i></i>입질 <i></i>획득 <i></i>완성</small></div>
      <div data-cv="board" aria-label="내 빙고판"></div>
@@ -153,7 +154,7 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
  let rankRequest=0,records=null,category='bingo',rankTimer,rankMonth;
  let creation='',chatRoom=null;
  const history=new Map();
- let boardKey='',markKey='',playerKey='',lastTick=-1,lastFlash='',lastStage='',localScore=null;
+ let boardKey='',markKey='',playerKey='',lastTick=-1,lastFlash='',lastStage='',lastHeartbeat=null,localScore=null;
  function status(message){
   text(ui.status,message||'');
   ui.status.hidden=!message;
@@ -558,6 +559,15 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
    lastStage=stage;
    set(dlg,'stage',stage);text(ui.signal,signals[stage]||'');
    if(stage==='warning'&&interactive){tone('warning');vibrate(65)}
+  }
+  const beat=g.kit?.heartbeat;
+  ui.heartbeat.hidden=!beat?.turns||!interactive||g.wait>0||stage==='critical';
+  if(!ui.heartbeat.hidden){
+   text(ui.heartbeat,'HEART BEAT! · '+beat.turns+'회');
+   if(lastHeartbeat!==beat){
+    lastHeartbeat=beat;
+    if(g.t-beat.armedAt<5){tone('heartbeat');vibrate([55,70,85])}
+   }
   }
   const id=flash?flash.at+':'+flash.key:'';
   if(id&&id!==lastFlash){

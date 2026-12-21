@@ -17,7 +17,7 @@ const {RPG,T,execute,selectableBosses}=runInNewContext(rules+`
  ;({RPG,T:OceanTrial,execute,selectableBosses})
 `,{day,crypto:globalThis.crypto});
 
-function fixture(level=140){
+function fixture(level=140,draw=.375){
  let state=RPG.fresh(),revision=0;
  RPG.command(state,'create','nami');
  const player=RPG.current(state);
@@ -38,7 +38,8 @@ function fixture(level=140){
     assert.equal(args.p_member,'fixture');
     return {data:{month:'2026-12',best:125.98,rank:8,rows:[]}};
    }
-   const action={baba_rpg_start_with_boss:'start',baba_ocean_finish:'oceanFinish'}[name];
+   const action={baba_rpg_start_with_boss:'start',baba_ocean_finish:'oceanFinish',baba_rpg_commit:'saveCatch'}[name];
+   if(name==='baba_rpg_commit')assert.equal(args.op,'saveCatch');
    assert.ok(action,name);assert.equal(args.id,id);assert.equal(args.m,'fixture');
    assert.equal(args.rev,revision++);
    state=structuredClone(args.body);
@@ -49,7 +50,7 @@ function fixture(level=140){
   }
  };
  const call=(action,extra={})=>execute(db,{action,playId:id,location:'oceanLight',expectedHero:'nami',
-  xpCurveVersion:RPG.xpCurveVersion,darkRules:T.rules,...extra},()=>.375);
+  xpCurveVersion:RPG.xpCurveVersion,darkRules:T.rules,...extra},()=>draw);
  return {call,commits};
 }
 test('the same Ocean rules ship to browser, solo replay and the contest inventory',()=>{
@@ -102,7 +103,8 @@ test('level previews cannot start a paid trip through an old client or bypass th
  const page=read('index.html');
  const points=Array.from(page.matchAll(/<option value="(\w+)">[^<]+★[^<]*?Lv\.(\d+)/g),
   ([,key,level])=>[key,Number(level)]);
- assert.equal(points.length,23);
+ assert.equal(points.length,24);
+ assert.deepEqual(points.at(-1),['scientistIsland',160]);
  for(const [location,level] of points){
   if(level===1)continue;
   const {call,commits}=fixture(level-1);
@@ -171,4 +173,49 @@ test('production solo handler issues one reusable witch boss ticket at level 150
  assert.ok(packet.catch.witchSource);assert.ok(packet.catch.witchEssence>0);
  assert.equal((await call('start',{location:'witchIsland'})).catch.name,packet.catch.name);
  assert.equal(commits.length,1);
+});
+
+test('the solo and contest bundles share the 61 scientist specimens and only Mobidon is selectable',()=>{
+ const species=read('rpg/scientist/species.js').trim();
+ const contest=read('supabase/functions/baba-contest/rules.generated.ts');
+ assert.ok(edge.includes(species));
+ assert.ok(contest.includes(species));
+ const names=runInNewContext(species+'\nwaters.scientistIsland',{waters:{},profiles:{}});
+ assert.equal(names.length,61);
+ assert.deepEqual([...selectableBosses.scientistIsland],['포식왕 모비돈']);
+});
+
+test('Lv.160 starts a Mega specimen and the server ignores client claims of an Ultra and a heart',async()=>{
+ const {call,commits}=fixture(160);
+ const location='scientistIsland';
+ const entry=await call('start',{location,boss:'포식왕 모비돈',ultra:true});
+ assert.equal(entry.catch.loc,location);
+ assert.equal(entry.catch.boss,false);
+ assert.ok(entry.catch.mega&&!entry.catch.ultra);
+ const result=await call('saveCatch',{location,kingdomDrops:['machineHeart']});
+ assert.ok(!result.kingdomDrops.includes('machineHeart'));
+ assert.equal(commits.length,2);
+ const hero=RPG.current(commits[1].body);
+ assert.equal(hero.seen[location+'/'+entry.catch.name],true);
+ assert.equal(hero.bag.machineHeart,undefined);
+});
+
+test('a solo Ultra Mobidon ticket survives retries and pays its heart only once upon landing',async()=>{
+ const {call,commits}=fixture(160,.001);
+ const location='scientistIsland';
+ const entry=await call('start',{location});
+ assert.equal(entry.catch.loc,location);
+ assert.equal(entry.catch.name,'포식왕 모비돈');
+ assert.ok(entry.catch.boss&&entry.catch.ultra&&!entry.catch.doubleHit);
+ assert.ok(entry.catch.kingdomDrops.includes('machineHeart'));
+ assert.deepEqual((await call('start',{location})).catch,entry.catch);
+ assert.equal(commits.length,1);
+ assert.equal(RPG.current(commits[0].body).bag.machineHeart,undefined);
+ const landed=await call('saveCatch',{location});
+ assert.equal(landed.kingdomDrops.filter(id=>id==='machineHeart').length,1);
+ assert.deepEqual((await call('saveCatch',{location})).kingdomDrops,landed.kingdomDrops);
+ assert.deepEqual(commits.map(row=>row.name),['baba_rpg_start_with_boss','baba_rpg_commit']);
+ const hero=RPG.current(commits[1].body);
+ assert.equal(hero.bag.machineHeart,1);
+ assert.equal(hero.seen[location+'/포식왕 모비돈'],true);
 });

@@ -71,7 +71,7 @@ function createCupPainter({fishingGear,animateRodMotion,paintFirstPerson,calmMot
      vy:-80-33*a,life:.42+.12*a,r:1+.35*a});
    }
   }
-  const frame={ctx,span:Math.min(w,h),time,drag,critical,splashes,
+  const frame={ctx,heartbeat:g.kit?.heartbeat,span:Math.min(w,h),time,drag,critical,splashes,
    glow:Math.min(1,(g.glow||0)/(12*g.config.rate)),
    burst:lastFlash?.key==='doubleMax'&&g.t-lastFlash.at<12};
   paintFirstPerson(ctx,w,h,time,pose,gear,angler,point,point,null,frame);

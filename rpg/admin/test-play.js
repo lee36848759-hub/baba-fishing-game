@@ -54,6 +54,7 @@ function createAdminTestProfile(RPG,hero='luffy'){
  s.blackRoadUnlocked=s.crystalGateUnlocked=s.crystalCastleUnlocked=true;
  // Pets, crafting supplies and relics belong to the shared test bag.
  c.bag.soulEssence=160;c.bag.witchFragment=20;
+ for(const [key,n] of Object.entries(RPG.mobidonRecipe))c.bag[key]=n*3;
  c.bag.kuwaFruit=100;c.bag.kuwaJig=2;
  for(const id of RPG.glacierMaterials)c.bag[id]=4;
  for(const id of RPG.glacierAccessories)c.bag[RPG.grantItemKey(id,RPG.forgeRules.length-1)]=1;
@@ -82,7 +83,7 @@ function addAdminTestHero(RPG,s,hero){
   RPG.command(s,'equip',key,slot);
  }
  wear(bestEpic('crystalRod'));
- wear(bestEpic('crystalReel'));
+ wear(bestEpic('mobidonReel'));
  // Spend this character's single permanent upgrade on retrieval.
  c.coins=RPG.labCost;
  RPG.command(s,'enhanceLab',c.reel,'reel');

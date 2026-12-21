@@ -364,6 +364,8 @@ const FightRig = (() => {
  }
  // Profiles measured on the actual reel bitmaps. Exclude the baked crank from the moving assembly.
  const profiles={
+  mobidon:{foot:[300/540,15/534],axle:[311/540,317/534],line:[46/540,268/534],width:169,
+   clip:[[0,0],[1,0],[1,.8],[.65,.8],[.607,.714],[.615,.657],[.546,.61],[.48,.68],[.382,.82],[0,.82]]},
   crystal:{foot:[.53,.049],axle:[441/550,284/550],line:[105/550,421/550],width:167},
   toyS:{foot:[.60,.080],axle:[.64,.77],line:[.12,.66],width:144,shear:.30,shoe:.09},
   // Clip the stationary crank only during reeling. Preserve the spool and bail.
@@ -375,6 +377,7 @@ const FightRig = (() => {
   round:{foot:[0.765,.59],axle:[0.2,.43],line:[0.88,.39],width:153,clip:[[1.0,0.0],[0.27,0.0],[0.26,0.23],[0.15,0.34],[0.14,0.47],[0.24,0.56],[0.44,0.67],[1.0,0.71]]}
  };
  function profile(gear) {
+  if(gear.artKey==='mobidonReel')return profiles.mobidon;
   if(gear.artKey==='crystalReel')return profiles.crystal;
   if(gear.artKey==='cursedReel'||gear.reel==='cursedReel')return profiles.cursed;
   if(gear.artKey==='fusionReel')return {foot:[.58,.055],axle:[.76,.61],line:[.08,.50],width:146,shear:-.05,shoe:.07,clip:[[0,0],[1,0],[1,.61],[.82,.68],[.65,.722],[.57,.78],[0,.83]]};
@@ -538,7 +541,7 @@ const FightRig = (() => {
   ctx.drawImage(art,422,265,38,38,422,265,38,38);
   ctx.restore();
  }
- function reelBody(ctx,img,p,geometry,clipCrank,scene,mode,beforeBody,phase=0) {
+ function reelBody(ctx,img,p,geometry,clipCrank,scene,mode,beforeBody,phase=0,heartbeat=null) {
   if(!img?.naturalWidth){if(beforeBody)beforeBody(geometry.point);return;}
   const art=equipmentImage(img,scene);
   const {span,height,turn,footY,u0,v0,sign=1}=geometry;
@@ -559,6 +562,9 @@ const FightRig = (() => {
     ctx.beginPath();p.clip.forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));ctx.closePath();ctx.clip();
    }
    ctx.drawImage(art,0,0,1,1);
+   if(clipCrank&&p===profiles.mobidon&&typeof Heartbeat!=='undefined'){
+    Heartbeat.reel(ctx,art,heartbeat?.state,heartbeat?.time??0,phase,steadyGlow.matches);
+   }
   },beforeBody,geometry.point,undefined,clipCrank&&geometry.spinning);
  }
  // Spool centre and line outlet in the source image, measured for each bait reel.
@@ -804,7 +810,7 @@ const FightRig = (() => {
   spindle(ctx,ex,ey+30,3,6*scale,metalIn(gear.scene,nickel));
   return {point:project(ex,ey+32),scale};
  }
- function paint(ctx,gear,hero,guide,phase,wrist=0){
+ function paint(ctx,gear,hero,guide,phase,wrist=0,heartbeat=null){
   if(gear.reel==='electricReel'){poweredRig(ctx,gear,hero,guide);return;}
   const rightBait=manualBait(gear);
   // Image sources were left-sideplate views: reflect their lateral axis in rod space,
@@ -838,7 +844,7 @@ const FightRig = (() => {
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);
   const illustrated=modelView(ctx,gear,2,modelWidth,true,footY,mount,poseAngle,rightBait);
   const facing=illustrated||(gear.bait?aimBaitReel(ctx,gear,p,geometry,mount):null);
-  if(!facing)reelBody(ctx,gear.img,p,geometry,true,gear.scene,gear.reelGlow,mount,phase);
+  if(!facing)reelBody(ctx,gear.img,p,geometry,true,gear.scene,gear.reelGlow,mount,phase,heartbeat);
   const point=facing?facing.point:geometry.point;
   const outlet=p===profiles.crystal?[p.line[0]-spoolTravel(phase)/550,p.line[1]]:p.line;
   const axle=point(facing?.axle||p.axle),feed=project(...point(facing?.outlet||outlet));
@@ -918,6 +924,7 @@ const FightRig = (() => {
  }
  // Reel-foot center and edge slope measured in the source art.
  const reelMounts={
+  mobidonReel:[...profiles.mobidon.foot,0],
   cursedReel:[...profiles.cursed.foot,0],
   crystalReel:[...profiles.crystal.foot,0],
   fusionReel:[.58,.055,-.01],

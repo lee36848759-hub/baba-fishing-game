@@ -56,6 +56,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    g.maxHealth=g.health=cfg.maxHealth;
    g.kit=RPG.healthEquipment(cfg.angler);
    const c=cfg.angler;
+   if(RPG.isMobidonReel(c))
+    g.kit.heartbeat={dragTicks:0,armedAt:null,turns:0,boosted:false};
    if(RPG.hasSoulNecklace(c))g.soul={attempts:2,boost:false,readyAt:0};
    const pairChance=RPG.doubleHitChance(c);
    if(pairChance>0&&r()<pairChance){
@@ -352,7 +354,9 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const wave=course?.wave(g.t),reelRate=wave?1.3:1,rushRate=wave?1.2:1;
   // The kit is fresh for each fish and shared by a paired catch. No extra
   // RNG calls, so old tickets without this gear retain their exact replay.
-  const kit=g.kit;
+  const kit=g.kit,beat=kit.heartbeat;
+  // Partial drags carry across rushes on this fish. Warnings and stuns don't count.
+  if(beat&&beat.dragTicks<rate&&rush&&drag)beat.dragTicks++;
   if(kit.snowRush&&!rush){
    kit.snowRush=false;
    kit.snowSpent=true;
@@ -372,6 +376,12 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    g.nextTurn=g.t+Math.round(.39*rate/reelRate);
    spend(g,1);
    g.reelMiss=random(g)<(g.t<g.afterRush?g.afterMiss:f.reelMiss);
+   // A turn spans multiple simulation ticks. Charge it once, only if it
+   // can take in line (the Cup blocks all recovery during a rush).
+   if(beat){
+    beat.boosted=beat.turns>0&&!g.reelMiss&&!(rush&&cfg.cupRules>=2);
+    if(beat.boosted)beat.turns--;
+   }
    if(g.reelMiss)signal(g,'reelMiss');else exhaust(g,2);
   }
   const strength=g.energy===0?.6:1;
@@ -391,8 +401,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    const finish=(g.energy<=30||g.distance<=g.initial*.3)?f.predatorFinish:1;
    const recovery=rush?(cfg.cupRules>=2?0:.25):stunned?1.32:1;
    // Faster turns and greater recovery per turn stack during a light wave.
-   g.distance-=g.speed*reelRate*reelRate*finish*fatigue(g)*(g.energy===0?1.27:1)*recovery*(g.tension>83?.46:1)*(g.t<kit.snowUntil?1.3:1)/rate;
-   if(!rush)g.tension+=5.3*f.tension/rate;
+   g.distance-=g.speed*reelRate*reelRate*finish*fatigue(g)*(g.energy===0?1.27:1)*recovery*(g.tension>83?.46:1)*(g.t<kit.snowUntil?1.3:1)*(beat?.boosted?1.2:1)/rate;
+   if(!rush)g.tension+=5.3*f.tension*(beat?.boosted?.7:1)/rate;
   }
   tickKit(g);
   g.charge=Math.min(cfg.cooldown,g.charge+1);
@@ -410,6 +420,10 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   }else if(g.tension>=100){resolve(g,false);return}
   if(g.distance<=0)resolve(g,true);
   else if(g.t-g.arrived>=rate*24||g.distance>g.initial+21)resolve(g,false);
+  else if(beat&&beat.armedAt===null&&beat.dragTicks>=rate&&g.t+1===g.until){
+   beat.armedAt=g.t+1;
+   beat.turns=3;
+  }
  }
  // Bits 0/1 select hold, wind or drag. Bits 2/3 pulse power hook and soul drain.
  function step(g,buttons=g.mode){

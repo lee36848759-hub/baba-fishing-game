@@ -1,6 +1,7 @@
 // Scene light, ground contact, and material shading used by both cameras.
 const BabaArt = (() => {
  const lights = {
+  scientistIsland: {bounce:'#3187bb',ambient:'#b7edff',sun:'#ffe4b5',shadow:'#142e4e',strength:.32,dx:-.19,dy:.17,opacity:.42},
   witchIsland: {bounce:'#5263c8',ambient:'#cabfff',sun:'#ffe4c4',shadow:'#231640',strength:.39,dx:.29,dy:.14,opacity:.44},
   oceanLight: {bounce:'#326de1',ambient:'#b6d5ff',sun:'#ffd2a2',shadow:'#192951',strength:.34,dx:-.08,dy:.19,opacity:.42},
   kuwaIsland: {bounce:'#448fce',ambient:'#cff4ef',sun:'#ffe9ab',shadow:'#3d3e5d',strength:.16,dx:-.37,dy:.14,opacity:.34},

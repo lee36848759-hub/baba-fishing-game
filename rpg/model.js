@@ -46,7 +46,7 @@ const RPG = (() => {
  }
  // Keep the health item pool separate from the entry levels of special encounters.
  const healthPointLevels={scylla:40,egghead:55,kingdom:65,lighthouse:73,sunkenGate:80,dreamIsland:85,blackSea:90,descendantsSea:95};
- const pointLevels={fishing:1,rocks:10,deep:15,windmill:25,mystery:30,...healthPointLevels,blackRoad:85,darkSea:97,poseidonSea:99,ghostIsland:100,crystalGate:105,crystalCastle:111,glacierRoad:123,kuwaIsland:130,oceanLight:140,witchIsland:150};
+ const pointLevels={fishing:1,rocks:10,deep:15,windmill:25,mystery:30,...healthPointLevels,blackRoad:85,darkSea:97,poseidonSea:99,ghostIsland:100,crystalGate:105,crystalCastle:111,glacierRoad:123,kuwaIsland:130,oceanLight:140,witchIsland:150,scientistIsland:160};
  function witchBossSources(pools){
   const sources={};
   for(const key of ['fishing','rocks','deep','windmill','mystery','scylla','egghead','kingdom','lighthouse','sunkenGate','dreamIsland','blackSea','ghostIsland','crystalGate','crystalCastle','glacierRoad']){
@@ -104,6 +104,11 @@ const RPG = (() => {
  const rodRecipe={rustRod:1,rodScroll:1,whiteHorn:1,...Object.fromEntries(Object.keys(gemNames).map(id=>[id,10]))};
  const fusionForgeCost=50000;
  const fusionRecipe={...Object.fromEntries(allGemPool.map(id=>[id,20])),tranium:20};
+ const mobidonRecipe=Object.freeze({machineHeart:1,tranium:50,tungstenGem:30,diamondGem:20});
+ const mobidonCraftCost=200000;
+ const mobidonTackle={level:pointLevels.scientistIsland,epic:true,buybackOnly:true};
+ const mobidonEffect='기계 심장 박동 · 돌진 중 드랙 누적 1초 후 돌진 종료 시 다음 릴링 성공 3회 회수량 +20% · 릴링 장력 증가량 −30% · 미스 시 미차감 · 파이팅당 1회';
+ const isMobidonReel=c=>goods[c?.reel]?.art==='mobidonReel';
  const crystalCraftCost=100000;
  const crystalRecipes=Object.freeze({
   crystalRod:Object.freeze({whiteQuartz:20,blackQuartz:15,amethyst:10,roseQuartz:5}),
@@ -135,6 +140,8 @@ const RPG = (() => {
    options:'버티기 2,100~2,400 · 후킹 +50~70%p · 파워후킹 MAX 확률 +80~150% · 보물 발견 +40~60% · MAX 적중 시 즉사 30~60%'},
   fusionReel:{name:'왕국의 집성 릴',ranges:[[200,250],[40,70],[30,50],[40,60],[40,60]],describe:fusionItem,
    options:'회수량 200~250cm/회전 · 릴링 +40~70%p · 릴링 미스 −30~50%p · 보물 발견 +40~60% · 보스 등장 +40~60%'},
+  mobidonReel:{...mobidonTackle,name:'모비돈의 심장 릴',ranges:[[260,310],[60,90],[30,50],[30,50],[40,60]],describe:fusionItem,
+   options:'회수량 260~310cm/회전 · 릴링 +60~90%p · 릴링 미스 −30~50%p · 보물 발견 +30~50% · 보스 등장 +40~60% · '+mobidonEffect},
   crystalRod:{...castleTackle,name:'크리스탈 로드',ranges:[[2400,2700],[60,80],[120,180],[40,60],[30,60],castleGuardRanges.crystalRod],describe:fusionItem,
    options:'버티기 2,400~2,700 · 후킹 +60~80%p · 파워후킹 MAX 확률 +120~180% · 보물 발견 +40~60% · MAX 적중 시 즉사 30~60% · '+guardEffect(castleTackle)},
   crystalReel:{...castleTackle,name:'크리스탈 릴',ranges:[[240,290],[55,85],[30,50],[40,60],[40,60],castleGuardRanges.crystalReel],describe:fusionItem,
@@ -155,7 +162,7 @@ const RPG = (() => {
   }
  }
  function fusionItem(key){
-  if(typeof key!=='string'||!/^(?:fusion|crystal)(?:Rod|Reel)(?:_[1-9][0-9]{0,3}){5,6}$/.test(key))return;
+  if(typeof key!=='string'||!/^(?:(?:fusion|crystal)(?:Rod|Reel)|mobidonReel)(?:_[1-9][0-9]{0,3}){5,6}$/.test(key))return;
   const [kind,...parts]=key.split('_'),values=parts.map(Number),{name,ranges}=epicEquipment[kind];
   if(values.length>ranges.length)return;
   if(values.some((v,i)=>v<ranges[i][0]||v>ranges[i][1]))return;
@@ -163,17 +170,17 @@ const RPG = (() => {
   // castle gear retains its original 15% guard even after an upgrade.
   const score=values.slice(0,5).reduce((sum,v,i)=>sum+(v-ranges[i][0])*(2100/(ranges[i][1]-ranges[i][0])),0);
   const grade=score>=8400?'S':score>=6300?'A':score>=4200?'B':'C';
-  const crystal=Object.hasOwn(crystalRecipes,kind);
-  const common={name:name+' ['+grade+'등급]',grade,rank:13,trait:0,art:kind,...(crystal?{...castleTackle,reflectGuard:(values[5]??15)/100}:{level:90})};
-  const guard=crystal?' · '+guardEffect(common):'';
+  const crystal=Object.hasOwn(crystalRecipes,kind),mobidon=kind==='mobidonReel';
+  const common={name:name+' ['+grade+'등급]',grade,rank:13,trait:0,art:kind,...(crystal?{...castleTackle,reflectGuard:(values[5]??15)/100}:mobidon?mobidonTackle:{level:90})};
+  const special=crystal?' · '+guardEffect(common):mobidon?' · '+mobidonEffect:'';
   if(kind.endsWith('Rod')){
    const [rushLimit,hookBonus,maxBoost,find,instantKill]=values;
    return {...goods.ancientrod0,...common,blank:crystal?'#ccf5ff':'#143b47',trim:crystal?'#e9bb70':'#e5b955',rushLimit,hookBonus,maxBoost,find,instantKill,
-    effect:'버티기 '+rushLimit+' · 후킹 +'+hookBonus+'%p · 파워후킹 MAX 확률 +'+maxBoost+'% · 보물 발견 +'+find+'% · MAX 적중 시 즉사 '+instantKill+'%'+guard};
+    effect:'버티기 '+rushLimit+' · 후킹 +'+hookBonus+'%p · 파워후킹 MAX 확률 +'+maxBoost+'% · 보물 발견 +'+find+'% · MAX 적중 시 즉사 '+instantKill+'%'+special};
   }
   const [value,wind,miss,find,boss]=values;
   return {...goods.ancientreel0,...common,value,wind,miss,find,boss,
-   effect:'릴 회수량 '+value+'cm/회전 · 릴링 +'+wind+'%p · 릴링 미스 −'+miss+'%p · 보물 발견 +'+find+'% · 보스 등장 +'+boss+'%'+guard};
+   effect:'릴 회수량 '+value+'cm/회전 · 릴링 +'+wind+'%p · 릴링 미스 −'+miss+'%p · 보물 발견 +'+find+'% · 보스 등장 +'+boss+'%'+special};
  }
  function royalRod(key){
   if(!/^royalrod(?:v2)?(?:_[1-9][0-9]{0,3}){5}$/.test(key))return;
@@ -308,6 +315,7 @@ const RPG = (() => {
   if(id.startsWith('staff'))lines.push('세트 장착 · 파손 면역');
   if(id.startsWith('electric'))lines.push('전동 세트 장착 · 후킹 미스 +5%p');
   if(id==='electricReel')lines.push(electricResetEffect);
+  if(item.art==='mobidonReel')lines.push(mobidonEffect);
   g.effect=lines.join(' · ');
   return g;
  }
@@ -516,7 +524,10 @@ const RPG = (() => {
  // Drop material only. Keep it out of gemNames, which is the alley's stock list.
  goods.forgeStone={name:'강화석',type:'part',level:1,price:0,
   effect:'전포인트에서 획득 · Mr.대장간에서 목표 강화 단계당 1개 사용 · 개당 '+forgeStoneSellPrice+'코인에 판매 가능'};
- goods.tranium={name:'트라니륨',type:'part',level:1,price:0,effect:'후손들의 섬 일반 낚시에서만 획득 · 왕국의 집성 로드·릴과 학자의 텅스텐 지그 제작 시 장비당 20개 · 상점 구매·판매 불가'};
+ goods.machineHeart={name:'기계 심장',type:'part',art:'machineHeart',level:1,price:0,bound:true,
+  effect:'과학자들의 섬 · 포식왕 모비돈 랜딩 시 20% 확률로 1개 획득 · 모비돈의 심장 릴 제작 재료 · 거래 불가'};
+ for(const id of ['tungstenGem','diamondGem'])goods[id].effect+=' · 모비돈의 심장 릴 제작 시 '+mobidonRecipe[id]+'개';
+ goods.tranium={name:'트라니륨',type:'part',level:1,price:0,effect:'후손들의 섬 일반 낚시에서만 획득 · 왕국의 집성 로드·릴과 학자의 텅스텐 지그 제작 시 장비당 20개 · 모비돈의 심장 릴 제작 시 '+mobidonRecipe.tranium+'개 · 상점 구매·판매 불가'};
  for(const [id,name] of Object.entries({whiteQuartz:'백수정',blackQuartz:'흑수정',amethyst:'자수정',roseQuartz:'장미수정'})){
   goods[id]={name,type:'part',art:id,level:1,price:0,
    effect:'크리스탈성 뿔고래 낚시로 획득 · 크리스탈 연구실 제작 재료 · 로드 '+crystalRecipes.crystalRod[id]+'개 / 릴 '+crystalRecipes.crystalReel[id]+'개 · 상점 구매·판매 불가'};
@@ -1482,7 +1493,7 @@ const RPG = (() => {
  // On fulfillment, transfer the seller's exact stock key, preserving all five options.
  function marketCategory(id){
   if(typeof id!=='string')return null;
-  if(/^want_(rod|reel|fusionRod|fusionReel|crystalRod|crystalReel)_[SABC]$/.test(id))return 'gear';
+  if(/^want_(rod|reel|fusionRod|fusionReel|crystalRod|crystalReel|mobidonReel)_[SABC]$/.test(id))return 'gear';
   const key=canonicalAncient(id);
   if(key==='j0'||!Object.hasOwn(goods,key)||goods[key].bound)return null;
   const type=goods[key].type;
@@ -1579,7 +1590,8 @@ const RPG = (() => {
  function metalPrice(f){return f?.metal?Math.round(f.price*1.1):0}
  // Use final measured lengths. Both hooks share a single fight and its cap.
  function championLength(f){
-  const length=item=>item?.champion&&Number.isFinite(item.cm)?Math.max(0,item.cm):0;
+  // Stitched specimens incur the same length-based wear, but have only a Mega or Ultra grade.
+  const length=item=>(item?.champion||f?.loc==='scientistIsland')&&Number.isFinite(item?.cm)?Math.max(0,item.cm):0;
   return length(f)+(f?.doubleHit?length(f.secondFish):0);
  }
  function championWear(f){return Math.min(10,Math.ceil(championLength(f)/100))}
@@ -1947,18 +1959,25 @@ const RPG = (() => {
    c.bag[id]=total;
    return id;
   }
-  if(op==='crystalCraft'){
-   if(s.crystalCastleUnlocked!==true)fail('두 문지기 기사를 모두 낚고 여왕을 만나세요.');
-   if(level(c)<castleTackle.level)fail('크리스탈 연구실에서는 Lv.111부터 제작할 수 있습니다.');
-   if(typeof id!=='string'||!Object.hasOwn(crystalRecipes,id))fail('크리스탈 연구실에서 제작할 장비를 확인해 주세요.');
-   const parts=Object.entries(crystalRecipes[id]);
+  if(op==='crystalCraft'||op==='scientistCraft'){
+   const scientist=op==='scientistCraft';
+   if(scientist){
+    if(level(c)<mobidonTackle.level)fail('과학자들의 섬에서는 Lv.160부터 제작할 수 있습니다.');
+    if(id!=='mobidonReel')fail('과학자들의 섬에서 제작할 장비를 확인해 주세요.');
+   }else{
+    if(s.crystalCastleUnlocked!==true)fail('두 문지기 기사를 모두 낚고 여왕을 만나세요.');
+    if(level(c)<castleTackle.level)fail('크리스탈 연구실에서는 Lv.111부터 제작할 수 있습니다.');
+    if(typeof id!=='string'||!Object.hasOwn(crystalRecipes,id))fail('크리스탈 연구실에서 제작할 장비를 확인해 주세요.');
+   }
+   const parts=Object.entries(scientist?mobidonRecipe:crystalRecipes[id]);
+   const cost=scientist?mobidonCraftCost:crystalCraftCost;
    for(const [part,qty] of parts){
     if(!Number.isSafeInteger(c.bag[part])||c.bag[part]<qty)fail(goods[part].name+' '+qty+'개가 필요합니다.');
    }
-   if(!Number.isSafeInteger(c.coins)||c.coins<crystalCraftCost)fail('제작 비용 100,000코인이 필요합니다.');
+   if(!Number.isSafeInteger(c.coins)||c.coins<cost)fail('제작 비용 '+cost.toLocaleString('ko-KR')+'코인이 필요합니다.');
    const key=rollEpic(id,random),total=(c.bag[key]??0)+1;
    if(!Object.hasOwn(goods,key)||!Number.isSafeInteger(total)||total<1)fail('제작할 장비의 수량을 확인해 주세요.');
-   c.coins-=crystalCraftCost;
+   c.coins-=cost;
    for(const [part,qty] of parts)c.bag[part]-=qty;
    c.bag[key]=total;
    return key;
@@ -2478,7 +2497,7 @@ const RPG = (() => {
   return s.blackRoadUnlocked===true?'':'몽환의 섬에서 보스 몽환섬지기를 한 번 잡으세요. 몽환섬지기가 배를 이끌고 흑해로 가는 길을 열어 줍니다.';
  }
  function crystalGateLock(s,loc){
-  return loc!=='glacierRoad'&&loc!=='kuwaIsland'&&loc!=='oceanLight'&&loc!=='witchIsland'&&pointLevels[loc]>pointLevels.crystalGate&&s.crystalGateUnlocked!==true
+  return loc==='crystalCastle'&&s.crystalGateUnlocked!==true
    ?'크리스탈성 입구에서 유리 고래를 잡아 성문을 먼저 여세요.':'';
  }
  function roll(s,loc,pools,profiles,rand=Math.random,master=false,megaRand=rand,forcedBoss=null){
@@ -2642,7 +2661,8 @@ const RPG = (() => {
   const lv=level(c),pool=pools[loc],witch=arena==='witchIsland';
   const strait=loc==='scylla',egghead=loc==='egghead',dreamIsland=loc==='dreamIsland',blackSea=loc==='blackSea',island=loc==='descendantsSea';
   const castle=loc==='crystalCastle',haunted=loc==='ghostIsland',crystal=loc==='crystalGate'||castle;
-  const glacier=loc==='glacierRoad',kuwa=loc==='kuwaIsland';
+  const glacier=loc==='glacierRoad',kuwa=loc==='kuwaIsland',scientist=loc==='scientistIsland';
+  if(scientist&&forcedBoss!=null&&forcedBoss!==pool[0])throw Error('과학자들의 섬 보스를 확인해 주세요.');
   if(glacier&&forcedBoss&&!pool.slice(0,2).includes(forcedBoss))throw Error('빙하의 길 보스를 확인해 주세요.');
   const guardsReady=castle&&pool.slice(2).some(n=>c.seen[loc+'/'+n]);
   if(castle&&forcedBoss&&!pool.slice(0,2).includes(forcedBoss))throw Error('문지기 이름을 확인해 주세요.');
@@ -2666,9 +2686,8 @@ const RPG = (() => {
    return fish;
   }
   function rollFish(selectedBoss=null,second=false){
-   // Glacier bosses share one spawn check. The lure may pair two
-   // ordinary catches but may never add a second whale or a boss to one.
-   const eligible=(!glacier||!second)&&(!castle||(!second&&guardsReady));
+   // Glacier whales and Mobidon fight solo. The lure can pair two ordinary fish.
+   const eligible=(!(glacier||scientist)||!second)&&(!castle||(!second&&guardsReady));
    const boss=road?road.boss:!!selectedBoss||eligible&&rand()<bossChance(c,loc);
    // Choose the shoal first so journal discovery never skews the 50:50 split.
    const ghost=haunted&&!boss&&rand()<.5;
@@ -2676,14 +2695,14 @@ const RPG = (() => {
    const ordinary=road||haunted&&boss?null:pickSpecies(c,loc,
     haunted?(ghost?pool.slice(split):pool.slice(1,split)):pool.slice(island||kuwa?0:(strait||castle||glacier)?2:1),rand);
    const name=road?road.name:selectedBoss??(boss?pool[(strait||castle||glacier)&&rand()<.5?1:0]:ordinary),[lo,hi,light,heavy]=profiles[name];
-   const large=!!road||blackSea||dreamIsland||crystal||glacier||rand()<largeChance,trophy=!boss&&lv>=30&&rand()<.005;
+   const large=!!road||blackSea||dreamIsland||crystal||glacier||scientist||rand()<largeChance,trophy=!boss&&lv>=30&&rand()<.005;
    const pointLimit=pointLengthLimits[rulesPoint];
    const cap=pointLimit?1:Math.min(1,.40+lv*.021),low=strait?Math.max(101,lo):Math.min(lo,hi*cap*.85);
    const rawLength=trophy?hi*(.98+.08*rand()):boss?lo+(hi-lo)*rand():low+(hi*cap-low)*(large?.78+.22*rand():rand()**1.6);
    // Scale the whole species range so capped catches retain individual sizes.
    const sizeFactor=pointLimit&&!boss?Math.min(1,pointLimit/(hi*1.06)):1;
    const championEligible=boss || ((haunted || strait || egghead || blackSea || island || kuwa || loc==='kingdom' || loc==='lighthouse' || loc==='sunkenGate') && (large || trophy));
-   const champion=!!road || dreamIsland || crystal || glacier || (championEligible && rand()<.20);
+   const champion=!!road || dreamIsland || crystal || glacier || (!scientist && championEligible && rand()<.20);
    const giantBoss=boss && (large || champion);
    let length=rawLength*sizeFactor;
    if(giantBoss){
@@ -2691,7 +2710,7 @@ const RPG = (() => {
     const min=Math.max(hi*1.1,mysteryMax*.9),max=Math.max(hi*1.25,mysteryMax);
     length=min+(max-min)*rand();
    }
-   if(champion)length*=1+rand()*.5;
+   if(champion||scientist)length*=1+rand()*.5;
    const cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
    let kg=Math.max(.01,Math.round(light*(length/lo)**exp*scale**2.4*100)/100);
 
@@ -2733,7 +2752,7 @@ const RPG = (() => {
   // A guard pair fights sequentially, without simultaneous hook pressure.
   const guards=castle&&boss;
   const pairChance=doubleHitChance(c);
-  const doubleHit=guards||(!witch&&!road&&!(glacier&&boss)&&pairChance>0&&rand()<pairChance);
+  const doubleHit=guards||(!witch&&!road&&!((glacier||scientist)&&boss)&&pairChance>0&&rand()<pairChance);
   if(glacier&&boss){
    sizeUltra(first,profiles[name],scale,megaRand);
    priceCatch(first);
@@ -2790,6 +2809,8 @@ const RPG = (() => {
    // Final independent rate per hook, after the cap and outside keepDrop.
    if(kuwa&&rand()<.0005*bonus)(item.kingdomDrops??=[]).push('kuwaTreasure');
    if(glacier&&item.boss)(item.kingdomDrops??=[]).push(...rollGlacierDrops(item,bonus,rand));
+   // One independent roll on the catch ticket, unaffected by treasure boosts.
+   if(scientist&&item.boss&&rand()<.20)(item.kingdomDrops??=[]).push('machineHeart');
    if(haunted&&item.boss){
     const piece=rollCaptainGear(bonus,rand);
     if(piece)(item.kingdomDrops??=[]).push(piece);
@@ -2816,8 +2837,10 @@ const RPG = (() => {
   function rollRushGrade(item){
    const draw=fixedMega(item)?0:megaRand();
    const mega=haunted?ghostMegaChance:megaChance;
-   if(draw<mega)sizeMega(item,profiles[item.name],scale,megaRand);
-   else if(draw<mega+(haunted?ghostUltraChance:ultraChance))sizeUltra(item,profiles[item.name],scale,megaRand);
+   // Keep the ordinary Ultra interval and promote lower grades to Mega.
+   const ultra=scientist&&item.boss||draw>=mega&&draw<mega+(haunted?ghostUltraChance:ultraChance);
+   if(ultra)sizeUltra(item,profiles[item.name],scale,megaRand);
+   else if(scientist||draw<mega)sizeMega(item,profiles[item.name],scale,megaRand);
    else return false;
    priceCatch(item);
    return true;
@@ -2841,7 +2864,7 @@ const RPG = (() => {
    first.rushPower*=rush.overload?1.35:rush.needsDrag?1.15:1;
    rush.overload=false;rush.needsDrag=false;deferredOverload=false;
   }
-  if(secondFish&&(castle||haunted||fixedMega(secondFish)))rollRushGrade(secondFish);
+  if(secondFish&&(castle||haunted||scientist||fixedMega(secondFish)))rollRushGrade(secondFish);
   if(guards){
    const pressure=rushOutcome(c,secondFish.name,secondFish.kg,true,megaRand,false,secondFish.rushPower);
    secondFish.megaPressure=pressure.overload?1.35:pressure.needsDrag?1.15:1;
@@ -2877,9 +2900,9 @@ const RPG = (() => {
     item.gemPouch.coins=Math.round(item.gemPouch.coins*kuwaCoinRate(c,arena));
    }
   }
-  const catchPair={...first,doubleHit,...(doubleHit?{secondFish}:{})};
+  const catchPair={...first,loc:arena,doubleHit,...(doubleHit?{secondFish}:{})};
   const extraWear=isStaff(c)?0:championWear(catchPair);
-  return {...catchPair,devil,firstStun,deferredOverload,rodDamage:randomRodDamage+extraWear,reelDamage:extraWear,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',extraDrop,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,bungman,loc:arena,...(road&&!road.poseidon?{sourceLoc:loc}:{}),hero:c.hero,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
+  return {...catchPair,devil,firstStun,deferredOverload,rodDamage:randomRodDamage+extraWear,reelDamage:extraWear,castRod:c.rod,castReel:c.reel,recoverWear:c.pants==='brownShorts',extraDrop,meal,burstDuration,...rush,powerBread,luckyBread,papaPass,bungman,...(road&&!road.poseidon?{sourceLoc:loc}:{}),hero:c.hero,drop:reward,announce:newsItem(reward),book:copies(c,'a6')};
  }
  function ensureBossHorn(loc,item){
   if(loc!=='sunkenGate'||!item.boss)return;
@@ -2947,5 +2970,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

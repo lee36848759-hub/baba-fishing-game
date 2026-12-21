@@ -37,9 +37,14 @@ test('the picker preserves numbers, ratings, fishing levels and extra conditions
  assert.equal(byKey('blackRoad').level,85);
  assert.equal(byKey('blackRoad').detail,'몽환섬지기 포획');
  assert.equal(byKey('blackRoad').stars,'★★★★★★★');
+ const science=byKey('scientistIsland');
+ assert.equal(science.title,'24. 과학자들의 섬');
+ assert.equal(science.level,160);
+ assert.equal(science.chapter,2);
+ assert.match(science.detail,/메가급 이상 합성어 60종.*울트라급 포식왕 모비돈/);
 });
 
-test('a new player can visit all 23 destinations and read each corresponding log without starting a trip',()=>{
+test('a new player can visit all 24 destinations and read each corresponding log without starting a trip',()=>{
  const RPG=vm.runInNewContext(read('rpg/model.js')+';RPG');
  const state=RPG.fresh();RPG.command(state,'create','nami');
  const BABA={shopState:()=>state,hero:()=>RPG.current(state),shopImage:key=>key+'.webp'};
@@ -78,7 +83,7 @@ test('a new player can visit all 23 destinations and read each corresponding log
   GlacierCombat:{limits:'30초'},DarkSea:{draw(){}},PoseidonSea:{draw(){}},DarkTrial:{ultraChance:.0125}});
  for(const file of ['rpg/points/picker.js','rpg/gate/logbook.js'])vm.runInContext(read(file),context);
  const page=book.querySelector('select'),nav=book.querySelector('.logNav');
- assert.equal(page.length,23);
+ assert.equal(page.length,24);
  assert.deepEqual(page.options.map(o=>o.value),points.map(p=>p.key));
  for(const p of points){
   ids.choosePoint.dispatchEvent(new Event('click'));
@@ -92,6 +97,12 @@ test('a new player can visit all 23 destinations and read each corresponding log
   assert.ok(book.querySelector('.entry').children.length,p.key);
   assert.ok(book.querySelector('.logScene').src,p.key);
   if(p.key==='kuwaIsland')assert.match(book.querySelector('.pencil').textContent,/출조권 1장.*쿠와 지그 2개/);
+  if(p.key==='scientistIsland'){
+   assert.match(row['aria-label'],/메가급 이상 합성어 60종.*울트라급 포식왕 모비돈.*기계 심장 0개/);
+   assert.ok(row.children[0].style.background.includes('rpg/scientist/island.webp'));
+   assert.equal(book.querySelector('.logScene').src,'rpg/scientist/island.webp');
+   assert.match(book.querySelector('.pencil').textContent,/울트라급.*20%.*기계 심장.*모비돈의 심장 릴/);
+  }
   const rewards=book.querySelector('.witchRewards');
   assert.equal(rewards.hidden,p.key!=='witchIsland');
   if(p.key==='witchIsland'){
@@ -114,12 +125,16 @@ test('a new player can visit all 23 destinations and read each corresponding log
   book.close();
  }
  ids.openLogbook.onclick();
+ assert.equal(page.value,'scientistIsland');
+ assert.equal(nav.querySelector('.next').disabled,true);
+ nav.querySelector('.prev').onclick();assert.equal(page.value,'witchIsland');
+ assert.equal(book.querySelector('.witchRewards').hidden,false);
  nav.querySelector('.prev').onclick();assert.equal(page.value,'oceanLight');
  assert.equal(book.querySelector('.witchRewards').hidden,true);
  nav.querySelector('.prev').onclick();assert.equal(page.value,'kuwaIsland');
  nav.querySelector('.prev').onclick();assert.equal(page.value,'glacierRoad');
  nav.querySelector('.next').onclick();assert.equal(page.value,'kuwaIsland');
- assert.equal(spot.value,'witchIsland');
+ assert.equal(spot.value,'scientistIsland');
  book.close();
  assert.equal(JSON.stringify(state),before);
  BABA.hero().xp=RPG.xpForLevel(149);
@@ -128,6 +143,16 @@ test('a new player can visit all 23 destinations and read each corresponding log
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(150);
  ids.choosePoint.dispatchEvent(new Event('click'));
- const stillLocked=[...ids.one.children,...ids.two.children].filter(row=>row['aria-label'].includes('둘러보기'));
- assert.deepEqual(stillLocked.map(row=>row.value),['blackRoad','crystalCastle']);
+ const locked=()=>[...ids.one.children,...ids.two.children].filter(row=>row['aria-label'].includes('둘러보기')).map(row=>row.value);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland']);
+ ids.pointPicker.close();
+ BABA.hero().xp=RPG.xpForLevel(159);
+ ids.choosePoint.dispatchEvent(new Event('click'));
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland']);
+ ids.pointPicker.close();
+ BABA.hero().xp=RPG.xpForLevel(160);
+ BABA.hero().bag.machineHeart=2;
+ ids.choosePoint.dispatchEvent(new Event('click'));
+ assert.deepEqual(locked(),['blackRoad','crystalCastle']);
+ assert.match(ids.two.children.find(row=>row.value==='scientistIsland')['aria-label'],/낚시 Lv\.160.*기계 심장 2개/);
 });

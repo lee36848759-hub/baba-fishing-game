@@ -51,6 +51,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
    <div class="ds-cues">
     <div data-part="wave" role="status" hidden></div>
     <div data-part="signal"></div>
+    <div data-part="heartbeat" role="status" hidden></div>
     <div class="ds-feedback" role="status"></div>
    </div>
    <div data-part="alert" role="status" hidden></div>
@@ -467,6 +468,15 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
    g.tension>77?'장력이 높아요 · 드랙으로 낮추세요':drag?'돌진이 잦아들었어요 · 다시 릴을 감으세요':
    g.energy===0?'물고기 지침 · 지금 릴을 감으세요':'릴을 감아 거리를 줄이세요';
   tell(ui.signal,signal);
+  const beat=g.kit?.heartbeat;
+  ui.heartbeat.hidden=!beat?.turns||g.wait>0||stage==='critical';
+  if(!ui.heartbeat.hidden){
+   tell(ui.heartbeat,'HEART BEAT! · '+beat.turns+'회');
+   if(rig.heartbeatAt!==beat.armedAt){
+    rig.heartbeatAt=beat.armedAt;
+    if(g.t-beat.armedAt<5){tone('heartbeat');vibrate([55,70,85])}
+   }
+  }
   ui.alert.hidden=stage!=='rush';
   if(!ui.alert.hidden){
    ui.alert.dataset.grade=grade;
@@ -665,7 +675,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
    drag,reel,critical,rig.kick,(at.x/w-.5)*2);
   syncTrialReel(stage);
   rig.kick=Math.max(0,rig.kick-dt*2.3);
-  const frame={ctx,span:Math.min(w,h),time,drag,critical,splashes:[],
+  const frame={ctx,span:Math.min(w,h),time,drag,critical,splashes:[],heartbeat:g.wait||critical?null:g.kit?.heartbeat,
    glow:Math.min(1,(g.glow||0)/(12*T.rate)),burst:g.flash?.key==='doubleMax'&&g.t-g.flash.at<12};
   paintFirstPerson(ctx,w,h,time,pose,gear,angler,at,at,null,frame);
   if(!g.wait&&!critical&&g.t<g.rewindUntil)SeriRewind.draw(ctx,w,h,2-(g.rewindUntil-g.t)/T.rate,reduced);

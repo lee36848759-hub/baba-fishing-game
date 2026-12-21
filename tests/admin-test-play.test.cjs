@@ -11,7 +11,8 @@ function part(a,b){
 }
 const engine=new vm.Script([
  ...['model','admin/test-play','fish','fish-labels','dark/species','dark/engine','poseidon/species',
-     'poseidon/chain','ghost/species','crystal/species','castle/species','glacier/species','kuwa/species','kuwa/flight','kuwa/hunt','kuwa/fish-art','ocean/species','ocean/trial','ocean/fish-art','witch/species'].map(name=>read('rpg/'+name+'.js')),
+     'poseidon/chain','ghost/species','crystal/species','castle/species','glacier/species','kuwa/species','kuwa/flight','kuwa/hunt','kuwa/fish-art','ocean/species','ocean/trial','ocean/fish-art','witch/species',
+     'scientist/species','scientist/heartbeat','scientist/lab'].map(name=>read('rpg/'+name+'.js')),
  part('function formatTripQuota(', '</script>'),
  part('const locationNames=', 'async function postGame('),
  part('async function getSession()', 'let adminConfirming=false;'),
@@ -79,12 +80,28 @@ test('the trial can inspect every journal card before catching anything, without
   assert.ok(html.includes('전체 '+size+'종 공개 · 직접 발견 0종'),loc);
   assert.equal((html.match(/<img /g)||[]).length,size,loc);
   assert.doesNotMatch(html,/미발견|마스터 달성|="(?:undefined|null)"/,loc);
+  if(loc==='scientistIsland'){
+   assert.equal(size,61);
+   assert.match(html,/과학자들의 섬 도감/);
+   assert.match(html,/포식왕 모비돈/);
+   assert.match(html,/향유고래 머리·몸통·수평 꼬리/);
+   const cards=[...html.matchAll(/<div class="labCard"><details><summary><small>No\.(\d{3})<\/small><img [^>]*src="([^"]+)"[^>]*>([^<]+)<\/summary><small>([^<]+)<br>([^<]+)<\/small>/g)];
+   assert.equal(cards.length,size);
+   for(const [i,[,number,src,name,parts,note]] of cards.entries()){
+    assert.equal(number,String(i).padStart(3,'0'));
+    assert.equal(name,journal.waters[loc][i]);
+    assert.equal(src,'rpg/scientist/fish/'+number+'.webp');
+    assert.ok(parts.includes('조립 부위')&&note.trim());
+    assert.equal(fs.readFileSync(path.join(__dirname,'..',src)).toString('ascii',8,12),'WEBP');
+   }
+  }
   if(loc==='glacierRoad'){assert.match(html,/범고래/);assert.match(html,/흰긴수염고래/)}
   journal.render({...data,revealAll:false});
   assert.equal(($('journalContent').innerHTML.match(/미발견/g)||[]).length,size,loc);
  }
- assert.equal($('journalSpot').options.length,23);
- assert.equal(total,962);
+ assert.equal($('journalSpot').options.length,24);
+ assert.equal($('journalSpot').options.at(-1).value,'scientistIsland');
+ assert.equal(total,1023);
  assert.equal(Object.keys(BABA.hero().seen).length,0);
  assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
 });
@@ -165,11 +182,13 @@ test('max rolls, +7 forged gear, one lab upgrade and two complete interchangeabl
  assert.equal(c.hero,'luffy');assert.equal(RPG.level(c),200);
  assert.equal(RPG.spentGrowth(c),199);assert.equal(RPG.activeWing(c),'strike');
  assert.equal(RPG.petLevel(c,RPG.readyPet(c)),200);
- assert.equal(c.labUpgrade,c.reel);assert.equal(RPG.goods[c.reel].value,522);
+ assert.equal(c.labUpgrade,c.reel);assert.equal(RPG.goods[c.reel].value,558);
+ assert.ok(RPG.isMobidonReel(c));
+ assert.equal(RPG.goods[c.reel].reflectGuard,undefined);
  assert.equal(c.jig,'scholarJig');assert.ok(RPG.captainSet(c));assert.equal(c.pants,'poseidonPants');
  assert.equal(RPG.activePreset(c),1);
- assert.ok(Math.abs(RPG.crystalStats(c).reflectGuard-(1-.85**5))<1e-8);
- for(const [key,kind] of [[c.rod,'crystalRod'],[c.reel,'crystalReel']]){
+ assert.ok(Math.abs(RPG.crystalStats(c).reflectGuard-(1-.85**4))<1e-8);
+ for(const [key,kind] of [[c.rod,'crystalRod'],[c.reel,'mobidonReel']]){
   assert.equal(RPG.goods[key].grade,'S');
   assert.equal(RPG.baseId(key),[kind,...RPG.epicEquipment[kind].ranges.map(range=>range[1])].join('_'));
  }
@@ -193,7 +212,7 @@ test('test casts, journal, settlement and retry queue never write to device or s
  assert.ok(await refreshQuota());
  for(const action of ['mail','market','contest','adminEquipment','grant','resetAllQuota'])
   await assert.rejects(gameApi(action));
- for(const location of ['fishing','blackRoad','darkSea','poseidonSea','crystalGate','crystalCastle','glacierRoad']){
+ for(const location of ['fishing','blackRoad','darkSea','poseidonSea','crystalGate','crystalCastle','glacierRoad','scientistIsland']){
   const playId=location;
   const trip=await gameApi('start',{location,playId});
   assert.equal(trip.catch.hero,'luffy');
@@ -221,7 +240,7 @@ test('every boss choice opens at its own point on the first cast with no live ac
   assert.ok(await refreshQuota());
   const picker=$('testBoss'),point=$('location');
   const options=picker.options.filter(o=>!o.value.startsWith('poseidonSea/')&&(group==='native'?!/^(blackRoad|witchIsland)\//.test(o.value):o.value.startsWith(group+'/')));
-  assert.equal(options.length,group==='blackRoad'?12:19);
+  assert.equal(options.length,{native:20,blackRoad:12,witchIsland:19}[group]);
   assert.equal(new Set(options.map(o=>o.value)).size,options.length);
   for(const {value} of options){
    const [location,name]=value.split('/');
@@ -233,6 +252,10 @@ test('every boss choice opens at its own point on the first cast with no live ac
    assert.equal(f.name,name);
    assert.equal(f.boss,true);
    assert.equal(f.petLevel,200);
+   if(location==='scientistIsland'){
+    assert.equal(name,'포식왕 모비돈');
+    assert.ok(f.ultra&&!f.mega&&!f.doubleHit);
+   }
    if(location==='glacierRoad'){
     assert.ok(f.ultra&&!f.mega&&!f.doubleHit);
     assert.ok(f.kingdomDrops.includes(name==='범고래'?'whaleLeather':'whaleBaleen'));
@@ -295,7 +318,7 @@ test('trial equips every catalog item and rolled epic grade with every permitted
    assert.deepEqual(rolls.map(id=>RPG.goods[id].grade),['S','A','B','C']);
    ids.push(...rolls);
   }
-  assert.equal(new Set(ids).size,301);
+  assert.equal(new Set(ids).size,305);
   for(const id of ids){
    const key=RPG.grantItemKey(id,stage);
    if(!key)continue;
@@ -313,8 +336,8 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
   assert.equal(JSON.stringify(real),before);
  }
- // 269 upgradeable pieces × 8 stages, plus 32 fixed items.
- assert.equal(checks,2184);
+ // 273 upgradeable pieces × 8 stages, plus 32 fixed items.
+ assert.equal(checks,2216);
 });
 
 test('every wearable option is selectable in its own test gear category, including both starters',()=>{
@@ -327,7 +350,7 @@ test('every wearable option is selectable in its own test gear category, includi
  }));
  const available=new Set(entries);
  assert.equal(entries.length,available.size);
- assert.equal(available.size,303);assert.ok(available.has('oceanCompass'));
+ assert.equal(available.size,307);assert.ok(available.has('oceanCompass'));
  assert.ok(available.has('starterRod')&&available.has('starterReel'));
  for(const [id,g] of Object.entries(RPG.goods)){
   assert.equal(available.has(id),['rod','reel','jig','acc','hat','shirt','pants','boots'].includes(g.type),id);
@@ -378,7 +401,7 @@ test('invalid trial equipment requests roll back without any member, device or t
  const snapshot=()=>[JSON.stringify(BABA.shopState()),BABA.testPlay.storage.getItem('baba.rpg.local.1')];
  const initial=snapshot();
  for(const bad of [
-  {id:'absentGear'},{id:'whaleLeather'},{id:'rustReel'},{id:'forge7_orcaTooth'},{id:'lab_orcaTooth'},
+  {id:'absentGear'},{id:'machineHeart'},{id:'whaleLeather'},{id:'rustReel'},{id:'forge7_orcaTooth'},{id:'lab_orcaTooth'},
   {stage:8},{stage:-1},{stage:1.5},{slot:-1},{slot:4},{expectedHero:'nami'},
   {slot:1},{id:'soulNecklace',stage:1},{id:'snowSet',stage:7}
  ]){
@@ -631,4 +654,87 @@ test('Seri workshop, wardrobe, reusable quota and landing use the shared trial b
  await cmd('equip','seriOrb',0);
  assert.equal((await status()).remaining,24);
  assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
+});
+
+test('doctor workshop replays a lost last-heart receipt without rolling twice or touching the live account',async()=>{
+ const {BABA,RPG,refreshQuota,gameApi,$,ctx,window,real,calls,saved}=load();
+ const before=JSON.stringify(real);
+ assert.ok(await refreshQuota());
+ function checkStock(craftsLeft){
+  const c=BABA.hero();
+  for(const [id,n] of Object.entries(RPG.mobidonRecipe))assert.equal(c.bag[id],n*craftsLeft,id);
+  assert.equal(c.coins,100_000_000);
+  const made=Object.entries(c.bag).filter(([id])=>id.startsWith('mobidonReel_'));
+  assert.equal(made.reduce((total,[,n])=>total+n,0),3-craftsLeft);
+ }
+ checkStock(3);
+ const packet={op:'scientistCraft',id:'mobidonReel',expectedHero:'luffy',requestId:crypto.randomUUID()};
+ await assert.rejects(gameApi('rpg',{...packet,expectedHero:'nami'}),/캐릭터/);
+ await assert.rejects(gameApi('rpg',{...packet,requestId:null}),/캐릭터/);
+ await assert.rejects(gameApi('rpg',{...packet,id:'crystalReel'}),/제작/);
+ checkStock(3);
+
+ // Mount the real workshop and drive its controls. Only the dialog platform,
+ // confirmation and celebration are stubbed; all inventory changes use gameApi.
+ const noop=()=>{},create=ctx.document.createElement;
+ ctx.document.createElement=()=>Object.assign(create(),{
+  classList:{toggle:noop},setAttribute:noop,showModal(){this.open=true},close(){this.open=false}
+ });
+ let doctor,link,dialog;
+ $('islandStage').append=button=>{doctor=button};
+ $('start').before=button=>{link=button};
+ ctx.document.body.append=node=>{dialog=node};
+ $('scienceMaterials').append=noop;
+ $('scienceClose').focus=$('scienceAccept').focus=$('scienceNote').scrollIntoView=noop;
+ const confirms=[],results=[],requests=[];
+ window.BabaDialog={confirm:async(title,details)=>{confirms.push({title,details});return true}};
+ BABA.notifyCrafted=id=>results.push(id);
+ BABA.api=async(action,job)=>{
+  const result=await gameApi(action,job);
+  requests.push({...job,crafted:result.crafted});
+  if(requests.length===3)throw Object.assign(Error('Lost response'),{code:'NETWORK'});
+  return result;
+ };
+ const lab=vm.runInContext('ScienceLab.setup({BABA,RPG})',ctx);
+ assert.ok(doctor.hidden&&link.hidden);
+ $('location').value='scientistIsland';
+ lab.sync();
+ assert.ok(!doctor.hidden&&!link.hidden);
+ const intro=lab.introduce('member');
+ assert.ok(dialog.open&&!$('scienceStory').hidden);
+ $('scienceAccept').onclick();
+ assert.equal(await intro,true);
+ assert.equal(lab.introduce('member'),true);
+ assert.equal(dialog.open,false);
+ doctor.onclick();
+ assert.ok(dialog.open&&!$('scienceWorkshop').hidden);
+ assert.equal($('scienceReel').textContent,'모비돈의 심장 릴');
+ assert.ok($('scienceEffect').textContent.includes(RPG.mobidonEffect));
+ const make=$('scienceMake');
+ for(let left=2;left>=0;left--){
+  assert.equal(make.disabled,false);
+  await make.onclick();
+  checkStock(left);
+ }
+ assert.equal(results.length,2);
+ assert.equal(make.disabled,false);
+ assert.equal(make.textContent,'제작 결과 다시 확인');
+ $('scienceClose').onclick();
+ link.onclick();
+ await make.onclick();
+ assert.equal(requests.length,4);
+ assert.deepEqual(requests[3],requests[2]);
+ assert.equal(new Set(requests.map(r=>r.requestId)).size,3);
+ assert.equal(confirms.length,3);
+ assert.ok(confirms.every(row=>row.details.includes('200,000코인')));
+ assert.deepEqual(results,requests.slice(0,3).map(r=>r.crafted));
+ assert.ok(results.every(id=>RPG.goods[id].art==='mobidonReel'));
+ assert.match($('scienceNote').textContent,/제작 완료/);
+ assert.equal(make.disabled,true);
+ assert.match($('scienceShort').textContent,/기계 심장 1개/);
+ checkStock(0);
+ await assert.rejects(gameApi('rpg',{...packet,requestId:crypto.randomUUID()}),/기계 심장/);
+ checkStock(0);
+ assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
+ assert.equal(JSON.stringify(real),before);
 });

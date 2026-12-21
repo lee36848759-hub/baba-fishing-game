@@ -8,8 +8,8 @@ function part(a,b){
  assert.ok(i>=0&&j>i,a);
  return page.slice(i,j);
 }
-const {RPG,waters,profiles,glacierBosses,glacierSpecies,GlacierCombat,DarkTrial,ContestEngine}=vm.runInNewContext(
- ['rpg/model.js','rpg/fish.js','rpg/glacier/species.js','rpg/glacier/combat.js','rpg/dark/species.js','rpg/dark/engine.js','rpg/raid/contest-engine.js'].map(read).join('\n')+'\n;({RPG,waters,profiles,glacierBosses,glacierSpecies,GlacierCombat,DarkTrial,ContestEngine})'
+const {RPG,waters,profiles,glacierBosses,glacierSpecies,scientistSpecies,Heartbeat,GlacierCombat,DarkTrial,ContestEngine}=vm.runInNewContext(
+ ['rpg/model.js','rpg/fish.js','rpg/scientist/species.js','rpg/scientist/heartbeat.js','rpg/glacier/species.js','rpg/glacier/combat.js','rpg/dark/species.js','rpg/dark/engine.js','rpg/raid/contest-engine.js'].map(read).join('\n')+'\n;({RPG,waters,profiles,glacierBosses,glacierSpecies,scientistSpecies,Heartbeat,GlacierCombat,DarkTrial,ContestEngine})'
 );
 const game=new vm.Script([
  part('function controlsLocked(){','function drawCriticalStamp('),
@@ -20,20 +20,20 @@ const game=new vm.Script([
 const set={hat:'snowHat',shirt:'snowShirt',pants:'snowPants',boots:'snowBoots'};
 const approx=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,a+' != '+b);
 function random(seed){return ()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)}
-async function fight(name,gear={},seed=42){
+async function fight(name,gear={},seed=42,location='glacierRoad'){
  const rand=random(seed);
  const s=RPG.fresh();RPG.command(s,'create','luffy');
  const hero=RPG.current(s);
  Object.assign(hero,{xp:RPG.xpForLevel(123),stats:[40,60,0,22],rod:'rodS13High',reel:'reelS13High',jig:'j2',wing:'harmony',...gear});
- const assignedCatch=RPG.roll(s,'glacierRoad',waters,profiles,rand,false,rand,name);
- const speciesData=Object.fromEntries([...glacierBosses,...glacierSpecies].map(o=>[o.name,{...o,max:profiles[o.name][3]}]));
+ const assignedCatch=RPG.roll(s,location,waters,profiles,rand,false,rand,name);
+ const speciesData=Object.fromEntries([...glacierBosses,...glacierSpecies,...scientistSpecies].map(o=>[o.name,{...o,max:profiles[o.name][3]}]));
  const nodes={},idle=()=>{},vibrations=[];
  const live=vm.createContext({
-  RPG,GlacierCombat,$:id=>nodes[id]??={hidden:true,classList:{contains:()=>false},style:{}},
+  RPG,GlacierCombat,Heartbeat,$:id=>nodes[id]??={hidden:true,classList:{contains:()=>false},style:{}},
   document:{body:{setAttribute:idle,removeAttribute:idle}},queueCatch:idle,
   BABA:{hero:()=>hero},Math:Object.assign(Object.create(Math),{random:rand}),
   crypto:{randomUUID:()=>'wear'},gameApi:async action=>{assert.equal(action,'rpg')},
-  activePlayId:'ice',assignedCatch,currentLocation:'glacierRoad',speciesData,phase:'waiting',
+  activePlayId:'ice',assignedCatch,currentLocation:location,speciesData,phase:'waiting',
   kingdomFish:{},lighthouseFish:{},fishPattern:()=>({frequency:2}),fishStyle:()=>'',getCatchImage:idle,
   time:6,fightAge:0,msgTime:0,fishingPaused:false,fishMotion:0,splashes:[],holdingReel:false,holdingDrag:false,
   cameraUpdate(dt){if(live.fightAge>=3)live.charge=Math.min(live.powerCooldown(),live.charge+dt)},
@@ -546,4 +546,44 @@ test('rapid alternation survives dropped releases without allowing a second fing
   assert.equal(v.holdingReel,false);assert.equal(v.holdingDrag,false);
  }
  assert.equal(v.charge,v.powerCooldown());
+});
+
+test('Lv.160 island boss is Ultra only and landable with shop tackle before crafting the reel',async()=>{
+ const gear={xp:RPG.xpForLevel(160),stats:[60,60,0,39],rod:'rodS17High',reel:'reelS17High',
+  hat:'captainHat',shirt:'whiteTee',slots:['ancientRoyalCrown','poseidonManica','museNecklace',null]};
+ const {live:v,hero}=await fight('포식왕 모비돈',gear,45005,'scientistIsland');
+ assert.equal(RPG.level(hero),160);
+ assert.equal(RPG.goods[hero.reel].level,160);
+ assert.equal(v.assignedCatch.ultra,true);
+ assert.ok(!v.assignedCatch.mega&&!v.assignedCatch.champion);
+ const [won,age,reason]=play(v);
+ assert.equal(won,true,reason);
+ assert.ok(age>5&&age<120);
+ assert.equal(v.assignedCatch.instantLandSource,undefined);
+});
+
+test('Mobidon reel in a live fight waits for the end of the rush and boosts only three successful turns',async()=>{
+ const gear={xp:RPG.xpForLevel(160),stats:[60,60,0,39],rod:'rodS17High',reel:RPG.rollEpic('mobidonReel',()=>.5)};
+ const {live:v,kit}=await fight('포식왕 모비돈',gear,42,'scientistIsland');
+ v.fightAge=4.01;v.dist*=.7;v.holdingDrag=true;
+ for(let i=0;i<21;i++)v.update(.05);
+ assert.equal(kit.heartbeat.charge,1);
+ assert.equal(kit.heartbeat.turns,0);
+ v.fightAge=4+v.assignedCatch.burstDuration-.01;v.holdingDrag=false;v.update(.02);
+ assert.equal(kit.heartbeat.turns,3);
+ v.holdingReel=true;v.Math.random=()=>0;v.update(.001);
+ assert.equal(kit.heartbeat.turns,3);
+ v.Math.random=()=>.99;
+ const turns=[];
+ for(let i=0;i<4;i++){
+  v.time+=.5;v.tension=25;
+  const d=v.dist;v.update(0);
+  turns.push([d-v.dist,v.tension-25]);
+  assert.equal(kit.heartbeat.turns,Math.max(2-i,0));
+ }
+ const [recovery,tension]=turns.pop();
+ assert.ok(recovery>0&&tension>0);
+ for(const [distance,load] of turns){
+  approx(distance,recovery*1.2);approx(load,tension*.7);
+ }
 });
