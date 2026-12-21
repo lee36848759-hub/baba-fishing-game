@@ -39,12 +39,12 @@ test('only 20 distinct marine entries, no humans, no early entry even with force
   assert.ok(stages.slice(2).every(f=>!waters[location].includes(f.name)));
  }
 });
-test('the third sailor doubles and the captain triples both rush duration and power',()=>{
+test('only Robinson loses 10% of rush power, with both rush durations unchanged',()=>{
  const ticket=draw(profile());
- for(const [stage,seconds,power,scale] of [[3,3.2,1,2],[4,4.5,1.28,3]]){
+ for(const [stage,seconds,power] of [[3,6.4,2],[4,13.5,3.84*.9]]){
   const opponent=D.round(ticket,stage);
-  assert.equal(opponent.burstDuration,seconds*scale);
-  assert.equal(opponent.rushPower,power*scale);
+  assert.equal(opponent.burstDuration,seconds);
+  assert.equal(opponent.rushPower,power);
   assert.equal(opponent.sailorTime,undefined);
  }
  for(const [stage,fish] of [[1,ticket],[2,ticket.secondFish]]){
