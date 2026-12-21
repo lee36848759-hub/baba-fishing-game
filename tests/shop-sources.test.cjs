@@ -5,15 +5,61 @@ const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 const vm=require('node:vm');
 const read=p=>readFileSync(join(__dirname,'..',p),'utf8');
-const names=read('index.html').match(/const locationNames=\{[^;]+;/)[0];
+const html=read('index.html');
+const gear=html.match(/function gearEffect\(id,count=1\)\{[\s\S]*?\n \}/)[0];
+const names=html.match(/const locationNames=\{[^;]+;/)[0];
 const {RPG,entries,lookup,sourceOptions}=vm.runInNewContext([
  read('rpg/fish-labels.js'),read('rpg/model.js'),read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),
  read('rpg/poseidon/species.js'),read('rpg/poseidon/chain.js'),read('rpg/ghost/species.js'),read('rpg/crystal/species.js'),
- read('rpg/castle/species.js'),read('rpg/glacier/species.js'),read('rpg/port/sources.js'),names,
- 'const sourceOptions={RPG,waters,locationNames,blackRoadSources};',
+ read('rpg/castle/species.js'),read('rpg/glacier/species.js'),
+ read('rpg/kuwa/species.js'),read('rpg/ocean/species.js'),read('rpg/scientist/species.js'),read('rpg/volcano/species.js'),
+ read('rpg/witch/species.js'),read('rpg/port/sources.js'),names,gear,
+ 'const sourceOptions={RPG,waters,locationNames,blackRoadSources,gearEffect};',
  '({RPG,sourceOptions,...shopSourceCatalog(sourceOptions)})'
 ].join('\n'));
 
+// Use the selector order from the game, including gaps and both special fishing areas.
+const numbered={...sourceOptions,locationNames:{}};
+const picker=html.match(/<select id="location".*?<\/select>/s)[0];
+for(const [i,[,id]] of [...picker.matchAll(/<option value="([^"]+)">/g)].entries()){
+ numbered.locationNames[id]=String(i+1).padStart(2,'0')+'. '+sourceOptions.locationNames[id];
+}
+const guideCode=read('rpg/fish-labels.js')+'\n'+read('rpg/port/sources.js');
+const catalog=vm.runInNewContext(guideCode+'\nshopSourceCatalog(numbered)',{numbered});
+test('numbered locations merge consecutive points only and preserve boss and crafting conditions',()=>{
+ const item=catalog.lookup;
+ assert.equal(item('cursedRod').source,'2번부터 25번 포인트');
+ assert.equal(item('cursedRod').locations.length,24);
+ assert.equal(item('ancientRoyalCrown').source,'8번, 12번, 23번 포인트');
+ assert.match(item('ancientRoyalCrown').detail,/보스 왕좌의 백상아리/);
+ assert.equal(item('keeperScale').source,'11번부터 12번, 23번 포인트');
+ assert.equal(item('blackKnightReel').source,'7번부터 10번, 12번부터 14번, 23번 포인트');
+ assert.equal(item('whiteQuartz').source,'19번 포인트');
+ assert.equal(item('eclipseRing').source,'15번 포인트');
+ assert.equal(item('forgeStone').source,'전포인트');
+ assert.match(item('witchHat').source,/23번 포인트 · 세리의 공방 제작/);
+ assert.match(item('crystalRod').source,/19번 포인트 · 크리스탈 연구실 제작/);
+ assert.equal(item('royalRod').source,'동아Inc. 조립');
+ assert.equal(item('a0').source,'1번부터 14번, 16번부터 25번 포인트');
+});
+test('every entry has a use or a base effect, with ranges for items rolled on acquisition',()=>{
+ for(const {id,group,effect,detail} of entries.values()){
+  assert.ok(effect,id);
+  assert.doesNotMatch(effect,/undefined|NaN|드[롭랍]률/,id);
+  assert.ok(!detail.includes(effect),id);
+  if(group==='part')assert.doesNotMatch(effect,/확률|%/,id);
+ }
+ assert.equal(lookup('ancientRoyalCrown').effect,RPG.accessoryEffect('ancientRoyalCrown'));
+ assert.match(lookup('keeperScale').effect,/회수 거리 \+30%/);
+ assert.match(lookup('guardianRing').effect,/\+30~60%/);
+ assert.match(lookup('ambrosia').effect,/\+30~50%/);
+ assert.match(lookup('crystalTiara').effect,/카운터 무효 5~15%/);
+ assert.match(lookup('knightReel').effect,/160~200cm/);
+ assert.match(lookup('ancientrod0').effect,/버티기 한도/);
+ assert.match(lookup('staffUpper').effect,/파손 면역/);
+ assert.match(lookup('rustRod').effect,/조립/);
+ assert.match(lookup('witchHat').effect,/시간 역행/);
+});
 test('the shop lists each accessory, treasure and material even before obtaining it',()=>{
  for(const [id,g] of Object.entries(RPG.goods)){
   if(g.treasure||['acc','part','scrap'].includes(g.type))assert.ok(lookup(id)?.brief,id);
@@ -29,16 +75,17 @@ test('the guide keeps acquisition conditions and item effects but no drop rates 
  for(const {id,brief,source,detail} of entries.values()){
   assert.doesNotMatch([brief,source,detail].join(' '),/드[롭랍]률|추첨|확률로 획득|보물 발견 (?:미)?적용|기본 [\d.]+%|마리당 [\d.]+%|0\.\d+%/,id);
  }
+ const description=id=>lookup(id).detail+' · '+lookup(id).effect;
  for(const id of RPG.crystalMaterials){
-  assert.match(lookup(id).detail,/뿔고래.*크리스탈 연구실/);
+  assert.match(description(id),/뿔고래.*크리스탈 연구실/);
   assert.doesNotMatch(lookup(id).detail,/%/);
  }
- assert.match(lookup('captainBoots').detail,/해적선장.*보물 발견 확률 \+100%/);
- assert.match(lookup('cursedRod').detail,/장비당 최대 체력 10% 감소/);
- assert.match(lookup('museNecklace').detail,/뮤즈.*두 기사.*카운터 무효/);
- assert.match(lookup('orcaTooth').detail,/범고래.*Lv\.123.*파워후킹 MAX 확률 \+80%/);
- assert.match(lookup('whaleWing').detail,/흰긴수염고래.*릴링 회수량 \+20%/);
- assert.match(lookup('whaleLeather').detail,/범고래.*1개.*방한복/);
+ assert.match(description('captainBoots'),/해적선장.*보물 발견 확률 \+100%/);
+ assert.match(description('cursedRod'),/최대 체력 −10%/);
+ assert.match(description('museNecklace'),/뮤즈.*두 기사.*카운터 무효/);
+ assert.match(description('orcaTooth'),/범고래.*Lv\.123.*파워후킹 MAX 확률 \+80%/);
+ assert.match(description('whaleWing'),/흰긴수염고래.*릴링 회수량 \+20%/);
+ assert.match(description('whaleLeather'),/범고래.*1개.*방한복/);
 });
 test('enhanced, rolled, legacy and preview ids share their original source',()=>{
  for(const key of Object.keys(RPG.epicEquipment)){
@@ -137,13 +184,13 @@ test('the three Poseidon treasures describe every eligible landing without revea
   assert.equal(info.group,id==='poseidonManica'?'acc':'apparel');
   assert.match(info.detail,/첫 번째부터 세 번째까지.*백옥빛 물고기를 낚을 때마다/);
   assert.doesNotMatch(info.detail.split('착용 Lv.')[0],/%/);
-  assert.ok(item.effect&&info.detail.includes(item.effect));
+  assert.ok(item.effect&&info.effect.includes(item.effect));
   assert.doesNotMatch(info.detail,/줄이 터|어리석은|첫 돌진|undefined|NaN/);
   assert.equal(RPG.soldInShop(item),false);
  }
 });
 
-test('the source guide filters Poseidon clothing separately from the manica',()=>{
+test('the source guide displays effects and filters by point, name, boss, effect and item group',()=>{
  class Element{
   children=[]; nodes=new Map(); value='';
   append(...items){this.children.push(...items)}
@@ -156,12 +203,29 @@ test('the source guide filters Poseidon clothing separately from the manica',()=
   showModal(){}
  }
  const document={body:new Element(),createElement:()=>new Element()},title=new Element();
- const guide=vm.runInNewContext(read('rpg/fish-labels.js')+'\n'+read('rpg/port/sources.js')+'\nsetupShopSources({...sourceOptions,image:id=>id})',
-  {document,sourceOptions,BabaDialog:{picker(){}}});
+ const guide=vm.runInNewContext(guideCode+'\nsetupShopSources({...numbered,image:id=>id})',
+  {document,numbered,BabaDialog:{picker(){}}});
  guide.addButton(title);title.children[0].onclick();
  const dialog=document.body.children[0],group=dialog.querySelector('#shopSourceGroup');
  const query=dialog.querySelector('#shopSourceQuery'),list=dialog.querySelector('#shopSourceList');
  assert.match(dialog.innerHTML,/<option value="apparel">의류<\/option>/);
+ group.value='all';
+ const search=value=>{query.value=value;query.oninput();return list.children.map(row=>row.children[0].src)};
+ assert.ok(search('재사용 시간').includes('ancientRoyalCrown'));
+ assert.deepEqual(search('왕좌의 백상아리').filter(id=>id==='ancientRoyalCrown'),['ancientRoyalCrown']);
+ assert.ok(search('가라앉은 왕국').includes('ancientRoyalCrown'));
+ assert.ok(search('12번 포인트').includes('ancientRoyalCrown'));
+ assert.ok(!search('2번').includes('ancientRoyalCrown'));
+ assert.ok(search('09').includes('blackKnightReel'));
+ assert.ok(!search('11번').includes('blackKnightReel'));
+ assert.ok(search('20번').includes('cursedRod'));
+ assert.deepEqual(search('99번'),[]);
+ assert.equal(search('').length,entries.size);
+ for(const row of list.children){
+  const e=lookup(row.children[0].src),line=row.children.at(-1);
+  assert.equal(line.className,'sourceEffect');
+  assert.equal(line.textContent,(e.group==='part'?'용도':'효과')+' · '+e.effect);
+ }
  query.value='포세이돈과의 조우';group.value='apparel';query.oninput();
  assert.deepEqual(list.children.map(row=>row.children[0].src),['poseidonShirt','poseidonPants']);
  group.value='acc';group.onchange();

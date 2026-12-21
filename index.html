@@ -699,7 +699,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
  #menu .modal #location{font-size:clamp(11px,1.35vw,13px)}
 }
 body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0 5px #ff0b0b) drop-shadow(0 0 10px #e50019)}
-</style><link rel="stylesheet" href="rpg/admin/test-gear.css?v=1"><link rel="stylesheet" href="rpg/volcano/forge.css?v=ember-4"><link rel="stylesheet" href="rpg/scientist/lab.css?v=deck-2"><link rel="stylesheet" href="rpg/witch/house.css?v=seri-1"><link rel="stylesheet" href="rpg/kuwa/village.css?v=pier-flock-1"><link rel="stylesheet" href="rpg/kuwa/birds.css?v=130-1"><link rel="stylesheet" href="rpg/glacier/tailor.css?v=ice-art-1"><link rel="stylesheet" href="rpg/castle/court.css?v=queen-gate-1"><link rel="stylesheet" href="rpg/island/lab.css?v=rod-axis-1"><link rel="stylesheet" href="rpg/admin/character.css?v=3.19.1"><link rel="stylesheet" href="rpg/admin/equipment.css?v=rod-axis-1"><link rel="stylesheet" href="rpg/port/sources.css?v=3.19.2"><link rel="stylesheet" href="rpg/wings/locker.css?v=wing-balance-1"><style>
+</style><link rel="stylesheet" href="rpg/admin/test-gear.css?v=1"><link rel="stylesheet" href="rpg/volcano/forge.css?v=ember-4"><link rel="stylesheet" href="rpg/scientist/lab.css?v=deck-2"><link rel="stylesheet" href="rpg/witch/house.css?v=seri-1"><link rel="stylesheet" href="rpg/kuwa/village.css?v=pier-flock-1"><link rel="stylesheet" href="rpg/kuwa/birds.css?v=130-1"><link rel="stylesheet" href="rpg/glacier/tailor.css?v=ice-art-1"><link rel="stylesheet" href="rpg/castle/court.css?v=queen-gate-1"><link rel="stylesheet" href="rpg/island/lab.css?v=rod-axis-1"><link rel="stylesheet" href="rpg/admin/character.css?v=3.19.1"><link rel="stylesheet" href="rpg/admin/equipment.css?v=rod-axis-1"><link rel="stylesheet" href="rpg/port/sources.css?v=point-effects-1"><link rel="stylesheet" href="rpg/wings/locker.css?v=wing-balance-1"><style>
 #cabinWings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
 #rpgPanel[data-section="bag"] #cabinWings:not([hidden]){display:block;z-index:0}
 @media(max-width:680px) and (orientation:portrait){
@@ -1936,7 +1936,7 @@ const BABA = (() => {
    return [[art,{type,name,level,effect,preview:true,art,treasure:true}]];
   }
   const royalRods=variantListings('royalRod','rod','왕국기사의 로드',65,RPG.epicEquipment.royalrod.options);
-  const knightReels=variantListings('knightReel','reel','왕국기사의릴',45,'에픽 스피닝 릴 · 릴링 +30~50%p · 릴링 미스 확률 −10~20%p · 릴 회수량 160~200cm/회전 · 보물 발견 +10~40% · 보스 등장 +10~40% · 조립 시 능력치 무작위 결정 (S/A/B/C 등급)');
+  const knightReels=variantListings('knightReel','reel','왕국기사의릴',45,gearEffect('knightReel'));
   for(const [art,type,entries,level] of [['fusionRod','rod',royalRods,90],['fusionReel','reel',knightReels,90],
     ['crystalRod','rod',royalRods,111],['crystalReel','reel',knightReels,111],['mobidonReel','reel',knightReels,160],['obsidianRod','rod',royalRods,175]]){
    const {name,options}=RPG.epicEquipment[art];
@@ -1961,7 +1961,7 @@ const BABA = (() => {
     ['보물 지그',goods.filter(([,g])=>g.treasure&&g.type==='jig')],
     ['보물 의류',goods.filter(([,g])=>g.treasure&&['hat','shirt','pants','boots'].includes(g.type))],
     ['보물 장신구',goods.filter(([,g])=>g.treasure&&g.type==='acc'&&g.art!=='ambrosia'&&!RPG.crystalGear.includes(g.art)&&!RPG.castleAccessories.includes(g.art)&&!RPG.blackSeaRelics[g.art]).concat(
-     variantListings('ambrosia','acc','암브로시아',60,'15초마다 체력 15 회복 · 보물 발견 확률 +30~50% 중 하나로 획득 시 고정 · 캐릭터당 1개 착용'),
+     variantListings('ambrosia','acc','암브로시아',60,gearEffect('ambrosia')),
      [...RPG.crystalGear,...RPG.castleAccessories].flatMap(art=>{
       const item=RPG.goods[art];
       return variantListings(art,'acc',item.previewName,item.level,item.previewEffect);
@@ -2064,6 +2064,8 @@ const BABA = (() => {
  }
  function gearEffect(id,count=1){
   const g=RPG.goods[id];
+  if(id==='knightReel')return '에픽 스피닝 릴 · 릴링 +30~50%p · 릴링 미스 확률 −10~20%p · 릴 회수량 160~200cm/회전 · 보물 발견 +10~40% · 보스 등장 +10~40% · 조립 시 능력치 무작위 결정 (S/A/B/C 등급)';
+  if(id==='ambrosia')return '15초마다 체력 15 회복 · 보물 발견 확률 +30~50% 중 하나로 획득 시 고정 · 캐릭터당 1개 착용';
   if(id==='starterRod')return '기준 지그 60g · 기본 로드 버티기 한도 '+RPG.rodLimit({rod:null,slots:[]});
   if(id==='starterReel')return '기본 릴 · 추가 릴링 보정 없음';
   if(!g)return '';
@@ -2496,7 +2498,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,bagBusy:()=>busy,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyFairy,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,testPlay,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=rewind-1"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=science160-1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=science160-1"></script><script src="rpg/raid/contest.js?v=hook-drag-1"></script><script src="rpg/wings/art.js?v=ignion-1"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=electric-pair-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=scholar-once-1"></script><script src="rpg/port/sources.js?v=robot-island-1"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=robot-island-1"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=board-dialogs-1"></script><script src="windmill/fish-art.js?v=kuwa-130-1"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=rewind-1"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=science160-1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=science160-1"></script><script src="rpg/raid/contest.js?v=hook-drag-1"></script><script src="rpg/wings/art.js?v=ignion-1"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=electric-pair-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=scholar-once-1"></script><script src="rpg/port/sources.js?v=point-effects-1"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=robot-island-1"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=board-dialogs-1"></script><script src="windmill/fish-art.js?v=kuwa-130-1"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={volcanoIsland:'화산섬의 비밀',scientistIsland:'과학자들의 섬',witchIsland:'마녀의 섬',oceanLight:'대양을 가르는 빛',kuwaIsland:'쿠와섬의 비밀',glacierRoad:'빙하의 길',crystalCastle:'크리스탈성 정문',crystalGate:'크리스탈성 입구',ghostIsland:'유령섬',poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'로봇섬',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -6785,7 +6787,7 @@ function offerWings(){
   offeredWings.add(c.hero);wingPending=false
  }
 }
-if(typeof setupShopSources==='function')BABA.shopGuide=setupShopSources({RPG,waters,locationNames,blackRoadSources,image:BABA.shopImage});
+if(typeof setupShopSources==='function')BABA.shopGuide=setupShopSources({RPG,waters,locationNames,blackRoadSources,gearEffect:BABA.gearEffect,image:BABA.shopImage});
 $('rpgBack').onclick=()=>{$('rpgPanel').hidden=true;updateSpot();refreshTreasureNews()};
 BABA.tradeFishImage=f=>{
  const path=catchArtPath(f.name,f.sourceLoc||f.loc);

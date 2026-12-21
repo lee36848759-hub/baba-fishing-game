@@ -1,13 +1,25 @@
 'use strict';
 // Presentation only. Keep shop hints out of gear effects, trade listings and saves.
-function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
+// Read the numbers assigned by the point picker, never the order of the fish tables.
+function shopPointLabel(numbers){
+ const runs=[];
+ for(const n of [...new Set(numbers)].sort((a,b)=>a-b)){
+  const last=runs[runs.length-1];
+  if(last&&n===last[1]+1)last[1]=n;
+  else runs.push([n,n]);
+ }
+ return runs.map(([a,b])=>a===b?a+'번':a+'번부터 '+b+'번').join(', ')+' 포인트';
+}
+
+function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect}){
  const entries=new Map(),road=new Set(Object.values(blackRoadSources));
+ const witch=RPG.witchBossSources(waters),witchPoints=new Set(Object.values(witch));
  const common=['egghead','kingdom','lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'];
  const kingdom=common.slice(1),gate=common.slice(3);
  const allPoints=Object.keys(waters).filter(k=>k!=='blackRoad');
  const accessoryPoints=allPoints.filter(k=>k!=='darkSea');
  const ordinary=accessoryPoints.filter(k=>k!=='oceanLight');
- const timed='암흑의 공포와 대양을 가르는 빛에서는 성공 시에만 획득 가능';
+ const timed='암흑의 공포와 대양을 가르는 빛은 성공 시에만 획득';
  const aliases={knight:'knightReel',royalrod:'royalRod'};
  const prototypes={
   obsidianRod:[RPG.epicEquipment.obsidianRod.name,'rod'],
@@ -18,21 +30,30 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
   ambrosia:['암브로시아','acc'],guardianRing:[RPG.blackSeaRelics.guardianRing.name,'acc'],
   knightBelt:[RPG.blackSeaRelics.knightBelt.name,'acc']
  };
- function add(ids,points,{boss,short,extra='',craft=''}={}){
-  // The crossing uses each species' native item pool.
-  const crossing=boss?!!blackRoadSources[boss]:points.some(k=>road.has(k));
-  const keys=crossing?[...points,'blackRoad']:points;
-  const locations=keys.map(k=>locationNames[k]);
-  const water=points===allPoints?'전포인트':points===ordinary?'일반 낚시터 전체':
-   points===accessoryPoints?'일반 낚시터 전체 · 대양을 가르는 빛 성공 시':locations.join(', ');
+ function add(ids,points,{boss,short,extra='',craft='',use='',native=true}={}){
+  // The crossing and the witch's orb can also award the native catch's loot.
+  const keys=new Set(points);
+  if(!craft&&native){
+   if(boss?blackRoadSources[boss]:points.some(k=>road.has(k)))keys.add('blackRoad');
+   if(waters.witchIsland&&(boss?witch[boss]:points.some(k=>witchPoints.has(k))))keys.add('witchIsland');
+  }
+  const locations=[...keys].map(k=>locationNames[k]);
+  const numbers=locations.map(name=>parseInt(name,10)).filter(Number.isFinite);
+  const water=points===allPoints?'전포인트':
+   numbers.length&&numbers.length===locations.length?shopPointLabel(numbers):locations.join(', ');
+  const source=[water,craft].filter(Boolean).join(' · ');
   const condition=boss?'보스 '+fishDisplayName(boss):'';
-  const detail=[condition,extra].filter(Boolean).join(' · ');
+  const detail=[condition,points===accessoryPoints?'대양을 가르는 빛은 성공 시에만 획득':'',extra].filter(Boolean).join(' · ');
   const brief=[craft||short||water,condition].filter(Boolean).join(' · ');
   for(const id of ids){
    const g=RPG.goods[id];
    const [name,type]=prototypes[id]||[g.previewName||g.name,g.type];
    const group=({rod:'tackle',reel:'tackle',scrap:'part',hat:'apparel',shirt:'apparel',pants:'apparel',boots:'apparel'})[type]||type;
-   entries.set(id,{id,name,group,locations,brief,source:craft||water,detail});
+   // Show the possible range for rolled gear, never an arbitrary owned copy.
+   const epic=RPG.epicEquipment[id==='royalRod'?'royalrod':id];
+   const effect=use||g?.previewEffect||epic?.options||
+    (RPG.blackSeaRelics[id]?RPG.accessoryEffect(id):gearEffect(id));
+   entries.set(id,{id,name,group,locations,numbers,brief,source,detail,effect});
   }
  }
  const port={extra:'항구 낚시 상점에서도 구매 가능'};
@@ -54,7 +75,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
 
  add(['ancientrod0','ancientreel0'],ordinary);
  add(RPG.cursedGear,allPoints.filter(RPG.cursedPoint),{short:'갯바위부터 · Lv.10 이상 포인트',
-  extra:timed+' · 장비당 최대 체력 10% 감소'});
+  extra:timed});
  add(['staffUpper','staffLower'],['scylla'],{boss:waters.scylla[1]});
  add(['afterglowRod'],['lighthouse'],{boss:waters.lighthouse[0]});
  add(['blackKnightRod','blackKnightReel'],common.filter(k=>k!=='dreamIsland'),{short:fromRobotIsland+' · 몽환의 섬 제외'});
@@ -66,62 +87,70 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(['rainbowJig'],['dreamIsland']);
  add(['eclipseRing','predatorNecklace'],['darkSea'],{extra:'2분간 6마리 이상 낚으면 획득 가능'});
  add(['fullMoonJig'],['darkSea'],{extra:'2분간 6마리 이상 낚으면 획득 가능 · 보관함의 지그 탭에서 달빛 비늘 '+RPG.moonScaleCost+'개로도 교환 가능'});
- add(['moonScale'],['darkSea'],{extra:'6~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개 · 보름달의 지그 교환 재료'});
+ add(['moonScale'],['darkSea'],{extra:'6~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개',use:RPG.moonScaleCost+'개로 보름달의 지그 1개 교환'});
  for(const id of RPG.captainGear){
-  const item=RPG.goods[id];
-  add([id],['ghostIsland'],{boss:'해적선장',extra:'착용 Lv.'+item.level+' · '+item.effect});
+  add([id],['ghostIsland'],{boss:'해적선장',extra:'착용 Lv.'+RPG.goods[id].level});
  }
  for(const id of RPG.crystalGear){
-  const item=RPG.goods[id];
-  add([id],['crystalGate'],{boss:waters.crystalGate[0],extra:'착용 Lv.'+item.level+' · '+(item.previewEffect||item.effect)});
+  add([id],['crystalGate'],{boss:waters.crystalGate[0],extra:'착용 Lv.'+RPG.goods[id].level});
  }
  for(const [id,boss] of [['raulRing','라울'],['museNecklace','뮤즈']]){
-  add([id],['crystalCastle'],{boss,extra:'두 기사를 모두 잡으면 획득 가능 · '+RPG.goods[id].previewEffect});
+  add([id],['crystalCastle'],{boss,extra:'두 기사를 모두 잡으면 획득 가능'});
  }
  for(const id of RPG.crystalMaterials){
-  add([id],['crystalCastle'],{extra:'뿔고래를 낚으면 획득 가능 · 크리스탈 연구실 제작 재료'});
+  add([id],['crystalCastle'],{native:false,extra:'뿔고래를 낚으면 획득 가능',
+   use:'크리스탈 연구실 제작 재료 · 로드 '+RPG.crystalRecipes.crystalRod[id]+'개 / 릴 '+RPG.crystalRecipes.crystalReel[id]+'개'});
  }
  for(const [id,recipe] of Object.entries(RPG.crystalRecipes)){
   const parts=Object.entries(recipe).map(([part,n])=>RPG.goods[part].name+' '+n+'개');
-  add([id],['crystalCastle'],{craft:'크리스탈성 정문 · 크리스탈 연구실 제작',
-   extra:'Lv.111부터 두 기사를 잡고 여왕을 누르세요. '+parts.join(' · ')+' · '+RPG.crystalCraftCost.toLocaleString('ko-KR')+'코인 · 카운터 무효 '+RPG.castleGuardRanges[id].join('~')+'% 무작위'});
+  add([id],['crystalCastle'],{craft:'크리스탈 연구실 제작',
+   extra:'Lv.111부터 두 기사를 잡고 여왕을 누르세요. '+parts.join(' · ')+' · '+RPG.crystalCraftCost.toLocaleString('ko-KR')+'코인'});
  }
  for(const [boss,material,relic] of [['범고래','whaleLeather','orcaTooth'],['흰긴수염고래','whaleBaleen','whaleWing']]){
-  add([material],['glacierRoad'],{boss,extra:'마리당 1개 · 설원 방한복 제작 재료'});
-  add([relic],['glacierRoad'],{boss,extra:'착용 Lv.123 · '+RPG.accessoryEffect(relic,1)});
+  add([material],['glacierRoad'],{boss,extra:'빙하의 길에서 마리당 1개',use:'설원 방한복 한 부위당 고래가죽·고래수염 각 1개'});
+  add([relic],['glacierRoad'],{boss,extra:'착용 Lv.123'});
  }
- add(['kuwaTreasure'],['kuwaIsland'],{extra:'영구 장신구 · '+RPG.accessoryEffect('kuwaTreasure',1)});
- add(['kuwaFruit'],['kuwaIsland'],{extra:'이장님의 새총 도전에서 5마리 명중'});
+ add(['kuwaTreasure'],['kuwaIsland'],{extra:'영구 장신구'});
+ add(['kuwaFruit'],['kuwaIsland'],{extra:'이장님의 새총 도전에서 5마리 명중 시 5개',use:'5개로 쿠와 지그 2개 교환 · 100개로 쿠와새 팬던트 제작'});
  add(['kuwaJig'],['kuwaIsland'],{craft:'쿠와 열매 5개로 소모용 지그 2개 교환'});
- add(['kuwaPendant'],['kuwaIsland'],{craft:'쿠와 열매 100개로 이장님에게 제작 · 캐릭터당 1회'});
- add(['smithHammer'],['volcanoIsland'],{extra:'랜딩 성공 시 획득 · 화산 마을 대장간 영구 개방'});
- add(['obsidian'],['volcanoIsland'],{extra:'처음부터 수집 가능 · 화산왕 이그니온 랜딩 시 3개'});
- add(['ignionScale'],['volcanoIsland'],{boss:'화산왕 이그니온',extra:'랜딩 시 비늘 1개 확정 · 이그니온 의상 제작 재료'});
+ add(['kuwaPendant'],['kuwaIsland'],{craft:'쿠와 열매 100개로 이장님에게 제작'});
+ add(['soulEssence'],['witchIsland'],{extra:'보스 등급에 따라 1~5개',use:'세리의 공방에서 구슬·모자·망토 제작'});
+ add(['witchFragment'],['witchIsland'],{extra:'마녀의 섬 보스 처치 시 획득 가능',use:'세리의 공방에서 모자·망토 제작'});
+ for(const [id,recipe] of Object.entries(RPG.witchRecipes)){
+  const parts=Object.entries(recipe).filter(([,n])=>n).map(([part,n])=>RPG.goods[part].name+' '+n+'개');
+  add([id],['witchIsland'],{craft:'세리의 공방 제작',extra:parts.join(' · ')});
+ }
+ add(['smithHammer'],['volcanoIsland'],{extra:'랜딩 성공 시 획득 가능',use:'화산 마을 대장간 영구 개방'});
+ add(['obsidian'],['volcanoIsland'],{extra:'처음부터 수집 가능 · 화산왕 이그니온 랜딩 시 3개',use:'흑요석 로드 제작에 '+RPG.obsidianRecipe.obsidian+'개 필요'});
+ add(['ignionScale'],['volcanoIsland'],{boss:'화산왕 이그니온',extra:'랜딩 시 비늘 1개 확정',use:'이그니온 의상 제작 재료'});
  for(const [id,count] of Object.entries(RPG.ignionRecipe)){
-  add([id],['volcanoIsland'],{craft:'화산 마을 대장간 · 이그니온의 비늘 '+count+'개',extra:RPG.goods[id].effect});
+  add([id],['volcanoIsland'],{craft:'화산 마을 대장간 · 이그니온의 비늘 '+count+'개'});
  }
- add(['obsidianRod'],['volcanoIsland'],{craft:'망치 획득 후 화산 마을 대장간에서 제작',extra:RPG.epicEquipment.obsidianRod.options});
- add(['machineHeart'],['scientistIsland'],{boss:'포식왕 모비돈',extra:'박사의 연구소에서 심장 릴 제작에 사용'});
- add(['mobidonReel'],['scientistIsland'],{craft:'과학자들의 섬 · 박사의 연구소에서 제작',extra:RPG.epicEquipment.mobidonReel.options});
- add(['oceanCompass'],['oceanLight'],{extra:'90초 안에 5마리 이상 낚으면 획득 가능 · 착용 Lv.140 · '+RPG.accessoryEffect('oceanCompass',1)});
- add(RPG.glacierRecipes,['glacierRoad'],{craft:'빙하의 길 · 방한복 장인에게 제작',
-  extra:'Lv.123부터 대기 화면 오른쪽 장인을 누르세요. 한 부위당 고래가죽과 고래수염 각 1개 · 4부위 착용 시 결빙 면역'});
+ add(['obsidianRod'],['volcanoIsland'],{craft:'망치 획득 후 화산 마을 대장간에서 제작'});
+ add(['machineHeart'],['scientistIsland'],{boss:'포식왕 모비돈',use:'박사의 연구소에서 모비돈의 심장 릴 제작'});
+ add(['mobidonReel'],['scientistIsland'],{craft:'박사의 연구소에서 제작'});
+ add(['oceanCompass'],['oceanLight'],{extra:'90초 안에 5마리 이상 낚으면 획득 가능 · 착용 Lv.140'});
+ add(RPG.glacierRecipes,['glacierRoad'],{craft:'방한복 장인에게 제작',
+  extra:'Lv.123부터 대기 화면 오른쪽 장인을 누르세요. 한 부위당 고래가죽과 고래수염 각 1개'});
  for(const id of RPG.poseidonGear){
-  const item=RPG.goods[id];
-  add([id],['poseidonSea'],{extra:'첫 번째부터 세 번째까지 백옥빛 물고기를 낚을 때마다 획득 가능 · 착용 Lv.'+item.level+' · '+item.effect});
+  add([id],['poseidonSea'],{extra:'첫 번째부터 세 번째까지 백옥빛 물고기를 낚을 때마다 획득 가능 · 착용 Lv.'+RPG.goods[id].level});
  }
- add(['fusionRod','fusionReel','scholarJig'],[],{craft:locationNames.descendantsSea+' 연구소 제작',
+ add(['fusionRod','fusionReel','scholarJig'],['descendantsSea'],{craft:'후손들의 섬 연구소 제작',
   extra:'Lv.95부터 연구소에서만 제작 · 보석 6종 각 20개와 50,000코인 필요 · 트라니륨은 후손들의 섬에서 획득'});
 
  add(['rustRod','rustReel'],ordinary);
  add(Object.values(RPG.recipes).flat(),['egghead']);
  add(['secretScroll'],['kingdom'],{boss:waters.kingdom[0],extra:alley});
- add(['rodScroll'],['sunkenGate'],{boss:waters.sunkenGate[0],extra:'왕국기사의 로드 조합 재료 · '+alley});
- add(['whiteHorn'],['sunkenGate'],{boss:waters.sunkenGate[0],extra:'왕국기사의 로드 조합 재료 · 한 마리당 1개'});
- add(Object.keys(RPG.gemNames).filter(id=>id!=='sapphireGem'),kingdom,{short:fromKingdom,extra:alley});
- add(['sapphireGem'],gate,{short:fromGate,extra:alley});
- add(['tranium'],['descendantsSea'],{extra:'일반 낚시로 획득 · 상점 구매·판매 불가'});
- add(['forgeStone'],allPoints,{extra:'낚시로 획득 · '+timed+' · Mr.대장간 매입가 개당 '+RPG.forgeStoneSellPrice+'코인'});
+ add(['rodScroll'],['sunkenGate'],{boss:waters.sunkenGate[0],extra:alley});
+ add(['whiteHorn'],['sunkenGate'],{boss:waters.sunkenGate[0],extra:'침수 성문에서 마리당 1개',use:'왕국기사의 로드 조립 재료'});
+ for(const id of Object.keys(RPG.gemNames)){
+  const use=[RPG.kingdomRecipe[id]?'왕국기사의 릴·로드 조립':'왕국기사의 로드 조립','집성 장비·텅스텐 지그 제작 시 각 '+RPG.fusionRecipe[id]+'개'];
+  if(RPG.mobidonRecipe[id])use.push('모비돈의 심장 릴 제작 시 '+RPG.mobidonRecipe[id]+'개');
+  add([id],id==='sapphireGem'?gate:kingdom,{short:id==='sapphireGem'?fromGate:fromKingdom,extra:alley,use:use.join(' · ')});
+ }
+ add(['tranium'],['descendantsSea'],{extra:'일반 낚시로 획득 · 상점 구매·판매 불가',
+  use:'집성 장비·텅스텐 지그 제작 시 각 '+RPG.fusionRecipe.tranium+'개 · 모비돈의 심장 릴 제작 시 '+RPG.mobidonRecipe.tranium+'개'});
+ add(['forgeStone'],allPoints,{extra:timed+' · Mr.대장간 매입가 개당 '+RPG.forgeStoneSellPrice+'코인',use:'장비 강화 시 목표 강화 단계당 1개'});
 
  function lookup(itemId){
   const id=RPG.canonicalAncient(RPG.baseId(itemId));
@@ -151,13 +180,13 @@ function setupShopSources(options){
   dialog.innerHTML=`
    <div class="sourceHeader"><h2 id="shopSourceTitle">장비·보물·재료 획득처</h2><button type="button" id="shopSourceClose" autofocus>닫기</button></div>
    <div class="sourceFilters">
-    <input id="shopSourceQuery" type="search" aria-label="아이템, 낚시터, 보스 검색" placeholder="아이템, 낚시터, 보스 검색" autocomplete="off">
+    <input id="shopSourceQuery" type="search" aria-label="아이템, 효과, 포인트, 보스 검색" placeholder="아이템, 효과, 포인트, 보스 검색" autocomplete="off">
     <select id="shopSourceGroup" aria-label="아이템 종류">
      <option value="all">전체</option><option value="acc">장신구</option><option value="tackle">로드·릴</option>
      <option value="apparel">의류</option><option value="jig">지그</option><option value="part">제작 재료</option>
     </select>
    </div>
-   <p>흑해로 가는 길에서는 만난 어종의 원래 낚시터에 따라 보물과 재료가 나와요.</p>
+   <p>12번과 23번은 만난 어종의 원래 포인트에 따라 보상이 달라져요.</p>
    <div id="shopSourceCount" role="status"></div>
    <ul id="shopSourceList" tabindex="0" aria-label="획득처 목록"></ul>`;
   document.body.append(dialog);
@@ -165,7 +194,7 @@ function setupShopSources(options){
   const query=find('shopSourceQuery'),group=find('shopSourceGroup'),list=find('shopSourceList');
   const normalize=s=>s.toLowerCase().replace(/\s/g,'');
   const rows=[...entries.values()].map(entry=>{
-   const {id,name,source,detail,locations}=entry;
+   const {id,name,source,detail,effect,locations,numbers}=entry;
    const item=make('li'),copy=make('div');
    copy.append(make('b',name),make('span',source));
    if(detail)copy.append(make('small',detail));
@@ -175,19 +204,26 @@ function setupShopSources(options){
     icon.onerror=()=>{icon.hidden=true};item.append(icon);
    }
    item.append(copy);
-   return {item,group:entry.group,name:normalize(name),source:normalize(source),detail:normalize(detail),locations:locations.map(normalize)};
+   if(effect)item.append(make('small',(entry.group==='part'?'용도':'효과')+' · '+effect,'sourceEffect'));
+   return {item,group:entry.group,name:normalize(name),source:normalize(source),detail:normalize(detail),
+    effect:normalize(effect),numbers,locations:locations.map(normalize)};
   });
   function filter(){
    const text=normalize(query.value);
+   const point=text.match(/^(\d+)(?:\.|번)?(?:포인트)?$/);
    // Put matching names, exclusive points and bosses before common loot.
    const matches=[];
    for(const row of rows){
     if(group.value!=='all'&&row.group!==group.value)continue;
     let priority=0;
-    if(text&&!row.name.includes(text)){
+    if(point){
+     if(!row.numbers.includes(Number(point[1])))continue;
+     priority=row.numbers.length;
+    }else if(text&&!row.name.includes(text)){
      if(row.source.includes(text))priority=1+row.locations.length;
+     else if(row.locations.some(place=>place.includes(text)))priority=1+row.locations.length;
      else if(row.detail.includes(text))priority=12;
-     else if(row.locations.some(place=>place.includes(text)))priority=20;
+     else if(row.effect.includes(text))priority=30;
      else continue;
     }
     matches.push({item:row.item,priority});

@@ -32,7 +32,9 @@
 #shopSources p{margin:9px 16px 3px;font-size:13px;color:#d4e5e8}
 #shopSourceCount{margin:2px 16px 6px;color:#f5d393;font-weight:bold;font-size:13px}
 #shopSourceList{margin:0;padding:0 16px 14px;overflow-y:auto;overscroll-behavior:contain;min-height:0;list-style:none;scrollbar-width:thin;border-top:1px solid #7796a17d}
-#shopSourceList li:not([hidden]){display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #b0d7da33}
+#shopSourceList li:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:12px 0;border-bottom:1px solid #b0d7da33}
+#shopSourceList li>div{flex:1;min-width:0}
+#shopSourceList li .sourceEffect{flex-basis:100%;margin:0;color:#c4f3de;line-height:1.55}
 #shopSourceList li[hidden]{display:none}
 #shopSourceList img{width:52px;height:54px;flex:none;object-fit:contain;filter:drop-shadow(0 2px 2px #07111999)}
 #shopSourceList b,#shopSourceList span,#shopSourceList small{display:block}
