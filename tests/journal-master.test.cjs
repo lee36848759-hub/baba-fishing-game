@@ -21,6 +21,15 @@ function section(start, end) {
   return page.slice(from, to);
 }
 
+test('each selectable point has a distinct journal badge, including Scylla and Poseidon', () => {
+  const keys = [...section('<select id="location"','</select>').matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]);
+  const badges = vm.runInNewContext(section('const badges=', 'const journalLocations=') + 'badges');
+  assert.equal(badges.scylla, '🌀');
+  assert.equal(badges.poseidonSea, '🔱');
+  assert.deepEqual(Object.keys(badges).sort(), [...keys].sort());
+  assert.equal(new Set(keys.map(k=>badges[k])).size, keys.length);
+});
+
 test('the game journal requires exactly the species found in each of the fourteen point pools', () => {
   const catalog = vm.runInNewContext(species + '\n' + section('const catalog=', 'const villageFishIndex=') + '\n;catalog');
   assert.equal(Object.keys(catalog).length, 14);
@@ -102,7 +111,7 @@ test('island landing art and journal use all 100 numbered sprites without a boss
 
 test('every landing image resolves to a mouth on its own sprite, including reused fish names across points', () => {
   const art = vm.runInNewContext([
-    species, read('rpg/landing-fish.js'), read('windmill/fish-art.js'), section('const windmillFish=', 'const catalog='),
+    model, species, read('rpg/landing-fish.js'), read('windmill/fish-art.js'), section('const windmillFish=', 'const catalog='),
     section('const villageFishIndex=', 'const badges='), 'const speciesData={};',
     section('const straitArt=', 'function caughtFish('), '({getCatchImage,landingFishArt,fishArtClips,catchArtPath})'
   ].join('\n'), {
@@ -229,7 +238,7 @@ test('journal shows the selected point’s verified master, ignores unknown fish
     catchArtSources: {}, straitArt: {}, islandCatchArt: {}, memberId: 'example',
     gameApi: async action => { assert.equal(action, 'journal'); return reply; },
   });
-  vm.runInContext(species + '\n' + read('rpg/fish-labels.js') + '\n' + read('windmill/fish-art.js') + '\n' + section('function escapeRank(s){', 'async function refreshRank(){'), context);
+  vm.runInContext(model + '\n' + species + '\n' + read('rpg/fish-labels.js') + '\n' + read('windmill/fish-art.js') + '\n' + section('function escapeRank(s){', 'async function refreshRank(){'), context);
   await context.refreshJournal();
   const content = () => nodes.journalContent.innerHTML;
   assert.match(content(), /44 \/ 45/);
@@ -262,7 +271,7 @@ test('journal shows the selected point’s verified master, ignores unknown fish
 
 test('standalone journal excludes false seen flags and keeps masters specific to each crew member', () => {
   let saved;
-  const context = vm.createContext({ store: 'test', localStorage: { getItem: () => saved, setItem: (_, value) => { saved = value; } } });
+  const context = vm.createContext({ day: () => '2026-12-21', store: 'test', localStorage: { getItem: () => saved, setItem: (_, value) => { saved = value; } } });
   vm.runInContext(species + '\n' + model + '\n' + section('function medals(c){', 'async function request(action,p,remote){') + '\n;globalThis.game = RPG;', context);
   const game = context.game, state = game.fresh();
   for (const hero of ['luffy','zoro']) game.command(state, 'create', hero);

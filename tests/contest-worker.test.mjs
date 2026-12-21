@@ -71,9 +71,23 @@ function client(mode,seat){
   }
  };
  const send=input=>request(db,member,input);
- return {row,ops,args,submissions,send,join:()=>send({op:'join',id:roomId,batch:1,cupRules:B.cupRules,mode,kit:{coins:1e7},seat:99}),
+ return {player,row,ops,args,submissions,send,join:()=>send({op:'join',id:roomId,batch:1,cupRules:B.cupRules,mode,kit:{coins:1e7},seat:99}),
   submit:trace=>send({op:'submit',id:roomId,trace,coins:1e9,score:{count:999},from:999,to:999,played:true})};
 }
+test('both cup modes require working tackle before creating or joining a room',async()=>{
+ for(const mode of ['bingo','count']){
+  const {player,ops,send,join}=client(mode,1);
+  for(const condition of [{rod:0,reel:1},{rod:1,reel:0}]){
+   player.condition=condition;
+   await assert.rejects(join(),/내구도가 0/);
+   await assert.rejects(send({op:'create',mode,title:'낚시',batch:1,cupRules:B.cupRules}),/내구도가 0/);
+  }
+  assert.deepEqual(ops,[]);
+  player.condition={rod:1,reel:1};
+  await join();
+  assert.deepEqual(ops,['join']);
+ }
+});
 test('create, join, start, chat and waiting departure send only the intended fields',async()=>{
  const {row,ops,args,send}=client('bingo',1);
  const message={id:8,seat:1,name:'조사1',text:'안녕하세요',mine:true};

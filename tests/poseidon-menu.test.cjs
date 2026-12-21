@@ -20,7 +20,7 @@ function location(){
 const menu=section('const locationNames=', 'const officialRecordsKey=');
 
 test('the sixteenth point introduces the chain of champions without spoiling the first charge',()=>{
- const nodes={location:location(),spotName:{},spotBoss:{}};
+ const nodes={location:location(),spotName:{},spotBoss:{},seriHouseBtn:{},start:{}};
  vm.runInNewContext(read('rpg/model.js')+'\n'+menu+section('function updateSpot(){','let surgeClock=')+'\nupdateSpot();',{
   $:key=>nodes[key],currentLocation:'fishing',canvas:{setAttribute(){}},BABA:{hero:()=>null},
   setStatusText:(node,text)=>{node.textContent=text}

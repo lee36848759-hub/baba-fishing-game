@@ -30,8 +30,8 @@ export function contestWorker(RPG,E,announce=()=>{}){
   const upgrade=!(s.xpCurveVersion>=RPG.xpCurveVersion);
   RPG.poolInventory(s);
   const c=RPG.current(s);
-  if(!RPG.tackleReady(c))throw Error(RPG.tackleMessage);
-  if((c.condition?.reel??100)<=0)throw Error('릴을 수리한 뒤 참가해 주세요.');
+  const lock=RPG.fishingLock(c);
+  if(lock)throw Error(lock);
   return {mode,batch:1,name:who.nickname,revision:profile.revision,hero:c.hero,kit:E.make(mode,0,0,c),
    ...(upgrade?{xp:Object.fromEntries(Object.entries(s.crew).map(([id,h])=>[id,h.xp]))}:{})};
  }

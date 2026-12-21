@@ -158,10 +158,11 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   frame=requestAnimationFrame(render);
  }
  async function begin(){
-  if(!pending&&!RPG.tackleReady(hero())){
-   screen('error',title,'장비 확인',RPG.tackleMessage,null,null);return;
+  if(!pending){
+   const lock=RPG.fishingLock(hero());
+   if(lock){screen('error',title,'장비 확인',lock,null,null);return;}
+   save({playId:crypto.randomUUID()});
   }
-  if(!pending)save({playId:crypto.randomUUID()});
   screen('busy',title,'출조 준비 중','물고기 떼가 다가옵니다.',null,null,null);
   tone('cast');
   try{

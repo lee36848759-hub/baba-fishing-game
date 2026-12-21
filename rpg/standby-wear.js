@@ -13,8 +13,9 @@ const StandbyWear=(()=>{
  function render(c){
   const pair=c&&Object.keys(parts).map(type=>({type,...read(c,type)}));
   const equipped=c&&RPG.tackleReady(c);
-  const performance=equipped?Math.round(RPG.rodPerformance(c)*100)+'%':'—';
-  const limit=equipped?'버티기 '+RPG.rodLimit(c).toLocaleString('ko-KR',{maximumFractionDigits:1}):'세트 장비 필요';
+  const broken=equipped&&pair[0].tone==='broken';
+  const performance=broken?'사용 불가':equipped?Math.round(RPG.rodPerformance(c)*100)+'%':'—';
+  const limit=broken?'수리 필요':equipped?'버티기 '+RPG.rodLimit(c).toLocaleString('ko-KR',{maximumFractionDigits:1}):'세트 장비 필요';
   for(const id of ['menuWear','readyWear']){
    const panel=document.getElementById(id);
    panel.hidden=!c;
@@ -30,12 +31,14 @@ const StandbyWear=(()=>{
     cell.dataset.tone=tone;
     cell.style.setProperty('--remaining',value+'%');
     number.textContent=text;
-    const warning=tone==='broken'?(type==='rod'?' · 성능 50%로 사용 가능':' · 수리 필요'):tone==='low'?' · 내구도 낮음':'';
+    const warning=tone==='broken'?' · 수리 필요':tone==='low'?' · 내구도 낮음':'';
     cell.title=parts[type]+' 내구도 '+text+warning;
    }
   }
   const help=document.getElementById('repairHint');
-  help.hidden=!pair||!pair.some(item=>item.type==='reel'&&item.tone==='broken');
+  const warning=equipped?RPG.fishingLock(c):'';
+  help.hidden=!warning;
+  help.textContent=warning;
  }
  return {read,render};
 })();

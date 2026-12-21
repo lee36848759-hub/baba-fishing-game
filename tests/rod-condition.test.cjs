@@ -58,16 +58,62 @@ test('zero durability halves cursed rod discovery only, leaving the curse and ot
  assert.equal(RPG.stats(c).maxHealth,health);
 });
 
-test('zero rods can cast, zero reels block casting, and upgraded staff ignores both',()=>{
- const {c,cast}=setup(0);
- assert.equal(cast().castRodCondition,0);
- assert.equal(c.condition.rod,0);
- c.condition.reel=0;
- assert.throws(()=>cast(),/내구도/);
+test('depleted rods and reels block new casts before costs, except for the unlimited staff',()=>{
+ for(const equipment of [{},{rod:'deepSeaRod',reel:'rainbowReel'},{rod:'electricRod',reel:'electricReel'}]){
+  for(const [rod,reel,label] of [[0,100,'로드'],[1,0,'릴'],[0,0,'로드와 릴'],[-2,1,'로드']]){
+   const {s,c,cast}=setup(rod,equipment);
+   c.condition.reel=reel;
+   const before=JSON.stringify(s);
+   assert.match(RPG.fishingLock(c),new RegExp(label+' 내구도가 0'));
+   for(const point of ['fishing','dreamIsland','darkSea'])assert.throws(()=>cast(point),/내구도가 0/);
+   assert.equal(JSON.stringify(s),before);
+  }
+ }
  const staff=setup(0,{rod:'forge3_lab_staffUpper',reel:'forge3_staffLower'});
  staff.c.condition.reel=0;
  assert.equal(RPG.rodPerformance(staff.c),1);
  assert.doesNotThrow(()=>staff.cast());
+});
+
+test('last durability point permits exactly one new cast until repair',()=>{
+ const {s,c,cast}=setup(1);
+ const fish=cast();
+ assert.equal(fish.castRodCondition,1);
+ assert.equal(c.condition.rod,0);
+ assert.throws(()=>cast(),/로드 내구도/);
+ RPG.land(s,fish);
+ const row=RPG.repairRows(s).find(r=>r.id==='starterRod');
+ RPG.command(s,'repair',row.id,row.slot);
+ assert.equal(cast().castRodCondition,100);
+});
+
+test('local casts reject depleted gear before spending stamina or Kuwa jigs and allow receipt retries',()=>{
+ const html=read('index.html');
+ const handlers=html.slice(html.indexOf('function medals(c){'),html.indexOf('async function request(action,p,remote){'));
+ const {runLocalOp,RPG:game}=vm.runInNewContext([
+  read('rpg/model.js'),read('rpg/fish.js'),read('rpg/kuwa/species.js'),handlers,'({runLocalOp,RPG})'
+ ].join('\n'),{store:'test',day:()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10)});
+ for(const location of ['fishing','kuwaIsland']){
+  const state=game.fresh();
+  game.command(state,'create','nami');
+  const hero=game.current(state);
+  hero.xp=game.xpForLevel(150);
+  hero.condition={rod:1,reel:30};
+  hero.bag.kuwaJig=2;
+  let saved=JSON.stringify(state);
+  const storage={getItem:()=>saved,setItem:(_,v)=>{saved=v}};
+  const start=playId=>runLocalOp('start',{location,playId},storage,'test');
+  const first=start('last');
+  assert.equal(first.catch.castRodCondition,1);
+  assert.equal(first.rpg.used,location==='kuwaIsland'?0:1);
+  assert.equal(first.stamina,location==='kuwaIsland'?20:19);
+  assert.equal(game.current(first.rpg).bag.kuwaJig,location==='kuwaIsland'?1:2);
+  const snapshot=saved;
+  assert.throws(()=>start('new'),/로드 내구도가 0/);
+  assert.equal(saved,snapshot);
+  assert.equal(start('last').catch.name,first.catch.name);
+  assert.equal(saved,snapshot);
+ }
 });
 
 test('cast snapshots precede wear, champion damage stops at zero and shorts can recover it',()=>{
@@ -128,8 +174,8 @@ test('worn rods reduce power hook distance, stun chance and afterglow bonuses wi
  near(glow.chargedRecovery,1.15);
 });
 
-test('Dark Trial reports only actual champion wear on a depleted rod',()=>{
- const {c,s,cast}=setup(0);
+test('Dark Trial reports only actual champion wear when the cast used the last point',()=>{
+ const {c,s,cast}=setup(1);
  cast('darkSea');
  const result=DarkTrial.settle(s,'cast',[],false,()=>.5);
  assert.ok(result.championWear>0);

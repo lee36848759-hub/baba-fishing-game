@@ -75,6 +75,19 @@ test('page wires up the dialog and defers spending until confirmation',()=>{
  assert.match(c.parts.p.textContent,/6~7마리 1개/);
  c.parts.back.onclick();assert.deepEqual(c.calls,[]);
 });
+test('broken tackle blocks a fresh timed run but permits reconnecting to the last cast',async()=>{
+ const c=client();
+ c.hero().condition={rod:0,reel:100};
+ await c.parts.go.onclick();
+ assert.match(c.parts.p.textContent,/로드 내구도가 0/);
+ assert.deepEqual(c.calls,[]);
+ c.hero().condition.rod=1;
+ c.open();await c.parts.go.onclick();
+ assert.equal(c.hero().condition.rod,0);
+ c.open();await c.parts.go.onclick();
+ assert.equal(c.mode(),'running');
+ assert.deepEqual(c.calls,['start','start']);
+});
 test('dark fish move smoothly between fixed replay ticks on 60, 90 and 120 Hz displays',async()=>{
  for(const hz of [60,90,120]){
   const frames=[];

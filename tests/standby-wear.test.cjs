@@ -130,7 +130,7 @@ test('the main lobby and casting display follow the same active hero and hide wh
   const state=profile();
   const refresh=html.slice(html.indexOf(' function refresh(){'),html.indexOf(' function sellItems('));
   const update=runInNewContext(scripts[2]+'\n'+refresh+'\nrefresh',{
-    RPG,$,document:{getElementById:$},hero:()=>RPG.current(state),renderBreadQuota(){},setStatusText(){}
+    testPlay:null,RPG,$,document:{getElementById:$},hero:()=>RPG.current(state),renderBreadQuota(){},setStatusText(){}
   });
   const c=RPG.current(state);
   c.condition={rod:18,reel:-2};
@@ -144,6 +144,14 @@ test('the main lobby and casting display follow the same active hero and hide wh
     assert.equal(display.parts.rod.style['--remaining'],'18%');
     assert.equal(display.parts.reel.dataset.tone,'broken');
     assert.equal(display.parts.reel.b.textContent,'0/100');
+  }
+  assert.match(nodes.repairHint.textContent,/릴 내구도가 0/);
+  c.condition={rod:0,reel:12};
+  update();
+  assert.match(nodes.repairHint.textContent,/로드 내구도가 0/);
+  for(const display of [nodes.menuWear,nodes.readyWear]){
+    assert.equal(display.performance.b.textContent,'사용 불가');
+    assert.match(display.parts.rod.title,/수리 필요/);
   }
   RPG.command(state,'create','sanji');
   update();
