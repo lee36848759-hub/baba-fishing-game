@@ -50,7 +50,8 @@ const StandbyPets=(()=>{
   const extent=Math.max(hero.width/2,small&&hero.wing?hero.wing.span*.54:0);
   // On a captain landing the angler moves to the far left. Keep a small
   // foreground spot for the pet even when a wing reaches the screen edge.
-  const edge=left&&hero.finished&&scene==='ghostIsland'?Math.max(w*.18,hero.x-extent):hero.x+sign*extent;
+  const captain=scene==='tradeHarbor'||scene==='ghostIsland';
+  const edge=left&&hero.finished&&captain?Math.max(w*.18,hero.x-extent):hero.x+sign*extent;
   const room=(left?edge:w-edge)-margin;
   if(room<=0)return;
   const limit=Math.min(unit*action.size,h*.23,w*.218);
@@ -59,6 +60,8 @@ const StandbyPets=(()=>{
   const dw=sw*scale,dh=sh*scale;
   const ground=Math.min(h*.955,hero.ground+dh*.07);
   let x=edge+sign*(pad+dw/2);
+  // On the shared deck, keep the companion in front of the gap between boots.
+  if(scene==='tradeHarbor'&&!left)x=Math.min(x,w*.39);
   let lift=0;
   if(!sleep&&!reduce){
    if(id==='pair')x+=sign*Math.min(dw*.21,room-pad-dw)*(.5+.5*Math.sin(time*.51));

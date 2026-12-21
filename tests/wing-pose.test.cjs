@@ -14,7 +14,7 @@ function fixture(){
   drawImage(...a){log.push(['paint',...a])}};
  const scratch={drawImage(){}};
  const aura=name=>({draw(_ctx,...a){log.push([name,...a])}});
- const scope={ctx,RPG,BABA:{hero:()=>c},currentLocation:'deep',time:7.3,calmMotion:{matches:true},
+ const scope={ctx,RPG,BABA:{hero:()=>c},currentLocation:'deep',phase:'menu',time:7.3,calmMotion:{matches:true},
   Image:class{width=768;height=512;},document:{createElement:()=>({getContext:()=>scratch})},
   BabaArt:{ready:()=>true,material:i=>i,silhouette:i=>i},landedCatch:null,resultWon:false,
   paintAngler(){log.push(['body'])},drawRod(){log.push(['rod'])},CaptainAura:aura('red'),PoseidonAura:aura('green')};

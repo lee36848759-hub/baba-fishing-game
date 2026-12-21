@@ -23,6 +23,7 @@ function fixture(){
   image(path){loads.push(path);return {path,naturalWidth:1024,naturalHeight:256}},
   ready(){return true},silhouette(){return {}},material:img=>img};
  const env=vm.createContext({ctx,RPG,BabaArt,BABA:{hero:()=>c},shoreView:{},anglerPose:()=>p,
+  document:{body:{hasAttribute:()=>false}},
   w:390,h:410,phase:'menu',currentLocation:'deep',bungmanSpot:null,time:0,
   calmMotion:{matches:false},resultWon:false,WingArt:{position:()=>p.mockWing},
   castShadow(){},drawFigure(){},contactPatch:{}});
@@ -124,6 +125,35 @@ test('the pet stays on the same platform clear of feet, onboard guests and the r
      else assert.ok(left>p.x+p.width/2);
     }
    }
+  }
+ }
+});
+
+test('Robinson fills the shared deck without cutting off his rod or hiding the pet after a win',()=>{
+ const {env,p,c,draw}=fixture();
+ const harbor=vm.runInNewContext(read('rpg/harbor/scene.js')+';HarborScene',{
+  BabaArt:{image:path=>({path,naturalWidth:560,naturalHeight:648}),ready:()=>true},
+  SailingShip:{bow:(_,w,h)=>({ground:h*.91})}
+ });
+ const noop=()=>{},stack=[];
+ let x,right;
+ const ctx={save(){stack.push(x)},restore(){x=stack.pop()},scale:noop,rotate:noop,beginPath:noop,ellipse:noop,fill:noop,
+  createRadialGradient:()=>({addColorStop:noop}),translate(dx){x+=dx},
+  drawImage(img,dx,dy,width){if(img.path.endsWith('/robinson.webp'))right=x+dx+width}};
+ Object.assign(c,{hero:'chopper',pets:{owned:{kkul:5},active:'kkul',food:0}});
+ for(const [w,h] of [[320,278],[390,414],[508,1180],[926,768]]){
+  x=right=0;
+  const view=harbor.draw(ctx,w,h,0,{phase:'menu',reduced:true});
+  assert.ok(view.captain.size>=1.5*view.anglerHeight);
+  assert.ok(view.captain.top>=75&&right<=w&&right>view.captain.x);
+  Object.assign(env,{w,h,currentLocation:'tradeHarbor',shoreView:view});
+  Object.assign(p,{hero:c.hero,x:view.stanceX,bodyHeight:view.anglerHeight*.56,
+   width:view.anglerHeight*.36,ground:view.deckY,mockWing:{span:view.stanceX*1.55}});
+  for(const finished of [false,true]){
+   p.finished=p.victory=finished;
+   const pet=draw(1);
+   assert.ok(pet&&pet.left>=0&&pet.right-pet.left>30);
+   assert.ok(finished?pet.right<p.x:pet.right<view.captain.x);
   }
  }
 });

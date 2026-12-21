@@ -312,8 +312,14 @@ const HarborScene=(()=>{
    if(!standby&&stage<3)race(c,w,h,t,stage,battle||phase==='waiting'||phase==='bite');
    view.deckY=SailingShip.bow(c,w,h,'tradeHarbor',battle).ground;
    if(standby){
-    const size=min(h*.427,w*.471);
-    const x=w*.74,feet=view.deckY-h*.009;
+    // Leave the top controls and gift label clear. The captain's 560×648
+    // artwork extends from the boot pivot to the tip of the rod on the right.
+    const feet=view.deckY-h*.009;
+    const size=min(w*.70,h*.80,max(h*.55,feet-82));
+    const width=size*560/648,pivot=rig[3][0];
+    const x=min(w*.71,w*.985-width*(1-pivot));
+    view.stanceX=(x-width*pivot)*.54;
+    view.anglerHeight=min(h*.45,size/1.5);
     opponent(c,4,x,feet,size,0,false,t,false,true);
     view.captain={x,top:feet-size,size};
    }
