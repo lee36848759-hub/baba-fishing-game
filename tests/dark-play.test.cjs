@@ -190,6 +190,35 @@ test('a held second touch takes over on lift, with one action per replay tick',a
  const afterHook=g.charge;expectMode(0);assert.equal(g.charge,afterHook+1);
  c.events.pointerup(pointer(4));expectMode(0);
 });
+test('lifting a power hook transfers to a still-held drag or reel, including touchend-only releases',async()=>{
+ for(const fallback of [false,true])for(const mode of [2,1]){
+  const c=client();await c.parts.go.onclick();
+  const [drag,power,reel]=c.buttons,g=c.game(),next=mode===2?drag:reel;
+  const a={identifier:21,target:power},b={identifier:34,target:next};
+  g.charge=g.config.cooldown;
+  power.onpointerdown(pointer(1));c.events.touchstart({changedTouches:[a]});
+  next.onpointerdown(pointer(2,'touch',false));c.events.touchstart({changedTouches:[b]});
+  c.step(50);assert.equal(g.mode,0);assert.ok(g.charge<g.config.cooldown);
+  if(fallback)c.events.touchend({type:'touchend',touches:[b]});
+  else c.events.pointerup(pointer(1));
+  c.step(50);assert.equal(g.mode,mode);
+  if(fallback)c.events.touchend({type:'touchend',touches:[]});
+  else c.events.pointerup(pointer(2));
+  c.step(50);assert.equal(g.mode,0);
+ }
+});
+test('a cancelled hook or an early drag lift never starts a delayed drag',async()=>{
+ for(const cancelHook of [false,true]){
+  const c=client();await c.parts.go.onclick();
+  const [drag,power]=c.buttons,g=c.game();
+  g.charge=g.config.cooldown;
+  power.onpointerdown(pointer(1));drag.onpointerdown(pointer(2,'touch',false));
+  if(cancelHook)c.events.pointercancel(pointer(1));
+  else c.events.pointerup(pointer(2));
+  c.events.pointerup(pointer(1));c.step(50);c.step(50);
+  assert.equal(g.mode,0);
+ }
+});
 test('early lift, lost capture, cancellation, cooldown and pause discard a pending switch',async()=>{
  const c=client();await c.parts.go.onclick();
  const [drag,power]=c.buttons,g=c.game();

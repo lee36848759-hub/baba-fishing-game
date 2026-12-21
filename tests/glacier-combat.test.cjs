@@ -377,6 +377,44 @@ for(const name of [null,'범고래','흰긴수염고래']){
   assert.equal(v.dist,afterPower);approx(v.fightAge,5.024);
  });
 }
+test('drag can resume immediately after a hook even if the next finger lands before the hook lifts',async()=>{
+ const {live:v}=await fight('범고래');
+ const {down,up,send}=bindControls(v);
+ v.now=165;v.fightAge=5;v.tension=42;
+ down('drag',1,{...primary,timeStamp:101});
+ down('power',2,{...second,timeStamp:107});
+ up(1,{...primary,timeStamp:110});
+ assert.equal(v.charge,0);
+ down('drag',3,{...second,timeStamp:115});
+ assert.equal(v.holdingDrag,false);
+ up(2,{...second,timeStamp:118});
+ assert.equal(v.holdingDrag,true);
+ assert.equal(v.$('drag').classList.has('inputNext'),false);
+ send('window','lostpointercapture',2,1,{target:v.gameActions});
+ const high=v.tension;
+ up(3,{...second,timeStamp:145});
+ assert.ok(v.tension<high);
+ assert.equal(v.holdingDrag,false);
+ assert.ok(v.charge<v.powerCooldown());
+});
+test('a hook hands off via touchend and never starts a cancelled or interrupted hold',async()=>{
+ for(const stop of ['touchend','early','cancel','stun','pause']){
+  const {live:v}=await fight(null);
+  const {down,up,send}=bindControls(v);
+  const a={identifier:91,target:v.$('power')},b={identifier:95,target:v.$('drag')};
+  const touch=(type,changedTouches,touches)=>send('window',type,undefined,1,{type,touches,changedTouches});
+  down('power',1,primary);touch('touchstart',[a],[a]);
+  down('drag',2,second);touch('touchstart',[b],[a,b]);
+  if(stop==='early')touch('touchend',[b],[a]);
+  if(stop==='stun')v.assignedCatch.chaosUntil=v.fightAge+1;
+  if(stop==='pause')v.fishingPaused=true;
+  touch(stop==='cancel'?'touchcancel':'touchend',[a],stop==='early'?[]:[b]);
+  assert.equal(v.holdingDrag,stop==='touchend',stop);
+  assert.equal(v.$('drag').classList.has('inputNext'),false);
+  up(1,primary);up(2,second);
+  assert.equal(v.holdingDrag,false);
+ }
+});
 test('no handoff on a released finger, cancel, capture loss, interruption, or unavailable hook',async()=>{
  for(const event of ['pointerup','pointercancel','lostpointercapture','blur','pagehide','cooldown','pause','stun']){
   const {live:v}=await fight('범고래');

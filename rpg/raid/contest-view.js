@@ -261,7 +261,7 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
   if(touch&&touchOwner!==null){
    // Only a still-held second finger can take over on a normal lift.
    const active=touchOwner.key;
-   if(!nextTouch&&(active==='drag'||active==='reel')&&key!==active&&key!=='soul')nextTouch=touch;
+   if(!nextTouch&&key!==active&&active!=='soul'&&key!=='soul')nextTouch=touch;
    return;
   }
   const same=[...held.values()].includes(key);

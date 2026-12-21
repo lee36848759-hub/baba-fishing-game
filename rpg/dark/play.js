@@ -399,7 +399,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   const completed=e.type==='touchend';
   if(!e.touches.length){input(owner.id,null,{completed});return}
   const active=id=>Array.from(e.touches).some(t=>t.identifier===id);
-  if(owner.next?.touch!=null&&!active(owner.next.touch))owner.next=null;
+  if(owner.next?.touch!=null&&!active(owner.next.touch))forgetNext();
   if(owner.touch!=null&&!active(owner.touch))release(owner.id,completed&&owner.next?.touch!=null);
  }
  for(const type of ['touchend','touchcancel'])window.addEventListener(type,endTouches,{capture:true,passive:true});
@@ -412,7 +412,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
       e.isPrimary&&e.pointerType&&owner.pointerType===e.pointerType))input(owner.id);
    if(owner?.next?.id===e.pointerId)forgetNext();
    if(owner?.pointerType==='touch'&&e.pointerType==='touch'&&!owner.next&&
-      (held==='drag'||held==='reel')&&action!==held&&action!=='soul'){
+      action!==held&&held!=='soul'&&action!=='soul'){
     advance(performance.now());
     if(!owner||game.wait||game.critical||(action==='power'&&!powerReady()))return;
     b.classList.toggle('queued',true);hudHold=undefined;

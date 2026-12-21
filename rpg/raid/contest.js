@@ -125,7 +125,8 @@ function setupContest({entry,request,hero,fishImage,drawFishing,bindings,tone,vi
   const mode=held.has('drag')?2:held.has('reel')?1:0;
   const before=trace.length;
   while(game.t<end&&game.completedAt==null){
-   const bits=mode|pulse;pulse=0;
+   // A hook and the following hold can arrive within the same 50 ms tick.
+   const bits=(pulse&4)?pulse:mode|pulse;pulse=0;
    if(bits!==game.mode)trace.push([game.t,bits]);
    E.step(game,bits);
   }

@@ -165,6 +165,19 @@ for(const mode of ['bingo','count']){
   touch('pointerup','power',5,false);
   frame();assert.equal(game.mode,0);
  });
+ test(mode+' hands a quick power hook to a held drag on separate 50 ms ticks',async()=>{
+  const {engine,game,frame,touch}=await match(mode);
+  game.charge=game.config.cooldown;frame();
+  const ticks=[],step=engine.step;
+  engine.step=(g,bits)=>{ticks.push(bits);step(g,bits)};
+  touch('pointerdown','power',1);
+  touch('pointerdown','drag',2,false);
+  touch('pointerup','power',1);
+  frame();assert.ok(game.charge<game.config.cooldown);
+  frame();assert.equal(game.mode,2);
+  touch('pointerup','drag',2,false);frame();
+  assert.deepEqual(ticks,[4,2,0],'power only, then drag only, then release');
+ });
  test(mode+' never fires a dropped or interrupted handoff or a hook held through recharge',async()=>{
   const {game,frame,touch,buttons}=await match(mode);
   game.charge=game.config.cooldown-1;
