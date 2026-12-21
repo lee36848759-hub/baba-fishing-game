@@ -2,28 +2,26 @@
 const VolcanoForge=(()=>{
  // The companion shares the angler's camera, jump and cast. Keep the
  // glow just above the inner feathers, clear of the rod and the catch.
- let fairy;
- const fairyArt=[];
+ let fairy,fairyArt;
  // Cache the halo with the sprite. The golden edge stays readable over lava.
- function litFairy(fullSet){
-  const i=fullSet?1:0;
-  if(fairyArt[i])return fairyArt[i];
+ function litFairy(){
+  if(fairyArt)return fairyArt;
   const tile=document.createElement('canvas');
   tile.width=tile.height=288;
   const ctx=tile.getContext('2d');
   const glow=ctx.createRadialGradient(144,144,0,144,144,144);
   glow.addColorStop(0,'#4f0b16');glow.addColorStop(.47,'#4f0b16dc');
-  glow.addColorStop(.75,fullSet?'#ff390054':'#ff8a001c');glow.addColorStop(1,'#ff390000');
+  glow.addColorStop(.75,'#ff390054');glow.addColorStop(1,'#ff390000');
   ctx.fillStyle=glow;ctx.fillRect(0,0,288,288);
-  ctx.shadowColor=fullSet?'#fffcca':'#ffae35';ctx.shadowBlur=fullSet?10:6;
+  ctx.shadowColor='#fffcca';ctx.shadowBlur=10;
   ctx.drawImage(fairy,40,40,208,208);
-  return fairyArt[i]=tile;
+  return fairyArt=tile;
  }
- function drawFairy(ctx,p,width,time,still,fullSet){
+ function drawFairy(ctx,p,width,time,still){
   fairy??=BabaArt.image('rpg/volcano/fairy.webp');
   if(!BabaArt.ready(fairy))return;
   const scale=p.bodyHeight,small=p.hero==='chopper';
-  const size=Math.min(56,Math.max(26,scale*(small ? .28 : .22)))*(fullSet ? 1 : .86);
+  const size=Math.min(56,Math.max(26,scale*(small ? .28 : .22)));
   const t=still?0:time*2.3;
   const dx=scale*(small ? .34 : p.wing ? .28 : .21)+(p.wing?.dx||0)+size*.065*Math.sin(t*.5);
   const x=Math.max(size*.6,Math.min(width-size*.6,p.x+dx));
@@ -32,7 +30,7 @@ const VolcanoForge=(()=>{
   ctx.save();
   ctx.translate(x,y);ctx.rotate(.09*Math.sin(t));
   const extent=size*288/208;
-  ctx.drawImage(litFairy(fullSet),-extent/2,-extent/2,extent,extent);
+  ctx.drawImage(litFairy(),-extent/2,-extent/2,extent,extent);
   ctx.restore();
  }
  function setup({RPG,BABA}){
@@ -109,7 +107,7 @@ const VolcanoForge=(()=>{
      <div class="vf-set">
       <div><b>세트 효과</b><small id="volcanoWorn"></small></div>
       <p id="volcanoBonus"></p>
-      <p>네 부위를 모두 착용하면 옷과 날개에 붉은 오라가 번지고, 함께 여행하는 불의 요정이 더 밝게 빛납니다.</p>
+      <p>네 부위를 모두 착용한 동안에만 옷과 날개에 붉은 오로라가 번지고 불의 요정이 모습을 드러냅니다.</p>
      </div>
      <div class="vf-recipe">
       <div><b>제작 재료</b><small>보유 / 필요</small></div>
@@ -174,10 +172,10 @@ const VolcanoForge=(()=>{
     $('volcanoTag').textContent=ready?'화산 대장간':'🔒 망치 찾기';
     visit.textContent=(ready?'화산 마을 대장간':'🔒 망치 찾기 '+progress)+' · 흑요석 '+qty(ore)+'개 · 비늘 '+qty(scales)+'개';
     if(!story.hidden)$('volcanoTapping').textContent=rescued?
-     '처음 이그니온을 낚자 비늘 사이에 갇혀 있던 불의 요정이 풀려났다. “이젠 내가 가고 싶은 곳에 갈 거야. 너희랑 같이 여행할래!”':
+     '처음 이그니온을 낚자 비늘 사이에 갇혀 있던 불의 요정이 풀려났다. “이젠 내가 가고 싶은 곳에 갈 거야. 너희랑 같이 여행할래!” 요정은 뱃머리 등불에 깃들었다.':
      '똑, 똑. … 똑. 이그니온은 불의 요정을 비늘 사이에 가두고 제 뜻대로 불을 뿜게 했다. 요정이 비늘을 두드리며 외쳤다. “여기야! 날 꺼내 줘!”';
     if(!workshop.hidden)$('volcanoWelcome').textContent=rescued?
-     '“내 망치도 찾아 주고 불의 요정도 구해 줬구먼! 자네들과 여행을 떠나겠다니 저 녀석, 신이 났는걸.”':
+     '“내 망치도 찾아 주고 불의 요정도 구해 줬구먼! 자네들과 여행하는 저 녀석을 보려면 이그니온 의복 네 부위를 다 갖춰 입게.”':
      '“망치를 찾아 줘서 고맙네! 이그니온을 낚아 그놈의 비늘 속에서 도움을 청하는 불의 요정도 구해 주게.”';
     if(!story.hidden)$('volcanoQuest').textContent=ready?'망치를 찾았습니다. 대장간은 이제 언제든 이용할 수 있습니다.':
      '랜딩에 성공할 때마다 '+chance(hammerChance)+' 확률로 망치를 얻습니다. '+hammerPity+'번째 성공까지는 반드시 찾게 됩니다. 망치를 찾기 전에도 흑요석과 이그니온의 비늘을 모을 수 있습니다.';

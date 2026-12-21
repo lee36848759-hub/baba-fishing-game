@@ -402,7 +402,7 @@ test('trial changes both halves of paired tackles together, restores starter gea
  await equip('snowSet');
  assert.equal(RPG.snowCount(BABA.hero()),4);
  for(const id of RPG.glacierRecipes)assert.ok(BABA.hero().bag[id]>0);
- const fairy=()=>ctx.document.body['data-ignion'];
+ const fairy=()=>ctx.document.body['data-fire-fairy'];
  assert.equal(fairy(),false);
  for(const id of Object.keys(RPG.ignionRecipe)){
   assert.equal(fairy(),false);
@@ -804,7 +804,18 @@ test('the trial smith unlocks on landing, stays available to another hero and re
  await gameApi('saveCatch',{playId});
  assert.equal(BABA.hero().count,1);
  assert.equal(bag().ignionScale,scales+1);
+ assert.equal(BABA.shopState().fireFairyRescued,true);
+ assert.equal(hasFairy(),false);
+ for(const id of Object.keys(RPG.ignionRecipe)){
+  assert.equal(hasFairy(),false);
+  await gameApi('rpg',{op:'testEquip',id,stage:0,expectedHero:hero});
+ }
  assert.equal(hasFairy(),true);
+ for(const slot of [2,1]){
+  await gameApi('rpg',{op:'switchPreset',id:hero,slot});
+  assert.equal(hasFairy(),slot===1);
+  assert.equal(BABA.shopState().fireFairyRescued,true);
+ }
  assert.equal(bag().smithHammer,1);
  assert.equal(bag().obsidian,3*cost+3);
  assert.equal(RPG.smithHammerMisses(BABA.shopState()),0);
@@ -826,7 +837,8 @@ test('the trial smith unlocks on landing, stays available to another hero and re
  assert.equal(BABA.hero().hero,'nami');
  assert.equal(RPG.hasSmithHammer(BABA.hero()),true);
  assert.equal(bag().obsidian,3);
- assert.equal(hasFairy(),true);
+ assert.equal(hasFairy(),false);
+ assert.equal(BABA.shopState().fireFairyRescued,true);
  assert.deepEqual(calls,['status']);
  assert.equal(saved.size,0);
  assert.equal(JSON.stringify(real),before);

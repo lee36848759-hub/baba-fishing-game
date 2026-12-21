@@ -262,7 +262,7 @@
    ending: [
     "화산왕 이그니온을 낚아 올리자 들썩이던 비늘이 툭 떨어졌다. 그 틈에서 풀려난 불의 요정이 밤하늘을 한 바퀴 돌더니 내 손등에 내려앉았다.",
     "“어디로 데려다줄까?” 요정이 우리 지도를 쫙 펼쳤다. “난 너희랑 여행하고 싶어. 여기, 얼음이 바다에 떠다닌다는 데도 가 보고 싶고!”",
-    "그날 밤, 등불 유리에서 똑, 똑. 한 박자 쉬고 다시 똑. 내가 고개를 들자 요정이 씩 웃으며 손끝으로 심지에 불을 붙였다. “이 불은 내가 켜고 싶어서 켠 거야.”"
+    "그날 밤, 등불 유리에서 똑, 똑. 한 박자 쉬고 다시 똑. 불의 요정이 심지에 불을 붙이고 그 안에 깃들었다. “이 불은 내가 켜고 싶어서 켠 거야.”"
    ],
    hint: "Lv.175부터 낚시할 수 있습니다. 붉은 어종 60종은 메가급 이상이며 울트라급 화산왕 이그니온은 단독으로 나타납니다.",
    items:['smithHammer','obsidian','ignionScale']
@@ -509,14 +509,14 @@
    const {hammerChance,hammerPity,obsidianChance,bossObsidian}=RPG.volcanoRules;
    const rescued=BABA.shopState()?.fireFairyRescued===true;
    if(rescued)entry.append(...page.ending.map(paragraph));
-   hint.textContent+=rescued?'\n불의 요정이 다른 포인트에서도 함께 여행합니다. 이그니온 의복을 벗어도 동행합니다.':'\n화산왕 이그니온을 처음 낚으면 비늘 속 요정의 이야기가 이어집니다.';
+   hint.textContent+=rescued?'\n구출한 불의 요정은 뱃머리 등불에 깃들어 함께 여행합니다.':'\n화산왕 이그니온을 처음 낚으면 비늘 속 요정의 이야기가 이어집니다.';
    const unlocked=RPG.hasSmithHammer(BABA.hero());
    const cost=RPG.obsidianCraftCost.toLocaleString('ko-KR')+'코인';
    hint.textContent+='\n'+RPG.goods.smithHammer.name+'를 얻으면 대장간이 영구 개방됩니다. 망치를 찾기 전까지 랜딩에 성공할 때마다 획득 확률은 '+Math.round(hammerChance*100)+'%입니다. 계속 나오지 않으면 '+hammerPity+'번째 성공 시 반드시 얻습니다.';
    hint.textContent+='\n흑요석은 처음부터 모을 수 있습니다. 일반 어종은 '+Math.round(obsidianChance*100)+'% 확률로 1개, 보스는 반드시 '+bossObsidian+'개를 줍니다. 쌍걸이도 망치와 흑요석 획득 기회는 각각 한 번입니다.';
    hint.textContent+='\n'+RPG.epicEquipment.obsidianRod.name+' 제작에는 흑요석 '+RPG.obsidianRecipe.obsidian+'개와 '+cost+'이 필요합니다. 망치는 사라지지 않습니다.';
    hint.textContent+='\n화산왕 이그니온을 낚을 때마다 비늘 1개를 얻습니다. 대장간에서 이그니온 의복을 만드는 데 필요한 비늘은 '+Object.entries(RPG.ignionRecipe).map(([id,n])=>RPG.goods[id].name.replace('이그니온의 ','')+' '+n+'개').join(' · ')+'입니다.';
-   hint.textContent+='\n'+RPG.ignionSetEffect+' · 네 부위를 모두 착용하면 붉은 오로라가 나타나고 불의 요정이 더 밝게 빛납니다.';
+   hint.textContent+='\n'+RPG.ignionSetEffect+' · 네 부위를 모두 착용한 동안에만 붉은 오로라와 불의 요정이 보입니다.';
    hint.textContent+=unlocked?'\n대장간 개방 · 대기 화면에서 대장장이를 누르세요.':'\n망치 찾는 중 · 랜딩 성공 '+RPG.smithHammerMisses(BABA.shopState())+' / '+hammerPity+'회';
   }
   if(key==='crystalCastle'&&castleOpen){

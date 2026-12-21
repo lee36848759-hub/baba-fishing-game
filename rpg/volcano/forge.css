@@ -167,11 +167,7 @@ body[data-fire-fairy] #rpgPanel[data-section=bag] .roomActor::after{
 @media(prefers-reduced-motion:reduce){
  body[data-fire-fairy][data-phase=fight] #gameTools::before,body[data-fire-fairy] #rpgPanel[data-section=bag] .roomActor::after{animation:none}
 }
-body[data-fire-fairy][data-phase=fight]:not([data-ignion]) #gameTools::before,
-body[data-fire-fairy]:not([data-ignion]) #rpgPanel[data-section=bag] .roomActor::after{
- background-size:80% auto;filter:drop-shadow(0 0 2px #ff913a)
-}
-body[data-fire-fairy][data-ignion][data-phase=fight] #gameTools::before{
+body[data-fire-fairy][data-phase=fight] #gameTools::before{
  filter:drop-shadow(0 0 2px #fff6a0) drop-shadow(0 0 6px #ff6c00) drop-shadow(0 0 10px #f70009)
 }
 #catchTreasure[data-rescue]{
@@ -188,7 +184,7 @@ body[data-fire-fairy][data-ignion][data-phase=fight] #gameTools::before{
 }
 
 @media(prefers-reduced-motion:reduce){
- img[src*="/volcano/blazingRod.webp"]{content:url(blazingRodStill.webp)}
+ img[src*="/volcano/blazingRod.webp"]{content:url(blazingRodStill.webp?v=ember-3)}
 }
 #catchTreasure[data-rescue] h2{word-break:keep-all;text-wrap:balance}
 @media(max-height:640px){

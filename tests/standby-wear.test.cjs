@@ -161,10 +161,25 @@ test('the main lobby and casting display follow the same active hero and hide wh
   assert.equal(nodes['data-fire-fairy'],false);
   state.fireFairyRescued=true;
   update();
+  assert.equal(nodes['data-fire-fairy'],false);
+  const active=RPG.current(state);
+  active.xp=RPG.xpForLevel(175);
+  for(const id of Object.keys(RPG.ignionRecipe)){
+    active.bag[id]=1;
+    active[RPG.goods[id].type]=id;
+  }
+  update();
   assert.equal(nodes['data-fire-fairy'],true);
+  for(const slot of ['hat','shirt','pants','boots']){
+    const item=active[slot];
+    active[slot]=null;update();
+    assert.equal(nodes['data-fire-fairy'],false);
+    active[slot]=item;update();
+    assert.equal(nodes['data-fire-fairy'],true);
+    assert.equal(state.fireFairyRescued,true);
+  }
   state.active=null;
   update();
   assert.equal(nodes['data-fire-fairy'],false);
-  assert.equal(nodes['data-ignion'],false);
   assert.ok(nodes.menuWear.hidden&&nodes.readyWear.hidden&&nodes.repairHint.hidden);
 });

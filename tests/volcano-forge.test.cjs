@@ -207,8 +207,8 @@ test('the forge and replay describe a single rescue and a willing travelling com
  hero.bag.smithHammer=1;forge.sync();forge.open();
  assert.match(n.volcanoWelcome.textContent,/구해 주게/);
  state.fireFairyRescued=true;forge.sync();
- assert.match(n.volcanoWelcome.textContent,/여행/);
+ assert.match(n.volcanoWelcome.textContent,/여행.*네 부위를 다 갖춰 입게/);
  n.volcanoRead.onclick();
- assert.match(n.volcanoTapping.textContent,/처음.*풀려났다.*같이 여행할래/);
+ assert.match(n.volcanoTapping.textContent,/처음.*풀려났다.*같이 여행할래.*등불/);
  assert.doesNotMatch(n.volcanoTapping.textContent,/꺼내 줘/);
 });

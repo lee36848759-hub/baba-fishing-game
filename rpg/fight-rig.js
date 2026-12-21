@@ -468,8 +468,9 @@ const FightRig = (() => {
   stamp(from.x,from.y);
   ctx.restore();
  }
- // Sample the whole blank by arc length. Keep a fixed number of flames so
- // foreshortening during a cast doesn't restart the animation at the tip.
+ // A 10 × 6 atlas of soft, rising fire. Each sample keeps its own phase as
+ // the shaft bends. The frame index uses game time so pausing also stops fire.
+ let plumes;
  function rodFlames(ctx,butt,nodes,height,seconds){
   const cycle=steadyGlow.matches?0:((seconds??performance.now()/1000)%2.5)/2.5;
   const phase=cycle*Math.PI*2;
@@ -481,71 +482,50 @@ const FightRig = (() => {
    length+=len;from=to;
   }
   if(length<1)return;
+  plumes??=BabaArt.image('rpg/volcano/fire-plumes.webp');
+  const ready=BabaArt.ready(plumes);
   // Gravity in rod space, including the cabin's rotation and the fight wrist.
   const m=ctx.getTransform(),mag=Math.hypot(m.b,m.d)||1,upX=-m.b/mag,upY=-m.d/mag;
-  const step=length/count,unit=Math.min(step*1.6,Math.max(3,height));
+  const step=length/count,unit=Math.min(step*1.6,Math.max(3,height)),base=ctx.globalAlpha;
   ctx.save();
+  // Keep a narrow red-hot edge visible even while the atlas decodes.
   const glow=ctx.createRadialGradient(0,0,0,0,0,1);
-  glow.addColorStop(0,'#ffb92acc');glow.addColorStop(.26,'#ff4800a6');
-  glow.addColorStop(.64,'#ff14003b');glow.addColorStop(1,'#ff000000');
-  ctx.fillStyle=glow;
-  const tongues=[],sparks=[];
+  glow.addColorStop(0,'#ffbe59dd');glow.addColorStop(.21,'#ff4b0ab2');
+  glow.addColorStop(.52,'#ff270053');glow.addColorStop(1,'#cb130000');
   let k=0;
   for(let i=0;i<count;i++){
    const f=(i+.5)/count,s=f*length;
    while(k+1<segments.length&&segments[k+1].start<=s)k++;
    const a=segments[k],u=a.dx,v=a.dy;
    const x=a.x+u*(s-a.start),y=a.y+v*(s-a.start);
-   const size=unit*(1-.46*f**3),radius=size*(2.32+.22*Math.sin(phase*2-i*.62));
-   ctx.save();ctx.translate(x,y);ctx.scale(radius,radius);ctx.fillRect(-1,-1,2,2);ctx.restore();
-   const wind=upX*u+upY*v;
-   for(const side of [-1,1]){
-    const nx=side*v,ny=-side*u,lift=upX*nx+upY*ny;
-    const beat=Math.sin(phase*3-i*1.34+side*1.89),flicker=Math.sin(phase*5+i*3.71+side);
-    const h=size*(1.85+.78*lift)*(.93+.32*beat+.26*flicker+.17*Math.sin(i*8.91));
-    const sweep=h*(.29+.43*wind+.23*Math.sin(phase*3+side*2-i*1.8));
-    const sway=.32*Math.sin(phase*3+side-i*2.37),curl=.22*flicker-.38;
-    const w=step*(.85+.17*beat);
-    tongues.push({x,y,dx:u*w,dy:v*w,hx:h*nx+sweep*u,hy:h*ny+sweep*v,sway,curl});
+   const size=unit*(1-.43*f**3),pulse=Math.sin(phase*2-i*.74);
+   const r=size*(1.61+.15*pulse);
+   ctx.save();ctx.translate(x,y);ctx.scale(r,r);ctx.fillStyle=glow;
+   ctx.fillRect(-1,-1,2,2);ctx.restore();
+   if(ready){
+    const frame=(Math.floor(cycle*60)+i*23)%60;
+    const flare=.5+.5*Math.sin(phase*2+i*2.396);
+    const depth=size*(1.15+.64*flare+1.17*flare**6+.26*pulse);
+    const span=Math.min(step*2.82,size*2.52);
+    const drift=.32*Math.sin(i*5.76+phase)+.23*(upX*u+upY*v);
+    const angle=Math.atan2(upX,-upY)+drift;
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+    ctx.globalAlpha=base*(.70+.19*flare);
+    if(i%2)ctx.scale(-1,1);
+    ctx.drawImage(plumes,(frame%10)*96,Math.floor(frame/10)*112,96,112,-span*.5,-depth*.87,span,depth);
+    ctx.restore();
    }
-   const age=(i*.618+cycle*(3+i%3))%1;
-   const loft=size*(1.2+age*3.17),drift=size*(.35*Math.sin(phase*3+i)+age*.8);
-   const spread=size*.88*Math.sin(i*21.6),r=Math.max(.69,size*(i%3?.062:.093))*Math.sin(age*Math.PI);
-   const curl=.52*Math.sin(phase*3+i*5.97);
-   const dx=(upX-upY*curl)*r,dy=(upY+upX*curl)*r;
-   sparks.push({x:x+upX*loft+u*drift-v*spread,y:y+upY*loft+v*drift+u*spread,dx,dy,span:i%3?1.8:4.6});
-  }
-  // Layer all tongues in a few compound paths instead of blurring each
-  // particle. The actual shaft, guide rings, hands and reel draw above this.
-  function layer(color,reach,width){
-   ctx.beginPath();
-   for(const a of tongues){
-    const {x,y}=a,dx=a.dx*width,dy=a.dy*width;
-    const hx=a.hx*reach,hy=a.hy*reach;
-    const mx=x+dx*a.sway,my=y+dy*a.sway,tx=x+dx*a.curl,ty=y+dy*a.curl;
-    ctx.moveTo(x-dx,y-dy);
-    ctx.bezierCurveTo(x-dx*.88+hx*.24,y-dy*.88+hy*.24,mx-dx*.44+hx*.21,my-dy*.44+hy*.21,mx-dx*.38+hx*.42,my-dy*.38+hy*.42);
-    ctx.bezierCurveTo(mx-dx*.32+hx*.63,my-dy*.32+hy*.63,tx-dx*.49+hx*.77,ty-dy*.49+hy*.77,x+hx,y+hy);
-    ctx.bezierCurveTo(tx+dx*.14+hx*.81,ty+dy*.14+hy*.81,mx+dx*.37+hx*.66,my+dy*.37+hy*.66,mx+dx*.37+hx*.42,my+dy*.37+hy*.42);
-    ctx.bezierCurveTo(mx+dx*.37+hx*.18,my+dy*.37+hy*.18,x+dx*.95+hx*.19,y+dy*.95+hy*.19,x+dx,y+dy);
-    ctx.closePath();
-   }
-   ctx.fillStyle=color;ctx.fill();
-  }
-  layer('#f31903b5',1,1.24);layer('#ff5300e8',.91,1.13);
-  layer('#ffb009e6',.73,1);layer('#fff899f2',.48,.92);
-  // Embers narrow and drift as they detach. No random rolls or frame state.
-  for(const edge of [true,false]){
-   ctx.beginPath();
-   const scale=edge?1.65:1;
-   for(const p of sparks){
-    const {x,y}=p,u=p.dx*scale,v=p.dy*scale;
-    const tx=u*p.span,ty=v*p.span;
-    ctx.moveTo(x-u,y-v);
-    ctx.bezierCurveTo(x+v*2,y-u*2,x+tx*.5-v,y+ty*.5+u,x+tx,y+ty);
-    ctx.bezierCurveTo(x+tx*.5-v*2,y+ty*.5+u*2,x-v,y+u,x-u,y-v);
-   }
-   ctx.fillStyle=edge?'#ff4000c9':'#fff894';ctx.fill();
+   // Tiny sparks lift away from the blank and fade out before looping.
+   if(i%3!==1)continue;
+   const age=(i*.618+cycle*(2+i%2))%1;
+   const loft=size*(.78+age*2.43),drift=size*(.35*Math.sin(phase*2+i)+age*.56);
+   const sx=x+upX*loft+u*drift,sy=y+upY*loft+v*drift;
+   const spark=Math.max(.45,size*.051);
+   ctx.save();ctx.translate(sx,sy);ctx.rotate(Math.atan2(upX,-upY)+.33*Math.sin(i+phase));
+   ctx.globalAlpha=base*Math.sin(age*Math.PI)*.9;
+   ctx.fillStyle='#ff6215';ctx.fillRect(-spark,-spark*1.9,spark*2,spark*3.8);
+   ctx.fillStyle='#ffe4a0';ctx.fillRect(-spark*.5,-spark,spark,spark*2);
+   ctx.restore();
   }
   ctx.restore();
  }
