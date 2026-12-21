@@ -37,10 +37,10 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  }
  const port={extra:'항구 낚시 상점에서도 구매 가능'};
  const alley='으슥한 골목길에서도 구매 가능';
- const fromEgg='에그헤드 해역부터',fromKingdom='가라앉은 왕국부터',fromGate='백각기사의 침수 성문부터';
+ const fromRobotIsland='로봇섬부터',fromKingdom='가라앉은 왕국부터',fromGate='백각기사의 침수 성문부터';
  add(['a0','a1','a2','a3','a4','a5','a6','biscuitPouch'],accessoryPoints,port);
  add(Object.keys(RPG.goods).filter(id=>RPG.goods[id].owner),accessoryPoints);
- add(['nectar'],common,{short:fromEgg});
+ add(['nectar'],common,{short:fromRobotIsland});
  add(['ambrosia','hebeBlessing'],kingdom,{short:fromKingdom});
  add(['christopherRing'],allPoints,{extra:'착용 Lv.1 · '+timed+' · 상점 매입 전용'});
  add(['heraclesRing'],gate,{short:fromGate});
@@ -57,9 +57,9 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
   extra:timed+' · 장비당 최대 체력 10% 감소'});
  add(['staffUpper','staffLower'],['scylla'],{boss:waters.scylla[1]});
  add(['afterglowRod'],['lighthouse'],{boss:waters.lighthouse[0]});
- add(['blackKnightRod','blackKnightReel'],common.filter(k=>k!=='dreamIsland'),{short:fromEgg+' · 몽환의 섬 제외'});
+ add(['blackKnightRod','blackKnightReel'],common.filter(k=>k!=='dreamIsland'),{short:fromRobotIsland+' · 몽환의 섬 제외'});
  add(['deepSeaRod','rainbowReel'],['dreamIsland']);
- add(['electricRod','electricReel'],[],{craft:'동아Inc. 조립',extra:'에그헤드 해역에서 장비별 부품 3종 수집 · Lv.55부터 붉은 릴링 낚싯대와 붉은 전동릴을 결합해 장착'});
+ add(['electricRod','electricReel'],[],{craft:'동아Inc. 조립',extra:'로봇섬에서 장비별 부품 3종 수집 · Lv.55부터 '+RPG.goods.electricRod.name+'와 '+RPG.goods.electricReel.name+'을 결합해 장착'});
  add(['knightReel'],[],{craft:'동아Inc. 조립',extra:'가라앉은 왕국에서 '+fishDisplayName(waters.kingdom[0])+'를 잡아 릴 문서 획득'});
  add(['royalRod'],[],{craft:'동아Inc. 조립',extra:'백각기사의 침수 성문에서 성문지기 백각일각고래를 잡아 로드 문서와 백각 수집'});
  add(['devilJig','lureJig','poseidonShard'],['mystery','scylla',...common],{short:'미스터리 섬부터'});

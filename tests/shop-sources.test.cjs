@@ -66,6 +66,22 @@ test('only the island laboratory makes the fusion equipment and scholar jig',()=
  assert.match(notes,/연구소에서만 제작/);
  assert.doesNotMatch(notes,/동아/);
 });
+test('Robot Island names match across old gear IDs, assembly parts, the guide and the bakery',()=>{
+ assert.equal(sourceOptions.locationNames.egghead,'로봇섬');
+ for(const [id,name] of [['electricRod','로봇섬 붉은 릴링 낚싯대'],['electricReel','로봇섬 붉은 전동릴']]){
+  assert.equal(RPG.goods[id].name,name);
+  assert.equal(lookup(id).name,name);
+  assert.ok(lookup(id).detail.includes(name));
+  assert.ok(RPG.goods['forge7_lab_'+id].name.startsWith(name));
+  assert.equal(RPG.recipes[id].length,3);
+  for(const part of RPG.recipes[id]){
+   assert.match(lookup(part).name,/^로봇섬 /);
+   assert.equal(lookup(part).locations[0],'로봇섬');
+   assert.ok(RPG.goods[part].effect.includes(name));
+  }
+ }
+ for(const id of ['gearBun','lanternChoux','pistonPretzel','armorRye'])assert.equal(RPG.events[id][4],'로봇섬 Lv.55');
+});
 test('boss, ordinary catch and crossing sources follow the native fishing point',()=>{
  const at=(id,name)=>lookup(id).locations.some(loc=>loc.includes(name));
  for(const [id,boss] of [['ruby','스킬라'],['staffUpper','글라우코스'],['whaleEye','성문지기 백각일각고래'],['afterglowRod','등대지기 대왕곰치'],['bladeNecklace','왕좌의 백상아리'],['ancientRoyalCrown','왕좌의 백상아리'],['keeperFang','몽환섬지기']]){
@@ -75,7 +91,7 @@ test('boss, ordinary catch and crossing sources follow the native fishing point'
  assert.match(lookup('knightReel').detail,/왕좌의 백상아리/);
  assert.ok(!at('blackKnightRod','몽환의 섬'));
  assert.ok(at('blackKnightSpearTip','몽환의 섬'));
- assert.ok(!at('blackKnightSpearTip','에그헤드 해역'));
+ assert.ok(!at('blackKnightSpearTip','로봇섬'));
  assert.ok(!at('devilJig','풍차 마을 앞바다'));
  assert.match(lookup('heraclesRing').locations[0],/백각기사의 침수 성문/);
  assert.match(lookup('tranium').source,/후손들의 섬/);

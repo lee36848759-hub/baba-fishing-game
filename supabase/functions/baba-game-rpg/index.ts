@@ -496,8 +496,8 @@ const RPG = (() => {
   swordFougasse:['황새치 푸가스', '황새치', 3, '입질 챔질 가능 시간 +2%', '스킬라의 해협 Lv.40'],
   eelTwist:['붕장어 꼬임빵', '유럽붕장어', 3, '버티기 중 장력 증가 속도 −1%', '스킬라의 해협 Lv.40'],
   rayPita:['가오리 피타', '매가오리', 3, '드랙 장력 감소 속도 +1%', '스킬라의 해협 Lv.40'],
-  gearBun:['황동 톱니빵', '기계 고등어', 3, '릴링 회수 거리 +1%', '에그헤드 해역 Lv.55'],
-  lanternChoux:['초롱 슈', '기계 초롱아귀', 3, '릴링 장력 증가 속도 −1%', '에그헤드 해역 Lv.55'],
+  gearBun:['황동 톱니빵', '기계 고등어', 3, '릴링 회수 거리 +1%', '로봇섬 Lv.55'],
+  lanternChoux:['초롱 슈', '기계 초롱아귀', 3, '릴링 장력 증가 속도 −1%', '로봇섬 Lv.55'],
   coralLoaf:['산호 식빵', '산호광어', 3, '후킹 최소 회수 거리 +1%', '가라앉은 왕국 Lv.65'],
   knightScone:['기사의 스콘', '기사방어', 3, '로드 버티기 한도 +1%', '가라앉은 왕국 Lv.65'],
   beaconBrioche:['등불 브리오슈', '등불우럭', 3, '돌진 장력 증가 속도 −1%', '절망의 등대섬 Lv.73'],
@@ -508,7 +508,7 @@ const RPG = (() => {
   coralTart:loaf('붉바리 딸기타르트','붉바리',4,'갯바위 Lv.10','후킹 최소 회수 거리',1),
   grouperRoll:loaf('자바리 버터롤','자바리',3,'심해 Lv.15','버티기 중 장력 증가 속도',-1),
   flyingBun:loaf('날치 바람빵','날치',3,'풍차 마을 앞바다 Lv.25','릴링 회수 거리',1.5),
-  pistonPretzel:loaf('태엽 프레첼','기계 타폰',3,'에그헤드 해역 Lv.55','드랙 사용 시 거리 증가량',-1.5),
+  pistonPretzel:loaf('태엽 프레첼','기계 타폰',3,'로봇섬 Lv.55','드랙 사용 시 거리 증가량',-1.5),
   silverLoaf:loaf('은갑 식빵','은갑청어',3,'백각기사의 침수 성문 Lv.80','로드 버티기 한도',2),
   moonRibbon:loaf('달갈기 리본빵','달갈기갈치',3,'몽환의 섬 Lv.85','돌진 장력 증가 속도',-2),
   scarletMuffin:loaf('붉은눈 머핀','붉은눈고래상어',3,'심연의 흑해 Lv.90','최대 체력',2),
@@ -519,7 +519,7 @@ const RPG = (() => {
   titanBun:bossLoaf('대왕돗돔 밤빵','대왕돗돔','심해 Lv.15','최대 체력',3),
   galeCroissant:bossLoaf('폭풍 크루아상','폭풍돛새치','풍차 마을 앞바다 Lv.25','파워후킹 회수 거리',3),
   krakenBraid:bossLoaf('크라켄 매듭빵','크라켄','미스터리 섬 Lv.30','드랙 장력 감소 속도',3),
-  armorRye:bossLoaf('장갑상어 호밀빵','심연의 장갑상어','에그헤드 해역 Lv.55','버티기 중 장력 증가 속도',-3.5),
+  armorRye:bossLoaf('장갑상어 호밀빵','심연의 장갑상어','로봇섬 Lv.55','버티기 중 장력 증가 속도',-3.5),
   crownBrioche:bossLoaf('백철 왕관빵','왕좌의 백철갑상어','가라앉은 왕국 Lv.65','로드 버티기 한도',3.5),
   morayRoll:bossLoaf('등대지기 롤케이크','등대지기 대왕곰치','절망의 등대섬 Lv.73','릴링 장력 증가 속도',-4),
   ivoryHorn:bossLoaf('백각 소라빵','성문지기 백각일각고래','백각기사의 침수 성문 Lv.80','드랙 사용 시 거리 증가량',-4),
@@ -706,14 +706,15 @@ const RPG = (() => {
   electricRod:['rodPart1','rodPart2','rodPart3'],
   electricReel:['reelPart1','reelPart2','reelPart3']
  };
+ const electricRodName='로봇섬 붉은 릴링 낚싯대',electricReelName='로봇섬 붉은 전동릴';
  const partNames=['붉은 블랭크','강화 가이드','전동 로드 그립','전동 모터','구동 스풀','전동 제어기'];
  Object.values(recipes).flat().forEach((id,i)=>{
-  goods[id]={name:'에그헤드 '+partNames[i],type:'part',level:1,price:0,treasure:true,effect:'동아Inc. 조립 부품 · '+(i<3?'붉은 릴링 낚싯대':'에그헤드 붉은 전동릴')+' 제작에 필요합니다.'};
+  goods[id]={name:'로봇섬 '+partNames[i],type:'part',level:1,price:0,treasure:true,effect:'동아Inc. 조립 부품 · '+(i<3?electricRodName:electricReelName)+' 제작에 필요합니다.'};
  });
  goods.metalNecklace={name:'금속탐지목걸이',type:'acc',level:55,treasure:true};
- goods.electricRod={...goods.ancientrod0,name:'에그헤드 붉은 릴링 낚싯대',style:'E',level:55,set:true,blank:'#a31b25',trim:'#ecbd62',effect:'Lv.55 전동 세트 · 붉은 전동릴과 결합 장착 · 후킹 +30%p · 기본 로드 버티기 한도 1,500'};
+ goods.electricRod={...goods.ancientrod0,name:electricRodName,style:'E',level:55,set:true,blank:'#a31b25',trim:'#ecbd62',effect:'Lv.55 전동 세트 · '+electricReelName+'과 결합 장착 · 후킹 +30%p · 기본 로드 버티기 한도 1,500'};
  const electricResetEffect='장력 100% 초과 시 0%로 자동 초기화 (파이팅당 1회)';
- goods.electricReel={...goods.ancientreel0,name:'에그헤드 붉은 전동릴',style:'E',level:55,set:true,brand:'다이와',effect:'Lv.55 전동 세트 · 붉은 릴링 낚싯대와 결합 장착 · 릴 회수량 '+goods.ancientreel0.value+'cm/회전 · 릴링 +50%p · 릴링 미스 확률 −20%p · 고대 세트 대비 파워후킹 미스 확률 +5%p · '+electricResetEffect};
+ goods.electricReel={...goods.ancientreel0,name:electricReelName,style:'E',level:55,set:true,brand:'다이와',effect:'Lv.55 전동 세트 · '+electricRodName+'와 결합 장착 · 릴 회수량 '+goods.ancientreel0.value+'cm/회전 · 릴링 +50%p · 릴링 미스 확률 −20%p · 고대 세트 대비 파워후킹 미스 확률 +5%p · '+electricResetEffect};
  const tackleSets={staff:['staffUpper','staffLower'],electric:['electricRod','electricReel']};
  const matchesSet=(c,[rod,reel])=>baseId(c?.rod)===rod&&baseId(c?.reel)===reel;
  const isStaff=c=>matchesSet(c,tackleSets.staff);
@@ -3077,7 +3078,7 @@ const straitFish={"황새치": [101, 390, 10, 420], "청새치": [101, 370, 9, 2
 Object.assign(profiles,straitFish,{스킬라:[220,330,180,250],글라우코스:[240,360,220,320]});
 waters.scylla=["스킬라", "글라우코스", "광어", "농어", "방어", "부시리", "삼치", "대구", "민어", "참치", "다금바리", "자바리", "능성어", "갈치", "문어", "만새기", "꼬치삼치", "황다랑어", "황새치", "청새치", "흑새치", "대서양녹새치", "참다랑어", "눈다랑어", "날개다랑어", "이빨다랑어", "꼬치고기", "대왕꼬치고기", "날새기", "유럽붕장어", "대왕곰치", "대왕바리", "대서양골리앗바리", "대서양넙치", "청새리상어", "청상아리", "귀상어", "환도상어", "매가오리", "무명갈전갱이"];
 
-// Egghead catalogue. Sprite order is stable; the encounter pool places its boss first.
+// Robot Island catalogue. Sprite order is stable; the encounter pool places its boss first.
 const eggheadSpecies = [
  ['고등어','무명갈전갱이'], ['날치','날새기'], ['참다랑어','참다랑어'], ['청새치','청새치'],
  ['돛새치','대서양녹새치'], ['꼬치고기','꼬치고기'], ['만새기','날새기'], ['동갈치','꼬치고기'],

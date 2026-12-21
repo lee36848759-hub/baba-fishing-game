@@ -932,14 +932,14 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
    const forgeRod=button('왕국기사의 로드 조립 · '+formatCoins(RPG.rodForgeCost),()=>submitShop('rpg',{op:'forgeRoyalRod'},'왕국기사의 로드 조립 완료',['조립','왕국기사의 로드',1,RPG.rodForgeCost,'개','재료를 소모합니다.','rpg/gate/royalRod.webp',1,'royalrod']));
    forgeRod.disabled=c.coins<RPG.rodForgeCost||rodParts.some(([id,qty])=>(c.bag[id]||0)<qty);
    itemRow('royalrod','왕국기사의 로드 · 에픽 스피닝 · 착용 Lv.65',rodParts.map(([id,qty])=>gearName(id)+' '+(c.bag[id]||0)+'/'+qty).join(' · ')+' · '+RPG.epicEquipment.royalrod.options+' · S 80점 이상',forgeRod,null,'rpg/gate/royalRod.webp');
-   controls.append(make('p','장비마다 부품 3종을 모아 조립하세요. Lv.55부터 보관함에서 붉은 릴링 낚싯대와 붉은 전동릴을 전동 세트로 결합해 장착할 수 있습니다. 단독으로는 착용할 수 없습니다.'));
+   controls.append(make('p','로봇섬에서 장비별로 부품 3종을 모아 조립하세요. Lv.55부터 보관함에서 '+gearName('electricRod')+'와 '+gearName('electricReel')+'을 전동 세트로 결합해 장착할 수 있습니다. 단독으로는 착용할 수 없습니다.'));
    for(const [id,parts] of Object.entries(RPG.recipes)){
     const b=button('2,000코인 조립',()=>submitShop('rpg',{op:'assemble',id},gearName(id)+' 조립을 완료했습니다.'));
     b.disabled=parts.some(part=>!(c.bag[part]>0))||c.coins<2000;
     itemRow(id,gearName(id),(id==='electricReel'?RPG.goods[id].effect+' · ':'기본 로드 버티기 한도 '+RPG.rodLimit({rod:id,reel:'electricReel',slots:[]}).toLocaleString()+' · ')+parts.map(part=>gearName(part)+' '+(c.bag[part]||0)+'/1').join(' · '),b);
    }
   }else{
-   controls.append(make('p','에그헤드 금속 물고기를 일반 판매가보다 10% 높게 매입합니다.'));
+   controls.append(make('p','로봇섬의 금속 물고기를 일반 판매가보다 10% 높게 매입합니다.'));
    const fish=(c.fish||[]).map((catchItem,index)=>({catchItem,index,price:RPG.metalPrice(catchItem)})).filter(row=>row.price>0);
    const total=fish.reduce((sum,row)=>sum+row.price,0);
    const sellAll=button('일괄판매 · '+fish.length+'마리 · '+formatCoins(total),()=>submitShop('rpg',{op:'sellMetalAll'},'금속 물고기를 모두 판매했습니다.',['일괄 판매','금속 물고기',fish.length,total,'마리']),'gold');

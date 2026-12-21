@@ -49,7 +49,7 @@ test('retired standard and HIGH bait items cannot be bought or requested, includ
  assert.equal(RPG.tackleReady(c),true);
 });
 
-test('both Egghead recipes and level 55 are required for the complete electric rig',()=>{
+test('both Robot Island recipes and level 55 are required for the complete electric rig',()=>{
  const {s,c}=crew(54);
  for(const id of ['electricRod','electricReel']){
   assert.equal(RPG.goods[id].style,'E');

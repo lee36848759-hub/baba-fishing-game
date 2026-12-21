@@ -101,6 +101,13 @@ test('a new player can visit all 25 destinations and read each corresponding log
   assert.equal(page.value,p.key,p.key);
   assert.ok(book.querySelector('.entry').children.length,p.key);
   assert.ok(book.querySelector('.logScene').src,p.key);
+  if(p.key==='egghead'){
+   assert.equal(p.level,55);
+   assert.match(p.title,/\. 로봇섬$/);
+   assert.equal(page.options[page.selectedIndex].textContent,p.label);
+   assert.match(book.querySelector('.entry').children[0].textContent,/‘로봇섬’/);
+   assert.match(book.querySelector('.pencil').textContent,/로봇섬.*전동 세트/);
+  }
   if(p.key==='kuwaIsland')assert.match(book.querySelector('.pencil').textContent,/출조권 1장.*쿠와 지그 2개/);
   if(p.key==='scientistIsland'){
    assert.match(row['aria-label'],/메가급 이상 합성어 60종.*울트라급 포식왕 모비돈.*기계 심장 0개/);
