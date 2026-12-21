@@ -355,7 +355,7 @@
   </details>
   <details class="harborRewards" hidden>
    <summary>로빈슨 선장의 선물과 벨트</summary>
-   <p>결승에서 처음 이기면 로빈슨의 지도와 나침반을 받습니다. 최종 엔딩에서는 두 가지를 모두 소지해야 합니다. 착용할 필요 없이 보관함에 영구 보관되며 판매·거래·우편 전송·삭제가 불가능합니다.</p>
+   <p>결승에서 처음 이긴 뒤 갑판 위의 로빈슨을 눌러 대화하면 지도와 나침반을 받습니다. 최종 엔딩에서는 두 가지를 모두 소지해야 합니다. 착용할 필요 없이 보관함에 영구 보관되며 판매·거래·우편 전송·삭제가 불가능합니다.</p>
    <p>결승에서 이기면 낮은 확률로 로빈슨의 벨트도 얻습니다.</p>
    <div class="gearList"></div>
   </details>
@@ -546,6 +546,7 @@
    const {sailor,robinson}=RPG.harborDuelXp;
    hint.textContent+='\n네 경기를 모두 이기면 물고기 두 마리의 경험치에 3차전 선원 승리 +'+sailor+', 로빈슨 승리 +'+robinson+'이 더해집니다. 낚시도서에는 두 마리만 누적됩니다.';
    hint.textContent+='\n선장이 줄을 당길 때마다 스턴('+seconds+'초) '+Math.round(stun*100)+'%, 데스(즉시 패배) '+Math.round(death*100)+'%입니다. 드랙으로 피할 수 없으며 장비의 카운터 무효가 발동하면 막을 수 있습니다.';
+   if(BABA.shopState()?.harborGiftPending)hint.textContent+='\n선장이 기다리고 있습니다. 거대 무역항의 갑판 위에서 로빈슨을 눌러 선물을 받으세요.';
    if(RPG.canFinishJourney(BABA.hero())){
     entry.append(...page.ending.map(paragraph));
     hint.textContent+='\n로빈슨의 지도와 나침반을 모두 보관 중입니다.';

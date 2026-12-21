@@ -121,7 +121,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
   add([id],['witchIsland'],{craft:'세리의 공방 제작',extra:parts.join(' · ')});
  }
  add(['robinsonBelt'],['tradeHarbor'],{boss:'미스터 로빈슨',extra:'줄다리기 승리 시 획득 가능 · 착용 Lv.183',native:false});
- add(['robinsonMap','robinsonCompass'],['tradeHarbor'],{boss:'미스터 로빈슨',extra:'첫 승리 시 각각 1개 확정',native:false,
+ add(['robinsonMap','robinsonCompass'],['tradeHarbor'],{boss:'미스터 로빈슨',extra:'첫 승리 후 로빈슨과 대화하면 각각 1개 획득',native:false,
   use:'최종 엔딩에 지도와 나침반 모두 필요 · 영구 보관 · 장착·판매·거래·우편·삭제 불가'});
  add(['smithHammer'],['volcanoIsland'],{extra:'랜딩 성공 시 획득 가능',use:'화산 마을 대장간 영구 개방'});
  add(['obsidian'],['volcanoIsland'],{extra:'처음부터 수집 가능 · 화산왕 이그니온 랜딩 시 3개',use:'흑요석 로드 제작에 '+RPG.obsidianRecipe.obsidian+'개 필요'});

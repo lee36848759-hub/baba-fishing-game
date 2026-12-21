@@ -164,6 +164,8 @@ test('actual edge code enforces sequential checkpoints, one ticket, one pair of 
   const before=M.current(s).xp;
   const playId=crypto.randomUUID();
   const call=(action,extra={})=>execute(db,{action,location,expectedHero:'nami',xpCurveVersion:M.xpCurveVersion,playId,...extra},fixed(action==='saveCatch'?p:.5));
+  const claim=()=>({op:'harborClaim',requestId:crypto.randomUUID()});
+  if(i===0)assert.ok((await call('rpg',claim())).error);
   const start=await call('start');assert.ok(start.catch.secondFish.mega);
   assert.equal(s.stamina,3-i);
   const advance=(stage,elapsed=8000)=>({op:'harborAdvance',requestId:crypto.randomUUID(),id:playId,slot:{stage,elapsed}});
@@ -191,6 +193,19 @@ test('actual edge code enforces sequential checkpoints, one ticket, one pair of 
   assert.equal(M.current(s).xp-before,11);
   const retry=await call('saveCatch');
   assert.ok(retry.ok);assert.equal(retry.harborXp,11);
+  if(i===0){
+   assert.equal(settled.rpg.harborGiftPending,true);
+   assert.equal(retry.rpg.harborGiftPending,true);
+   assert.equal(M.canFinishJourney(M.current(s)),false);
+   assert.ok(!M.current(s).bag.robinsonMap&&!M.current(s).bag.robinsonCompass);
+   const request=claim();
+   const given=await call('rpg',request);
+   assert.equal(given.crafted,'harborGifts');
+   assert.equal(given.rpg.harborGiftPending,false);
+   assert.equal((await call('rpg',request)).crafted,'harborGifts');
+  }
+  assert.equal(s.harborGiftPending,undefined);
+  assert.ok(!(await call('rpg',claim())).crafted);
   const c=M.current(s);
   assert.equal(c.xp-before,11);
   assert.ok(M.canFinishJourney(c));
@@ -198,4 +213,24 @@ test('actual edge code enforces sequential checkpoints, one ticket, one pair of 
   assert.equal(c.bag.robinsonBelt||0,i);assert.equal(c.count,(i+1)*2);
   assert.ok(c.fish.every(f=>waters.tradeHarbor.includes(f.name)));assert.equal(c.fish.length,(i+1)*2);
  }
+});
+
+test('unclaimed gifts survive a second win, reload and a crew switch before the first conversation',()=>{
+ let state=profile();
+ for(let i=0;i<2;i++){
+  const f=draw(state);
+  f.harbor={stage:4,since:Date.now()-10000};
+  RPG.land(state,f,fixed(.5));
+  assert.equal(state.harborGiftPending,true);
+  assert.equal(RPG.canFinishJourney(RPG.current(state)),false);
+  state=JSON.parse(JSON.stringify(state));
+ }
+ RPG.command(state,'create','robin');
+ assert.equal(RPG.command(state,'harborClaim'),'harborGifts');
+ assert.ok(RPG.canFinishJourney(RPG.current(state)));
+ RPG.command(state,'select','nami');
+ assert.equal(RPG.command(state,'harborClaim'),undefined);
+ assert.ok(RPG.canFinishJourney(RPG.current(state)));
+ assert.equal(RPG.current(state).bag.robinsonMap,1);
+ assert.equal(RPG.current(state).bag.robinsonCompass,1);
 });

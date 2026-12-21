@@ -2112,6 +2112,14 @@ const RPG = (() => {
    if(c.coins<2000)fail('조립 비용 2,000코인이 필요합니다.');
    parts.forEach(k=>c.bag[k]--);c.bag[id]=(c.bag[id]||0)+1;c.coins-=2000;return;
   }
+  if(op==='harborClaim'){
+   // A second tab may already have collected the shared crew's pair.
+   if(canFinishJourney(c))return;
+   if(s.harborGiftPending!==true)fail('미스터 로빈슨을 먼저 이겨야 합니다.');
+   for(const part of journeyItems)c.bag[part]=1;
+   delete s.harborGiftPending;
+   return 'harborGifts';
+  }
   if(op==='harborAdvance'){
    const f=typeof id==='string'&&Object.hasOwn(s.trips||{},id)?s.trips[id]:null;
    if(!f||f.hero!==c.hero)fail('출조 기록을 확인해 주세요.');
@@ -3060,8 +3068,8 @@ const RPG = (() => {
       !harborQualified(f,1)||!harborQualified(f.secondFish,2))
     throw Error('선원 세 명과 로빈슨을 모두 이겨야 합니다.');
    f.harbor.stage=5;
-   const stock=current(s);
-   for(const id of journeyItems)stock.bag[id]=1;
+   // The victory is durable even if the player leaves before talking to him.
+   if(!canFinishJourney(current(s)))s.harborGiftPending=true;
    // Only the final settlement rolls the belt. A saved receipt never rerolls.
    if(random()<harborBeltChance)f.drop='robinsonBelt';
   }
@@ -5635,7 +5643,7 @@ Deno.serve(async req => {
         // Match each open tab's XP scale without changing the saved totals.
         const crew=input.xpCurveVersion>=RPG.xpCurveVersion?state.crew:
           Object.fromEntries(Object.entries(state.crew).map(([id,c])=>[id,{...c,xp:RPG.legacyDisplayXp(c.xp,input.xpCurveVersion)}]));
-        return {rpg:{active:state.active,crew,fireFairyRescued:state.fireFairyRescued===true,smithHammerMisses:RPG.smithHammerMisses(state),blackRoadUnlocked:state.blackRoadUnlocked===true,crystalGateUnlocked:state.crystalGateUnlocked===true,crystalCastleUnlocked:state.crystalCastleUnlocked===true,tradeLocks:state.tradeLocks||{}},revision,giftOpen,ticketCount:state.ticketDay===day?state.ticketCount||0:0};
+        return {rpg:{active:state.active,crew,harborGiftPending:state.harborGiftPending===true,fireFairyRescued:state.fireFairyRescued===true,smithHammerMisses:RPG.smithHammerMisses(state),blackRoadUnlocked:state.blackRoadUnlocked===true,crystalGateUnlocked:state.crystalGateUnlocked===true,crystalCastleUnlocked:state.crystalCastleUnlocked===true,tradeLocks:state.tradeLocks||{}},revision,giftOpen,ticketCount:state.ticketDay===day?state.ticketCount||0:0};
       };
       const usedBeforeStamina=async state=>{
         if(state.staminaDay===day)return 0;

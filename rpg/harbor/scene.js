@@ -58,51 +58,107 @@ const HarborScene=(()=>{
   return {sx,sy,iw,ih,fit:w/sw,horizon:y*.92,castX:w*.51,castY:h*.665};
  }
 
- // The far jetty is painted once. Its front edge (y=200) and the
- // intersection of the piles with the surface (y=310) anchor the fall.
- function jetty(){
+ // A single baked timber surface for the two viewing angles. Keep the front
+ // lip at y=200 and the water at y=310 so the boots and splash stay aligned.
+ let deckArt;
+ function jetty(wood){
   const tile=document.createElement('canvas');
   tile.width=960;tile.height=354;
   const c=tile.getContext('2d');
-  c.fillStyle=wash(c,0,228,0,346,'#042e44cf','#07395000');
-  c.fillRect(0,226,907,120);
-  c.fillStyle='#372634';c.fillRect(0,174,929,81);
+  // Local brush noise must never spend a combat roll.
+  let seed=183;
+  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  function stroke(x,y,X,Y,width,color){
+   c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke();
+  }
+  function grain(x,y,w,h,vertical){
+   for(let i=0;i<110;i++){
+    const u=x+w*rand(),v=y+h*rand(),d=rand()**2;
+    stroke(u,v,vertical?u+rand()-0.5:min(u+w*d*.36,x+w),
+     vertical?min(v+h*d*.48,y+h):v+rand()*2-1,rand()*2+.5,i%3?'#201e302e':'#ffd38d37');
+   }
+  }
   c.lineCap='round';
-  for(const x of [55,344,634,874]){
-   c.fillStyle=wash(c,x-22,0,x+22,0,'#472c26','#946644','#603b29','#312330');
-   c.fillRect(x-22,205,44,105);
-   c.fillStyle='#122438aa';c.fillRect(x-22,260,44,50);
-   c.fillStyle='#142f3f';c.fillRect(x-22,285,44,9);
-   oval(c,x,309,49,5,'#bdeee889');
-   oval(c,x+8,315,30,2,'#d7fffc99');
-   c.beginPath();c.moveTo(x+10,290);c.lineTo(x+74,242);
-   c.strokeStyle='#352130';c.lineWidth=20;c.stroke();
-   c.strokeStyle='#84503a';c.lineWidth=9;c.stroke();
+  // The water is visible through the piles. Break the shadow up in the
+  // same short, horizontal strokes as the painted reflections behind it.
+  c.fillStyle=wash(c,0,218,0,329,'#071e31e8','#08354591','#007d9200');
+  c.fillRect(0,215,901,114);
+  for(let i=0;i<180;i++){
+   const x=rand()*910,y=264+rand()*62;
+   oval(c,x,y,rand()*52,rand()*3,i%4?'#103a543f':'#4dc4c94a',rand()*.09-.045);
   }
-  c.fillStyle=wash(c,0,196,0,252,'#492721','#995434','#935138','#44272b');c.fillRect(0,193,929,54);
-  for(let i=0;i<8;i++){
-   const y=8+24*i;
-   const right=822+i*14;
-   c.fillStyle='#502b23';c.fillRect(0,y-4,right,31);
-   c.fillStyle=wash(c,0,y,0,y+23,'#fac781',i%3?'#c98953':'#e49c5b','#ad633e');
-   c.fillRect(0,y,right,23);
-   for(let j=1;j<34;j++){
-    const x=(i*105+j*311)%832,py=y+3+(j*7)%19;
-    c.fillStyle=j%3?'#7e361a59':'#ffde9c80';
-    c.fillRect(x,py,min(max(0,right-x),40+(j*31)%127),1+j%2);
+  for(const x of [62,457,848]){
+   const dir=x>500?-1:1;
+   stroke(x,296,x+dir*112,216,29,'#1b2b3a');
+   stroke(x,291,x+dir*112,211,17,'#735347');
+   stroke(x,284,x+dir*112,204,4,'#b78860');
+   c.fillStyle=wash(c,x-38,0,x+38,0,'#312f37','#957354','#745040','#383747','#202739');
+   c.fillRect(x-38,203,76,107);
+   grain(x-38,215,76,95,true);
+   c.fillStyle=wash(c,0,233,0,311,'#231623be','#3737460b','#007f9dab');
+   c.fillRect(x-38,233,76,78);
+   // Water-darkened iron collar and reflected light.
+   stroke(x-38,263,x+38,263,12,'#203449');
+   stroke(x-38,258,x+35,258,2.5,'#a49078');
+   stroke(x-38,269,x+35,269,2,'#377f89');
+   // Salt-stained rope around the piles.
+   for(const y of [241,250]){
+    stroke(x-39,y+3,x+39,y-1,10,'#3e3232');
+    stroke(x-40,y+1,x+40,y-3,7,'#97694b');
+    for(let j=-38;j<40;j+=7)stroke(x+j,y-j*.05-3,x+j-3,y-j*.05+1,3,'#e2b57d');
    }
-   for(const x of [96,371,663,right-18])oval(c,x,y+11,4.7,3.4,'#532f23');
-   c.fillStyle='#ffcc81';c.fillRect(0,y,right,2);
+   for(let i=0;i<45;i++){
+    const u=x+(rand()-.5)*135,v=rand()*35;
+    oval(c,u,307+v,rand()*42,rand()*3.9,i%4?'#18354f65':'#45bdc575',.06*sin(i));
+    if(i%3===0)stroke(u-12,307+v*.6,u+rand()*30,306+v*.6,rand()*2+1,'#c1f7ecbd');
+   }
+   stroke(x-48,307,x+12,306,3,'#ffefc4c9');
   }
-  for(const x of [55,344,634,874]){
-   c.fillStyle=wash(c,x-24,0,x+24,0,'#172733','#506579','#36404b','#1a2633');
-   c.fillRect(x-24,200,48,53);
-   for(const u of [-12,12]){
-    oval(c,x+u,224,6,6,'#553620');
-    oval(c,x+u-1,222,4.5,4,'#e4ae61');
+  // The apron catches reflected turquoise from underneath.
+  c.fillStyle=wash(c,0,196,0,245,'#241e2a','#835b48','#614238','#345062','#172d41');
+  c.fillRect(0,195,923,50);
+  if(wood){
+   c.save();c.translate(0,204);c.rotate(-PI/2);c.globalAlpha=.44;
+   c.drawImage(wood,792,568,47,361,-32,0,32,923);c.restore();
+  }
+  grain(0,205,923,31,false);
+  for(const x of [62,457,848]){
+   c.fillStyle=wash(c,x-29,0,x+29,0,'#372f37','#776555','#393740','#283847');
+   c.fillRect(x-29,198,58,47);grain(x-27,201,54,42,true);
+   stroke(x-28,204,x-28,241,3,'#ad8963');
+   for(const u of [-14,14]){
+    oval(c,x+u,221,6,4,'#211b26');
+    oval(c,x+u-1,219,4,2.5,'#c5a878');
    }
   }
-  c.fillStyle='#ffc46e';c.fillRect(0,198,928,3);
+  // Reuse the actual hand-painted deck grain. Looking along the individual
+  // boards gives the jetty a vanishing point instead of horizontal stripes.
+  c.save();
+  c.beginPath();c.moveTo(0,8);c.lineTo(889,0);c.lineTo(927,198);
+  c.lineTo(0,205);c.closePath();c.clip();
+  c.fillStyle='#a47e5c';c.fillRect(0,0,930,206);
+  if(wood)c.drawImage(wood,440,646,670,292,0,0,935,206);
+  else for(let x=0;x<1000;x+=72){
+   stroke(x*.75+133,0,x,207,3,'#4a3530');
+   grain(x,0,70,200,true);
+  }
+  c.fillStyle=wash(c,0,0,75,205,'#b4d3cf55','#8f919034','#67485343','#2a414960');
+  c.fillRect(0,0,930,206);
+  c.fillStyle=wash(c,0,167,890,0,'#27395451','#2d344c14','#f5dfa830','#17405660','#a0c6c156');
+  c.fillRect(0,0,930,206);
+  for(let i=0;i<180;i++){
+   const x=rand()*923,y=rand()*204;
+   stroke(x,y,x+(x-550)*.012,y+rand()*8,rand()*4,i%2?'#f8ddac53':'#3e354737');
+  }
+  c.restore();
+  stroke(890,2,927,198,6,'#473633');
+  stroke(885,6,921,198,3,'#eac093');
+  stroke(0,205,926,198,6,'#493331');
+  stroke(0,201,926,194,4,'#b99470');
+  for(let i=0;i<25;i++){
+   const x=rand()*853;
+   stroke(x,200-x*.0075,x+rand()*60,199-x*.0075,rand()*3,'#ffe1a89c');
+  }
   return tile;
  }
  function stageDock(c,w,h,left){
@@ -110,7 +166,12 @@ const HarborScene=(()=>{
   const length=w*(left?.52:.37);
   c.save();
   if(!left){c.translate(w,0);c.scale(-1,1);}
-  wharf??=jetty();
+  deckArt??=BabaArt.image('rpg/sail/bow.webp?v=bad58eb2');
+  const textured=BabaArt.ready(deckArt);
+  if(!wharf||(!wharf.textured&&textured)){
+   wharf=jetty(textured?deckArt:null);
+   wharf.textured=textured;
+  }
   c.drawImage(wharf,0,edge-depth,length,depth*354/200);
   c.restore();
   return {edge,depth,water:edge+depth*.55};
@@ -131,8 +192,12 @@ const HarborScene=(()=>{
   const width=height*(hasArt?img.naturalWidth/img.naturalHeight:.8);
   const dx=(flip?-1:1)*(eyeX-foot)*width,dy=(eyeY-.988)*height;
   if(shadow){
-   oval(c,x-height*.027,y-height*.006,width*.42,height*.041,'#31182755');
-   for(const u of [-1,1])oval(c,x+u*width*.25,y,width*.101,height*.014,'#29162984');
+   c.save();c.translate(x,y);c.scale(width,height);
+   const shade=c.createRadialGradient(-.05,-.018,0,-.05,-.018,.48);
+   shade.addColorStop(0,'#27182590');shade.addColorStop(.78,'#29182f58');shade.addColorStop(1,'#211b3400');
+   c.save();c.scale(1,.16);oval(c,-.05,-.018,.48,.48,shade);c.restore();
+   for(const u of [-1,1])oval(c,u*.25,-.003,.108,.014,'#29162984');
+   c.restore();
   }
   c.save();c.translate(x,y);c.rotate(angle);if(flip)c.scale(-1,1);
   c.translate(-foot*width,-.988*height);
@@ -248,7 +313,9 @@ const HarborScene=(()=>{
    view.deckY=SailingShip.bow(c,w,h,'tradeHarbor',battle).ground;
    if(standby){
     const size=min(h*.427,w*.471);
-    opponent(c,4,w*.74,view.deckY-h*.009,size,0,false,t,false,true);
+    const x=w*.74,feet=view.deckY-h*.009;
+    opponent(c,4,x,feet,size,0,false,t,false,true);
+    view.captain={x,top:feet-size,size};
    }
   }
   c.restore();
