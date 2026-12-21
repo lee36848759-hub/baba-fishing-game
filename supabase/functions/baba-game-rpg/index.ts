@@ -2588,7 +2588,7 @@ const RPG = (() => {
  // Each race has one qualifying target. A single ticket holds the pair so
  // neither people nor practice rounds ever appear in the fish journal.
  const harborBeltChance=.05;
- const harborRaceSeconds=Object.freeze({1:10,2:20});
+ const harborRaceSeconds=Object.freeze({1:20,2:40});
  // Use the normal and champion-boss rates without creating extra fish.
  const harborDuelXp=Object.freeze({sailor:catchXp({boss:false,champion:false}),robinson:catchXp({boss:true,champion:true})});
  function harborQualified(item,stage){

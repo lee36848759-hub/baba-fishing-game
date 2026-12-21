@@ -28,8 +28,8 @@ test('only 20 distinct marine entries, no humans, no early entry even with force
   assert.equal(ticket.name,waters[location][i]);
   assert.notEqual(ticket.name,ticket.secondFish.name);
   assert.ok(ticket.doubleHit&&ticket.champion&&ticket.secondFish.mega);
-  assert.equal(ticket.sailorTime,10);
-  assert.equal(ticket.secondFish.sailorTime,20);
+  assert.equal(ticket.sailorTime,20);
+  assert.equal(ticket.secondFish.sailorTime,40);
   assert.equal(ticket.loc,location);
   const stages=[1,2,3,4].map(i=>D.round(ticket,i));
   assert.ok(stages.every(f=>!f.doubleHit&&!f.secondFish&&f.loc===location));
@@ -174,12 +174,12 @@ test('actual edge code enforces sequential checkpoints, one ticket, one pair of 
   assert.ok((await call('rpg',advance(1))).error);
   for(let n=1;n<=3;n++){
    now+=50000;
-   if(n<=2){
-    const cutoff=n===1?10000:20000;
+   const cutoff=n===1?20000:n===2?40000:null;
+   if(cutoff!==null){
     assert.ok((await call('rpg',advance(n,cutoff))).error);
     assert.ok((await call('rpg',advance(n,50000))).error);
    }
-   const input=advance(n,n===1?9999:n===2?19999:8000);
+   const input=advance(n,cutoff===null?8000:cutoff-1);
    assert.ok((await call('rpg',input)).ok);
    assert.ok((await call('rpg',input)).ok);
    assert.equal(s.trips[playId].harbor.stage,n+1);
