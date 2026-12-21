@@ -874,7 +874,7 @@ const RPG = (() => {
    a3:'미등록 일반 어종 선택 가중치 +'+amount(50)+'%',
    a4:sale,
    a5:'후킹 +'+amount(10)+'%',
-   a6:'물고기 5마리마다 추가 경험치 +'+amount(1)+accrued,
+   a6:'물고기 5마리마다 추가 경험치 +'+amount(1)+accrued+' · 출조 성공 시 암흑의 공포는 1마리, 대양을 가르는 빛은 2마리만 누적',
    ancientRoyalCrown:'로드 버티기 한도 +'+boost(10)+'% · 릴링 +'+boost(20)+'% · 10초마다 체력 '+boost(5)+' 회복 · 파워후킹 재사용 시간 2초 감소 · 캐릭터당 1개 착용',
    bladeNecklace:'파워후킹 MAX 확률 +'+amount(50)+'% · MAX 적중 시 스턴 확률 +'+amount(10)+'%p ('+basicStunSeconds+'초) · 보물 발견 +'+amount(15)+'%',
    ruby:boss+amount(50)+'% · 파워후킹 MAX 확률 +'+amount(goods.ruby.maxBoost)+'% · MAX 적중 시 기본 '+boost(10)+'% 확률로 물고기 '+basicStunSeconds+'초 기절',

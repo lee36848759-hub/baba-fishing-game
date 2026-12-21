@@ -17,11 +17,11 @@ const {RPG,T,execute,selectableBosses}=runInNewContext(rules+`
  ;({RPG,T:OceanTrial,execute,selectableBosses})
 `,{day,crypto:globalThis.crypto});
 
-function fixture(level=140,draw=.375){
+function fixture(level=140,draw=.375,gear={}){
  let state=RPG.fresh(),revision=0;
  RPG.command(state,'create','nami');
  const player=RPG.current(state);
- Object.assign(player,{xp:RPG.xpForLevel(level),stats:[52,58,0,29],rod:'deepSeaRod',reel:'rainbowReel',jig:'scholarJig'});
+ Object.assign(player,{xp:RPG.xpForLevel(level),stats:[52,58,0,29],rod:'deepSeaRod',reel:'rainbowReel',jig:'scholarJig',...gear});
  state.staminaDay=day;state.stamina=1;
  const id=crypto.randomUUID(),receipts=new Map(),commits=[];
  const db={
@@ -62,6 +62,8 @@ test('the same Ocean rules ship to browser, solo replay and the contest inventor
  assert.equal(selectableBosses.oceanLight,undefined);
  assert.match(page,/value="oceanLight">대양을 가르는 빛 ★+ · Lv\.140/);
  assert.ok(page.includes("darkPoint.open('oceanLight')"));
+ assert.match(page,/낚시도서 착용 시 성공 1회당 2마리만 누적/);
+ assert.match(read('rpg/gate/logbook.js'),/90초간 도전.*출조 성공 시 2마리만 누적/);
  for(const block of page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))if(block[1].trim())new Script(block[1]);
 });
 test('rank reads and rejected starts for an outdated client or Lv139 never take a ticket',async()=>{
@@ -74,7 +76,7 @@ test('rank reads and rejected starts for an outdated client or Lv139 never take 
  assert.equal(high.commits.length,0);
 });
 test('server replays the full 90 seconds exactly once, including paired catches, and ignores client totals',async()=>{
- const {call,commits}=fixture();
+ const {call,commits}=fixture(140,.375,{slots:['a6',null,null,null],book:4});
  const entry=await call('start');
  assert.equal(entry.oceanBest,125.98);
  assert.equal(entry.catch.loc,'oceanLight');
@@ -92,9 +94,11 @@ test('server replays the full 90 seconds exactly once, including paired catches,
   T.step(g,bits);
  }
  assert.ok(g.caught.length>=5);
- const r=await finish({trace,totalWeight:999999,xp:999,count:123});
+ const r=await finish({trace,totalWeight:999999,xp:999,count:123,book:999,bookXp:999});
  assert.equal(r.count,g.caught.length);assert.equal(r.totalWeight,T.weight(g.caught));
- assert.equal(r.oceanBest,r.totalWeight);assert.equal(r.xp,T.rewardXp(g.caught));
+ assert.equal(r.oceanBest,r.totalWeight);assert.equal(r.xp,T.rewardXp(g.caught)+1);
+ assert.equal(r.bookXp,1);
+ assert.equal(commits.at(-1).body.crew.nami.book,6);
  assert.equal((await finish({trace})).oceanBest,r.totalWeight);
  assert.deepEqual(commits.map(v=>v.name),['baba_rpg_start_with_boss','baba_ocean_finish']);
 });

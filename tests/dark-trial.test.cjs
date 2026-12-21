@@ -167,12 +167,12 @@ for(const [limit,abandoned] of [[4,false],[5,false],[6,true],[6,false]]){
 }
 
 test('darkSea book XP uses the cast snapshot and successful replay exactly once for the hero and trip pet',async()=>{
-  for(const [limit,abandoned] of [[5,false],[6,true],[6,false]]){
-    const {call,state,hero,writes}=fixture(97,{...shop97,slots:['a6',null,null,null],
+  for(const [limit,abandoned,prior] of [[5,false,4],[6,true,4],[6,false,0],[6,false,4],[6,false,9]]){
+    const {call,state,hero,writes}=fixture(97,{...shop97,book:prior,slots:['a6',null,null,null],
       pets:{active:'tan',owned:{tan:1,daol:20},food:0}});
     const first=await call('start');
     assert.equal(first.catch.book,1);
-    assert.equal(hero().book,0);
+    assert.equal(hero().book,prior);
     const before=hero().xp;
     hero().slots[0]=null;
     hero().pets.active='daol';
@@ -183,9 +183,10 @@ test('darkSea book XP uses the cast snapshot and successful replay exactly once 
     const result=await call('darkFinish',input);
     const success=limit===6&&!abandoned;
     assert.equal(result.completed,success);
-    assert.equal(result.bookXp,success?1:0);
-    assert.equal(result.xp,success?Math.max(...g.caught.map(RPG.catchXp))+1:0);
-    assert.equal(hero().book,success?6:0);
+    const bonus=success&&prior%5===4?1:0;
+    assert.equal(result.bookXp,bonus);
+    assert.equal(result.xp,success?Math.max(...g.caught.map(RPG.catchXp))+bonus:0);
+    assert.equal(hero().book,prior+(success?1:0));
     assert.equal(hero().xp,before+result.xp);
     assert.equal(RPG.petProgress(hero(),'tan').xp,result.xp);
     assert.equal(RPG.petProgress(hero(),'daol').xp,0);

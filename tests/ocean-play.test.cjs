@@ -102,6 +102,7 @@ test('one dialog can switch between dark and ocean, with two live wave windows a
  const c=client(),p=c.parts;
  c.open();assert.match(p.p.textContent,/2분/);p.back.onclick();
  c.open('oceanLight');assert.match(p.p.textContent,/90초 안에 5마리/);
+ assert.match(p.p.textContent,/잊혀진 낚시도서.*출조 성공 시 2마리만 누적.*일반 낚시.*5마리마다 추가 경험치/);
  assert.match(p.p.textContent,/110.00 kg/);assert.equal(c.calls.length,0);
  await p.go.onclick();
  assert.equal(c.calls[0].location,'oceanLight');assert.equal(c.calls[0].darkRules,c.T.rules);

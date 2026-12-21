@@ -126,6 +126,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
     '챔피언 '+Math.round(T.championChance*100)+'% · 메가급 '+Math.round(T.megaChance*100)+'% · 울트라급 '+Math.round(T.ultraChance*100)+'%\n'+
     T.duration+'초 안에 '+T.target+'마리 이상 잡고 총무게에 도전하세요.\n'+
     '등급이 가장 높은 두 마리의 경험치를 받습니다. '+T.target+'마리 미만은 보상이 없습니다.\n'+
+    '잊혀진 낚시도서를 착용하면 출조 성공 시 2마리만 누적됩니다. 일반 낚시와 합산해 5마리마다 추가 경험치를 받습니다.\n'+
     '30초와 60초에 빛의 물결이 8초간 일어납니다. 드랙으로 돌진을 막고 릴을 감으세요. 중간에 포기하면 기록과 보상이 없습니다.\n\n'+
     (best?'이달 최고 기록  ·  '+record():'이달의 최고 기록에 도전하세요.'),'출조 시작 · 1회',begin);
    return;
@@ -133,7 +134,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   screen('intro','LV. 97   /   소형 포식어 50종','암흑의 공포',
    '2분 동안 '+T.target+'마리 이상 잡으세요. 평균 '+(T.duration/T.target)+'초에 1마리꼴입니다.\n'+
    '성공하면 잡은 물고기 중 경험치가 가장 높은 한 마리만 인정합니다.\n일반 1점 · 챔피언 2점 · 메가급 5점 · 울트라급 10점\n'+
-   '잊혀진 낚시도서 착용 시 일반 낚시와 합산해 5마리마다 추가 경험치를 받습니다.\n'+
+   '잊혀진 낚시도서를 착용하면 출조 성공 시 1마리만 누적됩니다. 일반 낚시와 합산해 5마리마다 추가 경험치를 받습니다.\n'+
    (T.target-1)+'마리 이하이거나 포기하면 보상이 없습니다.\n\n'+
    '챔피언 '+Math.round(T.championChance*100)+'% · 메가급 '+Math.round(T.megaChance*100)+'% · 울트라급 '+T.ultraChance*100+'%\n'+
    '돌진력 '+T.rushMultiplier+'배 · 돌진 0.4초 전 예고가 뜨면 드랙을 누르세요.\n물고기를 놓쳐도 도전은 계속됩니다.\n\n달빛 비늘 확정 보상\n'+T.target+'~7마리 1개 · 8~11마리 2개 · 12마리 이상 3개',

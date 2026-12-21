@@ -510,7 +510,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const required=ticket.dark.v===1?5:target;
   const count=caught.length,completed=!abandoned&&count>=required;
   const moonScales=completed?scaleCount(count,required):0,darkDrops=[];
-  const bookXp=completed?RPG.fishingBookXp(state.crew[ticket.hero],ticket.book,count):0;
+  // One successful Dark Sea trip advances the book once, even for a paired catch.
+  const bookXp=completed?RPG.fishingBookXp(state.crew[ticket.hero],ticket.book,1):0;
   const xp=completed?rewardXp(caught)+bookXp:0;
   let forgeStones=0;
   if(completed){

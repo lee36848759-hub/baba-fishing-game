@@ -42,7 +42,8 @@ const OceanTrial=(()=>{
   const caught=abandoned?[]:run.caught,count=caught.length,completed=count>=engine.target;
   const championWear=run.championWear||0;
   const rodWear=championWear&&RPG.applyFightWear(state,{...ticket,rodDamage:championWear,reelDamage:championWear});
-  const crew=state.crew[ticket.hero],bookXp=completed?RPG.fishingBookXp(crew,ticket.book,count):0;
+  // Book progress follows the two catches that earn base XP, irrespective of total weight.
+  const crew=state.crew[ticket.hero],bookXp=completed?RPG.fishingBookXp(crew,ticket.book,2):0;
   const xp=completed?rewardXp(caught)+bookXp:0,darkDrops=[];
   let forgeStones=0;
   if(completed){

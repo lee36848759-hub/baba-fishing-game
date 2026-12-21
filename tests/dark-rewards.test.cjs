@@ -98,10 +98,10 @@ test('sale price, direct coins and brown shorts are fixed at entry; a failed run
   c.pants=null;c.slots.fill(null);
   const result=finish(run,n);
   assert.equal(result.completed,n===6);
-  assert.equal(result.bookXp,n===6?2:0);
-  assert.equal(result.xp,n===6?Math.max(...result.catches.map(R.catchXp))+2:0);
+  assert.equal(result.bookXp,n===6?1:0);
+  assert.equal(result.xp,n===6?Math.max(...result.catches.map(R.catchXp))+1:0);
   assert.equal(c.xp,xp+result.xp);
-  assert.equal(c.book,n===6?10:4);
+  assert.equal(c.book,n===6?5:4);
   const restored=pants==='brownShorts'&&n===6;
   const extraWear=n===6?3:2;
   assert.equal(result.championWear,extraWear);
@@ -123,9 +123,9 @@ test('an opening lure pair stays out of the ordinary second_fish column and both
  assert.ok(!('secondFish' in run.state.trips.play));
  const result=finish(run,6);
  assert.equal(result.count,6);
- assert.equal(result.xp,Math.max(...result.catches.map(R.catchXp))+1);
- assert.equal(result.bookXp,1);
- assert.equal(run.c.book,6);
+ assert.equal(result.xp,Math.max(...result.catches.map(R.catchXp)));
+ assert.equal(result.bookXp,0);
+ assert.equal(run.c.book,1);
  assert.equal(run.c.condition.rod,70);
  assert.equal(run.c.condition.reel,85);
  assert.deepEqual(Array.from(run.c.fish.slice(0,2),f=>f.name),[first.name,first.secondFish.name]);
@@ -204,12 +204,12 @@ test('one best catch sets XP, including ties and a higher grade on the second ho
 
 test('a successful run adds book XP once to the best catch without changing grade-specific prices',()=>{
  const gear={rod:'deepSeaRod',reel:'rainbowReel',wing:'harmony',slots:['a6','a4',null,null]};
- const run=start(gear,'nami',false,.001);
+ const run=start({...gear,book:4},'nami',false,.001);
  const before=run.c.xp;
  const result=finish(run,6);
  assert.equal(result.xp,Math.max(...result.catches.map(R.catchXp))+1);
  assert.equal(result.bookXp,1);
- assert.equal(run.c.book,6);
+ assert.equal(run.c.book,5);
  assert.equal(run.c.xp,before+result.xp);
  assert.equal(run.c.fish.length,6);
  for(const item of run.c.fish)assert.equal(item.price,R.fishPrice(item,1.15));
@@ -220,24 +220,44 @@ test('a successful run adds book XP once to the best catch without changing grad
 test('book progress carries from a timed haul back to regular fishing',()=>{
  const {state,c,config}=start({wing:'harmony',slots:['a6',null,null,null]});
  const receipt=finish({state,config},6);
- assert.equal(receipt.xp,Math.max(...receipt.catches.map(R.catchXp))+1);
+ assert.equal(receipt.xp,Math.max(...receipt.catches.map(R.catchXp)));
+ assert.equal(receipt.bookXp,0);
+ assert.equal(c.book,1);
  const before=c.xp;
  for(let i=0;i<4;i++)R.land(state,R.roll(state,'fishing',waters,profiles,()=>.8));
- assert.equal(c.book,10);
+ assert.equal(c.book,5);
  assert.equal(c.xp,before+4+1);
 });
 
-test('ten verified catches apply both book milestones, including forge and lab fractions',()=>{
- for(const [slots,bonus] of [[[null,null,null,null],0],[['a6',null,null,null],2],[['forge1_a6','lab_a6',null,null],5]]){
+test('five successful trips with four books pay one milestone while banking all catches',()=>{
+ const run=start({rod:'rodS9High',reel:'rainbowReel',wing:'harmony',jig:'lureJig',
+  slots:['a6','a6','a6','a6'],stats:[95,104,0,0],xp:R.xpForLevel(200)},'nami',false,.002);
+ assert.match(R.accessoryEffect('a6'),/출조 성공 시 암흑의 공포는 1마리, 대양을 가르는 빛은 2마리만 누적/);
+ for(let i=1;i<=5;i++){
+  if(i>1){
+   const ticket=run.state.trips.play=R.roll(run.state,'darkSea',waters,profiles,()=>.002);
+   run.config=ticket.dark;
+  }
+  const receipt=finish(run,10);
+  assert.equal(run.c.book,i);
+  assert.equal(receipt.bookXp,i===5?4:0);
+  assert.equal(receipt.xp,Math.max(...receipt.catches.map(R.catchXp))+receipt.bookXp);
+  assert.equal(run.c.fish.length,10*i);
+  assert.equal(receipt.moonScales,2);
+ }
+});
+
+test('one book milestone uses the original equipment and keeps forge and lab fractions',()=>{
+ for(const [slots,bonus] of [[[null,null,null,null],0],[['a6',null,null,null],1],[['forge1_a6','lab_a6',null,null],3]]){
   const run=start({rod:'rodS9High',reel:'rainbowReel',wing:'harmony',jig:'lureJig',slots,
-   bookFifths:4,stats:[95,104,0,0],xp:R.xpForLevel(200)},'nami',false,.002);
+   book:4,bookFifths:4,stats:[95,104,0,0],xp:R.xpForLevel(200)},'nami',false,.002);
   run.c.slots=['a6',null,null,null];
   const before=run.c.xp;
   const receipt=finish(run,10);
   assert.equal(receipt.bookXp,bonus);
   assert.equal(receipt.xp,Math.max(...receipt.catches.map(R.catchXp))+bonus);
   assert.equal(run.c.xp,before+receipt.xp);
-  assert.equal(run.c.book,bonus?10:0);
-  near(run.c.bookFifths,bonus===5?1.2:4);
+  assert.equal(run.c.book,bonus?5:4);
+  near(run.c.bookFifths,bonus===3?0.1:4);
  }
 });

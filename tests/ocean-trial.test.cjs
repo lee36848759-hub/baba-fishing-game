@@ -79,7 +79,7 @@ test('Lv140 shop equipment reaches five in a deterministic 90-second run, scored
 });
 
 test('a double credits both fish and both loot rolls, but only the highest two grades plus book XP',()=>{
- const {state,c,ticket}=cast({jig:'lureJig',slots:['a6','metalNecklace','kuwaTreasure'],
+ const {state,c,ticket}=cast({jig:'lureJig',book:3,slots:['a6','metalNecklace','kuwaTreasure'],
   pets:{active:'kkul',owned:{kkul:1},food:0}});
  assert.equal(T.create(ticket.dark).fish.doubleHit,true);
  assert.ok(!('secondFish' in ticket)&&!('doubleHit' in ticket));
@@ -91,12 +91,12 @@ test('a double credits both fish and both loot rolls, but only the highest two g
  assert.equal(count,g.caught.length);
  assert.equal(T.rewardXp([{mega:true},{ultra:true},{champion:true},{ultra:true}]),20);
  const best=catches.map(RPG.catchXp).sort((a,b)=>b-a);
- assert.equal(receipt.bookXp,Math.floor(count/5));
+ assert.equal(receipt.bookXp,1);
  assert.equal(receipt.xp,best[0]+best[1]+receipt.bookXp);
  assert.equal(c.xp-xp,receipt.xp);
  assert.equal(c.pets.xp.kkul,receipt.xp);
  assert.equal(c.pets.owned.kkul,0);
- assert.equal(c.book,count);
+ assert.equal(c.book,5);
  assert.equal(c.count,count);
  assert.equal(c.fish.length,count);
  assert.equal(c.coins-coins,catches.reduce((sum,f)=>sum+f.coinBonus,0));
@@ -106,6 +106,23 @@ test('a double credits both fish and both loot rolls, but only the highest two g
  assert.equal(receipt.forgeStones,count);
  assert.equal(receipt.darkDrops.filter(id=>id==='oceanCompass').length,count);
  assert.equal(receipt.moonScales,0);
+});
+
+test('Ocean adds two book credits per win and carries the remainder across five-catch milestones',()=>{
+ for(const prior of [0,2,3,4,5,8,9]){
+  const {state,c,ticket}=cast({slots:['a6','a6','a6','a6'],book:prior});
+  const {g,trace}=play(ticket);
+  assert.ok(g.caught.length>=5);
+  c.slots.fill(null);
+  const result=T.settle(state,'test',trace,false,()=>.99);
+  assert.equal(c.book,prior+2);
+  assert.equal(result.bookXp,prior%5>=3?4:0);
+  assert.equal(result.xp,T.rewardXp(g.caught)+result.bookXp);
+  assert.equal(result.totalWeight,T.weight(g.caught));
+  assert.equal(c.fish.length,g.caught.length);
+  assert.throws(()=>T.settle(state,'test',trace,false),/INVALID_OR_EXPIRED_PLAY/);
+  assert.equal(c.book,prior+2);
+ }
 });
 
 test('four fish or a forfeit after five earn nothing and cannot bank a weight record',()=>{
