@@ -871,7 +871,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=harbor-xp-1"></script><script src="rpg/admin/test-play.js?v=harbor183-1"></script><script src="rpg/admin/test-gear.js?v=1"></script><script src="rpg/standby-wear.js?v=wear-lock-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=timed-book-1"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=timed-book-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=harbor-race-2"></script><script src="rpg/admin/test-play.js?v=harbor183-1"></script><script src="rpg/admin/test-gear.js?v=1"></script><script src="rpg/standby-wear.js?v=wear-lock-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=timed-book-1"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=timed-book-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -889,7 +889,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
 <script src="rpg/volcano/species.js?v=lava-1"></script>
 <script src="rpg/harbor/species.js?v=1"></script>
 <script src="rpg/harbor/scene.js?v=1"></script>
-<script src="rpg/harbor/duel.js?v=1"></script>
+<script src="rpg/harbor/duel.js?v=harbor-race-2"></script>
 <script src="rpg/volcano/forge.js?v=ember-3"></script>
 <script src="rpg/volcano/scene.js?v=lava-1"></script>
 <script src="rpg/witch/species.js?v=seri-1"></script>
@@ -3693,7 +3693,7 @@ function harborIntroduction(){
   $('harborGo').onclick=()=>close(true);
   harborCard(4,'거대 무역항  ·  집으로 가는 길',
    '“고향으로 가는 길을 찾는다고? 우리 선원 셋을 이기고 와라. 그리고 나를 이기면 알려 주지!”',
-   '출조 1회로 네 경기를 치릅니다. 선원보다 먼저 물고기를 낚고, 줄다리기에서 승리하세요.\n네 경기 모두 이기면 조과와 보상을 받습니다.','도전 준비');
+   '출조 1회로 네 경기를 치릅니다. 1차전은 '+RPG.harborRaceSeconds[1]+'초, 2차전은 '+RPG.harborRaceSeconds[2]+'초가 되기 전에 낚으세요. 입질 대기와 준비 시간도 포함됩니다.\n남은 두 번의 줄다리기까지 이기면 조과와 보상을 받습니다.','도전 준비');
  });
 }
 function harborNext(){
@@ -3710,7 +3710,7 @@ function harborNext(){
   bite();cast();
  }else{
   getCatchImage(assignedCatch.name,'tradeHarbor');
-  notice(stage+'차전 · '+HarborDuel.goals[stage],2);tone('cast');
+  notice(stage+'차전 · '+assignedCatch.sailorTime+'초 · '+HarborDuel.goals[stage],2);tone('cast');
  }
  if(document.hidden||!vibrationFocused)pauseFishing('away');
 }
@@ -3751,7 +3751,7 @@ function harborBreak(){
  report.open=()=>{
   if(harborDialog.open||document.hidden)return;
   const next=stage+1,guard=RPG.crystalStats(BABA.hero()).reflectGuard;
-  const detail=next===2?'메가급 또는 울트라급 한 마리를 먼저 낚으세요.':
+  const detail=next===2?run.ticket.secondFish.sailorTime+'초가 되기 전에 메가급 또는 울트라급 한 마리를 낚으세요.':
    next===3?'줄을 서로 연결했습니다. 50%에서 시작해 100%가 되면 상대가, 0%가 되면 내가 바다에 빠집니다.':
    '로빈슨은 내 스턴을 '+(100*RPG.counterChance('tradeHarbor',true))+'% 확률로 반사합니다.\n로빈슨이 당길 때 스턴 '+HarborDuel.rules.stun*100+'% · 데스 '+HarborDuel.rules.death*100+'%\n내 카운터 무효 '+Number((guard*100).toFixed(2))+'% · 드랙으로는 피할 수 없습니다.';
   report.detail=detail;
@@ -7130,7 +7130,7 @@ document.getElementById('confirmExit').addEventListener('click',()=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=harbor-xp-1"></script>
+</script><script src="rpg/gate/logbook.js?v=harbor-race-2"></script>
 <dialog id="pointPicker" aria-labelledby="pointTitle">
  <div class="pointBoard">
   <div class="pointTop">

@@ -13,8 +13,8 @@ const HarborDuel=(()=>{
   if(stage<=2)return {...(stage===1?first:secondFish),...shared};
   const captain=stage===4;
   return {...shared,name:titles[stage],tug:true,champion:captain,boss:captain,large:captain,
-   kg:captain?155:91,cm:captain?210:182,score:0,burstDuration:captain?4.5:3.2,
-   rushPower:captain?1.28:1,devil:first.devil,firstStun:false};
+   kg:captain?155:91,cm:captain?210:182,score:0,burstDuration:captain?13.5:6.4,
+   rushPower:captain?3.84:2,devil:first.devil,firstStun:false};
  }
  function rivalProgress(f,elapsed){
   const x=Math.min(1,elapsed/f.sailorTime);
