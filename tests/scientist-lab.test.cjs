@@ -48,6 +48,19 @@ test('the doctor introduces the escaped fish on the first accepted visit, with a
  assert.ok(nodes.scienceDoctor.hidden&&nodes.scienceVisit.hidden);
  lab.open();assert.equal(nodes.scienceLab.open,false);
 });
+test('the doctor steps back for a landed fish and stays accessible on a narrow deck',()=>{
+ const {nodes,lab}=visit(),styles={};
+ nodes.scienceDoctor.style.setProperty=(key,value)=>styles[key]=parseFloat(value);
+ for(const [height,ground,width,victory] of [[216,557,355,false],[152,328,355,true],[201,410,320,true]]){
+  lab.place(height,ground,width,victory);
+  const h=styles['--doctor-height'];
+  assert.ok(h>80&&h<=Math.ceil(height*(victory ? .68 : .74)));
+  assert.ok(h*2/3<=width*(victory ? .22 : .28)+1);
+  assert.ok(styles['--doctor-feet']<ground);
+ }
+ nodes.scienceDoctor.onclick();
+ assert.equal(nodes.scienceWorkshop.hidden,false);
+});
 test('a declined craft consumes nothing and a lost scientist reply retrieves the same roll after reopening',async()=>{
  const {lab,nodes,hero,window,requests,notices}=visit();
  nodes.scienceVisit.onclick();

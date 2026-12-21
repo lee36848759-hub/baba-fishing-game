@@ -53,6 +53,29 @@ test('No.000 to No.060 have separate WebP portraits, including the boss',()=>{
  }
 });
 
+test('the landing line follows a visible jaw on every stitched fish instead of the dorsal fin',async()=>{
+ const page=read('index.html');
+ const register=page.slice(page.indexOf('if(waters.scientistIsland&&'),page.indexOf('if(waters.glacierRoad&&typeof GlacierFish'));
+ const {waters,poses,paths}=vm.runInNewContext([
+  read('rpg/scientist/species.js'),read('rpg/landing-fish.js'),register,
+  '({waters,poses:landingFishArt,paths:catchArtSources})'
+ ].join('\n'),{waters:{},profiles:{},speciesData:{},catchArtSources:{}});
+ let canvas;
+ try{canvas=require('@napi-rs/canvas')}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e}
+ for(const name of waters.scientistIsland){
+  const pathKey=paths[name],[x,y,angle,span]=poses[pathKey];
+  assert.ok(x>.64&&x<1&&y>0&&y<1,name);
+  assert.ok(angle>=250&&angle<=285&&span>.9&&span<1.1,name);
+  if(name==='포식왕 모비돈')assert.ok(x>.95&&Math.abs(y-.45)<.025);
+  if(!canvas)continue;
+  const img=await canvas.loadImage(path.join(__dirname,'..',pathKey));
+  const c=canvas.createCanvas(img.width,img.height).getContext('2d');
+  c.drawImage(img,0,0);
+  const pixel=c.getImageData(Math.floor(x*img.width),Math.floor(y*img.height),1,1);
+  assert.ok(pixel.data[3]>180,name+' mouth must touch the hook');
+ }
+});
+
 test('scientist island is in chapter two, with the same Lv.160 lock in picker and model',()=>{
  const document={getElementById:()=>null};
  const picker=vm.runInNewContext(read('rpg/points/picker.js')+'\nPointPicker',{RPG,document});

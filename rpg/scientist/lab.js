@@ -166,8 +166,11 @@ const ScienceLab=(()=>{
   lab.addEventListener('keydown',e=>e.stopPropagation());
   lab.addEventListener('keyup',e=>e.stopPropagation());
   let size,feet;
-  function place(adultHeight,ground){
-   const next=Math.round(adultHeight),y=Math.round(ground);
+  function place(adultHeight,ground,stageWidth,victory){
+   // Fit the portrait and its tap target together. Reserve extra space for
+   // the hanging catch in the shorter results view, including double hooks.
+   const next=Math.round(Math.min(adultHeight*(victory ? .68 : .74),stageWidth*(victory ? .33 : .42)));
+   const y=Math.round(ground-adultHeight*.04);
    if(size!==next){size=next;doctor.style.setProperty('--doctor-height',size+'px')}
    if(feet!==y){feet=y;doctor.style.setProperty('--doctor-feet',feet+'px')}
   }

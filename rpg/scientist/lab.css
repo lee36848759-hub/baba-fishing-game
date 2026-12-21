@@ -1,9 +1,9 @@
 #scienceDoctor,#scienceVisit[hidden],#scienceLab [hidden]{display:none!important}
 body:is([data-phase=menu],[data-phase=ready]) #scienceDoctor:not([hidden]){
  display:block!important;position:absolute;pointer-events:auto;touch-action:manipulation;
- left:clamp(54px,80%,100% - 54px);top:var(--doctor-feet,90%);
+ left:clamp(56px,83.5%,100% - 56px);top:min(var(--doctor-feet,88%),100% - 33px);
  transform:translate(-50%,-100%);background:none;border:0;box-shadow:none;padding:0;
- height:var(--doctor-height,42%);width:min(36%,var(--doctor-height,42%));overflow:visible
+ height:var(--doctor-height,32%);width:clamp(44px,calc(var(--doctor-height,165px) * 2 / 3),28%);overflow:visible
 }
 #scienceDoctor::before{
  content:"";position:absolute;inset:94% 10% -3%;
@@ -14,10 +14,10 @@ body:is([data-phase=menu],[data-phase=ready]) #scienceDoctor:not([hidden]){
  filter:drop-shadow(0 2px 2px #10223199)
 }
 #scienceDoctor span{
- position:absolute;left:50%;bottom:max(-18px,-4%);transform:translateX(-50%);
- white-space:nowrap;padding:5px 9px;color:#ffe7a6;background:#182227ed;
+ position:absolute;left:50%;bottom:0;transform:translate(-50%,calc(100% - 3px));
+ white-space:nowrap;padding:5px 7px;color:#ffe7a6;background:#182227ed;
  border:1px solid #ffd48a;border-radius:20px;
- font:400 clamp(12px,3.2vw,15px)/1.2 "Board Heading",system-ui,sans-serif
+ font:400 clamp(12px,3.2vw,13px)/1.2 "Board Heading",system-ui,sans-serif
 }
 #menu .modal #scienceVisit{flex-shrink:0;margin:0 0 5px;padding:10px 5px;min-height:43px;font-size:15px;color:#ffeabf}
 #scienceLab{
