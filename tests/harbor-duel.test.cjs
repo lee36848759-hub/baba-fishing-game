@@ -39,17 +39,20 @@ test('only 20 distinct marine entries, no humans, no early entry even with force
   assert.ok(stages.slice(2).every(f=>!waters[location].includes(f.name)));
  }
 });
-test('only Robinson loses 10% of rush power, with both rush durations unchanged',()=>{
+test('only Robinson trades one second of rush for recovery, preserving skill timing and rush power',()=>{
  const ticket=draw(profile());
- for(const [stage,seconds,power] of [[3,6.4,2],[4,13.5,3.84*.9]]){
+ for(const [stage,seconds,rest,power] of [[3,6.4,5,2],[4,12.5,6,3.84*.9]]){
   const opponent=D.round(ticket,stage);
   assert.equal(opponent.burstDuration,seconds);
+  assert.equal(opponent.rushRest,rest);
+  assert.equal(opponent.burstDuration+opponent.rushRest,stage===4?18.5:11.4);
   assert.equal(opponent.rushPower,power);
   assert.equal(opponent.sailorTime,undefined);
  }
  for(const [stage,fish] of [[1,ticket],[2,ticket.secondFish]]){
   const round=D.round(ticket,stage);
   assert.equal(round.burstDuration,fish.burstDuration);
+  assert.equal(round.rushRest,fish.rushRest);
   assert.equal(round.rushPower,fish.rushPower);
  }
 });

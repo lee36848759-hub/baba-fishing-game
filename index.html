@@ -889,7 +889,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
 <script src="rpg/volcano/species.js?v=lava-1"></script>
 <script src="rpg/harbor/species.js?v=1"></script>
 <script src="rpg/harbor/scene.js?v=jetty-2"></script>
-<script src="rpg/harbor/duel.js?v=robinson-rush-1"></script>
+<script src="rpg/harbor/duel.js?v=robinson-rush-2"></script>
 <script src="rpg/harbor/captain.js?v=gift-art-2"></script>
 <script src="rpg/volcano/forge.js?v=ember-3"></script>
 <script src="rpg/volcano/scene.js?v=lava-1"></script>
@@ -5821,7 +5821,9 @@ async function cast(){if(fishingPaused||$('volcanoForge')?.open||$('scienceLab')
  const island=fightPoint==='mystery',c=castAngler,pattern=fish.pattern;
  const frozen=fightAge<(assignedCatch.rewindUntil??0);
  const rushBlocked=frozen||fightAge<(assignedCatch.rushBlockedUntil??0);
- const burst=assignedCatch?.burstDuration??(assignedCatch?.boss?4.1:2.6),rest=kingdomFish[fish.name]?.rest??(fightPoint==='glacierRoad'?7:5),megaCycle=RPG.megaRush(assignedCatch,fightAge),cycle=megaCycle?.cycle??(fightAge-3)%(burst+rest);
+ const burst=assignedCatch?.burstDuration??(assignedCatch?.boss?4.1:2.6);
+ const rest=assignedCatch?.rushRest??kingdomFish[fish.name]?.rest??(fightPoint==='glacierRoad'?7:5);
+ const megaCycle=RPG.megaRush(assignedCatch,fightAge),cycle=megaCycle?.cycle??(fightAge-3)%(burst+rest);
  const kingdomBoss=fightPoint==='kingdom'&&assignedCatch.boss;
  if(kingdomBoss&&!rushBlocked){
   const sequence=megaCycle?.rushNumber??Math.floor((fightAge-3)/(burst+rest));
