@@ -8,8 +8,8 @@ function part(a,b){
  assert.ok(i>=0&&j>i,a);
  return page.slice(i,j);
 }
-const {RPG,waters,profiles,glacierBosses,glacierSpecies,scientistSpecies,Heartbeat,GlacierCombat,DarkTrial,ContestEngine}=vm.runInNewContext(
- ['rpg/model.js','rpg/fish.js','rpg/scientist/species.js','rpg/scientist/heartbeat.js','rpg/glacier/species.js','rpg/glacier/combat.js','rpg/dark/species.js','rpg/dark/engine.js','rpg/raid/contest-engine.js'].map(read).join('\n')+'\n;({RPG,waters,profiles,glacierBosses,glacierSpecies,scientistSpecies,Heartbeat,GlacierCombat,DarkTrial,ContestEngine})'
+const {RPG,waters,profiles,glacierBosses,glacierSpecies,scientistSpecies,volcanoSpecies,Heartbeat,GlacierCombat,DarkTrial,ContestEngine}=vm.runInNewContext(
+ ['rpg/model.js','rpg/fish.js','rpg/scientist/species.js','rpg/volcano/species.js','rpg/scientist/heartbeat.js','rpg/glacier/species.js','rpg/glacier/combat.js','rpg/dark/species.js','rpg/dark/engine.js','rpg/raid/contest-engine.js'].map(read).join('\n')+'\n;({RPG,waters,profiles,glacierBosses,glacierSpecies,scientistSpecies,volcanoSpecies,Heartbeat,GlacierCombat,DarkTrial,ContestEngine})'
 );
 const game=new vm.Script([
  part('function controlsLocked(){','function drawCriticalStamp('),
@@ -26,7 +26,7 @@ async function fight(name,gear={},seed=42,location='glacierRoad'){
  const hero=RPG.current(s);
  Object.assign(hero,{xp:RPG.xpForLevel(123),stats:[40,60,0,22],rod:'rodS13High',reel:'reelS13High',jig:'j2',wing:'harmony',...gear});
  const assignedCatch=RPG.roll(s,location,waters,profiles,rand,false,rand,name);
- const speciesData=Object.fromEntries([...glacierBosses,...glacierSpecies,...scientistSpecies].map(o=>[o.name,{...o,max:profiles[o.name][3]}]));
+ const speciesData=Object.fromEntries([...glacierBosses,...glacierSpecies,...scientistSpecies,...volcanoSpecies].map(o=>[o.name,{...o,max:profiles[o.name][3]}]));
  const nodes={},idle=()=>{},vibrations=[];
  const live=vm.createContext({
   RPG,GlacierCombat,Heartbeat,$:id=>nodes[id]??={hidden:true,classList:{contains:()=>false},style:{}},
@@ -586,4 +586,19 @@ test('Mobidon reel in a live fight waits for the end of the rush and boosts only
  for(const [distance,load] of turns){
   approx(distance,recovery*1.2);approx(load,tension*.7);
  }
+});
+
+test('Lv.175 Ignion is a solo Ultra boss and can be landed with Lv.170 shop gear before unlocking the smith',async()=>{
+ const gear={xp:RPG.xpForLevel(175),stats:[67,67,0,40],rod:'rodS18High',reel:'reelS18High',
+  hat:'captainHat',shirt:'whiteTee',slots:['ancientRoyalCrown','poseidonManica','museNecklace',null]};
+ const {live:v,hero}=await fight('화산왕 이그니온',gear,45005,'volcanoIsland');
+ assert.equal(RPG.level(hero),175);
+ assert.equal(RPG.goods[hero.rod].level,170);
+ assert.equal(RPG.goods[hero.reel].level,170);
+ assert.equal(v.assignedCatch.ultra,true);
+ assert.ok(!v.assignedCatch.secondFish&&!v.assignedCatch.mega&&!v.assignedCatch.champion);
+ const [won,age,reason]=play(v);
+ assert.equal(won,true,reason);
+ assert.ok(age>5&&age<120);
+ assert.equal(v.assignedCatch.instantLandSource,undefined);
 });

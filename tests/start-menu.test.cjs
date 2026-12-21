@@ -181,7 +181,7 @@ test('point numbers and star ratings follow the selector order without changing 
   assert.ok(o.textContent.startsWith(String(i+1).padStart(2,'0')+'. '));
   assert.equal(o.textContent.split('★')[0].trim(),names[o.value]);
  }
- for(const [i,key,stars,level] of [[11,'blackRoad',7,85],[12,'blackSea',7,90],[13,'descendantsSea',5,95],[23,'scientistIsland',7,160]]){
+ for(const [i,key,stars,level] of [[11,'blackRoad',7,85],[12,'blackSea',7,90],[13,'descendantsSea',5,95],[23,'scientistIsland',7,160],[24,'volcanoIsland',7,175]]){
   assert.equal(options[i].value,key);
   assert.equal(options[i].textContent.split('★').length-1,stars);
   assert.ok(options[i].textContent.includes('Lv.'+level));
@@ -213,14 +213,14 @@ test('Black Road always admits visitors but only allows fishing at Lv85 after th
   assert.equal(calls.length,0);
 });
 
-test('all 24 scenery previews skip timed dialogs, tickets, NPC challenges and play locks',async()=>{
+test('all 25 scenery previews skip timed dialogs, tickets, NPC challenges and play locks',async()=>{
  const {ctx,$,calls,hero}=lobby();
  ctx.PoseidonSea={prepare:async()=>{}};
  ctx.DarkSea={prepareScene:async()=>{}};
  ctx.BABA.blackRoadLock=()=> '몽환섬지기';
  let reads=0;$('openLogbook').click=()=>reads++;
  const points=[...section('<select id="location"','</select>').matchAll(/<option value="([^"]+)">[^<]*Lv\.(\d+)/g)];
- assert.equal(points.length,24);
+ assert.equal(points.length,25);
  const RPG=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../rpg/model.js'),'utf8')+'\nRPG');
  for(const [,spot,level] of points){
   $('location').value=spot;
@@ -237,7 +237,37 @@ test('all 24 scenery previews skip timed dialogs, tickets, NPC challenges and pl
   assert.equal($('cast').textContent,'📖 항해일지');
   await ctx.cast();$('readyMain').click();
  }
- assert.equal(reads,47);assert.deepEqual(calls,[]);
+ assert.equal(reads,49);assert.deepEqual(calls,[]);
+});
+
+test('Volcano Island lets Lv.175 fish before the hammer but never casts while smithing',async()=>{
+ const {ctx,$,hero,calls}=lobby();
+ $('location').value='volcanoIsland';
+ let accepted=false,visits=0;
+ ctx.BABA.volcanoForge={async introduce(member){
+  assert.equal(member,ctx.memberId);
+  visits++;
+  return accepted;
+ }};
+ hero.xp=ctx.RPG.xpForLevel(174);
+ await ctx.start();
+ assert.equal(visits,0);assert.equal($('cast').textContent,'📖 항해일지');
+ $('readyMain').click();
+ hero.xp=ctx.RPG.xpForLevel(175);hero.bag={};
+ await ctx.start();
+ assert.equal(visits,1);assert.equal(ctx.phase,'menu');
+ accepted=true;
+ await ctx.start();
+ assert.equal(visits,2);assert.equal(ctx.phase,'ready');
+ assert.equal(ctx.currentLocation,'volcanoIsland');
+ assert.equal($('cast').textContent,'채비 투하');
+ assert.ok(!ctx.RPG.hasSmithHammer(hero));
+ $('volcanoForge').open=true;
+ await ctx.cast();
+ assert.deepEqual(calls,[]);assert.equal(ctx.phase,'ready');
+ $('volcanoForge').open=false;
+ await ctx.cast();
+ assert.equal(calls.length,1);assert.equal(ctx.phase,'waiting');
 });
 
 test('the scientist introduction can be cancelled and opening the lab never casts a line',async()=>{

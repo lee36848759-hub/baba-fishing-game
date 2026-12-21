@@ -1136,7 +1136,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
  function requestDetails(g){
   if(!g)return '물품 정보를 확인할 수 없습니다.';
   const kind=g.id.startsWith('want_')&&RPG.goods[g.artId]?.art;
-  const guard=RPG.crystalRecipes[kind]?'카운터 무효 '+RPG.castleGuardRanges[kind].join('~')+'% · 세부 확률 지정 불가':'';
+  const guard=RPG.castleGuardRanges[kind]?'카운터 무효 '+RPG.castleGuardRanges[kind].join('~')+'% · 세부 확률 지정 불가':'';
   return [marketType(g),g.description||gearEffect(g.id),guard,fullWear(g)?'내구도 100인 장비만 거래 가능':''].filter(Boolean).join(' · ');
  }
  function renderRequestRow(row,g){

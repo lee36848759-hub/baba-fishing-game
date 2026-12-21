@@ -101,7 +101,10 @@ const WingArt=(()=>{
   const span=1.86*Math.min(x,edge-x);
   if(span<1)return;
   const pose=position(c,{hero:c.hero,front:true,baseline:1,height,width,bodyHeight:height},span);
-  ctx.save();ctx.translate(center,feet);draw(ctx,pose,'cabin','back');ctx.restore();
+  // The locker is a still portrait. Trace the projected feathers at the
+  // same scale as the field view without scheduling an animation loop.
+  const aura=RPG.ignionSet?.(c)?CaptainAura:null;
+  ctx.save();ctx.translate(center,feet);draw(ctx,pose,'cabin','back',aura,0,true);ctx.restore();
  }
  return {url,position,draw,cabin};
 })();

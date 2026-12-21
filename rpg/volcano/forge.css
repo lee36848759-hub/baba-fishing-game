@@ -1,0 +1,225 @@
+#volcanoSmith,#volcanoVisit[hidden],#volcanoForge [hidden]{display:none!important}
+body:is([data-phase=menu],[data-phase=ready]) #volcanoSmith:not([hidden]){
+ position:absolute;display:block!important;left:clamp(56px,83.5%,100% - 56px);
+ top:min(var(--smith-feet,88%),100% - 33px);transform:translate(-50%,-100%);
+ height:var(--smith-height,32%);width:clamp(44px,calc(var(--smith-height,165px) * 2 / 3),28%);
+ overflow:visible;pointer-events:auto;touch-action:manipulation;padding:0;
+ background:none;box-shadow:none;border:0;opacity:1;filter:none
+}
+#volcanoSmith::before{
+ content:"";position:absolute;inset:93% 7% -3%;
+ background:radial-gradient(ellipse,#1a0f08bf,transparent 68%)
+}
+#volcanoSmith img{
+ display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;
+ filter:drop-shadow(0 2px 2px #27120a99)
+}
+#volcanoSmith span{
+ position:absolute;left:50%;bottom:0;transform:translate(-50%,calc(100% - 3px));
+ white-space:nowrap;padding:5px 7px;border:1px solid #ffc27a;border-radius:18px;
+ color:#ffe4a9;background:#3f170ff5;box-shadow:0 1px 4px #250f07a8;
+ font:400 clamp(12px,3.2vw,13px)/1.2 "Board Heading",system-ui,sans-serif
+}
+#volcanoSmith:disabled span{background:#2c2422f5;border-color:#cdb69d;color:#fff0d7}
+#menu .modal #volcanoVisit{
+ flex-shrink:0;min-height:44px;margin:0 0 5px;padding:10px 5px;
+ color:#ffe2a3;font-size:15px;line-height:1.35;word-break:keep-all
+}
+#menu .modal #volcanoVisit:disabled{
+ color:#ebddc9;background:linear-gradient(#3e3029db,#251f1cdb),var(--grain) center/220px;
+ filter:none;opacity:1;cursor:default
+}
+#volcanoForge{
+ --vf-gold:#ffdb91;--vf-copper:#aa724a;
+ margin:auto;padding:0;width:min(95vw,480px);max-width:none;max-height:93vh;max-height:93dvh;
+ background:radial-gradient(ellipse at 88% 10%,#54261b,transparent 60%),linear-gradient(#29201d,#19191d);
+ color:#fff1dd;border:2px ridge #e4ab6f;border-radius:14px;box-shadow:0 12px 40px #180904c9;
+ font:400 15px/1.5 "Board Body",system-ui,sans-serif;
+ word-break:keep-all;overflow-wrap:anywhere;
+ overflow:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom
+}
+#volcanoForge::backdrop{background:#170d0bd6}
+#volcanoForge :is(h2,h3,p,ul,dl,dd){margin:0}
+#volcanoForge :is(h2,h3,button){font-family:"Board Heading",system-ui,sans-serif;font-weight:400;line-height:1.25}
+#volcanoForge :is(h2,h3){font-size:clamp(19px,5.6vw,23px);color:var(--vf-gold)}
+#volcanoForge small{font-size:13px;color:#ffbc8d}
+#volcanoForge button{
+ padding:9px 13px;min-height:44px;touch-action:manipulation;font-size:15px;cursor:pointer;
+ color:#fff4de;background:linear-gradient(#723317a8,#371d16d9),var(--grain) center/270px #532b1e;
+ border:1px solid var(--vf-copper);border-radius:9px;box-shadow:inset 0 1px #ffe6b337,0 2px #190e08
+}
+#volcanoForge button:focus-visible,#volcanoSmith:focus-visible,#volcanoVisit:focus-visible{
+ outline:3px solid #fff2b7;outline-offset:1px
+}
+#volcanoForge .vf-primary{
+ width:100%;background:linear-gradient(#ffe69e,#eba14d 92%);color:#381704;
+ font-size:17px;border-color:#ffda92;box-shadow:inset 0 1px #fff4ce,0 3px #8d4424
+}
+#volcanoForge button:disabled{filter:saturate(.25);opacity:.72;cursor:default}
+#volcanoForge .vf-head{
+ position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;
+ gap:8px;padding:10px 15px;border-bottom:1px solid var(--vf-copper);
+ background:linear-gradient(100deg,#512411b6,#281610de),var(--grain) center/365px #442314
+}
+#volcanoClose{flex-shrink:0}
+#volcanoForge .vf-bay{
+ height:clamp(106px,23dvh,200px);overflow:hidden;
+ background:linear-gradient(0deg,#35201bea,transparent 25%),url(island.webp) center 26%/cover #5f3321
+}
+#volcanoForge .vf-bay img{
+ display:block;margin:2% auto 0;height:157%;filter:drop-shadow(0 3px 5px #1f110edd)
+}
+#volcanoForge .vf-page{display:grid;gap:10px;padding:12px 15px 13px}
+#volcanoForge .vf-panel{min-width:0;display:grid;gap:10px}
+#volcanoForge .vf-tabs,#volcanoGear{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px
+}
+#volcanoForge .vf-tabs button{padding:8px 4px}
+#volcanoForge #volcanoGear button{
+ min-width:0;display:grid;grid-template-columns:min(36%,48px) 1fr;align-items:center;
+ gap:3px 6px;padding:7px;text-align:left;line-height:1.15;
+ background:linear-gradient(135deg,#422a2299,#251e20),#231c1c;border-color:#825c47
+}
+#volcanoGear img{
+ width:100%;height:45px;grid-row:span 2;object-fit:contain;
+ filter:drop-shadow(0 2px 3px #120706ab)
+}
+#volcanoGear span{align-self:end}
+#volcanoGear small{align-self:start}
+#volcanoForge :is(.vf-tabs,#volcanoGear) button[aria-pressed=true]{
+ background:linear-gradient(140deg,#98391a,#561e13 85%);border-color:#ffc07a;
+ box-shadow:inset 0 0 0 1px #f68b3a,0 0 8px #f0641f29;color:#ffe8af
+}
+#volcanoForge .vf-detail{font-size:14px}
+#volcanoForge .vf-detail h3{font-size:17px;margin-bottom:3px}
+#volcanoForge .vf-set{
+ background:linear-gradient(100deg,#64241ec7,#351c1cbd);border:1px solid #a85237;
+ border-radius:10px;padding:8px 10px;color:#ffdaae;font-size:14px
+}
+#volcanoForge .vf-set>div{display:flex;align-items:baseline;justify-content:space-between;gap:7px}
+#volcanoBonus{color:#ffda78}
+#volcanoForge .vf-set p:last-child{font-size:13px}
+#volcanoStory .vf-page{line-height:1.6}
+#volcanoForge :is(.vf-quest,.vf-welcome,.vf-product){display:flex;align-items:center;gap:11px}
+#volcanoForge :is(.vf-quest,.vf-welcome,.vf-recipe){
+ padding:10px;background:#150e0c80;border:1px solid #855937;border-radius:10px
+}
+#volcanoForge :is(.vf-quest,.vf-welcome,.vf-product) img{width:19%;max-height:72px;object-fit:contain}
+#volcanoForge .vf-quest h3{font-size:17px;margin-bottom:5px}
+#volcanoQuest{color:#ffddaa;font-size:14px}
+#volcanoForge .vf-welcome{font-size:14px}
+#volcanoForge .vf-welcome img{width:15%}
+#volcanoForge .vf-product img{width:24%;max-height:92px;filter:drop-shadow(0 1px 6px #e157283f)}
+#volcanoForge .vf-product p{margin-top:3px;font-size:13px;color:#e4d8cd}
+#volcanoOptions{
+ display:flex;flex-wrap:wrap;gap:4px 13px;padding:0;
+ list-style:none;font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums
+}
+#volcanoOptions li::before{content:"◆";font-size:9px;color:#ff975c;margin-right:5px;vertical-align:2px}
+#volcanoForge .vf-recipe>div{
+ display:flex;align-items:baseline;justify-content:space-between;gap:5px;
+ color:var(--vf-gold);border-bottom:1px solid #7b5439;padding-bottom:4px
+}
+#volcanoForge .vf-recipe dl{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 7px;margin-top:5px}
+#volcanoForge dt img{width:24px;height:24px;object-fit:contain;vertical-align:middle;margin-right:5px}
+#volcanoForge dd{color:#bcf6c7;text-align:right;font-variant-numeric:tabular-nums}
+#volcanoForge dd.vf-low,#volcanoForge #volcanoShort{color:#ffad94}
+#volcanoForge .vf-recipe p{font-size:13px;color:#e3cdbd;margin-top:5px}
+#volcanoNote,#volcanoShort{text-align:center;color:var(--vf-gold);font-size:14px}
+#volcanoNote:empty,#volcanoShort:empty{display:none}
+#volcanoNote button{display:block;margin:6px auto 0}
+#volcanoForge #volcanoRead{
+ background:none;box-shadow:none;border:0;color:#f6cfae;
+ text-decoration:underline;text-underline-offset:3px
+}
+@media(max-height:500px),(max-width:359px){
+ #volcanoForge .vf-head{padding:6px 11px}
+ #volcanoForge .vf-page{padding:10px 12px 13px;gap:8px}
+ #volcanoForge .vf-product img{max-height:72px}
+ #volcanoForge .vf-welcome{padding:7px}
+ #volcanoForge #volcanoGear button{padding:5px;gap:2px 4px;font-size:14px}
+ #volcanoGear img{height:39px}
+ #volcanoForge .vf-tabs,#volcanoGear{gap:5px}
+}
+
+/* The spirit follows the wearer across all seas. Keep it outside the hit
+   areas and never narrow the tension or health meters on a small phone. */
+body[data-fire-fairy] #gameTools::before,
+body[data-fire-fairy] #rpgPanel[data-section=bag] .roomActor::after{
+ content:"";display:block;pointer-events:none;
+ width:46px;height:44px;background:url(fairy.webp) no-repeat center/contain;
+ filter:drop-shadow(0 0 2px #ffed87) drop-shadow(0 1px 4px #ff3600);
+ place-self:center;animation:ignionHover 2.8s ease-in-out infinite;
+}
+body[data-fire-fairy][data-phase=menu] #gameTools::before{
+ position:fixed;right:max(13px,env(safe-area-inset-right,0px));top:50px;z-index:3;
+ width:clamp(42px,13vw,62px);height:clamp(42px,13vw,62px)
+}
+body[data-fire-fairy] #rpgPanel[data-section=bag] .roomActor::after{
+ position:absolute;right:2%;top:6%;width:clamp(30px,10vw,50px);height:clamp(30px,10vw,50px)
+}
+@media(min-width:790px){
+ body[data-fire-fairy][data-phase=menu] #gameTools::before{right:calc(min(38vw,440px) + 14px);top:14px}
+}
+@media(max-width:789px) and (max-height:500px) and (orientation:landscape){
+ body[data-fire-fairy][data-phase=menu] #gameTools::before{right:calc(var(--spotPanelWidth) + 9px)}
+}
+@media(min-width:500px) and (min-height:501px),(min-width:566px) and (max-height:500px){
+ body[data-fire-fairy]:not([data-phase=menu]) #gameTools::before{position:absolute;right:calc(100% + 10px);top:2px}
+}
+@media(max-width:565px) and (max-height:500px) and (orientation:landscape){
+ body[data-fire-fairy]:not([data-phase=menu]) #gameTools::before{position:absolute;right:4px;top:calc(100% + 4px)}
+}
+@keyframes ignionHover{0%,100%{transform:translateY(-2px) rotate(-5deg)}50%{transform:translateY(2px) rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){
+ body[data-fire-fairy] #gameTools::before,body[data-fire-fairy] #rpgPanel[data-section=bag] .roomActor::after{animation:none}
+}
+
+body[data-fire-fairy]:not([data-ignion]) #gameTools::before,
+body[data-fire-fairy]:not([data-ignion]) #rpgPanel[data-section=bag] .roomActor::after{
+ background-size:80% auto;filter:drop-shadow(0 0 2px #ff913a)
+}
+body[data-fire-fairy][data-ignion] #gameTools::before{
+ filter:drop-shadow(0 0 2px #fff6a0) drop-shadow(0 0 6px #ff6c00) drop-shadow(0 0 10px #f70009)
+}
+#catchTreasure[data-rescue]{
+ background:radial-gradient(ellipse at 50% 15%,#943b19 0%,#381916 43%,#170e16 87%);
+ max-height:90dvh;overflow:auto;border-color:#ffc46a;color:#fff5db
+}
+#catchTreasure[data-rescue] img{
+ width:clamp(76px,15dvh,128px);height:auto;filter:drop-shadow(0 0 14px #ff5d00)
+}
+#catchTreasure[data-rescue] #catchTreasureName{color:#ffdf85}
+#catchTreasure[data-rescue] #catchTreasureEffect{
+ white-space:pre-line;word-break:keep-all;text-align:left;margin:10px auto 16px;
+ font-size:clamp(14px,3.8vw,16px);line-height:1.55;color:#ffe9c7
+}
+
+@media(prefers-reduced-motion:reduce){
+ img[src*="/volcano/blazingRod.webp"]{content:url(blazingRodStill.webp)}
+}
+/* The short portrait deck leaves no spare row above the smith. */
+@media(orientation:portrait) and (max-height:658px) and (max-width:499px){
+ body[data-fire-fairy]:is([data-phase=ready],[data-phase=waiting],[data-phase=bite]) #gameTools::before{
+  position:absolute;right:calc(100% + 5px);top:97px;width:35px;height:35px
+ }
+}
+#catchTreasure[data-rescue] h2{word-break:keep-all;text-wrap:balance}
+@media(max-height:640px){
+ #catchTreasure[data-rescue]{padding:12px 15px}
+ #catchTreasure[data-rescue] h2{font-size:18px;margin:0}
+ #catchTreasure[data-rescue] h3{font-size:16px;margin:0}
+ #catchTreasure[data-rescue] img{width:66px;margin:4px auto}
+ #catchTreasure[data-rescue] #catchTreasureEffect{font-size:14px;line-height:1.42;margin:8px 0}
+}
+@media(orientation:landscape) and (max-height:365px){
+ body[data-phase=ready] #volcanoSmith:not([hidden]){
+  height:clamp(44px,calc(var(--smith-feet) - 143px),var(--smith-height))
+ }
+}
+@media(orientation:landscape) and (max-height:500px){
+ body[data-phase=ready]:has(#volcanoSmith:not([hidden])) #message{top:calc(142px + env(safe-area-inset-top,0px))}
+}
+@media(orientation:portrait) and (max-width:390px){
+ body[data-phase=ready]:has(#volcanoSmith:not([hidden])) #message{left:43%}
+}

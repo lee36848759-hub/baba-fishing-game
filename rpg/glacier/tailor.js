@@ -65,7 +65,7 @@ const GlacierTailor=(()=>{
    'M29.5 6L110 6L103 60L92.5 58.5L90.5 49.5Q68.5 59.5 52 50.5L51.5 57.5L33.5 60.5ZM54 100L65 101.5L66.5 112L83.5 110.5L88.5 98L98 93L101.5 99L101.5 106.5Q108.5 117 116.5 119L118 101L164.5 256L160 282.5L125 281.5L89.5 275L66.5 288.5L45 289.5L52.5 281Q39.5 269.5 29 273L27.5 281.5L8.5 274.5L5 167.5L60 138.5ZM100 43.5L110 39Q118 40.5 122.5 50.5L114.5 62.5Q115.5 48 101 46ZM2.5 291.5L26 289.5L26 295Q40.5 293 48 304L58.5 304.5L110 297L121 300.5L123.5 307L139.5 307L142 299L168.5 300.5L169 358.5L3 358.5Z',
    'M31.5 20L109 20L112.5 68.5L92.5 68L92 57.5Q74.5 70 50 66L49.5 75L34 78.5ZM54 113L66.5 113.5L70 119.5L84.5 116L88 105L99 96L100.5 111Q106.5 120.5 117.5 124.5L118.5 114.5L124.5 141.5L155 240.5L156 275L124.5 283.5L80 282.5Q73.5 259.5 46.5 267L43.5 278L24 270L22 148.5L61.5 136.5ZM4 283L39 289Q53 287.5 59.5 301.5L69 298L112 295L121 307L135 305L137.5 294.5L167.5 297.5L167.5 358L3 358Z']
  };
- // Precompute both palettes. Each large cast strip is shaded in one pass.
+ // Precompute the palettes. Each large cast strip is shaded in one pass.
  const snowPalette=Array.from({length:256},(_,light)=>{
   const amount=Math.min(1,Math.max(0,(light-14)/35))/255;
   const lit=1-Math.exp(-Math.max(light-32,0)/54),pearl=144+108*lit;
@@ -75,6 +75,12 @@ const GlacierTailor=(()=>{
  const witchPalette=snowPalette.map(({amount},level)=>{
   const v=level/255,shine=v**4;
   return {amount,r:32+195*v+12*shine,g:7+55*v+130*shine,b:45+180*v+30*shine};
+ });
+ // Keep the darkest seams black, brighten the crimson folds and let only
+ // the top of the highlight ramp reach molten gold.
+ const ignionPalette=snowPalette.map(({amount},level)=>{
+  const v=level/255,heat=Math.min(1,level/152),gold=v**9;
+  return {amount,r:17+238*heat*(1.42-.42*heat),g:3+45*v*v+166*gold,b:14+12*v+60*gold};
  });
  function fabric(hero,view,width,height,paths,palette){
   return ctx=>{
@@ -89,7 +95,8 @@ const GlacierTailor=(()=>{
     mask.translate(width,0);
    }
    const alpha=mask.getImageData(0,0,w,h).data,p=data.data;
-   const tone=hero==='sanji'?1.75:hero==='zoro'?1.38:1;
+   const crimson=palette===ignionPalette;
+   const tone=hero==='sanji'?(crimson?2.35:1.75):hero==='zoro'?1.38:1;
    const cast=view==='cast',back=view==='back',pixelCount=4*w*h;
    for(let i=0;i<p.length;i+=4){
     if(!p[i+3]||!alpha[i+3])continue;
@@ -104,6 +111,8 @@ const GlacierTailor=(()=>{
      if(hero==='chopper'&&(skin&&y>.49||cast&&y<.49&&r>g*1.15&&g>b*1.1))continue;
      if(hero==='zoro'&&skin&&y<.47)continue;
     }
+    // Preserve brass fastenings on the torso without retaining yellow hats.
+    if(crimson&&y>.19&&y<.82&&r>137&&g>r*.6&&g<r*.91&&b<g*.58)continue;
     const level=((.36*r+.45*g+.19*b)*tone+.5)|0;
     const dye=palette[level>255?255:level],a=alpha[i+3]*dye.amount;
     const fibre=((((i>>2)*2654435761)>>>24)/255-.5)*9;
@@ -127,7 +136,7 @@ const GlacierTailor=(()=>{
   }
   return {coat,front,dyeFor};
  }
- const snow=wardrobe(snowPalette),witch=wardrobe(witchPalette);
+ const snow=wardrobe(snowPalette),witch=wardrobe(witchPalette),ignion=wardrobe(ignionPalette);
  // Wrist centre, height, half-width and horizontal travel per pixel down the
  // forearm. Hand atlases have 512 × 640 cells. Never paint the rear palm.
  const wrists={
@@ -141,8 +150,8 @@ const GlacierTailor=(()=>{
  };
  // Paint the cloth, embroidered band and fur as one material before
  // scene lighting. Keep the trim above the stretchable end of each cell.
- function sleeve(ctx,long,plum){
-  const ink=plum?'#29113d':'#344563',gold='#f9ce6d';
+ function sleeve(ctx,long,style){
+  const {ink,fabric,band,fold,gem}=style,gold='#f9ce6d';
   function gradient(colors){
    const g=ctx.createLinearGradient(-120,0,120,0);
    colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
@@ -154,27 +163,27 @@ const GlacierTailor=(()=>{
    if(stroke){ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.stroke(p)}
   }
   ctx.lineJoin='round';
-  const pearl=gradient(plum?['#40114d','#812a94','#d270e3','#ab43bc','#702481','#460f56']:['#7794b7','#cbdff1','#ffffff','#eef6ff','#c7d9ee','#7f9ac0']);
+  const pearl=gradient(fabric);
   shape('M-96 65 Q-118 93 -107 120 Q-125 143 -119 180 L-127 1100 H127 L119 180 Q124 145 107 113 Q115 92 96 65Z',pearl);
-  shape('M-108 123 Q-49 92 31 112 Q-53 110 -118 159 L-77 126Z M108 110 Q46 123 6 162 Q72 126 111 134Z',plum?'#35125488':'#7a96be88',null);
+  shape('M-108 123 Q-49 92 31 112 Q-53 110 -118 159 L-77 126Z M108 110 Q46 123 6 162 Q72 126 111 134Z',fold,null);
   if(long){
    // Folds lie below the cuff on the continuous staff painting only.
-   shape('M-115 368 Q-91 300 18 263 Q-47 265 -98 294 L-66 261 Q-94 272 -116 305Z M116 420 Q87 364 25 348 L62 374 Q-16 350 -46 366 Q76 387 114 471Z M-116 617 Q-57 537 46 521 Q-43 508 -87 543 L-66 504 Q-114 552 -116 617Z','#7995b970',null);
-   shape('M-91 362 Q-5 287 63 302 Q-27 316 -91 362 M87 470 Q33 413 -71 405 Q25 429 87 470','#ffffffae',null);
+   shape('M-115 368 Q-91 300 18 263 Q-47 265 -98 294 L-66 261 Q-94 272 -116 305Z M116 420 Q87 364 25 348 L62 374 Q-16 350 -46 366 Q76 387 114 471Z M-116 617 Q-57 537 46 521 Q-43 508 -87 543 L-66 504 Q-114 552 -116 617Z',style.shadow||'#7995b970',null);
+   shape('M-91 362 Q-5 287 63 302 Q-27 316 -91 362 M87 470 Q33 413 -71 405 Q25 429 87 470',style.shine||'#ffffffae',null);
   }
-  shape('M-105 31 Q-6 3 105 31 L108 104 Q0 74 -108 104Z',gradient(plum?['#271043','#63308c','#36134c']:['#113753','#227796','#154870']),ink,5);
+  shape('M-105 31 Q-6 3 105 31 L108 104 Q0 74 -108 104Z',gradient(band),ink,5);
   shape('M-108 85 Q0 55 108 85 L108 98 Q0 68 -108 98Z',gold,'#78421c',3);
   for(let x=-84;x<=84;x+=42){
    const y=54+.00125*x*x;
    ctx.save();ctx.translate(x,y);ctx.rotate(.0025*x);
-   shape('M-21 0 L0 -17 L21 0 L0 17Z',plum?'#542076':'#16536a',gold,4);
-   shape('M-6 0 L0 -8 L6 0 L0 8Z','#dbffff',null);
+   shape('M-21 0 L0 -17 L21 0 L0 17Z',gem,gold,4);
+   shape('M-6 0 L0 -8 L6 0 L0 8Z',style.core||'#dbffff',null);
    ctx.restore();
   }
   shape('M-112 13 Q-109 -2 -86 -1 Q-72 -14 -53 -8 Q-29 -20 -9 -13 Q12 -22 32 -13 Q60 -19 74 -6 Q98 -9 112 11 L115 31 Q119 56 98 58 L101 66 Q74 64 61 52 L54 58 Q37 55 25 45 L21 53 Q-2 51 -14 43 L-23 53 L-44 48 Q-56 59 -70 55 L-98 66 L-96 59 Q-118 57 -115 35Z',pearl);
-  shape('M-113 18 L-98 38 L-95 18 L-77 49 L-83 30 L-53 49 L-70 50 L-91 59 L-87 50 Q-112 57 -113 18 M112 14 L98 39 L98 22 L78 53 L80 37 L57 51 L66 46 L95 59 L92 52 Q116 54 112 14','#849fc295',null);
+  shape('M-113 18 L-98 38 L-95 18 L-77 49 L-83 30 L-53 49 L-70 50 L-91 59 L-87 50 Q-112 57 -113 18 M112 14 L98 39 L98 22 L78 53 L80 37 L57 51 L66 46 L95 59 L92 52 Q116 54 112 14',style.shadow||'#849fc295',null);
  }
- function gripSleeves(ctx,hero,plum){
+ function gripSleeves(ctx,hero,style){
   const cells=wrists[hero],count=ctx.canvas.width/512;
   // The alternate palm has one cell. The last two are mirrored grips.
   const poses=count===1?[1]:count===2?[0,1]:[0,1,2,null,3,0];
@@ -185,10 +194,10 @@ const GlacierTailor=(()=>{
    ctx.beginPath();ctx.rect(0,0,512,640);ctx.clip();
    ctx.clearRect(0,y+55,512,640-y-55);
    ctx.transform(r/100,-drift*.55,drift,1,x,y);
-   sleeve(ctx,false,plum);ctx.restore();
+   sleeve(ctx,false,style);ctx.restore();
   }
  }
- function staffSleeves(ctx,hero,plum){
+ function staffSleeves(ctx,hero,style){
   // The staff is painted in one piece. Its two wrists use the same landmarks
   // in the 960 × 1280 WebP and the higher resolution AVIF.
   ctx.save();ctx.scale(ctx.canvas.width/960,ctx.canvas.height/1280);
@@ -199,13 +208,13 @@ const GlacierTailor=(()=>{
    ctx.translate(x,y);ctx.rotate(tilt);
    ctx.clearRect(-180,46,410,740);
    ctx.scale(hero==='nami'?.64:.74,.8);
-   sleeve(ctx,true,plum);ctx.restore();
+   sleeve(ctx,true,style);ctx.restore();
   }
   ctx.restore();
  }
  // The painted pair has a separate palm on each side and a longer fur
  // wrist on the hoof atlas. Protect skin and gold embroidery at both seams.
- function dyeSleeves(ctx,hoof){
+ function dyeSleeves(ctx,hoof,palette){
   const w=ctx.canvas.width,top=hoof?409:245,h=ctx.canvas.height-top;
   if(h<=0)return;
   let pixels;
@@ -218,27 +227,38 @@ const GlacierTailor=(()=>{
    const a=warmth<=38?1:(62-warmth)/24,light=.36*r+.45*g+.19*b;
    // Keep a continuous ramp across the curved hem and the folded cloth.
    const v=light<128?light*.45:(light-128)*1.45+57.6;
-   const dye=witchPalette[v|0];
+   const dye=palette[v|0];
    p[i]=r+(dye.r-r)*a;
    p[i+1]=g+(dye.g-g)*a;
    p[i+2]=b+(dye.b-b)*a;
   }
   ctx.putImageData(pixels,0,top);
  }
- const humanCuffs=ctx=>dyeSleeves(ctx,false),hoofCuffs=ctx=>dyeSleeves(ctx,true);
- function makeSleeves(plum){
+ function makeSleeves(style){
+  const humanCuffs=ctx=>dyeSleeves(ctx,false,style.palette),hoofCuffs=ctx=>dyeSleeves(ctx,true,style.palette);
   return Object.fromEntries(Object.keys(wrists).map(hero=>[hero,{
-   grip:ctx=>gripSleeves(ctx,hero,plum),staff:ctx=>staffSleeves(ctx,hero,plum),
-   painted:plum?(hero==='chopper'?hoofCuffs:humanCuffs):undefined
+   grip:ctx=>gripSleeves(ctx,hero,style),staff:ctx=>staffSleeves(ctx,hero,style),
+   painted:style.palette?(hero==='chopper'?hoofCuffs:humanCuffs):undefined
   }]));
  }
- const sleeves=makeSleeves(false);
- witch.sleeves=makeSleeves(true);
+ const sleeves=makeSleeves({
+  ink:'#344563',gem:'#16536a',fold:'#7a96be88',band:['#113753','#227796','#154870'],
+  fabric:['#7794b7','#cbdff1','#ffffff','#eef6ff','#c7d9ee','#7f9ac0']
+ });
+ witch.sleeves=makeSleeves({
+  palette:witchPalette,ink:'#29113d',gem:'#542076',fold:'#35125488',band:['#271043','#63308c','#36134c'],
+  fabric:['#40114d','#812a94','#d270e3','#ab43bc','#702481','#460f56']
+ });
+ ignion.sleeves=makeSleeves({
+  palette:ignionPalette,ink:'#230811',gem:'#d4101d',core:'#fff7ac',fold:'#53031694',
+  shadow:'#59051a85',shine:'#ffad58a8',band:['#120c18','#40232a','#170e17'],
+  fabric:['#620618','#c0091d','#ff4429','#f8121b','#b00a1c','#580517']
+ });
  // The locker needs an actual image so wings, grips and shadows can use
  // its natural dimensions. Never replace or tint the shared base asset.
  const portraits=new Map();
- function portrait(hero,src,face,plum=false){
-  const paint=(plum?witch:snow).dyeFor({hero,front:face,original:true});
+ function portrait(hero,src,face,style=false){
+  const paint=(style==='ignion'?ignion:style?witch:snow).dyeFor({hero,front:face,original:true});
   if(!portraits.has(paint)){
    const result=new Promise((resolve,reject)=>{
     const image=new Image();
@@ -439,5 +459,5 @@ const GlacierTailor=(()=>{
   $('location').addEventListener('change',sync);
   sync();return sync;
  }
- return {icon,setup,aurora,coat:snow.coat,dyeFor:snow.dyeFor,portrait,sleeves,witch};
+ return {icon,setup,aurora,coat:snow.coat,dyeFor:snow.dyeFor,portrait,sleeves,witch,ignion};
 })();

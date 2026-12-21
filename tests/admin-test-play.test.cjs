@@ -12,7 +12,7 @@ function part(a,b){
 const engine=new vm.Script([
  ...['model','admin/test-play','fish','fish-labels','dark/species','dark/engine','poseidon/species',
      'poseidon/chain','ghost/species','crystal/species','castle/species','glacier/species','kuwa/species','kuwa/flight','kuwa/hunt','kuwa/fish-art','ocean/species','ocean/trial','ocean/fish-art','witch/species',
-     'scientist/species','scientist/heartbeat','scientist/lab'].map(name=>read('rpg/'+name+'.js')),
+     'scientist/species','scientist/heartbeat','scientist/lab','volcano/species'].map(name=>read('rpg/'+name+'.js')),
  part('function formatTripQuota(', '</script>'),
  part('const locationNames=', 'async function postGame('),
  part('async function getSession()', 'let adminConfirming=false;'),
@@ -25,7 +25,7 @@ const engine=new vm.Script([
 // with a signed-in member's existing low-level character as the server fixture.
 function load({authorized=true,owner='member',marker='member',initialHero,version=5}={}){
  const nodes={},calls=[],saved=new Map(),noop=()=>{};
- const element=()=>({hidden:true,open:false,dataset:{},replaceChildren:noop,querySelector:()=>({}),querySelectorAll:()=>[],
+ const element=()=>({hidden:true,open:false,dataset:{},toggleAttribute(key,on){this[key]=on},replaceChildren:noop,querySelector:()=>({}),querySelectorAll:()=>[],
   options:[],add(option){this.options.push(option)},addEventListener(type,fn){this['on'+type]=fn},
   dispatchEvent(event){this['on'+event.type]?.(event)}});
  const $=id=>nodes[id]??=element();
@@ -95,13 +95,26 @@ test('the trial can inspect every journal card before catching anything, without
     assert.equal(fs.readFileSync(path.join(__dirname,'..',src)).toString('ascii',8,12),'WEBP');
    }
   }
+  if(loc==='volcanoIsland'){
+   assert.equal(size,61);
+   assert.match(html,/화산섬의 비밀 도감/);
+   assert.match(html,/화산왕 이그니온/);
+   const cards=[...html.matchAll(/<summary><small>No\.(\d{3})<\/small><img [^>]*src="([^"]+)"[^>]*>([^<]+)<\/summary><small>([^<]+)<\/small>/g)];
+   assert.equal(cards.length,size);
+   for(const [i,[,number,src,name,note]] of cards.entries()){
+    assert.equal(number,String(i).padStart(3,'0'));
+    assert.equal(src,'rpg/volcano/fish/'+number+'.webp');
+    assert.equal(name,journal.waters[loc][i]);
+    assert.ok(note.trim());
+   }
+  }
   if(loc==='glacierRoad'){assert.match(html,/범고래/);assert.match(html,/흰긴수염고래/)}
   journal.render({...data,revealAll:false});
   assert.equal(($('journalContent').innerHTML.match(/미발견/g)||[]).length,size,loc);
  }
- assert.equal($('journalSpot').options.length,24);
- assert.equal($('journalSpot').options.at(-1).value,'scientistIsland');
- assert.equal(total,1023);
+ assert.equal($('journalSpot').options.length,25);
+ assert.equal($('journalSpot').options.at(-1).value,'volcanoIsland');
+ assert.equal(total,1084);
  assert.equal(Object.keys(BABA.hero().seen).length,0);
  assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
 });
@@ -188,7 +201,7 @@ test('max rolls, +7 forged gear, one lab upgrade and two complete interchangeabl
  assert.equal(c.jig,'scholarJig');assert.ok(RPG.captainSet(c));assert.equal(c.pants,'poseidonPants');
  assert.equal(RPG.activePreset(c),1);
  assert.ok(Math.abs(RPG.crystalStats(c).reflectGuard-(1-.85**4))<1e-8);
- for(const [key,kind] of [[c.rod,'crystalRod'],[c.reel,'mobidonReel']]){
+ for(const [key,kind] of [[c.rod,'obsidianRod'],[c.reel,'mobidonReel']]){
   assert.equal(RPG.goods[key].grade,'S');
   assert.equal(RPG.baseId(key),[kind,...RPG.epicEquipment[kind].ranges.map(range=>range[1])].join('_'));
  }
@@ -212,7 +225,7 @@ test('test casts, journal, settlement and retry queue never write to device or s
  assert.ok(await refreshQuota());
  for(const action of ['mail','market','contest','adminEquipment','grant','resetAllQuota'])
   await assert.rejects(gameApi(action));
- for(const location of ['fishing','blackRoad','darkSea','poseidonSea','crystalGate','crystalCastle','glacierRoad','scientistIsland']){
+ for(const location of ['fishing','blackRoad','darkSea','poseidonSea','crystalGate','crystalCastle','glacierRoad','scientistIsland','volcanoIsland']){
   const playId=location;
   const trip=await gameApi('start',{location,playId});
   assert.equal(trip.catch.hero,'luffy');
@@ -234,15 +247,16 @@ test('test casts, journal, settlement and retry queue never write to device or s
 });
 
 test('every boss choice opens at its own point on the first cast with no live account writes',async()=>{
- for(const group of ['native','blackRoad','witchIsland']){
+ // Each trial has the regular 20 stamina. Start a fresh one for the 21st native boss.
+ for(const [group,start] of [['native',0],['native',20],['blackRoad',0],['witchIsland',0]]){
   const {BABA,gameApi,refreshQuota,$,calls,saved,real}=load();
   const before=JSON.stringify(real);
   assert.ok(await refreshQuota());
   const picker=$('testBoss'),point=$('location');
   const options=picker.options.filter(o=>!o.value.startsWith('poseidonSea/')&&(group==='native'?!/^(blackRoad|witchIsland)\//.test(o.value):o.value.startsWith(group+'/')));
-  assert.equal(options.length,{native:20,blackRoad:12,witchIsland:19}[group]);
+  assert.equal(options.length,{native:21,blackRoad:12,witchIsland:19}[group]);
   assert.equal(new Set(options.map(o=>o.value)).size,options.length);
-  for(const {value} of options){
+  for(const {value} of options.slice(start,start+20)){
    const [location,name]=value.split('/');
    picker.value=value;picker.onchange();
    assert.equal(point.value,location);
@@ -255,6 +269,11 @@ test('every boss choice opens at its own point on the first cast with no live ac
    if(location==='scientistIsland'){
     assert.equal(name,'포식왕 모비돈');
     assert.ok(f.ultra&&!f.mega&&!f.doubleHit);
+   }
+   if(location==='volcanoIsland'){
+    assert.equal(name,'화산왕 이그니온');
+    assert.ok(f.ultra&&!f.mega&&!f.champion&&!f.doubleHit);
+    assert.equal(f.kingdomDrops.filter(id=>id==='obsidian').length,3);
    }
    if(location==='glacierRoad'){
     assert.ok(f.ultra&&!f.mega&&!f.doubleHit);
@@ -312,13 +331,13 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   for(let slot=0;slot<4;slot++)await gameApi('rpg',{op:'clear',id:null,slot});
   const types=new Set(['rod','reel','jig','hat','shirt','pants','boots','acc']);
   const ids=Object.keys(RPG.goods).filter(id=>types.has(RPG.goods[id].type));
-  assert.equal(ids.length,277);assert.ok(ids.includes('oceanCompass'));
+  assert.equal(ids.length,281);assert.ok(ids.includes('oceanCompass'));
   for(const family of Object.keys(RPG.epicEquipment)){
    const rolls=[1-Number.EPSILON,.70,.50,.10].map(r=>RPG.rollEpic(family,()=>r));
    assert.deepEqual(rolls.map(id=>RPG.goods[id].grade),['S','A','B','C']);
    ids.push(...rolls);
   }
-  assert.equal(new Set(ids).size,305);
+  assert.equal(new Set(ids).size,313);
   for(const id of ids){
    const key=RPG.grantItemKey(id,stage);
    if(!key)continue;
@@ -336,8 +355,8 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
   assert.equal(JSON.stringify(real),before);
  }
- // 273 upgradeable pieces × 8 stages, plus 32 fixed items.
- assert.equal(checks,2216);
+ // 277 upgradeable pieces × 8 stages, plus 36 fixed items.
+ assert.equal(checks,2252);
 });
 
 test('every wearable option is selectable in its own test gear category, including both starters',()=>{
@@ -350,7 +369,8 @@ test('every wearable option is selectable in its own test gear category, includi
  }));
  const available=new Set(entries);
  assert.equal(entries.length,available.size);
- assert.equal(available.size,307);assert.ok(available.has('oceanCompass'));
+ assert.equal(available.size,315);assert.ok(available.has('oceanCompass'));
+ for(const id of ['ignionHat','ignionShirt','ignionPants','ignionBoots'])assert.ok(available.has(id),id);
  assert.ok(available.has('starterRod')&&available.has('starterReel'));
  for(const [id,g] of Object.entries(RPG.goods)){
   assert.equal(available.has(id),['rod','reel','jig','acc','hat','shirt','pants','boots'].includes(g.type),id);
@@ -360,8 +380,8 @@ test('every wearable option is selectable in its own test gear category, includi
  }
 });
 
-test('trial changes both halves of paired tackles together, restores starter gear and equips the full snow set',async()=>{
- const {BABA,RPG,gameApi,refreshQuota,real,calls,saved}=load();
+test('trial changes both halves of paired tackles together, restores starter gear and equips the snow and Ignion sets',async()=>{
+ const {BABA,RPG,gameApi,refreshQuota,real,calls,saved,ctx}=load();
  const before=JSON.stringify(real);
  assert.ok(await refreshQuota());
  const equip=(id,stage=0)=>gameApi('rpg',{op:'testEquip',id,stage,expectedHero:'luffy'});
@@ -382,6 +402,19 @@ test('trial changes both halves of paired tackles together, restores starter gea
  await equip('snowSet');
  assert.equal(RPG.snowCount(BABA.hero()),4);
  for(const id of RPG.glacierRecipes)assert.ok(BABA.hero().bag[id]>0);
+ const fairy=()=>ctx.document.body['data-ignion'];
+ assert.equal(fairy(),false);
+ for(const id of Object.keys(RPG.ignionRecipe)){
+  assert.equal(fairy(),false);
+  await equip(id);
+ }
+ assert.equal(fairy(),true);
+ await equip('snowHat');
+ assert.equal(fairy(),false);
+ await equip('ignionHat');
+ assert.equal(fairy(),true);
+ assert.ok(RPG.ignionSet(BABA.hero()));
+ assert.equal(RPG.snowCount(BABA.hero()),0);
  await gameApi('rpg',{op:'create',id:'nami'});
  assert.equal(RPG.level(BABA.hero()),200);
  await gameApi('rpg',{op:'testEquip',id:'rodS21High',stage:7,expectedHero:'nami'});
@@ -401,7 +434,7 @@ test('invalid trial equipment requests roll back without any member, device or t
  const snapshot=()=>[JSON.stringify(BABA.shopState()),BABA.testPlay.storage.getItem('baba.rpg.local.1')];
  const initial=snapshot();
  for(const bad of [
-  {id:'absentGear'},{id:'machineHeart'},{id:'whaleLeather'},{id:'rustReel'},{id:'forge7_orcaTooth'},{id:'lab_orcaTooth'},
+  {id:'absentGear'},{id:'machineHeart'},{id:'smithHammer'},{id:'obsidian'},{id:'ignionScale'},{id:'whaleLeather'},{id:'rustReel'},{id:'forge7_orcaTooth'},{id:'lab_orcaTooth'},
   {stage:8},{stage:-1},{stage:1.5},{slot:-1},{slot:4},{expectedHero:'nami'},
   {slot:1},{id:'soulNecklace',stage:1},{id:'snowSet',stage:7}
  ]){
@@ -736,5 +769,65 @@ test('doctor workshop replays a lost last-heart receipt without rolling twice or
  await assert.rejects(gameApi('rpg',{...packet,requestId:crypto.randomUUID()}),/기계 심장/);
  checkStock(0);
  assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
+ assert.equal(JSON.stringify(real),before);
+});
+
+test('the trial smith unlocks on landing, stays available to another hero and replays the last craft only once',async()=>{
+ const {gameApi,BABA,RPG,refreshQuota,$,calls,saved,real,ctx}=load();
+ const before=JSON.stringify(real);
+ assert.ok(await refreshQuota());
+ const hasFairy=()=>ctx.document.body['data-fire-fairy'];
+ assert.equal(hasFairy(),false);
+ const cost=RPG.obsidianRecipe.obsidian,hero=BABA.hero().hero;
+ const bag=()=>BABA.hero().bag;
+ const make=()=>({op:'volcanoCraft',id:'obsidianRod',requestId:crypto.randomUUID(),expectedHero:hero});
+ const scales=bag().ignionScale||0;
+ assert.equal(bag().obsidian,3*cost);
+ assert.equal(RPG.hasSmithHammer(BABA.hero()),false);
+ assert.equal(RPG.smithHammerMisses(BABA.shopState()),RPG.volcanoRules.hammerPity-1);
+ await assert.rejects(gameApi('rpg',make()),/망치/);
+
+ const location='volcanoIsland',boss='화산왕 이그니온',playId=crypto.randomUUID();
+ $('testBoss').value=location+'/'+boss;
+ $('testBoss').onchange();
+ const trip=await gameApi('start',{location,playId});
+ assert.equal(trip.catch.name,boss);
+ assert.ok(trip.catch.kingdomDrops.includes('smithHammer'));
+ assert.equal(hasFairy(),false);
+ assert.equal(RPG.hasSmithHammer(BABA.hero()),false);
+ await assert.rejects(gameApi('rpg',make()),/망치/);
+ assert.equal(bag().obsidian,3*cost);
+
+ const win=await gameApi('saveCatch',{playId});
+ assert.equal(win.kingdomDrops.filter(id=>id==='smithHammer').length,1);
+ assert.equal(win.kingdomDrops.filter(id=>id==='ignionScale').length,1);
+ await gameApi('saveCatch',{playId});
+ assert.equal(BABA.hero().count,1);
+ assert.equal(bag().ignionScale,scales+1);
+ assert.equal(hasFairy(),true);
+ assert.equal(bag().smithHammer,1);
+ assert.equal(bag().obsidian,3*cost+3);
+ assert.equal(RPG.smithHammerMisses(BABA.shopState()),0);
+ await assert.rejects(gameApi('rpg',{...make(),requestId:null}),/캐릭터/);
+ await assert.rejects(gameApi('rpg',{...make(),expectedHero:'nami'}),/캐릭터/);
+ for(let remaining=2;remaining>=0;remaining--){
+  const job=make();
+  const {crafted}=await gameApi('rpg',job);
+  assert.equal(RPG.goods[crafted].art,'obsidianRod');
+  assert.equal((await gameApi('rpg',job)).crafted,crafted);
+  assert.equal(bag().obsidian,remaining*cost+3);
+  assert.equal(bag().smithHammer,1);
+  assert.equal(BABA.hero().coins,100_000_000);
+ }
+ const made=Object.entries(bag()).filter(([id])=>id.startsWith('obsidianRod_'));
+ assert.equal(made.reduce((sum,[,n])=>sum+n,0),3);
+ await assert.rejects(gameApi('rpg',make()),/흑요석/);
+ await gameApi('rpg',{op:'create',id:'nami'});
+ assert.equal(BABA.hero().hero,'nami');
+ assert.equal(RPG.hasSmithHammer(BABA.hero()),true);
+ assert.equal(bag().obsidian,3);
+ assert.equal(hasFairy(),true);
+ assert.deepEqual(calls,['status']);
+ assert.equal(saved.size,0);
  assert.equal(JSON.stringify(real),before);
 });

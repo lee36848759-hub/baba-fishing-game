@@ -130,7 +130,7 @@ test('the main lobby and casting display follow the same active hero and hide wh
   const state=profile();
   const refresh=html.slice(html.indexOf(' function refresh(){'),html.indexOf(' function sellItems('));
   const update=runInNewContext(scripts[2]+'\n'+refresh+'\nrefresh',{
-    testPlay:null,RPG,$,document:{getElementById:$},hero:()=>RPG.current(state),renderBreadQuota(){},setStatusText(){}
+    testPlay:null,state,RPG,$,document:{getElementById:$,body:{toggleAttribute(key,value){nodes[key]=value}}},hero:()=>RPG.current(state),renderBreadQuota(){},setStatusText(){}
   });
   const c=RPG.current(state);
   c.condition={rod:18,reel:-2};
@@ -158,7 +158,13 @@ test('the main lobby and casting display follow the same active hero and hide wh
   assert.equal(nodes.repairHint.hidden,true);
   assert.equal(nodes.menuWear.parts.rod.b.textContent,'100/100');
   assert.equal(nodes.readyWear.parts.reel.dataset.tone,'normal');
+  assert.equal(nodes['data-fire-fairy'],false);
+  state.fireFairyRescued=true;
+  update();
+  assert.equal(nodes['data-fire-fairy'],true);
   state.active=null;
   update();
+  assert.equal(nodes['data-fire-fairy'],false);
+  assert.equal(nodes['data-ignion'],false);
   assert.ok(nodes.menuWear.hidden&&nodes.readyWear.hidden&&nodes.repairHint.hidden);
 });

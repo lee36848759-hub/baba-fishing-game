@@ -17,12 +17,13 @@ const {RPG,T,execute,selectableBosses}=runInNewContext(rules+`
  ;({RPG,T:OceanTrial,execute,selectableBosses})
 `,{day,crypto:globalThis.crypto});
 
-function fixture(level=140,draw=.375,gear={}){
+function fixture(level=140,draw=.375,gear={},smithHammerMisses=0){
  let state=RPG.fresh(),revision=0;
  RPG.command(state,'create','nami');
  const player=RPG.current(state);
  Object.assign(player,{xp:RPG.xpForLevel(level),stats:[52,58,0,29],rod:'deepSeaRod',reel:'rainbowReel',jig:'scholarJig',...gear});
  state.staminaDay=day;state.stamina=1;
+ if(smithHammerMisses)state.smithHammerMisses=smithHammerMisses;
  const id=crypto.randomUUID(),receipts=new Map(),commits=[];
  const db={
   from(table){
@@ -38,14 +39,15 @@ function fixture(level=140,draw=.375,gear={}){
     assert.equal(args.p_member,'fixture');
     return {data:{month:'2026-12',best:125.98,rank:8,rows:[]}};
    }
-   const action={baba_rpg_start_with_boss:'start',baba_ocean_finish:'oceanFinish',baba_rpg_commit:'saveCatch'}[name];
-   if(name==='baba_rpg_commit')assert.equal(args.op,'saveCatch');
-   assert.ok(action,name);assert.equal(args.id,id);assert.equal(args.m,'fixture');
+   const action={baba_rpg_start_with_boss:'start',baba_ocean_finish:'oceanFinish',baba_rpg_commit:args.op}[name];
+   if(name==='baba_rpg_commit')assert.ok(['saveCatch','rpg'].includes(args.op));
+   assert.ok(action,name);assert.equal(args.m,'fixture');
+   if(action!=='rpg')assert.equal(args.id,id);
    assert.equal(args.rev,revision++);
    state=structuredClone(args.body);
    const data=structuredClone(args.payload);
    if(action==='oceanFinish')data.best=Math.max(125.98,data.totalWeight);
-   receipts.set(action+id,data);commits.push({name,...structuredClone(args)});
+   receipts.set(action+args.id,data);commits.push({name,...structuredClone(args)});
    return {data};
   }
  };
@@ -107,8 +109,9 @@ test('level previews cannot start a paid trip through an old client or bypass th
  const page=read('index.html');
  const points=Array.from(page.matchAll(/<option value="(\w+)">[^<]+★[^<]*?Lv\.(\d+)/g),
   ([,key,level])=>[key,Number(level)]);
- assert.equal(points.length,24);
- assert.deepEqual(points.at(-1),['scientistIsland',160]);
+ assert.equal(points.length,25);
+ assert.deepEqual(points.at(-2),['scientistIsland',160]);
+ assert.deepEqual(points.at(-1),['volcanoIsland',175]);
  for(const [location,level] of points){
   if(level===1)continue;
   const {call,commits}=fixture(level-1);
@@ -222,4 +225,90 @@ test('a solo Ultra Mobidon ticket survives retries and pays its heart only once 
  const hero=RPG.current(commits[1].body);
  assert.equal(hero.bag.machineHeart,1);
  assert.equal(hero.seen[location+'/포식왕 모비돈'],true);
+});
+
+test('solo and contest bundles share 61 volcano species and only Ignion is selectable',()=>{
+ const species=read('rpg/volcano/species.js').trim();
+ assert.ok(edge.includes(species));
+ assert.ok(read('supabase/functions/baba-contest/rules.generated.ts').includes(species));
+ const names=runInNewContext(species+'\nwaters.volcanoIsland',{waters:{},profiles:{}});
+ assert.equal(names.length,61);
+ assert.deepEqual([...selectableBosses.volcanoIsland],['화산왕 이그니온']);
+});
+
+test('a Lv.175 Ultra Ignion awards its scale, three obsidian and a rolled hammer only on the first landing',async()=>{
+ const {call,commits}=fixture(175,.001);
+ const location='volcanoIsland';
+ const entry=await call('start',{location});
+ assert.equal(entry.catch.loc,location);
+ assert.equal(entry.catch.name,'화산왕 이그니온');
+ assert.equal(entry.rpg.fireFairyRescued,false);
+ assert.ok(entry.catch.boss&&entry.catch.ultra&&!entry.catch.doubleHit);
+ assert.deepEqual((await call('start',{location})).catch,entry.catch);
+ const landed=await call('saveCatch',{location});
+ assert.deepEqual((await call('saveCatch',{location})).kingdomDrops,landed.kingdomDrops);
+ assert.deepEqual(commits.map(row=>row.name),['baba_rpg_start_with_boss','baba_rpg_commit']);
+ const hero=RPG.current(commits[1].body);
+ for(const [id,count] of [['smithHammer',1],['obsidian',3],['ignionScale',1]]){
+  assert.equal(RPG.current(commits[0].body).bag[id],undefined);
+  assert.equal(landed.kingdomDrops.filter(v=>v===id).length,count);
+  assert.equal(hero.bag[id],count);
+ }
+ assert.equal(landed.rpg.smithHammerMisses,0);
+ assert.equal(landed.rpg.fireFairyRescued,true);
+ assert.equal(commits[1].body.fireFairyRescued,true);
+ assert.equal(hero.seen[location+'/화산왕 이그니온'],true);
+});
+
+test('server rolls obsidian before the smith unlocks, ignores claimed loot and counts completed trips once',async()=>{
+ const location='volcanoIsland';
+ for(const [draw,misses,ore,hammer] of [[.375,0,0,0],[.2,0,1,0],[.375,59,0,1]]){
+  const {call,commits}=fixture(175,draw,{},misses);
+  const entry=await call('start',{location,boss:'화산왕 이그니온',ultra:true});
+  assert.equal(entry.catch.loc,location);
+  assert.ok(entry.catch.mega&&!entry.catch.boss&&!entry.catch.ultra);
+  assert.equal(entry.rpg.smithHammerMisses,misses);
+  const landed=await call('saveCatch',{location,fireFairyRescued:true,kingdomDrops:['smithHammer','obsidian','ignionScale'],smithHammerMisses:59});
+  const retry=await call('saveCatch',{location});
+  assert.equal(landed.rpg.smithHammerMisses,hammer?0:misses+1);
+  assert.equal(retry.rpg.smithHammerMisses,landed.rpg.smithHammerMisses);
+  assert.equal(retry.rpg.fireFairyRescued,false);
+  assert.equal(commits.length,2);
+  for(const [id,count] of [['smithHammer',hammer],['obsidian',ore],['ignionScale',0]]){
+   assert.equal(landed.kingdomDrops.filter(v=>v===id).length,count);
+   assert.equal(RPG.current(retry.rpg).bag[id]??0,count);
+  }
+ }
+});
+
+test('smith checks the saved hammer and charges once per rod, outfit or enhancement despite retries',async()=>{
+ const craft={op:'volcanoCraft',id:'obsidianRod',requestId:crypto.randomUUID()};
+ const stock={coins:300000,bag:{obsidian:20,ignionScale:2,forgeStone:1}};
+ const locked=fixture(175,.375,stock);
+ assert.match((await locked.call('rpg',{...craft,bag:{smithHammer:1}})).error,/망치/);
+ assert.equal(locked.commits.length,0);
+ const {call,commits}=fixture(175,.375,{...stock,bag:{...stock.bag,smithHammer:1}});
+ const rod=RPG.rollEpic('obsidianRod',()=>.375);
+ assert.equal((await call('rpg',craft)).crafted,rod);
+ const replay=await call('rpg',{...craft,id:'ignionHat'});
+ assert.equal(replay.crafted,rod);
+ const owner=RPG.current(replay.rpg);
+ assert.equal(owner.bag[rod],1);assert.equal(owner.bag.obsidian,0);assert.equal(owner.coins,100000);
+ assert.match((await call('rpg',{...craft,requestId:crypto.randomUUID(),obsidian:20})).error,/흑요석 20개/);
+ const hat={...craft,id:'ignionHat',requestId:crypto.randomUUID()};
+ assert.equal((await call('rpg',hat)).crafted,'ignionHat');
+ assert.equal((await call('rpg',hat)).crafted,'ignionHat');
+ assert.equal(commits.length,2);
+ assert.ok((await call('rpg',{op:'equip',id:rod,requestId:crypto.randomUUID()})).ok);
+ const upgrade={op:'forge',slot:'rod',id:rod,requestId:crypto.randomUUID()};
+ const {forge}=await call('rpg',upgrade);
+ assert.equal(forge.outcome,'success');
+ assert.equal(forge.newId,'forge1_'+rod);
+ const retry=await call('rpg',upgrade);
+ assert.deepEqual(retry.forge,forge);
+ assert.equal(commits.length,4);
+ const hero=RPG.current(retry.rpg);
+ assert.equal(hero.rod,forge.newId);assert.equal(hero.bag.forgeStone,0);
+ assert.equal(hero.coins,100000-forge.cost);assert.equal(hero.bag.smithHammer,1);
+ assert.equal(hero.bag.ignionHat,1);assert.equal(hero.bag.ignionScale,0);
 });

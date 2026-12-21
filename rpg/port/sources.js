@@ -10,6 +10,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  const timed='암흑의 공포와 대양을 가르는 빛에서는 성공 시에만 획득 가능';
  const aliases={knight:'knightReel',royalrod:'royalRod'};
  const prototypes={
+  obsidianRod:[RPG.epicEquipment.obsidianRod.name,'rod'],
   mobidonReel:[RPG.epicEquipment.mobidonReel.name,'reel'],
   knightReel:[RPG.epicEquipment.knight.name,'reel'],royalRod:[RPG.epicEquipment.royalrod.name,'rod'],
   fusionRod:[RPG.epicEquipment.fusionRod.name,'rod'],fusionReel:[RPG.epicEquipment.fusionReel.name,'reel'],
@@ -93,6 +94,13 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources}){
  add(['kuwaFruit'],['kuwaIsland'],{extra:'이장님의 새총 도전에서 5마리 명중'});
  add(['kuwaJig'],['kuwaIsland'],{craft:'쿠와 열매 5개로 소모용 지그 2개 교환'});
  add(['kuwaPendant'],['kuwaIsland'],{craft:'쿠와 열매 100개로 이장님에게 제작 · 캐릭터당 1회'});
+ add(['smithHammer'],['volcanoIsland'],{extra:'랜딩 성공 시 획득 · 화산 마을 대장간 영구 개방'});
+ add(['obsidian'],['volcanoIsland'],{extra:'처음부터 수집 가능 · 화산왕 이그니온 랜딩 시 3개'});
+ add(['ignionScale'],['volcanoIsland'],{boss:'화산왕 이그니온',extra:'랜딩 시 비늘 1개 확정 · 이그니온 의상 제작 재료'});
+ for(const [id,count] of Object.entries(RPG.ignionRecipe)){
+  add([id],['volcanoIsland'],{craft:'화산 마을 대장간 · 이그니온의 비늘 '+count+'개',extra:RPG.goods[id].effect});
+ }
+ add(['obsidianRod'],['volcanoIsland'],{craft:'망치 획득 후 화산 마을 대장간에서 제작',extra:RPG.epicEquipment.obsidianRod.options});
  add(['machineHeart'],['scientistIsland'],{boss:'포식왕 모비돈',extra:'박사의 연구소에서 심장 릴 제작에 사용'});
  add(['mobidonReel'],['scientistIsland'],{craft:'과학자들의 섬 · 박사의 연구소에서 제작',extra:RPG.epicEquipment.mobidonReel.options});
  add(['oceanCompass'],['oceanLight'],{extra:'90초 안에 5마리 이상 낚으면 획득 가능 · 착용 Lv.140 · '+RPG.accessoryEffect('oceanCompass',1)});

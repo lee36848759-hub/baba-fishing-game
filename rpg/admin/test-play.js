@@ -55,6 +55,10 @@ function createAdminTestProfile(RPG,hero='luffy'){
  // Pets, crafting supplies and relics belong to the shared test bag.
  c.bag.soulEssence=160;c.bag.witchFragment=20;
  for(const [key,n] of Object.entries(RPG.mobidonRecipe))c.bag[key]=n*3;
+ // A test character still has to land a fish to open the smithy.
+ s.smithHammerMisses=RPG.volcanoRules.hammerPity-1;
+ c.bag.obsidian=RPG.obsidianRecipe.obsidian*3;
+ c.bag.ignionScale=Object.values(RPG.ignionRecipe).reduce((sum,n)=>sum+n,0);
  c.bag.kuwaFruit=100;c.bag.kuwaJig=2;
  for(const id of RPG.glacierMaterials)c.bag[id]=4;
  for(const id of RPG.glacierAccessories)c.bag[RPG.grantItemKey(id,RPG.forgeRules.length-1)]=1;
@@ -82,7 +86,7 @@ function addAdminTestHero(RPG,s,hero){
   c.bag[key]=(c.bag[key]||0)+1;
   RPG.command(s,'equip',key,slot);
  }
- wear(bestEpic('crystalRod'));
+ wear(bestEpic('obsidianRod'));
  wear(bestEpic('mobidonReel'));
  // Spend this character's single permanent upgrade on retrieval.
  c.coins=RPG.labCost;

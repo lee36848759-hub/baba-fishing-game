@@ -247,6 +247,26 @@
    hint: "Lv.160부터 낚시할 수 있습니다. 합성어 60종은 모두 메가급 이상입니다. 보스 포식왕 모비돈은 항상 울트라급이며, 낚으면 20% 확률로 기계 심장 1개를 얻습니다.",
    items:['machineHeart']
   },
+  volcanoIsland: {
+   title: "화산섬의 비밀, 비늘 너머의 두드림",art:'rpg/volcano/island.webp',
+   story: [
+    "과학자들의 섬이 수평선 너머로 사라질 무렵, 저 멀리 산꼭대기에서 불기둥이 치솟았다. 용암이 강처럼 굽이쳐 바다에 닿는 자리마다 하얀 김이 피어올랐다.",
+    "김이 걷히자 푸른 귤밭과 빨래가 나부끼는 지붕들이 보였다. 부두의 아이 하나가 껍질을 벗긴 귤을 우리 배로 던져 주었다.",
+    "귤 한 쪽이 물에 빠졌다. 연하게 붉은 물살 속에서 새빨간 물고기 한 마리가 냉큼 받아먹었다. 그 뒤를 쫓아온 녀석들도, 돌 틈에서 머리를 내민 곰치도 죄다 붉었다.",
+    "“산이 깨어나고 뜨거운 물길이 생긴 뒤로 이 바다 물고기는 모두 저 빛깔이 됐지.” 가죽 앞치마를 두른 대장장이가 빈 허리띠를 툭 쳤다.",
+    "“여기 늘 차고 다니던 망치가 있었는데 말이야. 어제 화산왕 이그니온을 낚으러 나갔다가 놈이 배를 뒤흔드는 바람에 바다에 떨어뜨렸다네. 망치를 건져 주면 이 섬의 흑요석으로 낚싯대를 벼려 주지.”",
+    "똑, 똑. 한 박자 쉬고 다시 똑. 배 밑을 스쳐 가는 커다란 등에서 소리가 났다. 내가 뱃전을 똑같이 두드리자 붉은 비늘 한 장이 안쪽에서부터 들썩였다.",
+    "“불의 요정이 우릴 부르는 거야!” 대장장이가 몸을 내밀었다. “이그니온이 제 뜻대로 불을 쓰려고 요정을 비늘 사이에 가둬 놨다네. 저렇게 비늘을 두드려 구해 달라고 하는 거야.”",
+    "나는 물에 손을 담그고 한 번 더 뱃전을 두드렸다. “들었어. 우리가 꺼내 줄게.”"
+   ],
+   ending: [
+    "화산왕 이그니온을 낚아 올리자 들썩이던 비늘이 툭 떨어졌다. 그 틈에서 풀려난 불의 요정이 밤하늘을 한 바퀴 돌더니 내 손등에 내려앉았다.",
+    "“어디로 데려다줄까?” 요정이 우리 지도를 쫙 펼쳤다. “난 너희랑 여행하고 싶어. 여기, 얼음이 바다에 떠다닌다는 데도 가 보고 싶고!”",
+    "그날 밤, 등불 유리에서 똑, 똑. 한 박자 쉬고 다시 똑. 내가 고개를 들자 요정이 씩 웃으며 손끝으로 심지에 불을 붙였다. “이 불은 내가 켜고 싶어서 켠 거야.”"
+   ],
+   hint: "Lv.175부터 낚시할 수 있습니다. 붉은 어종 60종은 메가급 이상이며 울트라급 화산왕 이그니온은 단독으로 나타납니다.",
+   items:['smithHammer','obsidian','ignionScale']
+  },
   glacierRoad: {
    title: "빙하의 길, 북극성을 따라",
    story: [
@@ -321,7 +341,7 @@
   </details>
   <form method="dialog" class="glacierDepart"><button value="sail">빙하의 길로 출항</button></form>
   <details class="commonControls"><summary>공통 낚시 조작</summary>
-   <p>파워후킹이 적중하면 등급별 기본 확률로 MAX가 발동합니다. 일반·대어·챔피언 ${RPG.hookMaxBase.normal*100}%, 보스 ${RPG.hookMaxBase.boss*100}%, 메가급 ${RPG.hookMaxBase.mega*100}%, 울트라급 ${RPG.hookMaxBase.ultra*100}%입니다. 장비와 성장 보너스를 더한 뒤 적용하는 기본 상한은 각각 40%, 35%, 30%, 25%입니다. 메가급과 울트라급은 보스여도 해당 등급을 따릅니다. 동반 펫은 레벨에 따라 모든 등급의 상한을 1레벨 +1%p부터 200레벨 +5%p까지 올립니다. 장비와 성장 보너스로 기본 상한을 넘을 때 이 효과를 받습니다.</p>
+   <p>파워후킹이 적중하면 등급별 기본 확률로 MAX가 발동합니다. 일반·대어·챔피언 ${RPG.hookMaxBase.normal*100}%, 보스 ${RPG.hookMaxBase.boss*100}%, 메가급 ${RPG.hookMaxBase.mega*100}%, 울트라급 ${RPG.hookMaxBase.ultra*100}%입니다. 장비와 성장 보너스를 더한 뒤 적용하는 기본 상한은 각각 40%, 35%, 30%, 25%입니다. 메가급과 울트라급은 보스여도 해당 등급을 따릅니다. 동반 펫은 레벨에 따라 모든 등급의 상한을 1레벨 +1%p부터 200레벨 +5%p까지 올립니다. 이그니온 의류 4종을 모두 입으면 펫과 별도로 상한이 3%p 오릅니다. 장비와 성장 보너스로 기본 상한을 넘을 때 이 효과를 받습니다.</p>
    <p>일반 포인트에서는 메가급이 2%, 울트라급이 0.5% 확률로 등장합니다. 울트라급은 한 차례 돌진한 뒤 잠시 멈췄다가 3초간 다시 돌진합니다. 기본 경험치는 10이며 같은 무게의 일반어보다 판매가가 3배입니다. 보스는 4배를 유지합니다. 특수 포인트의 별도 보상 규칙은 그대로 적용됩니다.</p><p>입질에 맞춰 챔질하세요. 돌진할 때는 드랙을 풀어 장력을 낮추세요. 릴링 능력치가 높을수록 한 번에 더 많이 감고, 돌진 중 드랙을 풀었을 때 물고기가 가져가는 줄도 줄어듭니다. 물고기와 내 체력은 매 파이팅에서 100%로 시작합니다. 돌진 중에는 양쪽 모두 체력을 더 많이 소모합니다. 릴링보다 파워후킹 한 번의 체력 소모가 조금 더 큽니다. 체력 회복 장비는 실제 파이팅 시간 동안 작동합니다. 물고기가 0%가 되면 지쳐서 돌진이 약해지고 릴로 끌어오기 쉬워집니다. 내 체력이 50% 이하로 내려가면 릴링과 파워후킹의 회수 거리가 25% 줄어듭니다. 보관함에서 체력에 성장 포인트를 배분하면 1P당 기본 최대 체력이 ${RPG.healthPerPoint} HP 늘어납니다. 장력이 100%에 닿으면 줄이 끊어집니다. 장비 내구도는 동아Inc.에서 수리할 수 있습니다.</p></details>
   <details class="islandRecipes" hidden>
    <summary>과학자의 연구 노트 · 강화와 제작</summary>
@@ -344,7 +364,8 @@
   #voyageLog .logScene{display:block;width:100%;height:auto;border-radius:4px}
   #voyageLog .logScene:is([data-spot=kuwaIsland],[data-spot=oceanLight]){aspect-ratio:16/9;object-fit:cover;object-position:center 12%}
   #voyageLog .logScene[data-spot=oceanLight]{object-position:center 22%}
-  #voyageLog .logScene:is([data-spot=witchIsland],[data-spot=scientistIsland]){aspect-ratio:1;object-fit:cover;object-position:center top}
+  #voyageLog .logScene:is([data-spot=witchIsland],[data-spot=scientistIsland],[data-spot=volcanoIsland]){aspect-ratio:1;object-fit:cover;object-position:center top}
+  #voyageLog .logScene[data-spot=volcanoIsland]~.pencil{white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
   #voyageLog .entry p{margin:.8em 0;overflow-wrap:break-word}
   #voyageLog .pencil{color:#63533f;border-left:2px solid #917856;padding-left:12px}
   #voyageLog .keepsakes img{width:48px;height:48px;object-fit:contain;vertical-align:middle}
@@ -457,6 +478,7 @@
   witch.hidden=key!=='witchIsland';witch.open=false;
   if(key==='witchIsland')art.alt='고요한 밤바다에 나타난 마녀의 섬과 달빛 아래 불이 켜진 마을';
   if(key==='scientistIsland')art.alt='합성어가 연구소를 탈출해 점령한 과학자들의 섬 앞바다';
+  if(key==='volcanoIsland')art.alt='분화하는 화산과 용암이 흐르는 산기슭의 마을, 옅게 붉은 앞바다';
   glacier.hidden=key!=='glacierRoad';glacier.open=false;
   if(key==='glacierRoad'){
    art.alt='아침 햇살을 받은 빙하 사이에서 어부 두 명씩 탄 배 세 척이 낚시하는 모습';
@@ -482,6 +504,20 @@
    const materials=Object.entries(RPG.mobidonRecipe).map(([id,n])=>RPG.goods[id].name+' '+n+'개').join(', ');
    const cost=RPG.mobidonCraftCost.toLocaleString('ko-KR')+'코인';
    hint.textContent+=' 대기 화면에서 박사의 연구실을 여세요. '+RPG.epicEquipment.mobidonReel.name+' 제작에는 '+materials+'와 '+cost+'이 필요합니다.';
+  }
+  if(key==='volcanoIsland'){
+   const {hammerChance,hammerPity,obsidianChance,bossObsidian}=RPG.volcanoRules;
+   const rescued=BABA.shopState()?.fireFairyRescued===true;
+   if(rescued)entry.append(...page.ending.map(paragraph));
+   hint.textContent+=rescued?'\n불의 요정이 다른 포인트에서도 함께 여행합니다. 이그니온 의복을 벗어도 동행합니다.':'\n화산왕 이그니온을 처음 낚으면 비늘 속 요정의 이야기가 이어집니다.';
+   const unlocked=RPG.hasSmithHammer(BABA.hero());
+   const cost=RPG.obsidianCraftCost.toLocaleString('ko-KR')+'코인';
+   hint.textContent+='\n'+RPG.goods.smithHammer.name+'를 얻으면 대장간이 영구 개방됩니다. 망치를 찾기 전까지 랜딩에 성공할 때마다 획득 확률은 '+Math.round(hammerChance*100)+'%입니다. 계속 나오지 않으면 '+hammerPity+'번째 성공 시 반드시 얻습니다.';
+   hint.textContent+='\n흑요석은 처음부터 모을 수 있습니다. 일반 어종은 '+Math.round(obsidianChance*100)+'% 확률로 1개, 보스는 반드시 '+bossObsidian+'개를 줍니다. 쌍걸이도 망치와 흑요석 획득 기회는 각각 한 번입니다.';
+   hint.textContent+='\n'+RPG.epicEquipment.obsidianRod.name+' 제작에는 흑요석 '+RPG.obsidianRecipe.obsidian+'개와 '+cost+'이 필요합니다. 망치는 사라지지 않습니다.';
+   hint.textContent+='\n화산왕 이그니온을 낚을 때마다 비늘 1개를 얻습니다. 대장간에서 이그니온 의복을 만드는 데 필요한 비늘은 '+Object.entries(RPG.ignionRecipe).map(([id,n])=>RPG.goods[id].name.replace('이그니온의 ','')+' '+n+'개').join(' · ')+'입니다.';
+   hint.textContent+='\n'+RPG.ignionSetEffect+' · 네 부위를 모두 착용하면 붉은 오로라가 나타나고 불의 요정이 더 밝게 빛납니다.';
+   hint.textContent+=unlocked?'\n대장간 개방 · 대기 화면에서 대장장이를 누르세요.':'\n망치 찾는 중 · 랜딩 성공 '+RPG.smithHammerMisses(BABA.shopState())+' / '+hammerPity+'회';
   }
   if(key==='crystalCastle'&&castleOpen){
    entry.append(paragraph('두 기사를 모두 낚자 정문이 열렸다. 우리를 맞으러 나온 여왕은 옷깃의 무늬를 보더니 성의 도서관에 있는 책을 기억해 냈다. 그림 속 아이들이 우리와 똑같은 옷을 입고 있었다고 한다.'),
