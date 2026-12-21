@@ -20,8 +20,8 @@ function setupHarborCaptain({BABA,RPG,api,available,refresh}){
    <small>거대 무역항</small><h2 id="captainTitle">미스터 로빈슨</h2>
    <p id="captainSpeech"></p>
    <div class="captainPair" hidden>
-    <figure><img src="rpg/harbor/robinsonMap.svg" alt=""><figcaption>로빈슨의 지도</figcaption></figure>
-    <figure><img src="rpg/harbor/robinsonCompass.svg" alt=""><figcaption>로빈슨의 나침반</figcaption></figure>
+    <figure><img data-gift="robinsonMap" alt=""><figcaption>로빈슨의 지도</figcaption></figure>
+    <figure><img data-gift="robinsonCompass" alt=""><figcaption>로빈슨의 나침반</figcaption></figure>
    </div>
    <p class="captainNote" role="status"></p>
    <footer><button type="button" class="later">나중에</button><button type="button" class="accept" autofocus></button></footer>
@@ -49,6 +49,10 @@ function setupHarborCaptain({BABA,RPG,api,available,refresh}){
  }
  function show(mode){
   const gifts=mode==='gifts',intro=mode==='first';
+  // Load the same art as the bag while the captain speaks.
+  if(intro)for(const img of dialog.querySelectorAll('img[data-gift]:not([src])')){
+   img.src=BABA.shopImage(img.dataset.gift);
+  }
   dialog.dataset.step=mode;
   el('.captainArt').hidden=gifts;
   el('.captainPair').hidden=!gifts;

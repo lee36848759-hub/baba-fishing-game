@@ -486,7 +486,7 @@ body[data-road-whiteout] #exitOverlay{z-index:102}
 #catchTreasure[data-crafted] #catchTreasureEffect{grid-area:stats;align-self:start;display:grid;gap:.22rem;margin:0;line-height:1.4;font-size:.93rem;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #catchTreasure[data-crafted] button{grid-area:ok;width:100%;min-height:44px;margin-top:.55rem;border:0;border-radius:9px;background:#f4cd80;color:#322411;font-weight:700}
 #portShop .portStatus .craftReplay,#islandLab #labStatus .craftReplay{display:block;margin-top:.6rem;min-height:44px;width:100%}
-</style><link rel="stylesheet" href="rpg/port/shops.css?v=menu-grid-1"><link rel="stylesheet" href="rpg/pets/ui.css?v=pet-growth-1"><link rel="stylesheet" href="rpg/fight-feedback.css?v=1">
+</style><link rel="stylesheet" href="rpg/port/shops.css?v=harbor-wood-1"><link rel="stylesheet" href="rpg/pets/ui.css?v=pet-growth-1"><link rel="stylesheet" href="rpg/fight-feedback.css?v=1">
 <link rel="stylesheet" href="rpg/ghost/combat.css?v=touch-release-2"><style>
 #saleNotice{width:min(92vw,420px);max-height:85dvh;padding:18px;border:2px solid #c19662;border-radius:14px;background:#482b18;color:#fff3da;font:inherit}
 #saleNotice::backdrop{background:#140e09ae}
@@ -708,7 +708,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
 }
 #rpgTabs #wingBagOpen{background:#f8d388;color:#3b2609}
 </style><link rel="stylesheet" href="rpg/raid/contest.css?v=monthly-play-1"><link rel="stylesheet" href="rpg/ocean/rank.css?v=monthly-play-1"><link rel="stylesheet" href="rpg/dark/play.css?v=monthly-play-1"><link rel="stylesheet" href="rpg/poseidon/play.css?v=wing-aura-1"><link rel="stylesheet" href="rpg/points/picker.css?v=monthly-play-1"><link rel="stylesheet" href="rpg/mail/entry.css?v=1"><link rel="stylesheet" href="rpg/mail/panel.css?v=delete-1"><link rel="stylesheet" href="rpg/admin/notice.css?v=1"><link rel="stylesheet" href="rpg/dialogs.css?v=picker-close-2"><link rel="stylesheet" href="rpg/crystal/combat.css?v=1">
-<link rel="stylesheet" href="rpg/harbor/play.css?v=gift-1">
+<link rel="stylesheet" href="rpg/harbor/play.css?v=gift-art-2">
 </head><body data-phase="menu"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
 <small>흑해로 가는 길　·　1 / 2</small>
 <h2 id="roadTitle">챔피언 대어 랜딩 성공!</h2>
@@ -890,7 +890,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
 <script src="rpg/harbor/species.js?v=1"></script>
 <script src="rpg/harbor/scene.js?v=jetty-2"></script>
 <script src="rpg/harbor/duel.js?v=robinson-rush-1"></script>
-<script src="rpg/harbor/captain.js?v=gift-1"></script>
+<script src="rpg/harbor/captain.js?v=gift-art-2"></script>
 <script src="rpg/volcano/forge.js?v=ember-3"></script>
 <script src="rpg/volcano/scene.js?v=lava-1"></script>
 <script src="rpg/witch/species.js?v=seri-1"></script>
@@ -1000,7 +1000,8 @@ const BABA = (() => {
  for(const id of ['eclipseRing','predatorNecklace','fullMoonJig','moonScale'])registerAsset(id,'rpg/dark/'+id+'.webp');
  for(const id of RPG.captainGear)registerAsset(id,'rpg/ghost/'+id+(id==='soulNecklace'?'.svg':'.webp')+'?v=paint-2');
  for(const id of RPG.crystalGear)registerAsset(id,'rpg/crystal/'+id+'.webp?v=paint-1');
- for(const id of ['robinsonMap','robinsonCompass','robinsonBelt'])registerAsset(id,'rpg/harbor/'+id+'.svg');
+ for(const id of ['robinsonMap','robinsonCompass'])registerAsset(id,'rpg/harbor/'+id+'.webp');
+ registerAsset('robinsonBelt','rpg/harbor/robinsonBelt.svg');
  for(const id of ['smithHammer','obsidian','obsidianRod','ignionScale',...Object.keys(RPG.ignionRecipe)])registerAsset(id,'rpg/volcano/'+id+'.webp');
  registerAsset('blazingRod','rpg/volcano/blazingRod.webp?v=ember-3');
  for(const id of ['machineHeart','mobidonReel'])registerAsset(id,'rpg/scientist/'+id+'.webp');

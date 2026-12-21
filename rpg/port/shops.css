@@ -96,7 +96,7 @@
 
 /* Reuse the lobby's timber. Crop a single plank for each control. */
 #rpgPanel:is([data-section=shop],[data-section=bakery],[data-section=papa],[data-section=pets]),
-#portShop,#tradeConfirm,#saleNotice,#shopSources,#menu .rpgNav,dialog.babaDialog{
+#portShop,#tradeConfirm,#saleNotice,#shopSources,#menu .rpgNav,dialog.babaDialog,#captainVisit[data-step=gifts]{
  --shop-pin:radial-gradient(circle at 40% 32%,#ffedb3 0 9%,#d7a258 16%,#84502a 38%,#31180d 52%,transparent 60%);
  --shop-surface:
   var(--shop-pin) left 4px top 4px/9px 9px no-repeat,
