@@ -68,7 +68,7 @@ function setupOceanRanking({api,member,month}){
    leaders.append(list);
   }catch(e){if(seq===version&&owner===key())leaders.textContent='랭킹 조회 실패 · '+e.message}
  }
- chooser.setAttribute('role','group');chooser.setAttribute('aria-label','월간 미니게임 종목');
+ chooser.setAttribute('role','group');chooser.setAttribute('aria-label','월간 종목별 랭킹');
  const buttons=[];
  for(const [event,[label,heading]] of Object.entries(events)){
   const button=document.createElement('button');
