@@ -145,7 +145,7 @@ test('the crafted icon stays alight from C +0 to S +7 without changing crystal o
  assert.equal(thumbnail('crystalRod',{art:'crystalRod',grade:'A'}),'crystalRod');
 });
 
-test('the full-set fairy follows the angler and jump across points, with no toolbar duplicate',()=>{
+test('the full-set fairy follows the angler on deck, stays off fight controls and returns after landing',()=>{
  const noop=()=>{},draws=[],body=new Set(),hero={hero:'robin',x:157,ground:329,lift:0,bodyHeight:167};
  const art={createRadialGradient:()=>({addColorStop:noop}),fillRect:noop,drawImage:noop};
  let wing={dx:-5},locate,loaded=false;
@@ -172,8 +172,20 @@ test('the full-set fairy follows the angler and jump across points, with no tool
  body.add('data-fire-fairy');
  wing=null;v.phase='waiting';hero.hero='chopper';hero.bodyHeight=92;
  draw();assert.ok(draws.at(-1).x>hero.x&&draws.at(-1).x<hero.x+45);
- body.clear();draw();assert.equal(draws.length,3);
+ // The live camera calls drawStage only outside a first-person fight.
+ const frame=section('function draw(){','// Fishing pause freezes simulation time');
+ assert.match(frame,/const firstPerson=phase==='fight'/);
+ const camera=frame.slice(frame.indexOf('if(firstPerson){',frame.indexOf('scenery();')),frame.indexOf('ctx.restore();drawCameraCut()'));
+ const paint=vm.runInContext('(firstPerson)=>{'+camera+'}',Object.assign(v,{
+  fightPoint:'volcanoIsland',drawFight:noop,shockAge:null,glassFrame:null,whaleFrame:null,
+  drawStunStamp:noop,drawKeeperLight:noop,drawBungman:noop,criticalReel:null,
+  bellSignalUntil:0,maxHookUntil:0
+ }));
+ v.phase='fight';paint(true);assert.equal(draws.length,3);
+ v.phase='outcome';v.resultWon=true;v.landedCatch={loc:'volcanoIsland'};
+ paint(false);assert.equal(draws.length,4);
+ body.clear();paint(false);assert.equal(draws.length,4);
  const css=read('rpg/volcano/forge.css');
- assert.match(css,/body\[data-fire-fairy\] #rpgPanel\[data-section=bag\] \.roomActor::after/);
- for(const line of css.split('\n').filter(line=>line.includes('#gameTools::before')))assert.match(line,/data-fire-fairy.*data-phase=fight/);
+ assert.match(css,/body\[data-fire-fairy\]:not\(\[data-phase=fight\]\) #rpgPanel\[data-section=bag\] \.roomActor::after/);
+ assert.doesNotMatch(css,/#gameTools::before/);
 });
