@@ -84,6 +84,10 @@ const PointPicker=(()=>{
   function picture(key){
    const thumb=span('pointView');
    thumb.setAttribute('aria-hidden','true');
+   if(key==='tradeHarbor'){
+    thumb.style.background='url("rpg/harbor/harbor.webp") center 35% / cover no-repeat';
+    return thumb;
+   }
    if(key==='volcanoIsland'){
     thumb.style.background='url("rpg/volcano/island.webp") center 14% / cover no-repeat';
     return thumb;
@@ -142,6 +146,7 @@ const PointPicker=(()=>{
    const lock=lockFor(point,state,hero);
    if(point.key==='kuwaIsland')point.detail='무지갯빛 어종 50종 · 쿠와 지그 '+(hero?.bag?.kuwaJig||0)+'개';
    else if(point.key==='scientistIsland')point.detail='메가급 이상 합성어 60종 · 울트라급 포식왕 모비돈 · 기계 심장 '+(hero?.bag?.machineHeart||0)+'개';
+   else if(point.key==='tradeHarbor')point.detail='챔피언급 이상 20종 · 선원 3명과 로빈슨 선장의 4연전'+(RPG.canFinishJourney(hero)?' · 지도와 나침반 보유':'');
    else if(point.key==='volcanoIsland')point.detail='메가급 이상 붉은 어종 60종 · 울트라급 화산왕 이그니온 · 흑요석 '+(hero?.bag?.obsidian||0)+'개 · '+(RPG.hasSmithHammer(hero)?'대장간 개방':'망치 찾는 중');
    else if(point.key==='witchIsland')point.detail='보스 19종 · 정수 '+(hero?.bag?.soulEssence||0)+'개 · 의류 조각 '+(hero?.bag?.witchFragment||0)+'개';
    else if(point.key==='glacierRoad')point.detail=RPG.snowCount(hero)===4?GlacierCombat.protection:GlacierCombat.limits+' · 울트라 보스 2종 중 1마리';

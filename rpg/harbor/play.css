@@ -1,0 +1,30 @@
+#harborRound{
+ width:min(92vw,410px);max-height:90dvh;overflow:auto;box-sizing:border-box;
+ background:linear-gradient(160deg,#123f50,#082734 65%,#0b313a);color:#fff6dd;
+ border:2px solid #d6ad65;border-radius:16px;padding:0;box-shadow:0 16px 58px #00131c99;
+ text-align:center;word-break:keep-all;font-family:inherit;
+}
+#harborRound::backdrop{background:#02141daa}
+#harborRound .quay{position:relative;height:clamp(88px,24dvh,183px);overflow:hidden;
+ background:linear-gradient(0deg,#123747,transparent 42%),url(harbor.webp) center 38%/cover;border-bottom:1px solid #c99c56}
+#harborRound img{height:124%;width:68%;object-fit:contain;object-position:center top;margin-top:6px;filter:drop-shadow(2px 5px 5px #05263299)}
+#harborRound section{padding:16px 20px 18px}
+#harborRound small{font-size:13px;font-weight:800;color:#93e1d9;letter-spacing:.06em}
+#harborRound h2{font-size:clamp(20px,5.3vw,26px);margin:6px 0 9px;color:#ffe4a1;text-shadow:0 2px #001b22}
+#harborRound p{font-size:15px;line-height:1.57;margin:0 0 10px;white-space:pre-line}
+#harborStatus{display:block;color:#b2dfed;font-size:13px;line-height:1.45;white-space:pre-line}
+#harborRound footer{display:flex;gap:8px;margin-top:15px}
+#harborRound button{min-height:44px;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:800}
+#harborGo{flex:1;background:linear-gradient(#ffe8ab,#e8ad52);border:1px solid #f7cf85;color:#39220f}
+#harborBack{color:#d3e9eb;background:#153844;border:1px solid #69919b}
+#harborGauge{padding:4px 8px;border:1px solid #dfb36d99;background:#092635ec;border-radius:9px;font-size:12px;line-height:1.35;font-weight:750;color:#ffdfa3}
+#harborGauge>span{display:flex;justify-content:space-between;gap:4px;align-items:center}
+#harborGauge b{color:#ffeeca;font-variant-numeric:tabular-nums}
+#harborGauge i{display:block;height:5px;border-radius:5px;background:#d9af6360;overflow:hidden;margin:4px 0 1px}
+#harborGauge em{display:block;height:100%;background:linear-gradient(90deg,#cf7046,#ffc064);transform:scaleX(0);transform-origin:left}
+#harborGauge[data-tug] i{display:none}
+#harborCast:not([hidden]){position:fixed;z-index:6;top:38%;left:50%;transform:translateX(-50%);font-weight:900;color:#ffe2a8;background:linear-gradient(90deg,transparent,#321319ea 15% 85%,transparent);text-align:center;min-width:min(92vw,360px);padding:9px 20px;font-size:clamp(17px,4vw,23px);pointer-events:none;text-shadow:0 1px 2px #000}
+#harborCast[data-guard]{background:linear-gradient(90deg,transparent,#063940ec 15% 85%,transparent);color:#aaf8ed}
+body[data-harbor-tug] #progressBar{background:linear-gradient(90deg,#fd9b60,#ffe4aa,#58e3cf)!important}
+body[data-harbor-tug] #progressBar::after{content:"";position:absolute;right:0;top:0;width:2px;height:100%;background:white}
+@media(max-height:510px){#harborRound .quay{height:74px}#harborRound section{padding:10px 14px}#harborRound p{font-size:13px}#harborRound footer{margin-top:8px}#harborGauge{font-size:10px}}

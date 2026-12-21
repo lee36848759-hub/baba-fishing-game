@@ -128,12 +128,13 @@ function createAdminTestSession(RPG,owner,initialHero){
   const choices=new Map();
   for(const {value:location} of point.options){
    if(location==='descendantsSea'||location==='darkSea'||location==='kuwaIsland'||location==='oceanLight')continue;
-   const bosses=location==='witchIsland'?waters.witchIsland:location==='poseidonSea'?['포세이돈']:location==='blackRoad'?blackRoadBosses:
+   const bosses=location==='tradeHarbor'?['미스터 로빈슨']:location==='witchIsland'?waters.witchIsland:location==='poseidonSea'?['포세이돈']:location==='blackRoad'?blackRoadBosses:
     waters[location].slice(0,['scylla','crystalCastle','glacierRoad'].includes(location)?2:1);
    for(const name of bosses){
     const key=location+'/'+name;
     choices.set(key,{location,name});
     const label=location==='poseidonSea'?'포세이돈 · 3연전 건너뛰고 마지막 연출':
+     location==='tradeHarbor'?'미스터 로빈슨 · 거대 무역항 최종 줄다리기':
      fishDisplayName(name)+(location==='crystalCastle'?' 먼저':'')+' · '+names[location];
     picker.add(new Option(label,key));
    }

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+ <title>로빈슨의 나침반</title>
+ <defs>
+  <linearGradient id="rim" x2=".56" y2="1">
+   <stop stop-color="#b1641f"/><stop offset=".2" stop-color="#fff6af"/><stop offset=".4" stop-color="#f7b042"/><stop offset=".62" stop-color="#8d4212"/><stop offset=".78" stop-color="#ffdc74"/><stop offset="1" stop-color="#ae511e"/>
+  </linearGradient>
+  <radialGradient id="face" cx=".46" cy=".43" r=".56">
+   <stop stop-color="#26888a"/><stop offset=".65" stop-color="#0b5065"/><stop offset="1" stop-color="#082138"/>
+  </radialGradient>
+  <path id="point" d="M0-51 6-12 0 0-6-12Z" fill="#f1ce78"/>
+  <path id="darkpoint" d="M0-51 6-12 0 0Z" fill="#a47742"/>
+  <g id="ray"><use href="#point"/><use href="#darkpoint"/></g>
+ </defs>
+ <g stroke="#472714" stroke-width="4">
+  <path fill="url(#rim)" fill-rule="evenodd" stroke-width="3" d="M80 21a16 16 0 1 0 32 0 16 16 0 1 0-32 0M88 21a8 8 0 1 0 16 0 8 8 0 1 0-16 0"/>
+  <path d="M82 28h28v18H82z" fill="url(#rim)"/>
+  <circle cx="96" cy="109" r="76" fill="#884319"/>
+  <circle cx="96" cy="105" r="77" fill="url(#rim)"/>
+  <circle cx="96" cy="105" r="65" fill="url(#face)"/>
+ </g>
+ <g transform="translate(96 105)">
+  <circle r="70" fill="none" stroke="#ffe99e" stroke-width="2"/>
+  <circle r="60" fill="none" stroke="#f5d485" stroke-width="5" stroke-dasharray="1.85 6"/>
+  <circle r="37" fill="none" stroke="#bd9a5a" stroke-width="2"/>
+  <g transform="rotate(45) scale(.78)">
+   <use href="#ray"/><use href="#ray" transform="rotate(90)"/><use href="#ray" transform="rotate(180)"/><use href="#ray" transform="rotate(270)"/>
+  </g>
+  <use href="#ray"/><use href="#ray" transform="rotate(90)"/><use href="#ray" transform="rotate(180)"/><use href="#ray" transform="rotate(270)"/>
+  <g transform="rotate(26)" stroke="#321c18" stroke-width="2.5" stroke-linejoin="round">
+   <path d="M0-60 12 1 0 59-12 1Z" fill="#ffdebf"/>
+   <path d="M0-60 12 1 0 10-12 1Z" fill="#f3432e"/>
+   <path d="M0-60 12 1 0 10Z" fill="#8a2426" stroke="none"/>
+   <path d="M0 59-12 1 0 10Z" fill="#9dc6d0" stroke="none"/>
+   <circle r="10" fill="url(#rim)"/><circle r="4" fill="#f8ee9a" stroke-width="1.5"/>
+  </g>
+  <path d="M-54-18C-27-74 36-69 55-25Q15-39-42 16Z" fill="#fff" opacity=".13"/>
+ </g>
+</svg>

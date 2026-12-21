@@ -109,6 +109,10 @@ function forgeAccessoryStats(id){
   case 'predatorNecklace':
    change('릴링 파워',fight.predatorWind);miss();
    change('30% 이하 추가 릴링',fight.predatorFinish);break;
+  case 'robinsonBelt':
+   limit();change('버티기 장력 증가량',fight.holdTension);
+   if(fight.harborCounter)add('선장의 반격 회수 거리',50);
+   break;
   case 'ancientRoyalCrown':case 'knightBelt':
    limit();wind();
    if(fight.beltStunSeconds){chance('MAX 기절 확률',fight.beltStunChance);stun(fight.beltStunSeconds)}

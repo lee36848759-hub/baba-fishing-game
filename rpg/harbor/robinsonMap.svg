@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+ <title>로빈슨의 지도</title>
+ <defs>
+  <linearGradient id="vellum" x2="1" y2=".25">
+   <stop stop-color="#ad5b21"/><stop offset=".13" stop-color="#ffe3a2"/><stop offset=".38" stop-color="#f4c174"/><stop offset=".42" stop-color="#fff4c1"/><stop offset=".7" stop-color="#f5d08b"/><stop offset="1" stop-color="#b16226"/>
+  </linearGradient>
+  <linearGradient id="roll" x2=".15" y2="1">
+   <stop stop-color="#ffe69a"/><stop offset=".25" stop-color="#fff7d7"/><stop offset=".72" stop-color="#e19a4b"/><stop offset="1" stop-color="#a3511b"/>
+  </linearGradient>
+ </defs>
+ <g transform="rotate(-13 96 96)" stroke="#563120" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <path fill="#8a4525" d="M43 22h122c27 0 24 34-1 34H48Zm-14 112h112v36H27c-26-2-22-37 2-36Z"/>
+  <path fill="url(#vellum)" d="M32 51Q23 22 47 22h116c-24 6-11 29-8 51l-5 8 6 2q1 28-10 53l7 17q2 17-19 17H26q-14-1-14-17 33-16 28-70l7-6-9-2Z"/>
+  <path fill="#69aca5" fill-opacity=".55" stroke="#996331" stroke-width="2" d="M43 48h98q12 63-8 94H32q25-38 11-94Z"/>
+  <path fill="#d7c372" stroke="#825128" stroke-width="2" d="M46 53l14 6 8 12 16 5-8 11-14-1-4 11-10 2q4-18-2-46Zm90 89H78l3-15 12-10 7 8 10-9 6-14 11-6 1-15 15-8q5 48-7 69Z"/>
+  <path fill="#f1df97" stroke-width="2" d="M67 103l6-7 10 5-8 6Zm25-29 5-12 11 9-6 10Z"/>
+  <path fill="url(#roll)" d="M32 57Q15 22 46 22h119q-23 5-14 33Z"/>
+  <path fill="url(#roll)" d="M13 153q13 1 11-17h113q27 6 13 28-5 6-18 6H24q9-3 12-12Z"/>
+  <path fill="#905126" d="M11 153q1-20 16-16 12 4 8 22-2 12-12 11-12 0-12-17Z"/>
+  <path fill="none" stroke="#ffe7a4" stroke-width="3" d="M25 150q-6-1-4 6t7 2q3-13-5-15M46 29h82M44 142h91"/>
+  <path fill="none" stroke="#b03823" stroke-width="4" stroke-dasharray="4 7" d="M63 74q40-4 31 23t22 18"/>
+  <circle fill="#fcf0b2" stroke="#a8381c" stroke-width="3" cx="63" cy="74" r="6"/>
+  <path fill="none" stroke="#bc3321" stroke-width="6" d="M111 104l15 17m0-17-15 17"/>
+  <path fill="#f8cb5a" stroke-width="1.8" d="M123 53l3 13 13 3-13 3-3 14-3-14-13-3 13-3Z"/>
+ </g>
+</svg>

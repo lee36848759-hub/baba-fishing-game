@@ -47,9 +47,14 @@ test('the picker preserves numbers, ratings, fishing levels and extra conditions
  assert.equal(volcano.level,175);
  assert.equal(volcano.chapter,2);
  assert.match(volcano.detail,/60종.*화산왕 이그니온/);
+ const harbor=byKey('tradeHarbor');
+ assert.equal(harbor.title,'26. 거대 무역항');
+ assert.equal(harbor.level,183);
+ assert.equal(harbor.chapter,2);
+ assert.match(harbor.detail,/챔피언급 이상 20종.*선원 3명.*로빈슨/);
 });
 
-test('a new player can visit all 25 destinations and read each corresponding log without starting a trip',()=>{
+test('a new player can visit all 26 destinations and read each corresponding log without starting a trip',()=>{
  const RPG=vm.runInNewContext(read('rpg/model.js')+';RPG');
  const state=RPG.fresh();RPG.command(state,'create','nami');
  const BABA={shopState:()=>state,hero:()=>RPG.current(state),shopImage:key=>key+'.webp'};
@@ -86,9 +91,9 @@ test('a new player can visit all 25 destinations and read each corresponding log
  const context=vm.createContext({RPG,BABA,document,Event,Image:class{},window:new Element(),BabaDialog:{picker(){}},
   Option:class{constructor(label,key){this.textContent=label;this.value=key}},
   GlacierCombat:{limits:'30초'},DarkSea:{draw(){}},PoseidonSea:{draw(){}},DarkTrial:{ultraChance:.0125}});
- for(const file of ['rpg/points/picker.js','rpg/gate/logbook.js'])vm.runInContext(read(file),context);
+ for(const file of ['rpg/harbor/duel.js','rpg/points/picker.js','rpg/gate/logbook.js'])vm.runInContext(read(file),context);
  const page=book.querySelector('select'),nav=book.querySelector('.logNav');
- assert.equal(page.length,25);
+ assert.equal(page.length,26);
  assert.deepEqual(page.options.map(o=>o.value),points.map(p=>p.key));
  for(const p of points){
   ids.choosePoint.dispatchEvent(new Event('click'));
@@ -114,6 +119,21 @@ test('a new player can visit all 25 destinations and read each corresponding log
    assert.ok(row.children[0].style.background.includes('rpg/scientist/island.webp'));
    assert.equal(book.querySelector('.logScene').src,'rpg/scientist/island.webp');
    assert.match(book.querySelector('.pencil').textContent,/울트라급.*20%.*기계 심장.*모비돈의 심장 릴/);
+  }
+  if(p.key==='tradeHarbor'){
+   assert.ok(row.children[0].style.background.includes('rpg/harbor/harbor.webp'));
+   assert.equal(book.querySelector('.logScene').src,'rpg/harbor/harbor.webp');
+   const story=book.querySelector('.entry').children.map(e=>e.textContent).join('');
+   assert.match(story,/고향으로 가는 길.*미스터 로빈슨.*나를 이기면 알려 주지/);
+   assert.doesNotMatch(story,/작은 만/);
+   assert.match(book.querySelector('.pencil').textContent,/Lv\.183.*20종.*출조 1회[\s\S]*메가급[\s\S]*일반급 선원[\s\S]*챔피언급 로빈슨[\s\S]*스턴.*데스.*카운터 무효/);
+   const rewards=book.querySelector('.harborRewards');
+   assert.equal(rewards.hidden,false);
+   rewards.open=true;rewards.ontoggle();
+   const [image,gearName,effect]=rewards.querySelector('.gearList').children[0].children;
+   assert.equal(image.src,BABA.shopImage('robinsonBelt'));
+   assert.match(gearName.textContent,/로빈슨의 벨트.*183/);
+   assert.match(effect.textContent,/선장의 반격/);
   }
   if(p.key==='volcanoIsland'){
    assert.match(row['aria-label'],/메가급 이상 붉은 어종 60종.*울트라급 화산왕 이그니온.*흑요석 0개.*망치 찾는 중/);
@@ -150,8 +170,10 @@ test('a new player can visit all 25 destinations and read each corresponding log
   book.close();
  }
  ids.openLogbook.onclick();
- assert.equal(page.value,'volcanoIsland');
+ assert.equal(page.value,'tradeHarbor');
  assert.equal(nav.querySelector('.next').disabled,true);
+ nav.querySelector('.prev').onclick();assert.equal(page.value,'volcanoIsland');
+ assert.equal(book.querySelector('.harborRewards').hidden,true);
  nav.querySelector('.prev').onclick();assert.equal(page.value,'scientistIsland');
  nav.querySelector('.prev').onclick();assert.equal(page.value,'witchIsland');
  assert.equal(book.querySelector('.witchRewards').hidden,false);
@@ -160,7 +182,7 @@ test('a new player can visit all 25 destinations and read each corresponding log
  nav.querySelector('.prev').onclick();assert.equal(page.value,'kuwaIsland');
  nav.querySelector('.prev').onclick();assert.equal(page.value,'glacierRoad');
  nav.querySelector('.next').onclick();assert.equal(page.value,'kuwaIsland');
- assert.equal(spot.value,'volcanoIsland');
+ assert.equal(spot.value,'tradeHarbor');
  book.close();
  assert.equal(JSON.stringify(state),before);
  BABA.hero().xp=RPG.xpForLevel(149);
@@ -170,28 +192,29 @@ test('a new player can visit all 25 destinations and read each corresponding log
  BABA.hero().xp=RPG.xpForLevel(150);
  ids.choosePoint.dispatchEvent(new Event('click'));
  const locked=()=>[...ids.one.children,...ids.two.children].filter(row=>row['aria-label'].includes('둘러보기')).map(row=>row.value);
- assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland','volcanoIsland']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland','volcanoIsland','tradeHarbor']);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(159);
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland','volcanoIsland']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland','volcanoIsland','tradeHarbor']);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(160);
  BABA.hero().bag.machineHeart=2;
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','volcanoIsland']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','volcanoIsland','tradeHarbor']);
  assert.match(ids.two.children.find(row=>row.value==='scientistIsland')['aria-label'],/낚시 Lv\.160.*기계 심장 2개/);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(174);
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','volcanoIsland']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','volcanoIsland','tradeHarbor']);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(175);
  BABA.hero().bag.obsidian=9;
  state.smithHammerMisses=59;
  const volcano=()=>ids.two.children.find(row=>row.value==='volcanoIsland')['aria-label'];
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','tradeHarbor']);
+ spot.value='volcanoIsland';
  assert.match(volcano(),/낚시 Lv\.175.*흑요석 9개.*망치 찾는 중/);
  ids.pointPicker.close();
  ids.openLogbook.onclick();
@@ -207,4 +230,26 @@ test('a new player can visit all 25 destinations and read each corresponding log
  assert.doesNotMatch(book.querySelector('.pencil').textContent,/망치 찾는 중/);
  assert.equal(book.querySelector('.keepsakes').children[0].src,'smithHammer.webp');
  book.close();
+ spot.value='tradeHarbor';
+ BABA.hero().xp=RPG.xpForLevel(182);
+ ids.choosePoint.dispatchEvent(new Event('click'));
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','tradeHarbor']);
+ ids.pointPicker.close();
+ BABA.hero().xp=RPG.xpForLevel(183);
+ ids.choosePoint.dispatchEvent(new Event('click'));
+ assert.deepEqual(locked(),['blackRoad','crystalCastle']);
+ ids.pointPicker.close();
+ BABA.hero().bag.robinsonMap=1;
+ ids.openLogbook.onclick();
+ const text=()=>book.querySelector('.entry').children.map(e=>e.textContent).join('');
+ assert.doesNotMatch(text(),/작은 만/);
+ book.close();
+ BABA.hero().bag.robinsonCompass=1;
+ const winnings=JSON.stringify(state);
+ ids.openLogbook.onclick();
+ assert.match(text(),/작은 만.*아마 너희 고향은 이쪽일 거야/);
+ assert.match(book.querySelector('.pencil').textContent,/지도와 나침반을 모두 보관 중/);
+ assert.equal(book.querySelector('.keepsakes').children.length,4);
+ book.close();
+ assert.equal(JSON.stringify(state),winnings);
 });

@@ -267,6 +267,28 @@
    hint: "Lv.175부터 낚시할 수 있습니다. 붉은 어종 60종은 메가급 이상이며 울트라급 화산왕 이그니온은 단독으로 나타납니다.",
    items:['smithHammer','obsidian','ignionScale']
   },
+  tradeHarbor: {
+   title: "거대 무역항, 고향으로 가는 길",art:'rpg/harbor/harbor.webp',
+   story: [
+    "해가 중천에 떴는데도 갑판이 어두웠다. 고개를 드니 옆을 지나는 범선 한 척이 해를 가리고 있었다. 그 배에 매달린 구명정이 우리 배만 했다.",
+    "부두 끝까지 그런 범선이 줄지어 있었다. 한쪽에서는 계피 자루를 내리고 다른 쪽에서는 비단을 실었다. 어디서 온 배냐고 묻는 말에 대답하고 나니 문득 우리도 물어볼 게 생각났다.",
+    "“혹시 저희 고향으로 가는 길을 아세요?”",
+    "물동이를 들고 있던 선원이 우리 등 뒤를 가리켰다. 선장 모자를 쓴 키 큰 사내가 하얀 수염을 쓸어내렸다. 걷어붙인 소매 아래로 굵은 팔뚝의 근육이 꿈틀거렸다. 이 항구의 주인, 미스터 로빈슨이었다.",
+    "“고향으로 가는 길이라. 나를 이기면 알려 주지!”",
+    "선장이 손가락을 튕기자 선원 셋이 낚싯대를 들고 나왔다. 첫 번째 선원이 내 옆에 섰다. “먼저 한 마리 낚는 사람이 이기는 거야.” 두 번째 선원이 웃었다. “내 차례엔 메가급부터 쳐 주지.”",
+    "세 번째 선원은 건너편 부두에서 내 쪽으로 낚싯줄을 던졌다. “우리 둘은 줄을 서로 묶자고. 먼저 물에 빠지는 쪽이 지는 거야!”",
+    "“마지막은 나랑 한판이다.” 로빈슨이 허리띠를 단단히 조였다. “나도 저 친구랑 같은 방식으로 하겠네.”"
+   ],
+   ending: [
+    "풍덩! 선장의 모자가 물 위에 동동 떴다. 부두가 쩌렁쩌렁 울리도록 선원들이 환호했다.",
+    "“푸하하! 이거 제대로 당했구먼. 약속은 지켜야지.” 부두에 올라선 로빈슨이 수염에서 물을 짜내고는 선원에게 가죽 가방을 받아 왔다.",
+    "선장이 지도 한 장을 바닥에 펼치고 황동 나침반을 내 손에 쥐여 주었다. 커다란 손가락이 지도의 바닷길을 따라 쭉 미끄러지다 작은 만 하나에 멈췄다.",
+    "“아마 너희 고향은 이쪽일 거야. 이 나침반과 지도를 보면서 이쪽으로 쭉 가면 돼.”",
+    "손가락을 떼자 작고 익숙한 해안선이 드러났다. 어릴 적 낚시를 하던 방파제가 저기였지. 우리는 한동안 아무 말 없이 지도를 들여다보았다."
+   ],
+   hint: "Lv.183부터 참가할 수 있습니다. 항구의 어종 20종은 모두 챔피언급 이상입니다. 출조 1회로 네 경기에서 모두 이겨야 조과와 보상을 받습니다.\n1차전은 아무 물고기나, 2차전은 메가급 또는 울트라급 한 마리를 선원보다 먼저 낚으세요.\n3차전은 일반급 선원, 결승은 챔피언급 로빈슨과의 줄다리기입니다. 릴링·드랙·버티기·파워후킹을 사용해 상대를 먼저 바다에 빠뜨리세요.",
+   items:['robinsonMap','robinsonCompass']
+  },
   glacierRoad: {
    title: "빙하의 길, 북극성을 따라",
    story: [
@@ -331,6 +353,12 @@
    <p>대기 화면 오른쪽의 이누이트 장인에게 고래가죽과 고래수염을 1개씩 건네면 원하는 부위 하나를 만들 수 있습니다. 설원 모자, 상의, 하의, 부츠를 모두 갖추면 옷이 순백색으로 변하고 <b>빙하의 가호</b>가 발동합니다.</p>
    <div class="gearList"></div>
   </details>
+  <details class="harborRewards" hidden>
+   <summary>로빈슨 선장의 선물과 벨트</summary>
+   <p>결승에서 처음 이기면 로빈슨의 지도와 나침반을 받습니다. 최종 엔딩에서는 두 가지를 모두 소지해야 합니다. 착용할 필요 없이 보관함에 영구 보관되며 판매·거래·우편 전송·삭제가 불가능합니다.</p>
+   <p>결승에서 이기면 낮은 확률로 로빈슨의 벨트도 얻습니다.</p>
+   <div class="gearList"></div>
+  </details>
   <details class="witchRewards" hidden>
    <summary>세리의 공방 · 구슬과 마녀 의상 제작</summary>
    <p>낚시에 성공할 때마다 가장 높은 등급에 따라 영혼의 정수를 받습니다. 일반 보스는 1개, 챔피언급은 2개, 메가급은 3개, 울트라급은 5개입니다.</p>
@@ -364,13 +392,13 @@
   #voyageLog .logScene{display:block;width:100%;height:auto;border-radius:4px}
   #voyageLog .logScene:is([data-spot=kuwaIsland],[data-spot=oceanLight]){aspect-ratio:16/9;object-fit:cover;object-position:center 12%}
   #voyageLog .logScene[data-spot=oceanLight]{object-position:center 22%}
-  #voyageLog .logScene:is([data-spot=witchIsland],[data-spot=scientistIsland],[data-spot=volcanoIsland]){aspect-ratio:1;object-fit:cover;object-position:center top}
-  #voyageLog .logScene[data-spot=volcanoIsland]~.pencil{white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+  #voyageLog .logScene:is([data-spot=witchIsland],[data-spot=scientistIsland],[data-spot=volcanoIsland],[data-spot=tradeHarbor]){aspect-ratio:1;object-fit:cover;object-position:center top}
+  #voyageLog .logScene:is([data-spot=volcanoIsland],[data-spot=tradeHarbor])~.pencil{white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
   #voyageLog .entry p{margin:.8em 0;overflow-wrap:break-word}
   #voyageLog .pencil{color:#63533f;border-left:2px solid #917856;padding-left:12px}
   #voyageLog .keepsakes img{width:48px;height:48px;object-fit:contain;vertical-align:middle}
-  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards,.witchRewards){margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
-  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards,.witchRewards) summary{cursor:pointer;font-weight:bold}
+  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards,.witchRewards,.harborRewards){margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
+  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards,.witchRewards,.harborRewards) summary{cursor:pointer;font-weight:bold}
   #voyageLog .glacierDepart,#voyageLog.glacierIntro :is(.logHeader label,.commonControls,.logNav){display:none}
   #voyageLog.glacierIntro .logHeader::before{content:'첫 항해   ·   Lv.123';font-weight:bold;color:#265475}
   #voyageLog.glacierIntro .glacierDepart{display:block;position:sticky;bottom:0;margin:1em 0 0}
@@ -395,6 +423,8 @@
  court.ontoggle=()=>showGear(court,[...RPG.castleAccessories,...Object.keys(RPG.crystalRecipes)]);
  const glacier=book.querySelector('.glacierRewards');
  glacier.ontoggle=()=>showGear(glacier,[...RPG.glacierAccessories,...RPG.glacierRecipes]);
+ const harbor=book.querySelector('.harborRewards');
+ harbor.ontoggle=()=>showGear(harbor,['robinsonBelt']);
  const witch=book.querySelector('.witchRewards');
  witch.ontoggle=()=>showGear(witch,Object.keys(RPG.witchRecipes));
  function showGear(section,keys){
@@ -478,6 +508,8 @@
   witch.hidden=key!=='witchIsland';witch.open=false;
   if(key==='witchIsland')art.alt='고요한 밤바다에 나타난 마녀의 섬과 달빛 아래 불이 켜진 마을';
   if(key==='scientistIsland')art.alt='합성어가 연구소를 탈출해 점령한 과학자들의 섬 앞바다';
+  harbor.hidden=key!=='tradeHarbor';harbor.open=false;
+  if(key==='tradeHarbor')art.alt='대형 무역 범선들이 부두에 줄지어 정박한 거대 무역항';
   if(key==='volcanoIsland')art.alt='분화하는 화산과 용암이 흐르는 산기슭의 마을, 옅게 붉은 앞바다';
   glacier.hidden=key!=='glacierRoad';glacier.open=false;
   if(key==='glacierRoad'){
@@ -504,6 +536,14 @@
    const materials=Object.entries(RPG.mobidonRecipe).map(([id,n])=>RPG.goods[id].name+' '+n+'개').join(', ');
    const cost=RPG.mobidonCraftCost.toLocaleString('ko-KR')+'코인';
    hint.textContent+=' 대기 화면에서 박사의 연구실을 여세요. '+RPG.epicEquipment.mobidonReel.name+' 제작에는 '+materials+'와 '+cost+'이 필요합니다.';
+  }
+  if(key==='tradeHarbor'){
+   const {death,stun,seconds}=HarborDuel.rules;
+   hint.textContent+='\n선장이 줄을 당길 때마다 스턴('+seconds+'초) '+Math.round(stun*100)+'%, 데스(즉시 패배) '+Math.round(death*100)+'%입니다. 드랙으로 피할 수 없으며 장비의 카운터 무효가 발동하면 막을 수 있습니다.';
+   if(RPG.canFinishJourney(BABA.hero())){
+    entry.append(...page.ending.map(paragraph));
+    hint.textContent+='\n로빈슨의 지도와 나침반을 모두 보관 중입니다.';
+   }
   }
   if(key==='volcanoIsland'){
    const {hammerChance,hammerPity,obsidianChance,bossObsidian}=RPG.volcanoRules;

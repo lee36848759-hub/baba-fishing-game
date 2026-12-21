@@ -12,7 +12,7 @@ const {RPG,entries,lookup,sourceOptions}=vm.runInNewContext([
  read('rpg/fish-labels.js'),read('rpg/model.js'),read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),
  read('rpg/poseidon/species.js'),read('rpg/poseidon/chain.js'),read('rpg/ghost/species.js'),read('rpg/crystal/species.js'),
  read('rpg/castle/species.js'),read('rpg/glacier/species.js'),
- read('rpg/kuwa/species.js'),read('rpg/ocean/species.js'),read('rpg/scientist/species.js'),read('rpg/volcano/species.js'),
+ read('rpg/kuwa/species.js'),read('rpg/ocean/species.js'),read('rpg/scientist/species.js'),read('rpg/volcano/species.js'),read('rpg/harbor/species.js'),
  read('rpg/witch/species.js'),read('rpg/port/sources.js'),names,gear,
  'const sourceOptions={RPG,waters,locationNames,blackRoadSources,gearEffect};',
  '({RPG,sourceOptions,...shopSourceCatalog(sourceOptions)})'
@@ -28,8 +28,8 @@ const guideCode=read('rpg/fish-labels.js')+'\n'+read('rpg/port/sources.js');
 const catalog=vm.runInNewContext(guideCode+'\nshopSourceCatalog(numbered)',{numbered});
 test('numbered locations merge consecutive points only and preserve boss and crafting conditions',()=>{
  const item=catalog.lookup;
- assert.equal(item('cursedRod').source,'2번부터 25번 포인트');
- assert.equal(item('cursedRod').locations.length,24);
+ assert.equal(item('cursedRod').source,'2번부터 26번 포인트');
+ assert.equal(item('cursedRod').locations.length,25);
  assert.equal(item('ancientRoyalCrown').source,'8번, 12번, 23번 포인트');
  assert.match(item('ancientRoyalCrown').detail,/보스 왕좌의 백상아리/);
  assert.equal(item('keeperScale').source,'11번부터 12번, 23번 포인트');
@@ -40,7 +40,13 @@ test('numbered locations merge consecutive points only and preserve boss and cra
  assert.match(item('witchHat').source,/23번 포인트 · 세리의 공방 제작/);
  assert.match(item('crystalRod').source,/19번 포인트 · 크리스탈 연구실 제작/);
  assert.equal(item('royalRod').source,'동아Inc. 조립');
- assert.equal(item('a0').source,'1번부터 14번, 16번부터 25번 포인트');
+ for(const id of ['robinsonMap','robinsonCompass','robinsonBelt']){
+  assert.equal(item(id).source,'26번 포인트');
+  assert.match(item(id).detail,/미스터 로빈슨/);
+  if(id==='robinsonBelt')assert.match(item(id).effect,/버티기 한도.*선장의 반격/);
+  else assert.match(item(id).effect,/지도와 나침반 모두 필요.*영구 보관/);
+ }
+ assert.equal(item('a0').source,'1번부터 14번, 16번부터 26번 포인트');
 });
 test('every entry has a use or a base effect, with ranges for items rolled on acquisition',()=>{
  for(const {id,group,effect,detail} of entries.values()){
@@ -241,4 +247,12 @@ test('the clothing shop shows only purchasable clothes even when a Poseidon piec
   button:()=>({}),itemRow:id=>rows.push(id)
  });
  assert.deepEqual(rows.sort(),['blackCargoPants','blackHoodie','blackShorts','blackTee','brownShorts','whiteTee']);
+});
+
+test('harbor belt forge previews use the equipped stats while the counter stays fixed',()=>{
+ const source=read('rpg/port/shops.js');
+ const compare=vm.runInNewContext(source.slice(source.indexOf('function forgeAccessoryStats('),source.indexOf('function forgeItemStats('))+';forgeAccessoryStats',{RPG});
+ const values=id=>Object.fromEntries(compare(id));
+ assert.deepEqual(values('robinsonBelt'),{'로드 버티기':'+25%','버티기 장력 증가량':'−20%','선장의 반격 회수 거리':'+50%'});
+ assert.deepEqual(values('forge7_lab_robinsonBelt'),{'로드 버티기':'+45%','버티기 장력 증가량':'−36%','선장의 반격 회수 거리':'+50%'});
 });

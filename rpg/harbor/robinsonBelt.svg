@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+ <title>로빈슨의 벨트</title>
+ <defs>
+  <linearGradient id="brass" x1=".3" x2=".7" y2="1">
+   <stop stop-color="#fff5a3"/><stop offset=".27" stop-color="#ffbf42"/><stop offset=".5" stop-color="#9c4e1e"/><stop offset=".7" stop-color="#ffe486"/><stop offset="1" stop-color="#ac4d13"/>
+  </linearGradient>
+  <linearGradient id="hide" x2=".25" y2="1">
+   <stop stop-color="#db9551"/><stop offset=".27" stop-color="#8d451f"/><stop offset=".7" stop-color="#532215"/><stop offset="1" stop-color="#a65c2f"/>
+  </linearGradient>
+  <radialGradient id="blue" cx=".34" cy=".25" r=".78">
+   <stop stop-color="#0e9992"/><stop offset=".45" stop-color="#125771"/><stop offset="1" stop-color="#0d212e"/>
+  </radialGradient>
+ </defs>
+ <g transform="rotate(-11 96 96)" stroke="#351a14" stroke-width="5" stroke-linejoin="round">
+  <path fill="#331c17" d="M10 77C19 26 172 26 182 77v47c-21 38-154 38-172 0Z"/>
+  <path fill="#69311c" d="M12 91C20 52 173 52 180 91v16c-63 22-112 20-168 0Z"/>
+  <path fill="url(#hide)" d="M10 77c3-9 17-13 30-16V48l-20 7-8 9Zm172 0c-7-8-19-14-33-16V48l22 7 8 9Z"/>
+  <path fill="url(#hide)" d="M10 69c16 25 154 25 172 0v53c-15 30-156 29-172 0Z"/>
+  <path fill="none" stroke="#e0a55e" stroke-width="2.5" stroke-dasharray="5 4" d="M15 81c38 18 131 18 162 0M15 118c28 20 135 19 162 0"/>
+  <path fill="url(#brass)" stroke-width="3" d="M30 76l13 3v60l-13-3Zm117 3 13-3v60l-13 3Z"/>
+  <g fill="url(#brass)" stroke-width="2">
+   <circle cx="21" cy="101" r="5"/><circle cx="171" cy="101" r="5"/><circle cx="53" cy="109" r="5"/><circle cx="138" cy="109" r="5"/>
+  </g>
+  <path fill="url(#brass)" d="M95 52 113 65l22 3 6 23 10 14-10 17-6 21-24 4-16 14-14-14-25-4-5-21-11-17 11-14 5-23 22-3Z"/>
+  <circle cx="95" cy="106" r="40" fill="url(#blue)" stroke-width="4"/>
+  <circle cx="95" cy="106" r="35" fill="none" stroke="#f3bc5e" stroke-dasharray="2 5" stroke-width="3"/>
+  <path fill="url(#brass)" stroke="#192c36" stroke-width="1.8" d="M90 92a10 10 0 1 1 10 0v5l13-2v8l-13 1v18q13-4 14-11l-6-2 14-7 2 17-5-3q-7 13-24 20-18-8-24-20l-5 3 2-17 14 7-6 2q3 9 14 11v-18l-13-1v-8l13 2Zm5-13a4 4 0 1 0 .01 0Z" fill-rule="evenodd"/>
+ </g>
+</svg>

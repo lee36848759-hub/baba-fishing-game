@@ -12,7 +12,7 @@ function part(a,b){
 const engine=new vm.Script([
  ...['model','admin/test-play','fish','fish-labels','dark/species','dark/engine','poseidon/species',
      'poseidon/chain','ghost/species','crystal/species','castle/species','glacier/species','kuwa/species','kuwa/flight','kuwa/hunt','kuwa/fish-art','ocean/species','ocean/trial','ocean/fish-art','witch/species',
-     'scientist/species','scientist/heartbeat','scientist/lab','volcano/species'].map(name=>read('rpg/'+name+'.js')),
+     'scientist/species','scientist/heartbeat','scientist/lab','volcano/species','harbor/species','harbor/duel'].map(name=>read('rpg/'+name+'.js')),
  part('function formatTripQuota(', '</script>'),
  part('const locationNames=', 'async function postGame('),
  part('async function getSession()', 'let adminConfirming=false;'),
@@ -68,7 +68,7 @@ test('the trial can inspect every journal card before catching anything, without
     'rpg/castle/whales','rpg/glacier/fish-art'].map(name=>read(name+'.js')),
   part('function escapeRank(s){','async function refreshJournal()'),
   'const speciesData={};',part('const straitArt=', 'function displayFishArt('),
-  '({waters,render(data){journalData=data;renderJournal()}})'
+  '({waters,poses:landingFishArt,render(data){journalData=data;renderJournal()}})'
  ].join('\n'),ctx);
  let total=0;
  for(const {value:loc} of $('journalSpot').options){
@@ -95,6 +95,23 @@ test('the trial can inspect every journal card before catching anything, without
     assert.equal(fs.readFileSync(path.join(__dirname,'..',src)).toString('ascii',8,12),'WEBP');
    }
   }
+  if(loc==='tradeHarbor'){
+   assert.equal(size,20);
+   assert.match(html,/거대 무역항 도감/);
+   assert.doesNotMatch(html,/선원과의 시합|미스터 로빈슨|마스터 달성/);
+   const cards=[...html.matchAll(/<summary><small>No\.(\d{3})<\/small><img [^>]*src="([^"]+)"[^>]*>([^<]+)<\/summary><small>([^<]+)<\/small>/g)];
+   assert.equal(cards.length,size);
+   assert.equal(new Set(cards.map(c=>c[2])).size,20);
+   for(const [i,[,number,src,name,note]] of cards.entries()){
+    assert.equal(number,String(i+1).padStart(3,'0'));
+    assert.match(src,/^rpg\/island\/fish\/\d{3}\.webp/);
+    const imagePath=src.split('?')[0];
+    assert.equal(fs.readFileSync(path.join(__dirname,'..',imagePath)).toString('ascii',8,12),'WEBP');
+    assert.ok(journal.poses[imagePath],imagePath+' needs a landing pose');
+    assert.equal(name,journal.waters[loc][i]);
+    assert.ok(note.trim());
+   }
+  }
   if(loc==='volcanoIsland'){
    assert.equal(size,61);
    assert.match(html,/화산섬의 비밀 도감/);
@@ -112,9 +129,9 @@ test('the trial can inspect every journal card before catching anything, without
   journal.render({...data,revealAll:false});
   assert.equal(($('journalContent').innerHTML.match(/미발견/g)||[]).length,size,loc);
  }
- assert.equal($('journalSpot').options.length,25);
- assert.equal($('journalSpot').options.at(-1).value,'volcanoIsland');
- assert.equal(total,1084);
+ assert.equal($('journalSpot').options.length,26);
+ assert.equal($('journalSpot').options.at(-1).value,'tradeHarbor');
+ assert.equal(total,1104);
  assert.equal(Object.keys(BABA.hero().seen).length,0);
  assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
 });
@@ -254,7 +271,7 @@ test('every boss choice opens at its own point on the first cast with no live ac
   assert.ok(await refreshQuota());
   const picker=$('testBoss'),point=$('location');
   const options=picker.options.filter(o=>!o.value.startsWith('poseidonSea/')&&(group==='native'?!/^(blackRoad|witchIsland)\//.test(o.value):o.value.startsWith(group+'/')));
-  assert.equal(options.length,{native:21,blackRoad:12,witchIsland:19}[group]);
+  assert.equal(options.length,{native:22,blackRoad:12,witchIsland:19}[group]);
   assert.equal(new Set(options.map(o=>o.value)).size,options.length);
   for(const {value} of options.slice(start,start+20)){
    const [location,name]=value.split('/');
@@ -263,9 +280,22 @@ test('every boss choice opens at its own point on the first cast with no live ac
    assert.equal(BABA.testPlay.bossAt(location),name);
    const {catch:f}=await gameApi('start',{location,playId:value});
    assert.equal(f.loc,location);
+   assert.equal(f.petLevel,200);
+   if(location==='tradeHarbor'){
+    // The admin preview renders a human opponent, but the stored ticket
+    // always starts with two fish and never grants a victory by itself.
+    assert.equal(name,'미스터 로빈슨');
+    assert.equal(f.harbor.stage,1);
+    assert.notEqual(f.name,name);
+    assert.ok(!f.boss&&!f.secondFish.boss);
+    const rival=vm.runInNewContext(read('rpg/harbor/duel.js')+';HarborDuel.round(f,4)',{f});
+    assert.equal(rival.name,name);
+    assert.ok(rival.tug&&rival.champion&&rival.boss);
+    assert.equal(BABA.hero().bag.robinsonMap,undefined);
+    continue;
+   }
    assert.equal(f.name,name);
    assert.equal(f.boss,true);
-   assert.equal(f.petLevel,200);
    if(location==='scientistIsland'){
     assert.equal(name,'포식왕 모비돈');
     assert.ok(f.ultra&&!f.mega&&!f.doubleHit);
@@ -331,13 +361,13 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   for(let slot=0;slot<4;slot++)await gameApi('rpg',{op:'clear',id:null,slot});
   const types=new Set(['rod','reel','jig','hat','shirt','pants','boots','acc']);
   const ids=Object.keys(RPG.goods).filter(id=>types.has(RPG.goods[id].type));
-  assert.equal(ids.length,281);assert.ok(ids.includes('oceanCompass'));
+  assert.equal(ids.length,282);assert.ok(ids.includes('robinsonBelt'));assert.ok(ids.includes('oceanCompass'));
   for(const family of Object.keys(RPG.epicEquipment)){
    const rolls=[1-Number.EPSILON,.70,.50,.10].map(r=>RPG.rollEpic(family,()=>r));
    assert.deepEqual(rolls.map(id=>RPG.goods[id].grade),['S','A','B','C']);
    ids.push(...rolls);
   }
-  assert.equal(new Set(ids).size,313);
+  assert.equal(new Set(ids).size,314);
   for(const id of ids){
    const key=RPG.grantItemKey(id,stage);
    if(!key)continue;
@@ -355,8 +385,8 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
   assert.equal(JSON.stringify(real),before);
  }
- // 277 upgradeable pieces × 8 stages, plus 36 fixed items.
- assert.equal(checks,2252);
+ // 278 upgradeable pieces × 8 stages, plus 36 fixed items.
+ assert.equal(checks,2260);
 });
 
 test('every wearable option is selectable in its own test gear category, including both starters',()=>{
@@ -369,7 +399,7 @@ test('every wearable option is selectable in its own test gear category, includi
  }));
  const available=new Set(entries);
  assert.equal(entries.length,available.size);
- assert.equal(available.size,315);assert.ok(available.has('oceanCompass'));
+ assert.equal(available.size,316);assert.ok(available.has('robinsonBelt'));assert.ok(available.has('oceanCompass'));
  for(const id of ['ignionHat','ignionShirt','ignionPants','ignionBoots'])assert.ok(available.has(id),id);
  assert.ok(available.has('starterRod')&&available.has('starterReel'));
  for(const [id,g] of Object.entries(RPG.goods)){
@@ -434,7 +464,7 @@ test('invalid trial equipment requests roll back without any member, device or t
  const snapshot=()=>[JSON.stringify(BABA.shopState()),BABA.testPlay.storage.getItem('baba.rpg.local.1')];
  const initial=snapshot();
  for(const bad of [
-  {id:'absentGear'},{id:'machineHeart'},{id:'smithHammer'},{id:'obsidian'},{id:'ignionScale'},{id:'whaleLeather'},{id:'rustReel'},{id:'forge7_orcaTooth'},{id:'lab_orcaTooth'},
+  {id:'absentGear'},{id:'machineHeart'},{id:'smithHammer'},{id:'robinsonMap'},{id:'robinsonCompass'},{id:'obsidian'},{id:'ignionScale'},{id:'whaleLeather'},{id:'rustReel'},{id:'forge7_orcaTooth'},{id:'lab_orcaTooth'},
   {stage:8},{stage:-1},{stage:1.5},{slot:-1},{slot:4},{expectedHero:'nami'},
   {slot:1},{id:'soulNecklace',stage:1},{id:'snowSet',stage:7}
  ]){
