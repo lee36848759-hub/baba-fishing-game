@@ -261,7 +261,8 @@ test('electric reel saves strictly over 100% once per fish and rearms for the ne
 
 test('dark rewards use actual landed count and independent private rolls, once per successful play',async()=>{
   for(const [limit,scales] of [[4,0],[5,0],[6,1],[7,1],[8,2],[11,2],[12,3]]){
-    const {call,hero,state}=fixture(140,{rod:'royalrod_2200_55_100_30_6',reel:'rainbowReel',hat:'captainHat',stats:[30,100,0,9],wing:'harmony',
+    // Leave time to reach the 12-catch reward threshold under the new wind curve.
+    const {call,hero,state}=fixture(140,{rod:'royalrod_2200_55_100_30_6',reel:'forge7_rainbowReel',hat:'captainHat',stats:[30,100,0,9],wing:'harmony',
       slots:['predatorNecklace',null,null,null]});
     const first=await call('start');
     assert.ok(!('darkDrops' in first.catch));

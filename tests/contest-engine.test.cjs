@@ -158,7 +158,10 @@ function fastAngler(){
 }
 test('a fast Cup reel has time to respond to a warning, but cannot skip all rushes',()=>{
  for(const mode of ['bingo','count']){
-  const config=E.make(mode,7,0,fastAngler());
+  // Stay fast enough to trigger the rush adjustment even with rules 16's wind curve.
+  const angler=fastAngler();
+  angler.reel='forge7_'+angler.reel;
+  const config=E.make(mode,7,0,angler);
   assert.equal(config.cupRules,3);
   const old=clone(config);delete old.cupRules;
   const current=E.create(config),prior=E.create(old);

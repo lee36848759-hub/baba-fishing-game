@@ -77,21 +77,26 @@ test('the strongest charged afterglow is capped only when both bonuses activate'
 test('upgrades cap recovery, endurance and eclipse reduction relative to the equipped research build',()=>{
  const {hero}=crew('usopp');
  const gear=['knightBelt10','ancientRoyalCrown','eclipseRing','predatorNecklace'];
- const recovery=(c,energy)=>RPG.stats(c,large,energy).wind*RPG.fightStats(c,large,false,energy).reel;
+ const recovery=(c,energy,fish=large)=>RPG.stats(c,fish,energy).wind*RPG.fightStats(c,fish,false,energy).reel;
+ const legacy={...large,legacyReeling:true};
  for(const research of [false,true]){
   const original={...hero,rod:options(fusionRod,0,research),reel:options(fusionReel,0,research),
     slots:gear.map(id=>options(id,0,research))};
+  let previous=original;
   for(const stage of stages){
    const upgraded={...hero,rod:options(fusionRod,stage,research),reel:options(fusionReel,stage,research),
     slots:gear.map(id=>options(id,stage,research))};
    for(const energy of [100,30]){
     assert.ok(recovery(upgraded,energy)<=recovery(original,energy)*1.8+1e-9);
-    if(stage===7)near(recovery(upgraded,energy),recovery(original,energy)*1.8);
+    if(stage>0)assert.ok(recovery(upgraded,energy)>recovery(previous,energy));
+    // +7 reaches the original forge cap before the new reeling curve is applied.
+    if(stage===7)near(recovery(upgraded,energy,legacy),recovery(original,energy,legacy)*1.8);
    }
    assert.ok(RPG.rodLimit(upgraded)<=RPG.rodLimit(original)*1.6+1e-9);
    if(stage===7)near(RPG.rodLimit(upgraded),RPG.rodLimit(original)*1.6);
    const eclipse=Math.min(.3*RPG.labRate(upgraded.slots[2]),.45);
    near(RPG.fightStats({...upgraded,pants:'poseidonPants'}).dragDistance,(1-eclipse)*.8);
+   previous=upgraded;
   }
  }
 });

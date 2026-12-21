@@ -18,7 +18,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
  // Rules 13 use grade-specific MAX odds and Christopher's ring stun.
  // Rules 14 lower Mega and Ultra base MAX chances. Replay older tickets at their issued rates.
  // Rules 15 enable witch gear stats and the once-per-fight tension reset.
- const rules=15,championChance=course?.championChance??.30,megaChance=.05;
+ // Rules 16 soften stacked reeling bonuses and cap the drag reduction from reeling.
+ const rules=16,championChance=course?.championChance??.30,megaChance=.05;
  const ultraChance=course?.ultraChance??RPG.ultraChance*2.5,rushMultiplier=course?.rushMultiplier??1.5;
  const rate=20, ticks=rate*duration, target=course?.target??6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
@@ -68,10 +69,13 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    if(cfg.championWear)g.championWear=(g.championWear||0)+RPG.championWear(fish);
    // Health and discovery are already frozen on the ticket. Rebuild the
    // other two wing bonuses with the rules in force when it was issued.
-   const encounter={...cfg.context,...fish,legacyWingRates:cfg.rules<8};
+   const encounter={...cfg.context,...fish,legacyWingRates:cfg.rules<8,legacyReeling:!(cfg.rules>=16)};
    g.fight=RPG.fightStats(c,encounter);
    g.afterMiss=RPG.fightStats(c,encounter,true).reelMiss;
    const wind=RPG.stats(c,encounter).wind;
+   // Use the effective finish ratio so the necklace cannot bypass the curve.
+   if(cfg.rules>=16&&g.fight.predatorFinish>1)
+    g.fight.predatorFinish=RPG.stats(c,encounter,30).wind/wind;
    // Keep the timed sea's distance scale while retaining the equipment
    // multipliers, including the predator necklace's finishing boost.
    // Only tickets issued under rules 5 must replay their original pet effects.

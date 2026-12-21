@@ -871,7 +871,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=harbor-race-3"></script><script src="rpg/admin/test-play.js?v=harbor183-1"></script><script src="rpg/admin/test-gear.js?v=1"></script><script src="rpg/standby-wear.js?v=wear-lock-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=timed-book-1"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=timed-book-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=growth200-1"></script><script src="rpg/admin/test-play.js?v=harbor183-1"></script><script src="rpg/admin/test-gear.js?v=1"></script><script src="rpg/standby-wear.js?v=wear-lock-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=growth200-1"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=timed-book-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -2170,13 +2170,16 @@ const BABA = (() => {
   const meal=wind!==permanentWind?' · 모듬회 적용':'';
   panel.append(element('b','','릴링 효과 · 현재 '+Number((wind*100).toFixed(2))+'%'+meal));
   const grid=element('div','maxChanceGrid');
-  for(const [label,factor] of [['릴 감기 회수 거리',wind],['돌진 중 드랙 방출량',1/wind]]){
+  for(const [label,factor] of [['릴 감기 회수 거리',wind],['돌진 중 드랙 방출량',RPG.reelingDragFactor(wind)]]){
    const cell=element('div','maxChanceCell');
    cell.append(element('span','',label),element('strong','',reelingPercentChange(factor)),
     element('small','','10m → '+Number((10*factor).toFixed(2))+'m'));
    grid.append(cell);
   }
-  panel.append(grid,element('small','abilityNote','같은 조건에서 릴링 100%일 때 10m를 감거나 내주는 상황을 기준으로 계산합니다.'));
+  const {windLimit,predatorWindLimit,minWindPayout}=RPG.combatLimits;
+  panel.append(grid,
+   element('small','abilityNote','릴링 100%에서 10m 기준 · 릴링으로 인한 드랙 방출량 감소는 최대 '+Math.round((1-minWindPayout)*100)+'%'),
+   element('small','abilityNote','릴링 1P당 최소 +'+RPG.minimumWindPerPoint*100+'%p · 상한 '+windLimit*100+'% · 포식자 발동 시 '+predatorWindLimit*100+'%'));
   return panel;
  }
  function maxChancePanel(c,fight,element){
@@ -2205,7 +2208,8 @@ const BABA = (() => {
   const points=c.stats?.[0]??0;
   const {growthBonus}=RPG.powerHookMax(c);
   panel.append(element('small','abilityNote','대어·챔피언은 일반과 기본 확률 및 상한이 같습니다. 메가급·울트라급 보스는 해당 등급을 따릅니다.'),
-   element('small','abilityNote','후킹 1P당 +'+percent(RPG.hookMaxChancePerPoint)+'p · 현재 '+points+'P로 +'+percent(growthBonus)+'p (상한 적용 전)'),
+   element('small','abilityNote','후킹 1P당 MAX 확률 +'+percent(RPG.hookMaxChancePerPoint)+'p · 현재 '+points+'P로 +'+percent(growthBonus)+'p (상한 적용 전)'),
+   element('small','abilityNote','일반 파이팅 파워후킹 회수 거리 +'+percent(RPG.powerHookGrowth(c)-1)+' · 후킹 1P당 +'+percent(RPG.hookRecoveryPerPoint)+' (MAX 포함)'),
    element('small','abilityNote','등급별 기본 확률에 장비 증가율을 적용한 뒤 성장 보너스를 더합니다. 영혼 흡수도 상한에 포함됩니다.'));
   const instantLandCap=RPG.activeWing(c)==='strike'?RPG.combatLimits.strikeInstantLandChance:RPG.combatLimits.instantLandChance;
   const effects=['즉사·랜딩 '+percent(fight.instantLandChance)+' (상한 '+percent(instantLandCap)+')','기본 '+fight.powerStunSeconds+'초 스턴 '+percent(fight.powerHookStunChance)];
@@ -4921,7 +4925,7 @@ function usePower(){
   const tier=blessed?15:RPG.hookTier(hero,assignedCatch?.boss,Math.random,assignedCatch?.large||assignedCatch?.champion||assignedCatch?.trophy,assignedCatch?.mega,assignedCatch?.soulBoost,assignedCatch?.pet??null,undefined,assignedCatch?.petLevel??1,assignedCatch?.ultra,ability);
   const doubleMax=keeper&&tier===15&&Math.random()<afterglow.doubleChance;
   spendFishHealth(tier===15?2.75:2.5);
-  const recovery=anglerStrength()*RPG.rodHookRatio(hero)*hookedDistance*(fight.hookMin+(fight.hookMax-fight.hookMin)*tier/15);
+  const recovery=anglerStrength()*RPG.rodHookRatio(hero)*RPG.powerHookGrowth(hero)*hookedDistance*(fight.hookMin+(fight.hookMax-fight.hookMin)*tier/15);
   let recoveryFactor=doubleMax?afterglow.doubleRecovery:1;
   if(glowing)recoveryFactor=doubleMax?afterglow.combinedRecovery:afterglow.chargedRecovery;
   if(tier===15&&fight.keeperMaxRecovery>1)recoveryFactor*=fight.keeperMaxRecovery;
