@@ -143,3 +143,33 @@ test('the crafted icon stays alight from C +0 to S +7 without changing crystal o
  assert.equal(thumbnail('obsidianRod',{art:'obsidianRod'}),'obsidianRod');
  assert.equal(thumbnail('crystalRod',{art:'crystalRod',grade:'A'}),'crystalRod');
 });
+
+test('the rescued fairy follows the angler and jump across points, with no toolbar duplicate',()=>{
+ const noop=()=>{},draws=[],body=new Set(),hero={hero:'robin',x:157,ground:329,lift:0,bodyHeight:167};
+ const art={createRadialGradient:()=>({addColorStop:noop}),fillRect:noop,drawImage:noop};
+ let wing={dx:-5},locate,loaded=false;
+ const v=vm.createContext({
+  ctx:{save:noop,restore:noop,rotate:noop,translate(x,y){locate={x,y}},
+       drawImage(tile,x,y,w,h){assert.equal(w,h);draws.push({...locate,w})}},
+  document:{body:{hasAttribute:k=>body.has(k)},createElement:()=>({getContext:()=>art})},
+  BabaArt:{image:src=>({src}),ready:img=>loaded&&img.src.endsWith('fairy.webp')},
+  BABA:{hero:()=>hero},anglerPose:()=>hero,castShadow:noop,drawFigure:noop,
+  WingArt:{position:()=>wing},StandbyPets:{draw:noop},heroHeights:{robin:1.034,chopper:.56},
+  phase:'menu',currentLocation:'volcanoIsland',w:355,h:361,time:0,shoreView:{},bungmanSpot:'',contactPatch:0,
+  calmMotion:{matches:true}
+ });
+ const draw=vm.runInContext(read('rpg/volcano/forge.js')+'\n'+section('function drawStage(){','const keeperLamp=')+'\ndrawStage',v);
+ draw();body.add('data-fire-fairy');draw();assert.equal(draws.length,0);
+ loaded=true;draw();const first=draws.at(-1);
+ assert.ok(first.x>hero.x+22&&first.x<hero.x+53);
+ assert.ok(first.y<hero.ground-hero.bodyHeight&&first.y>hero.ground-hero.bodyHeight-40);
+ v.phase='ready';v.currentLocation='scientistIsland';v.w=412;hero.x+=35;hero.lift=10;
+ v.time=3;draw();const next=draws.at(-1);
+ assert.equal(next.x-first.x,35);assert.equal(next.y-first.y,-10);
+ body.add('data-ignion');draw();assert.ok(draws.at(-1).w>next.w);
+ wing=null;v.phase='waiting';hero.hero='chopper';hero.bodyHeight=92;
+ draw();assert.ok(draws.at(-1).x>hero.x&&draws.at(-1).x<hero.x+45);
+ body.clear();draw();assert.equal(draws.length,4);
+ const css=read('rpg/volcano/forge.css');
+ for(const line of css.split('\n').filter(line=>line.includes('#gameTools::before')))assert.match(line,/data-phase=fight/);
+});

@@ -1,5 +1,40 @@
 'use strict';
 const VolcanoForge=(()=>{
+ // The companion shares the angler's camera, jump and cast. Keep the
+ // glow just above the inner feathers, clear of the rod and the catch.
+ let fairy;
+ const fairyArt=[];
+ // Cache the halo with the sprite. The golden edge stays readable over lava.
+ function litFairy(fullSet){
+  const i=fullSet?1:0;
+  if(fairyArt[i])return fairyArt[i];
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=288;
+  const ctx=tile.getContext('2d');
+  const glow=ctx.createRadialGradient(144,144,0,144,144,144);
+  glow.addColorStop(0,'#4f0b16');glow.addColorStop(.47,'#4f0b16dc');
+  glow.addColorStop(.75,fullSet?'#ff390054':'#ff8a001c');glow.addColorStop(1,'#ff390000');
+  ctx.fillStyle=glow;ctx.fillRect(0,0,288,288);
+  ctx.shadowColor=fullSet?'#fffcca':'#ffae35';ctx.shadowBlur=fullSet?10:6;
+  ctx.drawImage(fairy,40,40,208,208);
+  return fairyArt[i]=tile;
+ }
+ function drawFairy(ctx,p,width,time,still,fullSet){
+  fairy??=BabaArt.image('rpg/volcano/fairy.webp');
+  if(!BabaArt.ready(fairy))return;
+  const scale=p.bodyHeight,small=p.hero==='chopper';
+  const size=Math.min(56,Math.max(26,scale*(small ? .28 : .22)))*(fullSet ? 1 : .86);
+  const t=still?0:time*2.3;
+  const dx=scale*(small ? .34 : p.wing ? .28 : .21)+(p.wing?.dx||0)+size*.065*Math.sin(t*.5);
+  const x=Math.max(size*.6,Math.min(width-size*.6,p.x+dx));
+  const head=p.ground-p.lift-scale;
+  const y=Math.max(size*.65,head+(p.wing ? -scale*.16 : scale*.04)+size*.085*Math.sin(t));
+  ctx.save();
+  ctx.translate(x,y);ctx.rotate(.09*Math.sin(t));
+  const extent=size*288/208;
+  ctx.drawImage(litFairy(fullSet),-extent/2,-extent/2,extent,extent);
+  ctx.restore();
+ }
  function setup({RPG,BABA}){
   const $=id=>document.getElementById(id);
   const rod=RPG.epicEquipment.obsidianRod,cost=RPG.obsidianCraftCost,stones=RPG.obsidianRecipe.obsidian;
@@ -271,9 +306,9 @@ const VolcanoForge=(()=>{
   for(const type of ['keydown','keyup'])dialog.addEventListener(type,e=>e.stopPropagation());
 
   let size,feet;
-  function place(adultHeight,ground,stageWidth,victory){
-   // Share the deck with a full-length catch and the outer hook of a pair.
-   const next=Math.round(Math.min(adultHeight*(victory ? .68 : .74),stageWidth*(victory ? .33 : .42)));
+  function place(adultHeight,ground){
+   // One adult scale in both views, a small step behind the angler.
+   const next=Math.round(adultHeight*.98);
    const y=Math.round(ground-adultHeight*.04);
    if(size!==next){size=next;smith.style.setProperty('--smith-height',size+'px')}
    if(feet!==y){feet=y;smith.style.setProperty('--smith-feet',feet+'px')}
@@ -281,5 +316,5 @@ const VolcanoForge=(()=>{
   sync();
   return {sync,open,introduce,place};
  }
- return {setup};
+ return {setup,drawFairy};
 })();

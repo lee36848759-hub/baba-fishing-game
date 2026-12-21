@@ -1,8 +1,9 @@
 #volcanoSmith,#volcanoVisit[hidden],#volcanoForge [hidden]{display:none!important}
 body:is([data-phase=menu],[data-phase=ready]) #volcanoSmith:not([hidden]){
- position:absolute;display:block!important;left:clamp(56px,83.5%,100% - 56px);
- top:min(var(--smith-feet,88%),100% - 33px);transform:translate(-50%,-100%);
- height:var(--smith-height,32%);width:clamp(44px,calc(var(--smith-height,165px) * 2 / 3),28%);
+ position:absolute;display:block!important;left:clamp(56px,84.3%,100% - 49px);
+ --smith-floor:min(var(--smith-feet,88%),100% - 33px);
+ top:var(--smith-floor);transform:translate(-50%,-100%);
+ height:var(--smith-height,32%);width:clamp(44px,calc(var(--smith-height,165px) * .47),28%);
  overflow:visible;pointer-events:auto;touch-action:manipulation;padding:0;
  background:none;box-shadow:none;border:0;opacity:1;filter:none
 }
@@ -11,7 +12,9 @@ body:is([data-phase=menu],[data-phase=ready]) #volcanoSmith:not([hidden]){
  background:radial-gradient(ellipse,#1a0f08bf,transparent 68%)
 }
 #volcanoSmith img{
- display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;
+ /* The transparent side margins may extend past the tap target. */
+ display:block;position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+ height:100%;width:auto;max-width:none;pointer-events:none;
  filter:drop-shadow(0 2px 2px #27120a99)
 }
 #volcanoSmith span{
@@ -142,44 +145,33 @@ body:is([data-phase=menu],[data-phase=ready]) #volcanoSmith:not([hidden]){
  #volcanoForge .vf-tabs,#volcanoGear{gap:5px}
 }
 
-/* The spirit follows the wearer across all seas. Keep it outside the hit
-   areas and never narrow the tension or health meters on a small phone. */
-body[data-fire-fairy] #gameTools::before,
+/* The deck draws its own companion next to the angler. Only the
+   first-person fight has no visible angler to follow. */
+body[data-fire-fairy][data-phase=fight] #gameTools::before,
 body[data-fire-fairy] #rpgPanel[data-section=bag] .roomActor::after{
  content:"";display:block;pointer-events:none;
  width:46px;height:44px;background:url(fairy.webp) no-repeat center/contain;
  filter:drop-shadow(0 0 2px #ffed87) drop-shadow(0 1px 4px #ff3600);
  place-self:center;animation:ignionHover 2.8s ease-in-out infinite;
 }
-body[data-fire-fairy][data-phase=menu] #gameTools::before{
- position:fixed;right:max(13px,env(safe-area-inset-right,0px));top:50px;z-index:3;
- width:clamp(42px,13vw,62px);height:clamp(42px,13vw,62px)
-}
 body[data-fire-fairy] #rpgPanel[data-section=bag] .roomActor::after{
  position:absolute;right:2%;top:6%;width:clamp(30px,10vw,50px);height:clamp(30px,10vw,50px)
 }
-@media(min-width:790px){
- body[data-fire-fairy][data-phase=menu] #gameTools::before{right:calc(min(38vw,440px) + 14px);top:14px}
-}
-@media(max-width:789px) and (max-height:500px) and (orientation:landscape){
- body[data-fire-fairy][data-phase=menu] #gameTools::before{right:calc(var(--spotPanelWidth) + 9px)}
-}
 @media(min-width:500px) and (min-height:501px),(min-width:566px) and (max-height:500px){
- body[data-fire-fairy]:not([data-phase=menu]) #gameTools::before{position:absolute;right:calc(100% + 10px);top:2px}
+ body[data-fire-fairy][data-phase=fight] #gameTools::before{position:absolute;right:calc(100% + 10px);top:2px}
 }
 @media(max-width:565px) and (max-height:500px) and (orientation:landscape){
- body[data-fire-fairy]:not([data-phase=menu]) #gameTools::before{position:absolute;right:4px;top:calc(100% + 4px)}
+ body[data-fire-fairy][data-phase=fight] #gameTools::before{position:absolute;right:4px;top:calc(100% + 4px)}
 }
 @keyframes ignionHover{0%,100%{transform:translateY(-2px) rotate(-5deg)}50%{transform:translateY(2px) rotate(4deg)}}
 @media(prefers-reduced-motion:reduce){
- body[data-fire-fairy] #gameTools::before,body[data-fire-fairy] #rpgPanel[data-section=bag] .roomActor::after{animation:none}
+ body[data-fire-fairy][data-phase=fight] #gameTools::before,body[data-fire-fairy] #rpgPanel[data-section=bag] .roomActor::after{animation:none}
 }
-
-body[data-fire-fairy]:not([data-ignion]) #gameTools::before,
+body[data-fire-fairy][data-phase=fight]:not([data-ignion]) #gameTools::before,
 body[data-fire-fairy]:not([data-ignion]) #rpgPanel[data-section=bag] .roomActor::after{
  background-size:80% auto;filter:drop-shadow(0 0 2px #ff913a)
 }
-body[data-fire-fairy][data-ignion] #gameTools::before{
+body[data-fire-fairy][data-ignion][data-phase=fight] #gameTools::before{
  filter:drop-shadow(0 0 2px #fff6a0) drop-shadow(0 0 6px #ff6c00) drop-shadow(0 0 10px #f70009)
 }
 #catchTreasure[data-rescue]{
@@ -198,12 +190,6 @@ body[data-fire-fairy][data-ignion] #gameTools::before{
 @media(prefers-reduced-motion:reduce){
  img[src*="/volcano/blazingRod.webp"]{content:url(blazingRodStill.webp)}
 }
-/* The short portrait deck leaves no spare row above the smith. */
-@media(orientation:portrait) and (max-height:658px) and (max-width:499px){
- body[data-fire-fairy]:is([data-phase=ready],[data-phase=waiting],[data-phase=bite]) #gameTools::before{
-  position:absolute;right:calc(100% + 5px);top:97px;width:35px;height:35px
- }
-}
 #catchTreasure[data-rescue] h2{word-break:keep-all;text-wrap:balance}
 @media(max-height:640px){
  #catchTreasure[data-rescue]{padding:12px 15px}
@@ -212,12 +198,13 @@ body[data-fire-fairy][data-ignion] #gameTools::before{
  #catchTreasure[data-rescue] img{width:66px;margin:4px auto}
  #catchTreasure[data-rescue] #catchTreasureEffect{font-size:14px;line-height:1.42;margin:8px 0}
 }
-@media(orientation:landscape) and (max-height:365px){
- body[data-phase=ready] #volcanoSmith:not([hidden]){
-  height:clamp(44px,calc(var(--smith-feet) - 143px),var(--smith-height))
- }
+/* Clear the four tool buttons, or their two-row landscape layout. */
+body[data-phase=ready] #volcanoSmith:not([hidden]){
+ --smith-clear:240px;
+ height:clamp(44px,calc(var(--smith-floor) - var(--smith-clear) - env(safe-area-inset-top,0px)),var(--smith-height))
 }
 @media(orientation:landscape) and (max-height:500px){
+ body[data-phase=ready] #volcanoSmith:not([hidden]){--smith-clear:143px}
  body[data-phase=ready]:has(#volcanoSmith:not([hidden])) #message{top:calc(142px + env(safe-area-inset-top,0px))}
 }
 @media(orientation:portrait) and (max-width:390px){

@@ -114,14 +114,13 @@ test('before paying, recheck hammer ownership, location and the active fishing s
  }
 });
 
-test('on a narrow deck the smith and his tap target shrink for the result view',()=>{
+test('the smith keeps his adult proportions on the deck and after landing',()=>{
  const {forge,nodes:n}=shore(),style=n.volcanoSmith.style;
- for(const [height,ground,width,victory] of [[216,557,355,false],[152,328,355,true],[201,410,320,true]]){
-  forge.place(height,ground,width,victory);
+ for(const [height,ground] of [[216,557],[162,328],[201,410]]){
+  forge.place(height,ground);
   const size=parseFloat(style['--smith-height']);
-  assert.ok(size>80&&size<=Math.ceil(height*(victory ? .68 : .74)));
-  assert.ok(size*2/3<=width*(victory ? .22 : .28)+1);
-  assert.ok(parseFloat(style['--smith-feet'])<ground);
+  assert.ok(Math.abs(size-height*.98)<=.5);
+  assert.ok(Math.abs(parseFloat(style['--smith-feet'])-(ground-height*.04))<=.5);
  }
 });
 

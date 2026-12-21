@@ -699,7 +699,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
  #menu .modal #location{font-size:clamp(11px,1.35vw,13px)}
 }
 body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0 5px #ff0b0b) drop-shadow(0 0 10px #e50019)}
-</style><link rel="stylesheet" href="rpg/admin/test-gear.css?v=1"><link rel="stylesheet" href="rpg/volcano/forge.css?v=lava-1"><link rel="stylesheet" href="rpg/scientist/lab.css?v=deck-2"><link rel="stylesheet" href="rpg/witch/house.css?v=seri-1"><link rel="stylesheet" href="rpg/kuwa/village.css?v=pier-flock-1"><link rel="stylesheet" href="rpg/kuwa/birds.css?v=130-1"><link rel="stylesheet" href="rpg/glacier/tailor.css?v=ice-art-1"><link rel="stylesheet" href="rpg/castle/court.css?v=queen-gate-1"><link rel="stylesheet" href="rpg/island/lab.css?v=rod-axis-1"><link rel="stylesheet" href="rpg/admin/character.css?v=3.19.1"><link rel="stylesheet" href="rpg/admin/equipment.css?v=rod-axis-1"><link rel="stylesheet" href="rpg/port/sources.css?v=3.19.2"><link rel="stylesheet" href="rpg/wings/locker.css?v=wing-balance-1"><style>
+</style><link rel="stylesheet" href="rpg/admin/test-gear.css?v=1"><link rel="stylesheet" href="rpg/volcano/forge.css?v=crew-2"><link rel="stylesheet" href="rpg/scientist/lab.css?v=deck-2"><link rel="stylesheet" href="rpg/witch/house.css?v=seri-1"><link rel="stylesheet" href="rpg/kuwa/village.css?v=pier-flock-1"><link rel="stylesheet" href="rpg/kuwa/birds.css?v=130-1"><link rel="stylesheet" href="rpg/glacier/tailor.css?v=ice-art-1"><link rel="stylesheet" href="rpg/castle/court.css?v=queen-gate-1"><link rel="stylesheet" href="rpg/island/lab.css?v=rod-axis-1"><link rel="stylesheet" href="rpg/admin/character.css?v=3.19.1"><link rel="stylesheet" href="rpg/admin/equipment.css?v=rod-axis-1"><link rel="stylesheet" href="rpg/port/sources.css?v=3.19.2"><link rel="stylesheet" href="rpg/wings/locker.css?v=wing-balance-1"><style>
 #cabinWings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
 #rpgPanel[data-section="bag"] #cabinWings:not([hidden]){display:block;z-index:0}
 @media(max-width:680px) and (orientation:portrait){
@@ -881,7 +881,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
 <script src="rpg/scientist/lab.js?v=deck-2"></script>
 <script src="rpg/scientist/scene.js?v=1"></script>
 <script src="rpg/volcano/species.js?v=lava-1"></script>
-<script src="rpg/volcano/forge.js?v=lava-1"></script>
+<script src="rpg/volcano/forge.js?v=crew-2"></script>
 <script src="rpg/volcano/scene.js?v=lava-1"></script>
 <script src="rpg/witch/species.js?v=seri-1"></script>
 <script src="rpg/witch/house.js?v=rewind-1"></script>
@@ -6038,7 +6038,7 @@ function drawStage(){
   const stage=captains?GhostCaptain.layout(w,h,captains,!!GhostCaptain.onLine(landedCatch)):null;
   if(hero){
    if(currentLocation==='volcanoIsland'&&(phase==='menu'||phase==='ready')){
-    BABA.volcanoForge?.place(hero.bodyHeight/heroHeights[hero.hero],hero.ground,w,hero.victory);
+    BABA.volcanoForge?.place(hero.bodyHeight/heroHeights[hero.hero],hero.ground);
    }
    if(currentLocation==='scientistIsland'&&(phase==='menu'||phase==='ready')){
     BABA.scienceLab?.place(hero.bodyHeight/heroHeights[hero.hero],hero.ground,w,hero.victory);
@@ -6058,6 +6058,9 @@ function drawStage(){
    }
    hero.wing=WingArt.position(BABA.hero(),hero,Math.min(w*.70,hero.x*1.84,(w-hero.x)*1.84));
    castShadow(hero);drawFigure(hero);
+   if(document.body.hasAttribute('data-fire-fairy')){
+    VolcanoForge.drawFairy(ctx,hero,w,time,calmMotion.matches,document.body.hasAttribute('data-ignion'));
+   }
    if(phase==='menu'||(phase==='outcome'&&resultWon)){
     StandbyPets.draw(ctx,BABA.hero(),hero,w,h,currentLocation,currentLocation==='glacierRoad'||bungmanSpot===currentLocation,time,calmMotion.matches,contactPatch);
    }
