@@ -871,7 +871,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=boss-counter-1"></script><script src="rpg/admin/test-play.js?v=harbor183-1"></script><script src="rpg/admin/test-gear.js?v=1"></script><script src="rpg/standby-wear.js?v=wear-lock-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=timed-book-1"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=timed-book-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=harbor-xp-1"></script><script src="rpg/admin/test-play.js?v=harbor183-1"></script><script src="rpg/admin/test-gear.js?v=1"></script><script src="rpg/standby-wear.js?v=wear-lock-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=timed-book-1"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=timed-book-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -1522,6 +1522,7 @@ const BABA = (() => {
    }
    f.landed=true;const month=day().slice(0,7);s.history??={};const perHero=s.history[month]??={};const catches=perHero[f.hero]??={};for(const item of RPG.landedFish(f)){const prev=catches[item.name];if(!prev||item.score>prev.score)catches[item.name]={species:item.name,weight_kg:item.kg,length_cm:item.cm,score:item.score,nickname:RPG.heroes[f.hero][0],hero:f.hero}}}
    if(f.nextPlayId){out.nextPlayId=f.nextPlayId;out.nextFight=s.trips[f.nextPlayId]}
+   if(f.loc==='tradeHarbor')out.harborXp=f.harbor.xp;
    out.saved=true;out.landedDrop=f.drop;out.landedExtraDrop=f.extraDrop;out.kingdomDrops=RPG.landedFish(f).flatMap(item=>item.kingdomDrops||[])}
   if(action==='journal'){
    out=localJournal(s);
@@ -3491,6 +3492,11 @@ async function flushSaves(){
         if(wasLocked&&result.rpg?.blackRoadUnlocked===true)openedRoad=true;
         if(landedCatch?.playId===id){
           if('landedDrop' in result)landedCatch.drop=result.landedDrop;
+          if(landedCatch.loc==='tradeHarbor'&&Number.isSafeInteger(result.harborXp)){
+           landedCatch.harbor.xp=result.harborXp;
+           const total=$('modalDesc').querySelector('[data-harbor-xp]');
+           if(phase==='menu'&&total)total.textContent='총 경험치 +'+result.harborXp;
+          }
           if(landedCatch.loc==='volcanoIsland'&&Array.isArray(result.kingdomDrops)){
            const hammer='smithHammer',earned=result.kingdomDrops.includes(hammer);
            const parts=landedCatch.kingdomDrops??=[];
@@ -3888,9 +3894,13 @@ function showFinalResult(){
       const reward=(item.gemPouch?pouchResult(item.gemPouch):item.coinBag?'금화주머니 +'+(item.coinBagCoins??1000).toLocaleString('ko-KR')+'코인':'상점 정산액 '+item.price.toLocaleString()+'코인')+(grade||landedCatch.loc==='kuwaIsland'||landedCatch.loc==='tradeHarbor'?' · 경험치 +'+RPG.catchXp(item):'');
       return `<span class="jigFish${item.ultra?' ultraCatch':''}${item.name===bosses.sunkenGate?' whaleTrophy':''}"><b>${order}${grade?grade+' · ':''}${knightPair?'문지기 기사 · ':item.champion&&!(grade&&landedCatch.loc==='tradeHarbor')?(item.boss?'챔피언 보스 · ':'챔피언 대어 · '):''}${escapeRank(fishDisplayName(item.name))}</b><canvas width="320" height="140" aria-hidden="true"></canvas><span>${item.kg.toFixed(2)}kg · ${sizeLabel(item)} ${item.cm}cm</span><span>${reward}${gemResult(item)}</span></span>`;
     });
+    const {sailor,robinson}=RPG.harborDuelXp;
+    const harborXp=landedCatch.harbor?.xp;
     const passage=landedCatch.loc==='tradeHarbor'?
       '<br>“아마 너희 고향은 이쪽일 거야. 이 나침반과 지도를 보면서 이쪽으로 쭉 가면 돼.”<br><strong>'+
-      (RPG.canFinishJourney(BABA.hero())?'로빈슨의 지도 · 나침반 영구 소지':'지도와 나침반은 승리 기록 저장 후 보관함에 지급됩니다.')+'</strong>':openingGate()?'<br><strong>성문이 열렸습니다! 크리스탈성 정문에서 Lv.111부터 낚시할 수 있습니다.</strong>':'';
+      (RPG.canFinishJourney(BABA.hero())?'로빈슨의 지도 · 나침반 영구 소지':'지도와 나침반은 승리 기록 저장 후 보관함에 지급됩니다.')+'</strong>'+
+      '<br>3차전 선원 +'+sailor+' · 로빈슨 +'+robinson+' · <strong data-harbor-xp>'+
+      (Number.isSafeInteger(harborXp)?'총 경험치 +'+harborXp:'경험치 정산 중')+'</strong>':openingGate()?'<br><strong>성문이 열렸습니다! 크리스탈성 정문에서 Lv.111부터 낚시할 수 있습니다.</strong>':'';
     const materials=landedCatch.witchEssence?'<br><strong>영혼의 정수 +'+landedCatch.witchEssence+'개'+(landedCatch.witchFragment?' · 마녀의 의류 조각 +1개':'')+'</strong>':'';
     showMenu(label,locationNames[currentLocation]+passage+materials+(landedCatch.bungman?' · 벙맨 판매가 2배':'')+'<span class="jigPair">'+cards.join('')+'</span>'+dropLine);
     document.querySelectorAll('.jigFish canvas').forEach((canvas,i)=>{
@@ -7120,7 +7130,7 @@ document.getElementById('confirmExit').addEventListener('click',()=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=boss-counter-1"></script>
+</script><script src="rpg/gate/logbook.js?v=harbor-xp-1"></script>
 <dialog id="pointPicker" aria-labelledby="pointTitle">
  <div class="pointBoard">
   <div class="pointTop">

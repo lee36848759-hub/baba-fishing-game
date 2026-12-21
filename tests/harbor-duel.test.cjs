@@ -53,6 +53,35 @@ test('rush grades and strict race target checks, at most one prize per race',()=
   }
  }
 });
+test('all six race grade pairs earn both duel rewards once and still record just two fish',()=>{
+ for(const [first,xp1] of [[.5,2],[.01,5],[.022,10]]){
+  for(const [second,xp2] of [[.01,5],[.022,10]]){
+   const s=profile(),c=RPG.current(s),before=c.xp;
+   const f=draw(s,.5,first);
+   f.secondFish=draw(profile(),.5,second).secondFish;
+   assert.equal(RPG.catchXp(f),xp1);
+   assert.equal(RPG.catchXp(f.secondFish),xp2);
+   f.harbor={stage:4,since:Date.now()-10000};
+   RPG.land(s,f,fixed(.5));
+   assert.equal(c.xp-before,xp1+xp2+1+3);
+   assert.equal(c.count,2);
+   assert.throws(()=>RPG.land(s,f,fixed(.5)),/로빈슨/);
+   assert.equal(c.xp-before,xp1+xp2+1+3);
+  }
+ }
+});
+test('the pet shares duel XP while only the two fish advance the fishing book',()=>{
+ const s=profile(),c=RPG.current(s),before=c.xp;
+ c.pets={active:'kkul',owned:{kkul:1},food:0};
+ c.slots[0]='a6';c.bag.a6=1;c.book=3;
+ const f=draw(s);
+ f.harbor={stage:4,since:Date.now()-10000};
+ RPG.land(s,f,fixed(.5));
+ assert.equal(c.book,5);
+ assert.equal(c.xp-before,2+5+1+3+1);
+ assert.equal(f.harbor.xp,c.xp-before);
+ assert.equal(RPG.petProgress(c,'kkul').xp,c.xp-before);
+});
 test('only the captain can cast; each pull rolls once, then guard uses actual equipped odds',()=>{
  const s=profile(),c=RPG.current(s),ticket=draw(s),foe=D.round(ticket,4);
  assert.equal(D.skill(D.round(ticket,3),1,c,chain()),null);
@@ -116,6 +145,7 @@ test('actual edge code enforces sequential checkpoints, one ticket, one pair of 
   }
  };
  for(const [i,p] of [.05,.04999].entries()){
+  const before=M.current(s).xp;
   const playId=crypto.randomUUID();
   const call=(action,extra={})=>execute(db,{action,location,expectedHero:'nami',xpCurveVersion:M.xpCurveVersion,playId,...extra},fixed(action==='saveCatch'?p:.5));
   const start=await call('start');assert.ok(start.catch.secondFish.mega);
@@ -133,11 +163,16 @@ test('actual edge code enforces sequential checkpoints, one ticket, one pair of 
    assert.equal(s.trips[playId].harbor.stage,n+1);
    assert.equal(M.current(s).count,i*2);
    assert.ok((await call('saveCatch')).error);
+   assert.equal(M.current(s).xp,before);
   }
   now+=10000;
-  assert.ok((await call('saveCatch')).ok);
-  assert.ok((await call('saveCatch')).ok);
+  const settled=await call('saveCatch');
+  assert.ok(settled.ok);assert.equal(settled.harborXp,11);
+  assert.equal(M.current(s).xp-before,11);
+  const retry=await call('saveCatch');
+  assert.ok(retry.ok);assert.equal(retry.harborXp,11);
   const c=M.current(s);
+  assert.equal(c.xp-before,11);
   assert.ok(M.canFinishJourney(c));
   assert.equal(c.bag.robinsonMap,1);assert.equal(c.bag.robinsonCompass,1);
   assert.equal(c.bag.robinsonBelt||0,i);assert.equal(c.count,(i+1)*2);

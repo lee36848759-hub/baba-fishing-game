@@ -543,6 +543,8 @@
   }
   if(key==='tradeHarbor'){
    const {death,stun,seconds}=HarborDuel.rules;
+   const {sailor,robinson}=RPG.harborDuelXp;
+   hint.textContent+='\n네 경기를 모두 이기면 물고기 두 마리의 경험치에 3차전 선원 승리 +'+sailor+', 로빈슨 승리 +'+robinson+'이 더해집니다. 낚시도서에는 두 마리만 누적됩니다.';
    hint.textContent+='\n선장이 줄을 당길 때마다 스턴('+seconds+'초) '+Math.round(stun*100)+'%, 데스(즉시 패배) '+Math.round(death*100)+'%입니다. 드랙으로 피할 수 없으며 장비의 카운터 무효가 발동하면 막을 수 있습니다.';
    if(RPG.canFinishJourney(BABA.hero())){
     entry.append(...page.ending.map(paragraph));
