@@ -103,7 +103,7 @@ test('all 60 journal names can appear as champions, never as a double catch or a
     for(const [index,f] of chain.entries()){
       assert.equal(f.loc,point);assert.equal(f.stage,index+1);
       assert.ok(f.champion&&!f.boss&&!f.doubleHit&&!f.secondFish);
-      assert.equal(RPG.catchXp(f),f.mega?5:2);
+      assert.equal(RPG.catchXp(f),f.ultra?10:f.mega?5:2);
       found.add(f.name);
     }
   }
@@ -145,7 +145,7 @@ for(const [grade,roll,xp] of [['champion',.3,2],['mega',.001,5]]){
     assert.equal(t.hero().count,0);
     assert.equal('trips' in start.rpg,false);
     assert.equal((await t.call('start')).catch.name,start.catch.name);
-    let id=t.first,fish=start.catch;
+    let id=t.first,fish=start.catch,reel=99;
     const caught=[],ids=new Set();
     for(let stage=1;stage<=3;stage++){
       assert.ok(id&&!ids.has(id));ids.add(id);
@@ -171,7 +171,8 @@ for(const [grade,roll,xp] of [['champion',.3,2],['mega',.001,5]]){
       assert.deepEqual(t.hero().seen,Object.fromEntries(caught.map(n=>[point+'/'+n,true])));
       assert.equal(t.state().stamina,0);
       assert.equal(t.hero().meal.left,4);
-      assert.equal(t.hero().condition.reel,99);
+      reel-=Math.min(10,Math.ceil(fish.cm/100));
+      assert.equal(t.hero().condition.reel,reel);
       const before=structuredClone(t.state()),retry=await t.call('saveCatch',id);
       assert.deepEqual(t.state(),before);
       assert.equal(retry.nextPlayId,result.nextPlayId);

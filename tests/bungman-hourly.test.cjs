@@ -8,8 +8,8 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'rpg/model.js'), 'utf8
 const HOUR = 3600000;
 const MINUTE = 60000;
 const monthStart = Date.parse('2026-12-01T00:00:00+09:00');
-const locations = ['fishing', 'rocks', 'deep', 'mystery', 'windmill', 'scylla',
-  'egghead', 'kingdom', 'lighthouse', 'sunkenGate', 'dreamIsland'];
+const picker = fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8').split('id="location"')[1].split('</select>')[0];
+const locations = Array.from(picker.matchAll(/<option[^>]*value="([^"]+)"/g), m=>m[1]);
 
 function modelForBrowser(timezoneHours = 9, clock = monthStart) {
   // Change only the browser's local clock getters. Absolute UTC time stays equal.
@@ -78,10 +78,65 @@ test('each new hour can change the result without depending on query order or us
   }
 });
 
-test('a fixed month has roughly half of daytime draws active and uses the existing eleven points', () => {
+test('a fixed month has roughly half of daytime draws active and every playable point is eligible', () => {
   const active = daytimeHours.map(now => locationAt(now)).filter(location => location !== null);
   const share = active.length / daytimeHours.length;
   // A broad fixed-sample check catches a stale 10% rule without demanding exactly 50%.
   assert.ok(share >= 0.40 && share <= 0.60, `${active.length}/${daytimeHours.length} active hours`);
-  assert.deepEqual([...new Set(active)].sort(), [...locations].sort());
+  assert.ok(locations.includes('tradeHarbor'));
+  const year=Array.from({length:365*24},(_,i)=>locationAt(monthStart+i*HOUR));
+  assert.deepEqual([...new Set(year.filter(Boolean))].sort(), [...locations].sort());
+});
+
+test('a future point participates as soon as it has an entry level',()=>{
+  const future=source.replace('const pointLevels={','const pointLevels={futureIsland:190,');
+  const pick=vm.runInNewContext(future+'\nRPG.bungmanLocation');
+  assert.ok(daytimeHours.some(now=>pick(now)==='futureIsland'));
+});
+
+test('client draw and server ticket agree for every point, including every stage and sale price',()=>{
+  const edge=fs.readFileSync(path.join(__dirname,'..','supabase/functions/baba-game-rpg/index.ts'),'utf8');
+  let now=monthStart;
+  class Clock extends Date {static now(){return now}}
+  const {RPG,waters,profiles}=vm.runInNewContext(edge.slice(0,edge.indexOf('import { createClient }'))+
+    edge.slice(edge.indexOf('const profiles ='),edge.indexOf('const resetTime='))+'\n;({RPG,waters,profiles})',{Date:Clock});
+  const schedule=new Map();
+  for(let i=0;i<365*24;i++){
+    const start=monthStart+i*HOUR,spot=locationAt(start);
+    assert.equal(RPG.bungmanLocation(start),spot);
+    if(spot)schedule.set(spot,start);
+  }
+  function cast(loc,start){
+    now=start;
+    const s=RPG.fresh();
+    RPG.command(s,'create','nami');
+    RPG.current(s).xp=RPG.xpForLevel(200);
+    s.blackRoadUnlocked=s.crystalGateUnlocked=true;
+    // Cross the window boundary mid-roll to catch a second event lookup.
+    return RPG.roll(s,loc,waters,profiles,()=>{now=start+MINUTE;return .375});
+  }
+  for(const loc of locations){
+    assert.ok(schedule.has(loc),loc);
+    const time=schedule.get(loc)+10*MINUTE;
+    let event=cast(loc,time-1),ordinary=cast(loc,time);
+    assert.equal(event.loc,loc);
+    for(;ordinary;ordinary=ordinary.nextFight,event=event.nextFight){
+      assert.equal(event.bungman,true,loc);
+      assert.equal(ordinary.bungman,false,loc);
+      if(ordinary.dark){
+        assert.equal(event.dark.bungman,true);
+        continue;
+      }
+      for(const key of ['first','secondFish']){
+        const item=key==='first'?event:event[key],base=key==='first'?ordinary:ordinary[key];
+        if(!base)continue;
+        assert.equal(item.name,base.name,loc);
+        assert.equal(item.price,base.price*2,loc);
+        assert.equal(item.coinBonus,base.coinBonus,loc);
+        assert.equal(RPG.catchXp(item),RPG.catchXp(base),loc);
+      }
+    }
+    assert.equal(event,undefined);
+  }
+  assert.equal(cast('fishing',schedule.get('tradeHarbor')).bungman,false);
 });

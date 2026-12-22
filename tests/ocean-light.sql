@@ -6,7 +6,7 @@ declare
   play uuid := gen_random_uuid();
   failed_play uuid := gen_random_uuid();
   fish jsonb := '{"name":"번개참다랑어","kg":200.01,"cm":300,"score":23001,"price":123,"champion":true}'::jsonb;
-  ticket jsonb := fish || '{"loc":"oceanLight","hero":"tester","dark":{"v":2,"context":{"loc":"oceanLight"}}}';
+  ticket jsonb := fish || '{"loc":"oceanLight","hero":"tester","bungman":true,"dark":{"v":2,"bungman":true,"context":{"loc":"oceanLight"}}}';
   profile jsonb := '{"active":"tester","crew":{"tester":{"xp":100000,"coins":0}},"trips":{}}';
   result jsonb := jsonb_build_object('completed',true,'abandoned',false,'count',5,'totalWeight',1000.05,
     'xp',16,'bookXp',1,'kingdomDrops',jsonb_build_array('oceanCompass'),
@@ -24,6 +24,9 @@ begin
   set local role service_role;
   perform public.baba_rpg_start_with_boss(player,'ocean-test',0,
     jsonb_set(profile,array['trips',play::text],ticket),play,jsonb_build_object('catch',ticket),null);
+  if not exists (select 1 from public.baba_game_plays_v3 where id=play and bungman_free) then
+    raise exception 'Ocean event was charged';
+  end if;
   profile := jsonb_set(profile,'{crew,tester,xp}','100016');
   begin
     perform public.baba_ocean_finish(player,1,profile,play,result);
@@ -49,6 +52,7 @@ begin
     raise exception 'Incorrect replay, leaderboard, journal or news';
   end if;
 
+  ticket := (ticket - 'bungman') #- '{dark,bungman}';
   perform public.baba_rpg_start_with_boss(player,'ocean-test',2,
     jsonb_set(profile,array['trips',failed_play::text],ticket),failed_play,jsonb_build_object('catch',ticket),null);
   update public.baba_game_plays_v3 set started_at=started_at-interval '91 seconds' where id=failed_play;

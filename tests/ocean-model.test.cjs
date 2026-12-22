@@ -137,7 +137,7 @@ test('the compass boosts winding and retrieval and reduces rush tension across t
 
 test('shop hints and forge comparisons reflect actual trial loot and upgraded effects',()=>{
  const name='대양을 가르는 빛',key='forge7_lab_'+id;
- const {lookup}=shopSourceCatalog({RPG,waters,blackRoadSources,locationNames:{[loc]:name}});
+ const {lookup}=shopSourceCatalog({RPG,waters,blackRoadSources,locationNames:{[loc]:name},gearEffect:id=>RPG.goods[id]?.effect||''});
  assert.equal(lookup(key).source,name);
  assert.match(lookup(key).detail,/90초.*5마리.*Lv\.140/);
  assert.deepEqual(Array.from(forgeAccessoryStats(key),row=>row[1]),['+45%','+36%','−36%']);

@@ -5,31 +5,69 @@ const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 const {runInNewContext}=require('node:vm');
 const files=['model','fish','dark/species','dark/engine','ocean/species','ocean/trial'];
+const midnight=Date.parse('2026-12-20T00:00:00+09:00');
+let now=midnight;
+class Clock extends Date{static now(){return now}}
 const {RPG,waters,profiles,DarkTrial,OceanTrial:T}=runInNewContext(
  files.map(file=>readFileSync(join(__dirname,'../rpg',file+'.js'),'utf8')).join('\n')+
- '\n;({RPG,waters,profiles,DarkTrial,OceanTrial})');
+ '\n;({RPG,waters,profiles,DarkTrial,OceanTrial})',{Date:Clock});
 
-function cast(gear={},seed=.375){
+function cast(gear={},seed=.375,location='oceanLight'){
  const state=RPG.fresh();
  RPG.command(state,'create','nami');
  const c=RPG.current(state);
  Object.assign(c,{xp:RPG.xpForLevel(140),stats:[52,58,0,29],
   rod:'deepSeaRod',reel:'rainbowReel',jig:'scholarJig',...gear});
- const ticket=state.trips.test=RPG.roll(state,'oceanLight',waters,profiles,()=>seed);
+ const ticket=state.trips.test=RPG.roll(state,location,waters,profiles,()=>seed);
  return {state,c,ticket};
 }
 function play(ticket,stopAt=Infinity,forfeit=false){
- const g=T.create(ticket.dark),trace=[];
- while(g.t<T.ticks&&(!forfeit||g.caught.length<stopAt)){
+ const engine=ticket.loc==='darkSea'?DarkTrial:T;
+ const g=engine.create(ticket.dark),trace=[];
+ while(g.t<engine.ticks&&(!forfeit||g.caught.length<stopAt)){
   let bits=0;
   if(g.caught.length<stopAt){
-   bits=['warning','rush'].includes(T.stage(g))?2:1;
+   bits=['warning','rush'].includes(engine.stage(g))?2:1;
    if(!g.wait&&g.charge>=g.config.cooldown)bits|=4;
   }
   if(bits!==g.mode)trace.push([g.t,bits]);
-  T.step(g,bits);
+  engine.step(g,bits);
  }
  return {g,trace};
+}
+
+for(const [location,trial,seed] of [['oceanLight',T,.375],['darkSea',DarkTrial,.122]]){
+ test(location+' locks the Bungman price on every fish without changing bonus coins, XP or rankings',()=>{
+  const gear={jig:'lureJig',pants:'blackShorts',slots:['metalNecklace','a4',null,null]};
+  const ordinary=cast(gear,seed,location);
+  assert.equal(ordinary.ticket.bungman,false);
+  // An outstanding pre-event ticket lacks the new replay flag.
+  delete ordinary.ticket.dark.bungman;
+  let event;
+  try{
+   for(let hour=0;hour<24*365;hour++){
+    now=midnight+hour*3600000;
+    if(RPG.bungmanLocation(now)===location)break;
+   }
+   assert.equal(RPG.bungmanLocation(now),location);
+   event=cast(gear,seed,location);
+  }finally{now=midnight}
+  assert.equal(event.ticket.bungman,true);
+  assert.equal(event.ticket.dark.bungman,true);
+  assert.equal(event.ticket.price,2*ordinary.ticket.price);
+  const {trace,g}=play(event.ticket);
+  const finish=run=>trial.settle(run.state,'test',trace,false,()=>.99);
+  const base=finish(ordinary),boosted=finish(event);
+  assert.ok(base.completed&&base.count>=trial.target);
+  assert.ok(trial.create(event.ticket.dark).fish.doubleHit);
+  assert.ok(base.catches.some(f=>f.coinBonus>0));
+  const normalized=structuredClone(boosted);
+  for(const fish of normalized.catches)fish.price/=2;
+  assert.deepEqual(normalized,structuredClone(base));
+  assert.equal(event.c.coins,ordinary.c.coins);
+  assert.deepEqual(event.c.fish.map(f=>f.price),ordinary.c.fish.map(f=>2*f.price));
+  assert.deepEqual(event.c.fish.map(f=>f.price),g.caught.map(f=>f.price));
+ });
 }
 
 test('all 40 Ocean species spawn at Champion, Mega or Ultra grade, with no normal fish or bosses',()=>{

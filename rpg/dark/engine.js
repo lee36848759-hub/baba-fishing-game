@@ -178,7 +178,9 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
     fish.score=Math.round(fish.kg*100)+fish.cm*10;
    }else if(cfg.rules>=11&&grade<megaChance+championChance+ultraChance)RPG.sizeUltra(fish,profiles[name],1,r);
   }
-  const price=fish.price=RPG.fishPrice(fish,cfg.price);
+  const price=RPG.fishPrice(fish,cfg.price);
+  // Both timed courses replay the cast-time event, including paired catches.
+  fish.price=cfg.bungman?price*2:price;
   fish.coinBonus=Math.floor(price*.05*(cfg.metal??0))+(cfg.shorts?Math.floor(price/10):0);
   return {index,fish};
  }
@@ -196,7 +198,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const config={v:2,rules,target,seed:Math.floor(rand()*4294967296)>>>0,angler,context,championWear:!RPG.isStaff(c),
    cooldown:RPG.powerHookCooldown(angler)*rate,limit:RPG.rodLimit(angler),maxHealth:stats.maxHealth,
    electric:RPG.isElectric(angler),lucky:!!bonuses.luckyBread,
-   price:bonuses.price??1,metal:bonuses.metal??0,shorts:pants==='blackShorts',
+   price:bonuses.price??1,bungman:!!bonuses.bungman,metal:bonuses.metal??0,shorts:pants==='blackShorts',
    maxChance:RPG.powerHookMax(angler).chance,blockTicks:fight.rushBlockSeconds*rate,
    tension:fight.tension,hook:(5+3.3*stats.hook)*(bonuses.powerBread?1.15:1)};
   rewardConfig(c,config,bonuses);
@@ -205,7 +207,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const {doubleHit,secondFish,...first}=create(config).fish;
   return {...first,loc,hero,castRod:rod,castReel:reel,
    dark:config,book:bonuses.book,meal,powerBread:bonuses.powerBread,
-   luckyBread:bonuses.luckyBread,boss:false,bungman:false};
+   luckyBread:bonuses.luckyBread,boss:false,bungman:config.bungman};
  }
  function stage(g){
   if(g.t>=ticks)return 'end';

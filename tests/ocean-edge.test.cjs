@@ -109,9 +109,10 @@ test('level previews cannot start a paid trip through an old client or bypass th
  const page=read('index.html');
  const points=Array.from(page.matchAll(/<option value="(\w+)">[^<]+★[^<]*?Lv\.(\d+)/g),
   ([,key,level])=>[key,Number(level)]);
- assert.equal(points.length,25);
- assert.deepEqual(points.at(-2),['scientistIsland',160]);
- assert.deepEqual(points.at(-1),['volcanoIsland',175]);
+ assert.deepEqual(points.map(([key])=>key),Array.from(page.matchAll(/<select id="location"[^>]*>([\s\S]*?)<\/select>/g))
+  .flatMap(([,options])=>Array.from(options.matchAll(/<option value="(\w+)"/g),m=>m[1])));
+ for(const [point,level] of [['scientistIsland',160],['volcanoIsland',175],['tradeHarbor',183]])
+  assert.equal(new Map(points).get(point),level);
  for(const [location,level] of points){
   if(level===1)continue;
   const {call,commits}=fixture(level-1);

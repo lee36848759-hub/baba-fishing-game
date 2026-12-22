@@ -35,14 +35,13 @@ const PointPicker=(()=>{
    const el=document.createElement('span');
    el.className=cls;el.textContent=text;return el;
   }
-  const perks='출조 횟수 차감 없음 · 물고기 판매가 2배';
   let eventPoint=null;
   function eventBanner(){
    const banner=document.createElement('button');
    banner.type='button';banner.className='bungmanBanner';banner.hidden=true;
    const copy=span('bungmanCopy'),headline=span('bungmanHeadline');
    headline.append(span('bungmanCall','벙맨 등장!'),span('bungmanPlace'));
-   copy.append(headline,span('bungmanPerks',perks));
+   copy.append(headline,span('bungmanPerks'));
    banner.append(copy);
    banner.addEventListener('click',()=>{
     const spot=RPG.bungmanLocation();
@@ -67,12 +66,14 @@ const PointPicker=(()=>{
   function showBungman(spot){
    const option=spot&&Array.from(select.options).find(o=>o.value===spot);
    eventPoint=option?describe(option):null;
+   const perks=spot==='kuwaIsland'?'출조권 무료 · 지그 1개 사용 · 판매가 2배':'출조 횟수 차감 없음 · 물고기 판매가 2배';
    for(const banner of [mainBanner,shortcut]){
     if(!eventPoint&&document.activeElement===banner){
      (dialog.open?tabs.find(tab=>tab.tabIndex===0):opener).focus({preventScroll:true});
     }
     banner.hidden=!eventPoint;
     banner.querySelector('.bungmanPlace').textContent=eventPoint?.title||'';
+    banner.querySelector('.bungmanPerks').textContent=perks;
     if(eventPoint)banner.setAttribute('aria-label','벙맨 등장! '+eventPoint.title+' · '+perks+' · 포인트 찾기');
    }
    if(eventPoint)news.replaceChildren(mainBanner);

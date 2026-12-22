@@ -5,8 +5,10 @@ const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 const {runInNewContext}=require('node:vm');
 const files=['model','fish','dark/species','dark/engine'];
+// These fixtures assert ordinary sale prices outside the daily event window.
+class Midnight extends Date{static now(){return Date.parse('2026-12-20T00:00:00+09:00')}}
 const {RPG:R,DarkTrial:T,waters,profiles}=runInNewContext(files.map(path=>
- readFileSync(join(__dirname,'../rpg',path+'.js'),'utf8')).join('\n')+'\n;({RPG,DarkTrial,waters,profiles})');
+ readFileSync(join(__dirname,'../rpg',path+'.js'),'utf8')).join('\n')+'\n;({RPG,DarkTrial,waters,profiles})',{Date:Midnight});
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,a+' ≠ '+b);
 const knight='knightv2_46_18_195_37_29';
 function start(gear={},name='nami',master=false,draw=.375){

@@ -128,21 +128,26 @@ const SailingShip=(()=>{
  function guests(c,w,h,point,view,time){
   hosts??=BabaArt.image('game-art/bungman-couple.webp');
   if(!BabaArt.ready(hosts)||!view)return;
-  if(aboard(point)){
+  // The queen and tailor occupy the usual starboard guest position.
+  if(aboard(point)&&point!=='crystalCastle'&&point!=='glacierRoad'){
    const {ground}=layout(w,h,false);
    const height=Math.min(h*.405,w*.53,300);
    passengers(c,point,.5*w+Math.min(w*.255,h*.43),ground-.035*h,height);
    return;
   }
-  // On shore the event boat stays afloat, offshore of the unchanged
-  // pier, rock or stone step. The host and the hull bob as a single unit.
+  // Keep the original shore cameras. For custom and future scenes use
+  // screen-space water on the left, clear of the resident on the right.
+  // Some views (e.g. Kuwa) have no background image transform at all.
   tender??=BabaArt.image('rpg/sail/tender.webp');
   if(!BabaArt.ready(tender))return;
-  const line=({fishing:.669,rocks:.598,sunkenGate:.595,descendantsSea:.67})[point];
-  if(!line)return;
-  const width=Math.min(w*.347,h*.415,280),height=width*tender.naturalHeight/tender.naturalWidth;
-  const x=Math.min(w-width-6,w*.5+Math.min(w*.128,h*.32));
-  const base=clamp((line*view.ih-view.sy)*view.fit,h*.43,h*.70)+Math.sin(time*1.65)*Math.min(2,h*.003);
+  const line=({fishing:.669,rocks:.598,sunkenGate:.595})[point];
+  const width=line?Math.min(w*.347,h*.415,280):Math.min(w*.308,h*.348,270);
+  const height=width*tender.naturalHeight/tender.naturalWidth;
+  const x=line?Math.min(w-width-6,w*.5+Math.min(w*.128,h*.32)):w*.018;
+  // Robinson shares a narrow jetty with the player. Stay behind both.
+  const water=line?(line*view.ih-view.sy)*view.fit:
+   view.captain?h*.55:view.castY??h*.60;
+  const base=clamp(water,h*.43,h*.70)+Math.sin(time*1.65)*Math.min(2,h*.003);
   const y=base-height*.986;
   c.drawImage(BabaArt.material(tender,point,1.08),x,y,width,height);
   passengers(c,point,x+.35*width,y+.748*height,width*.739);

@@ -26,7 +26,7 @@ function client({legacy=false,reduced=false,fishFrame=()=>{},rigFrame=()=>{},syn
   el.querySelectorAll=selector=>selector==='[data-input]'?buttons:Object.values(parts);
   el.querySelector=selector=>parts[selector.match(/data-part="(\w+)"/)?.[1]]??(parts[selector]??=element());
  }},createElement:element,addEventListener:(key,fn)=>events[key]=fn};
- const context=vm.createContext({document,window:document,FightRig:{prepareGear(){}},SailingShip:{bow(){}},performance:{now:()=>now},crypto:globalThis.crypto,
+ const context=vm.createContext({document,window:document,FightRig:{prepareGear(){}},SailingShip:{bow(){},guests(){}},performance:{now:()=>now},crypto:globalThis.crypto,
   devicePixelRatio:1,matchMedia:()=>({matches:reduced}),requestAnimationFrame:cb=>frame=cb,cancelAnimationFrame(){},
   sessionStorage:{getItem:key=>saved.get(key),setItem:(k,v)=>saved.set(k,v),removeItem:key=>saved.delete(key)}});
  for(const file of order)vm.runInContext(read(file),context,{filename:file});

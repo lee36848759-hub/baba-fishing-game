@@ -18,7 +18,7 @@ const WitchHouse=(()=>{
      <p class="wh-kicker">마녀의 섬 · Lv.150</p>
      <h3>꼬마 마녀 세리</h3>
      <p class="wh-speech">“우와, 북극성을 따라 여기까지 왔어? 여행 얘길 들려줬으니 이번엔 내가 신기한 걸 보여 줄게. 구슬에 손을 대고 눈을 감아 봐!”</p>
-     <p class="wh-guide">구슬 속 바다에는 이전 낚시터의 보스가 무작위로 나타나요. 낚싯줄을 던질 때 출조권 1장을 써요.</p>
+     <p class="wh-guide">구슬 속 바다에는 이전 낚시터의 보스가 무작위로 나타나요. <span id="seriTripCost"></span></p>
      <button type="button" id="seriFish" class="wh-gold">구슬에 손 대기</button>
      <button type="button" id="seriVisit">세리의 공방</button>
     </section>
@@ -67,6 +67,9 @@ const WitchHouse=(()=>{
   function sync(){
    if(!dialog.open)return;
    const c=BABA.hero(),canPlay=allowed(c)&&here();
+   $('seriTripCost').textContent=RPG.bungmanLocation()==='witchIsland'
+    ?'벙맨 등장 중에 던지면 출조권 차감 없이 물고기 판매가가 2배예요.'
+    :'낚싯줄을 던질 때 출조권 1장을 써요.';
    if(!busy&&pending&&(pending.expectedHero!==c?.hero||RPG.witchOwned(c,pending.id)))pending=null;
    const recipe=recipes[selected],owned=!!c&&RPG.witchOwned(c,selected);
    close.disabled=back.disabled=busy;

@@ -96,9 +96,16 @@ test('a new player can visit all 26 destinations and read each corresponding log
  assert.equal(page.length,26);
  assert.deepEqual(page.options.map(o=>o.value),points.map(p=>p.key));
  for(const p of points){
+  BABA.showBungman(p.key);
+  const banner=ids.bungmanNews.children[0];
+  assert.equal(banner.querySelector('.bungmanPlace').textContent,p.title);
+  assert.match(banner['aria-label'],p.key==='kuwaIsland'?/지그 1개 사용.*판매가 2배/:/출조 횟수 차감 없음.*판매가 2배/);
   ids.choosePoint.dispatchEvent(new Event('click'));
   const panel=p.chapter===1?ids.one:ids.two;
   const row=panel.children.find(el=>el.value===p.key);
+  assert.equal(row['aria-describedby'],'bungmanShortcut');
+  BABA.showBungman(null);
+  assert.equal(ids.bungmanNews.children.length,0);
   assert.equal(row['aria-label'].includes('둘러보기'),p.level>1,p.key);
   panel.dispatchEvent({type:'click',target:row});
   assert.equal(spot.value,p.key,p.key);

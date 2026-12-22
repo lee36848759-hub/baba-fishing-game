@@ -34,6 +34,7 @@ function client({syncFightReelSounds,paint={},contact}={}){
   requestAnimationFrame:fn=>frame=fn,cancelAnimationFrame(){},
   BabaArt:{image:()=>({naturalWidth:500,naturalHeight:160})},FightRig:{prepareGear(){}},
   OceanScene:{draw:(_ctx,_w,_h,_t,opts)=>scene=opts},
+  SailingShip:{guests:(_ctx,_w,_h,point)=>calls.push({action:'guest',point})},
   OceanFish:{url:name=>'rpg/ocean/'+name+'.webp',pose:()=>[.96,.5,270,1]},
   BABA:{shopImage:id=>'rpg/ocean/'+id+'.webp'}});
  for(const name of ['model','fish','fish-labels','dark/species','dark/engine','ocean/species','ocean/trial','dark/play']){
@@ -63,11 +64,26 @@ function client({syncFightReelSounds,paint={},contact}={}){
    paintFirstPerson:(_c,_w,_h,_t,_p,gear,angler,at,end)=>{rig=gear;contact?.(at,end)}});
  }
  reload();
- return {T,parts,events,saved,calls,sounds,reload,document,open:spot=>instance.open(spot),
+ return {T,RPG,parts,events,saved,calls,sounds,reload,document,open:spot=>instance.open(spot),
   play:()=>game,mode:()=>dialog.dataset.state,rig:()=>rig,scene:()=>scene,receipt:()=>receipt,
   step(ms){now+=ms;frame(now)},fail(){fail=true},
   key(k,down){events[down?'keydown':'keyup']({code:bindings[k],preventDefault(){}})}};
 }
+
+test('the ocean start button and guest follow event changes while the dialog stays open',()=>{
+ const c=client();
+ c.RPG.bungmanLocation=()=>null;
+ c.open('oceanLight');
+ assert.equal(c.parts.go.textContent,'출조 시작 · 1회');
+ c.RPG.bungmanLocation=()=>'oceanLight';
+ c.step(100);
+ assert.match(c.parts.go.textContent,/벙맨.*무료.*2배/);
+ assert.equal(c.calls[0].point,'oceanLight');
+ c.RPG.bungmanLocation=()=>null;
+ c.step(100);
+ assert.equal(c.parts.go.textContent,'출조 시작 · 1회');
+ assert.equal(c.calls.length,1);
+});
 
 test('ocean plays drag and winding from the first hold and silences both on exit or missed turns',async()=>{
  let sound;

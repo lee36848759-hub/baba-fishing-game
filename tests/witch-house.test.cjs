@@ -25,7 +25,7 @@ function house(){
  const document={createElement:element,getElementById:id=>ui[id],body:{append(el){ui[el.id]=el}}};
  const shared=vm.runInNewContext(readFileSync(path.join(__dirname,'../rpg/model.js'),'utf8')+'\nRPG');
  const recipes=shared.witchRecipes;
- const RPG={witchRecipes:recipes,level:c=>c.lv,witchOwned:shared.witchOwned,goods:shared.goods};
+ const RPG={witchRecipes:recipes,level:c=>c.lv,witchOwned:shared.witchOwned,goods:shared.goods,bungmanLocation:()=>null};
  const hero={hero:'luffy',lv:150,bag:{soulEssence:100,witchFragment:10}};
  const confirmation={confirm:async()=>true};
  const BABA={
@@ -41,8 +41,18 @@ function house(){
  const {setup}=vm.runInNewContext(script+'\nWitchHouse',{document,crypto:require('node:crypto'),window:{BabaDialog:confirmation}});
  const {open,sync}=setup({BABA,RPG,onFish:()=>trips.push({dialogOpen:ui.witchHouse.open})});
  const choose=id=>ui.seriRecipes.children.find(btn=>btn.dataset.recipe===id).onclick();
- return {ui,hero,BABA,open,sync,choose,confirmation,orders,receipts,trips};
+ return {ui,hero,BABA,RPG,open,sync,choose,confirmation,orders,receipts,trips};
 }
+
+test('the orb follows the event at the island, not the summoned boss habitat',()=>{
+ const {ui,open,sync,RPG}=house();
+ open();
+ assert.match(ui.seriTripCost.textContent,/출조권 1장/);
+ RPG.bungmanLocation=()=>'witchIsland';sync();
+ assert.match(ui.seriTripCost.textContent,/벙맨.*출조권 차감 없이.*2배/);
+ RPG.bungmanLocation=()=>'ghostIsland';sync();
+ assert.match(ui.seriTripCost.textContent,/출조권 1장/);
+});
 
 test('the house can be viewed under Lv.150 and entering the sea only prepares a cast',()=>{
  const {ui,hero,open,sync,trips,orders}=house();

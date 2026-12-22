@@ -2546,12 +2546,14 @@ const RPG = (() => {
    afterRush:cycle>=firstEnd&&cycle<secondStart||cycle>=secondEnd,
    warning:cycle<1?'first':cycle>=firstEnd&&cycle<secondStart?'second':''};
  }
- const bungmanLocations=['fishing','rocks','deep','mystery','windmill','scylla','egghead','kingdom','lighthouse','sunkenGate','dreamIsland'];
+ // The same registry gates entry on the client and the server. Every new
+ // fishing point automatically participates, regardless of level or chapter.
+ const bungmanLocations=Object.keys(pointLevels);
  function bungmanLocation(now=Date.now()){
   // Share one hourly result; active for ten minutes from 08:00 through 23:00 KST.
-  const kstHour=new Date(now+9*3600000).getUTCHours();
+  const hour=Math.floor(now/3600000),kstHour=(hour+9)%24;
   if(kstHour<8||now%3600000>=600000)return null;
-  let hash=Math.floor(now/3600000)>>>0;
+  let hash=hour>>>0;
   hash=Math.imul(hash^(hash>>>16),0x21f0aaad);
   hash=Math.imul(hash^(hash>>>15),0x735a2d97);
   const draw=((hash^(hash>>>15))>>>0)/4294967296;
@@ -2638,11 +2640,11 @@ const RPG = (() => {
  function harborQualified(item,stage){
   return !!item&&!item.boss&&(!!item.mega||!!item.ultra||stage===1&&item.champion===true);
  }
- function harborTicket(c,pool,pools,profiles,rand,master,megaRand){
+ function harborTicket(c,pool,rand,encounter){
   const loc='tradeHarbor';
   const race=(names,stage)=>{
    const name=pickSpecies(c,loc,names,rand);
-   const f=rollEncounter(c,loc,pools,profiles,rand,master,megaRand,{name,boss:false,harbor:stage});
+   const f=encounter(loc,{name,boss:false,harbor:stage});
    f.sailorTime=harborRaceSeconds[stage];
    return f;
   };
@@ -2685,17 +2687,22 @@ const RPG = (() => {
   // A crossing is one trip. Both independent catches use the same starting
   // equipment, meal and bread, and each keeps its native point's loot table.
   const pet=readyPet(c);
+  // Freeze the event once per cast. Summoned fish use the destination,
+  // not their native habitat. Multi-stage trips keep the same benefit.
+  const bungman=bungmanLocation()===loc;
+  const encounter=(source,road=null,boss=null)=>
+   rollEncounter(c,source,pools,profiles,rand,master,megaRand,road,boss,loc,bungman);
   let result;
   if(loc==='tradeHarbor'){
    if(forcedBoss!=null)throw Error('무역항은 선원과의 시합부터 시작합니다.');
-   result=harborTicket(c,pool,pools,profiles,rand,master,megaRand);
+   result=harborTicket(c,pool,rand,encounter);
   }else if(loc==='poseidonSea'){
    const remaining=pool.slice();
    let tail;
    for(let stage=1;stage<=3;stage++){
     const name=pickSpecies(c,loc,remaining,rand);
     remaining.splice(remaining.indexOf(name),1);
-    const next=rollEncounter(c,loc,pools,profiles,rand,master,megaRand,{name,boss:false,poseidon:true});
+    const next=encounter(loc,{name,boss:false,poseidon:true});
     // Scale the active fight after the initial rod overload roll.
     next.rushPower=poseidonRushMultiplier;
     next.burstDuration*=poseidonRushMultiplier;
@@ -2708,14 +2715,14 @@ const RPG = (() => {
    const trial=loc==='oceanLight'?OceanTrial:DarkTrial,special=specialtyBread(c);
    result=trial.entry(c,rand,{
     powerBread:special==='power'&&buffTrips(c,'power')>0,luckyBread:special==='luck'&&buffTrips(c,'luck')>0,
-    price:fishSaleRate(c,loc),metal:metalCoinCopies(c),book:copies(c,'a6'),master
+    price:fishSaleRate(c,loc),metal:metalCoinCopies(c),book:copies(c,'a6'),master,bungman
    });
   }else if(loc==='witchIsland'){
    // The orb chooses a boss uniformly, independent of journal and lure bonuses.
    const name=forcedBoss??pool[Math.floor(rand()*pool.length)];
    const source=witchBossSources(pools)[name];
    if(!pool.includes(name)||!source)throw Error('마녀의 섬 보스를 확인해 주세요.');
-   result=rollEncounter(c,source,pools,profiles,rand,master,megaRand,null,name,loc);
+   result=encounter(source,null,name);
    result.witchSource=source;
    // One reward per completed encounter, including the two castle guards.
    result.witchEssence=Math.max(...landedFish(result).map(item=>item.ultra?5:item.mega?3:item.champion?2:1));
@@ -2723,9 +2730,9 @@ const RPG = (() => {
   }else if(loc==='blackRoad'){
    const champion=pickSpecies(c,loc,pool.slice(-40),rand);
    const guardian=forcedBoss??pickSpecies(c,loc,pool.slice(0,-40),rand);
-   result=rollEncounter(c,blackRoadSources[champion],pools,profiles,rand,master,megaRand,{name:champion,boss:false});
-   result.nextFight=rollEncounter(c,blackRoadSources[guardian],pools,profiles,rand,master,megaRand,{name:guardian,boss:true});
-  }else result=rollEncounter(c,loc,pools,profiles,rand,master,megaRand,null,forcedBoss);
+   result=encounter(blackRoadSources[champion],{name:champion,boss:false});
+   result.nextFight=encounter(blackRoadSources[guardian],{name:guardian,boss:true});
+  }else result=encounter(loc,null,forcedBoss);
   // One set of independent rolls per trip, even for a double. Persist the
   // result on the first hook without paying rewards or advancing the count.
   if(loc==='volcanoIsland'){
@@ -2835,7 +2842,7 @@ const RPG = (() => {
   const loc='oceanLight',id=commonAccessory(loc,rand()/cappedTreasureBonus(config.find??1));
   return id&&keepTreasure(id,.5*pointDropBonus(loc),pointTreasureRate(loc),rand)?[id]:[];
  }
- function rollEncounter(c,loc,pools,profiles,rand,master,megaRand,road=null,forcedBoss=null,arena=road&&!road.poseidon&&!road.harbor?'blackRoad':loc){
+ function rollEncounter(c,loc,pools,profiles,rand,master,megaRand,road=null,forcedBoss=null,arena=road?.raid?'blackRoad':loc,bungman=false){
   const lv=level(c),pool=pools[loc],witch=arena==='witchIsland';
   const strait=loc==='scylla',egghead=loc==='egghead',dreamIsland=loc==='dreamIsland',blackSea=loc==='blackSea',island=loc==='descendantsSea';
   const castle=loc==='crystalCastle',haunted=loc==='ghostIsland',crystal=loc==='crystalGate'||castle;
@@ -2852,7 +2859,6 @@ const RPG = (() => {
   const {meal,largeChance,jigFind,wingFind,bootFind,ringBonus,findBonus,treasure,bonus}=encounterBonuses(c,luckyBread,master);
   const saleRate=fishSaleRate(c,arena);
   const pendant=kuwa&&uniqueRate(c,'kuwaPendant')>0;
-  const bungman=bungmanLocation()===arena;
   const scale=rulesPoint==='mystery'?2.09:['lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'].includes(rulesPoint)?2:1;
   function priceCatch(fish){
    if(fish.ghost){fish.price=0;fish.coinBonus=0;return fish;}
