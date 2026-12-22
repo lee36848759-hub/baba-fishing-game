@@ -71,7 +71,7 @@ test('the bag header follows the active hero across tabs without duplicating the
   const presets = () => $('rpgSub').children.filter(node => node.className === 'equipmentSwitch');
   RPG.command(state, 'select', 'nami');
   render();
-  assert.equal(gauges()[0].children[0].textContent, '경험치 117 / 152');
+  assert.equal(gauges()[0].children[0].textContent, '경험치 117 / 158');
   assert.equal(presets().length, 1);
   assert.equal(presets()[0].children[0]['aria-pressed'], 'true');
   assert.equal(presets()[0].children[1].disabled, false);

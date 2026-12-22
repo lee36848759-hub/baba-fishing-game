@@ -1313,7 +1313,7 @@ const RPG = (() => {
   return Math.floor(price*buybackPercent/100);
  }
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
- const xpCurveVersion=7;
+ const xpCurveVersion=8;
  const fresh=()=>({xpCurveVersion,active:null,crew:{},trips:{},day:'',used:0});
  function normalizeAncientStock(stock,wear=false){
   if(!stock)return;
@@ -1494,9 +1494,22 @@ const RPG = (() => {
  }
  const levelXpV6=scaleLevelCosts(levelXpV5,90,70);
  // The extra 10% starts at 100→101 and uses each rounded v6 cost.
- const levelXp=scaleLevelCosts(levelXpV6,100,90);
+ const levelXpV7=scaleLevelCosts(levelXpV6,100,90);
+ // Repair the three drops without moving either end of each interval.
+ // Use the same 1% growth as above. Round cumulative shares so that the
+ // original interval budget is exact and rounding errors don't accumulate.
+ const levelXp=levelXpV7.slice();
+ for(const [start,end] of [[8,10],[88,91],[99,104]]){
+  const budget=levelXpV7[end]-levelXpV7[start];
+  const weight=1.01**(end-start)-1;
+  for(let lv=start+1;lv<end;lv++){
+   const share=(1.01**(lv-start)-1)/weight;
+   levelXp[lv]=levelXpV7[start]+Math.round(budget*share);
+  }
+ }
  function thresholdsForVersion(version){
   if(version>=xpCurveVersion)return levelXp;
+  if(version>=7)return levelXpV7;
   if(version>=6)return levelXpV6;
   if(version>=5)return levelXpV5;
   if(version>=4)return levelXpV4;
@@ -1517,14 +1530,14 @@ const RPG = (() => {
  // signed in since the discount. Use the same total as a normal profile read.
  function savedLevel(xp,version){return levelAtXp(upgradedXp(xp,version),levelXp)}
  function convertXp(xp,from,to){
-  if(xp<=from[85])return xp;
+  if(xp<=from[8])return xp;
   const lv=levelAtXp(xp,from),earned=xp-from[lv];
   if(lv===maxLevel)return to[lv]+earned;
   const oldCost=from[lv+1]-from[lv],newCost=to[lv+1]-to[lv];
   return to[lv]+Math.min(newCost-1,Math.round(earned*newCost/oldCost));
  }
  function upgradedXp(xp,version){
-  // The v6 and v7 discounts keep all XP, including progress above the cap.
+  // Discounts and smoothing since v5 preserve all XP, even above the cap.
   // Earlier saves still receive their original migration to v5 exactly once.
   return version>=5?xp:convertXp(xp,thresholdsForVersion(version),levelXpV5);
  }

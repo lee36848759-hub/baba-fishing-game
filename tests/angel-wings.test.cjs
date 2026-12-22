@@ -56,33 +56,41 @@ function v6Thresholds(){
  for(let lv=91;lv<=200;lv++)prior[lv]=prior[lv-1]+Math.floor(((old[lv]-old[lv-1])*7+5)/10);
  return prior;
 }
-const v5=v5Thresholds(),v6=v6Thresholds();
-const previousThresholds=[legacyThresholds,v2Thresholds,v3Thresholds,v4Thresholds,v5Thresholds,v6Thresholds];
-test('preserve all thresholds through 100 and charge 90% of each rounded v6 step from 100→101',()=>{
+function v7Thresholds(){
+ const old=v6Thresholds(),prior=old.slice();
+ for(let lv=101;lv<=200;lv++)prior[lv]=prior[lv-1]+Math.floor(((old[lv]-old[lv-1])*9+5)/10);
+ return prior;
+}
+const v5=v5Thresholds(),v6=v6Thresholds(),v7=v7Thresholds();
+const previousThresholds=[legacyThresholds,v2Thresholds,v3Thresholds,v4Thresholds,v5Thresholds,v6Thresholds,v7Thresholds];
+test('every step is nondecreasing and the three proportional repairs never delay a level',()=>{
  assert.equal(RPG.wingLevel,100);
  assert.equal(RPG.maxLevel,200);
- assert.equal(RPG.xpCurveVersion,7);
- assert.equal(RPG.fresh().xpCurveVersion,7);
+ assert.equal(RPG.xpCurveVersion,8);
+ assert.equal(RPG.fresh().xpCurveVersion,8);
  const step=lv=>RPG.xpForLevel(lv+1)-RPG.xpForLevel(lv);
- assert.deepEqual([89,90,91,95,99,100,101,102,110,150,199].map(step),
-  [160,152,187,327,467,452,456,461,499,743,1210]);
- let expected=0;
+ assert.deepEqual([7,8,9,10,87,88,89,90,91,98,99,100,101,102,103,104,110,150,199].map(step),
+  [3,4,5,6,152,154,156,158,187,432,451,456,460,465,469,470,499,743,1210]);
+ const fixes={9:18,89:3379,90:3535,100:6620,101:7076,102:7536,103:8001};
  for(let lv=1;lv<=200;lv++){
-  if(lv<=100)expected=v6[lv];
-  else expected+=Math.floor(((v6[lv]-v6[lv-1])*9+5)/10);
+  const expected=fixes[lv]??v7[lv];
+  if(lv>1&&lv<200)assert.ok(step(lv)>=step(lv-1),'drop at '+lv);
+  assert.ok(expected<=v7[lv]);
   assert.equal(RPG.xpForLevel(lv),expected);
   assert.equal(RPG.level({xp:expected}),lv);
   if(lv>1)assert.equal(RPG.level({xp:expected-1}),lv-1);
  }
- assert.equal(RPG.xpForLevel(100)-RPG.xpForLevel(90),3095);
+ for(const [start,end] of [[8,10],[88,91],[99,104]]){
+  assert.equal(RPG.xpForLevel(end)-RPG.xpForLevel(start),v7[end]-v7[start]);
+ }
  assert.equal(v6[200],92203);
- assert.equal(RPG.xpForLevel(100),6636);
- assert.equal(RPG.xpForLevel(200)-RPG.xpForLevel(100),77014);
+ assert.equal(RPG.xpForLevel(100),6620);
+ assert.equal(RPG.xpForLevel(200)-RPG.xpForLevel(100),77030);
  assert.equal(RPG.xpForLevel(200),83650);
  assert.equal(RPG.level({xp:1e7}),200);
 });
 
-for(const version of [1,2,3,4,5,6])test('v'+version+' saves keep the full XP total, inactive crew and overflow, exactly once',()=>{
+for(const version of [1,2,3,4,5,6,7])test('v'+version+' saves keep the full XP total, inactive crew and overflow, exactly once',()=>{
  const old=previousThresholds[version-1]();
  let lv=1;
  for(let xp=0;xp<=old[200]+10;xp++){
@@ -90,7 +98,7 @@ for(const version of [1,2,3,4,5,6])test('v'+version+' saves keep the full XP tot
   if(version>1)state.xpCurveVersion=version;
   if(lv<200&&xp>=old[lv+1])lv++;
   RPG.upgradeExperience(state);
-  assert.equal(state.xpCurveVersion,7);
+  assert.equal(state.xpCurveVersion,8);
   const converted=state.crew.luffy.xp;
   if(version>=5||lv<(version===1?85:90))assert.equal(converted,xp);
   else if(lv===200)assert.equal(converted-v5[200],xp-old[200]);
@@ -101,7 +109,7 @@ for(const version of [1,2,3,4,5,6])test('v'+version+' saves keep the full XP tot
   const current=RPG.level(state.crew.luffy);
   assert.ok(current>=lv);
   assert.equal(RPG.savedLevel(xp,version),current);
-  assert.equal(RPG.savedLevel(converted,7),current);
+  assert.equal(RPG.savedLevel(converted,8),current);
   const displayed=RPG.legacyDisplayXp(converted,version);
   assert.ok(displayed>=old[current]&&(current===200||displayed<old[current+1]));
   if(version===1)assert.equal(RPG.legacyDisplayXp(converted),displayed);
@@ -150,12 +158,12 @@ test('a v6 account receives the extra levels and points once, including a restin
  }
 });
 
-for(const version of [1,2,3,4,5,6,7])test('the server serves current hero and pet levels to v'+version+' tabs without rewriting saved XP',()=>{
+for(const version of [1,2,3,4,5,6,7,8])test('the server serves current hero and pet levels to v'+version+' tabs without rewriting saved XP',()=>{
  const source=read('supabase/functions/baba-game-rpg/index.ts');
  const server=runInNewContext(source.slice(0,source.indexOf('import { createClient }'))+'\nRPG');
  const view=runInNewContext(source.slice(source.indexOf('const view=({state,revision,giftOpen})'),source.indexOf('const usedBeforeStamina='))+'\nview',
    {RPG:server,input:{xpCurveVersion:version},day:'test'});
- const prior=version<7?previousThresholds[version-1]():null;
+ const prior=version<8?previousThresholds[version-1]():null;
  for(let lv=1;lv<=200;lv++){
   const xp=RPG.xpForLevel(lv);
   assert.equal(server.xpForLevel(lv),xp);
