@@ -574,7 +574,7 @@
    const unlocked=BABA.shopState().canalUnlocked===true;
    if(unlocked)entry.append(...page.ending.map(paragraph));
    hint.textContent+=unlocked?'\n해협으로 이어지는 수문이 열렸습니다.':'\n거대 바다뱀을 처음 낚으면 조드가 수문을 열어 줍니다. 통행료는 받지 않습니다.';
-   hint.textContent+='\n바다뱀은 14초간 돌진한 뒤 잠시 쉬고 다시 7초간 돌진합니다. 돌진할 때마다 데스 6%, 스턴 25%, 속박 15%의 확률로 공격합니다.';
+   hint.textContent+='\n바다뱀은 14초간 돌진한 뒤 잠시 쉬고 다시 7초간 돌진합니다. 돌진할 때마다 6% 확률로 데스, 15% 확률로 속박을 사용합니다.';
    hint.textContent+='\n속박에 걸리면 5초간 릴 회수 거리가 절반으로 줄고 장력 증가량이 30% 늘어납니다. 드랙과 파워후킹을 활용하세요.';
    const needed=RPG.canalRecipe.serpentLeather,owned=BABA.hero()?.bag?.serpentLeather||0;
    hint.textContent+='\n거대 바다뱀을 낚을 때마다 가죽조각 1개를 얻습니다. 조드를 눌러 바다뱀의 가죽벨트를 제작하세요. 한 번 만들 때마다 가죽조각 '+needed+'개와 '+RPG.canalCraftCost.toLocaleString('ko-KR')+'코인이 필요합니다.';

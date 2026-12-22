@@ -130,6 +130,8 @@ test('a new player can visit every destination and read each corresponding log w
    const hint=book.querySelector('.pencil').textContent;
    assert.match(hint,/Lv\.188.*30종.*메가급 이상.*울트라급 거대 바다뱀/);
    assert.match(hint,/통행료는 받지 않습니다/);
+   assert.match(hint,/6% 확률로 데스, 15% 확률로 속박/);
+   assert.doesNotMatch(hint,/스턴 25%|25% 확률로 스턴/);
    assert.match(hint,/가죽조각 1개.*바다뱀의 가죽벨트.*가죽조각 5개.*100,000코인/);
    canal.open=true;canal.ontoggle();
    const gear=canal.querySelector('.gearList').children;

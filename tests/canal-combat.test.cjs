@@ -64,23 +64,59 @@ function battle(gear={},rolls=[]){
  ctx.attack=n=>ctx.serpentAttack(f,n);
  return ctx;
 }
-test('each charge rolls once, with 6% death, 25% stun, 15% coil and Robinson guard',()=>{
- const a=battle({},[.06,.31,.46]);
- a.attack(0);assert.ok(a.controlsLocked());
- a.fightAge=6;a.attack(0);assert.ok(!a.controlsLocked());
- a.attack(1);assert.equal(a.assignedCatch.coilUntil,11);assert.ok(!a.controlsLocked());
- a.fightAge=12;a.attack(2);assert.equal(a.assignedCatch.coilUntil,11);
- for(const roll of [.059,.30]){
-  const b=battle({hat:item('overlordHelm')},[roll,0]);
-  b.attack(0);assert.ok(!b.lost&&!b.controlsLocked());
-  assert.equal(b.assignedCatch.guardedEffect,roll<.06?'death':'stun');
+test('each charge rolls once for 6% death, 15% coil and 79% plain rush, with no natural stun',()=>{
+ const totals={death:0,coil:0,plain:0};
+ const a=battle({},Array.from({length:100},(_,n)=>n/100));
+ for(let i=0;i<100;i++){
+  a.fightAge=4+i*20;a.lost=false;
+  a.holdingDrag=true;a.fightInput.add('drag');
+  a.attack(i);a.attack(i);
+  assert.equal(a.controlsLocked(),false);
+  assert.equal(a.holdingDrag,!a.lost);
+  assert.equal(a.fightInput.has('drag'),!a.lost);
+  const result=a.lost?'death':a.assignedCatch.coilUntil>a.fightAge?'coil':'plain';
+  assert.equal(result,i<6?'death':i<21?'coil':'plain');
+  totals[result]++;
  }
+ assert.deepEqual(totals,{death:6,coil:15,plain:79});
+ const guarded=battle({hat:item('overlordHelm')},[.059,0]);
+ guarded.holdingDrag=true;guarded.attack(0);
+ assert.equal(guarded.assignedCatch.guardedEffect,'death');
+ assert.ok(guarded.holdingDrag&&!guarded.lost&&!guarded.controlsLocked());
 });
-test('one shed per fight clears binding and stun, never death, and ordinary counters also trigger it',()=>{
- const gear={slots:[item('serpentBelt')]},a=battle(gear,[.4,.2,.99,.2,.99]);
+
+test('drag works before, during and across both charges, including a reel handoff',()=>{
+ const a=battle({},[.18,.25]),nodes={};
+ function target(){
+  const classes=new Set(),events={};
+  return {disabled:false,hidden:true,classList:{add:k=>classes.add(k),remove:k=>classes.delete(k),contains:k=>classes.has(k),
+    toggle:(k,on)=>on?classes.add(k):classes.delete(k)},addEventListener:(name,fn)=>events[name]=fn,
+   send:(name,id)=>events[name]({button:0,pointerType:'touch',pointerId:id,timeStamp:a.fightAge*1000,preventDefault(){}})};
+ }
+ Object.assign(a,{$:id=>nodes[id]??=target(),window:target(),CrystalCombat:{display(){}},calmMotion:{matches:false},
+   gameActions:target(),syncPowerButton(){},powerPressUntil:0,lastPulse:0});
+ runInNewContext(part('function bindFightInput(advance)','const fightInput=bindFightInput(')+
+  part('function syncFightButtons(){','// A MAX instant kill'),a);
+ a.fightInput=a.bindFightInput(()=>a.fightAge*1000);
+ const down=(name,id)=>a.$(name).send('pointerdown',id),up=id=>a.window.send('pointerup',id);
+ const check=held=>{
+  a.syncFightButtons();assert.equal(a.$('drag').disabled,false);
+  assert.equal(a.holdingDrag,held);assert.equal(a.$('drag').classList.contains('inputPressed'),held);
+ };
+ a.fightAge=3.99;down('drag',1);check(true);
+ a.fightAge=4;a.attack(0);check(true);assert.equal(a.assignedCatch.coilUntil,9);
+ a.fightAge=4.2;up(1);check(false);down('drag',2);check(true);
+ a.window.send('pointercancel',2);check(false);
+ a.fightAge=18.69;down('reel',3);down('drag',4);assert.ok(a.holdingReel);
+ a.fightAge=18.71;a.attack(1);up(3);check(true);assert.ok(!a.holdingReel);
+ up(4);check(false);
+});
+
+test('one shed per fight still clears binding or a reflected stun, never death',()=>{
+ const gear={slots:[item('serpentBelt')]},a=battle(gear,[.15,.18,.19]);
  a.attack(0);assert.equal(a.assignedCatch.shedUntil,8);assert.equal(a.assignedCatch.coilUntil,0);
- a.fightAge=7;a.attack(1);assert.ok(!a.controlsLocked());
- a.fightAge=8;a.attack(2);assert.ok(a.controlsLocked());
+ a.fightAge=7;a.attack(1);assert.equal(a.assignedCatch.coilUntil,0);
+ a.fightAge=8;a.attack(2);assert.equal(a.assignedCatch.coilUntil,13);assert.ok(!a.controlsLocked());
  const b=battle(gear,[0,.99]);
  assert.ok(b.attack(0)&&b.lost);
  const d=battle(gear);d.CrystalCombat={counter:()=>true};

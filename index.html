@@ -4315,31 +4315,24 @@ function shedStatus(f){
 function serpentAttack(f,charge){
  if(f.skillRush===charge)return false;
  f.skillRush=charge;
- // One roll per charge. Death and stun use Robinson's crystal defense.
+ // Only death ends a held input. Coil affects winding and tension, never drag.
  const roll=Math.random();
- const effect=roll<.06?'death':roll<.31?'stun':roll<.46?'coil':null;
- if(!effect)return false;
- if(effect!=='coil'){
-  const guard=RPG.crystalStats(castAngler).reflectGuard;
-  if(guard>0&&Math.random()<guard){
-   f.guardedUntil=time+1.5;f.guardedEffect=effect;
-   tone('hook');return false;
-  }
- }
- if(effect!=='death'&&shedStatus(f))return false;
- tone('warning');vibrate([100,70,130]);
- if(effect==='coil'){
+ if(roll>=.21)return false;
+ if(roll>=.06){
+  if(shedStatus(f))return false;
   f.coilUntil=fightAge+5;
+  tone('warning');vibrate([100,70,130]);
   return false;
  }
- holdingDrag=holdingReel=false;fightInput.clear();stopReelSounds(true);
- if(effect==='death'){
-  resultReason='거대 바다뱀의 데스에 당해 수로에 빠졌습니다.';
-  finish(false);return true;
+ const guard=RPG.crystalStats(castAngler).reflectGuard;
+ if(guard>0&&Math.random()<guard){
+  f.guardedUntil=time+1.5;f.guardedEffect='death';
+  tone('hook');return false;
  }
- f.serpentStunUntil=fightAge+HarborDuel.rules.seconds;
- f.chaosUntil=Math.max(f.chaosUntil??0,f.serpentStunUntil);
- return false;
+ tone('warning');vibrate([100,70,130]);
+ holdingDrag=holdingReel=false;fightInput.clear();stopReelSounds(true);
+ resultReason='거대 바다뱀의 데스에 당해 수로에 빠졌습니다.';
+ finish(false);return true;
 }
 function counterSkill(effect,seconds){
  const result=CrystalCombat.counter(assignedCatch,BABA.hero());
@@ -4969,7 +4962,7 @@ function syncFightButtons(){
   const failure=phase==='outcome'&&!resultWon&&resultReason===CrystalCombat.failure;
   const guard=phase==='fight'&&time<(assignedCatch?.guardedUntil??0);
   const reflectEnd=assignedCatch?.tug?assignedCatch.reflectedUntil:assignedCatch?.chaosUntil;
-  const reflected=locked&&fightAge<reflectEnd&&!(fightAge<assignedCatch.serpentStunUntil);
+  const reflected=locked&&fightAge<reflectEnd;
   CrystalCombat.display(failure?'death':reflected?'stun':guard?'guard':'',reflected?Math.ceil(reflectEnd-fightAge):0,time,calmMotion.matches,assignedCatch?.guardedEffect);
   if($('reel').disabled!==locked){
    $('reel').disabled=$('drag').disabled=locked;
@@ -6119,7 +6112,7 @@ async function cast(){if(fishingPaused||$('volcanoForge')?.open||$('scienceLab')
  const retrieving=criticalReel&&dist>0;
  const remaining=phase==='fight'?Math.max(retrieving ? .1 : 0,dist).toFixed(1)+'m':'-';
  if(criticalReel)hudText('message',(retrieving?'자동 회수 중 · ':'회수 완료 · ')+remaining);
- else if(controlsLocked())notice(fightAge<assignedCatch.serpentStunUntil?'거대 바다뱀의 스턴 · '+Math.ceil(assignedCatch.serpentStunUntil-fightAge)+'초':'스턴이 풀릴 때까지 조작할 수 없습니다.',0);
+ else if(controlsLocked())notice('스턴이 풀릴 때까지 조작할 수 없습니다.',0);
  else if(phase==='fight'&&fightAge<assignedCatch?.coilUntil)notice('속박 '+Math.ceil(assignedCatch.coilUntil-fightAge)+'초 · 릴 회수 −50% · 장력 +30%',0);
  else if(phase==='fight'&&fightAge<assignedCatch?.shedUntil)notice('탈피 · 스턴과 속박 면역 '+Math.ceil(assignedCatch.shedUntil-fightAge)+'초',0);
  else if(msgTime>0)msgTime-=dt;else if(phase==='fight')hudText('message',fightAge<stunEnd?(assignedCatch?.knights||assignedCatch?.tug?assignedCatch.name:'물고기')+' 기절 중 · 릴을 감으세요':runningFish?(holdingDrag?'드랙 조절 중 · 돌진이 끝나면 릴을 감으세요':(holdingReel?'돌진! 릴을 멈추거나 드랙을 푸세요':'돌진! 드랙을 풀어주세요')):tension>77?'장력이 높아요 · 드랙으로 낮추세요':holdingDrag?'돌진이 잦아들었어요 · 다시 릴을 감으세요':energy===0?(assignedCatch?.tug?'상대가 지쳤어요':'물고기 지침')+' · 지금 릴을 감으세요':'릴을 감아 거리를 줄이세요');
@@ -7320,7 +7313,7 @@ document.getElementById('confirmExit').addEventListener('click',()=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=canal-188-1"></script>
+</script><script src="rpg/gate/logbook.js?v=canal-188-2"></script>
 <dialog id="pointPicker" aria-labelledby="pointTitle">
  <div class="pointBoard">
   <div class="pointTop">
