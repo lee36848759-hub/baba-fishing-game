@@ -71,6 +71,11 @@ function locker() {
     return shelf(category).all().filter(n=>n.className==='gearTile' && n.children.some(
       k=>k.className==='gearName' && k.textContent===RPG.goods[id].name));
   }
+  function spares(category,id) {
+    const rack=shelf(category).all().find(n=>n['aria-label']?.startsWith('미장착 '));
+    return rack.all().filter(n=>n.className==='gearTile' && n.children.some(
+      k=>k.className==='gearName' && k.textContent===RPG.goods[id].name));
+  }
   function land(drop) {
     RPG.land(state,{name:'테스트',loc:'fishing',hero:state.active,kg:1,cm:10,price:1,drop});
   }
@@ -83,8 +88,68 @@ function locker() {
     assert.ok($('bagItemDialog').open);
     return $('bagItemActions').children;
   }
-  return {state,tiles,land,shelf,actions,openTile,$,context,clothingTabs};
+  return {state,tiles,spares,land,shelf,actions,openTile,$,context,clothingTabs};
 }
+
+test('status and equipment tabs swap spare gear on the first tap, including starter gear',()=>{
+  const {state,shelf,spares,actions,$}=locker(),c=RPG.current(state);
+  c.xp=RPG.xpForLevel(188);
+  const starter=()=>shelf('rod').all().find(n=>n['aria-label']==='미장착 로드').text;
+  assert.doesNotMatch(starter(),/막대기 낚싯대/);
+  for(const [type,id,other] of [['rod','rodS0','rodS1'],['jig','j1','j0'],['hat','captainHat','witchHat']]){
+    c.bag[id]=1;
+    if(!c.bag[other])c.bag[other]=1;
+    spares('status',id)[0].click();
+    assert.deepEqual(actions,[['equip',id,null]]);
+    assert.ok(!$('bagItemDialog').open);
+    RPG.command(state,...actions.pop());
+    for(const tab of ['status',type])assert.equal(spares(tab,id).length,0);
+    if(type==='rod')assert.match(starter(),/막대기 낚싯대/);
+    assert.equal(spares(type,other).length,1,other);
+    spares(type,other)[0].click();
+    assert.deepEqual(actions,[['equip',other,null]]);
+    RPG.command(state,...actions.pop());
+    assert.equal(c[type],other);
+    for(const tab of ['status',type]){
+      assert.equal(spares(tab,other).length,0);
+      assert.equal(spares(tab,id).length,1);
+    }
+  }
+});
+
+test('accessory counts subtract every occupied slot, use free or selected slots and return on removal',()=>{
+  const {state,spares,context,actions}=locker(),c=RPG.current(state);
+  c.bag.a5=3;
+  RPG.command(state,'equip','a5',0);
+  for(const [tab,index,left] of [['status',1,2],['acc',3,1]]){
+    context.slot=3;
+    const [tile]=spares(tab,'a5');
+    assert.ok(tile.text.includes(left+'개'));
+    tile.click();
+    assert.deepEqual(actions,[['equip','a5',index]]);
+    RPG.command(state,...actions.pop());
+  }
+  for(const tab of ['status','acc'])assert.equal(spares(tab,'a5').length,0);
+  RPG.command(state,'clear',null,3);
+  assert.match(spares('acc','a5')[0].text,/1개/);
+  assert.equal(c.bag.a5,3);
+});
+
+test('gear worn by another character can only move from the separate transfer list',()=>{
+  const {state,spares,shelf,openTile,actions}=locker();
+  RPG.current(state).bag.rodS0=1;
+  RPG.command(state,'equip','rodS0');
+  RPG.command(state,'create','robin');
+  for(const tab of ['status','rod'])assert.equal(spares(tab,'rodS0').length,0);
+  const transfer=shelf('rod').all().find(n=>n.className==='crewGear');
+  assert.ok(!transfer.open);
+  const tile=transfer.all().find(n=>n.className==='gearTile');
+  openTile(tile).find(b=>b.textContent==='옮겨 장착').click();
+  assert.equal(actions[0][0],'transfer');
+  RPG.command(state,...actions.pop());
+  assert.equal(RPG.current(state).rod,'rodS0');
+  assert.equal(state.crew.nami.rod,null);
+});
 
 test('both rusty drops are visible on first opening, only in the matching tab, never equippable',()=>{
   const {state,tiles,land,openTile,actions,$}=locker();
@@ -130,7 +195,8 @@ test('either electric part controls the whole set in the locker, including upgra
   c.bag.rodS2=1;
   assert.equal(toggle().disabled,false);
   for(const [id,other] of [[rod,reel],[reel,rod]]){
-    open(id).find(b=>b.textContent==='전동 세트 장착').click();
+    tiles(RPG.goods[id].type,id)[0].click();
+    assert.ok(!$('bagItemDialog').open);
     assert.deepEqual(actions,[['electricOn',id]]);
     RPG.command(state,...actions.pop());
     assert.equal(RPG.isElectric(c),true);
@@ -162,20 +228,21 @@ test('a level-gated epic can be locked without affecting a different roll with t
 });
 
 test('locking an owned rod leaves the equip action available and the worn rod can be unlocked',()=>{
-  const {state,tiles,openTile,actions}=locker();
+  const {state,tiles,openTile,actions,shelf}=locker();
   const c=RPG.current(state);
   c.xp=RPG.xpForLevel(20);
   c.bag.rodS1=1;
-  const choose=(tab,pattern)=>openTile(tiles(tab,'rodS1')[0]).find(b=>pattern.test(b.textContent)).click();
-  choose('rod',/거래 잠금/);
+  const more=shelf('rod').all().find(n=>n.className==='gearMore');
+  openTile(more).find(b=>b.textContent==='거래 잠금').click();
   RPG.command(state,...actions.pop());
   assert.equal(c.rod,null);
   assert.equal(RPG.tradeLocked(state,'rodS1'),true);
-  choose('rod',/장착/);
+  tiles('rod','rodS1')[0].click();
+  assert.deepEqual(actions.at(-1),['equip','rodS1',null]);
   RPG.command(state,...actions.pop());
   assert.equal(c.rod,'rodS1');
   assert.equal(RPG.tradeLocked(state,'rodS1'),true);
-  choose('status',/잠금 해제/);
+  openTile(tiles('status','rodS1')[0]).find(b=>b.textContent==='잠금 해제').click();
   RPG.command(state,...actions.pop());
   assert.equal(c.rod,'rodS1');
   assert.equal(RPG.tradeLocked(state,'rodS1'),false);
@@ -193,7 +260,10 @@ test('starter gear and empty slots keep direct navigation while occupied slots o
   assert.equal(tiles('jig','j0')[0]['aria-haspopup'],undefined);
   RPG.current(state).bag.a0=1;
   RPG.command(state,'equip','a0',2);
-  const buttons=openTile(tiles('acc','a0')[0]);
+  tiles('acc','a0')[0].click();
+  assert.equal(context.slot,2);
+  assert.ok(!$('bagItemDialog').open);
+  const buttons=openTile(shelf('acc').all().find(n=>n.className==='gearMore'));
   assert.ok(buttons.some(b=>/거래 잠금/.test(b.textContent)));
   buttons.find(b=>/선택/.test(b.textContent)).click();
   assert.equal(context.slot,2);
@@ -280,15 +350,13 @@ test('the locker targets each captain clothing slot and keeps accessory selectio
     const [tile]=tiles(category,id);
     assert.ok(tile,id);
     if(id!=='poseidonPants')assert.equal(tile.children[0].children[0].src,'rpg/ghost/'+id+(id==='soulNecklace'?'.svg':'.webp')+'?v=paint-2');
-    const buttons=openTile(tile);
-    assert.equal(buttons.length,2);
-    buttons[1].click();
+    tile.click();
     const args=actions.at(-1);
     assert.equal(args[1],id);
     assert.equal(args[2],index??null);
     RPG.command(state,...args);
     assert.equal(c[category]??c.slots[3],id);
-    assert.equal($('bagItemDialog').open,false);
+    assert.ok(!$('bagItemDialog').open);
   }
   const summary=shelf('status').text;
   assert.match(summary,/선장 의류 3\/3 · 활성화/);

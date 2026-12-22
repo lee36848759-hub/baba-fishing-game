@@ -301,7 +301,7 @@ body[data-phase="waiting"] #readyWear .rodPerformance::before{content:"다음 �
 .ghostPairs>div:last-child{grid-column:1/-1;color:#ffe093;background:#241d35}
 .ghostPairs img,.ghostPairs b{min-height:66px}
 .ghostPairs>div:last-child img{height:108px}
-.journalGrid img,.journalGrid b{width:100%;height:45px;object-fit:contain;display:grid;place-items:center}.journalGrid b{color:#acbec4;font-size:21px}.badgeRow{font-size:.92em;color:#ffe497}#controls .actions button,#controls .actions button *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#drag,#reel,#power,#soulDrain{touch-action:none}</style><link rel="stylesheet" href="rpg/ui.css?v=gear-switch-2"><style>
+.journalGrid img,.journalGrid b{width:100%;height:45px;object-fit:contain;display:grid;place-items:center}.journalGrid b{color:#acbec4;font-size:21px}.badgeRow{font-size:.92em;color:#ffe497}#controls .actions button,#controls .actions button *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#drag,#reel,#power,#soulDrain{touch-action:none}</style><link rel="stylesheet" href="rpg/ui.css?v=bag-quick-1"><style>
 #rpgPanel:is([data-section="shop"],[data-section="bakery"],[data-section="papa"]){isolation:isolate;background:#20343a}
 #rpgPanel:is([data-section="shop"],[data-section="bakery"],[data-section="papa"]) > .roomView{position:absolute;display:block;inset:0;z-index:0;overflow:hidden}
 #rpgPanel:is([data-section="shop"],[data-section="bakery"],[data-section="papa"]) > .roomView > #storeIllustration{display:block;position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center}
@@ -1610,7 +1610,11 @@ const BABA = (() => {
   else data=await (navigator.locks?navigator.locks.request(store,()=>localOp(action,p)):localOp(action,p));
   if(data.rpg&&(local||data.revision>=lastRevision)){
    const itemDialog=$('bagItemDialog');
-   if(itemDialog?.open&&(data.revision!==lastRevision||state.active!==data.rpg.active))itemDialog.close();
+   if(itemDialog?.open){
+    // Local previews have no server revision. Keep details open on an unchanged status poll.
+    const changed=local&&data.revision==null?JSON.stringify(state)!==JSON.stringify(data.rpg):data.revision!==lastRevision;
+    if(changed||state.active!==data.rpg.active)itemDialog.close();
+   }
    lastRevision=data.revision??-1;state=data.rpg;refresh();syncBagLevel(data.memberId);BABA.syncIslandLab?.();BABA.syncGlacierTailor?.();BABA.syncKuwa?.();BABA.syncCrystalCourt?.(action==='saveCatch');BABA.witchHouse?.sync();BABA.scienceLab?.sync();BABA.volcanoForge?.sync();BABA.checkWings?.()
   }
   return data
@@ -1732,6 +1736,11 @@ const BABA = (() => {
   order.unitPrice=RPG.salePrice(RPG.goods[id]);
  }
  const result=await BABA.api('rpg',order);if(['select','create','buyBread'].includes(op))await BABA.api('status');picker=false;
+ const equippedSlot=op==='equip'?where:op==='transfer'?where.slot:null;
+ if(switching||Number.isInteger(equippedSlot)){
+  const free=hero().slots.indexOf(null);
+  if(free!==-1||switching)slot=Math.max(0,free);
+ }
  const event=RPG.events[id],bread=RPG.breads[id];
  if(op==='exchangeMoonJig'&&result.crafted==='fullMoonJig')notifyCrafted(result.crafted);
  $('rpgMsg').textContent=op==='depositAll'
@@ -1740,7 +1749,8 @@ const BABA = (() => {
   ?'영구빵 '+confirmed.total+'개를 보관함에 넣었어요.'
   :op==='eatBread'
   ?(event?breadDisplayName(event[0])+' 사용 · 영구 적용: '+event[3]:bread[0]+' 사용 · 출조 5회 · '+bread[2])
-  :switching?where+'번 착용 중 · 변경 시 자동 저장':petOp?PetUI.message(op,id,where):'';
+  :switching?where+'번 착용 중 · 변경 시 자동 저장':petOp?PetUI.message(op,id,where)
+  :op==='equip'||op==='transfer'?name(id)+' · '+(Number.isInteger(equippedSlot)?(equippedSlot+1)+'번 슬롯에 ':'')+'장착 완료':'';
  if((op==='select'||op==='create')&&section==='crew'&&crewOrigin==='bag')open('bag')
  }catch(e){$('rpgMsg').textContent=e.message}finally{if(switching||petOp||bulkBread)$('rpgBack').disabled=false;busy=false;render()}}
  const button=(text,fn,disabled=false,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.disabled=disabled;b.onclick=fn;if(cls)b.className=cls;return b};
@@ -2032,7 +2042,7 @@ const BABA = (() => {
  }
  const groups=section==='shop'?['fish','rod','reel','jig','acc']:['status','locks','rod','reel','jig',...apparelSlots(RPG.level(c)),'acc','bread','pet'];
  if(section==='bag'&&!groups.includes(category))category='status';
- for(const k of groups){const b=button(k==='fish'?'정산':k==='status'?'상태':k==='locks'?'거래 잠금':k==='bread'?'빵':labels[k],()=>{category=k;$('rpgMsg').textContent='';render()});b.classList.toggle('chosen',category===k);tabs.append(b)}
+ for(const k of groups){const b=button(k==='fish'?'정산':k==='status'?'상태':k==='locks'?'거래 잠금':k==='bread'?'빵':labels[k],()=>{if(k==='acc'&&category!==k)slot=Math.max(0,c.slots.indexOf(null));category=k;$('rpgMsg').textContent='';render()});b.classList.toggle('chosen',category===k);tabs.append(b)}
  if(section==='bag'&&category==='pet'){
   PetUI.locker({c,box,button,act,open,busy});
   return
@@ -2278,16 +2288,16 @@ const BABA = (() => {
   const clothingSlots=apparelSlots(level);
   const canLock=id=>id&&c.bag[id]>0&&RPG.marketCategory(id);
   const element=(tag,cls,value)=>{const e=document.createElement(tag);e.className=cls;if(value)e.textContent=value;return e};
-  function shelf(title){
+  function shelf(title,parent=box){
    const rack=element('section','gearRack');
    rack.setAttribute('aria-label',title);rack.append(element('h3','rackLabel',title));
-   const grid=element('div','rackGrid');rack.append(grid);box.append(rack);return grid
+   const grid=element('div','rackGrid');rack.append(grid);parent.append(rack);return grid
   }
-  function display(grid,title,imgKey,detail,fn,effect,itemId,actionText){
-   const lockable=canLock(itemId);
-   const click=lockable?()=>showBagItem(itemId,detail,actionText,fn):fn;
+  function display(grid,title,imgKey,detail,fn,effect,itemId,actionText,direct=false){
+   const inspect=canLock(itemId)?()=>showBagItem(itemId,detail,actionText,fn):null;
+   const click=direct&&fn?fn:inspect||fn;
    const tile=click?button('',click):document.createElement('div');tile.className='gearTile';
-   if(lockable)tile.setAttribute('aria-haspopup','dialog');
+   if(inspect&&click===inspect)tile.setAttribute('aria-haspopup','dialog');
    const stage=element('span','gearDisplay');
    if(imgKey){
     const img=new Image();img.src=assets[imgKey].src;img.alt='';
@@ -2302,13 +2312,19 @@ const BABA = (() => {
    else stage.append(element('span','emptyHook'));
    tile.append(stage,setEpicItemText(element('b','gearName'),title,itemId,!effect?.includes('에픽')));
    if(effect)tile.append(setEpicItemText(element('small','gearInfo'),effect,itemId,false));
-   const quantity=itemId&&RPG.goods[itemId]?.type===category&&c.bag[itemId]>1?' · '+c.bag[itemId]+'개':'';
-   tile.append(element('small','gearInfo',detail+quantity));
+   tile.append(element('small',direct&&fn?'gearInfo gearAction':'gearInfo',detail));
    if(itemId&&RPG.tradeLocked(state,itemId)){
     stage.append(element('span','bagLockBadge','🔒'));
     tile.append(element('small','gearInfo','거래 잠금'));
    }
-   grid.append(tile)
+   if(inspect&&click!==inspect){
+    const entry=element('div','gearEntry');
+    const more=button('상세',inspect,false,'gearMore');
+    more.setAttribute('aria-haspopup','dialog');
+    more.setAttribute('aria-label',title+' 상세 및 거래 잠금');
+    entry.append(tile,more);grid.append(entry);
+   }else grid.append(tile);
+   return tile;
   }
   const starterRod=thumbnail('starterRod',{type:'rod',rank:0});
   const itemArt=id=>thumbnail(id,RPG.goods[id]);
@@ -2343,6 +2359,51 @@ const BABA = (() => {
    set.blocked=set.wearing?'':releaseFirst||(missing?name(missing)+(ownedParts.has(missing)?' 사용 중':' 필요'):level<required?'Lv.'+required+' 필요':'');
    const caption=set.wearing?'해제':set.blocked||'장착 · Lv.'+required;
    box.append(button(set.label+(set.blocked?' · ':' ')+caption,()=>act(set.op+(set.wearing?'Off':'On')),!!set.blocked));
+  }
+  // A saved preset is only a reference. Count the actual copies worn by the crew.
+  function showInventory(grid,type){
+   let transfers;
+   for(const [id,count] of Object.entries(c.bag)){
+    const g=RPG.goods[id];
+    if(!count||!g||!(type?g.type===type:['rod','reel','jig','hat','shirt','pants','boots','acc'].includes(g.type)))continue;
+    const holders=RPG.wearers(state,id),available=count-holders.length;
+    const from=type&&available<=0&&!g.set&&holders.find(h=>h!==c);
+    if(available<=0&&!from)continue;
+    let rack=grid;
+    if(from){
+     if(!transfers){
+      const other=element('details','crewGear');
+      other.append(element('summary','','다른 캐릭터 장비 옮기기'));
+      transfers=shelf('다른 캐릭터 착용 중',other);
+      box.append(other);
+     }
+     rack=transfers;
+    }
+    const acc=g.type==='acc',tackle=g.type==='rod'||g.type==='reel';
+    let target=acc?slot:null;
+    const conflict=i=>RPG.keeperConflict(c,id,i)||RPG.healthTreasureConflict(c,id,i)||
+     (['whaleEye','blackKnightSpearTip'].includes(RPG.baseId(id))&&c.slots.some((other,j)=>j!==i&&RPG.baseId(other)===RPG.baseId(id)));
+    if(acc&&!type){
+     // The status page has no slot selector. Prefer an empty slot or replace the same unique accessory.
+     const free=c.slots.indexOf(null);
+     if(free!==-1)target=free;
+     if(conflict(target))target=c.slots.findIndex((_,i)=>!conflict(i));
+    }
+    const set=g.set&&sets.find(s=>RPG.tackleSets[s.op].includes(RPG.baseId(id)));
+    const required=g.type==='hat'||g.type==='boots'?Math.max(g.level,100):g.level;
+    const same=acc?c.slots[target]===id:c[g.type]===id;
+    const blocked=level<required?'착용 Lv.'+required:
+     set?.blocked||(!set&&tackle&&releaseFirst)||
+     (acc&&(target<0||conflict(target))?'캐릭터당 1개만 착용 가능':
+      same?(acc?'다른 슬롯 선택':'동일 장비 착용 중'):'');
+    const action=set?set.label+(set.wearing?' 장비 교체':' 장착'):
+     acc?(target+1)+'번 슬롯'+(c.slots[target]?' 교체':'에 장착'):'장착';
+    const use=blocked?null:set?()=>act(set.op+'On',id):
+     from?()=>act('transfer',id,{from:from.hero,slot:target}):()=>act('equip',id,target);
+    const detail=from?RPG.heroes[from.hero][0]+' 착용 · '+(blocked||'옮겨 '+action):
+     (g.style==='S'?'스피닝 · ':'')+available+'개 · '+(blocked||action);
+    display(rack,g.name,itemArt(id),detail,use,gearEffect(id),id,from?'옮겨 장착':action,!from);
+   }
   }
   if(category==='status'){
    const permanent={...c,meal:null},stats=RPG.stats(permanent),fight=RPG.fightStats(permanent);
@@ -2456,23 +2517,29 @@ const BABA = (() => {
    const accessories=shelf('장신구');
    c.slots.forEach((id,i)=>display(accessories,name(id)||'미장착',id?itemArt(id):null,(i+1)+'번 슬롯',()=>changeTab('acc',i),gearEffect(id),id,(i+1)+'번 슬롯 선택'));
    const spare=shelf('미장착 보유 장비');
-   for(const [id,count] of Object.entries(c.bag)){
-    const g=RPG.goods[id];
-    if(!g||!['rod','reel','acc','jig','hat','shirt','pants','boots'].includes(g.type))continue;
-    const available=count-RPG.wearers(state,id).length;
-    if(available<=0)continue;
-    const lockedSlot=level<100&&(g.type==='hat'||g.type==='boots');
-    const detail='미장착 · '+available+'개'+(lockedSlot?' · 착용 Lv.100':'');
-    display(spare,g.name,itemArt(id),detail,lockedSlot?null:()=>changeTab(g.type),gearEffect(id),id,labels[g.type]+' 보기');
-   }
+   showInventory(spare);
    if(!spare.childElementCount)spare.append(element('small','gearInfo','미장착 보유 장비 없음'));
    showParts(Object.entries(c.bag).filter(([id,count])=>count>0&&['part','scrap'].includes(RPG.goods[id]?.type)));
    return
   }
   if(category==='acc'){
    const slots=shelf('장착 위치');
-   c.slots.forEach((id,i)=>display(slots,name(id)||'미장착',id?itemArt(id):null,((i+1)+'번 슬롯')+(slot===i?' · 선택됨':' · 선택'),()=>changeTab('acc',i),gearEffect(id),id,(i+1)+'번 슬롯 선택'));
+   c.slots.forEach((id,i)=>{
+    const tile=display(slots,name(id)||'미장착',id?itemArt(id):null,((i+1)+'번 슬롯')+(slot===i?' · 선택됨':' · 선택'),()=>changeTab('acc',i),gearEffect(id),id,(i+1)+'번 슬롯 선택',true);
+    tile.setAttribute('aria-pressed',String(slot===i));
+   });
    if(c.slots[slot])tabs.append(button(((slot+1)+'번 슬롯')+' 해제',()=>act('clear',null,slot)))
+  }else{
+   const id=c[category],tackle=category==='rod'||category==='reel',rod=category==='rod';
+   if(id||tackle){
+    const current=shelf('장착 중 · '+labels[category]);
+    current.classList.add('wornGear');
+    const set=id&&RPG.goods[id]?.set&&wornSet;
+    const title=name(id)||(rod?'막대기 낚싯대':'장난감 릴');
+    const detail=tackle?'내구도 '+StandbyWear.read(c,category).text:'장착 중';
+    display(current,title,id?itemArt(id):rod?starterRod:'toyS',detail,set?()=>act(set.op+'Off'):null,
+     gearEffect(id||(rod?'starterRod':'starterReel')),id,set?set.label+' 해제':'');
+   }
   }
   if(clothingSlots.includes(category)&&c[category])tabs.append(button(labels[category]+' 해제',()=>act('unequip',c[category])));
   if(category==='jig'&&(level>=RPG.goods.fullMoonJig.level||c.bag.moonScale)){
@@ -2492,39 +2559,14 @@ const BABA = (() => {
    panel.append(detail,button('보름달의 지그 교환',()=>act('exchangeMoonJig','fullMoonJig'),busy||qty<cost));
    box.append(panel);
   }
-  const stock=shelf('보유 '+labels[category]);
-  if(category==='rod'||category==='reel'){
-   const isRod=category==='rod',baseSelected=!c[category];
-   display(stock,isRod?'막대기 낚싯대':'장난감 릴',isRod?starterRod:'toyS','스피닝 · '+(baseSelected?'장착 중':releaseFirst||'기본 장비 장착'),baseSelected||wornSet?null:()=>act('starter',category),gearEffect(isRod?'starterRod':'starterReel'))
+  const stock=shelf('미장착 '+labels[category]);
+  if((category==='rod'||category==='reel')&&c[category]){
+   const rod=category==='rod';
+   display(stock,rod?'막대기 낚싯대':'장난감 릴',rod?starterRod:'toyS','스피닝 · '+(releaseFirst||'기본 장비 장착'),
+    wornSet?null:()=>act('starter',category),gearEffect(rod?'starterRod':'starterReel'));
   }
-  for(const [id,count] of Object.entries(c.bag)){
-   const g=RPG.goods[id];if(!count||!g||g.type!==category)continue;
-   const on=category==='acc'?c.slots[slot]===id:RPG.equipped(c,id);
-   const targetSlot=category==='acc'?slot:null;
-   if(g.set){
-    const set=sets.find(s=>RPG.tackleSets[s.op].includes(RPG.baseId(id)));
-    const inUse=!on&&RPG.wearers(state,id).length>=count;
-    const blocked=inUse?'다른 캐릭터가 사용 중':set.blocked;
-    const action=set.label+(on?' 해제':set.wearing?' 장비 교체':' 장착');
-    const use=on?()=>act(set.op+'Off'):()=>act(set.op+'On',id);
-    display(stock,g.name,itemArt(id),set.label+' · '+(on?'장착 중':blocked||'결합 장착 가능'),blocked?null:use,gearEffect(id),id,action);
-    continue;
-   }
-   const blocked=(category==='rod'||category==='reel')&&releaseFirst;
-   const detail=(g.style==='S'?'스피닝 · ':'')+(on?'장착 중':blocked||(level<g.level?'Lv.'+g.level+' 필요':category==='acc'?((slot+1)+'번 슬롯')+'에 장착':'장착'));
-   const holders=RPG.wearers(state,id);
-   const from=!on&&holders.length>=count?holders.find(holder=>holder!==c):null;
-   const duplicateRelic=RPG.keeperConflict(c,id,slot)||RPG.healthTreasureConflict(c,id,slot);
-   const duplicateEye=['whaleEye','blackKnightSpearTip'].includes(RPG.baseId(id))&&c.slots.some((other,i)=>i!==slot&&RPG.baseId(other)===RPG.baseId(id));
-   const spareNeeded=!on&&!from&&holders.length>=count;
-   const use=()=>from?act('transfer',id,{from:from.hero,slot:targetSlot}):act('equip',id,targetSlot);
-   const move=from?' · '+RPG.heroes[from.hero][0]+'에게서 옮기기':'';
-   const actionText=from?'옮겨 장착':category==='acc'?(slot+1)+'번에 장착':'장착';
-   const canEquip=!blocked&&!on&&!duplicateRelic&&!duplicateEye&&!spareNeeded&&level>=g.level;
-   const description=duplicateRelic||duplicateEye?'캐릭터당 1개만 착용 가능':spareNeeded?'같은 장신구가 1개 더 필요해요':(!on&&!from?'미장착 · ':'')+detail+move;
-   display(stock,g.name,itemArt(id),description,canEquip?use:null,gearEffect(id),id,actionText);
-  }
-  if(!stock.childElementCount)display(stock,'보유 '+labels[category]+' 없음',null,'빈 진열대')
+  showInventory(stock,category);
+  if(!stock.childElementCount)stock.append(element('small','gearInfo','미장착 '+labels[category]+' 없음'));
   const material=category==='rod'?'rustRod':category==='reel'?'rustReel':null;
   if(material&&c.bag[material]>0)showParts([[material,c.bag[material]]]);
  }
