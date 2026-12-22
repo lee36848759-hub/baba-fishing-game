@@ -82,6 +82,7 @@ test('the trial can inspect every journal card before catching anything, without
   assert.ok(html.includes('전체 '+size+'종 공개 · 직접 발견 0종'),loc);
   assert.equal((html.match(/<img /g)||[]).length,size,loc);
   assert.doesNotMatch(html,/미발견|마스터 달성|="(?:undefined|null)"/,loc);
+  if(loc!=='scientistIsland')assert.doesNotMatch(html,/No\.\d+/,loc);
   if(loc==='scientistIsland'){
    assert.equal(size,61);
    assert.match(html,/과학자들의 섬 도감/);
@@ -102,11 +103,10 @@ test('the trial can inspect every journal card before catching anything, without
    assert.equal(size,canal?31:20);
    assert.match(html,canal?/타락한 기사들의 쉼터 도감/:/거대 무역항 도감/);
    assert.doesNotMatch(html,/선원과의 시합|미스터 로빈슨|마스터 달성/);
-   const cards=[...html.matchAll(/<summary><small>No\.(\d{3})<\/small><img [^>]*src="([^"]+)"[^>]*>([^<]+)<\/summary><small>([^<]+)<\/small>/g)];
+   const cards=[...html.matchAll(/<summary><img [^>]*src="([^"]+)"[^>]*>([^<]+)<\/summary><small>([^<]+)<\/small>/g)];
    assert.equal(cards.length,size);
-   assert.equal(new Set(cards.map(c=>c[2])).size,size);
-   for(const [i,[,number,src,name,note]] of cards.entries()){
-    assert.equal(number,String(canal?i:i+1).padStart(3,'0'));
+   assert.equal(new Set(cards.map(c=>c[1])).size,size);
+   for(const [i,[,src,name,note]] of cards.entries()){
     if(canal&&i===0){
      assert.equal(src,'rpg/canal/serpent.webp');
      assert.equal(name,'거대 바다뱀');
@@ -122,11 +122,10 @@ test('the trial can inspect every journal card before catching anything, without
    assert.equal(size,61);
    assert.match(html,/화산섬의 비밀 도감/);
    assert.match(html,/화산왕 이그니온/);
-   const cards=[...html.matchAll(/<summary><small>No\.(\d{3})<\/small><img [^>]*src="([^"]+)"[^>]*>([^<]+)<\/summary><small>([^<]+)<\/small>/g)];
+   const cards=[...html.matchAll(/<summary><img [^>]*src="([^"]+)"[^>]*>([^<]+)<\/summary><small>([^<]+)<\/small>/g)];
    assert.equal(cards.length,size);
-   for(const [i,[,number,src,name,note]] of cards.entries()){
-    assert.equal(number,String(i).padStart(3,'0'));
-    assert.equal(src,'rpg/volcano/fish/'+number+'.webp');
+   for(const [i,[,src,name,note]] of cards.entries()){
+    assert.equal(src,'rpg/volcano/fish/'+String(i).padStart(3,'0')+'.webp');
     assert.equal(name,journal.waters[loc][i]);
     assert.ok(note.trim());
    }
@@ -134,6 +133,10 @@ test('the trial can inspect every journal card before catching anything, without
   if(loc==='glacierRoad'){assert.match(html,/범고래/);assert.match(html,/흰긴수염고래/)}
   journal.render({...data,revealAll:false});
   assert.equal(($('journalContent').innerHTML.match(/미발견/g)||[]).length,size,loc);
+  journal.render({...data,revealAll:false,caught:[{location:loc,species:journal.waters[loc][0]}]});
+  const discovered=$('journalContent').innerHTML;
+  assert.equal((discovered.match(/미발견/g)||[]).length,size-1,loc);
+  assert.deepEqual(discovered.match(/No\.\d+/g)||[],loc==='scientistIsland'?['No.000']:[],loc);
  }
  assert.equal($('journalSpot').options.length,$('location').options.length);
  assert.equal($('journalSpot').options.at(-1).value,'knightCanal');

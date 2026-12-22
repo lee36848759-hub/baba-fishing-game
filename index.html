@@ -3368,7 +3368,8 @@ function renderJournal(){
   const art=fishArtClips.has(path)?'data-journal-clip="'+path+'"':'src="'+path+'"';
   if(k==='scientistIsland'||k==='volcanoIsland'||k==='tradeHarbor'||k==='knightCanal'){
    const d=speciesData[n];
-   return '<div class="labCard"><details><summary><small>No.'+d.number+'</small><img alt="" loading="lazy" '+art+'>'+escapeRank(n)+'</summary><small>'+escapeRank(d.note).replaceAll('\n','<br>')+'</small></details></div>';
+   const number=k==='scientistIsland'?'<small>No.'+d.number+'</small>':'';
+   return '<div class="labCard"><details><summary>'+number+'<img alt="" loading="lazy" '+art+'>'+escapeRank(n)+'</summary><small>'+escapeRank(d.note).replaceAll('\n','<br>')+'</small></details></div>';
   }
   const note=(k==='kuwaIsland'||k==='oceanLight')&&speciesData[n]?.note?' title="'+escapeRank(speciesData[n].note)+'"':'';
   return '<div'+note+'><img alt="" '+art+'>'+escapeRank(fishDisplayName(n))+'</div>';
