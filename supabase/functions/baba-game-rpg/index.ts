@@ -1313,7 +1313,7 @@ const RPG = (() => {
   return Math.floor(price*buybackPercent/100);
  }
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
- const xpCurveVersion=6;
+ const xpCurveVersion=7;
  const fresh=()=>({xpCurveVersion,active:null,crew:{},trips:{},day:'',used:0});
  function normalizeAncientStock(stock,wear=false){
   if(!stock)return;
@@ -1492,9 +1492,12 @@ const RPG = (() => {
   const cost=lv<100?costAt90+(lv-90)*50:Math.round(costAt100*1.01**(lv-100));
   levelXpV5[lv+1]=levelXpV5[lv]+cost;
  }
- const levelXp=scaleLevelCosts(levelXpV5,90,70);
+ const levelXpV6=scaleLevelCosts(levelXpV5,90,70);
+ // The extra 10% starts at 100→101 and uses each rounded v6 cost.
+ const levelXp=scaleLevelCosts(levelXpV6,100,90);
  function thresholdsForVersion(version){
   if(version>=xpCurveVersion)return levelXp;
+  if(version>=6)return levelXpV6;
   if(version>=5)return levelXpV5;
   if(version>=4)return levelXpV4;
   if(version>=3)return levelXpV3;
@@ -1521,7 +1524,7 @@ const RPG = (() => {
   return to[lv]+Math.min(newCost-1,Math.round(earned*newCost/oldCost));
  }
  function upgradedXp(xp,version){
-  // v6 is retroactive. Keep every v5 XP, including progress above the cap.
+  // The v6 and v7 discounts keep all XP, including progress above the cap.
   // Earlier saves still receive their original migration to v5 exactly once.
   return version>=5?xp:convertXp(xp,thresholdsForVersion(version),levelXpV5);
  }

@@ -86,7 +86,7 @@ test('the bag header follows the active hero across tabs without duplicating the
   ctx.category = 'rod';
   render();
   assert.equal(gauges().length, 1);
-  assert.equal(gauges()[0].children[0].textContent, '경험치 1,343 / 1,344');
+  assert.equal(gauges()[0].children[0].textContent, '경험치 1,209 / 1,210');
   state.crew.robin.xp++;
   ctx.category = 'locks';
   render();
