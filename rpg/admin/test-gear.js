@@ -69,7 +69,7 @@ function openAdminTestGear({RPG,BABA,epicStatLabels,update,initialType,initialSl
   const epic=RPG.epicEquipment[selected.family]||RPG.canalItems?.[selected.family];
   const id=epic?[epic.keyPrefix||selected.family,...inputs.map(e=>e.valueAsNumber)].join('_'):selected.id;
   const n=stage.disabled?0:Number(stage.value);
-  const key=id==='starterRod'||id==='starterReel'?id:RPG.grantItemKey(id,n);
+  const key=id==='starterRod'||id==='starterReel'||id==='nasrNecklace'?id:RPG.grantItemKey(id,n);
   return {id,key,stage:n,slot:type.value==='acc'?Number(slot.value):undefined};
  }
  function draw(){

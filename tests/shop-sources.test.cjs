@@ -12,7 +12,7 @@ const {RPG,entries,lookup,sourceOptions}=vm.runInNewContext([
  read('rpg/fish-labels.js'),read('rpg/model.js'),read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),
  read('rpg/poseidon/species.js'),read('rpg/poseidon/chain.js'),read('rpg/ghost/species.js'),read('rpg/crystal/species.js'),
  read('rpg/castle/species.js'),read('rpg/glacier/species.js'),
- read('rpg/kuwa/species.js'),read('rpg/ocean/species.js'),read('rpg/scientist/species.js'),read('rpg/volcano/species.js'),read('rpg/harbor/species.js'),read('rpg/canal/species.js'),
+ read('rpg/kuwa/species.js'),read('rpg/ocean/species.js'),read('rpg/scientist/species.js'),read('rpg/volcano/species.js'),read('rpg/harbor/species.js'),read('rpg/canal/species.js'),read('rpg/nasr/species.js'),
  read('rpg/witch/species.js'),read('rpg/port/sources.js'),names,gear,
  'const sourceOptions={RPG,waters,locationNames,blackRoadSources,gearEffect};',
  '({RPG,sourceOptions,...shopSourceCatalog(sourceOptions)})'
@@ -36,7 +36,7 @@ test('numbered locations merge consecutive points only and preserve boss and cra
  assert.equal(item('blackKnightReel').source,'7번부터 10번, 12번부터 14번, 23번 포인트');
  assert.equal(item('whiteQuartz').source,'19번 포인트');
  assert.equal(item('eclipseRing').source,'15번 포인트');
- assert.equal(item('forgeStone').source,'전포인트');
+ assert.equal(item('forgeStone').source,'1번부터 27번 포인트');
  assert.match(item('witchHat').source,/23번 포인트 · 세리의 공방 제작/);
  assert.match(item('crystalRod').source,/19번 포인트 · 크리스탈 연구실 제작/);
  assert.equal(item('royalRod').source,'동아Inc. 조립');
@@ -160,21 +160,30 @@ test('boss, ordinary catch and crossing sources follow the native fishing point'
  assert.match(lookup('sapphireGem').locations[0],/백각기사의 침수 성문/);
 });
 
-test('forge stone uses one source label while staying searchable by every fishing point',()=>{
+test('forge stone uses one source label while staying searchable by every point with drops',()=>{
  const entry=lookup('forgeStone');
- assert.equal(entry.source,'전포인트');
- assert.equal(entry.brief,'전포인트');
- assert.match(RPG.goods.forgeStone.effect,/전포인트/);
- assert.deepEqual([...entry.locations].sort(),Object.keys(sourceOptions.waters).map(k=>sourceOptions.locationNames[k]).sort());
+ assert.equal(entry.source,'빈 나스르의 부탁을 제외한 모든 포인트');
+ assert.equal(entry.brief,'빈 나스르의 부탁을 제외한 모든 포인트');
+ assert.match(RPG.goods.forgeStone.effect,/빈 나스르의 부탁을 제외한 모든 포인트/);
+ assert.deepEqual([...entry.locations].sort(),Object.keys(sourceOptions.waters).filter(k=>k!=='nasrSea').map(k=>sourceOptions.locationNames[k]).sort());
 });
 
-test('Christopher ring is listed as an accessory at every fishing point, including the starting pond',()=>{
+test('Christopher ring is listed as an accessory at all points with drops, including the starting pond',()=>{
  const ring=lookup('christopherRing');
  assert.equal(ring.name,'크리스토퍼의 반지');
  assert.equal(ring.group,'acc');
- assert.equal(ring.source,'전포인트');
- assert.deepEqual([...ring.locations].sort(),Object.keys(sourceOptions.waters).map(k=>sourceOptions.locationNames[k]).sort());
+ assert.equal(ring.source,'빈 나스르의 부탁을 제외한 모든 포인트');
+ assert.deepEqual([...ring.locations].sort(),Object.keys(sourceOptions.waters).filter(k=>k!=='nasrSea').map(k=>sourceOptions.locationNames[k]).sort());
  assert.equal(lookup('forge7_lab_christopherRing'),ring);
+});
+
+test('only the personal quest gift is listed at Nasr, with the prince and the shared grace limit',()=>{
+ const necklace=catalog.lookup('nasrNecklace');
+ assert.equal(necklace.source,'28번 포인트');
+ assert.match(necklace.detail,/심해의 폭군 자하크.*빈 나스르.*2,000만 코인.*캐릭터당 한 번/);
+ assert.match(necklace.effect,/상시 적용.*카운터마다 15%.*통틀어 파이팅당 1회.*귀속.*강화 불가/);
+ assert.deepEqual([...catalog.entries.values()].filter(e=>e.numbers.includes(28)).map(e=>e.id),['nasrNecklace']);
+ assert.match(read('rpg/port/shops.js'),/빈 나스르의 부탁을 제외한 모든 포인트.*강화석/);
 });
 
 test('the dark point lists the Christopher ring, three moon treasures, cursed gear, scales and forge material',()=>{
@@ -234,6 +243,8 @@ test('the source guide displays effects and filters by point, name, boss, effect
  assert.ok(!search('11번').includes('blackKnightReel'));
  assert.ok(search('20번').includes('cursedRod'));
  assert.deepEqual(search('99번'),[]);
+ assert.deepEqual(search('28번'),['nasrNecklace']);
+ assert.deepEqual(search('빈 나스르'),['nasrNecklace']);
  assert.equal(search('').length,entries.size);
  for(const row of list.children){
   const e=lookup(row.children[0].src),line=row.children.at(-1);

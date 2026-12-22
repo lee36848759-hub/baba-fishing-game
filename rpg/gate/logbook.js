@@ -308,6 +308,24 @@
    hint: "Lv.188부터 낚시할 수 있습니다. 수로의 어종 30종은 모두 메가급 이상입니다. 울트라급 거대 바다뱀은 단독으로 나타납니다. 기본 출현 확률은 3%입니다.",
    items:['serpentLeather']
   },
+  nasrSea: {
+   title:"빈 나스르의 부탁",art:'rpg/nasr/prince.webp',
+   story:[
+    "수문을 지나 한참을 항해한 끝에 작은 항구에 닿았다. 밧줄을 묶자마자 일행은 고기 굽는 냄새를 따라 부둣가 식당으로 달려갔다.",
+    "우리 접시가 다 비도록 옆자리 사내는 숟가락 한 번 들지 않았다. 페르시아 옷소매 끝에 수놓은 금실이 손끝을 따라 자꾸만 떨렸다. “저기, 무슨 일 있으세요?”",
+    "“난 동쪽 왕국의 왕자 빈 나스르라네. 이 항구를 오가며 여러 나라와 무역을 하지. 그런데 얼마 전부터 우리 항로에 정체 모를 괴물이 나타나 배를 침몰시키고 있어.”",
+    "그가 해도 위에 손을 짚었다. 같은 곳에 작은 잉크 자국이 여럿 찍혀 있었다. “이게 다 돌아오지 못한 배일세. 선원도 승객도 너무 많이 잃었어. 더는 배를 띄울 수가 없네.”",
+    "“현상금으로 2천만 코인을 걸었지만, 괴물을 잡으러 나간 사람들마저 소식이 끊겼어.”",
+    "“그럼 저희가 가서 잡아 오면 될까요?” 그제야 사내가 고개를 들었다. “정말인가? 내 배를 내어 주지. 그 녀석을 잡아 오면 자네들에게 2천만 코인을 주겠네. 다들 꼭 돌아와야 하네.”",
+    "빈 나스르의 무역선에 올라 청록빛 난간을 짚었다. 육지가 보이지 않자 바람이 돛을 찢을 듯 잡아당겼다. 그때 선체 아래에서 누군가 손바닥으로 널빤지를 쓸어내리는 소리가 났다."
+   ],
+   ending:[
+    "자하크를 끌어올리자 오른쪽 갑판이 통째로 가려졌다. 뱃전에 달라붙은 흡반을 하나씩 떼어 내는 데만 해가 저물었다.",
+    "항구에서 우리를 기다리던 빈 나스르는 먼저 배에서 내리는 사람 수부터 세었다. 마지막 한 명이 부두에 발을 디디자 그제야 활짝 웃었다."
+   ],
+   hint:"Lv.191부터 출조할 수 있습니다. 챔피언급 어종 50종과 울트라급 거대 문어 ‘심해의 폭군 자하크’가 나타납니다. 자하크의 기본 출현 확률은 3%이며 단독으로 걸립니다. 이곳에서는 아이템이 드롭되지 않습니다.",
+   items:['nasrNecklace']
+  },
   glacierRoad: {
    title: "빙하의 길, 북극성을 따라",
    story: [
@@ -378,6 +396,11 @@
    <p>결승에서 이기면 낮은 확률로 로빈슨의 벨트도 얻습니다.</p>
    <div class="gearList"></div>
   </details>
+  <details class="nasrRewards" hidden>
+   <summary>빈 나스르의 선물 · 알라의 보살핌</summary>
+   <p>자하크를 낚고 대기 화면의 ‘항구로 돌아가기’를 누르세요. 빈 나스르가 현상금 2,000만 코인과 목걸이를 직접 건넵니다. 두 보상 모두 캐릭터당 최초 1회만 받을 수 있습니다.</p>
+   <div class="gearList"></div>
+  </details>
   <details class="canalRewards" hidden>
    <summary>조드의 가죽벨트와 수로의 보물</summary>
    <p>수로에서 일반 어종을 낚으면 진주목걸이와 고대기사의 반지, 패왕의 투구를 발견할 수 있습니다. 패왕의 투구는 의류의 모자 칸에, 나머지 세 장비는 장신구 칸에 착용하세요.</p>
@@ -418,12 +441,12 @@
   #voyageLog .logScene:is([data-spot=kuwaIsland],[data-spot=oceanLight]){aspect-ratio:16/9;object-fit:cover;object-position:center 12%}
   #voyageLog .logScene[data-spot=oceanLight]{object-position:center 22%}
   #voyageLog .logScene:is([data-spot=witchIsland],[data-spot=scientistIsland],[data-spot=volcanoIsland],[data-spot=tradeHarbor],[data-spot=knightCanal]){aspect-ratio:1;object-fit:cover;object-position:center top}
-  #voyageLog .logScene:is([data-spot=volcanoIsland],[data-spot=tradeHarbor],[data-spot=knightCanal])~.pencil{white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+  #voyageLog .logScene:is([data-spot=volcanoIsland],[data-spot=tradeHarbor],[data-spot=knightCanal],[data-spot=nasrSea])~.pencil{white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
   #voyageLog .entry p{margin:.8em 0;overflow-wrap:break-word}
   #voyageLog .pencil{color:#63533f;border-left:2px solid #917856;padding-left:12px}
   #voyageLog .keepsakes img{width:48px;height:48px;object-fit:contain;vertical-align:middle}
-  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards,.witchRewards,.harborRewards,.canalRewards){margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
-  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards,.witchRewards,.harborRewards,.canalRewards) summary{cursor:pointer;font-weight:bold}
+  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards,.witchRewards,.harborRewards,.canalRewards,.nasrRewards){margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
+  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards,.witchRewards,.harborRewards,.canalRewards,.nasrRewards) summary{cursor:pointer;font-weight:bold}
   #voyageLog .glacierDepart,#voyageLog.glacierIntro :is(.logHeader label,.commonControls,.logNav){display:none}
   #voyageLog.glacierIntro .logHeader::before{content:'첫 항해   ·   Lv.123';font-weight:bold;color:#265475}
   #voyageLog.glacierIntro .glacierDepart{display:block;position:sticky;bottom:0;margin:1em 0 0}
@@ -450,6 +473,8 @@
  glacier.ontoggle=()=>showGear(glacier,[...RPG.glacierAccessories,...RPG.glacierRecipes]);
  const harbor=book.querySelector('.harborRewards');
  harbor.ontoggle=()=>showGear(harbor,['robinsonBelt']);
+ const nasr=book.querySelector('.nasrRewards');
+ nasr.ontoggle=()=>showGear(nasr,['nasrNecklace']);
  const canal=book.querySelector('.canalRewards');
  canal.ontoggle=()=>showGear(canal,Object.keys(RPG.canalItems));
  const witch=book.querySelector('.witchRewards');
@@ -537,6 +562,8 @@
   if(key==='scientistIsland')art.alt='합성어가 연구소를 탈출해 점령한 과학자들의 섬 앞바다';
   harbor.hidden=key!=='tradeHarbor';harbor.open=false;
   if(key==='tradeHarbor')art.alt='대형 무역 범선들이 부두에 줄지어 정박한 거대 무역항';
+  nasr.hidden=key!=='nasrSea';nasr.open=false;
+  if(key==='nasrSea')art.alt='항구 식당에서 해도를 펼쳐 놓고 근심에 잠긴 빈 나스르';
   canal.hidden=key!=='knightCanal';canal.open=false;
   if(key==='knightCanal')art.alt='회색 벽돌 성 안에서 바다 수로 양쪽에 걸터앉아 낚시하는 기사들';
   if(key==='volcanoIsland')art.alt='분화하는 화산과 용암이 흐르는 산기슭의 마을, 옅게 붉은 앞바다';
@@ -566,9 +593,17 @@
    const cost=RPG.mobidonCraftCost.toLocaleString('ko-KR')+'코인';
    hint.textContent+=' 대기 화면에서 박사의 연구실을 여세요. '+RPG.epicEquipment.mobidonReel.name+' 제작에는 '+materials+'와 '+cost+'이 필요합니다.';
   }
-  if(['glacierRoad','witchIsland','scientistIsland','volcanoIsland','tradeHarbor','knightCanal'].includes(key)){
+  if(['glacierRoad','witchIsland','scientistIsland','volcanoIsland','tradeHarbor','knightCanal','nasrSea'].includes(key)){
    const who=key==='tradeHarbor'?'로빈슨은 내 스턴을':key==='witchIsland'?'소환된 보스 19종은 모두 내 스턴과 즉사를':'보스는 내 스턴과 즉사를';
    hint.textContent+='\n'+who+' '+RPG.counterChance(key,true)*100+'% 확률로 반사합니다. 장비의 카운터 무효가 발동하면 원래 효과와 반사가 함께 취소됩니다.';
+  }
+  if(key==='nasrSea'){
+   const quest=BABA.hero()?.nasrQuest;
+   if(quest==='claimed'||quest==='pending')entry.append(...page.ending.map(paragraph));
+   if(quest==='claimed')entry.append(paragraph('“이 목걸이가 자네를 지켜 주길.” 약속한 현상금과 함께 내민 그의 손에 녹색 보석이 반짝였다.'));
+   hint.textContent+='\n돌진할 때마다 한 가지 기술만 사용합니다. 먹물 분사(20%)는 4초간 시야를 가리고 촉수 속박(15%)은 5초간 릴 회수를 70% 줄이고 장력 증가량을 30% 높입니다. 선체 강타(10%)는 최대 체력의 20%를 깎습니다.';
+   hint.textContent+='\n체력 50% 이하에서는 한 번만 심해로 잠항해 6초간 돌진력이 2배가 됩니다. 30% 이하에서는 침몰(8%)에 주의하세요. 장비로 막지 못하면 곧바로 패배합니다.';
+   hint.textContent+=quest==='claimed'?'\n의뢰 완료 · 현상금과 목걸이를 받았습니다.':quest==='pending'?'\n항구로 돌아가 빈 나스르의 선물을 받으세요.':'\n첫 토벌 보상 · 2,000만 코인과 귀속 목걸이 알라의 보살핌';
   }
   if(key==='knightCanal'){
    const unlocked=BABA.shopState().canalUnlocked===true;

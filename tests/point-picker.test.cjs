@@ -52,6 +52,11 @@ test('the picker preserves numbers, ratings, fishing levels and extra conditions
  assert.equal(harbor.level,183);
  assert.equal(harbor.chapter,2);
  assert.match(harbor.detail,/챔피언급 이상 20종.*선원 3명.*로빈슨/);
+ const nasr=byKey('nasrSea');
+ assert.equal(nasr.title,'28. 빈 나스르의 부탁');
+ assert.equal(nasr.level,191);
+ assert.equal(nasr.chapter,2);
+ assert.match(nasr.detail,/챔피언급 50종.*울트라급 자하크/);
  const canal=byKey('knightCanal');
  assert.equal(canal.title,'27. 타락한 기사들의 쉼터');
  assert.equal(canal.level,188);
@@ -118,6 +123,17 @@ test('a new player can visit every destination and read each corresponding log w
   assert.equal(page.value,p.key,p.key);
   assert.ok(book.querySelector('.entry').children.length,p.key);
   assert.ok(book.querySelector('.logScene').src,p.key);
+  const nasr=book.querySelector('.nasrRewards');
+  assert.equal(nasr.hidden,p.key!=='nasrSea');
+  if(p.key==='nasrSea'){
+   assert.match(row['aria-label'],/울트라급 자하크.*현상금/);
+   assert.match(book.querySelector('.pencil').textContent,/Lv.191.*50종.*자하크.*드롭되지/);
+   assert.equal(book.querySelector('.logScene').src,'rpg/nasr/prince.webp');
+   nasr.open=true;nasr.ontoggle();
+   const reward=nasr.querySelector('.gearList').children[0];
+   assert.equal(reward.children[0].src,'nasrNecklace.webp');
+   assert.match(reward.children[2].textContent,/신의 가호/);
+  }
   const canal=book.querySelector('.canalRewards');
   assert.equal(canal.hidden,p.key!=='knightCanal');
   if(p.key==='knightCanal'){
@@ -207,8 +223,9 @@ test('a new player can visit every destination and read each corresponding log w
   book.close();
  }
  ids.openLogbook.onclick();
- assert.equal(page.value,'knightCanal');
+ assert.equal(page.value,'nasrSea');
  assert.equal(nav.querySelector('.next').disabled,true);
+ nav.querySelector('.prev').onclick();assert.equal(page.value,'knightCanal');
  nav.querySelector('.prev').onclick();assert.equal(page.value,'tradeHarbor');
  assert.equal(book.querySelector('.canalRewards').hidden,true);
  nav.querySelector('.prev').onclick();assert.equal(page.value,'volcanoIsland');
@@ -221,7 +238,7 @@ test('a new player can visit every destination and read each corresponding log w
  nav.querySelector('.prev').onclick();assert.equal(page.value,'kuwaIsland');
  nav.querySelector('.prev').onclick();assert.equal(page.value,'glacierRoad');
  nav.querySelector('.next').onclick();assert.equal(page.value,'kuwaIsland');
- assert.equal(spot.value,'knightCanal');
+ assert.equal(spot.value,'nasrSea');
  book.close();
  assert.equal(JSON.stringify(state),before);
  BABA.hero().xp=RPG.xpForLevel(149);
@@ -231,28 +248,28 @@ test('a new player can visit every destination and read each corresponding log w
  BABA.hero().xp=RPG.xpForLevel(150);
  ids.choosePoint.dispatchEvent(new Event('click'));
  const locked=()=>[...ids.one.children,...ids.two.children].filter(row=>row['aria-label'].includes('둘러보기')).map(row=>row.value);
- assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland','volcanoIsland','tradeHarbor','knightCanal']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland','volcanoIsland','tradeHarbor','knightCanal','nasrSea']);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(159);
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland','volcanoIsland','tradeHarbor','knightCanal']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland','volcanoIsland','tradeHarbor','knightCanal','nasrSea']);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(160);
  BABA.hero().bag.machineHeart=2;
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','volcanoIsland','tradeHarbor','knightCanal']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','volcanoIsland','tradeHarbor','knightCanal','nasrSea']);
  assert.match(ids.two.children.find(row=>row.value==='scientistIsland')['aria-label'],/낚시 Lv\.160.*기계 심장 2개/);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(174);
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','volcanoIsland','tradeHarbor','knightCanal']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','volcanoIsland','tradeHarbor','knightCanal','nasrSea']);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(175);
  BABA.hero().bag.obsidian=9;
  state.smithHammerMisses=59;
  const volcano=()=>ids.two.children.find(row=>row.value==='volcanoIsland')['aria-label'];
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','tradeHarbor','knightCanal']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','tradeHarbor','knightCanal','nasrSea']);
  spot.value='volcanoIsland';
  assert.match(volcano(),/낚시 Lv\.175.*흑요석 9개.*망치 찾는 중/);
  ids.pointPicker.close();
@@ -272,11 +289,11 @@ test('a new player can visit every destination and read each corresponding log w
  spot.value='tradeHarbor';
  BABA.hero().xp=RPG.xpForLevel(182);
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','tradeHarbor','knightCanal']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','tradeHarbor','knightCanal','nasrSea']);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(183);
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','knightCanal']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','knightCanal','nasrSea']);
  ids.pointPicker.close();
  BABA.hero().bag.robinsonMap=1;
  ids.openLogbook.onclick();
@@ -301,7 +318,7 @@ test('a new player can visit every destination and read each corresponding log w
  state.canalUnlocked=true;
  const canalState=JSON.stringify(state);
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','nasrSea']);
  assert.match(ids.two.children.find(row=>row.value==='knightCanal')['aria-label'],/낚시 Lv\.188.*가죽조각 5개.*수문 열림/);
  ids.pointPicker.close();
  ids.openLogbook.onclick();
@@ -310,4 +327,14 @@ test('a new player can visit every destination and read each corresponding log w
  assert.equal(book.querySelector('.keepsakes').children[0].src,'serpentLeather.webp');
  book.close();
  assert.equal(JSON.stringify(state),canalState);
+ spot.value='nasrSea';
+ BABA.hero().xp=RPG.xpForLevel(191);
+ ids.choosePoint.dispatchEvent(new Event('click'));
+ assert.deepEqual(locked(),['blackRoad','crystalCastle']);
+ ids.pointPicker.close();
+ BABA.hero().nasrQuest='claimed';
+ ids.openLogbook.onclick();
+ assert.match(text(),/마지막 한 명.*목걸이/);
+ assert.match(book.querySelector('.pencil').textContent,/의뢰 완료/);
+ book.close();
 });

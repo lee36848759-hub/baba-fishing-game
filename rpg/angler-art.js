@@ -1,6 +1,7 @@
 // Scene light, ground contact, and material shading used by both cameras.
 const BabaArt = (() => {
  const lights = {
+  nasrSea: {bounce:'#248db0',ambient:'#bed9ed',sun:'#ffe0a0',shadow:'#422e36',strength:.25,dx:.37,dy:.15,opacity:.44},
   knightCanal: {bounce:'#24a6b4',ambient:'#d1e5ed',sun:'#ffdfa7',shadow:'#324256',strength:.20,dx:.31,dy:.13,opacity:.36},
   volcanoIsland: {bounce:'#be5547',ambient:'#ffe0b1',sun:'#ffcb87',shadow:'#40243d',strength:.38,dx:.19,dy:.17,opacity:.43},
   scientistIsland: {bounce:'#3187bb',ambient:'#b7edff',sun:'#ffe4b5',shadow:'#142e4e',strength:.32,dx:-.19,dy:.17,opacity:.42},

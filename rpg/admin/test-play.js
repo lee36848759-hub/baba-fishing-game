@@ -27,6 +27,12 @@ function equipAdminTestItem(RPG,s,{id,stage=0,slot,expectedHero}){
   RPG.command(s,'starter',id==='starterRod'?'rod':'reel');
   return id;
  }
+ // Simulate an already redeemed gift only in this disposable test profile.
+ if(stage===0&&id==='nasrNecklace'){
+  c.nasrQuest='claimed';c.bag[id]=1;
+  RPG.command(s,'equip',id,slot);
+  return id;
+ }
  const key=RPG.grantItemKey(id,stage),g=key&&RPG.goods[key];
  if(!g||!Object.hasOwn(trialEquipmentTypes,g.type)||RPG.canonicalAncient(id)!==id)
   throw Error('착용할 장비와 강화 단계를 확인해 주세요.');

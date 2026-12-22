@@ -76,6 +76,7 @@ test('noon and 21:00 roll separately, each active about half the time', () => {
 test('every playable point is eligible, including future additions to the level registry', () => {
   assert.ok(locations.includes('tradeHarbor'));
   assert.ok(locations.includes('knightCanal'));
+  assert.ok(locations.includes('nasrSea'));
   assert.deepEqual([...new Set(draws.map(now => locationAt(now)).filter(Boolean))].sort(), [...locations].sort());
   const future=source.replace('const pointLevels={','const pointLevels={futureIsland:190,');
   const pick=vm.runInNewContext(future+'\nRPG.bungmanLocation');
@@ -108,6 +109,10 @@ test('client draw and server ticket agree for every point, including every stage
     const time=schedule.get(loc)+10*MINUTE;
     let event=cast(loc,time-1),ordinary=cast(loc,time);
     assert.equal(event.loc,loc);
+    if(loc==='nasrSea'){
+      assert.ok(event.champion&&!event.mega&&!event.ultra);
+      assert.ok(waters.nasrSea.includes(event.name));
+    }
     if(loc==='knightCanal'){
       assert.ok(event.mega||event.ultra);
       assert.ok(waters.knightCanal.includes(event.name));

@@ -12,7 +12,7 @@ function part(a,b){
 const engine=new vm.Script([
  ...['model','admin/test-play','fish','fish-labels','dark/species','dark/engine','poseidon/species',
      'poseidon/chain','ghost/species','crystal/species','castle/species','glacier/species','kuwa/species','kuwa/flight','kuwa/hunt','kuwa/fish-art','ocean/species','ocean/trial','ocean/fish-art','witch/species',
-     'scientist/species','scientist/heartbeat','scientist/lab','volcano/species','harbor/species','harbor/duel','canal/species'].map(name=>read('rpg/'+name+'.js')),
+     'scientist/species','scientist/heartbeat','scientist/lab','volcano/species','harbor/species','harbor/duel','canal/species','nasr/species'].map(name=>read('rpg/'+name+'.js')),
  part('function formatTripQuota(', '</script>'),
  part('const locationNames=', 'async function postGame('),
  part('async function getSession()', 'let adminConfirming=false;'),
@@ -67,7 +67,7 @@ test('the trial can inspect every journal card before catching anything, without
  assert.equal(BABA.hero().count,0);
  const journal=vm.runInContext([
   ...['rpg/landing-fish','windmill/fish-art','rpg/ghost/fish-art','rpg/crystal/fish-art',
-    'rpg/castle/whales','rpg/glacier/fish-art'].map(name=>read(name+'.js')),
+    'rpg/castle/whales','rpg/glacier/fish-art','rpg/nasr/fish-art'].map(name=>read(name+'.js')),
   part('function escapeRank(s){','async function refreshJournal()'),
   'const speciesData={};',part('const straitArt=', 'function displayFishArt('),
   '({waters,poses:landingFishArt,render(data){journalData=data;renderJournal()}})'
@@ -139,8 +139,8 @@ test('the trial can inspect every journal card before catching anything, without
   assert.deepEqual(discovered.match(/No\.\d+/g)||[],loc==='scientistIsland'?['No.000']:[],loc);
  }
  assert.equal($('journalSpot').options.length,$('location').options.length);
- assert.equal($('journalSpot').options.at(-1).value,'knightCanal');
- assert.equal(total,1135);
+ assert.equal($('journalSpot').options.at(-1).value,'nasrSea');
+ assert.equal(total,1186);
  assert.equal(Object.keys(BABA.hero().seen).length,0);
  assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
 });
@@ -251,7 +251,7 @@ test('test casts, journal, settlement and retry queue never write to device or s
  assert.ok(await refreshQuota());
  for(const action of ['mail','market','contest','adminEquipment','grant','resetAllQuota'])
   await assert.rejects(gameApi(action));
- for(const location of ['fishing','blackRoad','darkSea','poseidonSea','crystalGate','crystalCastle','glacierRoad','scientistIsland','volcanoIsland','knightCanal']){
+ for(const location of ['fishing','blackRoad','darkSea','poseidonSea','crystalGate','crystalCastle','glacierRoad','scientistIsland','volcanoIsland','knightCanal','nasrSea']){
   const playId=location;
   const trip=await gameApi('start',{location,playId});
   assert.equal(trip.catch.hero,'luffy');
@@ -280,7 +280,7 @@ test('every boss choice opens at its own point on the first cast with no live ac
   assert.ok(await refreshQuota());
   const picker=$('testBoss'),point=$('location');
   const options=picker.options.filter(o=>!o.value.startsWith('poseidonSea/')&&(group==='native'?!/^(blackRoad|witchIsland)\//.test(o.value):o.value.startsWith(group+'/')));
-  assert.equal(options.length,{native:23,blackRoad:12,witchIsland:19}[group]);
+  assert.equal(options.length,{native:24,blackRoad:12,witchIsland:19}[group]);
   assert.equal(new Set(options.map(o=>o.value)).size,options.length);
   for(const {value} of options.slice(start,start+20)){
    const [location,name]=value.split('/');
@@ -313,6 +313,12 @@ test('every boss choice opens at its own point on the first cast with no live ac
     assert.equal(name,'화산왕 이그니온');
     assert.ok(f.ultra&&!f.mega&&!f.champion&&!f.doubleHit);
     assert.equal(f.kingdomDrops.filter(id=>id==='obsidian').length,3);
+   }
+   if(location==='nasrSea'){
+    assert.equal(name,'심해의 폭군 자하크');
+    assert.ok(f.zahhak&&f.ultra&&!f.mega&&!f.champion&&!f.doubleHit);
+    assert.ok(!f.kingdomDrops?.length&&!f.drop&&!f.extraDrop&&!f.papaPass);
+    assert.equal(BABA.hero().nasrQuest,undefined);
    }
    if(location==='knightCanal'){
     assert.equal(name,'거대 바다뱀');
@@ -376,16 +382,16 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   for(let slot=0;slot<4;slot++)await gameApi('rpg',{op:'clear',id:null,slot});
   const types=new Set(['rod','reel','jig','hat','shirt','pants','boots','acc']);
   const ids=Object.keys(RPG.goods).filter(id=>types.has(RPG.goods[id].type));
-  assert.equal(ids.length,282);assert.ok(ids.includes('robinsonBelt'));assert.ok(ids.includes('oceanCompass'));
+  assert.equal(ids.length,283);assert.ok(ids.includes('robinsonBelt'));assert.ok(ids.includes('oceanCompass'));
   for(const family of Object.keys(RPG.epicEquipment)){
    const rolls=[1-Number.EPSILON,.70,.50,.10].map(r=>RPG.rollEpic(family,()=>r));
    assert.deepEqual(rolls.map(id=>RPG.goods[id].grade),['S','A','B','C']);
    ids.push(...rolls);
   }
   for(const kind of Object.keys(RPG.canalItems))ids.push(RPG.rollCanalItem(kind,()=>.5));
-  assert.equal(new Set(ids).size,318);
+  assert.equal(new Set(ids).size,319);
   for(const id of ids){
-   const key=RPG.grantItemKey(id,stage);
+   const key=id==='nasrNecklace'&&stage===0?id:RPG.grantItemKey(id,stage);
    if(!key)continue;
    const type=RPG.goods[id].type;
    const packet={op:'testEquip',id,stage,expectedHero:'luffy'};
@@ -401,8 +407,8 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
   assert.equal(JSON.stringify(real),before);
  }
- // 282 upgradeable pieces × 8 stages, plus 36 fixed items.
- assert.equal(checks,2292);
+ // 282 upgradeable pieces × 8 stages, plus 37 fixed items.
+ assert.equal(checks,2293);
 });
 
 test('every wearable option is selectable in its own test gear category, including both starters',()=>{
@@ -415,7 +421,7 @@ test('every wearable option is selectable in its own test gear category, includi
  }));
  const available=new Set(entries);
  assert.equal(entries.length,available.size);
- assert.equal(available.size,320);assert.ok(available.has('robinsonBelt'));assert.ok(available.has('oceanCompass'));
+ assert.equal(available.size,321);assert.ok(available.has('nasrNecklace'));assert.ok(available.has('robinsonBelt'));assert.ok(available.has('oceanCompass'));
  for(const kind of Object.keys(RPG.canalItems)){
   assert.equal(entries.filter(id=>RPG.goods[id]?.canalKind===kind).length,1,kind);
  }

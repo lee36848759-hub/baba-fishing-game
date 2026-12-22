@@ -711,7 +711,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
   controls.append(open);
   forgeStoneSale();
   const limits=RPG.forgeEffectLimits;
-  controls.append(make('p','전포인트에서 물고기를 잡으면 강화석을 얻을 수 있어요.'),table,
+  controls.append(make('p','빈 나스르의 부탁을 제외한 모든 포인트에서 물고기를 낚으면 강화석을 얻을 수 있어요.'),table,
    make('p','스턴은 장비의 기본 시간으로 적용하고 강화로 발동 확률이 올라가요. 대장간 강화에 따른 즉사 확률 증가는 장비당 최대 '+limits.instantLand+'%p, 위기 회복의 발동 확률과 회복량 증가는 각각 최대 '+limits.emergencyRecovery+'%p예요.'),
    make('p','매번 코인과 강화석을 사용해요. 6강까지는 실패해도 장비와 강화 단계가 유지돼요.'));
  }

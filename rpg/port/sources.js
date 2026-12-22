@@ -16,8 +16,8 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
  const witch=RPG.witchBossSources(waters),witchPoints=new Set(Object.values(witch));
  const common=['egghead','kingdom','lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'];
  const kingdom=common.slice(1),gate=common.slice(3);
- const allPoints=Object.keys(waters).filter(k=>k!=='blackRoad');
- const accessoryPoints=allPoints.filter(k=>k!=='darkSea');
+ const dropPoints=Object.keys(waters).filter(k=>k!=='blackRoad'&&k!=='nasrSea');
+ const accessoryPoints=dropPoints.filter(k=>k!=='darkSea');
  const ordinary=accessoryPoints.filter(k=>k!=='oceanLight');
  const timed='암흑의 공포와 대양을 가르는 빛은 성공 시에만 획득';
  const aliases={knight:'knightReel',royalrod:'royalRod'};
@@ -40,8 +40,8 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
   }
   const locations=[...keys].map(k=>locationNames[k]);
   const numbers=locations.map(name=>parseInt(name,10)).filter(Number.isFinite);
-  const water=points===allPoints?'전포인트':
-   numbers.length&&numbers.length===locations.length?shopPointLabel(numbers):locations.join(', ');
+  const water=numbers.length&&numbers.length===locations.length?shopPointLabel(numbers):
+   points===dropPoints?'빈 나스르의 부탁을 제외한 모든 포인트':locations.join(', ');
   const source=[water,craft].filter(Boolean).join(' · ');
   const condition=boss?'보스 '+fishDisplayName(boss):'';
   const detail=[condition,points===accessoryPoints?'대양을 가르는 빛은 성공 시에만 획득':'',extra].filter(Boolean).join(' · ');
@@ -64,7 +64,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
  add(Object.keys(RPG.goods).filter(id=>RPG.goods[id].owner),accessoryPoints);
  add(['nectar'],common,{short:fromRobotIsland});
  add(['ambrosia','hebeBlessing'],kingdom,{short:fromKingdom});
- add(['christopherRing'],allPoints,{extra:'착용 Lv.1 · '+timed+' · 상점 매입 전용'});
+ add(['christopherRing'],dropPoints,{extra:'착용 Lv.1 · '+timed+' · 상점 매입 전용'});
  add(['heraclesRing'],gate,{short:fromGate});
  add(['blackKnightSpearTip'],kingdom,{short:fromKingdom});
  add(['ruby'],['scylla'],{boss:waters.scylla[0]});
@@ -75,7 +75,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
  add(['guardianRing','knightBelt'],['blackSea'],{boss:waters.blackSea[0]});
 
  add(['ancientrod0','ancientreel0'],ordinary);
- add(RPG.cursedGear,allPoints.filter(RPG.cursedPoint),{short:'갯바위부터 · Lv.10 이상 포인트',
+ add(RPG.cursedGear,dropPoints.filter(RPG.cursedPoint),{short:'갯바위부터 · Lv.10 이상 포인트',
   extra:timed});
  add(['staffUpper','staffLower'],['scylla'],{boss:waters.scylla[1]});
  add(['afterglowRod'],['lighthouse'],{boss:waters.lighthouse[0]});
@@ -121,6 +121,8 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
   const parts=Object.entries(recipe).filter(([,n])=>n).map(([part,n])=>RPG.goods[part].name+' '+n+'개');
   add([id],['witchIsland'],{craft:'세리의 공방 제작',extra:parts.join(' · ')});
  }
+ add(['nasrNecklace'],['nasrSea'],{boss:'심해의 폭군 자하크',native:false,
+  extra:'Lv.191 · 첫 승리 후 빈 나스르와 대화하면 현상금 2,000만 코인과 목걸이를 캐릭터당 한 번만 받습니다.'});
  add(['serpentLeather'],['knightCanal'],{boss:'거대 바다뱀',extra:'랜딩 시 1개 확정',native:false});
  add(['serpentBelt'],['knightCanal'],{craft:'조드에게 가죽조각 5개와 10만 코인으로 제작',extra:'제작할 때마다 옵션별 수치 결정'});
  for(const g of Object.values(RPG.canalItems))if(g.dropChance){
@@ -159,7 +161,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
  }
  add(['tranium'],['descendantsSea'],{extra:'일반 낚시로 획득 · 상점 구매·판매 불가',
   use:'집성 장비·텅스텐 지그 제작 시 각 '+RPG.fusionRecipe.tranium+'개 · 모비돈의 심장 릴 제작 시 '+RPG.mobidonRecipe.tranium+'개'});
- add(['forgeStone'],allPoints,{extra:timed+' · Mr.대장간 매입가 개당 '+RPG.forgeStoneSellPrice+'코인',use:'장비 강화 시 목표 강화 단계당 1개'});
+ add(['forgeStone'],dropPoints,{extra:timed+' · Mr.대장간 매입가 개당 '+RPG.forgeStoneSellPrice+'코인',use:'장비 강화 시 목표 강화 단계당 1개'});
 
  function lookup(itemId){
   const id=RPG.canonicalAncient(RPG.baseId(itemId));
