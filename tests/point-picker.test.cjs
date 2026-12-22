@@ -52,9 +52,14 @@ test('the picker preserves numbers, ratings, fishing levels and extra conditions
  assert.equal(harbor.level,183);
  assert.equal(harbor.chapter,2);
  assert.match(harbor.detail,/챔피언급 이상 20종.*선원 3명.*로빈슨/);
+ const canal=byKey('knightCanal');
+ assert.equal(canal.title,'27. 타락한 기사들의 쉼터');
+ assert.equal(canal.level,188);
+ assert.equal(canal.chapter,2);
+ assert.match(canal.detail,/메가급 이상.*30종.*울트라급 거대 바다뱀/);
 });
 
-test('a new player can visit all 26 destinations and read each corresponding log without starting a trip',()=>{
+test('a new player can visit every destination and read each corresponding log without starting a trip',()=>{
  const RPG=vm.runInNewContext(read('rpg/model.js')+';RPG');
  const state=RPG.fresh();RPG.command(state,'create','nami');
  const BABA={shopState:()=>state,hero:()=>RPG.current(state),shopImage:key=>key+'.webp'};
@@ -93,7 +98,7 @@ test('a new player can visit all 26 destinations and read each corresponding log
   GlacierCombat:{limits:'30초'},DarkSea:{draw(){}},PoseidonSea:{draw(){}},DarkTrial:{ultraChance:.0125}});
  for(const file of ['rpg/harbor/duel.js','rpg/points/picker.js','rpg/gate/logbook.js'])vm.runInContext(read(file),context);
  const page=book.querySelector('select'),nav=book.querySelector('.logNav');
- assert.equal(page.length,26);
+ assert.equal(page.length,points.length);
  assert.deepEqual(page.options.map(o=>o.value),points.map(p=>p.key));
  for(const p of points){
   BABA.showBungman(p.key);
@@ -113,6 +118,29 @@ test('a new player can visit all 26 destinations and read each corresponding log
   assert.equal(page.value,p.key,p.key);
   assert.ok(book.querySelector('.entry').children.length,p.key);
   assert.ok(book.querySelector('.logScene').src,p.key);
+  const canal=book.querySelector('.canalRewards');
+  assert.equal(canal.hidden,p.key!=='knightCanal');
+  if(p.key==='knightCanal'){
+   assert.match(row['aria-label'],/메가급 이상 30종.*울트라급 거대 바다뱀.*가죽조각 0개.*수문 닫힘/);
+   assert.ok(row.children[0].style.background.includes('rpg/canal/canal.webp'));
+   assert.equal(book.querySelector('.logScene').src,'rpg/canal/canal.webp');
+   const story=book.querySelector('.entry').children.map(e=>e.textContent).join('');
+   assert.match(story,/회색 벽돌.*해협.*조드.*통행료 1억 코인.*못 지나가지.*거대 바다뱀/);
+   assert.doesNotMatch(story,/수문을 올렸다/);
+   const hint=book.querySelector('.pencil').textContent;
+   assert.match(hint,/Lv\.188.*30종.*메가급 이상.*울트라급 거대 바다뱀/);
+   assert.match(hint,/통행료는 받지 않습니다/);
+   assert.match(hint,/가죽조각 1개.*바다뱀의 가죽벨트.*가죽조각 5개.*100,000코인/);
+   canal.open=true;canal.ontoggle();
+   const gear=canal.querySelector('.gearList').children;
+   assert.equal(gear.length,4);
+   for(const key of ['pearlNecklace','ancientKnightRing','overlordHelm','serpentBelt']){
+    const [,name,effect]=gear.find(row=>row.children[0].src==='rpg/canal/'+key+'.webp').children;
+    assert.ok(name.textContent.includes(RPG.canalItems[key].name));
+    assert.equal(effect.textContent,RPG.canalItems[key].options);
+    assert.match(effect.textContent,/\d+~\d+/);
+   }
+  }
   if(p.key==='egghead'){
    assert.equal(p.level,55);
    assert.match(p.title,/\. 로봇섬$/);
@@ -177,8 +205,10 @@ test('a new player can visit all 26 destinations and read each corresponding log
   book.close();
  }
  ids.openLogbook.onclick();
- assert.equal(page.value,'tradeHarbor');
+ assert.equal(page.value,'knightCanal');
  assert.equal(nav.querySelector('.next').disabled,true);
+ nav.querySelector('.prev').onclick();assert.equal(page.value,'tradeHarbor');
+ assert.equal(book.querySelector('.canalRewards').hidden,true);
  nav.querySelector('.prev').onclick();assert.equal(page.value,'volcanoIsland');
  assert.equal(book.querySelector('.harborRewards').hidden,true);
  nav.querySelector('.prev').onclick();assert.equal(page.value,'scientistIsland');
@@ -189,7 +219,7 @@ test('a new player can visit all 26 destinations and read each corresponding log
  nav.querySelector('.prev').onclick();assert.equal(page.value,'kuwaIsland');
  nav.querySelector('.prev').onclick();assert.equal(page.value,'glacierRoad');
  nav.querySelector('.next').onclick();assert.equal(page.value,'kuwaIsland');
- assert.equal(spot.value,'tradeHarbor');
+ assert.equal(spot.value,'knightCanal');
  book.close();
  assert.equal(JSON.stringify(state),before);
  BABA.hero().xp=RPG.xpForLevel(149);
@@ -199,28 +229,28 @@ test('a new player can visit all 26 destinations and read each corresponding log
  BABA.hero().xp=RPG.xpForLevel(150);
  ids.choosePoint.dispatchEvent(new Event('click'));
  const locked=()=>[...ids.one.children,...ids.two.children].filter(row=>row['aria-label'].includes('둘러보기')).map(row=>row.value);
- assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland','volcanoIsland','tradeHarbor']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland','volcanoIsland','tradeHarbor','knightCanal']);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(159);
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland','volcanoIsland','tradeHarbor']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland','volcanoIsland','tradeHarbor','knightCanal']);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(160);
  BABA.hero().bag.machineHeart=2;
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','volcanoIsland','tradeHarbor']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','volcanoIsland','tradeHarbor','knightCanal']);
  assert.match(ids.two.children.find(row=>row.value==='scientistIsland')['aria-label'],/낚시 Lv\.160.*기계 심장 2개/);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(174);
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','volcanoIsland','tradeHarbor']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','volcanoIsland','tradeHarbor','knightCanal']);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(175);
  BABA.hero().bag.obsidian=9;
  state.smithHammerMisses=59;
  const volcano=()=>ids.two.children.find(row=>row.value==='volcanoIsland')['aria-label'];
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','tradeHarbor']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','tradeHarbor','knightCanal']);
  spot.value='volcanoIsland';
  assert.match(volcano(),/낚시 Lv\.175.*흑요석 9개.*망치 찾는 중/);
  ids.pointPicker.close();
@@ -240,11 +270,11 @@ test('a new player can visit all 26 destinations and read each corresponding log
  spot.value='tradeHarbor';
  BABA.hero().xp=RPG.xpForLevel(182);
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','tradeHarbor']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','tradeHarbor','knightCanal']);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(183);
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','knightCanal']);
  ids.pointPicker.close();
  BABA.hero().bag.robinsonMap=1;
  ids.openLogbook.onclick();
@@ -259,4 +289,23 @@ test('a new player can visit all 26 destinations and read each corresponding log
  assert.equal(book.querySelector('.keepsakes').children.length,4);
  book.close();
  assert.equal(JSON.stringify(state),winnings);
+ spot.value='knightCanal';
+ BABA.hero().xp=RPG.xpForLevel(188)-1;
+ ids.choosePoint.dispatchEvent(new Event('click'));
+ assert.ok(locked().includes('knightCanal'));
+ ids.pointPicker.close();
+ BABA.hero().xp++;
+ BABA.hero().bag.serpentLeather=5;
+ state.canalUnlocked=true;
+ const canalState=JSON.stringify(state);
+ ids.choosePoint.dispatchEvent(new Event('click'));
+ assert.deepEqual(locked(),['blackRoad','crystalCastle']);
+ assert.match(ids.two.children.find(row=>row.value==='knightCanal')['aria-label'],/낚시 Lv\.188.*가죽조각 5개.*수문 열림/);
+ ids.pointPicker.close();
+ ids.openLogbook.onclick();
+ assert.match(text(),/수문을 올렸다/);
+ assert.match(book.querySelector('.pencil').textContent,/수문이 열렸습니다[\s\S]*보유한 가죽조각 5개/);
+ assert.equal(book.querySelector('.keepsakes').children[0].src,'serpentLeather.webp');
+ book.close();
+ assert.equal(JSON.stringify(state),canalState);
 });

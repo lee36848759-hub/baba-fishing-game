@@ -294,14 +294,19 @@ async function expanded(){
  await requestForm(t);
 }
 async function requestForm(t){
- const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,319);assert.equal(cat.length,319);
+ const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,334);assert.equal(cat.length,334);
  assert.equal(t.RPG.requestKey('christopherRing'),'christopherRing');
  assert.equal(cat.find(g=>g.id==='christopherRing')?.type,'acc');
  assert.ok(!cat.some(g=>/^(rod|reel)B\d/.test(g.id)));
  for(const id of ['rodS10High','reelS10High','rodS21High','reelS21High','eclipseRing','predatorNecklace','fullMoonJig','moonScale','forgeStone','cursedRod','cursedReel','cursedRing','captainHat','captainJacket','captainBoots','soulNecklace','crystalTiara','crystalBrooch','crystalBrooch_100','whiteQuartz','blackQuartz','amethyst','roseQuartz','raulRing','museNecklace','want_crystalRod_S','want_crystalReel_S','whaleLeather','whaleBaleen','orcaTooth','whaleWing','snowHat','snowShirt','snowPants','snowBoots'])assert(cat.some(g=>g.id===id),id);
- assert(!cat.some(g=>g.id==='j0'));
+ assert(!cat.some(g=>g.id==='j0'||g.id==='serpentLeather'));
+ for(const [kind,definition] of Object.entries(t.RPG.canalItems)){
+  const item=cat.find(g=>g.id==='want_'+kind);
+  assert.equal(item.type,definition.type);
+  assert.equal(t.RPG.marketCategory(item.id),definition.type==='hat'?'gear':'acc');
+ }
  const count=id=>cat.filter(g=>t.RPG.marketCategory(g.id)===id).length;
- assert.equal(count('gear'),118);assert.equal(count('acc'),176);assert.equal(count('etc'),25);
+ assert.equal(count('gear'),127);assert.equal(count('acc'),182);assert.equal(count('etc'),25);
  for(const kind of ['crystalTiara',...t.RPG.castleAccessories]){
   const variants=cat.filter(g=>t.RPG.goods[g.id]?.art===kind);
   assert.equal(variants.length,11);
@@ -338,8 +343,8 @@ async function requestForm(t){
  await t.accept(cancel,true);assert.equal(t.calls.length,before);
  await t.accept(t.click(submit()));const job=t.calls.at(-1);
  assert.equal(job.op,'request');assert.equal(job.side,'request');assert.equal(job.item,'sapphireGem');assert.equal(job.qty,4);assert.equal(job.price,4900);assert(job.requestId);
- log('319 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
- t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,176);
+ log('334 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
+ t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,182);
  const searchAccessories=fields()[0];
  t.write(searchAccessories,'크리스토퍼의 반지');assert.equal(opts().length,1);
  t.write(searchAccessories,'크리스탈 브로치');assert.equal(opts().length,51);
@@ -350,12 +355,13 @@ async function requestForm(t){
  t.write(searchAccessories,'뮤즈의 공명 목걸이');assert.equal(opts().length,11);
  t.write(searchAccessories,'뮤즈 무효 15%');assert.equal(opts().length,1);
  t.write(searchAccessories,'허리벨트');assert.equal(opts().length,6);
- t.write(searchAccessories,'');t.click('기타 물품');assert.equal(opts().length,25);t.click('장비');assert.equal(opts().length,118);
+ t.write(searchAccessories,'');t.click('기타 물품');assert.equal(opts().length,25);t.click('장비');assert.equal(opts().length,127);
  const [filter,,coin]=fields();
- t.write(filter,'의류 모자');assert.equal(opts().length,2);for(const name of ['선장의 모자','설원 모자'])assert.ok(opts().some(o=>o.textContent.includes(name)));
+ t.write(filter,'의류 모자');assert.equal(opts().length,3);for(const name of ['선장의 모자','설원 모자','패왕의 투구'])assert.ok(opts().some(o=>o.textContent.includes(name)));
+ t.write(filter,'패왕');assert.equal(opts().length,1);assert.match(opts()[0].textContent,/패왕의 투구/);
  t.write(filter,'상의');assert.ok(opts().some(o=>o.textContent.includes('선장의 자켓')));
  assert.ok(!opts().some(o=>o.textContent.includes('선장의 모자')));
- t.write(filter,'에픽 로드 S등급');assert.equal(opts().length,3);
+ t.write(filter,'에픽 로드 S등급');assert.equal(opts().length,4);
  t.write(filter,'크리스탈 로드 S등급');assert.equal(opts().length,1);t.click(opts()[0]);
  assert.match(t.controls.querySelector('.marketPreview').textContent,/카운터 무효 5~15%/);
  t.write(filter,'집성 로드 S등급');assert.equal(opts().length,1);assert.match(opts()[0].textContent,/왕국의 집성 로드/);

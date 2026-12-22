@@ -12,7 +12,7 @@ const {RPG,entries,lookup,sourceOptions}=vm.runInNewContext([
  read('rpg/fish-labels.js'),read('rpg/model.js'),read('rpg/fish.js'),read('rpg/dark/species.js'),read('rpg/dark/engine.js'),
  read('rpg/poseidon/species.js'),read('rpg/poseidon/chain.js'),read('rpg/ghost/species.js'),read('rpg/crystal/species.js'),
  read('rpg/castle/species.js'),read('rpg/glacier/species.js'),
- read('rpg/kuwa/species.js'),read('rpg/ocean/species.js'),read('rpg/scientist/species.js'),read('rpg/volcano/species.js'),read('rpg/harbor/species.js'),
+ read('rpg/kuwa/species.js'),read('rpg/ocean/species.js'),read('rpg/scientist/species.js'),read('rpg/volcano/species.js'),read('rpg/harbor/species.js'),read('rpg/canal/species.js'),
  read('rpg/witch/species.js'),read('rpg/port/sources.js'),names,gear,
  'const sourceOptions={RPG,waters,locationNames,blackRoadSources,gearEffect};',
  '({RPG,sourceOptions,...shopSourceCatalog(sourceOptions)})'
@@ -28,8 +28,8 @@ const guideCode=read('rpg/fish-labels.js')+'\n'+read('rpg/port/sources.js');
 const catalog=vm.runInNewContext(guideCode+'\nshopSourceCatalog(numbered)',{numbered});
 test('numbered locations merge consecutive points only and preserve boss and crafting conditions',()=>{
  const item=catalog.lookup;
- assert.equal(item('cursedRod').source,'2번부터 26번 포인트');
- assert.equal(item('cursedRod').locations.length,25);
+ assert.equal(item('cursedRod').source,'2번부터 27번 포인트');
+ assert.equal(item('cursedRod').locations.length,26);
  assert.equal(item('ancientRoyalCrown').source,'8번, 12번, 23번 포인트');
  assert.match(item('ancientRoyalCrown').detail,/보스 왕좌의 백상아리/);
  assert.equal(item('keeperScale').source,'11번부터 12번, 23번 포인트');
@@ -40,13 +40,21 @@ test('numbered locations merge consecutive points only and preserve boss and cra
  assert.match(item('witchHat').source,/23번 포인트 · 세리의 공방 제작/);
  assert.match(item('crystalRod').source,/19번 포인트 · 크리스탈 연구실 제작/);
  assert.equal(item('royalRod').source,'동아Inc. 조립');
+ assert.match(item('serpentLeather').detail,/거대 바다뱀/);
+ for(const [kind,g] of Object.entries(RPG.canalItems)){
+  const key=RPG.rollCanalItem(kind,()=>.325);
+  const info=item('forge7_lab_'+key);
+  assert.equal(info.effect,g.options);
+  assert.match(info.source,/^27번 포인트/);
+  if(kind==='serpentBelt')assert.match(info.source,/조드.*가죽조각 5개.*10만 코인/);
+ }
  for(const id of ['robinsonMap','robinsonCompass','robinsonBelt']){
   assert.equal(item(id).source,'26번 포인트');
   assert.match(item(id).detail,/미스터 로빈슨/);
   if(id==='robinsonBelt')assert.match(item(id).effect,/버티기 한도.*선장의 반격/);
   else assert.match(item(id).effect,/지도와 나침반 모두 필요.*영구 보관/);
  }
- assert.equal(item('a0').source,'1번부터 14번, 16번부터 26번 포인트');
+ assert.equal(item('a0').source,'1번부터 14번, 16번부터 27번 포인트');
 });
 test('every entry has a use or a base effect, with ranges for items rolled on acquisition',()=>{
  for(const {id,group,effect,detail} of entries.values()){

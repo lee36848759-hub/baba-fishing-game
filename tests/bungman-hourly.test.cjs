@@ -84,6 +84,7 @@ test('a fixed month has roughly half of daytime draws active and every playable 
   // A broad fixed-sample check catches a stale 10% rule without demanding exactly 50%.
   assert.ok(share >= 0.40 && share <= 0.60, `${active.length}/${daytimeHours.length} active hours`);
   assert.ok(locations.includes('tradeHarbor'));
+  assert.ok(locations.includes('knightCanal'));
   const year=Array.from({length:365*24},(_,i)=>locationAt(monthStart+i*HOUR));
   assert.deepEqual([...new Set(year.filter(Boolean))].sort(), [...locations].sort());
 });
@@ -120,6 +121,10 @@ test('client draw and server ticket agree for every point, including every stage
     const time=schedule.get(loc)+10*MINUTE;
     let event=cast(loc,time-1),ordinary=cast(loc,time);
     assert.equal(event.loc,loc);
+    if(loc==='knightCanal'){
+      assert.ok(event.mega||event.ultra);
+      assert.ok(waters.knightCanal.includes(event.name));
+    }
     for(;ordinary;ordinary=ordinary.nextFight,event=event.nextFight){
       assert.equal(event.bungman,true,loc);
       assert.equal(ordinary.bungman,false,loc);

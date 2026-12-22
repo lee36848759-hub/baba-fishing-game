@@ -29,6 +29,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
  // At 20 ticks per second, higher grades cut the time to the next
  // attack by 0.15s per grade and keep pulling for another 0.20s.
  function scheduleRush(g,first){
+  if(!first&&g.kit?.canal)g.kit.canal.firstRush=0;
   if(g.config.rules>=3){
    const grade=g.fish.ultra?3:g.fish.mega?2:g.fish.champion?1:0;
    g.rush=g.t+(first?28:34)+Math.floor(random(g)*(first?15:20))-3*grade;
@@ -249,6 +250,9 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   if(k.poseidonGuard&&before>max*.3&&g.health<=max*.3){
    k.poseidonGuard=false;recover(g,max*.5);return;
   }
+  if(k.canal?.blessing>0&&before>max*.3&&g.health<=max*.3){
+   recover(g,max*k.canal.blessing);k.canal.blessing=0;return;
+  }
   if(k.nectar&&before>max*.5&&g.health<=max*.5){
    k.nectar=false;
    if(random(g)<k.nectarChance)recover(g,max*k.nectarHeal/100);
@@ -305,7 +309,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   // tier interpolation and equipment bonuses to scale it.
   const length=f.hookMin+(f.hookMax-f.hookMin)*tier/15;
   const keeperRecovery=cfg.rules>=4&&tier===15?f.keeperMaxRecovery:1;
-  const amount=Math.min(Math.max(0,g.distance-2),cfg.hook*length/.075*factor*keeperRecovery*fatigue(g)*(course?.wave(g.t)?1.3:1));
+  const strike=tier===15&&g.kit.canal?.strike>0&&r()<g.kit.canal.strike;
+  const amount=Math.min(Math.max(0,g.distance-2),cfg.hook*length/.075*factor*keeperRecovery*fatigue(g)*(course?.wave(g.t)?1.3:1)*(strike?2:1));
   g.distance-=amount;
   g.tension=Math.max(0,g.tension-18);
   exhaust(g,tier===15?2.75:2.5);
@@ -329,7 +334,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const ring=f.christopherStunChance>0&&r()<f.christopherStunChance?f.christopherStunSeconds:0;
   const seconds=Math.max(rodStun,jig,spear,belt,brooch,ring)||(r()<f.powerHookStunChance?f.powerStunSeconds:0);
   if(seconds)stun(g,seconds);
-  signal(g,double?'doubleMax':cfg.blockTicks?'moonMax':'max');
+  signal(g,double||strike?'doubleMax':cfg.blockTicks?'moonMax':'max');
  }
  function fightStep(g,buttons){
   const cfg=g.config,f=g.fight,pull=g.mode===1,drag=g.mode===2;
@@ -357,7 +362,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    if(random(g)<f.holdStunChance){stun(g,f.holdStunSeconds);signal(g,'stun')}
   }
   const mode=stage(g),rush=mode==='rush',stunned=mode==='stun';
-  const wave=course?.wave(g.t),reelRate=wave?1.3:1,rushRate=wave?1.2:1;
+  const wave=course?.wave(g.t),reelRate=wave?1.3:1;
+  const opening=g.kit.canal?.firstRush||0,rushRate=(wave?1.2:1)*(1-opening);
   // The kit is fresh for each fish and shared by a paired catch. No extra
   // RNG calls, so old tickets without this gear retain their exact replay.
   const kit=g.kit,beat=kit.heartbeat;
@@ -370,9 +376,11 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   }
   if(rush&&(cfg.angler.shirt==='snowShirt'||cfg.angler.boots==='snowBoots'))kit.snowRush=true;
   if(g.t>=g.rush&&g.t<g.until){
+   if(opening&&g.t===g.rush)g.needsDrag=g.rushPower*(1-opening)>g.limit;
    if(wave&&g.t===g.rush&&g.rushPower*rushRate>g.limit)g.needsDrag=true;
    if(!rush||drag)g.needsDrag=false;
-   if(rush&&(g.overload||(g.needsDrag&&g.t-g.rush>=Math.round(.8*rate)))){
+   const overload=g.overload&&(!opening||g.rushPower*(1-opening)>g.limit*1.25);
+   if(rush&&(overload||(g.needsDrag&&g.t-g.rush>=Math.round(.8*rate)))){
     resolve(g,false);signal(g,'snap');return;
    }
   }

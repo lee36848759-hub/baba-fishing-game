@@ -26,8 +26,15 @@ test('every forged bag item keeps the matching original artwork, including S gra
   if(RPG.goods[id].fixedOptions)continue;
   for(const key of ['forge1_'+id,'forge7_lab_'+id])assert.equal(thumbnail(key,RPG.goods[key]),base,key);
  }
+ for(const kind of Object.keys(RPG.canalItems)){
+  const id=RPG.rollCanalItem(kind,()=>.5);
+  for(const prefix of ['','lab_','forge7_lab_']){
+   const key=prefix+id;
+   assert.equal(assets[thumbnail(key,RPG.goods[key])].src,'rpg/canal/'+kind+'.webp',key);
+  }
+ }
  for(const id of epics)for(const prefix of ['','lab_']){
-  const art=RPG.goods[id].art;
+  const art=RPG.goods[id].art==='obsidianRod'?'blazingRod':RPG.goods[id].art;
   for(let n=0;n<=7;n++){
    const key=(n?'forge'+n+'_':'')+prefix+id,g=RPG.goods[key];
    assert.equal(g.grade,'S',key);
@@ -40,7 +47,7 @@ function equipped(rod,reel,now=0,reduced=false){
  const art={naturalWidth:316,naturalHeight:291};
  return vm.runInNewContext(rig,{
   RPG,performance:{now:()=>now},window:{matchMedia:()=>({matches:reduced})},currentLocation:'windmill',
-  BabaArt:{image:()=>art,material:x=>x,reels:{},lights:{windmill:{ambient:"#7388a2",strength:.49}}},
+  BabaArt:{image:()=>art,ready:()=>true,material:x=>x,reels:{},lights:{windmill:{ambient:"#7388a2",strength:.49}}},
   BABA:{hero:()=>({rod,reel}),assets:{[RPG.baseId(reel)]:art}}
  });
 }
@@ -48,7 +55,7 @@ function equipped(rod,reel,now=0,reduced=false){
 function renderLights(rod,reel,now=0,reduced=false){
  const {FightRig,gearArt}=equipped(rod,reel,now,reduced),colors=[],stack=[],stops=[],shadows=[];
  const ctx=new Proxy({
-  globalAlpha:1,save(){stack.push([this.fillStyle,this.globalAlpha])},
+  globalAlpha:1,getTransform:()=>({b:0,d:1}),save(){stack.push([this.fillStyle,this.globalAlpha])},
   restore(){[this.fillStyle,this.globalAlpha]=stack.pop()},
   set shadowColor(value){shadows.push(value)},
   createRadialGradient(){return {addColorStop(at,value){stops.push(value);if(at===.24)this.hue=value}}},

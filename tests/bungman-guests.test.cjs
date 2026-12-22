@@ -21,7 +21,7 @@ function draw(point,w,h,view,t){
 const sizes=[[320,278],[390,414],[390,750],[508,1180],[844,290],[1280,720]];
 
 test('every selectable point and a new scene draw one visible Bungman pair',()=>{
- assert.ok(points.length>=26);
+ assert.ok(points.includes('knightCanal'));
  for(const point of [...points,'futureCove'])for(const [w,h] of sizes){
   const view={ih:h,fit:1,sy:0};
   for(const time of [0,1,3]){
@@ -35,9 +35,9 @@ test('every selectable point and a new scene draw one visible Bungman pair',()=>
 });
 
 test('a custom pier needs no image transform and the launch clears residents and Robinson',()=>{
- const residents=['descendantsSea','crystalCastle','glacierRoad','kuwaIsland','scientistIsland','volcanoIsland','tradeHarbor'];
+ const residents=['descendantsSea','crystalCastle','glacierRoad','kuwaIsland','scientistIsland','volcanoIsland','tradeHarbor','knightCanal'];
  for(const [w,h] of sizes)for(const point of residents){
-  const view=point==='tradeHarbor'?{captain:{},castY:h*.665}:{castY:h*.62};
+  const view=point==='tradeHarbor'?{captain:{},castY:h*.665}:point==='knightCanal'?{zod:{x:w*.76},castY:h*.664}:{castY:h*.62};
   for(const time of [0,1,3]){
    const [hull,pair]=draw(point,w,h,view,time);
    assert.equal(hull.image,boat);

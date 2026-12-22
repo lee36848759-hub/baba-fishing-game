@@ -1,6 +1,7 @@
 // Scene light, ground contact, and material shading used by both cameras.
 const BabaArt = (() => {
  const lights = {
+  knightCanal: {bounce:'#24a6b4',ambient:'#d1e5ed',sun:'#ffdfa7',shadow:'#324256',strength:.20,dx:.31,dy:.13,opacity:.36},
   volcanoIsland: {bounce:'#be5547',ambient:'#ffe0b1',sun:'#ffcb87',shadow:'#40243d',strength:.38,dx:.19,dy:.17,opacity:.43},
   scientistIsland: {bounce:'#3187bb',ambient:'#b7edff',sun:'#ffe4b5',shadow:'#142e4e',strength:.32,dx:-.19,dy:.17,opacity:.42},
   witchIsland: {bounce:'#5263c8',ambient:'#cabfff',sun:'#ffe4c4',shadow:'#231640',strength:.39,dx:.29,dy:.14,opacity:.44},
@@ -233,6 +234,80 @@ const BabaArt = (() => {
   p.drawImage(img,0,0);p.globalCompositeOperation='source-in';
   p.fillStyle='#28313d';p.fillRect(0,0,c.width,c.height);silhouettes.set(img,c);return c;
  }
+ // Standby, victory and each casting cell use separate head positions.
+ // [centre, collar, top crop, leading hand] in source-relative coordinates.
+ const helmLeans=[-.033,0,0,-.056,-.085,.055];
+ const helmSockets={
+  luffy:   [[.411,.214,.174],[.460,.220,.184],[.456,.230,.187],[.46,.267,.222,.72],[.387,.246,.207,.64],[.327,.254,.214]],
+  zoro:    [[.357,.184,.128],[.458,.202,.155],[.488,.200,.130],[.40,.233,.16,.555],[.40,.219,.15,.565],[.58,.247,.178]],
+  sanji:   [[.320,.171,.123],[.433,.192,.146],[.463,.19,.13],[.398,.21,.14,.65],[.390,.19,.13,.62],[.356,.209,.16]],
+  nami:    [[.36,.217,.072],[.422,.217,.071],[.49,.23,.084],[.478,.262,.108],[.43,.23,.08],[.40,.245,.09]],
+  robin:   [[.472,.178,.068],[.447,.186,.07],[.48,.203,.075],[.430,.223,.09],[.45,.21,.075,.64],[.43,.224,.083]],
+  usopp:   [[.45,.194,.106],[.446,.208,.073],[.50,.226,.11],[.415,.252,.132,.61],[.422,.23,.11,.60],[.406,.269,.14]],
+  chopper: [[.524,.542,.483],[.492,.59,.54],[.48,.537,.455],[.484,.541,.463],[.475,.512,.445],[.44,.53,.464]]
+ };
+ function wearHelm(ctx,p,body,helmet,portrait=false){
+  const {width:w,height:h,hero,front}=p;
+  const small=hero==='chopper';
+  const cell=front?1:p.original?0:2+p.frame;
+  const [u,v,cut,hand=1]=helmSockets[hero][cell];
+  ctx.save();ctx.translate(-w/2,-h*p.baseline);
+  ctx.save();
+  // Preserve the casting arm outside the old hat brim.
+  ctx.beginPath();ctx.rect(0,h*cut,w,h*(1-cut));
+  if(hand<1){
+   if(hero==='luffy'){
+    ctx.moveTo(w*hand,0);ctx.lineTo(w*hand,h*(cut-.05));
+    ctx.lineTo(w*(hand-.07),h*cut);ctx.lineTo(w,h*cut);ctx.lineTo(w,0);
+   }else ctx.rect(w*hand,0,w*(1-hand),h*cut);
+  }
+  if(small){
+   if(cell===1)ctx.rect(.76*w,.505*h,.24*w,.035*h);
+   if(cell===3)ctx.rect(.815*w,.405*h,.185*w,.058*h);
+   if(cell===4){
+    ctx.moveTo(.89*w,.335*h);ctx.lineTo(.837*w,.38*h);ctx.lineTo(.755*w,h*cut);
+    ctx.lineTo(w,h*cut);ctx.lineTo(w,.335*h);
+   }
+  }
+  ctx.clip();
+  ctx.drawImage(body,p.frame*p.sourceWidth,0,p.sourceWidth,p.img.naturalHeight,0,0,w,h);
+  ctx.restore();
+  const span=h*(small ? .79 : hero==='usopp' ? .33 : hero==='nami' ? .30 : .268);
+  const height=h*(portrait ? v : small ? .69 : .266);
+  ctx.translate(w*u,h*v);
+  if(!portrait)ctx.rotate(helmLeans[cell]);
+  ctx.drawImage(helmet,-span*(front ? .578 : .59),-height*.973,span,height);
+  ctx.restore();
+ }
+ const helmTexture=front=>image(front?'rpg/canal/overlordHelm.webp':'rpg/canal/overlordHelmBack.webp');
+ function drawHelm(ctx,p,body,c,scene,shadow=false){
+  if(!c?.hat||c.hero!==p.hero||!helmSockets[p.hero]||RPG.goods[c.hat]?.art!=='overlordHelm')return false;
+  const helmet=helmTexture(p.front);
+  if(!ready(helmet))return false;
+  wearHelm(ctx,p,body,shadow?silhouette(helmet):material(helmet,scene));
+  return true;
+ }
+ // Keep locker grip and wing coordinates fixed. Only the small crew thumbnail
+ // has room for extra padding above and beside the plume.
+ const helmPortraits=new Map();
+ function helmPortrait(hero,source,front){
+  const key=hero+'/'+front+'/'+source;
+  if(helmPortraits.has(key))return helmPortraits.get(key);
+  const img=image(source),helmet=helmTexture(front);
+  const task=Promise.all([img,helmet].map(layer=>decoding.get(layer)?.promise)).then(()=>{
+   if(!ready(img)||!ready(helmet)||!helmSockets[hero])throw Error('Helmet art unavailable');
+   const width=img.naturalWidth,height=img.naturalHeight;
+   const canvas=document.createElement('canvas');
+   canvas.width=front?width:width+Math.ceil(height*(hero==='chopper' ? .38 : .16));
+   canvas.height=front?height:Math.ceil(height*1.18);
+   const ctx=canvas.getContext('2d');
+   ctx.translate(canvas.width/2,canvas.height);
+   wearHelm(ctx,{hero,img,front,original:!front,frame:0,width,height,baseline:1,sourceWidth:width},img,helmet,front);
+   return canvas.toDataURL('image/webp',.95);
+  }).catch(()=>{helmPortraits.delete(key);return source});
+  helmPortraits.set(key,task);
+  return task;
+ }
  const poses={
   luffy:[{"grip":[0.79487,0.26321],"feet":[[0.20536,0.98056],[0.77389,0.98194]],"baseline":0.98194,"standing":0.95833},{"grip":[0.79665,0.17254],"feet":[[0.16158,0.97361],[0.75814,0.98194]],"baseline":0.98194,"standing":0.92222},{"grip":[0.73425,0.12511],"feet":[[0.19162,0.98056],[0.79309,0.98056]],"baseline":0.98056,"standing":0.94306},{"grip":[0.66567,0.25736],"feet":[[0.22723,0.98194],[0.81228,0.97778]],"baseline":0.98194,"standing":0.92917}],
   zoro:[{"grip":[0.85455,0.26111],"feet":[[0.24355,0.98056],[0.74979,0.98056]],"baseline":0.98056,"standing":0.95694},{"grip":[0.65185,0.12425],"feet":[[0.21066,0.95],[0.78446,0.98194]],"baseline":0.98194,"standing":0.92639},{"grip":[0.69528,0.09426],"feet":[[0.21066,0.95972],[0.82055,0.98194]],"baseline":0.98194,"standing":0.94306},{"grip":[0.88501,0.26127],"feet":[[0.29178,0.95417],[0.84614,0.98194]],"baseline":0.98194,"standing":0.89444}],
@@ -367,5 +442,5 @@ const BabaArt = (() => {
    {"foot":[0.5925,0.0287],"tilt":-0.0,"outlet":[0.325,0.385],"axle":[0.794,0.69],"neutral":[0.6845,1.1639]}
   ]}
  };
- return {image,ready,prime,material,tackleColor,silhouette,lights,poses,reels};
+ return {image,ready,prime,material,tackleColor,silhouette,drawHelm,helmPortrait,lights,poses,reels};
 })();

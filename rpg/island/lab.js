@@ -80,18 +80,32 @@ function setupIslandLab({BABA,RPG,canVisit,afterChange}){
    const previous=targets[Number(target.value)];
    targets=RPG.labTargets(BABA.shopState());
    target.replaceChildren();
+   const rolls=new Map();
    for(const [i,t] of targets.entries()){
+    const item=RPG.goods[t.id];
     const suffix=t.condition==null?'':' · 내구도 '+t.condition;
-    const txt=RPG.goods[t.id].name+' · '+t.where+suffix;
+    let variant='';
+    if(item.canalKind){
+     const number=(rolls.get(item.name)||0)+1;
+     rolls.set(item.name,number);variant=' · 옵션 '+number;
+    }
+    const txt=item.name+variant+' · '+t.where+suffix;
     const selected=t.id===previous?.id&&t.slot===previous?.slot;
     target.add(new Option(txt,String(i),false,selected));
    }
    if(!targets.length){
     target.hidden=action.hidden=true;
-    line('강화 가능한 장비가 없어요','내가 착용 중이거나 보관함에 남는 로드, 릴, 장신구가 필요해요.');
+    line('강화 가능한 장비가 없어요','착용 중이거나 보관함에 남는 로드, 릴, 장신구 또는 패왕의 투구가 필요해요.');
     return;
    }
    const t=targets[Number(target.value)];
+   const selected=RPG.goods[t.id];
+   if(selected.canalKind&&selected.reflectGuard){
+    const fixed=['카운터 무효 확률'];
+    if(selected.shedSeconds)fixed.push('탈피 지속 시간');
+    if(selected.maxCap)fixed.push('MAX 확률 상한');
+    info.textContent+=' '+fixed.join(' 및 ')+'은 그대로 유지돼요.';
+   }
    line('강화 전 · '+RPG.goods[t.id].name,BABA.gearEffect(t.id));
    line('강화 후 · 능력치 +20%',RPG.goods[RPG.labKey(t.id)].effect);
    action.textContent=money(cost)+'으로 강화하기';

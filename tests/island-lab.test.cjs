@@ -243,12 +243,20 @@ test('scholar jig adds 50 MAX, 10% reeling and 20% instant landing while respect
  hero.hero='luffy';
  hero.slots=['lab_knightBelt10','lab_guardianRing60','lab_bladeNecklace',null];
  hero.stats[0]=94;
- for(const [fish,limit] of [[{},.35],[{large:true},.4],[{boss:true},.45],[{boss:true,mega:true},.3]]){
+ for(const [fish,limit] of [[{},.4],[{large:true},.4],[{boss:true},.35],[{boss:true,mega:true},.3],[{boss:true,ultra:true},.25]]){
   hero.slots[3]=fish.boss?'lab_strawHat':'lab_bladeNecklace';
   const max=RPG.powerHookMax(hero,fish);
   assert.equal(max.cap,limit);
-  assert.ok((100+max.bonus)/1600+max.growthBonus>limit);
-  assert.equal(max.chance,limit);
+  const total=max.base*(100+max.bonus)/100+max.growthBonus;
+  if(fish.mega||fish.ultra)assert.ok(total<limit);else assert.ok(total>limit);
+  assert.equal(max.chance,Math.min(limit,total));
+  const helm=RPG.rollCanalItem('overlordHelm',()=>.999);
+  const original=hero.xp;
+  Object.assign(hero,{hat:helm,xp:RPG.xpForLevel(188)});
+  const withHelm=RPG.powerHookMax(hero,fish);
+  assert.equal(withHelm.cap,(limit*100+3)/100);
+  assert.equal(withHelm.chance,Math.min(withHelm.cap,withHelm.base*(100+withHelm.bonus)/100+withHelm.growthBonus));
+  hero.hat=null;hero.xp=original;
  }
 });
 

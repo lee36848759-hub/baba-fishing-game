@@ -30,6 +30,9 @@ test('all accessory rolls keep the same row order and units from stock through +
     const bonus=stage===7?.5:stage*.04;
     const rate=1+bonus*(stackable.has(id)?.5:1);
     for(const [label,value] of pairs){
+     if(item.art==='robinsonBelt'&&label==='선장의 반격 회수 거리'){
+      assert.equal(value,'+50%',key);continue;
+     }
      if(item.art==='crystalBrooch'&&label==='기절 시간'){
       assert.equal(value,'5~10초',key);continue;
      }

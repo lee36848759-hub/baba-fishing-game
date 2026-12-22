@@ -22,6 +22,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
  const timed='암흑의 공포와 대양을 가르는 빛은 성공 시에만 획득';
  const aliases={knight:'knightReel',royalrod:'royalRod'};
  const prototypes={
+  ...Object.fromEntries(Object.entries(RPG.canalItems).map(([id,g])=>[id,[g.name,g.type]])),
   obsidianRod:[RPG.epicEquipment.obsidianRod.name,'rod'],
   mobidonReel:[RPG.epicEquipment.mobidonReel.name,'reel'],
   knightReel:[RPG.epicEquipment.knight.name,'reel'],royalRod:[RPG.epicEquipment.royalrod.name,'rod'],
@@ -50,7 +51,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
    const [name,type]=prototypes[id]||[g.previewName||g.name,g.type];
    const group=({rod:'tackle',reel:'tackle',scrap:'part',hat:'apparel',shirt:'apparel',pants:'apparel',boots:'apparel'})[type]||type;
    // Show the possible range for rolled gear, never an arbitrary owned copy.
-   const epic=RPG.epicEquipment[id==='royalRod'?'royalrod':id];
+   const epic=RPG.epicEquipment[id==='royalRod'?'royalrod':id]||RPG.canalItems[id];
    const effect=use||g?.previewEffect||epic?.options||
     (RPG.blackSeaRelics[id]?RPG.accessoryEffect(id):gearEffect(id));
    entries.set(id,{id,name,group,locations,numbers,brief,source,detail,effect});
@@ -119,6 +120,11 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
  for(const [id,recipe] of Object.entries(RPG.witchRecipes)){
   const parts=Object.entries(recipe).filter(([,n])=>n).map(([part,n])=>RPG.goods[part].name+' '+n+'개');
   add([id],['witchIsland'],{craft:'세리의 공방 제작',extra:parts.join(' · ')});
+ }
+ add(['serpentLeather'],['knightCanal'],{boss:'거대 바다뱀',extra:'랜딩 시 1개 확정',native:false});
+ add(['serpentBelt'],['knightCanal'],{craft:'조드에게 가죽조각 5개와 10만 코인으로 제작',extra:'제작할 때마다 옵션별 수치 결정'});
+ for(const g of Object.values(RPG.canalItems))if(g.dropChance){
+  add([g.art],['knightCanal'],{extra:'보스 외 어종 · 획득 시 옵션별 수치 결정',native:false});
  }
  add(['robinsonBelt'],['tradeHarbor'],{boss:'미스터 로빈슨',extra:'줄다리기 승리 시 획득 가능 · 착용 Lv.183',native:false});
  add(['robinsonMap','robinsonCompass'],['tradeHarbor'],{boss:'미스터 로빈슨',extra:'첫 승리 후 로빈슨과 대화하면 각각 1개 획득',native:false,

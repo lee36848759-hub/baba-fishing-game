@@ -59,6 +59,7 @@ function createAdminTestProfile(RPG,hero='luffy'){
  s.smithHammerMisses=RPG.volcanoRules.hammerPity-1;
  c.bag.obsidian=RPG.obsidianRecipe.obsidian*3;
  c.bag.ignionScale=Object.values(RPG.ignionRecipe).reduce((sum,n)=>sum+n,0);
+ c.bag.serpentLeather=RPG.canalRecipe.serpentLeather*3;
  c.bag.kuwaFruit=100;c.bag.kuwaJig=2;
  for(const id of RPG.glacierMaterials)c.bag[id]=4;
  for(const id of RPG.glacierAccessories)c.bag[RPG.grantItemKey(id,RPG.forgeRules.length-1)]=1;

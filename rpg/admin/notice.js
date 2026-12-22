@@ -76,7 +76,7 @@ function setupAdminNotice({root,RPG,gameApi,grantItemChoices,epicStatLabels,read
  function selection(){
   const choice=select.value;
   const id=choice.startsWith('epic:')?
-   [RPG.epicEquipment[choice.slice(5)].keyPrefix||choice.slice(5),...Array.from(epic.querySelectorAll('select'),s=>s.value)].join('_'):choice;
+   [RPG.epicEquipment[choice.slice(5)]?.keyPrefix||choice.slice(5),...Array.from(epic.querySelectorAll('select'),s=>s.value)].join('_'):choice;
   return {id,forgeLevel:forge.disabled?0:Number(forge.value),qty:qty.valueAsNumber};
  }
  function updateChoice(){
@@ -85,10 +85,10 @@ function setupAdminNotice({root,RPG,gameApi,grantItemChoices,epicStatLabels,read
   attach.disabled=!key||!qty.validity.valid||!!duplicate||items.length===5;
   $('Hint').textContent=!select.value?'':duplicate?'이미 첨부했습니다. 수량을 바꾸려면 빼고 다시 첨부하세요.':
    !qty.validity.valid?'수량은 1~2,147,483,647 사이의 정수로 입력하세요.':
-   !gear?'아이템 옵션을 확인하세요.':part.forgeLevel||gear.grade?gear.name+(gear.effect?' · '+gear.effect:''):'';
+   !gear?'아이템 옵션을 확인하세요.':part.forgeLevel||gear.grade||gear.canalKind?gear.name+(gear.effect?' · '+gear.effect:''):'';
  }
  function choose(){
-  const id=select.value.slice(5),kind=select.value.startsWith('epic:')&&RPG.epicEquipment[id];
+  const id=select.value.slice(5),kind=select.value.startsWith('epic:')&&(RPG.epicEquipment[id]||RPG.canalItems[id]);
   epic.hidden=!kind;epic.replaceChildren();
   if(kind)kind.ranges.forEach(([min,max],i)=>{
    const label=append(epic,'label',epicStatLabels[id]?.[i]||'능력치 '+(i+1));

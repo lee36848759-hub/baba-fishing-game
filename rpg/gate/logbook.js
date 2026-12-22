@@ -289,6 +289,25 @@
    hint: "Lv.183부터 참가할 수 있습니다. 항구의 어종 20종은 모두 챔피언급 이상입니다. 출조 1회로 네 경기에서 모두 이겨야 조과와 보상을 받습니다.\n첫 번째 선원은 "+RPG.harborRaceSeconds[1]+"초, 두 번째 선원은 "+RPG.harborRaceSeconds[2]+"초에 낚기를 마칩니다. 1차전은 챔피언급 이상, 2차전은 메가급 이상 한 마리를 선원보다 먼저 낚으세요. 입질 대기 2초와 파이팅 준비 3초도 포함됩니다.\n3차전은 일반급 선원, 결승은 챔피언급 로빈슨과의 줄다리기입니다. 릴링·드랙·버티기·파워후킹을 사용해 상대를 먼저 바다에 빠뜨리세요.",
    items:['robinsonMap','robinsonCompass']
   },
+  knightCanal: {
+   title: "타락한 기사들의 쉼터, 수문 앞의 흥정",art:'rpg/canal/canal.webp',
+   story: [
+    "바닷길이 좁아지더니 회색 벽돌을 쌓아 올린 성 한가운데로 이어졌다. 저 아치 너머에 해협이 보였다. 수문만 열리면 곧장 건너갈 수 있을 텐데.",
+    "왼쪽 둑에서는 투구를 벗어 미끼통으로 쓰는 기사가 낚싯줄을 드리우고 있었다. 건너편에서 방패를 베고 누웠던 사내가 우리를 보더니 검 한 자루만 달랑 찬 친구를 발로 툭툭 깨웠다.",
+    "“구경거리 왔다!” 그 한마디에 양쪽 둑에서 기사들이 우르르 고개를 내밀었다.",
+    "수문을 올리는 사슬을 누군가 장화로 밟았다. “내가 여기 책임자 조드다. 해협으로 나가려면 통행료 1억 코인을 내라.”",
+    "“저희한테 그런 돈이 어디 있어요?”",
+    "“하! 돈이 없다고? 그럼 못 지나가지.” 조드가 코웃음을 쳤다. 양쪽에서 휘파람과 야유가 쏟아졌다.",
+    "그때 투구를 미끼통 삼던 기사의 낚싯대가 뚝 부러졌다. 돌계단 위로 철썩 물이 튀었다. 방금까지 떠들던 기사들이 일제히 다리를 끌어 올렸다.",
+    "“잠깐. 너희 배에도 낚싯대가 있구나.” 조드가 물 밑을 가리켰다. “이 수로에 사는 거대 바다뱀을 잡아 줘. 그러면 내가 직접 수문을 열어 주지.”"
+   ],
+   ending: [
+    "거대 바다뱀을 뱃전으로 끌어올리자 양쪽 둑에서 박수가 터졌다. 조드는 사슬에서 장화를 떼고 혼자 낑낑대며 손잡이를 돌려 수문을 올렸다.",
+    "“해협까지 쭉 가면 돼. 그리고 자네, 그 가죽 조각 버리지 마.” 조드가 허리에 찬 송곳을 툭툭 두드리며 씩 웃었다. “벨트 하나 만들어 줄 테니.”"
+   ],
+   hint: "Lv.188부터 낚시할 수 있습니다. 수로의 어종 30종은 모두 메가급 이상입니다. 울트라급 거대 바다뱀은 단독으로 나타납니다. 기본 출현 확률은 3%입니다.",
+   items:['serpentLeather']
+  },
   glacierRoad: {
    title: "빙하의 길, 북극성을 따라",
    story: [
@@ -359,6 +378,12 @@
    <p>결승에서 이기면 낮은 확률로 로빈슨의 벨트도 얻습니다.</p>
    <div class="gearList"></div>
   </details>
+  <details class="canalRewards" hidden>
+   <summary>조드의 가죽벨트와 수로의 보물</summary>
+   <p>수로에서 일반 어종을 낚으면 진주목걸이와 고대기사의 반지, 패왕의 투구를 발견할 수 있습니다. 패왕의 투구는 의류의 모자 칸에, 나머지 세 장비는 장신구 칸에 착용하세요.</p>
+   <p>장비를 얻거나 제작할 때마다 아래 범위 안에서 각 효과의 수치가 무작위로 정해집니다.</p>
+   <div class="gearList"></div>
+  </details>
   <details class="witchRewards" hidden>
    <summary>세리의 공방 · 구슬과 마녀 의상 제작</summary>
    <p>낚시에 성공할 때마다 가장 높은 등급에 따라 영혼의 정수를 받습니다. 일반 보스는 1개, 챔피언급은 2개, 메가급은 3개, 울트라급은 5개입니다.</p>
@@ -392,13 +417,13 @@
   #voyageLog .logScene{display:block;width:100%;height:auto;border-radius:4px}
   #voyageLog .logScene:is([data-spot=kuwaIsland],[data-spot=oceanLight]){aspect-ratio:16/9;object-fit:cover;object-position:center 12%}
   #voyageLog .logScene[data-spot=oceanLight]{object-position:center 22%}
-  #voyageLog .logScene:is([data-spot=witchIsland],[data-spot=scientistIsland],[data-spot=volcanoIsland],[data-spot=tradeHarbor]){aspect-ratio:1;object-fit:cover;object-position:center top}
-  #voyageLog .logScene:is([data-spot=volcanoIsland],[data-spot=tradeHarbor])~.pencil{white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+  #voyageLog .logScene:is([data-spot=witchIsland],[data-spot=scientistIsland],[data-spot=volcanoIsland],[data-spot=tradeHarbor],[data-spot=knightCanal]){aspect-ratio:1;object-fit:cover;object-position:center top}
+  #voyageLog .logScene:is([data-spot=volcanoIsland],[data-spot=tradeHarbor],[data-spot=knightCanal])~.pencil{white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
   #voyageLog .entry p{margin:.8em 0;overflow-wrap:break-word}
   #voyageLog .pencil{color:#63533f;border-left:2px solid #917856;padding-left:12px}
   #voyageLog .keepsakes img{width:48px;height:48px;object-fit:contain;vertical-align:middle}
-  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards,.witchRewards,.harborRewards){margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
-  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards,.witchRewards,.harborRewards) summary{cursor:pointer;font-weight:bold}
+  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards,.witchRewards,.harborRewards,.canalRewards){margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
+  #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards,.witchRewards,.harborRewards,.canalRewards) summary{cursor:pointer;font-weight:bold}
   #voyageLog .glacierDepart,#voyageLog.glacierIntro :is(.logHeader label,.commonControls,.logNav){display:none}
   #voyageLog.glacierIntro .logHeader::before{content:'첫 항해   ·   Lv.123';font-weight:bold;color:#265475}
   #voyageLog.glacierIntro .glacierDepart{display:block;position:sticky;bottom:0;margin:1em 0 0}
@@ -425,6 +450,8 @@
  glacier.ontoggle=()=>showGear(glacier,[...RPG.glacierAccessories,...RPG.glacierRecipes]);
  const harbor=book.querySelector('.harborRewards');
  harbor.ontoggle=()=>showGear(harbor,['robinsonBelt']);
+ const canal=book.querySelector('.canalRewards');
+ canal.ontoggle=()=>showGear(canal,Object.keys(RPG.canalItems));
  const witch=book.querySelector('.witchRewards');
  witch.ontoggle=()=>showGear(witch,Object.keys(RPG.witchRecipes));
  function showGear(section,keys){
@@ -432,9 +459,9 @@
   if(!section.open||section.hidden||list.childElementCount)return;
   for(const key of keys){
    const gear=section!==recipes&&!(section===court&&RPG.crystalRecipes[key]);
-   const item=gear?RPG.goods[key]:RPG.epicEquipment[key]||RPG.goods[key];
+   const item=section===canal?RPG.canalItems[key]:gear?RPG.goods[key]:RPG.epicEquipment[key]||RPG.goods[key];
    const row=document.createElement('p'),name=document.createElement('strong'),effect=document.createElement('span');
-   const img=new Image();img.src=section===court?'rpg/castle/'+key+'.webp':gear?BABA.shopImage(key):'rpg/island/'+key+'.webp';img.alt='';
+   const img=new Image();img.src=section===canal?'rpg/canal/'+item.art+'.webp':section===court?'rpg/castle/'+key+'.webp':gear?BABA.shopImage(key):'rpg/island/'+key+'.webp';img.alt='';
    name.textContent=(item.previewName||item.name)+(gear||section===court?' · 착용 Lv.'+item.level:'');
    effect.textContent=section===witch?(item.type==='acc'?RPG.accessoryEffect(key):item.effect.split(' · 마녀의 모자와 망토')[0]):item.previewEffect||item.options||(item.type==='acc'?RPG.accessoryEffect(key):item.effect);
    const cost=section===witch?RPG.witchRecipes[key]:section===court&&!gear?RPG.crystalRecipes[key]:null;
@@ -510,6 +537,8 @@
   if(key==='scientistIsland')art.alt='합성어가 연구소를 탈출해 점령한 과학자들의 섬 앞바다';
   harbor.hidden=key!=='tradeHarbor';harbor.open=false;
   if(key==='tradeHarbor')art.alt='대형 무역 범선들이 부두에 줄지어 정박한 거대 무역항';
+  canal.hidden=key!=='knightCanal';canal.open=false;
+  if(key==='knightCanal')art.alt='회색 벽돌 성 안에서 바다 수로 양쪽에 걸터앉아 낚시하는 기사들';
   if(key==='volcanoIsland')art.alt='분화하는 화산과 용암이 흐르는 산기슭의 마을, 옅게 붉은 앞바다';
   glacier.hidden=key!=='glacierRoad';glacier.open=false;
   if(key==='glacierRoad'){
@@ -537,9 +566,19 @@
    const cost=RPG.mobidonCraftCost.toLocaleString('ko-KR')+'코인';
    hint.textContent+=' 대기 화면에서 박사의 연구실을 여세요. '+RPG.epicEquipment.mobidonReel.name+' 제작에는 '+materials+'와 '+cost+'이 필요합니다.';
   }
-  if(['glacierRoad','witchIsland','scientistIsland','volcanoIsland','tradeHarbor'].includes(key)){
+  if(['glacierRoad','witchIsland','scientistIsland','volcanoIsland','tradeHarbor','knightCanal'].includes(key)){
    const who=key==='tradeHarbor'?'로빈슨은 내 스턴을':key==='witchIsland'?'소환된 보스 19종은 모두 내 스턴과 즉사를':'보스는 내 스턴과 즉사를';
    hint.textContent+='\n'+who+' '+RPG.counterChance(key,true)*100+'% 확률로 반사합니다. 장비의 카운터 무효가 발동하면 원래 효과와 반사가 함께 취소됩니다.';
+  }
+  if(key==='knightCanal'){
+   const unlocked=BABA.shopState().canalUnlocked===true;
+   if(unlocked)entry.append(...page.ending.map(paragraph));
+   hint.textContent+=unlocked?'\n해협으로 이어지는 수문이 열렸습니다.':'\n거대 바다뱀을 처음 낚으면 조드가 수문을 열어 줍니다. 통행료는 받지 않습니다.';
+   hint.textContent+='\n바다뱀은 14초간 돌진한 뒤 잠시 쉬고 다시 7초간 돌진합니다. 돌진할 때마다 데스 6%, 스턴 25%, 속박 15%의 확률로 공격합니다.';
+   hint.textContent+='\n속박에 걸리면 5초간 릴 회수 거리가 절반으로 줄고 장력 증가량이 30% 늘어납니다. 드랙과 파워후킹을 활용하세요.';
+   const needed=RPG.canalRecipe.serpentLeather,owned=BABA.hero()?.bag?.serpentLeather||0;
+   hint.textContent+='\n거대 바다뱀을 낚을 때마다 가죽조각 1개를 얻습니다. 조드를 눌러 바다뱀의 가죽벨트를 제작하세요. 한 번 만들 때마다 가죽조각 '+needed+'개와 '+RPG.canalCraftCost.toLocaleString('ko-KR')+'코인이 필요합니다.';
+   hint.textContent+='\n보유한 가죽조각 '+owned+'개';
   }
   if(key==='tradeHarbor'){
    const {death,stun,seconds}=HarborDuel.rules;

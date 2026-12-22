@@ -12,7 +12,7 @@ function part(a,b){
 const engine=new vm.Script([
  ...['model','admin/test-play','fish','fish-labels','dark/species','dark/engine','poseidon/species',
      'poseidon/chain','ghost/species','crystal/species','castle/species','glacier/species','kuwa/species','kuwa/flight','kuwa/hunt','kuwa/fish-art','ocean/species','ocean/trial','ocean/fish-art','witch/species',
-     'scientist/species','scientist/heartbeat','scientist/lab','volcano/species','harbor/species','harbor/duel'].map(name=>read('rpg/'+name+'.js')),
+     'scientist/species','scientist/heartbeat','scientist/lab','volcano/species','harbor/species','harbor/duel','canal/species'].map(name=>read('rpg/'+name+'.js')),
  part('function formatTripQuota(', '</script>'),
  part('const locationNames=', 'async function postGame('),
  part('async function getSession()', 'let adminConfirming=false;'),
@@ -95,16 +95,20 @@ test('the trial can inspect every journal card before catching anything, without
     assert.equal(fs.readFileSync(path.join(__dirname,'..',src)).toString('ascii',8,12),'WEBP');
    }
   }
-  if(loc==='tradeHarbor'){
-   assert.equal(size,20);
-   assert.match(html,/거대 무역항 도감/);
+  if(loc==='tradeHarbor'||loc==='knightCanal'){
+   const canal=loc==='knightCanal';
+   assert.equal(size,canal?31:20);
+   assert.match(html,canal?/타락한 기사들의 쉼터 도감/:/거대 무역항 도감/);
    assert.doesNotMatch(html,/선원과의 시합|미스터 로빈슨|마스터 달성/);
    const cards=[...html.matchAll(/<summary><small>No\.(\d{3})<\/small><img [^>]*src="([^"]+)"[^>]*>([^<]+)<\/summary><small>([^<]+)<\/small>/g)];
    assert.equal(cards.length,size);
-   assert.equal(new Set(cards.map(c=>c[2])).size,20);
+   assert.equal(new Set(cards.map(c=>c[2])).size,size);
    for(const [i,[,number,src,name,note]] of cards.entries()){
-    assert.equal(number,String(i+1).padStart(3,'0'));
-    assert.match(src,/^rpg\/island\/fish\/\d{3}\.webp/);
+    assert.equal(number,String(canal?i:i+1).padStart(3,'0'));
+    if(canal&&i===0){
+     assert.equal(src,'rpg/canal/serpent.webp');
+     assert.equal(name,'거대 바다뱀');
+    }else assert.match(src,/^rpg\/island\/fish\/\d{3}\.webp/);
     const imagePath=src.split('?')[0];
     assert.equal(fs.readFileSync(path.join(__dirname,'..',imagePath)).toString('ascii',8,12),'WEBP');
     assert.ok(journal.poses[imagePath],imagePath+' needs a landing pose');
@@ -129,9 +133,9 @@ test('the trial can inspect every journal card before catching anything, without
   journal.render({...data,revealAll:false});
   assert.equal(($('journalContent').innerHTML.match(/미발견/g)||[]).length,size,loc);
  }
- assert.equal($('journalSpot').options.length,26);
- assert.equal($('journalSpot').options.at(-1).value,'tradeHarbor');
- assert.equal(total,1104);
+ assert.equal($('journalSpot').options.length,$('location').options.length);
+ assert.equal($('journalSpot').options.at(-1).value,'knightCanal');
+ assert.equal(total,1135);
  assert.equal(Object.keys(BABA.hero().seen).length,0);
  assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
 });
@@ -242,7 +246,7 @@ test('test casts, journal, settlement and retry queue never write to device or s
  assert.ok(await refreshQuota());
  for(const action of ['mail','market','contest','adminEquipment','grant','resetAllQuota'])
   await assert.rejects(gameApi(action));
- for(const location of ['fishing','blackRoad','darkSea','poseidonSea','crystalGate','crystalCastle','glacierRoad','scientistIsland','volcanoIsland']){
+ for(const location of ['fishing','blackRoad','darkSea','poseidonSea','crystalGate','crystalCastle','glacierRoad','scientistIsland','volcanoIsland','knightCanal']){
   const playId=location;
   const trip=await gameApi('start',{location,playId});
   assert.equal(trip.catch.hero,'luffy');
@@ -271,7 +275,7 @@ test('every boss choice opens at its own point on the first cast with no live ac
   assert.ok(await refreshQuota());
   const picker=$('testBoss'),point=$('location');
   const options=picker.options.filter(o=>!o.value.startsWith('poseidonSea/')&&(group==='native'?!/^(blackRoad|witchIsland)\//.test(o.value):o.value.startsWith(group+'/')));
-  assert.equal(options.length,{native:22,blackRoad:12,witchIsland:19}[group]);
+  assert.equal(options.length,{native:23,blackRoad:12,witchIsland:19}[group]);
   assert.equal(new Set(options.map(o=>o.value)).size,options.length);
   for(const {value} of options.slice(start,start+20)){
    const [location,name]=value.split('/');
@@ -304,6 +308,12 @@ test('every boss choice opens at its own point on the first cast with no live ac
     assert.equal(name,'화산왕 이그니온');
     assert.ok(f.ultra&&!f.mega&&!f.champion&&!f.doubleHit);
     assert.equal(f.kingdomDrops.filter(id=>id==='obsidian').length,3);
+   }
+   if(location==='knightCanal'){
+    assert.equal(name,'거대 바다뱀');
+    assert.ok(f.serpent&&f.ultra&&!f.mega&&!f.champion&&!f.doubleHit);
+    assert.equal(f.kingdomDrops.filter(id=>id==='serpentLeather').length,1);
+    assert.ok(!BABA.shopState().canalUnlocked);
    }
    if(location==='glacierRoad'){
     assert.ok(f.ultra&&!f.mega&&!f.doubleHit);
@@ -367,7 +377,8 @@ test('trial equips every catalog item and rolled epic grade with every permitted
    assert.deepEqual(rolls.map(id=>RPG.goods[id].grade),['S','A','B','C']);
    ids.push(...rolls);
   }
-  assert.equal(new Set(ids).size,314);
+  for(const kind of Object.keys(RPG.canalItems))ids.push(RPG.rollCanalItem(kind,()=>.5));
+  assert.equal(new Set(ids).size,318);
   for(const id of ids){
    const key=RPG.grantItemKey(id,stage);
    if(!key)continue;
@@ -385,8 +396,8 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
   assert.equal(JSON.stringify(real),before);
  }
- // 278 upgradeable pieces × 8 stages, plus 36 fixed items.
- assert.equal(checks,2260);
+ // 282 upgradeable pieces × 8 stages, plus 36 fixed items.
+ assert.equal(checks,2292);
 });
 
 test('every wearable option is selectable in its own test gear category, including both starters',()=>{
@@ -399,7 +410,10 @@ test('every wearable option is selectable in its own test gear category, includi
  }));
  const available=new Set(entries);
  assert.equal(entries.length,available.size);
- assert.equal(available.size,316);assert.ok(available.has('robinsonBelt'));assert.ok(available.has('oceanCompass'));
+ assert.equal(available.size,320);assert.ok(available.has('robinsonBelt'));assert.ok(available.has('oceanCompass'));
+ for(const kind of Object.keys(RPG.canalItems)){
+  assert.equal(entries.filter(id=>RPG.goods[id]?.canalKind===kind).length,1,kind);
+ }
  for(const id of ['ignionHat','ignionShirt','ignionPants','ignionBoots'])assert.ok(available.has(id),id);
  assert.ok(available.has('starterRod')&&available.has('starterReel'));
  for(const [id,g] of Object.entries(RPG.goods)){
@@ -799,6 +813,38 @@ test('doctor workshop replays a lost last-heart receipt without rolling twice or
  await assert.rejects(gameApi('rpg',{...packet,requestId:crypto.randomUUID()}),/기계 심장/);
  checkStock(0);
  assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
+ assert.equal(JSON.stringify(real),before);
+});
+
+test('the canal trial credits each landing and each random belt only once, without changing a live account',async()=>{
+ const {gameApi,BABA,RPG,refreshQuota,$,calls,saved,real}=load();
+ const before=JSON.stringify(real);
+ assert.ok(await refreshQuota());
+ const bag=()=>BABA.hero().bag,location='knightCanal',playId=crypto.randomUUID();
+ const needed=RPG.canalRecipe.serpentLeather;
+ assert.equal(bag().serpentLeather,needed*3);
+ $('testBoss').value=location+'/거대 바다뱀';
+ $('testBoss').onchange();
+ const trip=await gameApi('start',{location,playId});
+ assert.ok(trip.catch.boss&&trip.catch.ultra);
+ assert.ok(!BABA.shopState().canalUnlocked);
+ assert.equal(bag().serpentLeather,needed*3);
+ for(let retry=0;retry<2;retry++){
+  await gameApi('saveCatch',{playId});
+  assert.equal(BABA.shopState().canalUnlocked,true);
+  assert.equal(bag().serpentLeather,needed*3+1);
+ }
+ const make=()=>({op:'canalCraft',id:'serpentBelt',requestId:crypto.randomUUID(),expectedHero:BABA.hero().hero});
+ for(let i=1;i<=3;i++){
+  const job=make(),{crafted}=await gameApi('rpg',job);
+  assert.equal(RPG.goods[crafted].canalKind,'serpentBelt');
+  assert.equal((await gameApi('rpg',job)).crafted,crafted);
+  assert.equal(bag().serpentLeather,needed*(3-i)+1);
+ }
+ await assert.rejects(gameApi('rpg',make()),/가죽조각/);
+ assert.equal(Object.entries(bag()).filter(([id])=>id.startsWith('serpentBelt_')).reduce((n,[,count])=>n+count,0),3);
+ assert.deepEqual(calls,['status']);
+ assert.equal(saved.size,0);
  assert.equal(JSON.stringify(real),before);
 });
 
