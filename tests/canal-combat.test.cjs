@@ -39,9 +39,9 @@ test('Lv.188 canal opens without harbor prerequisites, with 30 Mega+ species and
  assert.ok(f.serpent&&f.ultra&&!f.mega&&!f.doubleHit&&!f.overload&&!f.needsDrag);
  assert.equal(f.counterChance,.5);
  const captain=HarborDuel.round(f,4);
- near(f.rushPower,1.2*captain.rushPower);
+ near(f.rushPower,1.1*captain.rushPower);
  near(f.megaPower,5.8*1.35+.95*RPG.fightStats(c,captain).load);
- near(f.endurance,1.3);
+ near(f.endurance,1.2*(captain.endurance??1));
  for(const [age,active] of [[3.99,false],[4,true],[17.99,true],[18,false],[18.71,true],[25.69,true],[25.71,false]])
   assert.equal(RPG.megaRush(f,age).inRush,active);
 });

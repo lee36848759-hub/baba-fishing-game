@@ -3140,8 +3140,8 @@ const RPG = (() => {
    priceCatch(first);
    first.serpent=true;
    first.megaPower=5.8*1.35+2*.95;
-   first.rushPower=3.456*1.2;
-   first.endurance=1.3;
+   first.rushPower=3.456*1.1;
+   first.endurance=1.2;
    burstDuration=14;
    first.secondBurstDuration=7;
    rush.overload=false;rush.needsDrag=false;deferredOverload=false;
