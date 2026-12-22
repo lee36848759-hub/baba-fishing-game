@@ -601,6 +601,7 @@
    const quest=BABA.hero()?.nasrQuest;
    if(quest==='claimed'||quest==='pending')entry.append(...page.ending.map(paragraph));
    if(quest==='claimed')entry.append(paragraph('“이 목걸이가 자네를 지켜 주길.” 약속한 현상금과 함께 내민 그의 손에 녹색 보석이 반짝였다.'));
+   hint.textContent+='\n자하크는 14초간 돌진한 뒤 잠시 멈췄다가 7초간 다시 돌진합니다. 두 돌진 모두 처음 0.5초 동안 점차 강해집니다. 전조가 보이면 드랙을 준비하세요.';
    hint.textContent+='\n돌진할 때마다 한 가지 기술만 사용합니다. 먹물 분사(20%)는 4초간 시야를 가리고 촉수 속박(15%)은 5초간 릴 회수를 70% 줄이고 장력 증가량을 30% 높입니다. 선체 강타(10%)는 최대 체력의 20%를 깎습니다.';
    hint.textContent+='\n체력 50% 이하에서는 한 번만 심해로 잠항해 6초간 돌진력이 2배가 됩니다. 30% 이하에서는 침몰(8%)에 주의하세요. 장비로 막지 못하면 곧바로 패배합니다.';
    hint.textContent+=quest==='claimed'?'\n의뢰 완료 · 현상금과 목걸이를 받았습니다.':quest==='pending'?'\n항구로 돌아가 빈 나스르의 선물을 받으세요.':'\n첫 토벌 보상 · 2,000만 코인과 귀속 목걸이 알라의 보살핌';

@@ -47,6 +47,23 @@ test('Zahhak draws once per charge, never from an animation frame or for a champ
   assert.deepEqual(counts,{ink:20,bind:15,slam:10,sink:hp<=30?8:0,null:hp<=30?47:55});
  }
 });
+test('each charge builds for half a second and the dive doubles the eased force only once',()=>{
+ const {ctx,f,NasrCombat}=fight([.9,.9]);
+ const base=f.rushPower;
+ for(const [charge,age] of [[0,4],[1,18.7],[2,29.5]]){
+  ctx.fightAge=age;
+  if(charge===1)ctx.energy=50;
+  ctx.zahhakAttack(f,charge);
+  const peak=charge===1?1.2:.6;
+  near(NasrCombat.rushFactor(f,age),peak*.2);
+  ctx.fightAge+=.25;
+  ctx.zahhakAttack(f,charge);
+  near(NasrCombat.rushFactor(f,ctx.fightAge),peak*.6);
+  near(NasrCombat.rushFactor(f,age+.5),peak);
+  near(NasrCombat.rushFactor(f,age+6),.6);
+  near(f.rushPower,base);
+ }
+});
 test('crossing half health triggers one six-second dive on the next charge, even after a large hit',()=>{
  const {ctx,f,NasrCombat}=fight([.1,.35]);
  ctx.zahhakAttack(f,0);
@@ -68,10 +85,11 @@ test('crossing half health triggers one six-second dive on the next charge, even
 });
 test('binding preserves drag, reduces winding by 70%, raises positive tension by 30% and respects shed',()=>{
  const source=part('const opening=rushNumber===0','tickHealthGear(Math.min');
- function step({dive=false,bind=false,winding=false,drag=false}={}){
+ function step({dive=false,bind=false,winding=false,drag=false,elapsed=0}={}){
   const {ctx,f,c,RPG}=fight([bind?.2:.53,.99]);
   if(dive)ctx.energy=50;
   ctx.zahhakAttack(f,0);
+  ctx.fightAge+=elapsed;
   if(bind)assert.equal(f.coilUntil,9);
   Object.assign(ctx,{c,p:f.megaPower,fight:RPG.fightStats(c,f),runningFish:!winding,holdingDrag:drag,
    holdingReel:winding,winding,snow:null,winter:null,island:false,underIce:false,stunned:false,frozen:false,
@@ -80,6 +98,11 @@ test('binding preserves drag, reduces winding by 70%, raises positive tension by
   vm.runInContext(source,ctx);
   return {tension:ctx.tension-20,wind:ctx.lastReelRecovery,payout:ctx.dist-185};
  }
+ const {f:boss}=fight();
+ near(step({elapsed:1}).tension,.01*(20+8*boss.megaPower)*boss.rushPower*.6);
+ near(step().tension,step({elapsed:1}).tension*.2);
+ near(step().payout,step({elapsed:1}).payout*.2);
+ near(step({drag:true}).tension,step({drag:true,elapsed:1}).tension);
  near(step({bind:true}).tension,step().tension*1.3);
  near(step({bind:true,winding:true}).wind,step({winding:true}).wind*.3);
  near(step({bind:true,drag:true}).tension,step({drag:true}).tension);

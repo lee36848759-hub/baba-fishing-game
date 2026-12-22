@@ -1,7 +1,7 @@
 // The ocean is world-locked. The bow, its rigging, crew and landed catch
 // share one roll and heave about the keel, independently of the horizon.
 const NasrScene=(()=>{
- let sea,bow,octopus;
+ let sea,bow,octopus,cloth;
  function preload(){
   sea??=BabaArt.image('rpg/nasr/sea.webp');
   bow??=BabaArt.image('rpg/nasr/bow.webp');
@@ -50,18 +50,28 @@ const NasrScene=(()=>{
   }
   c.restore();
  }
- function pennant(c,x,y,size,t){
-  c.save();c.translate(x,y);c.scale(size,size);
-  for(const [lo,hi,color] of [[0,1,'#643117'],[.04,.96,'#ffce65'],[.12,.88,'#075466'],[.21,.79,'#139199'],[.45,.55,'#ffe190']]){
-   c.fillStyle=color;c.beginPath();
-   for(let k=0;k<=60;k++){
-    const u=(k<=30?k:60-k)/30,side=k<=30?lo:hi;
-    const dy=.070*u*Math.sin(t*8-u*10)+.038*u*Math.cos(t*13-u*18);
-    c.lineTo(u,dy-.17*u+(side-.5)*.26*(1-u*.87));
+ // Wrap the bow's turquoise and gold inlay around a folded pennant once.
+ // The source coordinates follow the curved band on the 1672 × 941 plate.
+ function pennant(){
+  const tile=document.createElement('canvas');
+  tile.width=400;tile.height=160;
+  const c=tile.getContext('2d');
+  for(let x=0;x<tile.width;x++){
+   const u=x/tile.width,sx=780+242*u,d=Math.abs(sx-836);
+   const top=521+.54*d-.0012*d*d,bottom=586+.16*d;
+   const mid=104-56*u+11*Math.sin(11*u)-4*Math.sin(20*u);
+   const half=51*(1-u**1.16);
+   c.fillStyle='#572b14';c.fillRect(x,mid-half,1,2*half);
+   if(half>2){
+    c.fillStyle='#f5b956';c.fillRect(x,mid-half+2,1,2*half-4);
    }
-   c.closePath();c.fill();
+   if(half>6)c.drawImage(bow,sx,top,1,bottom-top,x,mid-half+6,1,2*half-12);
   }
-  c.restore();
+  const folds=c.createLinearGradient(0,90,400,136);
+  for(const [u,tone] of [[0,'#250f09ac'],[.12,'#ffc07833'],[.26,'#250e0966'],
+    [.44,'#ffe19d55'],[.62,'#160e14a6'],[.79,'#ffdc9266'],[1,'#54220d66']])folds.addColorStop(u,tone);
+  c.globalCompositeOperation='source-atop';c.fillStyle=folds;c.fillRect(0,0,400,160);
+  return tile;
  }
  function roll(c,w,h,v){
   c.translate(w*.5,h*.9+v.lift);c.rotate(v.tilt);c.translate(-w*.5,-h*.9);
@@ -81,13 +91,23 @@ const NasrScene=(()=>{
   const left=(w-bw)/2,top=railY-.566*bh;
   // Separate the upper rigging from the rail so tall screens keep both
   // the lanterns and the free edges of the wind-filled topsail in view.
-  const join=top+.41*bh,wind=reduced?0:Math.sin(t*4.8)*.008;
+  const join=top+.41*bh;
+  // Allow for the full heave plus the rise of either corner at maximum roll.
+  const bleed=.012*(h+w)+2;
   const rigW=Math.min(w*1.29,Math.max(bw,join*2.75));
-  const rigH=Math.max(join+h*.022,rigW*.20);
-  c.drawImage(bow,0,0,iw,.41*ih,left,join-rigH,bw,rigH+.6);
-  c.drawImage(bow,0,.41*ih,iw,.59*ih,left,join,bw,.59*bh);
-  // The ensign is tied to the port shroud, just above the brass lantern.
-  pennant(c,left+bw*.035,join-.06*rigH+wind*h,Math.min(w*.224,h*.33),t);
+  const rigH=Math.max(join+Math.max(h*.022,bleed),rigW*.20),rigTop=join-rigH;
+  // Pin the entire hoist behind the inner port shroud at (77,348).
+  // Its slope in the artwork is -0.31 px per row, before the rigging scales.
+  const rx=bw/iw,ry=(rigH+.6)/(.41*ih),size=Math.min(w*.224,h*.33,rigH*.66);
+  c.save();
+  c.transform(1,0,-.31*rx/ry,1,left+77*rx,rigTop+348*ry);
+  c.drawImage(cloth??=pennant(),0,-.26*size,size,.4*size);
+  c.restore();
+  c.drawImage(bow,0,0,iw,.41*ih,left,rigTop,bw,rigH+.6);
+  // Extend only the foreground planks. The rail and crew stay in place.
+  const floor=top+.86*bh;
+  c.drawImage(bow,0,.41*ih,iw,.45*ih,left,join,bw,floor-join+.6);
+  c.drawImage(bow,0,.86*ih,iw,.14*ih,left,floor,bw,Math.max(.14*bh,h+bleed-floor));
   c.restore();
   return v;
  }

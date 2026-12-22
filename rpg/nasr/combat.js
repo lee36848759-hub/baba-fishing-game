@@ -2,9 +2,17 @@
 // effects. Painting never draws from the game's random stream.
 const NasrCombat=(()=>{
  const failure='침몰 · 자하크의 촉수가 무역선을 심해로 끌어당겼습니다.';
+ // Ease into each charge on the fight clock. The cast's base power stays
+ // intact, so the second charge and subsequent cycles never compound.
+ function rushFactor(f,age){
+  const elapsed=Math.max(0,age-(f.rushStartedAt??0));
+  const ramp=.2+.8*Math.min(1,elapsed/.5);
+  return .60*ramp*(age<f.diveUntil?2:1);
+ }
  function attack(f,charge,age,energy,hero,rand=Math.random){
   if(!f.zahhak||f.skillRush===charge)return null;
   f.skillRush=charge;
+  f.rushStartedAt=age;
   // Reserve one entire charge for the dive. Crossing both thresholds in
   // one MAX hook cannot fire a second attack on top of the dive.
   if(energy<=50&&f.diveUntil==null){
@@ -269,5 +277,5 @@ const NasrCombat=(()=>{
   oval(c,0,0,.45,.45,'#ffe082');oval(c,0,0,.37,.37,'#06493f');oval(c,.045,.06,.29,.29,'#0db288');
   oval(c,-.10,-.13,.135,.085,'#d0ffea',-.48);c.restore();
  }
- return {failure,attack,status,surface,overlay,impact,sink,shield};
+ return {failure,attack,rushFactor,status,surface,overlay,impact,sink,shield};
 })();
