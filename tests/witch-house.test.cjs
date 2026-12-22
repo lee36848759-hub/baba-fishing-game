@@ -12,6 +12,7 @@ function house(){
   return {
    hidden:false,disabled:false,open:false,dataset:{},children:[],classList:{toggle(){}},
    set innerHTML(markup){
+    this.markup=markup;
     for(const [,id,attrs] of markup.matchAll(/id="([^"]+)"([^>]*)>/g)){
      ui[id]=element();ui[id].hidden=attrs.includes('hidden');
     }
@@ -25,7 +26,7 @@ function house(){
  const document={createElement:element,getElementById:id=>ui[id],body:{append(el){ui[el.id]=el}}};
  const shared=vm.runInNewContext(readFileSync(path.join(__dirname,'../rpg/model.js'),'utf8')+'\nRPG');
  const recipes=shared.witchRecipes;
- const RPG={witchRecipes:recipes,level:c=>c.lv,witchOwned:shared.witchOwned,goods:shared.goods,bungmanLocation:()=>null};
+ const RPG={witchFragmentChance:shared.witchFragmentChance,witchRecipes:recipes,level:c=>c.lv,witchOwned:shared.witchOwned,goods:shared.goods,bungmanLocation:()=>null};
  const hero={hero:'luffy',lv:150,bag:{soulEssence:100,witchFragment:10}};
  const confirmation={confirm:async()=>true};
  const BABA={
@@ -46,6 +47,7 @@ function house(){
 
 test('the orb follows the event at the island, not the summoned boss habitat',()=>{
  const {ui,open,sync,RPG}=house();
+ assert.match(ui.witchHouse.markup,/의류 조각은 60%/);
  open();
  assert.match(ui.seriTripCost.textContent,/출조권 1장/);
  RPG.bungmanLocation=()=>'witchIsland';sync();

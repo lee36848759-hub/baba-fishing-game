@@ -87,6 +87,19 @@ test('obsidian is available from the first landing, drops are independent of tre
  }
 });
 
+test('Ignion alone doubles the hammer chance, keeping one scale and three obsidian',()=>{
+ for(const draw of [.03,.059999,.06]){
+  const {c,s,cast}=setup();
+  const f=cast(draw,.5,boss);
+  assert.equal(count(f,'smithHammer'),+(draw<.06));
+  RPG.land(s,f);
+  assert.equal(c.bag.smithHammer||0,+(draw<.06));
+  assert.equal(c.bag.ignionScale,1);
+  assert.equal(c.bag.obsidian,3);
+  if(draw<.06)assert.equal(count(cast(0,.5,boss),'smithHammer'),0);
+ }
+});
+
 test('the 60th successful outing is guaranteed even if its ticket was issued earlier',()=>{
  const {s,c,cast}=setup();
  for(const n of [-1,60,Infinity,'59',59.5])assert.equal(RPG.smithHammerMisses({smithHammerMisses:n}),0);

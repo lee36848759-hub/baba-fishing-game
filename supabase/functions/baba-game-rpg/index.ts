@@ -50,6 +50,11 @@ const RPG = (() => {
  // Keep the health item pool separate from the entry levels of special encounters.
  const healthPointLevels={scylla:40,egghead:55,kingdom:65,lighthouse:73,sunkenGate:80,dreamIsland:85,blackSea:90,descendantsSea:95};
  const pointLevels={fishing:1,rocks:10,deep:15,windmill:25,mystery:30,...healthPointLevels,blackRoad:85,darkSea:97,poseidonSea:99,ghostIsland:100,crystalGate:105,crystalCastle:111,glacierRoad:123,kuwaIsland:130,oceanLight:140,witchIsland:150,scientistIsland:160,volcanoIsland:175,tradeHarbor:183,knightCanal:188,nasrSea:191};
+ // Drop rates use the boss's native point, including summons. Apply once
+ // after discovery caps. Island-only rewards use the island's own level.
+ const bossItemChance=(loc,rate,boss=true)=>boss&&pointLevels[loc]>=100?Math.min(1,rate*2):rate;
+ const witchFragmentChance=bossItemChance('witchIsland',.30);
+ const machineHeartChance=bossItemChance('scientistIsland',.20);
  // Counter eligibility follows the point being fished, including summons.
  function counterChance(loc,boss){
   if(boss)return pointLevels[loc]>=105 ? .50 : 0;
@@ -74,9 +79,9 @@ const RPG = (() => {
   return independentDropChance(christopherRate,loc,bonus);
  }
  // One bonus item at most per catch. Each piece has the same base probability.
- function rollCursedGear(loc,bonus,rand){
+ function rollCursedGear(loc,bonus,rand,itemLoc=loc,boss=false){
   if(!cursedPoint(loc))return;
-  const chance=independentDropChance(cursedRate,loc,bonus);
+  const chance=bossItemChance(itemLoc,independentDropChance(cursedRate,loc,bonus),boss);
   const draw=rand();
   return cursedGear.find((_,i)=>draw<(i+1)*chance);
  }
@@ -118,7 +123,8 @@ const RPG = (() => {
  const mobidonTackle={level:pointLevels.scientistIsland,epic:true,buybackOnly:true};
  const mobidonEffect='기계 심장 박동 · 돌진 중 드랙 누적 1초 후 돌진 종료 시 다음 릴링 성공 3회 회수량 +20% · 릴링 장력 증가량 −30% · 미스 시 미차감 · 파이팅당 1회';
  const isMobidonReel=c=>goods[c?.reel]?.art==='mobidonReel';
- const volcanoRules=Object.freeze({hammerChance:.03,hammerPity:60,obsidianChance:.25,bossObsidian:3});
+ const hammerChance=.03;
+ const volcanoRules=Object.freeze({hammerChance,bossHammerChance:bossItemChance('volcanoIsland',hammerChance),hammerPity:60,obsidianChance:.25,bossObsidian:3});
  const hasSmithHammer=c=>Number.isSafeInteger(c?.bag?.smithHammer)&&c.bag.smithHammer>0;
  const smithHammerMisses=s=>Number.isSafeInteger(s?.smithHammerMisses)&&s.smithHammerMisses>=0&&s.smithHammerMisses<volcanoRules.hammerPity?s.smithHammerMisses:0;
  const obsidianRecipe=Object.freeze({obsidian:20});
@@ -605,9 +611,9 @@ const RPG = (() => {
  goods.forgeStone={name:'강화석',type:'part',level:1,price:0,
   effect:'빈 나스르의 부탁을 제외한 모든 포인트에서 획득 · Mr.대장간에서 목표 강화 단계당 1개 사용 · 개당 '+forgeStoneSellPrice+'코인에 판매 가능'};
  goods.machineHeart={name:'기계 심장',type:'part',art:'machineHeart',level:1,price:0,bound:true,
-  effect:'과학자들의 섬 · 포식왕 모비돈 랜딩 시 20% 확률로 1개 획득 · 모비돈의 심장 릴 제작 재료 · 거래 불가'};
+  effect:'과학자들의 섬 · 포식왕 모비돈 랜딩 시 '+machineHeartChance*100+'% 확률로 1개 획득 · 모비돈의 심장 릴 제작 재료 · 거래 불가'};
  goods.smithHammer={name:'대장장이의 잃어버린 망치',type:'part',art:'smithHammer',level:1,price:0,bound:true,
-  effect:'화산섬의 비밀 · 랜딩 성공 시 '+volcanoRules.hammerChance*100+'% 확률 · '+volcanoRules.hammerPity+'회 성공 안에 확정 획득 · 화산 마을 대장간 영구 개방 · 제작 시 유지 · 거래 불가'};
+  effect:'화산섬의 비밀 · 일반 어종 '+volcanoRules.hammerChance*100+'%, 이그니온 '+volcanoRules.bossHammerChance*100+'% · '+volcanoRules.hammerPity+'회 성공 안에 확정 획득 · 화산 마을 대장간 영구 개방 · 제작 시 유지 · 거래 불가'};
  goods.serpentLeather={name:'바다뱀 가죽조각',type:'part',art:'serpentLeather',level:1,price:0,bound:true,
   effect:'거대 바다뱀을 낚으면 1개 확정 · 조드에게 '+canalRecipe.serpentLeather+'개와 10만 코인을 주면 바다뱀의 가죽벨트 제작 · 거래 불가'};
  goods.obsidian={name:'흑요석',type:'part',art:'obsidian',level:1,price:0,bound:true,
@@ -695,7 +701,7 @@ const RPG = (() => {
  const witchCloakActive=c=>c?.shirt==='witchCloak'&&!c.legacyWitch;
  const witchOwned=(c,id)=>(c?.bag?.[id]||0)>0;
  goods.soulEssence={name:'영혼의 정수',type:'part',art:'soulEssence',level:1,price:0,bound:true,effect:'마녀의 섬 보스를 잡으면 등급에 따라 1~5개 획득 · 세리의 공방 제작 재료'};
- goods.witchFragment={name:'마녀의 의류 조각',type:'part',art:'witchFragment',level:1,price:0,bound:true,effect:'마녀의 섬 보스 사냥 성공 시 30% 확률로 1개 획득 · 세리의 공방 의류 제작 재료'};
+ goods.witchFragment={name:'마녀의 의류 조각',type:'part',art:'witchFragment',level:1,price:0,bound:true,effect:'마녀의 섬 보스 사냥 성공 시 '+witchFragmentChance*100+'% 확률로 1개 획득 · 세리의 공방 의류 제작 재료'};
  goods.seriOrb={...witchItem,name:'세리의 구슬',art:'seriOrb',type:'acc',singleEquipKind:'seriOrb'};
  const witchBonus='마녀의 모자와 망토 동시 착용 시 보랏빛 의상 · 파워후킹 MAX 확률 상한 +2%p · 시간 역행 · 장력 100% 초과 시 30%로 되돌리고 물고기 2초 정지 (파이팅당 1회, 전동릴과 별도) · 거래 불가';
  goods.witchHat={...witchItem,name:'마녀의 모자',art:'witchHat',type:'hat',maxBoost:70,reflectGuard:.10,
@@ -2610,7 +2616,7 @@ const RPG = (() => {
  }
  const pointLengthLimits={fishing:60,rocks:100,deep:100};
  const megaChance=.02,ultraChance=.005;
- const ghostMegaChance=megaChance*5,ghostUltraChance=ultraChance*5,captainGearChance=.00001;
+ const ghostMegaChance=megaChance*5,ghostUltraChance=ultraChance*5,captainGearChance=bossItemChance('ghostIsland',.00001);
  function rushGrade(f,suffix=''){
   const grade=f?.ultra?'울트라급':f?.mega?'메가급':'';
   return grade?grade+suffix:'';
@@ -2626,7 +2632,7 @@ const RPG = (() => {
  function rollCastleDrop(item,bonus,rand){
   const pick=rand();
   if(item.boss){
-   if(pick>=.0005*cappedTreasureBonus(bonus))return null;
+   if(pick>=bossItemChance('crystalCastle',.0005)*cappedTreasureBonus(bonus))return null;
    const kind=item.name==='라울'?'raulRing':'museNecklace';
    return rollGuardAccessory(kind,rand);
   }
@@ -2642,10 +2648,10 @@ const RPG = (() => {
   if(!item.boss)return [];
   const orca=item.name==='범고래';
   const drops=[orca?'whaleLeather':'whaleBaleen'];
-  if(rand()<.0005*cappedTreasureBonus(bonus))drops.push(orca?'orcaTooth':'whaleWing');
+  if(rand()<bossItemChance('glacierRoad',.0005)*cappedTreasureBonus(bonus))drops.push(orca?'orcaTooth':'whaleWing');
   return drops;
  }
- const crystalGearChance=captainGearChance;
+ const crystalGearChance=bossItemChance('crystalGate',.00001);
  function rollCrystalGear(bonus,rand=Math.random){
   const chance=crystalGearChance*cappedTreasureBonus(bonus),draw=rand();
   const piece=crystalGear.find((_,i)=>draw<(i+1)*chance);
@@ -2756,7 +2762,7 @@ const RPG = (() => {
  }
  // Each race has one qualifying target. A single ticket holds the pair so
  // neither people nor practice rounds ever appear in the fish journal.
- const harborBeltChance=.05;
+ const harborBeltChance=bossItemChance('tradeHarbor',.05);
  const harborRaceSeconds=Object.freeze({1:20,2:40});
  // Use the normal and champion-boss rates without creating extra fish.
  const harborDuelXp=Object.freeze({sailor:catchXp({boss:false,champion:false}),robinson:catchXp({boss:true,champion:true})});
@@ -2849,7 +2855,7 @@ const RPG = (() => {
    result.witchSource=source;
    // One reward per completed encounter, including the two castle guards.
    result.witchEssence=Math.max(...landedFish(result).map(item=>item.ultra?5:item.mega?3:item.champion?2:1));
-   result.witchFragment=rand()<.30?1:0;
+   result.witchFragment=rand()<witchFragmentChance?1:0;
   }else if(loc==='blackRoad'){
    const champion=pickSpecies(c,loc,pool.slice(-40),rand);
    const guardian=forcedBoss??pickSpecies(c,loc,pool.slice(0,-40),rand);
@@ -2860,7 +2866,8 @@ const RPG = (() => {
   // result on the first hook without paying rewards or advancing the count.
   if(loc==='volcanoIsland'){
    const drops=result.kingdomDrops??=[];
-   if(!hasSmithHammer(c)&&(smithHammerMisses(s)+1>=volcanoRules.hammerPity||rand()<volcanoRules.hammerChance))drops.push('smithHammer');
+   const hammerRate=result.boss?volcanoRules.bossHammerChance:volcanoRules.hammerChance;
+   if(!hasSmithHammer(c)&&(smithHammerMisses(s)+1>=volcanoRules.hammerPity||rand()<hammerRate))drops.push('smithHammer');
    if(result.boss)drops.push(...Array(volcanoRules.bossObsidian).fill('obsidian'),'ignionScale');
    else if(rand()<volcanoRules.obsidianChance)drops.push('obsidian');
   }
@@ -2869,11 +2876,11 @@ const RPG = (() => {
   if(!timedTrial(loc)&&loc!=='nasrSea'){
    const ringChance=christopherRingChance(loc,encounterBonuses(c,result.luckyBread,master).bonus);
    for(let f=result;f;f=f.nextFight){
-    for(const item of landedFish(f))if(rand()<ringChance)(item.kingdomDrops??=[]).push('christopherRing');
+    for(const item of landedFish(f))if(rand()<bossItemChance(f.witchSource||loc,ringChance,item.boss))(item.kingdomDrops??=[]).push('christopherRing');
    }
    for(let f=result;f;f=f.nextFight){
     const chance=forgeStoneChance(f.sourceLoc||f.loc);
-    for(const item of landedFish(f))if(rand()<chance)(item.kingdomDrops??=[]).push('forgeStone');
+    for(const item of landedFish(f))if(rand()<bossItemChance(f.witchSource||loc,chance,item.boss))(item.kingdomDrops??=[]).push('forgeStone');
    }
   }
   // Charge once only after all encounters roll successfully. The final
@@ -3058,7 +3065,7 @@ const RPG = (() => {
   const part=egghead&&rand()<.012*wingFind*bootFind?parts[Math.floor(rand()*parts.length)]:null;
   let extraDrop=reward?part:null;
   reward??=part;
-  const papaPass=!nasr&&rand()<Math.min(1,.12*itemDropMultiplier*pointDropBonus(loc));
+  const papaPass=!nasr&&rand()<bossItemChance(loc,Math.min(1,.12*itemDropMultiplier*pointDropBonus(loc)),boss);
   const randomRodDamage=!road?.boss&&baseId(c.rod)!=='staffUpper'&&rand()<.05?10+Math.floor(rand()*21):0;
   let burstDuration=loc==='kingdom'?kingdomFish[name].burst+rand()*.7:(boss?4.1:2.6)+(boss?1.9:1.4)*rand();
   // A guard pair fights sequentially, without simultaneous hook pressure.
@@ -3109,7 +3116,7 @@ const RPG = (() => {
   }
   // Each awarded treasure gets one final roll after equipment bonuses and item substitutions.
   // Persist the result with the catch so landing or retrying never rerolls an item.
-  const keepChance=Math.min(1,.5*itemDropMultiplier*pointDropBonus(loc));
+  const keepChance=bossItemChance(loc,Math.min(1,.5*itemDropMultiplier*pointDropBonus(loc)),boss);
   const keepDrop=id=>keepTreasure(id,keepChance,treasureRate,rand);
   if(reward==='ambrosia')reward='ambrosia'+(30+Math.floor(rand()*21));
   if(reward&&!keepDrop(reward))reward=null;
@@ -3128,7 +3135,7 @@ const RPG = (() => {
    if(kuwa&&rand()<.0005*bonus)(item.kingdomDrops??=[]).push('kuwaTreasure');
    if(glacier&&item.boss)(item.kingdomDrops??=[]).push(...rollGlacierDrops(item,bonus,rand));
    // One independent roll on the catch ticket, unaffected by treasure boosts.
-   if(loc==='scientistIsland'&&item.boss&&rand()<.20)(item.kingdomDrops??=[]).push('machineHeart');
+   if(loc==='scientistIsland'&&item.boss&&rand()<machineHeartChance)(item.kingdomDrops??=[]).push('machineHeart');
    if(haunted&&item.boss){
     const piece=rollCaptainGear(bonus,rand);
     if(piece)(item.kingdomDrops??=[]).push(piece);
@@ -3214,17 +3221,19 @@ const RPG = (() => {
    if(piece){extraDrop=reward;reward=piece}
   }
   if(witch){
-   // Halve final native rates, including normally guaranteed crafting parts.
+   // Native gear already uses the updated rate. Guaranteed parts have
+   // no native draw, so double only their island draw for Lv.100+ bosses.
    // Global drops are independent and are rolled after this step.
    if(reward&&rand()>=.5)reward=null;
    if(extraDrop&&rand()>=.5)extraDrop=null;
    for(const item of [first,secondFish]){
-    if(item?.kingdomDrops)item.kingdomDrops=item.kingdomDrops.filter(()=>rand()<.5);
+    if(item?.kingdomDrops)item.kingdomDrops=item.kingdomDrops.filter(id=>
+     rand()<(glacierMaterials.includes(id)?bossItemChance(loc,.5,item.boss):.5));
    }
   }
   if(!road?.raid&&cursedPoint(arena)){
    for(const item of [first,secondFish])if(item){
-    const piece=rollCursedGear(arena,bonus,rand);
+    const piece=rollCursedGear(arena,bonus,rand,loc,item.boss);
     if(piece)(item.kingdomDrops??=[]).push(piece);
    }
   }
@@ -3343,7 +3352,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {nasrBounty,hasNasrNecklace,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,harborRaceSeconds,harborDuelXp,harborBeltChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {nasrBounty,hasNasrNecklace,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,harborRaceSeconds,harborDuelXp,harborBeltChance,witchFragmentChance,machineHeartChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,rollDreamReward,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function

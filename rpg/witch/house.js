@@ -27,7 +27,7 @@ const WitchHouse=(()=>{
      <div id="seriRecipes" role="group" aria-label="제작할 장비"></div>
      <p id="seriEffect"></p>
      <div id="seriMaterials" aria-label="제작 재료"></div>
-     <p class="wh-guide">구슬 속 보스를 잡으면 영혼의 정수를 받아요. 일반 1개 · 챔피언 2개 · 메가 3개 · 울트라 5개<br>마녀의 의류 조각은 30% 확률로 1개를 얻어요.</p>
+     <p class="wh-guide">구슬 속 보스를 잡으면 영혼의 정수를 받아요. 일반 1개 · 챔피언 2개 · 메가 3개 · 울트라 5개<br>마녀의 의류 조각은 ${RPG.witchFragmentChance*100}% 확률로 1개를 얻어요.</p>
      <button type="button" id="seriMake" class="wh-gold" aria-describedby="seriMissing"></button>
      <p id="seriMissing"></p>
      <p role="status" id="seriNote" aria-live="polite"></p>

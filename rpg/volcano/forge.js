@@ -37,7 +37,7 @@ const VolcanoForge=(()=>{
   const $=id=>document.getElementById(id);
   const rod=RPG.epicEquipment.obsidianRod,cost=RPG.obsidianCraftCost,stones=RPG.obsidianRecipe.obsidian;
   const garments=Object.keys(RPG.ignionRecipe);
-  const {hammerChance,hammerPity,obsidianChance,bossObsidian}=RPG.volcanoRules;
+  const {hammerChance,bossHammerChance,hammerPity,obsidianChance,bossObsidian}=RPG.volcanoRules;
   const qty=n=>n.toLocaleString('ko-KR');
   const chance=n=>n.toLocaleString('ko-KR',{style:'percent',maximumFractionDigits:2});
   function entry(id){
@@ -178,7 +178,7 @@ const VolcanoForge=(()=>{
      '“내 망치도 찾아 주고 불의 요정도 구해 줬구먼! 자네들과 여행하는 저 녀석을 보려면 이그니온 의복 네 부위를 다 갖춰 입게.”':
      '“망치를 찾아 줘서 고맙네! 이그니온을 낚아 그놈의 비늘 속에서 도움을 청하는 불의 요정도 구해 주게.”';
     if(!story.hidden)$('volcanoQuest').textContent=ready?'망치를 찾았습니다. 대장간은 이제 언제든 이용할 수 있습니다.':
-     '랜딩에 성공할 때마다 '+chance(hammerChance)+' 확률로 망치를 얻습니다. '+hammerPity+'번째 성공까지는 반드시 찾게 됩니다. 망치를 찾기 전에도 흑요석과 이그니온의 비늘을 모을 수 있습니다.';
+     '일반 어종을 낚으면 '+chance(hammerChance)+', 이그니온을 낚으면 '+chance(bossHammerChance)+' 확률로 망치를 얻습니다. '+hammerPity+'번째 성공까지는 반드시 찾게 됩니다. 망치를 찾기 전에도 흑요석과 이그니온의 비늘을 모을 수 있습니다.';
    }
    if(!dialog.open||workshop.hidden)return;
    if(!ready){

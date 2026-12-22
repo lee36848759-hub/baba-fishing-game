@@ -88,13 +88,13 @@ test('both ordinary hooks are Mega or the regular 0.5% Ultra, with shared wear, 
  for(const item of RPG.landedFish(f))assert.equal(c.seen[loc+'/'+item.name],true);
 });
 
-test('one independent 20% heart roll is preserved on the ticket and paid only on landing',()=>{
- for(const draw of [.199999,.20]){
+test('one independent 40% heart roll is preserved on the ticket and paid only on landing',()=>{
+ for(const draw of [.399999,.40]){
   const {s,c,cast}=setup();
   c.reel=RPG.rollEpic('mobidonReel',fixed(.999));
   c.bag[c.reel]=1;
   const f=cast(draw,.5,boss);
-  const expected=draw<.20?1:0;
+  const expected=draw<.40?1:0;
   assert.equal((f.kingdomDrops||[]).filter(id=>id==='machineHeart').length,expected);
   assert.ok(f.kingdomDrops.includes('forgeStone'));
   assert.equal(c.bag.machineHeart,undefined);

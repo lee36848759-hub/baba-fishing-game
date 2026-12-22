@@ -33,7 +33,7 @@ test('whale drop cutoffs and independent per-guard treasure probability use the 
   }
   assert.deepEqual(counts,{whiteQuartz:2000,blackQuartz:1000,amethyst:1000,roseQuartz:1000,null:5000});
   for(const [name,id] of [['라울','raulRing'],['뮤즈','museNecklace']]){
-   const n=Math.min(15,bonus)*.0005;
+   const n=Math.min(15,bonus)*.001;
    assert.equal(RPG.rollCastleDrop({boss:true,name},bonus,()=>n-1e-8),id+'_5');
    assert.equal(RPG.rollCastleDrop({boss:true,name},bonus,()=>n),null);
   }

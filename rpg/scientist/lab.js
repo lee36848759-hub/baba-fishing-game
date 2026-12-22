@@ -75,7 +75,7 @@ const ScienceLab=(()=>{
    if(!lab.open||workshop.hidden)return;
    $('scienceHeartLine').textContent=hearts?
     '“이건 모비돈의 기계 심장! 아직도 뛰고 있군. 이걸 릴에 연결하면 돌진의 힘으로 줄을 감을 수 있겠어.”':
-    '모비돈을 낚으면 20% 확률로 기계 심장 1개를 얻습니다.';
+    '모비돈을 낚으면 '+RPG.machineHeartChance*100+'% 확률로 기계 심장 1개를 얻습니다.';
    const missing=[];
    for(const {id,need,amount,title,currency} of rows){
     const have=(currency?c?.coins:c?.bag?.[id])||0;

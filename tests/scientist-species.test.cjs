@@ -114,7 +114,7 @@ test('voyage log describes Mobidon, live recipe costs and a collected heart',()=
  assert.equal(book.querySelector('.logScene').src,'rpg/scientist/island.webp');
  assert.match(book.querySelector('.entry').children.map(p=>p.textContent).join(''),/No\.000 포식왕 모비돈/);
  const hint=book.querySelector('.pencil').textContent;
- assert.match(hint,/Lv\.160.*60종.*메가급 이상.*울트라급.*20%.*기계 심장/);
+ assert.match(hint,/Lv\.160.*60종.*메가급 이상.*울트라급.*40%.*기계 심장/);
  assert.ok(hint.includes(RPG.epicEquipment.mobidonReel.name));
  assert.ok(hint.includes(RPG.mobidonCraftCost.toLocaleString('ko-KR')+'코인'));
  for(const [id,n] of Object.entries(RPG.mobidonRecipe))assert.ok(hint.includes(RPG.goods[id].name+' '+n+'개'));

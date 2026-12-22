@@ -65,7 +65,7 @@ test('a declined craft consumes nothing and a lost scientist reply retrieves the
  const {lab,nodes,hero,window,requests,notices}=visit();
  nodes.scienceVisit.onclick();
  const make=nodes.scienceMake;
- hero.bag.machineHeart=0;lab.sync();assert.ok(make.disabled);assert.match(nodes.scienceShort.textContent,/기계 심장/);
+ hero.bag.machineHeart=0;lab.sync();assert.match(nodes.scienceHeartLine.textContent,/40%/);assert.ok(make.disabled);assert.match(nodes.scienceShort.textContent,/기계 심장/);
  hero.bag.machineHeart=1;lab.sync();assert.ok(!make.disabled);
  window.BabaDialog.confirm=async()=>false;await make.onclick();
  assert.equal(requests.length,0);assert.equal(hero.coins,200000);

@@ -175,8 +175,9 @@ test('all eleven guard rolls survive forging, research, market listing and reloa
   for(const bad of ['4','16','07','-1','5_5','15.0'])assert.equal(RPG.grantItemKey(family+'_'+bad),null);
  }
 });
-test('only successful tiara drops roll a guard and brooch drop boundaries stay unchanged',()=>{
+test('each glass whale item has a 0.002% base rate and only tiaras roll a guard',()=>{
  const chance=RPG.crystalGearChance;
+ assert.equal(chance,.00002);
  for(const [draw,id] of [[0,'crystalTiara_15'],[chance-1e-12,'crystalTiara_15'],[chance,'crystalBrooch_100'],[chance*2,undefined]]){
   const rolls=[draw,.99999];
   assert.equal(RPG.rollCrystalGear(1,()=>rolls.shift()),id);

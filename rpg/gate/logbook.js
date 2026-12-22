@@ -229,7 +229,7 @@
     "손끝에 차가운 물보라가 튀었다. 눈을 뜨니 한 손에 낚싯대가 들려 있었다. 저 멀리 빨간 찌가 쏙 잠겼다.",
     "“이번엔 놓치지 마!” 귓가에서 세리가 깔깔 웃었다."
    ],
-   hint: "Lv.150부터 세리의 집에서 구슬에 손을 대면 지난 항해의 보스 19종 중 하나가 무작위로 등장합니다. 낚싯줄을 던질 때 출조권 1장을 씁니다. 메가급·울트라급 출현 확률은 각 보스의 원래 포인트와 같습니다. 보스를 낚으면 영혼의 정수를 얻고, 30% 확률로 마녀의 의류 조각 1개를 추가로 얻습니다.",
+   hint: "Lv.150부터 세리의 집에서 구슬에 손을 대면 지난 항해의 보스 19종 중 하나가 무작위로 등장합니다. 낚싯줄을 던질 때 출조권 1장을 씁니다. 메가급·울트라급 출현 확률은 각 보스의 원래 포인트와 같습니다. 보스를 낚으면 영혼의 정수를 얻고, "+RPG.witchFragmentChance*100+"% 확률로 마녀의 의류 조각 1개를 추가로 얻습니다.",
    items:['soulEssence','witchFragment','seriOrb','witchHat','witchCloak']
   },
   scientistIsland: {
@@ -244,7 +244,7 @@
     "‘No.000 포식왕 모비돈. 심장이 뛰기 시작하면 배를 묶은 밧줄부터 풀 것.’",
     "나는 서둘러 매듭을 풀었다. 친구는 벌써 낚싯대를 양손으로 움켜쥐고 있었다."
    ],
-   hint: "Lv.160부터 낚시할 수 있습니다. 합성어 60종은 모두 메가급 이상입니다. 보스 포식왕 모비돈은 항상 울트라급이며, 낚으면 20% 확률로 기계 심장 1개를 얻습니다.",
+   hint: "Lv.160부터 낚시할 수 있습니다. 합성어 60종은 모두 메가급 이상입니다. 보스 포식왕 모비돈은 항상 울트라급이며, 낚으면 "+RPG.machineHeartChance*100+"% 확률로 기계 심장 1개를 얻습니다.",
    items:['machineHeart']
   },
   volcanoIsland: {
@@ -393,7 +393,7 @@
   <details class="harborRewards" hidden>
    <summary>로빈슨 선장의 선물과 벨트</summary>
    <p>결승에서 처음 이긴 뒤 갑판 위의 로빈슨을 눌러 대화하면 지도와 나침반을 받습니다. 최종 엔딩에서는 두 가지를 모두 소지해야 합니다. 착용할 필요 없이 보관함에 영구 보관되며 판매·거래·우편 전송·삭제가 불가능합니다.</p>
-   <p>결승에서 이기면 낮은 확률로 로빈슨의 벨트도 얻습니다.</p>
+   <p>결승에서 이기면 ${RPG.harborBeltChance*100}% 확률로 로빈슨의 벨트도 얻습니다.</p>
    <div class="gearList"></div>
   </details>
   <details class="nasrRewards" hidden>
@@ -628,13 +628,13 @@
    }
   }
   if(key==='volcanoIsland'){
-   const {hammerChance,hammerPity,obsidianChance,bossObsidian}=RPG.volcanoRules;
+   const {hammerChance,bossHammerChance,hammerPity,obsidianChance,bossObsidian}=RPG.volcanoRules;
    const rescued=BABA.shopState()?.fireFairyRescued===true;
    if(rescued)entry.append(...page.ending.map(paragraph));
    hint.textContent+=rescued?'\n구출한 불의 요정은 뱃머리 등불에 깃들어 함께 여행합니다.':'\n화산왕 이그니온을 처음 낚으면 비늘 속 요정의 이야기가 이어집니다.';
    const unlocked=RPG.hasSmithHammer(BABA.hero());
    const cost=RPG.obsidianCraftCost.toLocaleString('ko-KR')+'코인';
-   hint.textContent+='\n'+RPG.goods.smithHammer.name+'를 얻으면 대장간이 영구 개방됩니다. 망치를 찾기 전까지 랜딩에 성공할 때마다 획득 확률은 '+Math.round(hammerChance*100)+'%입니다. 계속 나오지 않으면 '+hammerPity+'번째 성공 시 반드시 얻습니다.';
+   hint.textContent+='\n'+RPG.goods.smithHammer.name+'를 얻으면 대장간이 영구 개방됩니다. 망치 획득 확률은 일반 어종을 낚으면 '+Math.round(hammerChance*100)+'%, 이그니온을 낚으면 '+Math.round(bossHammerChance*100)+'%입니다. 계속 나오지 않으면 '+hammerPity+'번째 성공 시 반드시 얻습니다.';
    hint.textContent+='\n흑요석은 처음부터 모을 수 있습니다. 일반 어종은 '+Math.round(obsidianChance*100)+'% 확률로 1개, 보스는 반드시 '+bossObsidian+'개를 줍니다. 쌍걸이도 망치와 흑요석 획득 기회는 각각 한 번입니다.';
    hint.textContent+='\n'+RPG.epicEquipment.obsidianRod.name+' 제작에는 흑요석 '+RPG.obsidianRecipe.obsidian+'개와 '+cost+'이 필요합니다. 망치는 사라지지 않습니다.';
    hint.textContent+='\n화산왕 이그니온을 낚을 때마다 비늘 1개를 얻습니다. 대장간에서 이그니온 의복을 만드는 데 필요한 비늘은 '+Object.entries(RPG.ignionRecipe).map(([id,n])=>RPG.goods[id].name.replace('이그니온의 ','')+' '+n+'개').join(' · ')+'입니다.';

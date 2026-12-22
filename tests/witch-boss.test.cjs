@@ -66,11 +66,11 @@ test('orb bosses use the island counter but retain native size, rush and fixed o
  assert.ok(Math.abs(RPG.fightStats(knight.c,horse).hookMax-1.3*normal)<1e-9);
 });
 
-test('essence follows the highest grade and the independent 30% clothing draw settles only on landing',()=>{
- for(const [grade,draw,essence] of [[.025,.30,1],[.025,.10,2],[.019999,.30,3],[.02,.299999,5],[.024999,.30,5]]){
+test('essence follows the highest grade and the independent 60% clothing draw settles only on landing',()=>{
+ for(const [grade,draw,essence] of [[.025,.60,1],[.025,.10,2],[.019999,.60,3],[.02,.599999,5],[.024999,.60,5]]){
   const {state,c,cast}=setup();
   const f=cast('대왕뱀장어',fixed(draw),fixed(grade));
-  const fragment=draw<.30?1:0;
+  const fragment=draw<.60?1:0;
   assert.deepEqual([f.witchEssence,f.witchFragment],[essence,fragment]);
   assert.equal(c.bag.soulEssence||0,0);
   assert.equal(c.bag.witchFragment||0,0);
@@ -101,13 +101,13 @@ test('both guards are mandatory but award a single set of materials and no origi
  }
 });
 
-test('native guaranteed parts are halved and landing never reintroduces a missing white horn',()=>{
+test('the orb grants both Lv.123 whale materials at full rates and keeps the Lv.80 horn at half',()=>{
  for(const [name,id] of [['성문지기 백각일각고래','whiteHorn'],['범고래','whaleLeather'],['흰긴수염고래','whaleBaleen']]){
-  for(const draw of [.499999,.5]){
+  for(const draw of [.499999,.5,.999999]){
    const {state,c,cast}=setup();
    const f=cast(name,fixed(draw));
    RPG.land(state,f);
-   const expected=draw<.5?1:0;
+   const expected=id!=='whiteHorn'||draw<.5?1:0;
    assert.equal(c.bag[id]||0,expected);
    RPG.land(state,cast(name,fixed(.8),undefined,f.witchSource));
    assert.equal(c.bag[id],expected+1);
