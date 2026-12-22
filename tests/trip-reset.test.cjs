@@ -182,16 +182,30 @@ test('purchased trips expire at the next window while the daily purchase cap sta
   assert.equal(bought.dailyLimit, 22);
   assert.equal(bought.remaining, 22);
   assert.equal(bought.ticketCount, 5);
-  const capped = h.run('port', { op: 'tickets', qty: 5, requestId: 'ticket-buy-2' });
-  assert.equal(capped.ticketCount, 10);
-  assert.equal(capped.dailyLimit, 27);
-  assert.throws(() => h.run('port', { op: 'tickets', qty: 1, requestId: 'ticket-over-limit' }), /하루에 최대 10회/);
+  const capped = h.run('port', { op: 'tickets', qty: 25, requestId: 'ticket-buy-2' });
+  assert.equal(capped.ticketCount, 30);
+  assert.equal(capped.dailyLimit, 47);
+  assert.throws(() => h.run('port', { op: 'tickets', qty: 1, requestId: 'ticket-over-limit' }), /하루에 최대 30회/);
   h.at('2026-12-10T13:00:00+09:00');
   const next = h.run();
   assert.equal(next.remaining, 20);
-  assert.equal(next.rpg.periodTicketOffset, 10);
-  assert.equal(next.ticketCount, 10);
-  assert.throws(() => h.run('port', { op: 'tickets', qty: 1, requestId: 'ticket-after-reset' }), /하루에 최대 10회/);
+  assert.equal(next.rpg.periodTicketOffset, 30);
+  assert.equal(next.ticketCount, 30);
+  assert.throws(() => h.run('port', { op: 'tickets', qty: 1, requestId: 'ticket-after-reset' }), /하루에 최대 30회/);
+});
+
+test('the alley sells 30 trips at once for 2,100 coins and never charges twice for a retry', () => {
+  const h = harness({ at: '2026-12-10T21:00:00+09:00' });
+  h.update(s => { s.crew.luffy.coins = 4200; });
+  const purchase = { op: 'tickets', qty: 30, requestId: 'all-tickets' };
+  assert.throws(() => h.run('port', { ...purchase, qty: 31 }), /하루에 최대 30회/);
+  assert.equal(h.run('port', purchase).remaining, 50);
+  assert.equal(h.run('port', purchase).ticketCount, 30);
+  assert.equal(h.read().crew.luffy.coins, 2100);
+  h.at('2026-12-11T00:00:00+09:00');
+  assert.equal(h.run().ticketCount, 0);
+  assert.equal(h.run('port', { ...purchase, requestId: 'next-day' }).remaining, 80);
+  assert.equal(h.read().crew.luffy.coins, 0);
 });
 
 test('21-window purchased trips survive midnight without carrying over the daily purchase cap', () => {
@@ -297,4 +311,3 @@ test('absolute UTC timestamps select KST windows regardless of browser timezone'
   }
   assert.equal(browserHours.size, 5, 'different local hours are actually exercised');
 });
-

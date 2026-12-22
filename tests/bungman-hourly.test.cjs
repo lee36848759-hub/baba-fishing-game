@@ -24,75 +24,62 @@ function modelForBrowser(timezoneHours = 9, clock = monthStart) {
 }
 
 const locationAt = modelForBrowser();
-const daytimeHours = Array.from({ length: 31 }, (_, day) =>
-  Array.from({ length: 16 }, (_, i) => monthStart + day * 24 * HOUR + (8 + i) * HOUR)).flat();
+const drawHours = [12, 21];
+const days = Array.from({length:365}, (_, day) => monthStart + day * 24 * HOUR);
+const draws = days.flatMap(day => drawHours.map(hour => day + hour * HOUR));
 
-test('Korean midnight through 07:59 is closed, including month and year boundaries', () => {
-  for (const date of ['2026-11-30', '2026-12-01', '2026-12-31', '2027-01-01']) {
-    const midnight = Date.parse(date + 'T00:00:00+09:00');
-    assert.equal(locationAt(midnight - 1), null, `${date}: previous day 23:59:59.999`);
-    for (let hour = 0; hour < 8; hour++) for (const offset of [0, 5 * MINUTE, 10 * MINUTE - 1]) {
-      assert.equal(locationAt(midnight + hour * HOUR + offset), null,
-        `${date}: closed hour ${hour}, offset ${offset}`);
+test('all hours outside 12:00 and 21:00 KST stay closed, including month and year boundaries', () => {
+  for (const day of days) for (let hour = 0; hour < 24; hour++) {
+    if (drawHours.includes(hour)) continue;
+    for (const offset of [0, 5 * MINUTE, 10 * MINUTE - 1, 30 * MINUTE, HOUR - 1]) {
+      assert.equal(locationAt(day + hour * HOUR + offset), null, 'closed hour ' + hour);
     }
-    assert.equal(locationAt(midnight + 8 * HOUR - 1), null, `${date}: 07:59:59.999`);
   }
 });
 
-test('08:00 opens the hourly draw and its result lasts exactly the first ten minutes', () => {
-  const eightOClock = Array.from({ length: 31 }, (_, day) => monthStart + day * 24 * HOUR + 8 * HOUR);
-  const activeEight = eightOClock.find(now => locationAt(now) !== null);
-  assert.ok(activeEight !== undefined, '08:00 is eligible rather than permanently excluded');
-  assert.equal(locationAt(activeEight - 1), null, 'the final millisecond before opening is closed');
-  for (const now of daytimeHours) {
+test('each draw lasts the first ten minutes, with no half-hour reroll', () => {
+  for (const now of draws) {
     const expected = locationAt(now);
     assert.ok(expected === null || locations.includes(expected));
     for (const offset of [1, MINUTE, 5 * MINUTE, 10 * MINUTE - 1]) {
-      assert.equal(locationAt(now + offset), expected, `${now}: the hour keeps one shared result`);
+      assert.equal(locationAt(now + offset), expected, 'one shared result for the whole window');
     }
-    assert.equal(locationAt(now + 10 * MINUTE), null, `${now}: expires at minute ten`);
+    for (const offset of [-1, 10 * MINUTE, 10 * MINUTE + 1, 30 * MINUTE, HOUR - 1]) {
+      assert.equal(locationAt(now + offset), null, 'closed at offset ' + offset);
+    }
   }
 });
 
-test('there is no extra half-hour draw or lingering event after the ten-minute window', () => {
-  for (const now of daytimeHours) for (const offset of [10 * MINUTE + 1, 30 * MINUTE, HOUR - 1]) {
-    assert.equal(locationAt(now + offset), null, `${now}: offset ${offset}`);
-  }
-});
-
-test('each new hour can change the result without depending on query order or user timezone', () => {
+test('members in all timezones see the same draw regardless of query order', () => {
   const otherMember = modelForBrowser(-5);
-  const reverseResults = new Map([...daytimeHours].reverse().map(now => [now, otherMember(now)]));
-  let changes = 0;
-  for (let day = 0; day < 31; day++) for (let hour = 8; hour < 24; hour++) {
-    const now = monthStart + day * 24 * HOUR + hour * HOUR;
-    assert.equal(locationAt(now), reverseResults.get(now), 'members share one result for an absolute hour');
-    if (hour > 8 && locationAt(now) !== locationAt(now - HOUR)) changes++;
-  }
-  assert.ok(changes > 31, 'the daytime result is recomputed by hour, rather than frozen for a day');
-  const sample = daytimeHours.find(now => locationAt(now) !== null);
-  assert.ok(sample !== undefined);
-  for (const timezoneHours of [-8, 0, 9, 14]) {
-    const browserNow = modelForBrowser(timezoneHours, sample + 5 * MINUTE);
-    assert.equal(browserNow(), locationAt(sample), `local UTC offset ${timezoneHours}`);
+  const reverseResults = new Map([...draws].reverse().map(now => [now, otherMember(now)]));
+  for (const now of draws) assert.equal(locationAt(now), reverseResults.get(now));
+  for (const hour of drawHours) {
+    const sample = days.map(day => day + hour * HOUR).find(now => locationAt(now));
+    assert.ok(sample !== undefined);
+    for (const timezoneHours of [-8, 0, 9, 14]) {
+      const browserNow = modelForBrowser(timezoneHours, sample + 5 * MINUTE);
+      assert.equal(browserNow(), locationAt(sample), 'local UTC offset ' + timezoneHours);
+    }
   }
 });
 
-test('a fixed month has roughly half of daytime draws active and every playable point is eligible', () => {
-  const active = daytimeHours.map(now => locationAt(now)).filter(location => location !== null);
-  const share = active.length / daytimeHours.length;
-  // A broad fixed-sample check catches a stale 10% rule without demanding exactly 50%.
-  assert.ok(share >= 0.40 && share <= 0.60, `${active.length}/${daytimeHours.length} active hours`);
+test('noon and 21:00 roll separately, each active about half the time', () => {
+  for (const hour of drawHours) {
+    const hits = days.filter(day => locationAt(day + hour * HOUR)).length;
+    assert.ok(hits / days.length >= .40 && hits / days.length <= .60, hour + ' KST: ' + hits);
+  }
+  const outcomes = days.map(day => drawHours.map(hour => Number(!!locationAt(day + hour * HOUR))).join(''));
+  assert.deepEqual([...new Set(outcomes)].sort(), ['00','01','10','11']);
+});
+
+test('every playable point is eligible, including future additions to the level registry', () => {
   assert.ok(locations.includes('tradeHarbor'));
   assert.ok(locations.includes('knightCanal'));
-  const year=Array.from({length:365*24},(_,i)=>locationAt(monthStart+i*HOUR));
-  assert.deepEqual([...new Set(year.filter(Boolean))].sort(), [...locations].sort());
-});
-
-test('a future point participates as soon as it has an entry level',()=>{
+  assert.deepEqual([...new Set(draws.map(now => locationAt(now)).filter(Boolean))].sort(), [...locations].sort());
   const future=source.replace('const pointLevels={','const pointLevels={futureIsland:190,');
   const pick=vm.runInNewContext(future+'\nRPG.bungmanLocation');
-  assert.ok(daytimeHours.some(now=>pick(now)==='futureIsland'));
+  assert.ok(draws.some(now=>pick(now)==='futureIsland'));
 });
 
 test('client draw and server ticket agree for every point, including every stage and sale price',()=>{

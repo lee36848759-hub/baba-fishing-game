@@ -206,7 +206,8 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
  const token=dialog.querySelector('.portToken');
  const picture=dialog.querySelector('img'),status=dialog.querySelector('.portStatus'),board=dialog.querySelector('.portNews');
  const names={donga:'동아Inc.',forge:'Mr.대장간',market:'거래게시판',alley:'으슥한 골목길',casino:'777',restaurant:'해달비',dice:'777 주사위 홀짝',lottery:'777 즉석복권'};
- let view='',busy=false,remainingTickets=10,odd='odd',count=1,bet=100,newsTimer;
+ let view='',busy=false,remainingTickets=null,odd='odd',count=1,bet=100,newsTimer;
+ const ticketsLeft=({ticketCount=0})=>Math.max(0,RPG.dailyTicketLimit-ticketCount);
  const mealPrice=100,mealDrafts=new Map();
  const mealArt=id=>'rpg/port/'+id+'.svg?v=1';
  let lotteryCount=null,lotteryDay='';
@@ -247,6 +248,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
   ++boardRequest;
   if(next==='market'){marketTab='browse';marketSide='sale';marketCategory='all';listings=[];hasMore=false;marketLoaded=false}
   if(next==='donga')workTab='repair';
+  if(next==='alley')remainingTickets=null;
   if(next==='restaurant')mealDrafts.clear();
   dialog.querySelector('h2').textContent=names[next];
   board.hidden=next!=='casino';board.replaceChildren();
@@ -256,7 +258,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
   if(next==='market'&&!local)await loadBoard(0);
   if(next==='lottery'){await loadLottery();if(view==='lottery')newsTimer=setInterval(()=>{if(lotteryDay!==today()&&!busy)loadLottery()},30000)}
   if(next==='dice'){const request=++diceStatusRequest;try{const data=await api('diceStatus');if(view==='dice'&&request===diceStatusRequest&&!busy){diceCount=data.diceCount;diceDay=data.diceDay;render()}}catch(e){if(view==='dice'&&request===diceStatusRequest&&!busy)status.textContent=e.message}}
-  if(next==='alley'){try{const data=await api('status');if(view==='alley'){remainingTickets=10-(data.ticketCount||0);render()}}catch(e){status.textContent=e.message}}
+  if(next==='alley'){try{const data=await api('status');if(view==='alley'){remainingTickets=ticketsLeft(data);render()}}catch(e){if(view==='alley')status.textContent=e.message}}
  }
  function amount(max,price,op){
   const label=make('label',op==='tickets'?'구매할 출조 횟수':'구매할 복권 수량');
@@ -335,7 +337,9 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
   if(view==='forge'){renderForge();return}
   if(view==='donga'||view==='market'){renderExpansion();return}
   if(view==='casino'){controls.append(button('🎲 주사위 홀짝',()=>open('dice')),button('🎟 즉석복권',()=>open('lottery')))}
-  if(view==='alley'){controls.append(make('p','1회 70코인 · 오늘 구매 가능 '+remainingTickets+'회'));amount(remainingTickets,70,'tickets');
+  if(view==='alley'){
+   controls.append(make('p','1회 70코인 · '+(remainingTickets===null?'하루 최대 '+RPG.dailyTicketLimit+'회':'오늘 구매 가능 '+remainingTickets+' / '+RPG.dailyTicketLimit+'회')));
+   if(remainingTickets>0)amount(remainingTickets,70,'tickets');
    if(hero()){
     if(readPending()){controls.append(button('이전 거래 결과 확인',()=>submitShop(null)));return;}
     for(const id of ['secretScroll','rodScroll']){
@@ -474,7 +478,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
     status.textContent=RPG.meals[p.choice][0]+' '+p.qty+'개 구매 · 보관 완료';
    }
    if(p.op==='sellPass')status.textContent='사용권 '+p.qty+'장 판매 · '+(50*p.qty).toLocaleString()+'코인 받았어요.';
-   if(p.op==='tickets'){remainingTickets=10-r.ticketCount;status.textContent='출조권 '+p.qty+'회 지급 완료';await refresh()}
+   if(p.op==='tickets'){remainingTickets=ticketsLeft(r);status.textContent='출조권 '+p.qty+'회 지급 완료';await refresh()}
   }catch(e){if(rolling){token.hidden=true;token.removeAttribute('aria-label')}if(e.code==='DICE_DAILY_LIMIT'){diceCount=10;diceDay=today()}if(e.code&&!['NETWORK','SERVER_ERROR','TRANSACTION_FAILED'].includes(e.code))session().removeItem(key());status.textContent=e.message;if(e.code==='LOTTERY_DAILY_LIMIT'||e.code==='RESET_DAY_CHANGED'&&p.op==='lottery')await loadLottery()}
   finally{clearInterval(diceTimer);token.classList.remove('diceRolling');busy=false;home.disabled=false;controls.inert=false;render()}
  }

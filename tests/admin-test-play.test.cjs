@@ -37,6 +37,8 @@ function load({authorized=true,owner='member',marker='member',initialHero,versio
  const window={sessionStorage:{getItem:()=> 'signed-in'},location:{reload(){this.reloaded=true}}};
  const localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
  const ctx=vm.createContext({
+  // Keep regular quota assertions outside the two live Bungman windows.
+  Date:class extends Date{static now(){return Date.parse('2026-12-01T11:00:00+09:00')}},
   $,document,history,window,location:{hash:''},localStorage,URLSearchParams,crypto:require('node:crypto').webcrypto,BabaDialog:{picker:noop},
   ResizeObserver:class{observe(){}},StandbyWear:{render:noop},FightRig:{reducedMotion:element()},
   updateSpot:noop,Event:class{constructor(type){this.type=type}},Option:class{constructor(text,value){this.text=text;this.value=value}},
@@ -622,6 +624,21 @@ test('mid-fight, pending saves and bad picker values cannot switch the trial her
  BABA.canSwitchPreset=()=>true;pendingSaves.add('pending');await blocked('robin');
  pendingSaves.clear();await blocked('unknown');
  assert.deepEqual(calls,['status']);
+});
+
+test('only the selected Bungman point waives a trip, and its waiver ends at minute ten',async()=>{
+ const {ctx,RPG,gameApi,refreshQuota}=load();
+ const start=Date.parse('2026-12-01T12:00:00+09:00');
+ const hit=Array.from({length:365},(_,day)=>start+day*86400000)
+  .find(time=>RPG.bungmanLocation(time)==='fishing');
+ assert.ok(hit);
+ ctx.Date.now=()=>hit+599999;
+ assert.ok(await refreshQuota());
+ const cast=location=>gameApi('start',{location,playId:crypto.randomUUID()});
+ assert.equal((await cast('fishing')).remaining,20);
+ assert.equal((await cast('deep')).remaining,19);
+ ctx.Date.now=()=>hit+600000;
+ assert.equal((await cast('fishing')).remaining,18);
 });
 
 test('Kuwa slingshot and dock have separate costs, replay-safe exchange and zero-ticket casting',async()=>{
