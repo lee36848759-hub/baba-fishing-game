@@ -2430,7 +2430,7 @@ const RPG = (() => {
   },0);
  }
  const meals={flatfish:['도다리세꼬시','대어 확률 +20%'],herring:['청어구이','보물 발견 확률 +20%'],sashimi:['모듬회','후킹·릴링·체력 +20%']};
- const dailyTicketLimit=30;
+ const dailyTicketLimit=40;
  const lotteryTiers=[
   {prize:200000,weight:4},{prize:100000,weight:160},{prize:500,weight:200},
   {prize:300,weight:400},{prize:100,weight:1200},{prize:50,weight:3200}
