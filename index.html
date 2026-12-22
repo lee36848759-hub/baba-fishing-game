@@ -915,6 +915,8 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
 <script src="rpg/castle/court.js?v=queen-gate-1"></script>
 <script src="rpg/crystal/fish-art.js?v=refraction-1"></script>
 <script src="rpg/crystal/sea.js?v=sail-1"></script>
+<script src="rpg/points/coast.js?v=sea-breeze-1"></script>
+<script src="rpg/points/rocks.js?v=sea-breeze-1"></script>
 <script src="rpg/crystal/whale.js?v=refraction-1"></script>
 <script src="rpg/crystal/combat.js?v=boss-counter-1"></script><script src="rpg/ghost/captain.js?v=seri-1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=captain-aura-1"></script><script src="rpg/poseidon/play.js?v=submerged-1"></script><script src="rpg/spool-line.js?v=kuwa-130-1"></script><script src="rpg/angler-art.js?v=canal-188-1"></script><script src="rpg/sail/foredeck.js?v=bungman-all-1"></script><script src="rpg/pets/standby.js?v=harbor-deck-1"></script><script src="rpg/grip-art.js?v=seri-1"></script><script src="rpg/fight-rig.js?v=ember-3"></script><script src="rpg/boss-skills.js?v=1"></script><script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/'+Math.max(remaining,formatTripQuota.limit||20)+'회';}
@@ -6599,7 +6601,10 @@ function drawKeeperLight(){
 function scenery(){
   sceneryBackground();
   if(SailingShip.aboard(currentLocation)){
+   const sway=shoreView?.deckSway;
+   if(sway){ctx.save();CoastalScene.deck(ctx,w,h,time,phase==='fight');}
    const bow=SailingShip.bow(ctx,w,h,currentLocation,phase==='fight');
+   if(sway)ctx.restore();
    if(shoreView)shoreView.deckY=bow.ground;
   }
 }
@@ -6697,7 +6702,14 @@ function sceneryBackground(){
       const night=keeperNightScene(bg);
       if(lighthouseSurgeEnd!==null)bg=night;
     }
-    shoreView=SailingShip.water(ctx,bg,currentLocation,w,h,calmMotion.matches?0:time,fight);
+    const tide=calmMotion.matches?0:time;
+    shoreView=currentLocation==='windmill'&&typeof CoastalScene!=='undefined'
+      ?CoastalScene.village(ctx,bg,w,h,tide,fight,calmMotion.matches)
+      :SailingShip.water(ctx,bg,currentLocation,w,h,tide,fight);
+    if(currentLocation==='deep'&&!calmMotion.matches&&typeof CoastalScene!=='undefined'){
+      shoreView.deckSway=true;
+      CoastalScene.ships(ctx,bg,shoreView,w,h,time);
+    }
     horizonY=shoreView.horizon;
     crewWaterY=shoreView.castY;crewWaterDepth=h*.22;
     if(currentLocation==='mystery')return;
@@ -6730,6 +6742,10 @@ function sceneryBackground(){
       if(y+1.8<sy||y>sy+sh)continue;
       const wave=Math.sin(time*(1.1+.3*f)+i*.83)*(.5+f)*1.9;
       ctx.drawImage(bg,x1+wave,y,x2-x1,1.8,(x1-sx)*fit,(y-sy)*fit,(x2-x1)*fit,1.8*fit);
+    }
+    if(!calmMotion.matches){
+      if(currentLocation==='fishing'&&typeof CoastalScene!=='undefined')CoastalScene.school(ctx,shoreView,w,time,fight);
+      if(rocks&&typeof RockyCoast!=='undefined')RockyCoast.draw(ctx,shoreView,w,time,phase);
     }
   }
   if(currentLocation==='blackSea'){
@@ -6847,6 +6863,8 @@ function draw(){
       ctx.restore();
     }
   }else{
+    // Keep the crew and gear on the rolling deck, outside the fight camera.
+    if(shoreView?.deckSway)CoastalScene.deck(ctx,w,h,time,false);
     drawBungman();
     if(!(currentLocation==='tradeHarbor'&&phase==='outcome'&&harborRun?.stage>=3))drawStage();
   }
