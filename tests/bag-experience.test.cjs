@@ -55,7 +55,7 @@ test('the bag header follows the active hero across tabs without duplicating the
   RPG.command(state, 'create', 'nami');
   RPG.command(state, 'create', 'robin');
   state.crew.nami.xp = xp(90) + 117;
-  state.crew.robin.xp = xp(199) + 1919;
+  state.crew.robin.xp = xp(200) - 1;
   const nodes = {};
   const $ = id => nodes[id] ??= element(id);
   $('cabinHero').parentElement = element('div');
@@ -71,7 +71,7 @@ test('the bag header follows the active hero across tabs without duplicating the
   const presets = () => $('rpgSub').children.filter(node => node.className === 'equipmentSwitch');
   RPG.command(state, 'select', 'nami');
   render();
-  assert.equal(gauges()[0].children[0].textContent, '경험치 117 / 217');
+  assert.equal(gauges()[0].children[0].textContent, '경험치 117 / 152');
   assert.equal(presets().length, 1);
   assert.equal(presets()[0].children[0]['aria-pressed'], 'true');
   assert.equal(presets()[0].children[1].disabled, false);
@@ -86,7 +86,7 @@ test('the bag header follows the active hero across tabs without duplicating the
   ctx.category = 'rod';
   render();
   assert.equal(gauges().length, 1);
-  assert.equal(gauges()[0].children[0].textContent, '경험치 1,919 / 1,920');
+  assert.equal(gauges()[0].children[0].textContent, '경험치 1,343 / 1,344');
   state.crew.robin.xp++;
   ctx.category = 'locks';
   render();

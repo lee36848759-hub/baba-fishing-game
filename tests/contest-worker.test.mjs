@@ -71,9 +71,18 @@ function client(mode,seat){
   }
  };
  const send=input=>request(db,member,input);
- return {player,row,ops,args,submissions,send,join:()=>send({op:'join',id:roomId,batch:1,cupRules:B.cupRules,mode,kit:{coins:1e7},seat:99}),
+ return {state,player,row,ops,args,submissions,send,join:()=>send({op:'join',id:roomId,batch:1,cupRules:B.cupRules,mode,kit:{coins:1e7},seat:99}),
   submit:trace=>send({op:'submit',id:roomId,trace,coins:1e9,score:{count:999},from:999,to:999,played:true})};
 }
+test('joining the cup uses the discounted level without rewriting an existing v5 XP balance',async()=>{
+ const {state,player,row,args,join}=client('count',3);
+ state.xpCurveVersion=5;
+ player.xp=7961;
+ await join();
+ assert.equal(row.kit.angler.xp,7961);
+ assert.equal(RPG.level(row.kit.angler),102);
+ assert.equal(Object.hasOwn(args[0],'xp'),false);
+});
 test('both cup modes require working tackle before creating or joining a room',async()=>{
  for(const mode of ['bingo','count']){
   const {player,ops,send,join}=client(mode,1);

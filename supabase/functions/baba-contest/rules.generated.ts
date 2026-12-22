@@ -1313,7 +1313,7 @@ const RPG = (() => {
   return Math.floor(price*buybackPercent/100);
  }
  const papaPrice=g=>g.papa?g.price:Math.floor(g.price*.8);
- const xpCurveVersion=5;
+ const xpCurveVersion=6;
  const fresh=()=>({xpCurveVersion,active:null,crew:{},trips:{},day:'',used:0});
  function normalizeAncientStock(stock,wear=false){
   if(!stock)return;
@@ -1483,17 +1483,19 @@ const RPG = (() => {
  const levelXpV2=scaleLevelCosts(legacyLevelXp,85,130);
  const levelXpV3=scaleLevelCosts(scaleLevelCosts(levelXpV2,90,120),95,120);
  const levelXpV4=scaleLevelCosts(levelXpV3,90,110);
- // Keep 90→91 at 217, add 50 per level through 100→101, then compound
- // from that cost without carrying rounded values into the next step.
- const levelXp=levelXpV4.slice(0,91);
+ // Reconstruct v5 first. Apply the discount to each whole XP cost, not
+ // to the cumulative thresholds or to an already discounted step.
+ const levelXpV5=levelXpV4.slice(0,91);
  const costAt90=levelXpV4[91]-levelXpV4[90];
  const costAt100=costAt90+10*50;
  for(let lv=90;lv<maxLevel;lv++){
   const cost=lv<100?costAt90+(lv-90)*50:Math.round(costAt100*1.01**(lv-100));
-  levelXp[lv+1]=levelXp[lv]+cost;
+  levelXpV5[lv+1]=levelXpV5[lv]+cost;
  }
+ const levelXp=scaleLevelCosts(levelXpV5,90,70);
  function thresholdsForVersion(version){
   if(version>=xpCurveVersion)return levelXp;
+  if(version>=5)return levelXpV5;
   if(version>=4)return levelXpV4;
   if(version>=3)return levelXpV3;
   return version>=2?levelXpV2:legacyLevelXp;
@@ -1508,7 +1510,9 @@ const RPG = (() => {
   return low;
  }
  function level(c){return levelAtXp(c.xp,levelXp)}
- function savedLevel(xp,version){return levelAtXp(xp,thresholdsForVersion(version))}
+ // The admin roster reads raw saves, including characters that have not
+ // signed in since the discount. Use the same total as a normal profile read.
+ function savedLevel(xp,version){return levelAtXp(upgradedXp(xp,version),levelXp)}
  function convertXp(xp,from,to){
   if(xp<=from[85])return xp;
   const lv=levelAtXp(xp,from),earned=xp-from[lv];
@@ -1516,11 +1520,15 @@ const RPG = (() => {
   const oldCost=from[lv+1]-from[lv],newCost=to[lv+1]-to[lv];
   return to[lv]+Math.min(newCost-1,Math.round(earned*newCost/oldCost));
  }
+ function upgradedXp(xp,version){
+  // v6 is retroactive. Keep every v5 XP, including progress above the cap.
+  // Earlier saves still receive their original migration to v5 exactly once.
+  return version>=5?xp:convertXp(xp,thresholdsForVersion(version),levelXpV5);
+ }
  function upgradeExperience(state){
   if(state.xpCurveVersion>=xpCurveVersion)return;
-  const from=thresholdsForVersion(state.xpCurveVersion);
   for(const hero of Object.values(state.crew||{})){
-   if(Number.isFinite(hero.xp))hero.xp=convertXp(hero.xp,from,levelXp);
+   if(Number.isFinite(hero.xp))hero.xp=upgradedXp(hero.xp,state.xpCurveVersion);
   }
   state.xpCurveVersion=xpCurveVersion;
  }

@@ -27,7 +27,9 @@ export function contestWorker(RPG,E,announce=()=>{}){
  function entry(profile,mode,who){
   const s=profile?.state;
   if(!s?.crew?.[s.active])throw Error('먼저 캐릭터를 선택해 주세요.');
-  const upgrade=!(s.xpCurveVersion>=RPG.xpCurveVersion);
+  // The lobby transaction only upgrades pre-v5 XP units. v6 changes
+  // thresholds, so a v5 member needs no rewrite when joining a room.
+  const upgrade=!(s.xpCurveVersion>=5);
   RPG.poolInventory(s);
   const c=RPG.current(s);
   const lock=RPG.fishingLock(c);

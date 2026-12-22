@@ -42,71 +42,101 @@ function v4Thresholds(){
  for(let lv=91;lv<=200;lv++)prior[lv]=prior[lv-1]+Math.round((old[lv]-old[lv-1])*1.1);
  return prior;
 }
-const previousThresholds=[legacyThresholds,v2Thresholds,v3Thresholds,v4Thresholds];
-test('90→91 starts at 217, steps rise by 50 through 100→101 and by 1% thereafter',()=>{
+function v5Thresholds(){
+ const prior=v4Thresholds();
+ let price=717;
+ for(let lv=91;lv<=200;lv++){
+  prior[lv]=prior[lv-1]+(lv<=100?217+50*(lv-91):Math.round(price));
+  if(lv>100)price*=1.01;
+ }
+ return prior;
+}
+const v5=v5Thresholds(),previousThresholds=[legacyThresholds,v2Thresholds,v3Thresholds,v4Thresholds,v5Thresholds];
+test('90→91 through 199→200 cost 70% of each old step, rounded once per level',()=>{
  assert.equal(RPG.wingLevel,100);
  assert.equal(RPG.maxLevel,200);
- assert.equal(RPG.xpCurveVersion,5);
- assert.equal(RPG.fresh().xpCurveVersion,5);
- const old=v4Thresholds();
+ assert.equal(RPG.xpCurveVersion,6);
+ assert.equal(RPG.fresh().xpCurveVersion,6);
  const step=lv=>RPG.xpForLevel(lv+1)-RPG.xpForLevel(lv);
  assert.deepEqual([89,90,91,95,99,100,101,102,110,150,199].map(step),
-  [160,217,267,467,667,717,724,731,792,1179,1920]);
- let expected=0,price=717;
+  [160,152,187,327,467,502,507,512,554,825,1344]);
+ let expected=0;
  for(let lv=1;lv<=200;lv++){
-  if(lv<=90)expected=old[lv];
-  else if(lv<=100)expected+=217+50*(lv-91);
-  else{expected+=Math.round(price);price*=1.01}
+  if(lv<=90)expected=v5[lv];
+  else expected+=Math.floor(((v5[lv]-v5[lv-1])*7+5)/10);
   assert.equal(RPG.xpForLevel(lv),expected);
   assert.equal(RPG.level({xp:expected}),lv);
   if(lv>1)assert.equal(RPG.level({xp:expected-1}),lv-1);
  }
- assert.equal(RPG.xpForLevel(100)-RPG.xpForLevel(90),4420);
- assert.equal(RPG.xpForLevel(200)-RPG.xpForLevel(90),126655);
+ assert.equal(RPG.xpForLevel(100)-RPG.xpForLevel(90),3095);
+ assert.equal(RPG.xpForLevel(200)-RPG.xpForLevel(90),88662);
+ assert.equal(RPG.xpForLevel(200),92203);
  assert.equal(RPG.level({xp:1e7}),200);
 });
 
-for(const version of [1,2,3,4])test('v'+version+' saves retain every level, relative progress, inactive crew and cap overflow exactly once',()=>{
+for(const version of [1,2,3,4,5])test('v'+version+' saves keep the full v5 total, inactive crew and overflow, exactly once',()=>{
  const old=previousThresholds[version-1]();
  let lv=1;
  for(let xp=0;xp<=old[200]+10;xp++){
   const state={crew:{luffy:{xp},nami:{xp:old[100],wing:'wisdom'}}};
   if(version>1)state.xpCurveVersion=version;
-  if(lv<200 && xp>=old[lv+1])lv++;
-  assert.equal(RPG.savedLevel(xp,version),lv);
+  if(lv<200&&xp>=old[lv+1])lv++;
   RPG.upgradeExperience(state);
-  assert.equal(state.xpCurveVersion,5);
+  assert.equal(state.xpCurveVersion,6);
   const converted=state.crew.luffy.xp;
-  assert.equal(RPG.savedLevel(converted,state.xpCurveVersion),lv);
-  const displayed=RPG.legacyDisplayXp(converted,version);
-  assert.equal(RPG.savedLevel(displayed,version),lv);
-  assert.equal(displayed,xp);
-  if(version===1)assert.equal(RPG.legacyDisplayXp(converted),xp);
-  if(lv<(version===1?85:90))assert.equal(converted,xp);
-  else if(lv===200)assert.equal(converted-RPG.xpForLevel(200),xp-old[200]);
+  if(version===5||lv<(version===1?85:90))assert.equal(converted,xp);
+  else if(lv===200)assert.equal(converted-v5[200],xp-old[200]);
   else{
    const ratio=(xp-old[lv])/(old[lv+1]-old[lv]);
-   const step=RPG.xpForLevel(lv+1)-RPG.xpForLevel(lv);
-   assert.ok(Math.abs(converted-RPG.xpForLevel(lv)-step*ratio)<0.500001);
+   assert.ok(Math.abs(converted-v5[lv]-(v5[lv+1]-v5[lv])*ratio)<0.500001);
   }
+  const current=RPG.level(state.crew.luffy);
+  assert.ok(current>=lv);
+  assert.equal(RPG.savedLevel(xp,version),current);
+  assert.equal(RPG.savedLevel(converted,6),current);
+  const displayed=RPG.legacyDisplayXp(converted,version);
+  assert.ok(displayed>=old[current]&&(current===200||displayed<old[current+1]));
+  if(version===1)assert.equal(RPG.legacyDisplayXp(converted),displayed);
+  assert.equal(state.crew.nami.xp,v5[100]);
   assert.equal(RPG.activeWing(state.crew.nami),'wisdom');
   RPG.upgradeExperience(state);
   assert.equal(state.crew.luffy.xp,converted);
  }
 });
 
-for(const version of [2,3,4])test('the server uses the same thresholds and serves v'+version+' tabs XP in their own units',()=>{
+test('retroactive levels add spendable points and unlock wings without resetting allocated stats',()=>{
+ const {state,c}=account();
+ state.xpCurveVersion=5;
+ c.xp=v5[99];c.stats=[51,40,0,7];
+ assert.equal(RPG.savedLevel(c.xp,5),101);
+ RPG.poolInventory(state);
+ assert.equal(RPG.level(c),101);
+ assert.deepEqual(c.stats,[51,40,0,7]);
+ assert.equal(RPG.level(c)-1-RPG.spentGrowth(c),2);
+ choose(state,'wisdom');
+ RPG.command(state,'stat',null,0);
+ RPG.command(state,'stat',null,1);
+ RPG.poolInventory(state);
+ assert.throws(()=>RPG.command(state,'stat',null,3));
+ assert.equal(c.xp,v5[99]);
+});
+
+for(const version of [1,2,3,4,5,6])test('the server serves current hero and pet levels to v'+version+' tabs without rewriting saved XP',()=>{
  const source=read('supabase/functions/baba-game-rpg/index.ts');
  const server=runInNewContext(source.slice(0,source.indexOf('import { createClient }'))+'\nRPG');
  const view=runInNewContext(source.slice(source.indexOf('const view=({state,revision,giftOpen})'),source.indexOf('const usedBeforeStamina='))+'\nview',
    {RPG:server,input:{xpCurveVersion:version},day:'test'});
- const prior=previousThresholds[version-1]();
+ const prior=version<6?previousThresholds[version-1]():null;
  for(let lv=1;lv<=200;lv++){
-  assert.equal(server.xpForLevel(lv),RPG.xpForLevel(lv));
-  const state={xpCurveVersion:version,crew:{nami:{xp:prior[lv]}}};
+  const xp=RPG.xpForLevel(lv);
+  assert.equal(server.xpForLevel(lv),xp);
+  const state={xpCurveVersion:5,crew:{nami:{xp,pets:{xp:{kkul:xp}}}}};
   server.upgradeExperience(state);
-  assert.equal(view({state}).rpg.crew.nami.xp,prior[lv]);
-  assert.equal(state.crew.nami.xp,RPG.xpForLevel(lv));
+  const displayed=view({state}).rpg.crew.nami;
+  assert.equal(displayed.xp,prior?prior[lv]:xp);
+  assert.equal(displayed.pets.xp.kkul,displayed.xp);
+  assert.equal(state.crew.nami.xp,xp);
+  assert.equal(state.crew.nami.pets.xp.kkul,xp);
  }
 });
 
@@ -263,8 +293,12 @@ test('harmony and strength separately multiply reeling or health after gear and 
  Object.assign(c,{rod:'blackKnightRod',reel:'blackKnightReel',jig:'scholarJig',slots:['knightBelt8','heraclesRing']});
  const before=RPG.stats(c,fish),fight=RPG.fightStats(c,fish);
  choose(state,'harmony');
- close(RPG.stats(c,fish).wind,before.wind*1.25);
- close(RPG.fightStats(c,fish).line,fight.line/1.25);
+ // Harmony applies before the high-power reeling adjustment and drag floor.
+ const raw=before.wind*1.25;
+ close(RPG.stats(c,{...fish,legacyReeling:true}).wind,raw);
+ const excess=raw-3,wind=3+1.005*excess/(1.005+excess);
+ close(RPG.stats(c,fish).wind,wind);
+ close(RPG.fightStats(c,fish).line,fight.line*Math.max(.30,1/wind)*before.wind);
  assert.equal(RPG.stats(c,fish).maxHealth,before.maxHealth);
  const strong=account(100,'usopp');
  Object.assign(strong.c,{rod:c.rod,reel:c.reel,jig:c.jig,slots:c.slots});

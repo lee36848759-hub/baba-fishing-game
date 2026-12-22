@@ -134,8 +134,11 @@ test('independent stamina, late auto-feed and sleep do not use bread or block un
  c.condition.reel=100;
  c.condition.rod=0;
  assert.equal(RPG.rodPerformance(c),.5);
+ assert.throws(()=>roll(),/로드 내구도/);
+ assert.equal(RPG.petState(c).food,1);
+ c.condition.rod=100;
  const awake=roll();
- assert.equal(awake.castRodCondition,0);
+ assert.equal(awake.castRodCondition,100);
  command('unequipPet','daol');
  assert.equal(RPG.powerHookMax(c,awake).chance,1/16);
  near(RPG.powerHookMax(c,awake).cap,.41);
@@ -227,6 +230,20 @@ test('the last charged trip keeps its 41% ceiling after unequipping and leaves a
    }
    assert.equal(count,expected);
   }
+ }
+});
+test('the retroactive discount applies to active and resting pets without spending or awarding XP',()=>{
+ const {s,c}=player('tan');
+ s.xpCurveVersion=5;
+ c.pets.owned.kkul=3;
+ c.pets.xp={tan:3961,kkul:130196};
+ const before=copy(c.pets);
+ for(let i=0;i<2;i++){
+  RPG.poolInventory(s);
+  assert.deepEqual(copy(c.pets),before);
+  assert.equal(RPG.petLevel(c,'tan'),92);
+  assert.equal(RPG.petLevel(c,'kkul'),200);
+  assert.equal(RPG.petProgress(c,'tan').earned,81);
  }
 });
 test('pet XP starts at zero on legacy saves and uses every character threshold without rounding the bonus',()=>{
