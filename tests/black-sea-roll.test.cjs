@@ -117,7 +117,7 @@ test('each road fight independently rolls mega at the common threshold and award
     const {state,hero,roll}=trip(85);
     const xp=hero.xp;
     let draws=0;
-    const megaRandom=()=>(draws++===0?firstMega:bossMega)?RPG.megaChance-1e-9:RPG.megaChance;
+    const megaRandom=()=>(draws++===0?firstMega:bossMega)?RPG.megaChance-1e-9:RPG.megaChance+RPG.ultraChance;
     const {fish}=roll('blackRoad',[0,select(8,12)],.3,megaRandom);
     const second=fish.nextFight;
     for(const [catchFish,isMega,isBoss] of [[fish,firstMega,false],[second,bossMega,true]]){
@@ -156,7 +156,7 @@ test('both fights share one paid cast and buffs but only landed fish are awarded
   assert.equal(hero.meal.left, 20);
   assert.equal(hero.condition.rod, 0);
   assert.equal(hero.condition.reel, 0);
-  assert.equal(second.rodDamage, 0);
+  assert.equal(second.rodDamage, RPG.championWear(second));
   RPG.land(state, fish);
   assert.equal(hero.xp, xp + 2);
   assert.equal(hero.seen['blackRoad/' + fish.name], true);
@@ -179,20 +179,28 @@ test('road bosses keep native loot tables but apply the level 85 reduction only 
       if (source === 'scylla') native.push(name === waters.scylla[1] ? 0 : 0.9);
       const expected = trip(85).roll(source, native, draw).fish;
       assert.equal(expected.name, name);
-      // Below Lv.80 the native point still has the full chance. The crossing
-      // keeps sub-50 gear and scrap at full odds and halves other treasures.
-      if (!['sunkenGate','dreamIsland'].includes(source)) {
-        const cutoff=['kingdom','lighthouse'].includes(source)?.275:.25;
-        const keep=id=>{
-          if(!RPG.newsItem(id))return true;
-          const {type,level}=RPG.goods[id];
-          return type==='scrap'||(type!=='part'&&level<50)||draw<cutoff;
-        };
-        if(!keep(expected.drop))expected.drop=null;
-        if(!keep(expected.extraDrop))expected.extraDrop=null;
-        if(expected.kingdomDrops)expected.kingdomDrops=expected.kingdomDrops.filter(keep);
-        expected.announce=RPG.newsItem(expected.drop);
+      // The crossing uses Lv.85 retention. Unlike the old second draw,
+      // reducing a boss weight now reopens the common slot below it.
+      if(source==='egghead'||source==='lighthouse'){
+        const robot=source==='egghead',bossRate=robot?.3125:.1,point=robot?1:1.1;
+        const bossItem=robot?'metalNecklace':'afterglowRod';
+        const ordinary=(1-bossRate)*point,find=1.25;
+        const lowAccessories=.0082*find;
+        const highAccessories=(robot?0:.0008)*find;
+        const empty=1-lowAccessories-highAccessories;
+        const start=bossRate*point/2+ordinary*(lowAccessories+highAccessories/2+empty*.0012*find);
+        const scrap=ordinary*empty*(.06-.0012)*find;
+        if(draw<bossRate*point/2)expected.drop=bossItem;
+        else if(draw>=start&&draw<start+scrap)expected.drop=draw<start+scrap/2?'rustRod':'rustReel';
+        else if(draw>=start+scrap+.003*find*ordinary)expected.drop=null;
+        if(robot&&draw>=.006)expected.extraDrop=null;
       }
+      const limits={blackKnightRod:.000165,blackKnightReel:.000165,blackKnightSpearTip:.000165,
+        secretScroll:.055,ancientRoyalCrown:.0275,bladeNecklace:.0275};
+      if(source==='egghead')for(const id of Object.keys(limits))limits[id]=.00015;
+      if(['egghead','kingdom','lighthouse'].includes(source)&&expected.kingdomDrops)
+        expected.kingdomDrops=expected.kingdomDrops.filter(id=>draw<(limits[id]??1));
+      expected.announce=RPG.newsItem(expected.drop);
       // Independent treasures use the selected point even for fish from Lv.1.
       if(expected.kingdomDrops)expected.kingdomDrops=expected.kingdomDrops.filter(id=>!RPG.cursedGear.includes(id)&&id!=='christopherRing');
       if(draw<3*RPG.cursedRate){
@@ -225,7 +233,7 @@ test('45 armored fish start at large size and can upgrade to champion, plus a se
   }
 });
 
-test('black seahorse awards each accessory independently at 2.5% with fixed inclusive rolls', () => {
+test('black seahorse awards each accessory independently at 5% with fixed inclusive rolls', () => {
   function drops(choices, ring = false) {
     const setup = hero => { if (ring) hero.slots[0] = 'guardianRing30'; };
     const { calls } = trip(90, setup).roll('blackSea', [0]);
@@ -242,10 +250,10 @@ test('black seahorse awards each accessory independently at 2.5% with fixed incl
     }
     return [...fish.kingdomDrops];
   }
-  assert.deepEqual(drops([.025, .025]), []);
-  assert.deepEqual(drops([.024999, 0, .025]), ['guardianRing30']);
-  assert.deepEqual(drops([.025, .024999, 0]), ['knightBelt5']);
+  assert.deepEqual(drops([.05, .05]), []);
+  assert.deepEqual(drops([.049999, 0, .05]), ['guardianRing30']);
+  assert.deepEqual(drops([.05, .049999, 0]), ['knightBelt5']);
   assert.deepEqual(drops([.01, .999999, .01, .999999]), ['guardianRing60', 'knightBelt10']);
-  assert.deepEqual(drops([.032499, 0, .032499, 0], true), ['guardianRing30', 'knightBelt5']);
-  assert.deepEqual(drops([.032501, .032501], true), []);
+  assert.deepEqual(drops([.064999, 0, .064999, 0], true), ['guardianRing30', 'knightBelt5']);
+  assert.deepEqual(drops([.065001, .065001], true), []);
 });

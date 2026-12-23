@@ -79,8 +79,9 @@ test('joining the cup uses the discounted level without rewriting an existing v5
  state.xpCurveVersion=5;
  player.xp=7961;
  await join();
- assert.equal(row.kit.angler.xp,7961);
- assert.equal(RPG.level(row.kit.angler),102);
+ assert.equal(player.xp,7961);
+ assert.equal(row.kit.angler.xp,RPG.legacyDisplayXp(player.xp,8));
+ assert.equal(RPG.level(row.kit.angler),106);
  assert.equal(Object.hasOwn(args[0],'xp'),false);
 });
 test('both cup modes require working tackle before creating or joining a room',async()=>{

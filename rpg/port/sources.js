@@ -114,7 +114,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
   add([id],['crystalCastle'],{boss,extra:'두 기사를 모두 잡으면 획득 가능'});
  }
  for(const id of RPG.crystalMaterials){
-  add([id],['crystalCastle'],{native:false,extra:'뿔고래를 낚으면 획득 가능',
+  add([id],['crystalCastle'],{native:false,extra:'뿔고래 한 마리당 수정 4종 중 1개 확정',
    use:'크리스탈 연구실 제작 재료 · 로드 '+RPG.crystalRecipes.crystalRod[id]+'개 / 릴 '+RPG.crystalRecipes.crystalReel[id]+'개'});
  }
  for(const [id,recipe] of Object.entries(RPG.crystalRecipes)){
@@ -131,7 +131,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
  add(['kuwaJig'],['kuwaIsland'],{craft:'쿠와 열매 5개로 소모용 지그 2개 교환'});
  add(['kuwaPendant'],['kuwaIsland'],{craft:'쿠와 열매 100개로 이장님에게 제작'});
  add(['soulEssence'],['witchIsland'],{extra:'보스 등급에 따라 1~5개',use:'세리의 공방에서 구슬·모자·망토 제작'});
- add(['witchFragment'],['witchIsland'],{extra:'마녀의 섬 보스 처치 시 획득 가능',use:'세리의 공방에서 모자·망토 제작'});
+ add(['witchFragment'],['witchIsland'],{extra:'마녀의 섬 보스 처치 시 '+RPG.witchFragmentChance*100+'% 확률로 1개 획득',use:'세리의 공방에서 모자·망토 제작'});
  for(const [id,recipe] of Object.entries(RPG.witchRecipes)){
   const parts=Object.entries(recipe).filter(([,n])=>n).map(([part,n])=>RPG.goods[part].name+' '+n+'개');
   add([id],['witchIsland'],{craft:'세리의 공방 제작',extra:parts.join(' · ')});

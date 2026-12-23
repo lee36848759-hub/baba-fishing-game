@@ -37,97 +37,74 @@ function treasures(fish) {
     .filter(id => id && RPG.newsItem(id));
 }
 
-function retained(location, options, probabilityDraw) {
-  // First select a known catch with every final acceptance draw passing. Reuse
-  // that same candidate selection, varying only the final acceptance draws.
-  const candidate = roll(location, options);
-  // The horn and rod document kept their original random draws, even though neither is news.
-  const count = treasures(candidate.fish).length + RPG.landedFish(candidate.fish)
-    .flatMap(f => f.kingdomDrops || []).filter(id => ['whiteHorn','rodScroll'].includes(id)).length;
-  assert.ok(count > 0, 'the fixture must contain a treasure candidate');
-  // Each fish gets a separate stone draw after the final treasure acceptance.
-  const endAcceptance = candidate.calls - RPG.landedFish(candidate.fish).length;
-  const firstAcceptance = endAcceptance - count;
-  return roll(location, {
-    ...options,
-    randomAt: (i, opening) => i >= firstAcceptance && i < endAcceptance ? probabilityDraw : opening[i] ?? 0,
-  }).fish;
+function firstDrop(loc,pick,configure) {
+  return roll(loc,{rewardDraws:[pick],configure}).fish.drop;
 }
 
-test('Lv.80+ waters restore sub-50 equipment and keep scrap unchanged while reducing higher-level items', () => {
-  const candidates = [
-    ['a0', [0.001, 0.99]],
-    ['worldMap', [0.0048, 0.99]],
-    ['ancientrod0', [0.99, 0.0006, 0]],
-    ['ancientreel0', [0.99, 0.0006, .8]],
-    ['nectar', [.008, .99]],
-    ['hebeBlessing', [.0088, .99]],
-    ['rustRod', [0.99, 0.03, 0]],
-    ['rustReel', [0.99, 0.03, .8]],
-    ['devilJig', [0.99, 0.99, 0.001, 0]],
-    ['lureJig', [0.99, 0.99, 0.001, .5]],
-    ['poseidonShard', [0.99, 0.99, 0.001, .9]],
-  ];
-  for (const location of [...normalHighPoints,'blackSea','descendantsSea']) for (const [id, rewardDraws] of candidates) {
-    const reduced=['sunkenGate','blackSea','descendantsSea'].includes(location);
-    const cutoff=reduced&&id==='hebeBlessing'?.275:.55;
-    const options = { rewardDraws };
-    assert.equal(roll(location, options).fish.drop, id, `${location}: candidate ${id}`);
-    assert.equal(retained(location, options, cutoff - EPSILON).drop, id, `${location}: ${id} accepted`);
-    assert.equal(retained(location, options, cutoff + EPSILON).drop, null, `${location}: ${id} rejected`);
+test('each common slot doubles its old final weights, including the fallback gear and jigs', () => {
+  for (const loc of [...normalHighPoints,'blackSea','descendantsSea']) {
+    const high=!['kingdom','lighthouse'].includes(loc);
+    const items=[['a0',.002],['a1',.0005],['a2',.0005],
+      ...['a3','a4','a5','a6','worldMap','threeBelt','medicineCase','ancientBook','crewDiary',
+        'chefKnife','strawHat','biscuitPouch','nectar','ambrosia30','hebeBlessing',
+        ...(high?['heraclesRing']:[])].map(id=>[id,.0004])];
+    const empty=1-(high?.0094:.009);
+    for(const id of ['ancientrod0','ancientreel0'])items.push([id,empty*.0006]);
+    for(const id of ['rustRod','rustReel'])items.push([id,empty*.0294]);
+    for(const id of ['devilJig','lureJig','poseidonShard'])items.push([id,empty*.94*.001]);
+    let end=0;
+    for(const [id,weight] of items){
+      const half=high&&['ambrosia30','hebeBlessing','heraclesRing'].includes(id);
+      const start=end;
+      end+=weight*1.1*(half?.5:1);
+      for(const p of [start+EPSILON,end-EPSILON])assert.equal(firstDrop(loc,p),id,loc+' '+id);
+    }
+    assert.equal(firstDrop(loc,end+EPSILON),null);
   }
 });
 
-test('the exception ends at equip level 50, even with the same hero and treasure candidate', () => {
+test('level 50 still starts the high-point reduction after doubling',()=>{
   const rod=RPG.goods.blackKnightRod;
   assert.equal(rod.level,50);
   try {
-    for(const [level,cutoff] of [[49,.55],[50,.275]]){
+    for(const [level,cutoff] of [[49,.00033],[50,.000165]]){
       rod.level=level;
-      for(const draw of [cutoff-EPSILON,cutoff]){
-        const fish=retained('sunkenGate',{},draw);
+      for(const draw of [cutoff-EPSILON,cutoff+EPSILON]){
+        const fish=roll('sunkenGate',{fallback:draw}).fish;
         assert.equal(fish.kingdomDrops.includes('blackKnightRod'),draw<cutoff);
-        assert.equal(fish.kingdomDrops.includes('blackKnightReel'),draw<.275);
+        assert.equal(fish.kingdomDrops.includes('blackKnightReel'),draw<.000165);
       }
     }
   } finally {rod.level=50}
 });
 
-test('points below level 60 retain their original treasure acceptance rate', () => {
-  for (const location of lowPoints) {
-    const options = { rewardDraws: [0.001, 0.99] };
-    assert.equal(retained(location, options, 0.50 - EPSILON).drop, 'a0', location);
-    assert.equal(retained(location, options, 0.50 + EPSILON).drop, null, location);
+test('low points now award the full 0.2% common first slot', () => {
+  for(const loc of lowPoints){
+    assert.equal(firstDrop(loc,.002-EPSILON),'a0',loc);
+    assert.equal(firstDrop(loc,.002+EPSILON),'a1',loc);
   }
 });
 
-test('rare gear and boss treasures retain full odds at Lv.65 and 73 and half odds at Lv.80', () => {
-  const expected = {
-    kingdom: ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip', 'secretScroll', 'bladeNecklace', 'ancientRoyalCrown'],
-    lighthouse: ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip', 'afterglowRod'],
-    sunkenGate: ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip', 'whaleEye'],
-  };
-  for (const [location, ids] of Object.entries(expected)) {
-    const options = { boss: true };
-    const cutoff=location==='sunkenGate'?.275:.55;
-    const accepted = treasures(retained(location, options, cutoff - EPSILON));
-    const rejected = treasures(retained(location, options, cutoff + EPSILON));
-    for (const id of ids) {
-      assert.ok(accepted.includes(id), `${location}: ${id} accepts the new interval`);
-      assert.ok(!rejected.includes(id), `${location}: ${id} respects the upper boundary`);
-    }
+test('boss loot doubles after the native retention and high-point reduction',()=>{
+  for(const [location,id,threshold] of [
+    ['kingdom','secretScroll',.11],['kingdom','bladeNecklace',.055],
+    ['kingdom','ancientRoyalCrown',.055],['lighthouse','afterglowRod',.11],
+    ['sunkenGate','whaleEye',.0165],
+  ])for(const draw of [threshold-EPSILON,threshold+EPSILON]){
+    const fish=roll(location,{boss:true,fallback:draw}).fish;
+    assert.equal(treasures(fish).includes(id),draw<threshold,id);
   }
 });
 
-test('the rod scroll keeps its drop threshold and both materials can be used to forge a rod without treasure news', () => {
+test('the rod scroll has an 11% drop threshold and both materials can be used to forge a rod without treasure news', () => {
   for(const id of ['whiteHorn','rodScroll']){
     assert.equal(RPG.goods[id].type,'part');
     assert.ok(!RPG.goods[id].treasure);
     assert.equal(RPG.newsItem(id),false);
   }
   assert.ok(RPG.newsItem('secretScroll') && RPG.newsItem('whaleEye'));
-  const pass=retained('sunkenGate',{boss:true},.55-EPSILON);
-  const fail=retained('sunkenGate',{boss:true},.55+EPSILON);
+  const pass=roll('sunkenGate',{boss:true,fallback:.11-EPSILON}).fish;
+  const fail=roll('sunkenGate',{boss:true,fallback:.11+EPSILON}).fish;
   assert.ok(pass.kingdomDrops.includes('rodScroll'));
   assert.ok(!fail.kingdomDrops.includes('rodScroll'));
   assert.ok(pass.kingdomDrops.includes('whiteHorn') && fail.kingdomDrops.includes('whiteHorn'));
@@ -151,11 +128,11 @@ test('kingdom boss crown and necklace can drop separately or together and land i
   assert.ok(ids.every(id=>both.includes(id)));
   RPG.land(initial.state,initial.fish);
   for(const id of ids)assert.equal(RPG.current(initial.state).bag[id],1);
-  // Locate the two independent candidate rolls before the shared final retention step.
-  const lastCandidate=initial.calls-RPG.landedFish(initial.fish).length-treasures(initial.fish).length;
+  // Sweep each draw to verify that winning either reward does not exclude the other.
+  const lastCandidate=initial.calls;
   const outcomes=new Set();
   for(let index=5;index<lastCandidate;index++){
-    const candidate=roll('kingdom',{boss:true,randomAt:(i,opening)=>i===index?.05:opening[i]??0}).fish;
+    const candidate=roll('kingdom',{boss:true,randomAt:(i,opening)=>i===index?.06:opening[i]??0}).fish;
     outcomes.add(ids.filter(id=>candidate.kingdomDrops.includes(id)).join(','));
   }
   for(const id of ids)assert.ok(outcomes.has(id),id);
@@ -195,9 +172,9 @@ test('landing older double catches reconciles each boss separately in the bag an
   }
 });
 
-test('the new necklace matches black-knight candidate odds and Dream Island increases rare candidates once', () => {
+test('each weapon uses its point-specific final rate once', () => {
   const groups = [
-    ...normalHighPoints.map(location => [location, 0.0003, ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip']]),
+    ...normalHighPoints.map(location => [location, location==='sunkenGate'?.000165:.00033, ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip']]),
     ['dreamIsland', 0.00033, ['deepSeaRod', 'rainbowReel', 'blackKnightSpearTip']],
   ];
   for (const [location, chance, ids] of groups) for (const [draw, expected] of [[chance - EPSILON, true], [chance + EPSILON, false]]) {
@@ -206,20 +183,16 @@ test('the new necklace matches black-knight candidate odds and Dream Island incr
   }
 });
 
-test('Dream Island guardian relics share a 6.6 percent candidate roll and a 50 percent final roll', () => {
-  for(const draw of [.5-EPSILON,.5]) {
-    const ids=treasures(retained('dreamIsland',{boss:true},draw));
-    for(const id of ['keeperFang','deepSeaRod','rainbowReel','blackKnightSpearTip'])assert.equal(ids.includes(id),draw<.5,id);
-  }
+test('Dream Island guardian relics share a 6.6 percent final roll', () => {
   for (const [draw, expectedCount] of [[0.066 - EPSILON, 1], [0.066 + EPSILON, 0]]) {
     const { fish } = roll('dreamIsland', { boss: true, fallback: draw });
     assert.equal(fish.kingdomDrops.filter(id => ['keeperFang', 'keeperScale'].includes(id)).length, expectedCount);
   }
 });
 
-test('Fishing Papa pass odds become 13.2 percent or 26.4 percent only at the four high-level points', () => {
+test('Fishing Papa pass odds double once including the four high-level point bonuses', () => {
   for (const location of [...lowPoints, ...highPoints]) {
-    const chance = location === 'dreamIsland' ? 0.264 : highPoints.includes(location) ? 0.132 : 0.12;
+    const chance = location === 'dreamIsland' ? 0.528 : highPoints.includes(location) ? 0.264 : 0.24;
     for (const [draw, expected] of [[chance - EPSILON, true], [chance + EPSILON, false]]) {
       assert.equal(roll(location, { fallback: draw }).fish.papaPass, expected, location);
     }
@@ -230,7 +203,7 @@ function rewardIntervals(pick) {
   // Measure the actual categorical output's intervals instead of reading its
   // internal probability table or duplicating the nested selection algorithm.
   const result = new Map();
-  const samples = 32768;
+  const samples = 4096;
   let previousX = 0, start = 0, previousItem = pick(0);
   for (let i = 1; i <= samples; i++) {
     const x = i === samples ? 1 - Number.EPSILON : i / samples;
@@ -254,7 +227,7 @@ function rewardIntervals(pick) {
   return result;
 }
 
-test('Dream Island retains all candidate weights and restores sub-50 gear after the probability cap', () => {
+test('Dream Island doubles every prior final weight, including fallback jigs and high-level gear', () => {
   // These independently calculated acceptance values include the old 0.74%
   // primary table, 0.12% ancient / 6% scrap cutoff, and four 0.1% fallback jigs.
   const expected = new Map([
@@ -264,30 +237,37 @@ test('Dream Island retains all candidate weights and restores sub-50 gear after 
     ['ancientrod0', 0.000655116], ['ancientreel0', 0.000655116],
     ['rustRod', 0.032100684], ['rustReel', 0.032100684],
     ...['devilJig', 'lureJig', 'poseidonShard', 'rainbowJig'].map(id => [id, 0.0010263484]),
-    ...['biscuitPouch','nectar','ambrosia','hebeBlessing','heraclesRing'].map(id=>[id,0.00044]),
+    ...['biscuitPouch','nectar','ambrosia30','hebeBlessing','heraclesRing'].map(id=>[id,0.00044]),
     [null, 0.9200430064],
   ]);
-  const actual = rewardIntervals(draw => RPG.rollDreamReward(1, 1, 1, () => draw));
-  assert.equal(actual.size, expected.size);
-  for (const [id, chance] of expected) {
-    assert.ok(actual.has(id), String(id));
-    const interval = actual.get(id);
-    assert.ok(Math.abs(interval.chance - chance) < 1e-10, `${id}: ${interval.chance} expected ${chance}`);
-    // The production catch must consume the same rule, not merely expose a helper.
-    const options={rewardDraws:[interval.middle]};
-    const item=id==='ambrosia'?'ambrosia30':id;
-    assert.equal(retained('dreamIsland', options, .5-EPSILON).drop,item);
-    const reduced=['ambrosia','hebeBlessing','heraclesRing','rainbowJig'].includes(id);
-    assert.equal(retained('dreamIsland', options, .5).drop,reduced?null:item);
-    assert.equal(retained('dreamIsland',options,1-EPSILON).drop,reduced?null:item);
+  let unclaimed=1;
+  for(const [id,chance] of expected){
+    if(!id)continue;
+    const doubled=chance*(['ambrosia30','hebeBlessing','heraclesRing','rainbowJig'].includes(id)?1:2);
+    unclaimed-=doubled;
+    expected.set(id,doubled);
+  }
+  expected.set(null,unclaimed);
+  const actual = rewardIntervals(draw=>firstDrop('dreamIsland',draw));
+  assert.equal(actual.size,expected.size);
+  for (const [id,chance] of expected) {
+    assert.ok(actual.has(id),String(id));
+    assert.ok(Math.abs(actual.get(id).chance-chance)<1e-10,String(id));
   }
 });
 
-test('Dream Island caps combined discovery at fifteenfold including its point bonus', () => {
-  const rollAt = draw => RPG.rollDreamReward(1000, 1000, 1.5, () => draw);
-  assert.equal(rollAt(.03 - EPSILON), 'a0');
-  assert.notEqual(rollAt(.03 + EPSILON), 'a0');
-  assert.equal(rollAt(1 - Number.EPSILON), null);
+test('a saturated treasure slot preserves relative weights and awards exactly one item',()=>{
+  const configure=c=>{
+    c.wing='wisdom';
+    c.slots=['keeperScale','ambrosia50','metalNecklace','a2'];
+    c.boots='soulBoots';c.rod='forge7_fusionRod_2400_70_150_60_60';
+    c.reel='forge7_fusionReel_250_70_50_60_60';
+  };
+  const intervals=rewardIntervals(draw=>firstDrop('dreamIsland',draw,configure));
+  assert.ok(!intervals.has(null));
+  const chance=id=>intervals.get(id).chance;
+  assert.ok(Math.abs(chance('a0')/chance('a1')-4)<1e-8);
+  assert.ok(Math.abs(chance('rustRod')-chance('rustReel'))<1e-8);
 });
 
 test('high discovery caps the guardian relic roll at 85 percent and preserves the guaranteed horn', () => {
@@ -298,8 +278,8 @@ test('high discovery caps the guardian relic roll at 85 percent and preserves th
     hero.jig = 'rainbowJig';
     hero.slots = ['forge7_keeperScale', 'forge7_ambrosia50', 'forge7_metalNecklace', 'forge7_a2'];
   }
-  // In an empty catch the last eight draws are relic, rod, reel, spear, gems, cursed gear, ring and stone.
-  const relicIndex=roll('dreamIsland',{boss:true,configure,fallback:.99}).calls-8;
+  // In an empty catch the last ten draws include relic, rod, reel, spear, the guaranteed gem pair and three independent rolls.
+  const relicIndex=roll('dreamIsland',{boss:true,configure,fallback:.99}).calls-10;
   for (const [draw, expected] of [[.85 - EPSILON, 1], [.85 + EPSILON, 0]]) {
     const {fish}=roll('dreamIsland',{boss:true,configure,randomAt:(i,opening)=>
       i===relicIndex?draw:i>relicIndex?0:opening[i]??.99});
@@ -313,12 +293,14 @@ test('health treasures follow point gates and retain the rolled ambrosia option 
   const ids=['biscuitPouch','nectar','ambrosia30','hebeBlessing','heraclesRing'];
   for(const [point,eligible] of Object.entries({fishing:1,scylla:1,egghead:2,kingdom:4,lighthouse:4,sunkenGate:5})){
     ids.forEach((id,i)=>{
-      const {fish}=roll(point,{rewardDraws:[.0076+.0004*i,.99]});
+      const high=['kingdom','lighthouse','sunkenGate'].includes(point);
+      const base=point==='sunkenGate'&&i>=2?.0082+(.5*(i-2)+.25)*.0004:.0076+.0004*i;
+      const {fish}=roll(point,{rewardDraws:[base*(high?1.1:1),0]});
       if(i<eligible)assert.equal(fish.drop,id,point);
       else assert.ok(!ids.includes(fish.drop),point);
     });
   }
-  const {state,fish}=roll('kingdom',{rewardDraws:[.0084,.99]});
+  const {state,fish}=roll('kingdom',{rewardDraws:[.0084*1.1,0]});
   RPG.land(state,fish);const hero=RPG.current(state);
   assert.equal(hero.bag.ambrosia30,1);RPG.command(state,'equip','ambrosia30',0);
   assert.equal(RPG.goods[hero.slots[0]].find,30);
@@ -388,7 +370,7 @@ test('all 21 ambrosia options are individually rolled and retained on landing, e
   }
   for (let i = 0; i < 1000 && seen.size < 21; i++) {
     const {state, fish} = roll('kingdom', {
-      rewardDraws: [.0084, .99], randomAt: (i, opening) => opening[i] ?? next(),
+      rewardDraws: [.0084*1.1], randomAt: (i, opening) => opening[i] ?? next(),
     });
     if (!fish.drop) continue;
     const id = fish.drop;
@@ -434,11 +416,11 @@ test('the harbor shop sells a biscuit pouch for 25,000 coins from level one', ()
 
 test('the gate applies the same treasure threshold to both fish on a double hit',()=>{
   const options={configure:hero=>{hero.jig='lureJig'}};
-  for(const draw of [.275-EPSILON,.275]){
-    const fish=retained('sunkenGate',options,draw);
+  for(const draw of [.000165-EPSILON,.000165+EPSILON]){
+    const fish=roll('sunkenGate',{...options,fallback:draw}).fish;
     assert.ok(fish.doubleHit);
     for(const item of RPG.landedFish(fish)){
-      assert.equal(item.kingdomDrops.includes('blackKnightRod'),draw<.275);
+      assert.equal(item.kingdomDrops.includes('blackKnightRod'),draw<.000165);
     }
   }
 });

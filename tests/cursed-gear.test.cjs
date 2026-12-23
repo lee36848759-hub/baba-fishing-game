@@ -97,7 +97,7 @@ test('forge and lab enhance only positive bonuses, with the penalty shown in the
 });
 test('per-piece weights start at the rocks and respect the selected point and discovery bonuses',()=>{
  const rate=R.cursedRate;
- assert.equal(rate,.0003);
+ assert.equal(rate,.0006);
  for(const loc of Object.keys(waters)){
   assert.equal(R.cursedPoint(loc),loc!=='fishing',loc);
   if(loc==='fishing'){
@@ -107,8 +107,11 @@ test('per-piece weights start at the rocks and respect the selected point and di
   const scale=loc==='dreamIsland'?2.2:['kingdom','lighthouse','sunkenGate','blackSea','descendantsSea'].includes(loc)?1.1:1;
   for(const bonus of [1,2,18]){
    const chance=rate*Math.min(15,bonus)*scale;
-   for(const [i,id] of ids.entries())assert.equal(R.rollCursedGear(loc,bonus,()=>chance*(i+.5)),id);
-   assert.equal(R.rollCursedGear(loc,bonus,()=>chance*3+1e-10),undefined);
+   for(const [i,id] of ids.entries()){
+    const end=chance*(i+1);
+    assert.equal(R.rollCursedGear(loc,bonus,()=>end-1e-10),id);
+    assert.equal(R.rollCursedGear(loc,bonus,()=>end+1e-10),ids[i+1]);
+   }
   }
  }
 });

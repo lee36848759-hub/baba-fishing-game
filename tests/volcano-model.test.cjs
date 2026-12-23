@@ -63,40 +63,40 @@ test('a double has two independent grades but only one material roll and one ham
  }
  assert.equal(RPG.smithHammerMisses(s),0);
  assert.ok(!c.bag.smithHammer&&!c.bag.obsidian);
- const f=cast(.03);
+ const f=cast(.06);
  assert.ok(f.doubleHit);RPG.land(s,f);
  assert.equal(RPG.smithHammerMisses(s),1);
  assert.equal(c.bag.obsidian,1);assert.equal(RPG.hasSmithHammer(c),false);
 });
 
 test('obsidian is available from the first landing, drops are independent of treasure boosts and unique to the point',()=>{
- for(const draw of [.029999,.03,.249999,.25,.99]){
+ for(const draw of [.059999,.06,.499999,.5,.99]){
   const {s,c,cast}=setup();
   c.reel=RPG.rollEpic('mobidonReel',fixed(.99));c.wing='wisdom';c.jig='rainbowJig';
   const f=JSON.parse(JSON.stringify(cast(draw)));
   assert.ok(!f.boss);
-  assert.equal(count(f,'smithHammer'),+(draw<.03));
-  assert.equal(count(f,'obsidian'),+(draw<.25));
+  assert.equal(count(f,'smithHammer'),+(draw<.06));
+  assert.equal(count(f,'obsidian'),+(draw<.50));
   RPG.land(s,f);
-  assert.equal(c.bag.obsidian||0,+(draw<.25));
-  assert.equal(RPG.hasSmithHammer(c),draw<.03);
+  assert.equal(c.bag.obsidian||0,+(draw<.50));
+  assert.equal(RPG.hasSmithHammer(c),draw<.06);
   const other=RPG.roll(s,'scientistIsland',waters,profiles,fixed(0));
   assert.equal(count(other,'smithHammer')+count(other,'obsidian')+count(other,'ignionScale'),0);
   assert.equal(count(other,'machineHeart'),1);
-  RPG.land(s,other);assert.equal(RPG.smithHammerMisses(s),+(draw>=.03));
+  RPG.land(s,other);assert.equal(RPG.smithHammerMisses(s),+(draw>=.06));
  }
 });
 
 test('Ignion alone doubles the hammer chance, keeping one scale and three obsidian',()=>{
- for(const draw of [.03,.059999,.06]){
+ for(const draw of [.06,.119999,.12]){
   const {c,s,cast}=setup();
   const f=cast(draw,.5,boss);
-  assert.equal(count(f,'smithHammer'),+(draw<.06));
+  assert.equal(count(f,'smithHammer'),+(draw<.12));
   RPG.land(s,f);
-  assert.equal(c.bag.smithHammer||0,+(draw<.06));
+  assert.equal(c.bag.smithHammer||0,+(draw<.12));
   assert.equal(c.bag.ignionScale,1);
   assert.equal(c.bag.obsidian,3);
-  if(draw<.06)assert.equal(count(cast(0,.5,boss),'smithHammer'),0);
+  if(draw<.12)assert.equal(count(cast(0,.5,boss),'smithHammer'),0);
  }
 });
 

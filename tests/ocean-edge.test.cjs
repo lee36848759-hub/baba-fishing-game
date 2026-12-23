@@ -179,6 +179,7 @@ test('production solo handler issues one reusable witch boss ticket at level 150
  assert.ok(selectableBosses.witchIsland.includes(packet.catch.name));
  assert.equal(packet.catch.loc,'witchIsland');assert.equal(packet.catch.boss,true);
  assert.ok(packet.catch.witchSource);assert.ok(packet.catch.witchEssence>0);
+ assert.equal(packet.catch.witchFragment,1);
  assert.equal((await call('start',{location:'witchIsland'})).catch.name,packet.catch.name);
  assert.equal(commits.length,1);
 });
@@ -263,7 +264,7 @@ test('a Lv.175 Ultra Ignion awards its scale, three obsidian and a rolled hammer
 
 test('server rolls obsidian before the smith unlocks, ignores claimed loot and counts completed trips once',async()=>{
  const location='volcanoIsland';
- for(const [draw,misses,ore,hammer] of [[.375,0,0,0],[.2,0,1,0],[.375,59,0,1]]){
+ for(const [draw,misses,ore,hammer] of [[.5,0,0,0],[.499999,0,1,0],[.06,0,1,0],[.059999,0,1,1],[.5,59,0,1]]){
   const {call,commits}=fixture(175,draw,{},misses);
   const entry=await call('start',{location,boss:'화산왕 이그니온',ultra:true});
   assert.equal(entry.catch.loc,location);

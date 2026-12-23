@@ -183,8 +183,8 @@ test('four fish or a forfeit after five earn nothing and cannot bank a weight re
  }
 });
 
-test('each fish rolls the compass at 0.05% with discovery frozen at launch',()=>{
- for(const [jig,threshold] of [['scholarJig',.0005],['rainbowJig',.00075]]){
+test('each fish rolls the compass at 0.1% with discovery frozen at launch',()=>{
+ for(const [jig,threshold] of [['scholarJig',.001],['rainbowJig',.0015]]){
   const {state,c,ticket}=cast({jig});
   const {trace}=play(ticket,5);
   c.jig=null;

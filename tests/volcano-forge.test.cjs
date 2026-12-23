@@ -52,7 +52,8 @@ test('the island story is replayable and the forge stays inaccessible while the 
  assert.ok(!n.volcanoForge.open);
  let entry=forge.introduce('guest');
  assert.ok(n.volcanoStory.hidden===false&&n.volcanoWorkshop.hidden);
- assert.match(n.volcanoQuest.textContent,/일반 어종.*3%.*이그니온.*6%.*60번째/);
+ assert.match(n.volcanoQuest.textContent,/일반 어종.*6%.*이그니온.*12%.*60번째/);
+ assert.match(n.volcanoSource.textContent,/일반 어종.*50%.*흑요석 1개.*이그니온.*3개/);
  await n.volcanoMake.onclick();
  n.volcanoClose.onclick();assert.equal(await entry,false);
  entry=forge.introduce('guest');n.volcanoAccept.onclick();

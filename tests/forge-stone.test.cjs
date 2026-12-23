@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 const read=p=>require('node:fs').readFileSync(__dirname+'/../'+p,'utf8');
 const {RPG,waters,profiles,PoseidonChain}=vm.runInNewContext(
  ['model','fish','dark/species','dark/engine','poseidon/species','poseidon/chain'].map(p=>read('rpg/'+p+'.js')).join('\n')+';({RPG,waters,profiles,PoseidonChain})');
-const rates={kingdom:.294,lighthouse:.294,sunkenGate:.35208,dreamIsland:.65832,blackSea:.35208,descendantsSea:.47286};
+const rates={kingdom:.588,lighthouse:.588,sunkenGate:.70416,dreamIsland:1,blackSea:.70416,descendantsSea:.94572};
 const stones=f=>(f.kingdomDrops||[]).filter(k=>k==='forgeStone').length;
 function cast(loc,finish=[],jig='j0'){
  const s=RPG.fresh();RPG.command(s,'create','nami');const c=RPG.current(s);
@@ -18,13 +18,13 @@ function cast(loc,finish=[],jig='j0'){
  assert.equal(c.bag.forgeStone,undefined);
  return {s,c,f};
 }
-test('each point starts at level 1 or uses the native gem discovery chance plus three percentage points',()=>{
+test('forge stone chances double after adding the three percentage points and cap at 100%',()=>{
  for(const loc of Object.keys(waters)){
   if(loc==='blackRoad')continue;
-  const threshold=rates[loc]??.294;
+  const threshold=rates[loc]??.588;
   assert.equal(RPG.forgeStoneChance(loc),threshold,loc);
   if(loc==='darkSea')continue;
-  for(const n of [0,1]){
+  for(const n of threshold===1?[1]:[0,1]){
    const {f,c,s}=cast(loc,Array(loc==='poseidonSea'?3:1).fill(threshold-n*1e-9));
    assert.equal(stones(f),n,loc);
    if(loc==='fishing')assert.equal(RPG.level(c),1);

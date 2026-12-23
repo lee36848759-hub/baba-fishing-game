@@ -46,7 +46,7 @@ test('mega threshold is five times the normal rate, a captain is always mega and
   assert.equal(roll(shoal(ticket),.099999).mega,true);
   assert.ok(!roll(shoal(ticket),.10).mega);
  }
- assert.equal(R.captainGearChance,.00002);
+ assert.equal(R.captainGearChance,.00004);
  for(const [i,id] of R.captainGear.entries()){
   const draw=(i+.5)*R.captainGearChance;
   assert.equal(R.rollCaptainGear(1,()=>draw),id);
@@ -55,9 +55,9 @@ test('mega threshold is five times the normal rate, a captain is always mega and
   assert.equal(captain.name,'해적선장');assert.ok(!captain.gemPouch);
   assert.deepEqual([...captain.kingdomDrops].filter(id=>R.captainGear.includes(id)),[id]);
  }
- assert.equal(R.rollCaptainGear(1,()=>.00008),undefined);
- assert.equal(R.rollCaptainGear(2,()=>.0001599),'soulNecklace');
- assert.equal(R.rollCaptainGear(2,()=>.00016),undefined);
+ assert.equal(R.rollCaptainGear(1,()=>.00016),undefined);
+ assert.equal(R.rollCaptainGear(2,()=>.0003199),'soulNecklace');
+ assert.equal(R.rollCaptainGear(2,()=>.00032),undefined);
 });
 
 test('a 1,000 kg ghost pays 200 coins and three gems with replacement, with no sale or price bonus',()=>{
@@ -122,7 +122,7 @@ test('Lv.100 boss bonuses follow the actual hook in a mixed pair, even for globa
   pair(()=>draw(size++));
   // Final draws on this ghost/captain pair: cursed gear x2, ghost gems x3,
   // Christopher's ring x2, forge stone x2. Use equal draws on either hook.
-  const tail=[.00045,.00045,.5,.5,.5,.00045,.00045,.40,.40];
+  const tail=[.0009,.0009,.5,.5,.5,.0009,.0009,.80,.80];
   let at=0;
   const f=pair(()=>at<size-9?draw(at++):tail.shift());
   assert.equal(tail.length,0);
@@ -139,16 +139,18 @@ test('Lv.100 boss bonuses follow the actual hook in a mixed pair, even for globa
  }
 });
 
-test('the captain doubles the common reward acceptance and pass without raising the discovery cap',()=>{
+test('the captain doubles its common reward and pass rates without raising the discovery cap',()=>{
  const {roll}=expedition();
- for(const [pick,expected] of [[.239999,true],[.24,false]]){
+ for(const [pick,expected] of [[.479999,true],[.48,false]]){
   assert.equal(roll(()=>pick,.5,'해적선장').papaPass,expected);
  }
- // An a0 candidate from the first hook is kept even just below 100%.
- const rolls=Array(13).fill(.00045).concat(.999999);
- assert.equal(roll(()=>rolls.shift()??.9,.5,'해적선장').drop,'a0');
+ // 0.2% base × 1.25 boss discovery × full retention × 2.
+ for(const [ticket,id] of [[.005-1e-12,'a0'],[.005+1e-12,'a1']]){
+  const rolls=[.9,.9,.9,ticket];
+  assert.equal(roll(()=>rolls.shift()??.9,.5,'해적선장').drop,id);
+ }
  for(const bonus of [15,30]){
-  const end=.00002*15*4;
+  const end=.00004*15*4;
   assert.equal(R.rollCaptainGear(bonus,()=>end-1e-9),'soulNecklace');
   assert.equal(R.rollCaptainGear(bonus,()=>end),undefined);
  }

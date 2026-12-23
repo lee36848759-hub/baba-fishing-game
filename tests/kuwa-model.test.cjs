@@ -182,9 +182,9 @@ test('paired catch, book and pet settle using the issued ticket even after a loa
  assert.equal(c.pets.xp.kkul,6);
  assert.equal(c.count,2);
 });
-test('baseline 0.05% is an independent roll per Kuwa fish, with 15x discovery cap and common loot',()=>{
- for(const [gear,rate] of [[{},.0005],[{boots:'captainBoots'},.001],
-  [{boots:'captainBoots',wing:'wisdom',jig:'rainbowJig',slots:['keeperScale','whaleEye','metalNecklace','a2']},.0075]]){
+test('baseline 0.1% is an independent roll per Kuwa fish, with 15x discovery cap and common loot',()=>{
+ for(const [gear,rate] of [[{},.001],[{boots:'captainBoots'},.002],
+  [{boots:'captainBoots',wing:'wisdom',jig:'rainbowJig',slots:['keeperScale','whaleEye','metalNecklace','a2']},.015]]){
   const {c,cast}=setup();Object.assign(c,gear);
   assert.ok(!cast(()=>rate).kingdomDrops?.includes('kuwaTreasure'));
   assert.ok(cast(()=>rate-1e-8).kingdomDrops.includes('kuwaTreasure'));

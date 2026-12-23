@@ -241,9 +241,9 @@ test('the retroactive discount applies to active and resting pets without spendi
  for(let i=0;i<2;i++){
   RPG.poolInventory(s);
   assert.deepEqual(copy(c.pets),before);
-  assert.equal(RPG.petLevel(c,'tan'),92);
+  assert.equal(RPG.petLevel(c,'tan'),94);
   assert.equal(RPG.petLevel(c,'kkul'),200);
-  assert.equal(RPG.petProgress(c,'tan').earned,81);
+  assert.equal(RPG.petProgress(c,'tan').earned,243);
  }
 });
 test('pet XP starts at zero on legacy saves and uses every character threshold without rounding the bonus',()=>{

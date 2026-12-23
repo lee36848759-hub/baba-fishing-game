@@ -61,36 +61,39 @@ function v7Thresholds(){
  for(let lv=101;lv<=200;lv++)prior[lv]=prior[lv-1]+Math.floor(((old[lv]-old[lv-1])*9+5)/10);
  return prior;
 }
-const v5=v5Thresholds(),v6=v6Thresholds(),v7=v7Thresholds();
-const previousThresholds=[legacyThresholds,v2Thresholds,v3Thresholds,v4Thresholds,v5Thresholds,v6Thresholds,v7Thresholds];
-test('every step is nondecreasing and the three proportional repairs never delay a level',()=>{
+function v8Thresholds(){
+ return Object.assign(v7Thresholds(),{9:18,89:3379,90:3535,100:6620,101:7076,102:7536,103:8001});
+}
+const v5=v5Thresholds(),v6=v6Thresholds(),v8=v8Thresholds();
+const previousThresholds=[legacyThresholds,v2Thresholds,v3Thresholds,v4Thresholds,v5Thresholds,v6Thresholds,v7Thresholds,v8Thresholds];
+test('every discounted step is positive, nondecreasing and never delays a level',()=>{
  assert.equal(RPG.wingLevel,100);
  assert.equal(RPG.maxLevel,200);
- assert.equal(RPG.xpCurveVersion,8);
- assert.equal(RPG.fresh().xpCurveVersion,8);
+ assert.equal(RPG.xpCurveVersion,9);
+ assert.equal(RPG.fresh().xpCurveVersion,9);
  const step=lv=>RPG.xpForLevel(lv+1)-RPG.xpForLevel(lv);
  assert.deepEqual([7,8,9,10,87,88,89,90,91,98,99,100,101,102,103,104,110,150,199].map(step),
-  [3,4,5,6,152,154,156,158,187,432,451,456,460,465,469,470,499,743,1210]);
- const fixes={9:18,89:3379,90:3535,100:6620,101:7076,102:7536,103:8001};
+  [3,3,4,5,130,131,133,135,160,368,376,377,378,379,380,381,399,594,968]);
  for(let lv=1;lv<=200;lv++){
-  const expected=fixes[lv]??v7[lv];
+  const expected=RPG.xpForLevel(lv);
+  if(lv<200)assert.ok(Number.isSafeInteger(step(lv))&&step(lv)>0);
   if(lv>1&&lv<200)assert.ok(step(lv)>=step(lv-1),'drop at '+lv);
-  assert.ok(expected<=v7[lv]);
-  assert.equal(RPG.xpForLevel(lv),expected);
+  assert.ok(expected<=v8[lv]);
+  assert.equal(RPG.legacyDisplayXp(expected,8),v8[lv]);
   assert.equal(RPG.level({xp:expected}),lv);
   if(lv>1)assert.equal(RPG.level({xp:expected-1}),lv-1);
  }
- for(const [start,end] of [[8,10],[88,91],[99,104]]){
-  assert.equal(RPG.xpForLevel(end)-RPG.xpForLevel(start),v7[end]-v7[start]);
+ for(const [start,end,pct] of [[1,101,85],[101,200,80]]){
+  assert.equal(RPG.xpForLevel(end)-RPG.xpForLevel(start),Math.round((v8[end]-v8[start])*pct/100));
  }
  assert.equal(v6[200],92203);
- assert.equal(RPG.xpForLevel(100),6620);
- assert.equal(RPG.xpForLevel(200)-RPG.xpForLevel(100),77030);
- assert.equal(RPG.xpForLevel(200),83650);
+ assert.equal(RPG.xpForLevel(100),5638);
+ assert.equal(RPG.xpForLevel(101),6015);
+ assert.equal(RPG.xpForLevel(200),67274);
  assert.equal(RPG.level({xp:1e7}),200);
 });
 
-for(const version of [1,2,3,4,5,6,7])test('v'+version+' saves keep the full XP total, inactive crew and overflow, exactly once',()=>{
+for(const version of [1,2,3,4,5,6,7,8])test('v'+version+' saves keep the full XP total, inactive crew and overflow, exactly once',()=>{
  const old=previousThresholds[version-1]();
  let lv=1;
  for(let xp=0;xp<=old[200]+10;xp++){
@@ -98,7 +101,7 @@ for(const version of [1,2,3,4,5,6,7])test('v'+version+' saves keep the full XP t
   if(version>1)state.xpCurveVersion=version;
   if(lv<200&&xp>=old[lv+1])lv++;
   RPG.upgradeExperience(state);
-  assert.equal(state.xpCurveVersion,8);
+  assert.equal(state.xpCurveVersion,9);
   const converted=state.crew.luffy.xp;
   if(version>=5||lv<(version===1?85:90))assert.equal(converted,xp);
   else if(lv===200)assert.equal(converted-v5[200],xp-old[200]);
@@ -109,11 +112,11 @@ for(const version of [1,2,3,4,5,6,7])test('v'+version+' saves keep the full XP t
   const current=RPG.level(state.crew.luffy);
   assert.ok(current>=lv);
   assert.equal(RPG.savedLevel(xp,version),current);
-  assert.equal(RPG.savedLevel(converted,8),current);
+  assert.equal(RPG.savedLevel(converted,9),current);
   const displayed=RPG.legacyDisplayXp(converted,version);
   assert.ok(displayed>=old[current]&&(current===200||displayed<old[current+1]));
   if(version===1)assert.equal(RPG.legacyDisplayXp(converted),displayed);
-  assert.equal(state.crew.nami.xp,version>=6?v6[100]:v5[100]);
+  assert.equal(state.crew.nami.xp,version>=5?old[100]:v5[100]);
   assert.equal(RPG.activeWing(state.crew.nami),'wisdom');
   RPG.upgradeExperience(state);
   assert.equal(state.crew.luffy.xp,converted);
@@ -124,14 +127,13 @@ test('retroactive levels add spendable points and unlock wings without resetting
  const {state,c}=account();
  state.xpCurveVersion=5;
  c.xp=v5[99];c.stats=[51,40,0,7];
- assert.equal(RPG.savedLevel(c.xp,5),101);
+ assert.equal(RPG.savedLevel(c.xp,5),104);
  RPG.poolInventory(state);
- assert.equal(RPG.level(c),101);
+ assert.equal(RPG.level(c),104);
  assert.deepEqual(c.stats,[51,40,0,7]);
- assert.equal(RPG.level(c)-1-RPG.spentGrowth(c),2);
+ assert.equal(RPG.level(c)-1-RPG.spentGrowth(c),5);
  choose(state,'wisdom');
- RPG.command(state,'stat',null,0);
- RPG.command(state,'stat',null,1);
+ for(let i=0;i<5;i++)RPG.command(state,'stat',null,i%2);
  RPG.poolInventory(state);
  assert.throws(()=>RPG.command(state,'stat',null,3));
  assert.equal(c.xp,v5[99]);
@@ -148,22 +150,22 @@ test('a v6 account receives the extra levels and points once, including a restin
  active.pets={owned:{tan:1,kkul:2},active:'tan',food:0,xp:{tan:v6[199],kkul:v6[150]}};
  for(let i=0;i<2;i++){
   RPG.poolInventory(state);
-  assert.equal(RPG.level(c),154);
-  assert.equal(RPG.level(c)-1-RPG.spentGrowth(c),4);
+  assert.equal(RPG.level(c),165);
+  assert.equal(RPG.level(c)-1-RPG.spentGrowth(c),15);
   assert.equal(RPG.level(active),200);
   assert.equal(active.xp,90859);
   assert.equal(RPG.petLevel(active,'tan'),200);
   assert.equal(RPG.petProgress(active,'kkul').xp,38991);
-  assert.equal(RPG.petLevel(active,'kkul'),154);
+  assert.equal(RPG.petLevel(active,'kkul'),165);
  }
 });
 
-for(const version of [1,2,3,4,5,6,7,8])test('the server serves current hero and pet levels to v'+version+' tabs without rewriting saved XP',()=>{
+for(const version of [1,2,3,4,5,6,7,8,9])test('the server serves current hero and pet levels to v'+version+' tabs without rewriting saved XP',()=>{
  const source=read('supabase/functions/baba-game-rpg/index.ts');
  const server=runInNewContext(source.slice(0,source.indexOf('import { createClient }'))+'\nRPG');
  const view=runInNewContext(source.slice(source.indexOf('const view=({state,revision,giftOpen})'),source.indexOf('const usedBeforeStamina='))+'\nview',
    {RPG:server,input:{xpCurveVersion:version},day:'test'});
- const prior=version<8?previousThresholds[version-1]():null;
+ const prior=version<9?previousThresholds[version-1]():null;
  for(let lv=1;lv<=200;lv++){
   const xp=RPG.xpForLevel(lv);
   assert.equal(server.xpForLevel(lv),xp);
@@ -353,28 +355,29 @@ function roll(wing,loc,draws,fallback=.9){
  const fish=RPG.roll(state,loc,waters,profiles,()=>draws[i++]??fallback,false,()=>.99);
  return {fish,draws:i};
 }
-test('wisdom boosts ordinary and boss discovery by 50% while preserving final acceptance',()=>{
+test('wisdom boosts ordinary and boss discovery by 50% on their final item rolls',()=>{
  const ordinary=[.99,.5,.5,.5,.5],boss=[0,.5,.5,.5,.5];
- const common=(wing,pick,accept)=>roll(wing,'fishing',[...ordinary,pick,.9],accept).fish.drop;
- assert.equal(common(null,.00299,.49),'a2');
- assert.equal(common('wisdom',.00299,.49),'a0');
- assert.equal(common('wisdom',.00299,.50),null);
- assert.notEqual(common('wisdom',.003,.49),'a0');
- const light=(wing,draw)=>roll(wing,'lighthouse',[...boss,.9,.9,draw],.49).fish.drop;
- assert.equal(light(null,.1499),null);
- assert.equal(light('wisdom',.1499),'afterglowRod');
- assert.equal(light('wisdom',.1501),null);
- const parts=(wing,draw)=>roll(wing,'egghead',[...ordinary,.9,.9,.9,draw,0],.49).fish.drop;
+ const common=(wing,pick)=>roll(wing,'fishing',[...ordinary,pick]).fish.drop;
+ assert.equal(common(null,.00199),'a0');
+ assert.equal(common(null,.00299),'a2');
+ assert.equal(common('wisdom',.00299),'a0');
+ assert.equal(common('wisdom',.003),'a1');
+ const light=(wing,draw)=>roll(wing,'lighthouse',[...boss,draw]).fish.drop;
+ assert.equal(light(null,.10999),'afterglowRod');
+ assert.notEqual(light(null,.11001),'afterglowRod');
+ assert.equal(light('wisdom',.16499),'afterglowRod');
+ assert.notEqual(light('wisdom',.16501),'afterglowRod');
+ const parts=(wing,draw)=>roll(wing,'egghead',[...ordinary,.9,draw,0]).fish.drop;
  assert.equal(parts(null,.01799),null);
  assert.equal(parts('wisdom',.01799),'rodPart1');
  assert.equal(parts('wisdom',.01801),null);
  const {draws}=roll(null,'blackSea',[0]);
  // After the two relic rolls, cursed gear, Christopher’s ring and the forge stone each draw once.
- // At Lv.90, .03749 misses the base 2.5% but falls within wisdom's 3.75%.
+ // At Lv.90, .07499 misses the base 5% but falls within wisdom's 7.5%.
  const relics=[0,...Array(draws-6).fill(.9)];
- assert.deepEqual([...roll(null,'blackSea',[...relics,.03749,.03749]).fish.kingdomDrops],[]);
- assert.deepEqual([...roll('wisdom','blackSea',[...relics,.03749,0,.03749,0]).fish.kingdomDrops],['guardianRing30','knightBelt5']);
- assert.deepEqual([...roll('wisdom','blackSea',[...relics,.03751,.03751]).fish.kingdomDrops],[]);
+ assert.deepEqual([...roll(null,'blackSea',[...relics,.07499,.07499]).fish.kingdomDrops],[]);
+ assert.deepEqual([...roll('wisdom','blackSea',[...relics,.07499,0,.07499,0]).fish.kingdomDrops],['guardianRing30','knightBelt5']);
+ assert.deepEqual([...roll('wisdom','blackSea',[...relics,.07501,.07501]).fish.kingdomDrops],[]);
 });
 
 test('wisdom applies to kingdom treasures and dream loot but leaves gems and passes alone',()=>{
@@ -389,6 +392,6 @@ test('wisdom applies to kingdom treasures and dream loot but leaves gems and pas
  for(const wing of [null,'wisdom']){
   const fish=roll(wing,'kingdom',[.99],.3).fish;
   assert.equal(fish.papaPass,false);
-  assert.deepEqual([...fish.kingdomDrops],[]);
+  assert.deepEqual([...fish.kingdomDrops],['emeraldGem','emeraldGem','forgeStone']);
  }
 });

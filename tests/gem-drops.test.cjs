@@ -15,7 +15,7 @@ vm.runInContext(
 const { RPG, waters, profiles } = context.subject;
 
 // Acceptance values are deliberately independent of the implementation's formula.
-const chances = { kingdom: 0.264, lighthouse: 0.264, sunkenGate: 0.32208, dreamIsland: 0.62832 };
+const chances = { kingdom: 0.528, lighthouse: 0.528, sunkenGate: 0.64416, blackSea: 0.64416, dreamIsland: 1 };
 const MAX_RANDOM = 1 - Number.EPSILON / 2;
 const ordinaryGems = ['diamondGem', 'emeraldGem', 'rubyGem', 'tungstenGem'];
 const allGems = [...ordinaryGems, 'sapphireGem'];
@@ -54,13 +54,19 @@ function rolled(location, { boss = false, jig = 'j0', remainingDraw = 0 } = {}) 
   return { state, fish };
 }
 
-test('each eligible point adds ten percent to its previously doubled discovery probability', () => {
+test('gem discovery doubles after point bonuses and caps at one pair per fish', () => {
   for (const [location, chance] of Object.entries(chances)) {
     // Test either side of the boundary without depending on multiplication's final binary ulp.
     const below = sequence([chance - 1e-12, 0, 0.999999]);
     assert.equal(RPG.rollGemDrops(location, below.draw).length, 2, `${location}: just below threshold`);
     assert.equal(below.consumed, 3);
 
+    if (chance === 1) {
+      const highest = sequence([MAX_RANDOM, 0, MAX_RANDOM]);
+      assert.deepEqual([...RPG.rollGemDrops(location, highest.draw)], ['diamondGem', 'sapphireGem']);
+      assert.equal(highest.consumed, 3);
+      continue;
+    }
     for (const draw of [chance + 1e-12, MAX_RANDOM]) {
       const atOrAbove = sequence([draw]);
       assert.deepEqual([...RPG.rollGemDrops(location, atOrAbove.draw)], [], `${location}: ${draw}`);
@@ -79,7 +85,7 @@ test('points below level 65 remain ineligible and cannot award sapphire or other
 
 test('a successful discovery selects exactly two independent gems from the existing regional pool', () => {
   for (const location of eligible) {
-    const pool = ['sunkenGate', 'dreamIsland'].includes(location) ? allGems : ordinaryGems;
+    const pool = ['sunkenGate', 'blackSea', 'dreamIsland'].includes(location) ? allGems : ordinaryGems;
     for (let first = 0; first < pool.length; first++) {
       for (let second = 0; second < pool.length; second++) {
         const random = sequence([0, (first + 0.5) / pool.length, (second + 0.5) / pool.length]);
@@ -91,7 +97,7 @@ test('a successful discovery selects exactly two independent gems from the exist
 });
 
 test('all discovery outcomes contain zero or two gems, including Dream Island', () => {
-  const draws = [0, 0.1, 0.2639, 0.264, 0.32207, 0.32208, 0.62831, 0.62832, 0.999999, 1 - 2 ** -32, MAX_RANDOM];
+  const draws = [0, 0.1, 0.52799, 0.528, 0.64415, 0.64416, 0.999999, 1 - 2 ** -32, MAX_RANDOM];
   for (const location of eligible) {
     for (const draw of draws) {
       const result = [...RPG.rollGemDrops(location, () => draw)];
@@ -113,7 +119,7 @@ test('actual ordinary and boss catches use the two-gem outcome without an extra 
     for (const boss of [false, true]) {
       assert.equal(
         gemsOf(rolled(location, { boss, remainingDraw: MAX_RANDOM }).fish).length,
-        0,
+        chances[location] === 1 ? 2 : 0,
         `${location}: maximum valid random value on ${boss ? 'boss' : 'ordinary'} catch`,
       );
     }

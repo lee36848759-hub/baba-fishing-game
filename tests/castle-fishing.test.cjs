@@ -31,15 +31,15 @@ test('whale drop cutoffs and independent per-guard treasure probability use the 
   for(let n=0;n<10000;n++){
    const key=RPG.rollCastleDrop({},bonus,()=>n/10000);counts[key]=(counts[key]??0)+1;
   }
-  assert.deepEqual(counts,{whiteQuartz:2000,blackQuartz:1000,amethyst:1000,roseQuartz:1000,null:5000});
+  assert.deepEqual(counts,{whiteQuartz:4000,blackQuartz:2000,amethyst:2000,roseQuartz:2000});
   for(const [name,id] of [['라울','raulRing'],['뮤즈','museNecklace']]){
-   const n=Math.min(15,bonus)*.001;
+   const n=Math.min(15,bonus)*.002;
    assert.equal(RPG.rollCastleDrop({boss:true,name},bonus,()=>n-1e-8),id+'_5');
    assert.equal(RPG.rollCastleDrop({boss:true,name},bonus,()=>n),null);
   }
  }
 });
-test('double whales can give two crystals, guard pairs never mix with whales and both drops settle together',()=>{
+test('double whales give two crystals, guard pairs never mix with whales and both drops settle together',()=>{
  const {s,c,fish}=setup();c.jig='lureJig';
  const f=fish(()=>0);
  assert.equal(f.doubleHit,true);

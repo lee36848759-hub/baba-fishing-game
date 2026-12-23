@@ -111,6 +111,10 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
  function create(config){
   if((course||config.context?.loc)&&config.context?.loc!==loc)throw Error('INVALID_DARK_INPUT');
   if(course&&(config.v!==2||!Number.isInteger(config.rules)||config.rules<14))throw Error('INVALID_DARK_INPUT');
+  // Outstanding tickets used the v8 curve. Keep their original level on
+  // replay without modifying the issued ticket or the player's profile.
+  if(config.v===2&&config.angler.trialXpVersion==null)
+   config={...config,angler:{...config.angler,trialXpVersion:8}};
   // An outstanding ticket may still store the captain's hat in either top
   // slot. Replay a migrated copy without changing the issued snapshot.
   if(config.v===2&&('shirt2' in config.angler||config.angler.shirt==='captainHat')){
@@ -191,6 +195,10 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const {hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing}=c;
   const angler={...(RPG.hasPolarSeal(c)?{journalComplete:true}:{}),hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing,stats:[...c.stats],slots:[...c.slots],
    condition:{rod:Math.max(0,c.condition?.rod??100)},breadEffects:{...c.breadEffects}};
+  // Serialize this combat-only copy on the same scale old tabs read.
+  // Dark Sea, Ocean and both Cup modes must predict the same replay.
+  angler.trialXpVersion=8;
+  if(c.trialXpVersion!==8)angler.xp=RPG.legacyDisplayXp(xp,8);
   angler.tripPet=RPG.readyPet(c);
   if(angler.tripPet)angler.tripPetLevel=RPG.petLevel(c,angler.tripPet);
   const meal=c.meal?.left>0?c.meal.id:null;

@@ -66,16 +66,16 @@ test('orb bosses use the island counter but retain native size, rush and fixed o
  assert.ok(Math.abs(RPG.fightStats(knight.c,horse).hookMax-1.3*normal)<1e-9);
 });
 
-test('essence follows the highest grade and the independent 60% clothing draw settles only on landing',()=>{
- for(const [grade,draw,essence] of [[.025,.60,1],[.025,.10,2],[.019999,.60,3],[.02,.599999,5],[.024999,.60,5]]){
+test('essence follows the highest grade and the guaranteed clothing fragment settles only on landing',()=>{
+ for(const [grade,draw,essence] of [[.025,.60,1],[.025,.10,2],[.019999,.60,3],[.02,.599999,5],[.024999,.999999,5]]){
   const {state,c,cast}=setup();
   const f=cast('대왕뱀장어',fixed(draw),fixed(grade));
-  const fragment=draw<.60?1:0;
-  assert.deepEqual([f.witchEssence,f.witchFragment],[essence,fragment]);
+  assert.equal(RPG.witchFragmentChance,1);
+  assert.deepEqual([f.witchEssence,f.witchFragment],[essence,1]);
   assert.equal(c.bag.soulEssence||0,0);
   assert.equal(c.bag.witchFragment||0,0);
   RPG.land(state,JSON.parse(JSON.stringify(f)));
-  assert.deepEqual([c.bag.soulEssence,c.bag.witchFragment||0],[essence,fragment]);
+  assert.deepEqual([c.bag.soulEssence,c.bag.witchFragment||0],[essence,1]);
  }
 });
 
@@ -101,29 +101,41 @@ test('both guards are mandatory but award a single set of materials and no origi
  }
 });
 
-test('the orb grants both Lv.123 whale materials at full rates and keeps the Lv.80 horn at half',()=>{
+test('the orb guarantees both Lv.123 whale materials and the Lv.80 horn',()=>{
  for(const [name,id] of [['성문지기 백각일각고래','whiteHorn'],['범고래','whaleLeather'],['흰긴수염고래','whaleBaleen']]){
   for(const draw of [.499999,.5,.999999]){
    const {state,c,cast}=setup();
    const f=cast(name,fixed(draw));
    RPG.land(state,f);
-   const expected=id!=='whiteHorn'||draw<.5?1:0;
-   assert.equal(c.bag[id]||0,expected);
+   assert.equal(c.bag[id],1);
    RPG.land(state,cast(name,fixed(.8),undefined,f.witchSource));
-   assert.equal(c.bag[id],expected+1);
+   assert.equal(c.bag[id],2);
    assert.equal(c.bag.soulEssence,f.witchEssence);
   }
  }
 });
 
-test('native gear and rare drops get an independent half chance after the normal loot roll',()=>{
+test('orb gear is no longer discarded after its native loot roll',()=>{
  for(const [name,id] of [['스킬라','ruby'],['해적선장',RPG.captainGear[0]],['유리 고래',RPG.rollCrystalGear(1,fixed(0))]]){
-  for(const draw of [.499999,.5]){
+  for(const draw of [.499999,.5,.999999]){
    const {state,c,cast}=setup();
    let afterGrade=false;
    const f=cast(name,()=>afterGrade?draw:0,()=>{afterGrade=true;return .5});
    RPG.land(state,f);
-   assert.equal(c.bag[id]||0,draw<.5?1:0,id);
+   assert.equal(c.bag[id],1,id);
   }
+ }
+});
+
+test('the orb doubles the final captain rate once and uses the full global ring rate',()=>{
+ const {cast}=setup();
+ for(const [point,rate] of [[loc,.00002],['ghostIsland',.00004]]){
+  const drops=draw=>cast('해적선장',fixed(draw),fixed(.5),point).kingdomDrops||[];
+  const pieces=draw=>[...drops(draw)].filter(id=>RPG.captainGear.includes(id));
+  assert.deepEqual(pieces(rate-1e-9),['captainHat']);
+  assert.deepEqual(pieces(rate),['captainJacket']);
+  assert.deepEqual(pieces(4*rate),[]);
+  assert.ok(drops(.0011999).includes('christopherRing'));
+  assert.ok(!drops(.0012).includes('christopherRing'));
  }
 });

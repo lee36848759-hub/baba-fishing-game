@@ -50,7 +50,7 @@ const OceanTrial=(()=>{
    const find=cfg.find??1;
    for(const item of caught){
     const drops=RPG.rollOceanLoot(cfg,roll);
-    if(roll()<.0005*find)drops.push('oceanCompass');
+    if(roll()<RPG.oceanCompassChance*find)drops.push('oceanCompass');
     const piece=RPG.rollCursedGear(location,cfg.cursedFind??find,roll);
     if(piece)drops.push(piece);
     if(roll()<RPG.christopherRingChance(location,find))drops.push('christopherRing');

@@ -59,12 +59,13 @@ test('neither fish in a double hit can become a boss, even on zero draws', () =>
 });
 
 test('tranium drops only on the island, at three times the weight of each existing gem', () => {
-  const chance = .515328;
-  assert.deepEqual([...RPG.rollGemDrops(island, () => chance + 1e-12)], []);
+  // Doubling the former 51.5328% discovery guarantees a pair, including at the highest draw.
+  const highest = 1 - Number.EPSILON;
+  assert.deepEqual([...RPG.rollGemDrops(island, () => highest)], ['tranium', 'tranium']);
   // Enumerate both independent eight-way draws, including repeated gems.
   const counts = {};
   for (const [i,first] of pool.entries()) for (const [j,second] of pool.entries()) {
-    const draws = [chance - 1e-12, (i + .5) / 8, (j + .5) / 8];
+    const draws = [highest, (i + .5) / 8, (j + .5) / 8];
     const result = [...RPG.rollGemDrops(island, () => draws.shift())];
     assert.deepEqual(result,[first,second]);
     for (const id of result) counts[id] = (counts[id] || 0) + 1;

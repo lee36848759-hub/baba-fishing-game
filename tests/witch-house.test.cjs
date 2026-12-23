@@ -47,7 +47,7 @@ function house(){
 
 test('the orb follows the event at the island, not the summoned boss habitat',()=>{
  const {ui,open,sync,RPG}=house();
- assert.match(ui.witchHouse.markup,/의류 조각은 60%/);
+ assert.match(ui.witchHouse.markup,/의류 조각은 100%/);
  open();
  assert.match(ui.seriTripCost.textContent,/출조권 1장/);
  RPG.bungmanLocation=()=>'witchIsland';sync();

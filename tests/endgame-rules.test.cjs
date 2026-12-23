@@ -57,8 +57,8 @@ test('the 60 winged species require Lv.195, Nasr and wings and are always non-bo
 test('only the first successful personal rosary landing pays, and Michael needs the map and compass',()=>{
  const {s,c,cast}=setup(198);
  c.jig='lureJig';c.wing='wisdom';
- assert.equal(!!cast(sky,.01).angelRosary,false);
- const first=cast(sky,.009999),late=cast(sky,0);
+ assert.equal(!!cast(sky,.02).angelRosary,false);
+ const first=cast(sky,.019999),late=cast(sky,0);
  assert.ok(first.angelRosary&&late.angelRosary&&!c.soulQuest);
  assert.throws(()=>RPG.command(s,'returnRosary'),/묵주/);
  RPG.land(s,first);
@@ -88,6 +88,7 @@ test('only the first successful personal rosary landing pays, and Michael needs 
 test('each hook rolls one bound piece, only all four change the appearance, and they outperform Captain gear',()=>{
  const {s,c,cast}=setup(195);
  c.jig='lureJig';
+ assert.equal(RPG.soulRules.pieceChance,.002);
  for(const [i,id] of RPG.soulGear.entries()){
   const f=cast(sky,(i+.5)*RPG.soulRules.pieceChance);
   for(const fish of RPG.landedFish(f)){
@@ -96,7 +97,7 @@ test('each hook rolls one bound piece, only all four change the appearance, and 
   RPG.land(s,f);assert.equal(c.bag[id],2);
   assert.equal(RPG.requestKey(id),null);assert.equal(RPG.grantItemKey(id,1),null);
  }
- assert.ok(!cast(sky,.004).kingdomDrops?.some(id=>RPG.soulGear.includes(id)));
+ assert.ok(!cast(sky,.008).kingdomDrops?.some(id=>RPG.soulGear.includes(id)));
  delete c.wing;c.jig='j0';c.condition={rod:100,reel:100};
  const base=RPG.rodLimit(c),health=RPG.stats(c).maxHealth;
  const captain={...c};
@@ -143,7 +144,7 @@ test('Homecoming uses each native school, preserves its point journal and settle
   assert.equal(c.xp-before,RPG.catchXp(f));
  }
  c.jig='lureJig';
- const pair=visit(cast,sky,.0025);
+ const pair=visit(cast,sky,.005);
  assert.ok(pair.doubleHit&&pair.ultra&&pair.secondFish.ultra&&!pair.angelRosary);
  RPG.land(s,pair);
  assert.equal(c.bag.soulPants,2);
@@ -151,7 +152,7 @@ test('Homecoming uses each native school, preserves its point journal and settle
  assert.ok(c.bag.moonScale);
  // Opening Ocean pair with a ring draw between ordinary and boss odds.
  const rolls=[.99,.5,.18];
- const ocean=cast(home,()=>rolls.shift()??.0004,null,null,{homecoming:waters.homecoming,oceanLight:waters.oceanLight});
+ const ocean=cast(home,()=>rolls.shift()??.0008,null,null,{homecoming:waters.homecoming,oceanLight:waters.oceanLight});
  assert.ok(ocean.doubleHit);
  for(const item of RPG.landedFish(ocean)){
   assert.equal(item.boss,false);

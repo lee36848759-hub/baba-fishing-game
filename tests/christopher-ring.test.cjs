@@ -29,13 +29,13 @@ test('the shared Christopher ring icon is a transparent WebP',()=>{
  assert.equal(icon.toString('ascii',8,16),'WEBPVP8X');
  assert.ok(icon[20]&0x10,'WebP alpha channel');
 });
-test('a separate 0.03% roll on all waters leaves existing common and chained rewards intact',()=>{
+test('a separate 0.06% roll on all waters leaves existing common and chained rewards intact',()=>{
  assert.ok(waters.fishing&&waters.darkSea&&waters.ghostIsland&&waters.crystalGate);
- assert.equal(R.christopherRate,.0003);
+ assert.equal(R.christopherRate,.0006);
  for(const loc of Object.keys(waters)){
   const factor=loc==='dreamIsland'?2.2:['kingdom','lighthouse','sunkenGate','blackSea','descendantsSea'].includes(loc)?1.1:1;
   for(const bonus of [1,2,16]){
-   const expected=.0003*factor*Math.min(15,bonus);
+   const expected=.0006*factor*Math.min(15,bonus);
    assert.ok(Math.abs(R.christopherRingChance(loc,bonus)-expected)<1e-12,loc);
   }
   if(loc==='darkSea')continue;
@@ -56,7 +56,7 @@ test('each hook rolls separately at the exact boundary, before forge stones',()=
   const {s,c}=player(50);c.jig='lureJig';
   const cast=rand=>R.roll(s,'fishing',waters,profiles,rand,false,()=>.99);
   let draws=0;cast(()=>{draws++;return 0});
-  const queue=Array(draws-4).fill(0).concat([.0003-a*1e-9,.0003-b*1e-9,.99,.99]);
+  const queue=Array(draws-4).fill(0).concat([.0006-a*1e-9,.0006-b*1e-9,.99,.99]);
   const f=cast(()=>queue.shift());
   assert.ok(f.doubleHit);
   assert.equal(+(f.kingdomDrops||[]).includes(id),a);
