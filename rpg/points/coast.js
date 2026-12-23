@@ -59,28 +59,91 @@ const CoastalScene=(()=>{
   }
  }
 
- // A ship heels around its waterline and rises with the swell. The two
- // halves of the horizon painting have different perspective scales.
- const fleet=[[247,362,46,47],[578,366,101,96],[987,365,84,73]];
+ // Coordinates in the 1672 × 941 Deep painting. Only opaque parts of
+ // the ship can move. Leave open water and sky between the sails.
+ const fleet=[
+  {box:[218,312,58,55],foot:[29,50],sample:128,
+   cut:'M8 40L30 44V37L16 40Q23 29 19 17L28 19V15H29V5H30V7Q37 10 41 9L35 11L30 10V14L32 16L31 19L39 18L39 20Q47 30 44 39L36 38V42L50 39L45 42L42 49Q31 51 16 50Z M31 20L35 22L35 20Z M32 38V43L35 42V38Z',
+   lines:'M42 31L49 40M16 39L12 41'},
+  {box:[520,268,114,104],foot:[57,98],sample:690,
+   cut:'M1 71L9 73L18 75L35 78L43 80V85L59 85L63 80L85 78L98 75L106 71L107 73L91 82L85 96Q56 99 21 97L11 76Z '+
+    'M36 6H38V8Q46 9 52 12L60 10L69 9Q60 13 52 15L38 12V17L41 19L40 25L50 26L49 29Q53 37 50 46Q38 40 20 46Q28 34 22 24L32 24L35 17Z '+
+    'M68 5H69V17L75 20L81 19L88 21L81 20L76 23L70 21V26L82 27L80 30Q85 38 82 47Q70 41 55 46Q61 36 57 25L66 26V18H68Z '+
+    'M16 45L54 49Q58 62 53 75Q37 68 18 74Q26 59 16 45Z M52 47L86 50Q91 64 85 76Q69 69 46 80Q59 69 52 47Z '+
+    'M35 40H39V80H35Z M66 41H70V81H66Z',
+   lines:'M20 23L50 26M55 24L82 28M79 29L105 72M83 51L103 73M67 19L50 38M65 43L82 78M38 70L51 78L70 73M20 72L10 75M27 72V77M33 70V78M52 76L49 85M56 75L61 85M68 72L62 80M84 75L86 80'},
+  {box:[940,286,92,86],foot:[47,80],sample:780,
+   cut:'M6 57L23 64L40 66V70L59 70L62 65L85 63L85 65L79 67L74 79Q49 82 26 79L19 65Z '+
+    'M21 32L38 40Q42 52 38 62Q31 58 21 61Q28 47 21 32Z M38 22Q48 33 39 65Q53 57 65 62Q69 43 62 33Z '+
+    'M60 9H61V11L69 14L75 15L81 14L74 17L61 14V19L65 21L68 25L63 24L62 33L58 31L58 21L60 19Z '+
+    'M64 23Q74 43 66 61Q73 58 81 61Q87 40 75 30Z M38 22H40V67H38Z M55 59H59V71H55Z',
+   lines:'M21 32L40 23L62 32M58 22L40 41M61 20L75 30M7 58L24 41M27 60L18 65M43 63V66M51 60L47 68M64 61V66M79 60V65'}
+ ];
+ function layer(w,h){
+  const canvas=document.createElement('canvas');
+  canvas.width=w;canvas.height=h;
+  return canvas.getContext('2d');
+ }
+ // Fill behind each ship with adjacent scenery at the same elevation.
+ // Feather the stationary repair around the silhouette, never around
+ // the moving image. This also clears the original rigging and wake.
+ function separate(bg,{box,cut,lines,sample}){
+  const [x,y,w,h]=box,pad=16,pw=w+2*pad,ph=h+2*pad;
+  const backdrop=layer(pw,ph),boat=layer(w,h);
+  const shape=new Path2D(cut),ropes=new Path2D(lines);
+  backdrop.translate(pad,pad);
+  backdrop.lineJoin=backdrop.lineCap='round';
+  for(const width of [28,22,16,10]){
+   backdrop.globalAlpha=width===10?1:.28;
+   backdrop.lineWidth=width;
+   backdrop.stroke(shape);backdrop.stroke(ropes);
+  }
+  backdrop.fill(shape);
+  backdrop.globalCompositeOperation='source-in';
+  backdrop.drawImage(bg,sample,y-pad,pw,ph,-pad,-pad,pw,ph);
+  boat.fill(shape);
+  boat.globalCompositeOperation='source-in';
+  boat.drawImage(bg,x,y,w,h,0,0,w,h);
+  boat.globalCompositeOperation='source-over';
+  boat.lineWidth=.8;boat.strokeStyle='rgba(93,66,47,.69)';boat.stroke(ropes);
+  return {background:backdrop.canvas,sprite:boat.canvas,left:x-pad,top:y-pad};
+ }
+ let fleetSource;
+ const fleetCache=[];
  function ships(c,bg,view,w,h,t){
-  const {fit,sx,horizon,skyScale,ih}=view;
+  const {fit,sx,horizon,skyScale,ih,iw}=view;
+  if(iw!==1672||ih!==941||typeof Path2D==='undefined')return;
+  if(fleetSource!==bg){fleetSource=bg;fleetCache.length=0}
   const seam=.375*ih,seaScale=(h-horizon)/(ih-seam);
   for(let i=0;i<fleet.length;i++){
-   const [cx,base,width,height]=fleet[i];
-   const x=(cx-sx)*fit,y=horizon+(base-seam)*seaScale;
+   const ship=fleet[i],[left,top,width,height]=ship.box,[cx,base]=ship.foot;
+   const x=(left+cx-sx)*fit,y=horizon+(top+base-seam)*seaScale;
    if(x< -width*fit||x>w+width*fit)continue;
+   const tile=fleetCache[i]??=separate(bg,ship);
+   const {background,sprite}=tile,bw=background.width,bh=background.height;
+   const split=seam-tile.top,bx=(tile.left-sx)*fit;
+   c.drawImage(background,0,0,bw,split,bx,horizon-split*skyScale,bw*fit,split*skyScale+1);
+   c.drawImage(background,0,split,bw,bh-split,bx,horizon,bw*fit,(bh-split)*seaScale);
    const swell=1.53*t+i*2.48+.28*sin(.81*t+i);
    const roll=.042*sin(swell)+.014*cos(2.2*t+i);
    const dx=width*(.058*sin(.55*t+2*i)+.012*sin(swell));
    const dy=height*.035*sin(swell+1.21);
-   // Feather the narrow margin of sky and water around each moving hull.
-   const sprite=shipSprite(bg,i);
-   const split=seam-sprite.top;
-   c.save();c.translate(x+dx*fit,y+dy*skyScale);
+   // Scale the hull and the sails as one object, pivoting at the keel.
+   const scaleY=((seam-top)*skyScale+(y-horizon))/base;
+   c.save();c.translate(x+dx*fit,y+dy*seaScale);
    c.rotate(roll);
-   const band=horizon-y,sw=sprite.canvas.width,sh=sprite.canvas.height;
-   c.drawImage(sprite.canvas,0,0,sw,split,-sw*fit*.5,band-split*skyScale,sw*fit,split*skyScale+.5);
-   c.drawImage(sprite.canvas,0,split,sw,sh-split,-sw*fit*.5,band,sw*fit,(sh-split)*seaScale);
+   c.drawImage(sprite,-cx*fit,-base*scaleY,width*fit,height*scaleY);
+   c.restore();
+   // The wake stays level with the sea when the hull rolls.
+   c.save();c.translate(x+dx*fit,y+dy*seaScale);
+   c.fillStyle='rgba(232,251,255,.68)';
+   for(let j=0;j<9;j++){
+    const f=j/8;
+    c.beginPath();
+    c.ellipse((f*.76-.47)*width*fit,(.6+sin(swell*2+j))*seaScale,
+      width*fit*(.04+.038*sin(j+1)**2),max(.46,seaScale*.9),0,0,2*PI);
+    c.fill();
+   }
    c.restore();
   }
  }
@@ -92,17 +155,6 @@ const CoastalScene=(()=>{
    c.fillStyle=edge;c.fillRect(0,0,w,h);
   }
  }
- const fleetCache=[];
- function shipSprite(bg,i){
-  if(fleetCache[i])return fleetCache[i];
-  const [cx,base,width,height]=fleet[i],top=base-height-22;
-  const canvas=document.createElement('canvas');
-  const w=canvas.width=width+56,h=canvas.height=height+42;
-  const c=canvas.getContext('2d');
-  c.drawImage(bg,cx-w*.5,top,w,h,0,0,w,h);
-  softenEdges(c,w,h);
-  return fleetCache[i]={canvas,top};
- }
  // The sky and water stay level. The deck, feet, gear and pets share one
  // rigid transform. Limit heel by the available overscan on wide screens.
  function deck(c,w,h,t,fight){
@@ -110,7 +162,7 @@ const CoastalScene=(()=>{
   const angle=min(.014,.011*h/w,.019*w/h)*strength*(.76*sin(swell)+.24*sin(.83*t));
   const rise=h*.0056*strength*cos(swell+.38);
   c.translate(w*.5,h*.88+rise);c.rotate(angle);
-  c.scale(1,1.015);c.translate(-w*.5,-h*.88);
+  c.scale(fight?1:1.018,1.015);c.translate(-w*.5,-h*.88);
  }
 
  // Both village paintings use the same 1672 × 941 layout. Build a small

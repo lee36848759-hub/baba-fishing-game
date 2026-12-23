@@ -929,7 +929,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
 <script src="rpg/castle/court.js?v=queen-gate-1"></script>
 <script src="rpg/crystal/fish-art.js?v=refraction-1"></script>
 <script src="rpg/crystal/sea.js?v=sail-1"></script>
-<script src="rpg/points/coast.js?v=sea-breeze-1"></script>
+<script src="rpg/points/coast.js?v=deep-horizon-2"></script>
 <script src="rpg/points/rocks.js?v=sea-breeze-1"></script>
 <script src="rpg/crystal/whale.js?v=refraction-1"></script>
 <script src="rpg/crystal/combat.js?v=boss-counter-1"></script><script src="rpg/ghost/captain.js?v=seri-1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=polaris-1"></script><script src="rpg/poseidon/play.js?v=submerged-1"></script><script src="rpg/spool-line.js?v=kuwa-130-1"></script><script src="rpg/angler-art.js?v=nasr-191-1"></script><script src="rpg/sail/foredeck.js?v=bungman-all-1"></script><script src="rpg/pets/standby.js?v=angel-wardrobe-2"></script><script src="rpg/grip-art.js?v=seri-1"></script><script src="rpg/fight-rig.js?v=ember-3"></script><script src="rpg/boss-skills.js?v=1"></script>
@@ -6821,7 +6821,8 @@ function sceneryBackground(){
       const night=keeperNightScene(bg);
       if(lighthouseSurgeEnd!==null)bg=night;
     }
-    const tide=calmMotion.matches?0:time;
+    // Deep keeps a locked background while its ships and crew move independently.
+    const tide=calmMotion.matches||currentLocation==='deep'?0:time;
     shoreView=currentLocation==='windmill'&&typeof CoastalScene!=='undefined'
       ?CoastalScene.village(ctx,bg,w,h,tide,fight,calmMotion.matches)
       :SailingShip.water(ctx,bg,currentLocation,w,h,tide,fight);
@@ -6951,7 +6952,7 @@ function draw(){
   if(whiteout||roadBolt==='white')return;
   ctx.save();
   const cinematic=phase==='waiting'||phase==='bite'||phase==='fight'||phase==='outcome';
-  if(cinematic&&!calmMotion.matches){const zoom=1+Math.max(.015,motion.camZoom);ctx.translate(w*.5+motion.camX,h*.5+motion.camY);ctx.scale(zoom,zoom);ctx.rotate(motion.camRoll);ctx.translate(-w*.5,-h*.5);}
+  if(cinematic&&currentLocation!=='deep'&&!calmMotion.matches){const zoom=1+Math.max(.015,motion.camZoom);ctx.translate(w*.5+motion.camX,h*.5+motion.camY);ctx.scale(zoom,zoom);ctx.rotate(motion.camRoll);ctx.translate(-w*.5,-h*.5);}
   if(firstPerson&&fightPoint==='nasrSea'&&!criticalReel&&!calmMotion.matches&&fightAge<assignedCatch?.slamUntil)NasrCombat.impact(ctx,w,h,assignedCatch.slamUntil-fightAge);
   scenery();
   BABA.nasrPrince?.sync(phase==='menu'&&currentLocation==='nasrSea');
