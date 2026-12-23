@@ -38,7 +38,7 @@ test('Lv.195 is required to equip or restore each of the four bound garments',()
  }
 });
 
-test('all seven heroes transform only when all four slots are equipped, including preset changes',()=>{
+test('all seven heroes unlock the outfit only with all four garments, including preset changes',()=>{
  for(const hero of Object.keys(RPG.heroes)){
   const s=createAdminTestProfile(RPG,hero),c=RPG.current(s);
   const form=['nami','robin'].includes(hero)?'ivory':'guardian';
@@ -76,45 +76,164 @@ test('admin checkpoints stay opt-in and use only the trial profile and the 29 jo
  assert.deepEqual(Object.keys(createAdminTestProfile(RPG).crew.luffy.seen),[]);
 });
 
-test('standby, cast, landing, cabin, crew and first-person sleeves track the same outfit',()=>{
- function image(src){
-  const bytes=read(src,null);
-  assert.equal(bytes.toString('ascii',12,16),'VP8X',src);
-  assert.ok(bytes[20]&16,'transparent WebP '+src);
-  return {src,naturalWidth:bytes.readUIntLE(24,3)+1,naturalHeight:bytes.readUIntLE(27,3)+1};
- }
- const idle=()=>{},ctx=vm.createContext({
-  RPG,BABA:{hero:()=>ctx.c,assets:{}},w:390,h:844,currentLocation:'rocks',resultWon:true,resultAge:1,
-  document:{body:{dataset:{}},createElement:()=>({})},FightRig:{rodFinish:idle,royalRodImage:idle,reelGlow:idle,equipmentColor:idle}
+// Read the game's native image sizes, including the single-frame loading posters.
+function image(src){
+ const bytes=read(src,null);
+ assert.equal(bytes.toString('ascii',12,16),'VP8X',src);
+ assert.ok(bytes[20]&16,'transparent WebP '+src);
+ return {src,naturalWidth:bytes.readUIntLE(24,3)+1,naturalHeight:bytes.readUIntLE(27,3)+1};
+}
+async function stage(){
+ const idle=()=>{},glows=[],paint=[];
+ const ctx={save:idle,restore:idle,translate:idle,rotate:idle,drawImage:idle,setTransform:idle,clearRect:idle};
+ const v=vm.createContext({
+  RPG,BABA:{hero:()=>v.c,assets:{}},w:390,h:844,currentLocation:'lostSouls',resultWon:true,resultAge:1,
+  ctx,time:1,calmMotion:{matches:true},drawRod:idle,paintAngler:idle,landedCatch:null,
+  document:{body:{dataset:{}},createElement:()=>({getContext:()=>ctx})},
+  FightRig:{rodFinish:idle,royalRodImage:idle,reelGlow:idle,equipmentColor:idle},
+  Image:class{
+   width=280;height=146;naturalWidth=280;naturalHeight=146;complete=true;
+   set src(url){
+    this.url=url;
+    if(url.startsWith('rpg/souls/')){
+     const original=image(url.split('?')[0]);
+     this.width=this.naturalWidth=original.naturalWidth;
+     this.height=this.naturalHeight=original.naturalHeight;
+    }
+    queueMicrotask(()=>this.onload?.());
+   }
+   get src(){return this.url}
+   async decode(){}
+  },
+  PlatinumAura:{draw(...args){glows.push(args)}}
  });
- const {BabaArt,GlacierTailor}=vm.runInContext([
-  read('rpg/angler-art.js'),read('rpg/glacier/tailor.js'),read('rpg/souls/outfit.js'),
+ const libs=vm.runInContext([
+  read('rpg/angler-art.js'),read('rpg/glacier/tailor.js'),read('rpg/souls/outfit.js'),read('rpg/wings/art.js'),
   section('const heroHeights=','const contactPatch='),'shoreView={deckY:720,anglerHeight:230};',
   section('function castMotion()','function animateCamera('),section('const victoryGrips=','function paintAngler('),
-  section('function setHeroImage(','function renderContents('),section('let equippedView;','function drawFigure('),
-  '({BabaArt,GlacierTailor})'
- ].join('\n'),ctx);
- BabaArt.image=image;BabaArt.ready=img=>!!img?.naturalWidth;
- for(const hero of ['nami','chopper']){
+  section('let equippedView;','function drawStage('),
+  '({BabaArt,GlacierTailor,SoulOutfit,WingArt,heroHeights})'
+ ].join('\n'),v);
+ await libs.SoulOutfit.ready();
+ libs.BabaArt.image=image;
+ libs.BabaArt.ready=img=>!!img?.naturalWidth&&img.src!==v.loading;
+ libs.BabaArt.material=(img,scene,strength,dye)=>{
+  if(img.src?.startsWith('rpg/')&&!img.src.startsWith('rpg/wings/'))paint.push({img,dye,strength});
+  return img;
+ };
+ return {...libs,v,paint,glows};
+}
+
+test('four garments preserve each original hero, casting cell, grip, scale, stance and wing socket',async()=>{
+ const {v,paint,glows,SoulOutfit,WingArt,heroHeights}=await stage();
+ const portraits=new Set();
+ for(const hero of Object.keys(RPG.heroes)){
   const s=createAdminTestProfile(RPG,hero);trial(s,'soulSet');
-  ctx.c=RPG.current(s);
-  const form=RPG.soulForm(ctx.c);
-  for(const [phase,age,key] of [['ready',0,'back'],['waiting',.3,'wind'],['waiting',.52,'cast'],['bite',2,'back'],['outcome',2,'front']]){
-   ctx.phase=phase;ctx.castAge=age;
-   const p=ctx.anglerPose();
-   assert.equal(p.img.src,'rpg/souls/'+form+'-'+key+'.webp');
-   assert.ok(p.height>200&&p.hx>0&&p.hx<p.width/2&&p.hy<0&&p.hy>-p.height);
-   assert.equal(p.soul.socket.length,4);assert.equal(p.feet.length,2);
+  const c=RPG.current(s),partial={...c,boots:null};
+  const primary='rpg/art/'+hero+'.webp',strip='rpg/cast-seaward/'+hero+'.webp';
+  v.BABA.assets[hero]=image(primary);
+  for(const [phase,age,source,frame] of [
+   ['ready',0,primary,0],['waiting',.05,strip,0],['waiting',.3,strip,1],['waiting',.52,strip,2],
+   ['waiting',.8,strip,3],['bite',2,strip,3],['outcome',2,'rpg/front/'+hero+'.webp',0],
+   ['waiting',.3,'rpg/cast-seaward/'+hero+'-ready.webp',0]
+  ]){
+   v.phase=phase;v.castAge=age;v.loading=source.endsWith('-ready.webp')?strip:null;
+   v.c=partial;
+   const plain=v.anglerPose(),plainWing=WingArt.position(partial,plain,500);
+   paint.length=glows.length=0;
+   v.drawFigure(plain);
+   assert.equal(paint[0].dye,undefined);assert.equal(glows.length,0);
+   const naturalLight=paint[0].strength;
+   v.c=c;
+   const p=v.anglerPose(),wing=WingArt.position(c,p,500);
+   assert.equal(p.img.src,source);assert.equal(p.frame,frame);
+   assert.deepEqual(p,plain,hero+' '+phase+' '+age);
+   assert.equal(p.img,plain.img);assert.deepEqual(wing,plainWing);
+   if(phase==='ready')assert.equal(p.bodyHeight,230*heroHeights[hero]*.94);
+   paint.length=0;
+   v.drawFigure({...p,wing});
+   assert.equal(paint.length,1);assert.equal(paint[0].img,plain.img);
+   assert.equal(paint[0].strength,naturalLight);
+   assert.equal(typeof paint[0].dye,'function');
+   assert.equal(paint[0].dye,SoulOutfit.dyeFor(p));
+   // GlacierTailor caches the front and back images by their paint callback.
+   if(p.front||p.original){
+    assert.equal(portraits.has(paint[0].dye),false,source);
+    portraits.add(paint[0].dye);
+   }
+   assert.equal(glows.length,2);assert.equal(glows[0][4],plainWing.height);assert.equal(glows[1][8],plain.img);
   }
-  const gear=ctx.gearArt();
-  assert.equal(gear.sleeves,GlacierTailor.soulSleeves[form][gear.handHero]);
+ }
+});
+
+test('first-person sleeves use the active hero’s own hand, and the cabin keeps each wing attachment',async()=>{
+ const {v,GlacierTailor,WingArt,glows}=await stage();
+ const hands=vm.runInContext('(gear,angler,motion)=>{'+
+  section('  const phaseAngle=motion.crank','  const portrait=w<h;')+'return [hero,aura===PlatinumAura]}',v);
+ for(const hero of Object.keys(RPG.heroes)){
+  const s=createAdminTestProfile(RPG,hero);trial(s,'soulSet');
+  const c=v.c=RPG.current(s),gear=v.gearArt();
+  assert.equal(gear.sleeves,GlacierTailor.soulSleeves[RPG.soulForm(c)][hero]);
+  assert.deepEqual([...hands(gear,c,{})],[hero,true]);
   for(const key of ['painted','grip','staff'])assert.equal(typeof gear.sleeves[key],'function');
-  const img={dataset:{}};
+  // The cuff is recolored, preserving skin, gold details and transparent pixels.
+  const data=Uint8ClampedArray.of(192,198,220,255, 234,177,119,255, 255,205,68,255, 40,50,60,0);
+  const before=data.slice(),top=hero==='chopper'?409:245;
+  gear.sleeves.painted({canvas:{width:4,height:top+1},getImageData:()=>({data}),putImageData(){}});
+  assert.notDeepEqual(data.slice(0,3),before.slice(0,3));
+  assert.deepEqual(data.slice(3),before.slice(3));
+  const cabin=()=>WingArt.cabin({getContext:()=>v.ctx},c,{...image('rpg/front/'+hero+'.webp'),complete:true},
+   {left:50,right:200,bottom:350,width:150,height:300},{left:0,top:0,width:500,height:400,bottom:400},
+   {left:300,top:0},1,()=>{});
+  glows.length=0;cabin();
+  assert.equal(glows.length,1);assert.equal(glows[0][6],true);
+  RPG.command(s,'unequip','soulBoots');
+  glows.length=0;cabin();
+  assert.equal(glows.length,0);assert.equal(v.gearArt().sleeves,undefined);
+  assert.deepEqual([...hands(v.gearArt(),c,{})],[hero,false]);
+ }
+});
+
+test('crew and locker dress the original portrait and ignore stale renders after removing a piece',async()=>{
+ const pending=[];
+ const set=vm.runInNewContext(section('function setHeroImage(','function renderContents(')+'\nsetHeroImage',{
+  RPG,GlacierTailor:{portrait:(hero,src,face,style)=>new Promise(resolve=>pending.push({hero,src,face,style,resolve}))}
+ });
+ for(const hero of Object.keys(RPG.heroes)){
+  const s=createAdminTestProfile(RPG,hero);trial(s,'soulSet');
+  const c=RPG.current(s),img={dataset:{}};
   for(const front of [true,false]){
-   ctx.setHeroImage(img,ctx.c,'plain',front);
-   assert.equal(img.src,'rpg/souls/'+form+(front?'-front.webp':'-back.webp'));
+   const src='rpg/'+(front?'front':'art')+'/'+hero+'.webp';
+   set(img,c,src,front);
+   const job=pending.shift();
+   assert.equal(job.hero,hero);assert.equal(job.src,src);
+   assert.equal(job.face,front);assert.equal(job.style,'souls');
+   job.resolve('painted-'+src);await Promise.resolve();
+   assert.equal(img.src,'painted-'+src);
   }
-  RPG.command(s,'unequip','soulBoots');ctx.setHeroImage(img,ctx.c,'plain',false);
-  assert.equal(img.src,'plain');assert.equal(ctx.gearArt().sleeves,undefined);
+  const front='rpg/front/'+hero+'.webp';
+  set(img,c,front,true);
+  RPG.command(s,'unequip','soulHat');set(img,c,front,true);
+  pending.shift().resolve('obsolete');await Promise.resolve();
+  assert.equal(img.src,front);
+ }
+});
+
+test('each cabin and crew portrait paints the requested source at its native size',async()=>{
+ const wardrobe=vm.runInNewContext(read('rpg/glacier/tailor.js')+'\nGlacierTailor',{
+  Image:class{
+   set src(path){const {naturalWidth,naturalHeight}=image(path);Object.assign(this,{naturalWidth,naturalHeight,path});this.onload()}
+  },
+  document:{createElement:()=>({
+   getContext(){return {canvas:this,drawImage:img=>{this.source=img.path}}},
+   toDataURL(){return [this.source,this.width,this.height,this.garment]}
+  })},
+  SoulOutfit:{ready:async()=>true,dyeFor:({hero,front})=>ctx=>{ctx.canvas.garment=hero+(front?'/front':'/back')}}
+ });
+ for(const hero of Object.keys(RPG.heroes))for(const front of [true,false]){
+  const src='rpg/'+(front?'front':'art')+'/'+hero+'.webp';
+  const {naturalWidth,naturalHeight}=image(src);
+  const result=await wardrobe.portrait(hero,src,front,'souls');
+  assert.deepEqual(result,[src,naturalWidth,naturalHeight,hero+(front?'/front':'/back')]);
  }
 });

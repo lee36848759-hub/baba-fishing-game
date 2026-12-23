@@ -428,12 +428,9 @@
    <div class="gearList"></div>
   </details>
   <details class="soulRewards" hidden>
-   <summary>천사의 의류 4종과 세트 외형</summary>
-   <p>각 부위의 기본 획득 확률은 ${RPG.soulRules.pieceChance*100}%이며 보물 발견 효과를 받습니다. 머리띠·상의·하의·신발을 모두 착용하면 나미와 로빈은 아이보리 드레스 차림으로, 나머지 다섯 캐릭터는 붉은 망토의 전사로 변신합니다.</p>
-   <div class="soulGallery">
-    <figure><img loading="lazy" src="rpg/souls/ivory-front.webp" alt=""><figcaption>아이보리 드레스</figcaption></figure>
-    <figure><img loading="lazy" src="rpg/souls/guardian-front.webp" alt=""><figcaption>붉은 망토의 전사</figcaption></figure>
-   </div>
+   <summary>천사의 의류 4종과 의상 미리보기</summary>
+   <p>각 부위의 기본 획득 확률은 ${RPG.soulRules.pieceChance*100}%이며 보물 발견 효과를 받습니다. 머리띠·상의·하의·신발을 모두 착용하면 캐릭터의 의상만 바뀝니다. 나미와 로빈은 아이보리 드레스를, 나머지 다섯 캐릭터는 전사의 갑옷을 입습니다.</p>
+   <div class="soulGallery"></div>
    <div class="gearList"></div>
   </details>
   <details class="canalRewards" hidden>
@@ -522,7 +519,24 @@
  const nasr=book.querySelector('.nasrRewards');
  nasr.ontoggle=()=>showGear(nasr,['nasrNecklace']);
  const souls=book.querySelector('.soulRewards');
- souls.ontoggle=()=>showGear(souls,RPG.soulGear);
+ souls.ontoggle=()=>{
+  if(!souls.open||souls.hidden)return;
+  showGear(souls,RPG.soulGear);
+  const selected=BABA.hero()?.hero,hero=Object.hasOwn(RPG.heroes,selected)?selected:'nami';
+  const gallery=souls.querySelector('.soulGallery');
+  gallery.replaceChildren();
+  for(const front of [true,false]){
+   const figure=document.createElement('figure'),caption=document.createElement('figcaption'),img=new Image();
+   const src=front?'rpg/front/'+hero+'.webp?v=grip2':'rpg/art/'+hero+'.webp';
+   caption.textContent=RPG.heroes[hero][0]+(front?' · 앞모습':' · 뒷모습');
+   img.alt='';
+   figure.append(img,caption);gallery.append(figure);
+   GlacierTailor.portrait(hero,src,front,'souls').then(url=>{
+    if(url===src)caption.textContent+=' (미리보기 실패)';
+    else img.src=url;
+   });
+  }
+ };
  const canal=book.querySelector('.canalRewards');
  canal.ontoggle=()=>showGear(canal,Object.keys(RPG.canalItems));
  const witch=book.querySelector('.witchRewards');

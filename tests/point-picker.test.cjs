@@ -68,7 +68,7 @@ test('the picker preserves numbers, ratings, fishing levels and extra conditions
  assert.match(canal.detail,/메가급 이상.*30종.*울트라급 거대 바다뱀/);
 });
 
-test('a new player can visit every destination and read each corresponding log without starting a trip',()=>{
+test('a new player can visit every destination and read each corresponding log without starting a trip',async()=>{
  const RPG=vm.runInNewContext(read('rpg/model.js')+';RPG');
  const state=RPG.fresh();RPG.command(state,'create','nami');
  const BABA={shopState:()=>state,hero:()=>RPG.current(state),shopImage:key=>key+'.webp'};
@@ -80,6 +80,7 @@ test('a new player can visit every destination and read each corresponding log w
   append(...items){this.children.push(...items)}
   replaceChildren(...items){this.children=items}
   after(el){ids[el.id]=el}
+  get childElementCount(){return this.children.length}
   get options(){return this.children.flatMap(el=>el.children)}
   get selectedIndex(){return this.options.findIndex(o=>o.value===this.value)}
   set selectedIndex(i){this.value=this.options[i]?.value}
@@ -102,7 +103,9 @@ test('a new player can visit every destination and read each corresponding log w
  spot.selectedIndex=0;
  const document={getElementById:byId,head:new Element(),body:new Element(),querySelector:byId,
   createTextNode:text=>text,createElement:tag=>tag==='dialog'?book:new Element()};
- const context=vm.createContext({RPG,BABA,document,Event,Image:class{},window:new Element(),BabaDialog:{picker(){}},
+ const previews=[];
+ const GlacierTailor={portrait:(...args)=>new Promise(resolve=>previews.push({args,resolve}))};
+ const context=vm.createContext({RPG,BABA,GlacierTailor,document,Event,Image:class{},window:new Element(),BabaDialog:{picker(){}},
   Option:class{constructor(label,key){this.textContent=label;this.value=key}},
   GlacierCombat:{limits:'30초'},DarkSea:{draw(){}},PoseidonSea:{draw(){}},DarkTrial:{ultraChance:.0125}});
  for(const file of ['rpg/harbor/duel.js','rpg/points/picker.js','rpg/gate/logbook.js'])vm.runInContext(read(file),context);
@@ -145,7 +148,26 @@ test('a new player can visit every destination and read each corresponding log w
    assert.match(book.querySelector('.pencil').textContent,/Lv.195.*60종.*울트라급/);
    assert.match(book.querySelector('.pencil').textContent,/천사의 묵주.*1%/);
    assert.equal(book.querySelector('.logScene').src,'rpg/souls/sky.webp');
-   souls.open=true;souls.ontoggle();
+   assert.equal(previews.length,0);
+   const gallery=souls.querySelector('.soulGallery'),current=BABA.hero;
+   for(const selected of [...Object.keys(RPG.heroes),null]){
+    BABA.hero=()=>selected?{hero:selected}:null;
+    souls.open=true;souls.ontoggle();
+    const hero=selected||'nami';
+    assert.deepEqual(previews.map(p=>p.args),[
+     [hero,'rpg/front/'+hero+'.webp?v=grip2',true,'souls'],
+     [hero,'rpg/art/'+hero+'.webp',false,'souls']
+    ]);
+    previews.splice(0).forEach(job=>job.resolve('painted-'+job.args[1]));
+    await Promise.resolve();
+    assert.deepEqual(gallery.children.map(f=>f.children[0].src),[
+     'painted-rpg/front/'+hero+'.webp?v=grip2','painted-rpg/art/'+hero+'.webp'
+    ]);
+    assert.deepEqual(gallery.children.map(f=>f.children[1].textContent),
+     ['앞모습','뒷모습'].map(side=>RPG.heroes[hero][0]+' · '+side));
+    souls.open=false;souls.ontoggle();
+   }
+   BABA.hero=current;
    assert.deepEqual(souls.querySelector('.gearList').children.map(row=>row.children[0].src),
     ['soulHat.webp','soulShirt.webp','soulPants.webp','soulBoots.webp']);
   }

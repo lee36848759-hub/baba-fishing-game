@@ -668,7 +668,7 @@ const RPG = (() => {
  ])goods[id]={...ignionItem,name:'이그니온의 '+name,type,art:id,effect:'에픽 의류 · '+effect+' · '+ignionSetEffect+' · 거래 불가'};
  goods.ignionHat.maxBoost=75;
  const soulGear=Object.freeze(['soulHat','soulShirt','soulPants','soulBoots']);
- const soulSetEffect='4종 착용 시 전신 변신 · 백금빛 오로라 · 파워후킹 MAX 확률 +100% · MAX 상한 +4%p';
+ const soulSetEffect='4종 착용 시 천사 의상 적용 · 백금빛 오로라 · 파워후킹 MAX 확률 +100% · MAX 상한 +4%p';
  const soulRules=Object.freeze({rosaryChance:.01,pieceChance:.001});
  const soulSet=c=>c?.hat==='soulHat'&&c.shirt==='soulShirt'&&c.pants==='soulPants'&&c.boots==='soulBoots';
  const soulForm=c=>soulSet(c)?(c.hero==='nami'||c.hero==='robin'?'ivory':'guardian'):null;

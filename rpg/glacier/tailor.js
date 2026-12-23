@@ -282,8 +282,9 @@ const GlacierTailor=(()=>{
  // The locker needs an actual image so wings, grips and shadows can use
  // its natural dimensions. Never replace or tint the shared base asset.
  const portraits=new Map();
- function portrait(hero,src,face,style=false){
-  const paint=(style==='ignion'?ignion:style?witch:snow).dyeFor({hero,front:face,original:true});
+ async function portrait(hero,src,face,style=false){
+  if(style==='souls')await SoulOutfit.ready();
+  const paint=(style==='souls'?SoulOutfit:style==='ignion'?ignion:style?witch:snow).dyeFor({hero,front:face,original:true});
   if(!portraits.has(paint)){
    const result=new Promise((resolve,reject)=>{
     const image=new Image();
@@ -484,5 +485,5 @@ const GlacierTailor=(()=>{
   $('location').addEventListener('change',sync);
   sync();return sync;
  }
- return {icon,setup,aurora,coat:snow.coat,dyeFor:snow.dyeFor,portrait,sleeves,witch,ignion,soulSleeves};
+ return {icon,setup,aurora,patterns:{front:frontCuts,back:cuts,cast:castCuts},coat:snow.coat,dyeFor:snow.dyeFor,portrait,sleeves,witch,ignion,soulSleeves};
 })();
