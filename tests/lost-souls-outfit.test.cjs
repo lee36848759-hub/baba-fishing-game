@@ -237,3 +237,50 @@ test('each cabin and crew portrait paints the requested source at its native siz
   assert.deepEqual(result,[src,naturalWidth,naturalHeight,hero+(front?'/front':'/back')]);
  }
 });
+
+test('each complete outfit rebuilds a blank atlas and restores original art only through pose cutouts',async()=>{
+ const idle=()=>{},saved={getContext:()=>({drawImage:idle})};
+ const load=async missing=>{
+  const lib=vm.runInNewContext([read('rpg/glacier/tailor.js'),read('rpg/souls/outfit.js'),'SoulOutfit'].join('\n'),{
+   document:{createElement:()=>saved},
+   Path2D:class{constructor(path){assert.match(path,/^M.+Z$/)}},
+   Image:class{
+    set src(src){this.asset=image(src);Object.assign(this,{naturalWidth:this.asset.naturalWidth,naturalHeight:this.asset.naturalHeight})}
+    get src(){return this.asset.src}
+    async decode(){if(this.src.endsWith('/'+missing+'.webp'))throw Error('Unavailable')}
+   }
+  });
+  await lib.ready();
+  return lib;
+ };
+ const outfit=await load(),failed={ivory:await load('skirt'),guardian:await load('greave')};
+ for(const hero of Object.keys(RPG.heroes)){
+  const ivory=['nami','robin'].includes(hero);
+  for(const [dir,tail,n] of [['front','',1],['art','',1],['cast-seaward','-ready',1],['cast-seaward','',4]]){
+   const {naturalWidth:width,naturalHeight:height}=image('rpg/'+dir+'/'+hero+tail+'.webp');
+   const pose={hero,front:dir==='front',original:dir!=='cast-seaward',inStrip:n===4};
+   const stack=[],garments=new Set();
+   let cut=false,clears=0,parts=0;
+   const ctx={
+    canvas:{width,height},save(){stack.push(cut)},restore(){cut=stack.pop()},
+    clearRect(...args){assert.deepEqual(args,[0,0,width,height]);clears++},
+    clip(path){if(path)cut=true},
+    drawImage(img){
+     assert.equal(clears,1);
+     if(img===saved){assert.ok(cut,'original art drawn without a cutout');parts++}
+     else garments.add(img.src);
+    },
+    beginPath:idle,arc:idle,ellipse:idle,moveTo:idle,lineTo:idle,closePath:idle,fill:idle,
+    translate:idle,rotate:idle,scale:idle,rect:idle,createLinearGradient:()=>({addColorStop:idle})
+   };
+   failed[ivory?'ivory':'guardian'].dyeFor(pose)(ctx);
+   assert.equal(clears,0,'retain original when an asset is unavailable');
+   outfit.dyeFor(pose)(ctx);
+   assert.equal(clears,1);assert.equal(stack.length,0);assert.ok(parts>=2*n);
+   for(const name of ivory?['skirt','bodice']:['cape','armor','shoe','bracer','greave','shoulder']){
+    assert.ok(garments.has('rpg/souls/'+name+'.webp'),hero+' '+dir+' '+name);
+   }
+   if(ivory)assert.ok([...garments].some(p=>/ivory(Shoe|Heel)\.webp$/.test(p)));
+  }
+ }
+});
