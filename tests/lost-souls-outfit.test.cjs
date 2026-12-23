@@ -151,9 +151,10 @@ test('four garments preserve each original hero, casting cell, grip, scale, stan
    assert.equal(p.img,plain.img);assert.deepEqual(wing,plainWing);
    if(phase==='ready'){
     assert.equal(p.bodyHeight,230*heroHeights[hero]*.94);
-    const [[left,y1],[right,y2]]=SoulOutfit.heelContacts(p);
-    assert.ok(left>0&&left<.5&&right>.5&&right<1,hero+' heel spacing');
-    assert.equal(y1,1);assert.equal(y2,1);
+    const feet=SoulOutfit.heelContacts(p);
+    assert.equal(feet.length,hero==='sanji'?1:2,hero+' planted feet');
+    for(const [x,y] of feet)assert.ok(x>0&&x<1&&y>.98&&y<=1,hero+' contact inside stance');
+    if(feet.length===2)assert.ok(feet[0][0]<.5&&feet[1][0]>.5,hero+' heel spacing');
    }else assert.equal(SoulOutfit.heelContacts(p),p.feet);
    paint.length=0;
    v.drawFigure({...p,wing});
@@ -197,28 +198,51 @@ test('first-person sleeves layer each form over the hero’s own hands, and the 
   const sheet='rpg/hands/painted/'+(hero==='chopper'?'chopper-hooves':hero)+'.webp';
   const sleeve='rpg/hands/sleeves/'+RPG.soulForm(c)+'.webp'+(RPG.soulForm(c)==='guardian'?'?v=ivory-guard-1':'');
   const keys=['painted','grip','staff','support'];
-  v.loading=sleeve;
-  for(const key of keys)assert.equal(gear.sleeves[key],undefined);
-  assert.equal(GripArt.spinning(hero,gear).art.src,sheet);
+  const ivory=RPG.soulForm(c)==='ivory',longSleeve=hero==='sanji';
+  const plain=GripArt.spinning(hero,{...gear,sleeves:undefined});
   const bare=paint.at(-1).dye;
-  v.loading=null;
-  for(const key of keys)assert.equal(typeof gear.sleeves[key],'function');
-  const pair=GripArt.spinning(hero,gear),dress=paint.at(-1).dye;
-  assert.equal(pair.art.src,sheet);
-  assert.notEqual(dress,bare);
-  // Check the material callback actually draws the selected texture on both
-  // arms. The two clips keep the rotating crank separate from the rod hand.
-  const idle=()=>{},clips=[],clears=[],draws=[];
-  dress({
-   canvas:{width:pair.art.naturalWidth,height:pair.art.naturalHeight},
-   save:idle,restore:idle,fill:idle,beginPath:idle,clip:idle,transform:idle,
-   rect(x,y,w){clips.push([x,x+w])},
-   clearRect(x,y,w){assert.ok(y>250,'preserve the fingers');clears.push([x,x+w])},
-   drawImage(img){assert.equal(img.src,sleeve);draws.push(clips.length)}
-  });
-  assert.deepEqual(clips,[[0,470],[470,pair.art.naturalWidth]]);
-  assert.deepEqual(clears,clips);
-  assert.deepEqual([...new Set(draws)],[1,2]);
+  assert.equal(plain.art.src,sheet);
+  if(ivory||longSleeve){
+   v.loading=sleeve;
+   for(const key of keys)assert.equal(gear.sleeves[key],undefined);
+   assert.equal(GripArt.spinning(hero,gear).art.src,sheet);
+   assert.equal(paint.at(-1).dye,bare);
+   v.loading=null;
+   for(const key of keys)assert.equal(typeof gear.sleeves[key],'function');
+   const pair=GripArt.spinning(hero,gear),dress=paint.at(-1).dye;
+   assert.equal(pair.art.src,sheet);
+   assert.notEqual(dress,bare);
+   assert.equal(gear.sleeves.leftOnly,ivory);
+   const idle=()=>{},clips=[],clears=[],draws=[];
+   dress({
+    canvas:{width:pair.art.naturalWidth,height:pair.art.naturalHeight},
+    save:idle,restore:idle,fill:idle,beginPath:idle,clip:idle,transform:idle,fillRect:idle,
+    createLinearGradient:()=>({addColorStop:idle}),
+    rect(x,y,w){clips.push([x,x+w])},
+    clearRect(x,y,w){assert.ok(y>250,'preserve the fingers');clears.push([x,x+w])},
+    drawImage(img){
+     assert.equal(img.src,ivory&&clips.length===2?'rpg/hands/painted/nami.webp':sleeve);
+     draws.push(clips.length);
+    }
+   });
+   assert.deepEqual(clips,[[0,470],[470,pair.art.naturalWidth]]);
+   assert.deepEqual(clears,clips);
+   assert.deepEqual([...new Set(draws)],[1,2]);
+  }else{
+   // A short sleeve never adds a gauntlet. Zoro's rolled cuff is only dyed.
+   assert.equal(gear.sleeves.prepare,undefined);
+   assert.equal(gear.sleeves.support,undefined);
+   const roll=hero==='zoro';
+   for(const key of ['grip','painted','staff'])assert.equal(typeof gear.sleeves[key],roll?'function':'undefined');
+   assert.equal(GripArt.spinning(hero,gear).art.src,sheet);
+   assert.equal(paint.at(-1).dye===bare,!roll);
+   if(roll){
+    const skin=[235,173,104,255],data=Uint8ClampedArray.from([...skin,31,103,59,193]);
+    gear.sleeves.painted({canvas:{width:2,height:2},getImageData:()=>({data}),putImageData(){}});
+    assert.deepEqual([...data.slice(0,4)],skin);
+    assert.ok(data[4]>data[5]&&data[5]>data[6]);assert.equal(data[7],193);
+   }
+  }
   const cabin=()=>WingArt.cabin({getContext:()=>v.ctx},c,{...image('rpg/front/'+hero+'.webp'),complete:true},
    {left:50,right:200,bottom:350,width:150,height:300},{left:0,top:0,width:500,height:400,bottom:400},
    {left:300,top:0},1,()=>{});
@@ -275,12 +299,20 @@ test('each cabin and crew portrait paints the requested source at its native siz
  }
 });
 
-test('each complete outfit rebuilds a blank atlas and restores original art only through pose cutouts',async()=>{
- const idle=()=>{},saved={getContext:()=>({drawImage:idle})};
+test('paint only the selected garments, preserve each pose and fall back atomically if a layer is missing',async()=>{
+ const idle=()=>{},gradient=()=>({addColorStop:idle});
+ function createElement(){
+  const surface={getContext:()=>({
+   save:idle,restore:idle,clip:idle,clearRect:idle,
+   drawImage(img){surface.source=img.original;surface.src=img.src},
+   putImageData(){surface.sandals=true}
+  })};
+  return surface;
+ }
  const load=async missing=>{
   const lib=vm.runInNewContext([read('rpg/glacier/tailor.js'),read('rpg/souls/outfit.js'),'SoulOutfit'].join('\n'),{
-   document:{createElement:()=>saved},
-   Path2D:class{constructor(path){assert.match(path,/^M.+Z$/)}},
+   document:{createElement},
+   Path2D:class{constructor(path){assert.match(path,/^M.+/)}},
    Image:class{
     set src(src){this.asset=image(src);Object.assign(this,{naturalWidth:this.asset.naturalWidth,naturalHeight:this.asset.naturalHeight})}
     get src(){return this.asset.src.split('?')[0]}
@@ -294,85 +326,82 @@ test('each complete outfit rebuilds a blank atlas and restores original art only
   return lib;
  };
  const wardrobe={
-  ivory:{front:['bodice','skirt','sleeve','ivoryShoe'],rear:['ivoryRear','sleeve','ivoryHeel']},
-  guardian:{front:['armor','cape','bracer','shoulder','greave','shoe'],rear:['cape','bracer','shoulder','greaveRear','bronzeRear']}
+  ivory:{front:['ivory-front'],rear:['ivoryRear','ivory-back']},
+  guardian:{front:['armor','cape','shoulder','greave','shoe'],rear:['cape','shoulder','greaveRear','bronzeRear']}
  };
  const src=name=>'rpg/souls/'+name+'.webp';
- const guardAssets=new Set([...wardrobe.guardian.front,...wardrobe.guardian.rear].map(src));
- const outfit=await load();
- const missing=new Map();
+ const guardAssets=new Set([...wardrobe.guardian.front,...wardrobe.guardian.rear,'bracer'].map(src));
+ const outfit=await load(),missing=new Map();
  for(const form of Object.values(wardrobe)){
   for(const name of new Set([...form.front,...form.rear]))missing.set(name,await load(name));
  }
- const shoePaths=new Set(['ivoryShoe','ivoryHeel','shoe','bronzeRear'].map(src));
+ missing.set('bracer',await load('bracer'));
  for(const hero of Object.keys(RPG.heroes)){
   const ivory=['nami','robin'].includes(hero);
   for(const [dir,tail,n] of [['front','',1],['art','',1],['cast-seaward','-ready',1],['cast-seaward','',4]]){
    const {naturalWidth:width,naturalHeight:height}=image('rpg/'+dir+'/'+hero+tail+'.webp');
    const pose={hero,front:dir==='front',original:dir!=='cast-seaward',inStrip:n===4};
-   const required=wardrobe[ivory?'ivory':'guardian'][pose.front?'front':'rear'];
-   const shoeSrc=required.map(src).find(file=>shoePaths.has(file));
-   const stack=[],garments=Array.from({length:n},()=>new Set()),shoes=Array.from({length:n},()=>[]);
-   const fitted=Array.from({length:n},()=>({body:false,top:false,skirt:false,exposed:0}));
-   let cut=false,clears=0,parts=0,frame=-1;
+   const required=[...wardrobe[ivory?'ivory':'guardian'][pose.front?'front':'rear']];
+   if(hero==='sanji')required.push('bracer');
+   const stack=[],garments=Array.from({length:n},()=>new Set());
+   const fitted=Array.from({length:n},()=>({body:false,top:false,skirt:false,exposed:0,shoes:0}));
+   let cut=false,clears=0,dyes=0,parts=0,frame=-1;
    const ctx={
-    canvas:{width,height},globalCompositeOperation:'source-over',
+    canvas:{width,height,original:true},globalCompositeOperation:'source-over',
     save(){if(!stack.length)frame++;stack.push([cut,this.globalCompositeOperation])},
     restore(){[cut,this.globalCompositeOperation]=stack.pop()},
-    clearRect(...args){assert.deepEqual(args,[0,0,width,height]);clears++},
+    clearRect(x,y,w,h){
+     assert.ok(ivory,'do not erase the warrior stance');
+     if(!stack.length){assert.deepEqual([x,y,w,h],[0,0,width,height]);clears++}
+     else assert.ok(cut||y>400,'only clean up isolated trim or sandal cutouts');
+    },
+    getImageData:()=>({data:Uint8ClampedArray.of(82,60,54,227,0,0,0,0)}),
+    putImageData({data}){dyes++;assert.equal(data[3],227);assert.equal(data[7],0)},
     clip(path){if(path)cut=true},
-    drawImage(img,x,y,w,h){
-     assert.equal(clears,1);
+    drawImage(img,x){
      const fit=fitted[frame],mode=this.globalCompositeOperation;
-     if(img===saved){
+     if(img.source){
       assert.ok(cut,'original art drawn without a cutout');parts++;
-      if(ivory&&!pose.front){
-       assert.equal(x,frame*width/n,'restore the active pose');
-       if(!fit.top)fit.body=true;
-       if(mode==='copy')fit.exposed++;
-      }
+      assert.equal(x,frame*width/n,'restore the active pose');
+      if(!fit.top)fit.body=true;
+      if(mode==='copy')fit.exposed++;
+      return;
      }
-     else{
-      garments[frame].add(img.src);
-      if(img.src===src('ivoryRear')){
-       if(mode==='source-atop'){
-        assert.ok(fit.body,'fit the bodice over the original torso');
-        fit.top=true;
-       }else{
-        assert.ok(fit.top,'fit the bodice before draping the skirt');
-        fit.skirt=true;
-       }
-      }
-      if(shoePaths.has(img.src)){
-       shoes[frame].push(img.src);
-       if(!pose.front)assert.ok(Math.abs(w/h-img.naturalWidth/img.naturalHeight)<1e-6,'rear shoe proportions');
-      }
+     if(img.sandals){fit.shoes+=2;return}
+     garments[frame].add(img.src);
+     if(!ivory){
+      assert.equal(mode,'source-atop','armor must follow the existing silhouette');
+      if(img.src===src(pose.front?'shoe':'bronzeRear'))fit.shoes++;
+     }else if(img.src===src('ivoryRear')){
+      assert.equal(mode,'source-atop');assert.ok(fit.body,'keep original torso');fit.top=true;
+     }else if(img.src===src('ivory-back')){
+      assert.ok(fit.top,'fit the top first');
+      if(mode==='source-over')fit.skirt=true;
+      if(mode==='destination-over')fit.shoes++;
      }
     },
-    beginPath:idle,arc:idle,ellipse:idle,moveTo:idle,lineTo:idle,closePath:idle,fill:idle,
-    translate:idle,rotate:idle,scale:idle,rect:idle,createLinearGradient:()=>({addColorStop:idle})
+    beginPath:idle,arc:idle,ellipse:idle,moveTo:idle,lineTo:idle,closePath:idle,fill:idle,stroke:idle,
+    quadraticCurveTo:idle,translate:idle,rotate:idle,scale:idle,rect:idle,transform:idle,fillRect:idle,
+    createLinearGradient:gradient,createRadialGradient:gradient
    };
    for(const name of required){
     const partial=missing.get(name);
     partial.dyeFor(pose)(ctx);
-    assert.equal(clears,0,'retain original when missing '+name);
+    assert.deepEqual([clears,dyes,parts,frame],[0,0,0,-1],'retain original when missing '+name);
     if(dir==='art'){
      const fallback={...pose,feet:[]};
      assert.equal(partial.heelContacts(fallback),fallback.feet,'retain original shadow when missing '+name);
     }
    }
-   outfit.dyeFor(pose)(ctx);
-   assert.equal(clears,1);assert.equal(stack.length,0);assert.ok(parts>=2*n);
+   const suit=!ivory&&hero!=='sanji'?missing.get('bracer'):outfit;
+   suit.dyeFor(pose)(ctx);
+   assert.deepEqual([clears,dyes],ivory?[1,0]:[0,1]);assert.equal(stack.length,0);assert.ok(parts>=2*n);
    for(const [i,seen] of garments.entries()){
-    const label=hero+' '+dir+tail+' frame '+i;
-    assert.deepEqual(shoes[i],[shoeSrc,shoeSrc],label+' footwear');
-    if(ivory&&!pose.front)assert.deepEqual(fitted[i],{body:true,top:true,skirt:true,exposed:2},label+' torso, arms and hair');
-    const allowed=new Set(required.map(src));
-    for(const file of seen)assert.ok(allowed.has(file),label+' unexpected '+file);
-    for(const name of required){
-     // The shoulder caps are hidden by hair in some poses.
-     if(name!=='sleeve'||hero==='robin')assert.ok(seen.has(src(name)),label+' missing '+name);
-    }
+    const label=hero+' '+dir+tail+' frame '+i,fit=fitted[i];
+    assert.equal(fit.shoes,2,label+' both feet');
+    if(ivory&&!pose.front)assert.deepEqual(fit,{body:true,top:true,skirt:true,exposed:2,shoes:2},label);
+    if(!ivory)assert.ok(fit.exposed>=2,label+' head and hands');
+    assert.deepEqual(seen,new Set(required.map(src)),label+' garment layers');
    }
   }
  }

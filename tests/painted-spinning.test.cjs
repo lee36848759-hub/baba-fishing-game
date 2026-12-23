@@ -121,7 +121,7 @@ test('a late sleeve texture updates the held gear without loading snow or replac
  const {FightRig,pending,images,fishingGear}=game();
  const angel={hat:'soulHat',shirt:'soulShirt',pants:'soulPants',boots:'soulBoots'};
  for(const [hero,name,equipment] of [
-  ['nami','ivory',angel],['luffy','guardian',angel],
+  ['nami','ivory',angel],['sanji','guardian',angel],
   ['usopp','witch',{hat:'witchHat',shirt:'witchCloak'}],
   ['chopper','ignion',{hat:'ignionHat',shirt:'ignionShirt',pants:'ignionPants',boots:'ignionBoots'}],
   ['zoro','captain',{hat:'captainHat',shirt:'captainJacket',boots:'captainBoots'}],
