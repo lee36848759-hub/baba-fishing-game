@@ -268,19 +268,20 @@ const SoulOutfit=(()=>{
  // Standby and casting share a seaward wardrobe. Keep front and back
  // requirements independent so a missing layer only affects its own view.
  const ivoryPieces={front:['bodice','skirt','sleeve','ivoryShoe'],back:['ivoryRear','sleeve','ivoryHeel']};
- const bronzePieces={front:['armor','cape','bracer','shoulder','greave','shoe'],back:['cape','bracer','shoulder','greaveRear','bronzeRear']};
+ const warriorPieces={front:['armor','cape','bracer','shoulder','greave','shoe'],back:['cape','bracer','shoulder','greaveRear','bronzeRear']};
  function complete(ivory,front){
-  const pieces=ivory?ivoryPieces:bronzePieces;
+  const pieces=ivory?ivoryPieces:warriorPieces;
   return decoded&&pieces[front?'front':'back'].every(name=>layers[name]);
  }
  let loading,decoded=false;
  function ready(){
   if(loading)return loading;
-  const names=new Set([...ivoryPieces.front,...ivoryPieces.back,...bronzePieces.front,...bronzePieces.back]);
+  const warriorAssets=new Set([...warriorPieces.front,...warriorPieces.back]);
+  const names=new Set([...ivoryPieces.front,...ivoryPieces.back,...warriorAssets]);
   loading=Promise.all(Array.from(names,async name=>{
    const image=new Image();
    try{
-    image.src='rpg/souls/'+name+'.webp';
+    image.src='rpg/souls/'+name+'.webp'+(warriorAssets.has(name)?'?v=ivory-guard-1':'');
     await image.decode();
     layers[name]=image;
    }catch{/* Keep a complete original if a required garment fails to load. */}
@@ -307,7 +308,7 @@ const SoulOutfit=(()=>{
   ctx.drawImage(img,-w/2,0,w,h);ctx.restore();
  }
  // Local y follows the bone. The flexible lining joins the rigid pieces.
- function segment(ctx,x,y,u,v,a,b,img,scale=1,colors=['#1b1418','#694531','#35232a','#150f17']){
+ function segment(ctx,x,y,u,v,a,b,img,scale=1,colors=['#94613b','#fae7cc','#e1c1a0','#885736']){
   const len=Math.hypot(u-x,v-y);
   ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(x-u,v-y));
   const g=ctx.createLinearGradient(-a/2,0,a/2,0);
@@ -326,7 +327,18 @@ const SoulOutfit=(()=>{
   const [x,y,span,bx,by,hx,hy,hem]=marks[hero][i],length=by-y;
   const top=y-span*.11,front=i===0;
   const narrow=hero==='sanji'&&i===1;
-  const cape=()=>drape(ctx,layers.cape,[[0,top,x-span*.07,span*1.85],[.47,by,bx-span*.04,span*1.54],[1,hy,narrow?70:hx,narrow?116:hem]],sy);
+  function cape(){
+   const waist=bx-span*.04,end=narrow?70:hx,width=narrow?116:hem;
+   const rows=[[0,top,x-span*.07,span*1.85],[.47,by,waist,span*1.54]];
+   // The turned edge flares left halfway from belt to hem. Leave a
+   // pixel inside the narrow frame without moving the shoulder clasps.
+   if(hero==='sanji'){
+    const flare=(span*1.54+width)/2;
+    rows.push([.735,(by+hy)/2,Math.max((waist+end)/2,flare/2+2),flare]);
+   }
+   rows.push([1,hy,end,width]);
+   drape(ctx,layers.cape,rows,sy);
+  }
   if(front)cape();
   const bootHeight=i===1?(hero==='chopper'?31:52):39;
   for(const [u,v,k,l,a,bottom,d,ay,f,w] of legs[hero][i]){

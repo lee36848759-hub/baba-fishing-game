@@ -921,7 +921,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
 <script src="rpg/glacier/fish-art.js?v=ice-art-1"></script>
 <script src="rpg/glacier/scene.js?v=direct-frost-3"></script>
 <script src="rpg/glacier/combat.js?v=first-ice-2"></script>
-<script src="rpg/glacier/tailor.js?v=set-cuffs-1"></script>
+<script src="rpg/glacier/tailor.js?v=ivory-guard-1"></script>
 <script src="rpg/castle/whales.js?v=111"></script>
 <script src="rpg/castle/battle.js?v=weapon-1"></script>
 <script src="rpg/castle/weapon.js?v=1"></script>
@@ -935,7 +935,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
 <script src="rpg/crystal/combat.js?v=boss-counter-1"></script><script src="rpg/ghost/captain.js?v=seri-1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=polaris-1"></script><script src="rpg/poseidon/play.js?v=submerged-1"></script><script src="rpg/spool-line.js?v=kuwa-130-1"></script><script src="rpg/angler-art.js?v=rear-heels-1"></script><script src="rpg/sail/foredeck.js?v=bungman-all-1"></script><script src="rpg/pets/standby.js?v=angel-wardrobe-2"></script><script src="rpg/grip-art.js?v=set-cuffs-1"></script><script src="rpg/fight-rig.js?v=ember-3"></script><script src="rpg/boss-skills.js?v=1"></script>
 <script src="rpg/souls/species.js?v=1"></script>
 <script src="rpg/souls/scene.js?v=1"></script>
-<script src="rpg/souls/outfit.js?v=rear-garments-1"></script>
+<script src="rpg/souls/outfit.js?v=ivory-guard-1"></script>
 <script src="rpg/souls/master.js?v=1"></script>
 <script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/'+Math.max(remaining,formatTripQuota.limit||20)+'회';}
@@ -2460,7 +2460,7 @@ const BABA = (() => {
    }
    panel.append(table,element('small','abilityNote','캐릭터 수치에 영구빵 효과 포함 · 체력 1P당 기본 최대 체력 +'+RPG.healthPerPoint+' HP · 장비 특화 '+delta(fight.trait)+' · 미스/줄 방출은 낮을수록 유리'));
    const snowPieces=RPG.snowCount(c);
-   if(RPG.soulSet?.(c))panel.append(element('small','abilityNote','천사의 의류 4/4 · '+(RPG.soulForm(c)==='ivory'?'아이보리 드레스':'전사 갑옷과 붉은 망토')+' · '+RPG.soulSetEffect));
+   if(RPG.soulSet?.(c))panel.append(element('small','abilityNote','천사의 의류 4/4 · '+(RPG.soulForm(c)==='ivory'?'아이보리 드레스':'아이보리 전사 갑옷과 망토')+' · '+RPG.soulSetEffect));
    if(RPG.ignionSet?.(c))panel.append(element('small','abilityNote','이그니온 4/4 · 붉은 오로라와 불의 요정 · '+RPG.ignionSetEffect));
    else if(state.fireFairyRescued)panel.append(element('small','abilityNote','이그니온 의복 4종을 모두 착용하면 불의 요정이 보입니다.'));
    if(RPG.witchSet(c))panel.append(element('small','abilityNote','마녀의 모자 · 망토 2/2 · 보랏빛 의상 · MAX 상한 +2%p · 시간 역행 1회'));

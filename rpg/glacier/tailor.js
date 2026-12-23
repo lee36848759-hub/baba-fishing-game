@@ -226,7 +226,8 @@ const GlacierTailor=(()=>{
  // Fit the opening to the hand, then extend only the far end of the sleeve.
  function fittedSleeves(name,opening){
   let image;
-  function prepare(){image??=BabaArt.image('rpg/hands/sleeves/'+name+'.webp')}
+  const src='rpg/hands/sleeves/'+name+'.webp'+(name==='guardian'?'?v=ivory-guard-1':'');
+  function prepare(){image??=BabaArt.image(src)}
   function ready(){prepare();return BabaArt.ready(image)}
   function fit(ctx,art,width,length){
    const w=art.naturalWidth||art.width,h=art.naturalHeight||art.height;

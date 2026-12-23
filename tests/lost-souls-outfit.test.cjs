@@ -78,7 +78,7 @@ test('admin checkpoints stay opt-in and use only the trial profile and the 29 jo
 
 // Read the game's native image sizes, including the single-frame loading posters.
 function image(src){
- const bytes=read(src,null);
+ const bytes=read(src.split('?')[0],null);
  assert.equal(bytes.toString('ascii',12,16),'VP8X',src);
  assert.ok(bytes[20]&16,'transparent WebP '+src);
  return {src,naturalWidth:bytes.readUIntLE(24,3)+1,naturalHeight:bytes.readUIntLE(27,3)+1};
@@ -195,7 +195,7 @@ test('first-person sleeves layer each form over the hero’s own hands, and the 
   assert.equal(gear.sleeves,GlacierTailor.soulSleeves[RPG.soulForm(c)][hero]);
   assert.deepEqual([...hands(gear,c,{})],[hero,true]);
   const sheet='rpg/hands/painted/'+(hero==='chopper'?'chopper-hooves':hero)+'.webp';
-  const sleeve='rpg/hands/sleeves/'+RPG.soulForm(c)+'.webp';
+  const sleeve='rpg/hands/sleeves/'+RPG.soulForm(c)+'.webp'+(RPG.soulForm(c)==='guardian'?'?v=ivory-guard-1':'');
   const keys=['painted','grip','staff','support'];
   v.loading=sleeve;
   for(const key of keys)assert.equal(gear.sleeves[key],undefined);
@@ -283,19 +283,23 @@ test('each complete outfit rebuilds a blank atlas and restores original art only
    Path2D:class{constructor(path){assert.match(path,/^M.+Z$/)}},
    Image:class{
     set src(src){this.asset=image(src);Object.assign(this,{naturalWidth:this.asset.naturalWidth,naturalHeight:this.asset.naturalHeight})}
-    get src(){return this.asset.src}
-    async decode(){if(this.src.endsWith('/'+missing+'.webp'))throw Error('Unavailable')}
+    get src(){return this.asset.src.split('?')[0]}
+    async decode(){
+     if(this.src.endsWith('/'+missing+'.webp'))throw Error('Unavailable');
+     if(guardAssets.has(this.src))assert.equal(this.asset.src,this.src+'?v=ivory-guard-1');
+    }
    }
   });
   await lib.ready();
   return lib;
  };
- const outfit=await load();
  const wardrobe={
   ivory:{front:['bodice','skirt','sleeve','ivoryShoe'],rear:['ivoryRear','sleeve','ivoryHeel']},
   guardian:{front:['armor','cape','bracer','shoulder','greave','shoe'],rear:['cape','bracer','shoulder','greaveRear','bronzeRear']}
  };
  const src=name=>'rpg/souls/'+name+'.webp';
+ const guardAssets=new Set([...wardrobe.guardian.front,...wardrobe.guardian.rear].map(src));
+ const outfit=await load();
  const missing=new Map();
  for(const form of Object.values(wardrobe)){
   for(const name of new Set([...form.front,...form.rear]))missing.set(name,await load(name));
