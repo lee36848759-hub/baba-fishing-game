@@ -54,7 +54,12 @@ test('numbered locations merge consecutive points only and preserve boss and cra
   if(id==='robinsonBelt')assert.match(item(id).effect,/버티기 한도.*선장의 반격/);
   else assert.match(item(id).effect,/지도와 나침반 모두 필요.*영구 보관/);
  }
- assert.equal(item('a0').source,'1번부터 14번, 16번부터 27번 포인트');
+ assert.equal(item('a0').source,'1번부터 14번, 16번부터 25번, 27번 포인트');
+ for(const id of ['a0','biscuitPouch','ancientrod0','rustReel'])assert.ok(!item(id).points.includes('tradeHarbor'));
+ for(const id of Object.keys(RPG.gemNames)){
+  assert.ok(item(id).points.includes('ghostIsland'));
+  assert.match(item(id).detail,/유령어의 보석주머니/);
+ }
 });
 test('every entry has a use or a base effect, with ranges for items rolled on acquisition',()=>{
  for(const {id,group,effect,detail} of entries.values()){

@@ -17,7 +17,8 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
  const common=['egghead','kingdom','lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'];
  const kingdom=common.slice(1),gate=common.slice(3);
  const dropPoints=Object.keys(waters).filter(k=>k!=='blackRoad'&&k!=='nasrSea');
- const accessoryPoints=dropPoints.filter(k=>k!=='darkSea');
+ // The harbor races bypass the ordinary accessory, ancient gear and scrap rolls.
+ const accessoryPoints=dropPoints.filter(k=>k!=='darkSea'&&k!=='tradeHarbor');
  const ordinary=accessoryPoints.filter(k=>k!=='oceanLight');
  const timed='암흑의 공포와 대양을 가르는 빛은 성공 시에만 획득';
  const aliases={knight:'knightReel',royalrod:'royalRod'};
@@ -51,10 +52,24 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
    const [name,type]=prototypes[id]||[g.previewName||g.name,g.type];
    const group=id==='polarSeal'?'acc':({rod:'tackle',reel:'tackle',scrap:'part',hat:'apparel',shirt:'apparel',pants:'apparel',boots:'apparel'})[type]||type;
    // Show the possible range for rolled gear, never an arbitrary owned copy.
-   const epic=RPG.epicEquipment[id==='royalRod'?'royalrod':id]||RPG.canalItems[id];
+   const epicId=id==='royalRod'?'royalrod':id==='knightReel'?'knight':id;
+   const epic=RPG.epicEquipment[epicId]||RPG.canalItems[id];
+   // Some prototypes are only stored under a rolled key. Read their fixed
+   // equip level without rolling an item or showing one roll as its effect.
+   const relic=RPG.blackSeaRelics[id];
+   let level=g?.level??epic?.level;
+   if(relic)level=RPG.goods[id+relic.min].level;
+   if(id==='ambrosia')level=RPG.goods.ambrosia30.level;
+   if(!level&&epic?.describe){
+    const key=[epic.keyPrefix||epicId,...epic.ranges.map(([min])=>min)].join('_');
+    level=epic.describe(key)?.level;
+   }
    const effect=use||g?.previewEffect||epic?.options||
     (RPG.blackSeaRelics[id]?RPG.accessoryEffect(id):gearEffect(id));
-   entries.set(id,{id,name,group,locations,numbers,brief,source,detail,effect});
+   // Keep stable point keys and acquisition rules for the voyage log. Display
+   // labels, item levels and the order of the fish tables are not progression.
+   entries.set(id,{id,name,group,locations,numbers,brief,source,detail,effect,
+    points:[...keys],boss,craft,extra,level});
   }
  }
  const port={extra:'항구 낚시 상점에서도 구매 가능'};
@@ -77,7 +92,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
  add(['ancientrod0','ancientreel0'],ordinary);
  add(RPG.cursedGear,dropPoints.filter(RPG.cursedPoint),{short:'갯바위부터 · Lv.10 이상 포인트',
   extra:timed});
- add(['staffUpper','staffLower'],['scylla'],{boss:waters.scylla[1]});
+ add(['staffUpper','staffLower'],['scylla'],{boss:waters.scylla[1],extra:'상단과 하단을 모아 함께 장착'});
  add(['afterglowRod'],['lighthouse'],{boss:waters.lighthouse[0]});
  add(['blackKnightRod','blackKnightReel'],common.filter(k=>k!=='dreamIsland'),{short:fromRobotIsland+' · 몽환의 섬 제외'});
  add(['deepSeaRod','rainbowReel'],['dreamIsland']);
@@ -162,7 +177,8 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
  for(const id of Object.keys(RPG.gemNames)){
   const use=[RPG.kingdomRecipe[id]?'왕국기사의 릴·로드 조립':'왕국기사의 로드 조립','집성 장비·텅스텐 지그 제작 시 각 '+RPG.fusionRecipe[id]+'개'];
   if(RPG.mobidonRecipe[id])use.push('모비돈의 심장 릴 제작 시 '+RPG.mobidonRecipe[id]+'개');
-  add([id],id==='sapphireGem'?gate:kingdom,{short:id==='sapphireGem'?fromGate:fromKingdom,extra:alley,use:use.join(' · ')});
+  add([id],[...(id==='sapphireGem'?gate:kingdom),'ghostIsland'],{short:id==='sapphireGem'?fromGate:fromKingdom,
+   extra:'유령섬에서는 유령어의 보석주머니에서 획득 · '+alley,use:use.join(' · ')});
  }
  add(['tranium'],['descendantsSea'],{extra:'일반 낚시로 획득 · 상점 구매·판매 불가',
   use:'집성 장비·텅스텐 지그 제작 시 각 '+RPG.fusionRecipe.tranium+'개 · 모비돈의 심장 릴 제작 시 '+RPG.mobidonRecipe.tranium+'개'});
@@ -261,5 +277,5 @@ function setupShopSources(options){
   open.onclick=()=>{if(!dialog)build();dialog.showModal();dialog.querySelector('ul').scrollTop=0};
   title.append(open);
  }
- return {addLine,addButton};
+ return {addLine,addButton,entries,lookup};
 }

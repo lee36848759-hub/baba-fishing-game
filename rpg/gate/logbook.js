@@ -8,7 +8,7 @@
     "어느 날, 우리가 나란히 앉아 찌를 보고 있는데 갈대 사이로 책 한 권이 떠밀려 왔다. 뜰채로 건져 돌 위에 펼쳐 보니, 어른들 이야기 속에나 나오던 고대 왕국의 기록이었다. 책에는 우리 마을에서 본 적도 없는 정교한 기계들의 그림과 작동 원리가 적혀 있었다.",
     "장을 넘기던 손이 멈췄다. 젖어서 붙은 줄 알았던 책은 중간부터 통째로 뜯겨 있었다. “뒤쪽도 바다 어딘가에 있지 않을까?” 우리는 썰물이 되면 갯바위를 뒤져 보기로 했다."
    ],
-   hint: "방울이 울리면 챔질할 때입니다. 크리스토퍼의 반지는 첫 낚시터부터 모든 포인트에서 보물로 발견할 수 있어요.",
+   hint: "방울이 울리면 챔질할 때입니다. 크리스토퍼의 반지는 이곳부터 발견할 수 있어요. 28번 빈 나스르의 부탁에서는 보물이 나오지 않습니다.",
    items: ["christopherRing"]
   },
   rocks: {
@@ -375,6 +375,10 @@
    <form method="dialog"><button autofocus>닫기</button></form>
   </div>
   <h2 id="voyageTitle"></h2>
+  <details class="logLoot" hidden>
+   <summary>드랍 아이템과 보상 <span></span></summary>
+   <div class="lootBody"></div>
+  </details>
   <img class="logScene" alt="">
   <div class="entry"></div>
   <p class="pencil"></p>
@@ -429,7 +433,7 @@
   </details>
   <details class="soulRewards" hidden>
    <summary>천사의 의류 4종과 의상 미리보기</summary>
-   <p>각 부위의 기본 획득 확률은 ${RPG.soulRules.pieceChance*100}%이며 보물 발견 효과를 받습니다. 머리띠·상의·하의·신발을 모두 착용하면 캐릭터의 의상만 바뀝니다. 나미와 로빈은 아이보리 드레스를, 나머지 다섯 캐릭터는 전사의 갑옷을 입습니다.</p>
+   <p>각 부위의 기본 획득 확률은 ${RPG.soulRules.pieceChance*100}%이며 보물 발견 효과를 받습니다. ${RPG.soulSetEffect}. 나미와 로빈은 아이보리 드레스를, 나머지 다섯 캐릭터는 전사의 갑옷을 입습니다.</p>
    <div class="soulGallery"></div>
    <div class="gearList"></div>
   </details>
@@ -487,6 +491,27 @@
   #voyageLog .logScene:is([data-spot=volcanoIsland],[data-spot=tradeHarbor],[data-spot=knightCanal],[data-spot=nasrSea])~.pencil{white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
   #voyageLog .entry p{margin:.8em 0;overflow-wrap:break-word}
   #voyageLog .pencil{color:#63533f;border-left:2px solid #917856;padding-left:12px}
+  #voyageLog .logLoot{margin:0 0 1em;background:#fff7df69;border:1px solid #b08c58;border-radius:5px;overflow-wrap:anywhere;word-break:keep-all;font:14px/1.55 system-ui,sans-serif}
+  #voyageLog .logLoot summary{padding:11px 10px;cursor:pointer;font-weight:750;color:#593918;background:#a778351c;min-height:44px;touch-action:manipulation}
+  #voyageLog .logLoot summary span{float:right;font-size:13px;color:#704425;line-height:22px}
+  #voyageLog .lootBody{padding:0 10px 10px}
+  #voyageLog .logLoot h3{margin:14px 0 0;font:bold 14px/2 system-ui,sans-serif;color:#71451e;border-bottom:1px solid #bc955e}
+  #voyageLog .logLoot p{margin:9px 0 4px}
+  #voyageLog .lootItem{display:flex;gap:9px;padding:11px 0;align-items:flex-start}
+  #voyageLog .lootItem+.lootItem{border-top:1px dotted #bf9f73}
+  #voyageLog .lootItem img{width:clamp(36px,11vw,52px);aspect-ratio:1;object-fit:contain;flex:none}
+  #voyageLog .lootItem>div{min-width:0}
+  #voyageLog .lootItem strong{font-size:15px;color:#412a19}
+  #voyageLog .lootItem small{display:inline-block;margin-left:6px;color:#79491d}
+  #voyageLog .lootItem .inBag{color:#245a45}
+  #voyageLog .lootSource{color:#774921;font-size:13px;margin:2px 0}
+  #voyageLog .lootEffect{margin-top:3px}
+  #voyageLog .lootRefs{margin-top:8px}
+  #voyageLog .lootRefs button{min-height:42px;padding:6px 0;margin-top:7px;text-align:left;background:none;border:0;text-decoration:underline;text-underline-offset:3px;color:#285451;font-weight:bold;touch-action:manipulation}
+  #voyageLog .lootRefs p{margin:0 0 6px;color:#56402c}
+  #voyageLog.glacierIntro .lootRefs{display:none}
+  #voyageLog .logLoot[open]~.keepsakes,#voyageLog .logLoot[open]~details .gearList{display:none}
+  #voyageLog .keepsakes:not(:empty)::before{content:'보유 중';display:block;font:bold 13px/1.7 system-ui,sans-serif;color:#285451}
   #voyageLog .keepsakes img{width:48px;height:48px;object-fit:contain;vertical-align:middle}
   #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards,.witchRewards,.harborRewards,.canalRewards,.nasrRewards){margin:.5em 0;word-break:keep-all;overflow-wrap:anywhere}
   #voyageLog :is(.islandRecipes,.templeTreasures,.captainTreasures,.crystalTreasures,.castleRewards,.glacierRewards,.witchRewards,.harborRewards,.canalRewards,.nasrRewards) summary{cursor:pointer;font-weight:bold}
@@ -573,6 +598,155 @@
  }
  select.append(currentGroup);
  if(upcomingGroup.childElementCount)select.append(upcomingGroup);
+
+ // Use the numbered sailing route, not the story object order or equip level.
+ // Only the first page describes an item. Later pages point back to that page.
+ const loot=book.querySelector('.logLoot'),body=loot.querySelector('.lootBody');
+ // shopImage can start a download. Browsing the story alone should not
+ // fetch a page of equipment art, especially on the first trip.
+ const pictures=[];
+ loot.ontoggle=()=>{
+  if(!loot.open)return;
+  for(const {item,row} of pictures.splice(0)){
+   const src=item.image||BABA.shopImage(item.id);
+   if(!src)continue;
+   const img=new Image();img.alt='';img.loading='lazy';
+   img.onerror=()=>img.remove();img.src=src;row.prepend(img);
+  }
+ };
+ const route=[...playable.keys()].filter(key=>pages[key]);
+ const guide=BABA.shopGuide;
+ const rewards=new Map(route.map(key=>[key,{first:[],earlier:new Map()}]));
+ const assembly={electricRod:'egghead',electricReel:'egghead',knightReel:'kingdom',royalRod:'sunkenGate'};
+ const awards={robinsonMap:'첫 승리 선물',robinsonCompass:'첫 승리 선물',nasrNecklace:'첫 토벌 선물',polarSeal:'도감 완성 보상',kuwaFruit:'새총 도전 보상'};
+ function indexReward(item){
+  const {id,points,craft}=item;
+  const other=awards[id]||(craft?'제작·조립·교환':'');
+  const first=assembly[id]||(id==='polarSeal'?'homecoming':route.find(k=>points.includes(k)));
+  if(!rewards.has(first))return;
+  rewards.get(first).first.push({...item,other});
+  if(other)return;
+  for(const key of route){
+   // Homecoming draws a native fish, never the Witch's own encounter rewards,
+   // Robinson's duel, or another personal quest.
+   const home=key==='homecoming'&&first!=='witchIsland'&&first!=='tradeHarbor'&&id!=='angelRosary';
+   if(key===first||(!points.includes(key)&&!home))continue;
+   const {earlier}=rewards.get(key);
+   if(!earlier.has(first))earlier.set(first,[]);
+   earlier.get(first).push(item.name);
+  }
+ }
+ if(guide?.entries)for(const item of guide.entries.values())indexReward(item);
+ // These are settled directly as tickets, coins or gems, outside the gear bag.
+ indexReward({id:'papaPass',name:'피싱파파 사용권',group:'part',
+  points:route.filter(k=>!['darkSea','oceanLight','nasrSea','homecoming'].includes(k)),
+  effect:'피싱파파에서 상품을 한 번 구매할 때 1장 사용 · 장당 50코인에 판매 가능'});
+ indexReward({id:'coinBag',name:'금화주머니',group:'part',points:['scylla','blackRoad','witchIsland'],
+  boss:'스킬라·글라우코스',effect:'보스를 낚으면 한 마리당 기본 1,000코인을 즉시 받습니다.'});
+ indexReward({id:'gemPouch',name:'보석주머니',group:'part',points:['ghostIsland'],image:'rpg/ghost/gemPouch.webp?v=paint-2',
+  effect:'유령어 한 마리마다 보석 5종 중 무작위로 3개를 받습니다. 같은 보석이 여러 번 나올 수 있습니다.'});
+
+ const sourceNotes={
+  blackRoad:'대어와 보스의 원래 서식지에 따라 드랍 아이템이 달라집니다.',
+  witchIsland:'영혼의 정수와 의류 조각 외에 소환된 보스의 원래 보물도 나올 수 있습니다.',
+  homecoming:'낚은 어종의 원래 서식지에 따라 아이템이 달라집니다. 일회성 의뢰 보상은 다시 지급되지 않습니다.',
+  nasrSea:'이곳에서는 아이템이 드랍되지 않습니다. 자하크를 처음 낚은 뒤 항구로 돌아가 선물을 받으세요.',
+  darkSea:'2분 안에 6마리 이상 낚아야 아이템을 받을 수 있습니다.',
+  oceanLight:'90초 안에 5마리 이상 낚아야 아이템을 받을 수 있습니다.',
+  tradeHarbor:'선원 세 명과 로빈슨에게 모두 이겨야 보상을 받습니다.'
+ };
+ const sections=['보스 드랍','낚시 드랍','캐릭터 전용 효과','재료·기타','새총 도전 보상','첫 승리 선물','첫 토벌 선물','도감 완성 보상','제작·조립·교환'];
+ function category(item){
+  if(item.other)return item.other;
+  if(item.boss||['soulEssence','witchFragment'].includes(item.id))return '보스 드랍';
+  if(RPG.goods[item.id]?.owner)return '캐릭터 전용 효과';
+  return item.group==='part'?'재료·기타':'낚시 드랍';
+ }
+ function recipeText(recipe,cost){
+  const parts=Object.entries(recipe).map(([id,n])=>RPG.goods[id].name+' ×'+n);
+  if(cost)parts.push(cost.toLocaleString('ko-KR')+'코인');
+  return parts.join(' · ');
+ }
+ function condition(item){
+  const {id,craft,boss,extra}=item;
+  if(RPG.recipes[id])return craft+' · '+RPG.recipes[id].map(k=>RPG.goods[k].name).join(' · ');
+  if(id==='knightReel')return craft+' · '+recipeText(RPG.kingdomRecipe,RPG.knightForgeCost);
+  if(id==='royalRod')return craft+' · '+recipeText(RPG.rodRecipe,RPG.rodForgeCost);
+  if(id==='mobidonReel')return craft+' · '+recipeText(RPG.mobidonRecipe,RPG.mobidonCraftCost);
+  if(id==='obsidianRod')return craft+' · '+recipeText(RPG.obsidianRecipe,RPG.obsidianCraftCost);
+  if(id==='christopherRing')return '28번 빈 나스르의 부탁 제외 · 시간제 도전은 성공 시에만 획득';
+  if(id==='forgeStone')return '시간제 도전은 성공 시에만 획득';
+  if(id==='robinsonBelt')return '로빈슨과의 줄다리기 승리 시 '+RPG.harborBeltChance*100+'%';
+  if(id==='machineHeart')return '포식왕 모비돈 · '+RPG.machineHeartChance*100+'%';
+  if(id==='witchFragment')return '보스 처치 시 '+RPG.witchFragmentChance*100+'%';
+  if(id==='angelRosary')return '미카엘의 의뢰 · 보물 발견 효과와 별개로 '+RPG.soulRules.rosaryChance*100+'%';
+  if(id==='oceanCompass'||RPG.gemNames[id]||RPG.cursedGear.includes(id)||RPG.goods[id]?.owner)return '';
+  const note=extra?.replace(/(?: · )?착용 Lv\.\d+$/,'');
+  return [craft,boss&&fishDisplayName(boss),note].filter(Boolean).join(' · ');
+ }
+ function element(tag,text,cls){
+  const node=document.createElement(tag);
+  if(text)node.textContent=text;
+  if(cls)node.className=cls;
+  return node;
+ }
+ function itemRow(item,owned){
+  const {id,group,name,effect}=item;
+  const row=element('div','','lootItem'),copy=element('div'),title=element('strong',name);
+  const level=item.level;
+  row.dataset.item=id;
+  if(level&&group!=='part')title.append(element('small','Lv.'+level));
+  if(owned.has(id))title.append(element('small','보유 중','inBag'));
+  copy.append(title);
+  const note=condition(item);
+  if(note)copy.append(element('div',note,'lootSource'));
+  copy.append(element('div',effect,'lootEffect'));
+  pictures.push({item,row});
+  row.append(copy);
+  return row;
+ }
+ function renderLoot(key){
+  if(!guide?.entries)return;
+  loot.open=false;
+  pictures.length=0;
+  body.replaceChildren();
+  const record=rewards.get(key);
+  loot.hidden=!record;
+  if(!record)return;
+  const {first,earlier}=record;
+  const count=first.filter(item=>!item.other).length;
+  loot.querySelector('summary span').textContent=count?'첫 드랍 '+count+'종':
+   key==='nasrSea'?'드랍 없음':key==='homecoming'||key==='blackRoad'?'서식지별 드랍':'공통 드랍';
+  if(sourceNotes[key])body.append(paragraph(sourceNotes[key]));
+  const hero=BABA.hero(),owned=new Set();
+  for(const [id,n] of Object.entries(hero?.bag||{}))if(n>0)owned.add(guide.lookup(id)?.id||id);
+  if(hero?.papaPasses)owned.add('papaPass');
+  if(hero?.soulQuest==='pending')owned.add('angelRosary');
+  if(hero&&RPG.isMaster(hero))owned.add('polarSeal');
+  for(const section of sections){
+   const items=first.filter(item=>category(item)===section);
+   if(!items.length)continue;
+   body.append(element('h3',section+' · '+items.length+'종'));
+   for(const item of items)body.append(itemRow(item,owned));
+  }
+  if(!earlier.size)return;
+  const refs=element('details','','lootRefs');
+  refs.open=!count;
+  refs.append(element('summary','기존 드랍 아이템 · 첫 등장 포인트'));
+  for(const source of route){
+   if(!earlier.has(source))continue;
+   const label=playable.get(source).split(' ★')[0];
+   const link=element('button',label+' 보기');
+   link.type='button';link.dataset.source=source;
+   link.onclick=()=>{
+    if(book.classList.contains('glacierIntro'))return;
+    select.value=source;render();loot.open=true;
+    loot.querySelector('summary').focus({preventScroll:true});
+   };
+   refs.append(link,paragraph(earlier.get(source).join(' · ')));
+  }
+  body.append(refs);
+ }
 
  function templeArt(){
   const scene=document.createElement('canvas');
@@ -733,6 +907,7 @@
   treasures.open=false;
   captain.hidden=key!=='ghostIsland';
   captain.open=false;
+  renderLoot(key);
   keepsakes.replaceChildren();
   const bag=BABA.hero()?.bag||{};
   function keepsake(id,name){

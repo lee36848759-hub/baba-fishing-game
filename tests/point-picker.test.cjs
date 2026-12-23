@@ -74,10 +74,11 @@ test('a new player can visit every destination and read each corresponding log w
  const BABA={shopState:()=>state,hero:()=>RPG.current(state),shopImage:key=>key+'.webp'};
  const before=JSON.stringify(state);
  class Element {
-  children=[];nodes={};events={};style={setProperty(){}};classList={toggle(){},add(){}};
+  children=[];nodes={};events={};dataset={};style={setProperty(){}};classList={toggle(){},add(){},contains(){return false}};
   addEventListener(name,fn){(this.events[name]??=[]).push(fn)}
   dispatchEvent(evt){for(const fn of this.events[evt.type]||[])fn(evt)}
   append(...items){this.children.push(...items)}
+  prepend(...items){this.children.unshift(...items)}
   replaceChildren(...items){this.children=items}
   after(el){ids[el.id]=el}
   get childElementCount(){return this.children.length}
@@ -108,6 +109,17 @@ test('a new player can visit every destination and read each corresponding log w
  const context=vm.createContext({RPG,BABA,GlacierTailor,document,Event,Image:class{},window:new Element(),BabaDialog:{picker(){}},
   Option:class{constructor(label,key){this.textContent=label;this.value=key}},
   GlacierCombat:{limits:'30초'},DarkSea:{draw(){}},PoseidonSea:{draw(){}},DarkTrial:{ultraChance:.0125}});
+ // Assemble the same native drop catalog used by the page, including the
+ // non-enumerable homecoming school and the actual in-game effect formatter.
+ const html=read('index.html');
+ for(const [,file] of html.matchAll(/<script src="(rpg\/(?:fish|fish-labels|\w+\/species|dark\/engine|poseidon\/chain|port\/sources)\.js)/g)){
+  vm.runInContext(read(file),context,{filename:file});
+ }
+ context.locationNames=Object.fromEntries(points.map(p=>[p.key,p.title]));
+ vm.runInContext(html.match(/function gearEffect\(id,count=1\)\{[\s\S]*?\n \}/)[0],context);
+ BABA.gearEffect=context.gearEffect;
+ vm.runInContext(html.split('\n').find(line=>line.includes('BABA.shopGuide=setupShopSources(')),context);
+ const first=new Map();
  for(const file of ['rpg/harbor/duel.js','rpg/points/picker.js','rpg/gate/logbook.js'])vm.runInContext(read(file),context);
  const page=book.querySelector('select'),nav=book.querySelector('.logNav');
  assert.equal(page.length,points.length);
@@ -130,6 +142,31 @@ test('a new player can visit every destination and read each corresponding log w
   assert.equal(page.value,p.key,p.key);
   assert.ok(book.querySelector('.entry').children.length,p.key);
   assert.ok(book.querySelector('.logScene').src,p.key);
+  const loot=book.querySelector('.logLoot'),body=loot.querySelector('.lootBody');
+  assert.equal(loot.hidden,false);
+  loot.open=true;loot.ontoggle();
+  for(const card of body.children.filter(el=>el.dataset.item)){
+   const id=card.dataset.item,copy=card.children.at(-1);
+   assert.equal(card.children[0].src,id==='gemPouch'?'rpg/ghost/gemPouch.webp?v=paint-2':BABA.shopImage(id));
+   assert.ok(!first.has(id),'duplicate description for '+id);
+   first.set(id,p.key);
+   const effect=copy.children.at(-1).textContent;
+   assert.ok(effect&&!/undefined|NaN/.test(effect),id);
+   const item=BABA.shopGuide.entries.get(id);
+   if(item){
+    assert.equal(effect,item.effect,id);
+    if(item.group!=='part')assert.equal(copy.children[0].children[0].textContent,'Lv.'+item.level,id);
+   }
+  }
+  if(p.key==='deep'){
+   const refs=body.children.find(el=>el.className==='lootRefs');
+   refs.children.find(el=>el.dataset.source==='rocks').onclick();
+   assert.equal(page.value,'rocks');
+   assert.equal(spot.value,'deep');
+   assert.equal(loot.open,true);
+   page.value=p.key;page.onchange();
+  }
+  if(p.key==='nasrSea')assert.equal(loot.querySelector('summary span').textContent,'드랍 없음');
   const nasr=book.querySelector('.nasrRewards');
   assert.equal(nasr.hidden,p.key!=='nasrSea');
   if(p.key==='nasrSea'){
@@ -265,6 +302,15 @@ test('a new player can visit every destination and read each corresponding log w
   }
   book.close();
  }
+ for(const item of BABA.shopGuide.entries.values()){
+  const point=points.find(p=>item.points.includes(p.key));
+  if(point)assert.equal(first.get(item.id),point.key,item.id);
+ }
+ for(const [id,key] of Object.entries({christopherRing:'fishing',papaPass:'fishing',cursedRing:'rocks',coinBag:'scylla',
+  electricRod:'egghead',electricReel:'egghead',knightReel:'kingdom',royalRod:'sunkenGate',gemPouch:'ghostIsland',polarSeal:'homecoming'})){
+  assert.equal(first.get(id),key,id);
+ }
+ assert.equal(first.size,BABA.shopGuide.entries.size+3);
  ids.openLogbook.onclick();
  assert.equal(page.value,'homecoming');
  assert.equal(nav.querySelector('.next').disabled,true);

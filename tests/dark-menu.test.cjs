@@ -157,7 +157,7 @@ test('standalone catch count uses the best single run per hero and breaks ties b
  const crew=Object.fromEntries(['a','b','c'].map((hero,i)=>[hero,{hero,darkCountBest:{count:i===2?8:15,at:3-i}}]));
  crew.c.darkSixBest={ticks:400,at:3};
  const local=vm.runInNewContext(section('function medals(c){','function localOp(action,p){')+'\nlocalJournal',
-  {day:()=>month+'-01',RPG:{current:s=>s.crew.a,heroes:{a:['A'],b:['B'],c:['C']}},waters:{}});
+  {day:()=>month+'-01',RPG:{current:s=>s.crew.a,isMaster:()=>false,heroes:{a:['A'],b:['B'],c:['C']}},waters:{}});
  const {darkSix,darkCount}=local({crew});
  assert.equal(darkSix.top[0].nickname,'C');
  assert.equal(darkSix.mine,null);
