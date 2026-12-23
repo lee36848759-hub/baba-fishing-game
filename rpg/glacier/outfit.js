@@ -187,6 +187,13 @@ const SnowOutfit=(()=>{
   ctx.fillStyle=shade;ctx.fillRect(s*Math.min(hip,knee,cuff)-d*4,waist,d*9,end-waist);
   ctx.restore();
  }
+ // The inventory boot is empty. Its inner opening and far rim must
+ // never cover the calf. Clip the visible fur to a single curved edge
+ // on the camera side, for both the frontal and reversed boot poses.
+ const nearFur='M182 65 Q186 42 201 37 Q221 52 252 54 Q284 54 315 39 Q341 37 348 68';
+ const bootLower='L358 359H138L139 326L147 304L156 289L188 265L193 228L198 149L196 119';
+ const bootEdge='L197 106Q182 99 182 65Z';
+ const bootBand='L352 114L337 126L303 148L287 130L255 140L228 160L204 132'+bootEdge;
  // Use the right boot on the item plate, reflected for the other foot.
  // In rear views the heel and leather sole hide the decorated toe.
  function legBoot(ctx,a,center,top,d,mid,width,bottom,dir){
@@ -200,7 +207,9 @@ const SnowOutfit=(()=>{
    ctx.save();
    if(!front)ctx.scale(dir==='turned'?1.11:.83,1);
    ctx.scale(span/163,height/342);ctx.translate(-259,-9);
-   ctx.clip(new Path2D('M210 7L198 32Q171 67 197 106L198 149L193 228L188 265L156 289L147 304L139 326L138 359H358V7Z'));
+   // Only the front uses the entire boot. Behind, draw the lower
+   // portion here and fit the near fur separately over the heel.
+   ctx.clip(new Path2D(front?nearFur+bootLower+bootEdge:'M196 119H349'+bootLower+'Z'));
    ctx.drawImage(layers.snowBoots,0,0);ctx.restore();
   }
   if(!front){
@@ -230,9 +239,14 @@ const SnowOutfit=(()=>{
    ctx.save();ctx.clip(edge);ctx.drawImage(layers.snowBoots,150,321,84,18,-.53,.91,1.06,.076);ctx.restore();
    ctx.restore();
    ctx.save();ctx.scale(span/163,height/342);ctx.translate(-259,-9);
-   ctx.clip(new Path2D('M210 7L198 32Q171 67 197 106L204 132L228 160L255 140L287 130L303 148L337 126L355 8Z'));
+   ctx.clip(new Path2D(nearFur+bootBand));
    ctx.drawImage(layers.snowBoots,0,0);ctx.restore();
   }
+  // Opaque lining behind the seam, inside the calf silhouette. Keep
+  // the outside of the fur soft without exposing the scene through it.
+  ctx.globalCompositeOperation='destination-over';
+  ctx.fillStyle='#c9bcae';
+  ctx.fillRect(-d*.39,-d*.15,d*.78,height*.32+d*.15);
   ctx.restore();
   if(lifted){
    const crossed=dir==='crossed';
