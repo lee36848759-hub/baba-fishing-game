@@ -778,5 +778,9 @@ const SoulOutfit=(()=>{
   const heels=ivory?dressCuts[hero][1][2]:bootContacts[hero];
   return contacts[hero]??=heels.map(([x,y])=>[x/w,y/h]);
  }
- return {ready,dyeFor,heelContacts};
+ return {ready,dyeFor,heelContacts,
+  handPath:(hero,i)=>keep[hero]?.[i].hands,
+  headPath:(hero,i)=>keep[hero]?.[i].head||dressCuts[hero][i][0],
+  legMarks:(hero,i)=>legs[hero]?.[i]
+ };
 })();

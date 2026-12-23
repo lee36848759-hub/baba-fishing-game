@@ -376,8 +376,11 @@ const GlacierTailor=(()=>{
  // its natural dimensions. Never replace or tint the shared base asset.
  const portraits=new Map();
  async function portrait(hero,src,face,style=false){
-  if(style==='souls')await SoulOutfit.ready();
-  const paint=(style==='souls'?SoulOutfit:style==='ignion'?ignion:style?witch:snow).dyeFor({hero,front:face,original:true});
+  const outfit=style==='souls'?SoulOutfit:style==='ignion'?ignion:style?witch:
+   typeof SnowOutfit!=='undefined'?SnowOutfit:snow;
+  if(outfit.ready)await outfit.ready();
+  const paint=outfit.dyeFor({hero,front:face,original:true});
+  if(!paint)return src;
   if(!portraits.has(paint)){
    const result=new Promise((resolve,reject)=>{
     const image=new Image();

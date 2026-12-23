@@ -83,7 +83,7 @@ function image(src){
  assert.ok(bytes[20]&16,'transparent WebP '+src);
  return {src,naturalWidth:bytes.readUIntLE(24,3)+1,naturalHeight:bytes.readUIntLE(27,3)+1};
 }
-async function stage(){
+async function stage(missing){
  const idle=()=>{},glows=[],paint=[];
  const ctx={save:idle,restore:idle,translate:idle,rotate:idle,drawImage:idle,setTransform:idle,clearRect:idle};
  const v=vm.createContext({
@@ -95,7 +95,7 @@ async function stage(){
    width=280;height=146;naturalWidth=280;naturalHeight=146;complete=true;
    set src(url){
     this.url=url;
-    if(url.startsWith('rpg/souls/')){
+    if(url.startsWith('rpg/souls/')||url.startsWith('rpg/glacier/items/')){
      const original=image(url.split('?')[0]);
      this.width=this.naturalWidth=original.naturalWidth;
      this.height=this.naturalHeight=original.naturalHeight;
@@ -103,16 +103,16 @@ async function stage(){
     queueMicrotask(()=>this.onload?.());
    }
    get src(){return this.url}
-   async decode(){}
+   async decode(){if(missing&&this.url.endsWith('/'+missing+'.webp'))throw Error('Missing '+missing)}
   },
   PlatinumAura:{draw(...args){glows.push(args)}}
  });
  const libs=vm.runInContext([
-  read('rpg/angler-art.js'),read('rpg/glacier/tailor.js'),read('rpg/souls/outfit.js'),read('rpg/wings/art.js'),read('rpg/grip-art.js'),
+  read('rpg/angler-art.js'),read('rpg/glacier/tailor.js'),read('rpg/souls/outfit.js'),read('rpg/glacier/outfit.js'),read('rpg/wings/art.js'),read('rpg/grip-art.js'),
   section('const heroHeights=','const contactPatch='),'shoreView={deckY:720,anglerHeight:230};',
   section('function castMotion()','function animateCamera('),section('const victoryGrips=','function paintAngler('),
   section('let equippedView;','function drawStage('),
-  '({BabaArt,GlacierTailor,SoulOutfit,WingArt,GripArt,heroHeights})'
+  '({BabaArt,GlacierTailor,SoulOutfit,SnowOutfit,WingArt,GripArt,heroHeights})'
  ].join('\n'),v);
  await libs.SoulOutfit.ready();
  libs.BabaArt.image=image;
@@ -467,6 +467,67 @@ test('paint only the selected garments, preserve each pose and fall back atomica
     }
     assert.deepEqual(seen,expected,label+' garment layers');
    }
+  }
+ }
+});
+
+test('snow gear changes the complete silhouette but never the stance, rod grip, wing sockets or original cell',async()=>{
+ const {v,paint,SnowOutfit,BabaArt,WingArt,GlacierTailor}=await stage();
+ assert.ok(html.includes('rpg/glacier/outfit.js?'));
+ assert.equal(await SnowOutfit.ready(),true);
+ v.clipPier=()=>{};v.contactPatch={};
+ const cast=vm.runInContext(section('function castShadow(','// Normalized sea-surface')+'\ncastShadow',v);
+ GlacierTailor.aurora=()=>{};
+ const shadows=[];
+ BabaArt.silhouette=(src,body)=>{shadows.push(body)};
+ const material=BabaArt.material;
+ BabaArt.material=(img,scene,strength,dye)=>{material(img,scene,strength,dye);return dye||img};
+ const gear={hat:'snowHat',shirt:'snowShirt',pants:'snowPants',boots:'snowBoots'};
+ const poses=new Set();
+ for(const hero of Object.keys(RPG.heroes)){
+  const c=RPG.current(createAdminTestProfile(RPG,hero));
+  Object.assign(c,gear);
+  const strip='rpg/cast-seaward/'+hero+'.webp';
+  v.BABA.assets[hero]=image('rpg/art/'+hero+'.webp');
+  assert.equal(GlacierTailor.fightSleeves(c),GlacierTailor.sleeves[hero]);
+  for(const slot of Object.keys(gear)){
+   assert.equal(RPG.snowCount({...c,[slot]:null}),3);
+   assert.notEqual(GlacierTailor.fightSleeves({...c,[slot]:null}),GlacierTailor.sleeves[hero]);
+  }
+  for(const [phase,t,poster] of [['outcome',2],['ready',0],['waiting',.03],['waiting',.3],
+    ['waiting',.52],['waiting',.9],['waiting',.03,true]]){
+   v.phase=phase;v.castAge=t;v.loading=poster?strip:null;
+   v.c={...c,boots:null};
+   const base=v.anglerPose(),wing=WingArt.position(v.c,base,500);
+   v.c=c;
+   const p=v.anglerPose();
+   assert.deepEqual(p,base,hero+' '+phase+' '+t);assert.deepEqual(WingArt.position(c,p,500),wing);
+   const dye=SnowOutfit.dyeFor(p);
+   assert.equal(typeof dye,'function');assert.equal(poses.has(dye),p.inStrip&&p.frame>0);poses.add(dye);
+   paint.length=0;
+   cast(p);v.drawFigure({...p,wing});
+   assert.equal(shadows.pop(),dye);assert.equal(paint.length,2);
+   assert.ok(paint.every(call=>call.dye===dye&&call.img===p.img&&call.strength===.44));
+   for(const [x,y] of SnowOutfit.heelContacts(p))assert.ok(x>0&&x<1&&y>.9&&y<=1);
+   for(const slot of Object.keys(gear)){
+    v.c={...c,[slot]:null};paint.length=0;
+    cast(p);v.drawFigure({...p,wing});
+    assert.equal(shadows.pop(),base.img);
+    assert.equal(paint.length,1);assert.equal(paint[0].dye,undefined);
+   }
+  }
+ }
+ assert.equal(poses.size,28); // Front, back, four-cell strip and poster per hero.
+});
+
+test('an unavailable snow layer never clears the original figure or changes the contact points',async()=>{
+ for(const layer of ['snowHat','snowShirt','snowPants','snowBoots','parka']){
+  const {SnowOutfit}=await stage(layer);
+  assert.equal(await SnowOutfit.ready(),false);
+  for(const hero of Object.keys(RPG.heroes)){
+   const p={hero,front:true,feet:[[.3,1],[.7,1]]};
+   assert.equal(SnowOutfit.dyeFor(p),undefined);
+   assert.equal(SnowOutfit.heelContacts(p),p.feet);
   }
  }
 });
