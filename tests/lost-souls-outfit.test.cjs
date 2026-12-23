@@ -155,6 +155,9 @@ test('four garments preserve each original hero, casting cell, grip, scale, stan
     assert.equal(feet.length,hero==='sanji'?1:2,hero+' planted feet');
     for(const [x,y] of feet)assert.ok(x>0&&x<1&&y>.98&&y<=1,hero+' contact inside stance');
     if(feet.length===2)assert.ok(feet[0][0]<.5&&feet[1][0]>.5,hero+' heel spacing');
+   }else if(p.front&&RPG.soulForm(c)==='guardian'){
+    const [left,right]=SoulOutfit.heelContacts(p);
+    assert.ok(left[0]<.4&&right[0]>.6&&left[1]>.99&&right[1]>.99,hero+' front boots on deck');
    }else assert.equal(SoulOutfit.heelContacts(p),p.feet);
    paint.length=0;
    v.drawFigure({...p,wing});
@@ -184,6 +187,24 @@ test('the original and clothed poses keep separate shadows when changing equipme
  assert.equal(BabaArt.silhouette(src,dressed),gown);
  assert.equal(BabaArt.silhouette(src),plain);
  assert.deepEqual(draws,[src,dressed]);
+});
+
+test('the landing shadow follows the new leg gap and switches back when the boots come off',async()=>{
+ const {v,BabaArt,SoulOutfit}=await stage();
+ v.clipPier=()=>{};v.contactPatch={};
+ const cast=vm.runInContext(section('function castShadow(','// Normalized sea-surface')+'\ncastShadow',v);
+ const s=createAdminTestProfile(RPG,'zoro');trial(s,'soulSet');
+ v.c=RPG.current(s);v.phase='outcome';v.castAge=0;
+ const p=v.anglerPose(),armor={},shadows=[];
+ assert.ok(p.front);
+ BabaArt.material=(img,scene,strength,dye)=>{
+  assert.equal(img,p.img);assert.equal(dye,SoulOutfit.dyeFor(p));return armor;
+ };
+ BabaArt.silhouette=(source,body)=>{assert.equal(source,p.img);shadows.push(body)};
+ cast(p);
+ RPG.command(s,'unequip','soulBoots');
+ cast(p);
+ assert.deepEqual(shadows,[armor,p.img]);
 });
 
 test('first-person sleeves layer each form over the hero’s own hands, and the cabin keeps each wing attachment',async()=>{
@@ -327,16 +348,17 @@ test('paint only the selected garments, preserve each pose and fall back atomica
  };
  const wardrobe={
   ivory:{front:['ivory-front'],rear:['ivoryRear','ivory-back']},
-  guardian:{front:['armor','cape','shoulder','greave','shoe'],rear:['cape','shoulder','greaveRear','bronzeRear']}
+  guardian:{front:['cape','armor','shoulder','greave','shoe'],rear:['cape','shoulder','greaveRear','bronzeRear','shoe']}
  };
  const src=name=>'rpg/souls/'+name+'.webp';
  const guardAssets=new Set([...wardrobe.guardian.front,...wardrobe.guardian.rear,'bracer'].map(src));
- // Knee line in the original illustrations, then in each 360-unit cast
- // pose. The lightweight poster and the strip share the first pose.
+ const frontArmor=new Set(['greave','shoe','armor'].map(src));
+ // Mean knee heights for landing, standby, then the four 360-unit casting
+ // poses. The lightweight poster and the strip share the first pose.
  const kneeLines={
-  luffy:[319.5,244,247,241.5,242],zoro:[363,282.5,282,276,279],
-  sanji:[314.5,247.5,243.5,243.5,245],usopp:[352.5,270.5,270,268,265.5],
-  chopper:[237.5,295,290.5,284,286]
+  luffy:[355.5,319.5,244,247,241.5,242],zoro:[349,363,282.5,282,276,279],
+  sanji:[359,314.5,247.5,243.5,243.5,245],usopp:[345,352.5,270.5,270,268,265.5],
+  chopper:[251,237.5,295,290.5,284,286]
  };
  const outfit=await load(),missing=new Map();
  for(const form of Object.values(wardrobe)){
@@ -351,15 +373,23 @@ test('paint only the selected garments, preserve each pose and fall back atomica
    const required=[...wardrobe[ivory?'ivory':'guardian'][pose.front?'front':'rear']];
    if(hero==='sanji')required.push('bracer');
    const stack=[],garments=Array.from({length:n},()=>new Set());
-   const capeEnds=[];
+   const capeEnds=[],shins=Array.from({length:n},()=>[]),toes=Array(n).fill(0);
+   const frontKnee=!ivory&&pose.front?kneeLines[hero][0]:null;
+   function assertCapeBehind(part){
+    assert.equal(capeEnds[frame],Math.round(frontKnee),hero+' paint the entire front cape behind '+part);
+   }
    const fitted=Array.from({length:n},()=>({body:false,top:false,skirt:false,exposed:0,shoes:0}));
-   let cut=false,clears=0,dyes=0,parts=0,frame=-1;
+   let cut=false,clears=0,dyes=0,parts=0,frame=-1,originX=0;
    const ctx={
     canvas:{width,height,original:true},globalCompositeOperation:'source-over',
-    save(){if(!stack.length)frame++;stack.push([cut,this.globalCompositeOperation])},
-    restore(){[cut,this.globalCompositeOperation]=stack.pop()},
+    save(){if(!stack.length)frame++;stack.push([cut,this.globalCompositeOperation,originX])},
+    restore(){[cut,this.globalCompositeOperation,originX]=stack.pop()},
+    translate(x,y){
+     if(stack.length>1)originX+=x;
+     // The leg lining and thigh panel both pivot at the individual knee.
+     if(frontKnee!==null&&Math.abs(y-frontKnee)<=.5)assertCapeBehind('the legs');
+    },
     clearRect(x,y,w,h){
-     assert.ok(ivory,'do not erase the warrior stance');
      if(!stack.length){assert.deepEqual([x,y,w,h],[0,0,width,height]);clears++}
      else assert.ok(cut||y>400,'only clean up isolated trim or sandal cutouts');
     },
@@ -368,22 +398,26 @@ test('paint only the selected garments, preserve each pose and fall back atomica
     clip(path){if(path)cut=true},
     drawImage(img,x,sy,sw,sh,dx,dy,dw,dh){
      const fit=fitted[frame],mode=this.globalCompositeOperation;
+     assert.equal(clears,1,hero+' remove the old costume before painting');
      if(img.source){
       assert.ok(cut,'original art drawn without a cutout');parts++;
       assert.equal(x,frame*width/n,'restore the active pose');
       if(!fit.top)fit.body=true;
-      if(mode==='copy')fit.exposed++;
+      if(!ivory||mode==='copy')fit.exposed++;
       return;
      }
      if(img.sandals){fit.shoes+=2;return}
      garments[frame].add(img.src);
      if(!ivory){
-      if(!pose.front&&img.src===src('cape')&&mode==='source-over'){
-       // The lower panel must bridge the gap when the legs spread.
+      assert.equal(mode,'source-over','do not clip the new armor to the old clothes');
+      if(img.src===src('cape')){
        if(capeEnds[frame]!==undefined)assert.equal(dy,capeEnds[frame],'unbroken cape panel');
        capeEnds[frame]=dy+dh;
-      }else assert.equal(mode,'source-atop','armor must follow the existing silhouette');
+      }
+      if(pose.front&&frontArmor.has(img.src))assertCapeBehind(img.src);
+      if(img.src===src(pose.front?'greave':'greaveRear'))shins[frame].push(originX);
       if(img.src===src(pose.front?'shoe':'bronzeRear'))fit.shoes++;
+      if(!pose.front&&img.src===src('shoe'))toes[frame]++;
      }else if(img.src===src('ivoryRear')){
       assert.equal(mode,'source-atop');assert.ok(fit.body,'keep original torso');fit.top=true;
      }else if(img.src===src('ivory-back')){
@@ -393,32 +427,45 @@ test('paint only the selected garments, preserve each pose and fall back atomica
      }
     },
     beginPath:idle,arc:idle,ellipse:idle,moveTo:idle,lineTo:idle,closePath:idle,fill:idle,stroke:idle,
-    quadraticCurveTo:idle,translate:idle,rotate:idle,scale:idle,rect:idle,transform:idle,fillRect:idle,
+    quadraticCurveTo:idle,rotate:idle,scale:idle,rect:idle,transform:idle,fillRect:idle,
     createLinearGradient:gradient,createRadialGradient:gradient
    };
    for(const name of required){
     const partial=missing.get(name);
     partial.dyeFor(pose)(ctx);
     assert.deepEqual([clears,dyes,parts,frame],[0,0,0,-1],'retain original when missing '+name);
-    if(dir==='art'){
+    if(dir==='art'||pose.front){
      const fallback={...pose,feet:[]};
      assert.equal(partial.heelContacts(fallback),fallback.feet,'retain original shadow when missing '+name);
     }
    }
-   const suit=!ivory&&hero!=='sanji'?missing.get('bracer'):outfit;
+   let suit=outfit;
+   if(!ivory&&pose.front)suit=missing.get('greaveRear'); // The landing is independent of rear-only layers.
+   else if(!ivory&&hero!=='sanji')suit=missing.get('bracer');
    suit.dyeFor(pose)(ctx);
-   assert.deepEqual([clears,dyes],ivory?[1,0]:[0,1]);assert.equal(stack.length,0);assert.ok(parts>=2*n);
+   assert.deepEqual([clears,dyes],[1,0],hero+' '+dir+' replace clothing instead of dyeing it');
+   assert.equal(stack.length,0);assert.ok(parts>=2*n);
    for(const [i,seen] of garments.entries()){
     const label=hero+' '+dir+tail+' frame '+i,fit=fitted[i];
+    const expected=new Set(required.map(src));
     assert.equal(fit.shoes,2,label+' both feet');
     if(!ivory&&!pose.front){
-     const knee=kneeLines[hero][pose.original?0:i+1];
-     const scale=pose.original?1:height/360;
-     assert.equal(capeEnds[i],Math.round(knee*scale)/scale,label+' knee-length cape');
+     // A side-facing foot shows the toe in addition to the rear boot.
+     const turned=pose.original||(i===1&&hero!=='chopper')||(i===2&&['luffy','zoro'].includes(hero));
+     assert.equal(toes[i],turned?1:0,label+' visible turned toe');
+     if(!turned)expected.delete(src('shoe'));
     }
     if(ivory&&!pose.front)assert.deepEqual(fit,{body:true,top:true,skirt:true,exposed:2,shoes:2},label);
-    if(!ivory)assert.ok(fit.exposed>=2,label+' head and hands');
-    assert.deepEqual(seen,new Set(required.map(src)),label+' garment layers');
+    if(!ivory){
+     const knee=kneeLines[hero][pose.front?0:pose.original?1:i+2];
+     const scale=pose.original?1:height/360;
+     assert.equal(capeEnds[i],Math.round(knee*scale)/scale,label+' knee-length cape');
+     assert.ok(fit.exposed>=2,label+' head and hands');
+     assert.equal(shins[i].length,2,label+' both shin guards');
+     assert.notEqual(shins[i][0],shins[i][1],label+' independent leg positions');
+     if(pose.front)assert.ok(Math.min(...shins[i])<width/2&&Math.max(...shins[i])>width/2,label+' left and right leg');
+    }
+    assert.deepEqual(seen,expected,label+' garment layers');
    }
   }
  }

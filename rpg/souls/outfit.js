@@ -3,12 +3,12 @@
 // sprite dimensions, grips, wing anchors and animation frames.
 const SoulOutfit=(()=>{
  // Per-pose tailoring marks in the same units as GlacierTailor.patterns.
- // Shoulder x/y and span, belt x/y, hem x and span. Only the front view
- // has its own hem y. Rear capes all end at the knees of the current pose.
+ // Shoulder x/y and span, belt x/y, hem x and span, and (front only)
+ // the bottom of the armored skirt. All capes end at the knees.
  // Entries are front, back, then the four seaward poses.
  const marks={
   sanji: [
-   [100,95,135,101,239,101,189,416],
+   [100,95,135,101,232,101,134,327],
    [51,63,88,62,171,66,130],
    [62,54,72,63,137,65,106],
    [57,63,70,58,139,72,112],
@@ -16,7 +16,7 @@ const SoulOutfit=(()=>{
    [52,61,72,59,137,63,108]
   ],
   luffy: [
-   [116,109,121,116,231,116,197,410],
+   [116,109,121,115,231,114,136,322],
    [106,84,85,116,165,117,175],
    [73,74,68,76,139,77,123],
    [71,82,68,72,146,78,126],
@@ -24,7 +24,7 @@ const SoulOutfit=(()=>{
    [57,79,66,66,140,74,122]
   ],
   zoro: [
-   [121,94,149,121,220,121,212,405],
+   [121,94,149,121,222,121,159,317],
    [123,68,103,151,199,146,218],
    [84,59,83,88,153,86,139],
    [78,66,82,81,160,84,138],
@@ -32,7 +32,7 @@ const SoulOutfit=(()=>{
    [103,70,78,81,153,90,137]
   ],
   usopp: [
-   [117,102,120,117,206,117,199,400],
+   [117,102,120,117,216,117,144,309],
    [150,91,94,154,186,156,205],
    [86,91,71,87,164,85,132],
    [79,100,71,80,171,91,130],
@@ -40,7 +40,7 @@ const SoulOutfit=(()=>{
    [83,95,69,90,157,96,126]
   ],
   chopper: [
-   [117,165,87,118,219,118,116,270],
+   [117,165,87,118,217,119,88,243],
    [88,128,78,88,193,97,92],
    [119,172,82,119,242,119,102],
    [119,176,82,124,240,129,111],
@@ -117,18 +117,18 @@ const SoulOutfit=(()=>{
  const keep={
   sanji:[
    {"head":"M0 0H236V80H118L117 89L110 96L101 110L92 96L84 89L84 80H0Z","hands":"M200 164Q203 157 204 157L202 137H236V181H212Q201 183 200 164ZM12 259Q20 255 31 257L32 260L45 268V300H4V260Z"},
-   {"head":"M0 0H149V72L60 68Q45 65 30 69H0Z","hands":"M114 199L121 194L136 187H149V233H121Q114 225 111 205Z"},
-   {"head":"M0 0H140V60H75Q64 58 53 60H0Z","hands":"M105 89L105 97L104 100L108 104L123 104L125 106H137V81H104Z"},
+   {"head":"M0 0H149V69L60 67Q45 65 30 68H0Z","hands":"M112 200L124 203Q135 203 138 186H149V233H122Q112 221 112 200Z"},
+   {"head":"M0 0H140V60H75Q64 58 53 60H0Z","hands":"M105 89L105 97L104 100L108 102Q119 94 128 105H137V81H104Z"},
    {"head":"M0 0H83V50L72 67H66Q55 65 44 68H0Z","hands":"M89 45Q91 61 104 60Q112 52 120 57H128V35H89Z"},
-   {"head":"M0 0H84V44L67 62L44 63H0Z","hands":"M87 46Q92 46 95 50L99 47L111 47L114 47H122V27H87Z"},
-   {"head":"M0 0H140V66H60Q52 64 40 67H0Z","hands":"M88 80L91 85L99 86L110 88H120V67H88Z"}
+   {"head":"M0 0H84V44L67 62L44 63H0Z","hands":"M87 46Q92 46 95 50L99 45Q105 40 114 45H122V27H87Z"},
+   {"head":"M0 0H140V66H60Q52 64 40 67H0Z","hands":"M88 80L91 85L99 81Q106 76 111 84H120V67H88Z"}
   ],
   luffy:[
    {"head":"M0 0H251V100L130 100L130 105L135 111L118 121L99 111L102 105L102 100H0Z","hands":"M20 259Q36 256 45 260L55 274L54 290L49 302H14ZM216 165Q217 177 224 189H251V143H216Z"},
-   {"head":"M0 0H259V87H116Q99 85 82 90H0Z","hands":"M180 187L193 178L221 179V229L182 228Q176 218 173 203L183 193Z"},
+   {"head":"M0 0H259V86H116Q99 83 82 88H0Z","hands":"M180 187L193 178L221 179V229L182 228Q176 218 173 203L183 193Z"},
    {"head":"M0 0H162V67H94L84 74L85 76Q75 75 63 77H0Z","hands":"M114 96L120 105L135 106L145 105V81H114Z"},
    {"head":"M0 0H116V68L99 79L92 84L87 84L85 89L63 89L62 85L59 85L59 81H0Z","hands":"M115 72L122 79L127 77L140 76L147 70L143 51H116Z"},
-   {"head":"M0 0H104V50L98 59L88 69L83 71L80 78L57 80H51L49 75L35 72H0Z","hands":"M104 53L109 59L125 57L134 50V34H106Z"},
+   {"head":"M0 0H104V50L98 59L88 69L83 71L80 75L57 78H51L49 75L35 72H0Z","hands":"M104 53L109 59L125 57L134 50V34H106Z"},
    {"head":"M0 0H162V75L70 75L67 81Q62 80 55 82L41 86L28 80V77H0Z","hands":"M93 94L100 98Q110 99 112 106L119 102V84H93Z"}
   ],
   zoro:[
@@ -149,47 +149,12 @@ const SoulOutfit=(()=>{
   ],
   chopper:[
    {"head":"M0 0H232V144L184 157L142 162Q125 165 118 167L101 163L74 159L47 162H0Z","hands":"M59 199L74 207L76 229L48 234L46 211ZM178 168L181 183L208 184L210 150H184Z"},
-   {"head":"M0 0H167V135L116 133Q110 130 99 133Q91 131 72 136L25 141H0Z","hands":"M139 173L143 182L151 183L153 181L161 184H167V156H143Z"},
+   {"head":"M0 0H167V133L116 132Q110 130 99 132Q91 131 72 135L25 141H0Z","hands":"M139 173L143 182L151 183L153 181L161 184H167V156H143Z"},
    {"head":"M0 0H240V164L157 177L139 179Q123 176 104 179L68 177H0Z","hands":"M153 189L162 200L165 200L168 203L183 205L197 196V175H154Z"},
    {"head":"M0 0H240V145L196 148L174 157Q163 174 140 179L129 183Q121 181 109 182L93 180L54 174H0Z","hands":"M181 165L186 176L193 173L199 169L208 178L226 173V148L189 150Z"},
    {"head":"M0 0H240V115L206 129Q194 140 177 146Q168 162 149 168Q132 165 116 172L89 174H0Z","hands":"M188 144L198 151L203 150L210 144L217 154L231 144V123H211L203 136Z"},
    {"head":"M0 0H240V163L166 163Q157 175 140 177L130 178Q113 171 95 177L35 174H0Z","hands":"M175 181L180 187L188 186L196 196L219 191V166H181Z"}
   ],
- };
- // Exposed arms follow the artwork, including rolled sleeves and wristbands.
- const bareArms={
-  luffy: [
-   "M0 115L78 114L77 147L62 189L43 269H0Z M153 110L154 161L170 205H251V107Z",
-   "M111 87Q106 117 126 131L148 153L166 181L175 202L190 219H259V90Z M62 100L70 100L70 125L82 154H0Z",
-   "M97 78Q93 107 102 119L113 140H162V75Z M0 80H49L46 107L54 127H0Z",
-   "M97 90Q75 92 91 119L100 128H162V37H117L110 77Z M0 90H54L44 104L47 118H0Z",
-   "M83 77L91 107L107 115H162V28H107L92 72Z M0 80H48L43 94L45 102H0Z",
-   "M76 82L91 113L99 119H162V72Z M0 94L33 90L29 114L36 122H0Z"
-  ],
-  zoro: [
-   "M0 190L56 205L46 259L49 276H0Z M191 173Q182 176 188 202L203 210H267V136H215Z",
-   "M201 139Q198 159 181 164L201 177L215 203L210 213H337V112Z",
-   "M136 87L143 108L138 124H174V71H134Z",
-   "M93 59L100 76L111 59L120 56L119 76L142 85L150 40L122 19L96 28Z",
-   "M89 59L94 65L108 55L122 51L129 58H170V13H104Z",
-   "M135 85L142 107L141 117H174V76Z"
-  ],
-  usopp: [
-   "M0 106L78 105L79 138L55 194L40 244L48 263L40 286H0Z M149 105L149 140L180 193H261V108Z",
-   "M162 83Q151 103 179 133L191 161L211 180L216 195L210 212H342V83Z",
-   "M104 89L109 117L113 140L128 158H172V80Z M0 85L60 88L61 113L55 128H0Z",
-   "M116 58L105 82L100 103L88 114Q91 137 107 135L112 123H172V32H114Z M0 102L47 106L53 126H0Z",
-   "M102 45L96 65L101 107L116 124H172V16H100Z M0 83L51 97L55 112H0Z",
-   "M99 85L101 118L119 139H172V70Z M0 103L57 109L61 122H0Z"
-  ],
-  chopper: [
-   "M0 164L90 162L79 193L74 209L70 228H0Z M141 162L150 196H232V143H164Z",
-   "M109 133Q97 141 103 168L118 160L139 181L142 201H167V115Z",
-   "M145 184L150 209L163 232H240V168Z M0 171L94 181L86 211L76 222H0Z",
-   "M155 184Q145 190 147 220L162 209L180 194L208 185H240V126H201L170 168Z",
-   "M160 167L164 201L182 186L201 183H240V103H199Z",
-   "M139 182Q133 190 138 219L151 207L173 208H240V146Z"
-  ]
  };
  // Center and size of the shoulder plates.
  const shoulders={
@@ -236,7 +201,7 @@ const SoulOutfit=(()=>{
  };
  // Only the long-sleeved suit has bracers. Elbow, wrist and width.
  const guards=[
-  [[32,186,22,258,29],[164,185,204,169,29]],
+  [[31,187,22,262,32],[161,185,205,168,31]],
   [[105,149,126,198,27]],[[101,128,116,101,19]],
   [[120,97,112,54,20],[78,87,96,56,16]],
   [[99,65,106,44,20],[68,69,92,46,16]],
@@ -261,7 +226,7 @@ const SoulOutfit=(()=>{
    [[49,242,39.5,323,22,35,314,37,353.5,"rear"],[103,242,120.25,313,24,128,302,43,352,"sole"]]
   ],
   zoro: [
-   [[47,408,42.5,460,35,31,448,61,505,"toe"],[195,408,200,460,35,212,448,64,504,"toe"]],
+   [[65,349,42.5,460,36,32,451,64,505,"toe"],[177,349,200,460,36,211,451,65,504,"toe"]],
    [[63,361,40,418,33,31,403,62,462,"rear"],[267,365,288.5,418,34,301,403,72,462,"turned"]],
    [[46,283,42.5,323,25,37,313,35,353,"rear"],[127,282,130.75,322,25,136,313,36,353,"rear"]],
    [[31,282,35.75,315,24,31,304,36,342,"rear"],[123,282,126.25,323,27,135,313,46,353.5,"turned"]],
@@ -269,7 +234,7 @@ const SoulOutfit=(()=>{
    [[52,278,51.75,315,24,48,305,33,343.5,"rear"],[124,280,132,317,26,141,306,43,353.5,"sole"]]
   ],
   usopp: [
-   [[64,382,46.5,447,33,36,417,72,491,"toe"],[172,381,184,447,33,197,417,76,491,"toe"]],
+   [[64,345,46.5,447,33,34,437,68,491,"toe"],[172,345,184,447,33,199,437,70,491,"toe"]],
    [[67,353,37.5,424,33,33,398,65,472,"rear"],[262,352,282.5,424,34,300,398,85,472,"turned"]],
    [[45,271,39,325,23,33,303,47,353,"rear"],[124,270,129.75,325,23,136,303,46,353,"rear"]],
    [[34,270,30.5,321,23,28,299,39,352,"rear"],[133,270,122.75,326,25,133,303,60,353.5,"turned"]],
@@ -277,7 +242,7 @@ const SoulOutfit=(()=>{
    [[62,265,41.5,309,25,40,287,51,353,"sole"],[130,266,130.75,321,23,136,299,44,350,"rear"]]
   ],
   chopper: [
-   [[97,250,92.5,271,16,87,265,37,300,"toe"],[144,249,149,271,16,157,265,39,300,"toe"]],
+   [[97,251,92.5,277,16,87,272,37,300,"toe"],[144,251,149,277,16,157,272,39,300,"toe"]],
    [[71,238,66,260,16,64,253,35,284,"rear"],[136,237,140,260,16,147,253,40,285,"turned"]],
    [[88,295,85,322,21,77,315,48,352,"rear"],[150,295,153.5,322,21,162,315,48,353,"rear"]],
    [[90,293,95.75,322,21,90,315,49,350.5,"rear"],[177,288,167.5,322,23,173,315,54,353,"rear"]],
@@ -289,7 +254,7 @@ const SoulOutfit=(()=>{
  // Standby and casting share a seaward wardrobe. Keep front and back
  // requirements independent so a missing layer only affects its own view.
  const ivoryPieces={front:['ivory-front'],back:['ivoryRear','ivory-back']};
- const warriorPieces={front:['armor','cape','shoulder','greave','shoe'],back:['cape','shoulder','greaveRear','bronzeRear']};
+ const warriorPieces={front:['cape','armor','shoulder','greave','shoe'],back:['cape','shoulder','greaveRear','bronzeRear','shoe']};
  function complete(ivory,front,hero){
   const pieces=ivory?ivoryPieces:warriorPieces;
   return decoded&&(hero!=='sanji'||!!layers.bracer)&&pieces[front?'front':'back'].every(name=>layers[name]);
@@ -328,7 +293,7 @@ const SoulOutfit=(()=>{
   if(mirror)ctx.scale(-1,1);
   ctx.drawImage(img,-w/2,0,w,h);ctx.restore();
  }
- // Blend the small areas revealed by the slit in the original wrap.
+ // Shaded limbs in pose coordinates, before adding guards or fabric.
  function segment(ctx,x,y,u,v,a,b,colors){
   const len=Math.hypot(u-x,v-y);
   ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(x-u,v-y));
@@ -339,66 +304,203 @@ const SoulOutfit=(()=>{
   ctx.lineTo(b/2,len);ctx.arc(0,len,b/2,0,Math.PI);ctx.closePath();ctx.fill();
   ctx.restore();
  }
- // Dye the base cloth before fitting the plates. Map its original shading
- // once per atlas so crossed legs, trouser folds and soles keep their depth.
- function ivoryFabric(ctx,hero,w,h){
-  const gain=hero==='sanji'?2.9:hero==='zoro'?1.75:1;
-  let pixels;
-  try{pixels=ctx.getImageData(0,0,w,h)}catch{
-   ctx.save();ctx.globalCompositeOperation='source-atop';
-   ctx.fillStyle='#eedac0';ctx.fillRect(0,0,w,h);ctx.restore();
-   return;
-  }
-  const data=pixels.data;
-  for(let n=0;n<data.length;n+=4){
-   if(!data[n+3])continue;
-   const l=(.3*data[n]+.57*data[n+1]+.13*data[n+2])*gain;
-   const depth=Math.min(1,l/98),glint=Math.min(1,l/208);
-   data[n]=42+170*depth+48*glint;
-   data[n+1]=27+146*depth+78*glint;
-   data[n+2]=26+110*depth+100*glint;
-  }
-  ctx.putImageData(pixels,0,0);
- }
- // Orient a piece on the existing arm or shin, without drawing a new limb.
  function plate(ctx,img,x,y,u,v,width){
   ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(x-u,v-y));
   piece(ctx,img,0,-width*.12,width,Math.hypot(u-x,v-y)+width*.22);
   ctx.restore();
  }
+ // Only bare arms are present in these cuts. Sleeves, straps and
+ // wrist wraps are part of the old costume and are left on the source.
+ const armCuts={
+  luffy:'M0 122L79 118L77 155L65 188L53 224L43 251L53 277V289H0Z M156 119L156 165L171 204H251V145L179 137L171 111Z',
+  usopp:'M0 114L81 109L79 140L60 192L49 228L43 245L57 268V278H0Z',
+  chopper:'M0 174L93 163L78 194L72 216L66 226H0Z M144 164L153 185L161 199H232V148H169Z'
+ };
+ const satin=['#69432f','#b48b64','#e4c9a8','#fff6e5','#f6dfbe','#c5a383','#77503b'];
+ const warm=['#653621','#d88e5c','#fbb578','#ffc187','#ffc588','#efa269','#783b1e'];
+ // Rebuild the parts hidden by the rolled coat and striped armband
+ // in the final pose. Keep the hand holding the line at its exact grip.
+ function frontArms(ctx,hero,restore){
+  function skin(path,shadow,x,y,u,v){
+   const light=ctx.createLinearGradient(x,y,u,v);
+   for(const [p,c] of [[0,'#db8f60'],[.22,'#f8b67e'],[.57,'#ffcb99'],[1,'#e99c62']])light.addColorStop(p,c);
+   const arm=new Path2D(path);
+   ctx.fillStyle=light;ctx.fill(arm);
+   ctx.save();ctx.clip(arm);ctx.fillStyle='#aa562984';ctx.fill(new Path2D(shadow));ctx.restore();
+   ctx.strokeStyle='#4f2719';ctx.lineWidth=1.45;ctx.stroke(arm);
+  }
+  if(hero==='sanji'){
+   segment(ctx,50,125,31,188,32,27,satin);
+   segment(ctx,151,125,162,185,32,27,satin);
+   for(const arm of guards[0])plate(ctx,layers.bracer,...arm);
+  }else if(hero==='zoro'){
+   skin('M53 132Q41 153 38 179L31 199Q26 204 24 225L19 264L37 267L47 231Q54 218 54 207Q66 193 70 172L84 139Z',
+    'M83 135L61 182L49 202L49 196L43 209Q46 207 50 207L46 224L34 261L41 267L60 221L82 164Z',30,205,59,215);
+   skin('M155 140Q161 163 177 189Q180 205 190 206Q209 207 237 182L241 163Q218 172 208 171L200 172Q196 148 184 129Z',
+    'M158 144Q169 169 183 187Q186 200 193 201Q211 200 235 177L241 187L205 215L179 206Z M190 183Q193 173 205 171Q195 175 190 183Z',182,203,201,170);
+  }else if(hero==='usopp'){
+   skin('M149 130Q154 154 179 186Q186 193 204 184L236 161L229 144Q214 151 194 157L190 158Q185 138 172 121Z',
+    'M151 128Q166 160 185 183Q195 186 232 158L240 168L184 201L150 159Z M184 165Q185 159 195 157Q188 160 184 165Z',170,183,194,151);
+  }
+  if(armCuts[hero])restore(armCuts[hero]);
+ }
+ // Keep only exposed skin. The bag straps, rolled cuffs and wrist wraps
+ // in the base art are outside these paths. Index 1 is the standing pose.
+ const rearSkin={
+  luffy:[null,
+   'M118 92Q109 115 133 131L150 149L163 172L181 193L188 211H216V90Z',
+   'M97 81Q94 106 109 125L117 139H146V78Z',
+   'M96 89L94 109L101 114L107 115L120 122H162V40H118L112 76Z',
+   'M89 76L97 98L106 96H162V30H104L95 61Z',
+   'M77 83L90 111L100 120H137V78Z'],
+  usopp:[null,
+   'M161 81L164 108L179 125L192 148L199 165L218 186L231 198H261V78Z',
+   'M113 94L115 126L121 154L139 153L142 134L128 128L128 92Z',
+   'M100 100L96 116L102 119L116 117L150 119H170V39H127L125 92Z',
+   'M100 93L105 102L119 93L156 105V18H128L128 44L109 66Z',
+   'M99 95L103 107L114 112L125 128H167V85Z'],
+  chopper:[null,
+   'M111 137L110 157L119 159L139 180L161 182V134Z',
+   'M148 187L154 213L163 228H212V177H157Z',
+   'M155 181L146 194L147 207L173 206L199 205L229 154L196 146Z',
+   'M160 169L164 189L181 190L217 170L235 119L197 122Z',
+   'M146 180L136 191L139 202L155 206L180 215L219 196V166Z']
+ };
+ // Elbow and wrist locations for the limbs hidden by the old clothes.
+ // A shorter second line is the far arm, emerging behind the near arm.
+ const rearJoints={
+  luffy:[null,[[135,144,182,200,18]]],
+  zoro:[null,
+   [[184,145,221,181,32],[163,143,211,199,21]],
+   [[134,120,145,100,24]],
+   [[130,94,125,53,24],[87,73,107,51,17]],
+   [[111,67,118,37,21],[86,60,108,40,16]],
+   [[132,109,150,95,22]]],
+  usopp:[null,
+   [[161,139,218,199,20]],[[133,138,148,108,19]],
+   [[106,101,119,60,17]],[[102,59,119,36,16]],[]]
+ };
+ function rearArms(ctx,hero,i,restore){
+  const suit=hero==='sanji',zoro=hero==='zoro';
+  const joints=suit?guards[i]:rearJoints[hero]?.[i];
+  if(joints){
+   const [x,y]=shoulders[hero][i].at(-1);
+   const colors=suit?satin:warm;
+   for(let n=joints.length-1;n>=0;n--){
+    const [u,v,a,b,w]=joints[n];
+    ctx.save();
+    if(n||hero==='luffy'||(hero==='usopp'&&i!==2))ctx.globalCompositeOperation='destination-over';
+    if(suit&&i===1){
+     ctx.save();ctx.globalCompositeOperation='destination-over';
+     segment(ctx,85,155,118,207,21,15,satin);ctx.restore();
+    }
+    if(!n&&(suit||zoro))segment(ctx,x,y,u,v,w*1.2,w,colors);
+    segment(ctx,u,v,a,b,w*.96,w*.68,colors);
+    ctx.restore();
+    if(suit)plate(ctx,layers.bracer,u,v,a,b,w*1.12);
+   }
+  }
+  if(rearSkin[hero])restore(rearSkin[hero][i]);
+ }
+ // Each thigh has its own taper, inset panel and knee border. Keep
+ // the leg continuous where its angle changes at the top of the boot.
+ function thigh(ctx,x,y,k,l,d){
+  const length=Math.hypot(x-k,y-l);
+  ctx.save();ctx.translate(k,l);ctx.rotate(Math.atan2(x-k,l-y));
+  const panel=new Path2D(`M${-d*.68} ${-length}
+   Q${-d*.7} ${-length*.47} ${-d*.49} 0 Q0 ${d*.4} ${d*.49} 0
+   Q${d*.7} ${-length*.47} ${d*.68} ${-length}Z`);
+  const light=ctx.createLinearGradient(-d*.63,0,d*.63,0);
+  satin.forEach((c,i)=>light.addColorStop(i/(satin.length-1),c));
+  ctx.fillStyle=light;ctx.fill(panel);
+  ctx.strokeStyle='#76472e';ctx.lineWidth=d*.036;ctx.stroke(panel);
+  ctx.clip(panel);
+  const shade=ctx.createLinearGradient(0,-length,0,0);
+  shade.addColorStop(0,'#562612c9');shade.addColorStop(.62,'#71381654');shade.addColorStop(.84,'#8a411500');shade.addColorStop(1,'#732c1466');
+  ctx.fillStyle=shade;ctx.fill(panel);
+  for(const side of [-1,1]){
+   ctx.beginPath();ctx.moveTo(side*d*.5,-length);
+   ctx.quadraticCurveTo(side*d*.55,-length*.42,side*d*.27,-d*.49);
+   ctx.quadraticCurveTo(side*d*.21,-d*.28,0,-d*.17);
+   for(const [w,color] of [[.093,'#955722'],[.052,'#edb950'],[.019,'#fff0bf']]){
+    ctx.lineWidth=d*w;ctx.strokeStyle=color;ctx.stroke();
+   }
+  }
+  ctx.restore();
+ }
+ // A lifted foot turns its sole to the camera. Its heel still belongs
+ // at the ankle, while the toe swings with the individual casting pose.
+ function sole(ctx,a,top,mid,width,bottom){
+  const x=mid+(mid-a)*.35,y=top+(bottom-top)*.44;
+  const end=bottom-width*.32;
+  ctx.save();ctx.translate(a,y);ctx.rotate(Math.atan2(a-x,end-y));
+  const length=Math.hypot(a-x,end-y);
+  const sole=new Path2D(`M${-width*.24} 0 Q${-width*.24} ${-width*.39} 0 ${-width*.39}
+   Q${width*.24} ${-width*.39} ${width*.24} 0 L${width*.31} ${length}
+   Q${width*.31} ${length+width*.30} 0 ${length+width*.30}
+   Q${-width*.31} ${length+width*.30} ${-width*.31} ${length}Z`);
+  ctx.fillStyle='#805336';ctx.fill(sole);
+  for(const [weight,tone] of [[.079,'#512d1e'],[.043,'#d8ad68']]){
+   ctx.lineWidth=weight*width;ctx.strokeStyle=tone;ctx.stroke(sole);
+  }
+  ctx.lineWidth=width*.036;ctx.strokeStyle='#502d1e';
+  for(let j=0;j<4;j++){
+   const dy=length*j/3;
+   ctx.beginPath();ctx.moveTo(-width*.21,dy);ctx.quadraticCurveTo(0,dy-width*.07,width*.21,dy);ctx.stroke();
+  }
+  ctx.restore();
+ }
+ function warriorLeg(ctx,front,hip,waist,leg){
+  const [k,l,a,ay,d,mid,top,width,bottom,direction]=leg;
+  // The thigh starts under the belt. The fitted lining follows the
+  // bend of the knee and joins the boot underneath the shin plate.
+  segment(ctx,k,l,a,ay,d*.90,d*.54,satin);
+  thigh(ctx,hip,waist+d*.53,k,l,d);
+  plate(ctx,front?layers.greave:layers.greaveRear,k,l,a,ay,d*1.18);
+  if(front){
+   piece(ctx,layers.shoe,mid,top,width,bottom-top,mid<a);
+  }else if(direction==='sole'||direction==='crossed'){
+   piece(ctx,layers.bronzeRear,a,top,d*1.1,(bottom-top)*.73,a>mid);
+   sole(ctx,a,top,mid,width,bottom);
+  }else{
+   if(direction==='turned')piece(ctx,layers.shoe,mid,top+(bottom-top)*.26,width,(bottom-top)*.74,mid<a);
+   piece(ctx,layers.bronzeRear,a,top,Math.min(width,(bottom-top)*.87),bottom-top,mid<a);
+  }
+ }
  function warrior(ctx,hero,i,restore,sy){
   const [x,y,span,bx,by,hx,hem,frontEnd]=marks[hero][i],front=i===0;
-  const {head,hands}=keep[hero][i];
-  // Keep the fitted armor inside the original stance. Only the free
-  // lower part of the cape can hang across the gap between the legs.
-  ctx.globalCompositeOperation='source-atop';
-  for(const [k,l,a,ay,d,mid,top,width,bottom,direction] of legs[hero][i]){
-   plate(ctx,front?layers.greave:layers.greaveRear,k,l,a,ay,d*1.17);
-   const sole=direction==='sole'||direction==='crossed';
-   if(front)piece(ctx,layers.shoe,mid,top,width,bottom-top,mid<bx);
-   else if(sole)piece(ctx,layers.bronzeRear,a,top,d*1.04,(bottom-top)*.39,a<bx);
-   else piece(ctx,layers.bronzeRear,a,top,Math.min(width,(bottom-top)*.88),bottom-top,a<bx);
-  }
+  const {head,hands}=keep[hero][i], [left,right]=legs[hero][i];
+  const knee=(left[1]+right[1])/2;
   if(front){
-   const end=hero==='zoro'?frontEnd:by+(by-y)*.8;
-   drape(ctx,layers.cape,[[0,y,x,span*1.8],[.44,by,bx,span*1.3],[1,end,hx,hero==='zoro'?hem:span*1.1]],sy);
-   drape(ctx,layers.armor,[[0,y-span*.11,x,span],[.56,by,bx,span*1.09],[1,end-(hero==='zoro'?89:0),bx,span*1.1]],sy);
-  }else{
-   const [left,right]=legs[hero][i],knee=(left[1]+right[1])/2;
-   const belt=[.48,by,bx-span*.03,span*1.06];
-   drape(ctx,layers.cape,[[0,y,x-span*.09,span*1.94],
-    [.28,(y+by)/2,(x+bx)/2-span*.064,span*1.32],belt],sy);
-   ctx.save();ctx.globalCompositeOperation='source-over';
-   drape(ctx,layers.cape,[belt,[1,knee,hx,hem]],sy);
+   // The lining hangs behind the two legs, independent of the short
+   // armored skirt. Fit its width to this hero's stance at the knee.
+   const center=(left[0]+right[0])/2;
+   const spread=right[0]-left[0]+1.55*(left[4]+right[4]);
+   drape(ctx,layers.cape,[[0,y,x-span*.08,span*1.86],
+    [.47,by,bx-span*.03,span*1.33],[1,knee,center,spread]],sy);
+   ctx.save();
+   ctx.globalCompositeOperation='source-atop';
+   const lining=ctx.createLinearGradient(0,by,0,knee);
+   lining.addColorStop(0,'#47273b55');lining.addColorStop(1,'#64362339');
+   ctx.fillStyle=lining;ctx.fillRect(0,y,GlacierTailor.patterns.front[hero][0],knee-y);
    ctx.restore();
   }
-  if(bareArms[hero]){
-   ctx.globalCompositeOperation='copy';
-   restore(bareArms[hero][i]);
-   ctx.globalCompositeOperation='source-atop';
-  }else for(const arm of guards[i])plate(ctx,layers.bracer,...arm);
+  const offset=span*(front ? .2 : .14);
+  warriorLeg(ctx,front,bx-offset,by,left);
+  warriorLeg(ctx,front,bx+offset,by,right);
+  if(front){
+   drape(ctx,layers.armor,[[0,y-span*.09,x,span],[.56,by,bx,span*1.09],[1,frontEnd,hx,hem]],sy);
+   frontArms(ctx,hero,restore);
+  }else{
+   // The cape falls over a fitted back, with both hip joints inside
+   // the waist and enough fabric to span the widest planted stance.
+   segment(ctx,x,y+span*.41,bx,by,span*.81,span*.71,satin);
+   drape(ctx,layers.cape,[[0,y,x-span*.09,span*2.22],
+    [.28,(y+by)/2,(x+bx)/2-span*.064,span*1.69],
+    [.48,by,bx-span*.03,span*1.36],[1,knee,hx,hem]],sy);
+   rearArms(ctx,hero,i,restore);
+  }
   for(const [u,v,w] of shoulders[hero][i])piece(ctx,layers.shoulder,u,v-w*.52,w,w,u<x);
-  ctx.globalCompositeOperation='copy';
   restore(head);restore(hands);
  }
  // The reference dress has an open back, gold waistband and a single
@@ -633,8 +735,9 @@ const SoulOutfit=(()=>{
   const copy=saved.getContext('2d');
   if(!copy)return;
   copy.drawImage(ctx.canvas,0,0);
-  if(ivory)ctx.clearRect(0,0,w,h);
-  else ivoryFabric(ctx,hero,w,h);
+  // Only clear a complete, decoded outfit. Never use the old coat or
+  // trousers as the silhouette for armor, boots or a leg hidden by cloth.
+  ctx.clearRect(0,0,w,h);
   for(let j=0;j<count;j++){
    const i=cast?2+j:view==='front'?0:1;
    ctx.save();ctx.translate(j*cell,0);ctx.scale(cell/width,sy);
@@ -662,10 +765,14 @@ const SoulOutfit=(()=>{
   luffy:[[33,465],[213,464]],zoro:[[34,462],[297,462]],sanji:[[68,469]],
   usopp:[[32,472],[295,472]],chopper:[[65,284],[145,285]]
  };
- const contacts={};
+ const contacts={},frontContacts={};
  function heelContacts(p){
-  if(!p.original||p.front)return p.feet;
   const hero=p.hero,ivory=!!dressCuts[hero];
+  if(p.front&&legs[hero]&&complete(false,true,hero)){
+   const [w,h]=GlacierTailor.patterns.front[hero];
+   return frontContacts[hero]??=legs[hero][0].map(leg=>[leg[5]/w,leg[8]/h]);
+  }
+  if(!p.original||p.front)return p.feet;
   if((!ivory&&!bootContacts[hero])||!complete(ivory,false,hero))return p.feet;
   const [w,h]=GlacierTailor.patterns.back[hero];
   const heels=ivory?dressCuts[hero][1][2]:bootContacts[hero];
