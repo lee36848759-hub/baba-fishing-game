@@ -164,6 +164,19 @@ const GlacierTailor=(()=>{
   }
   ctx.lineJoin='round';
   const pearl=gradient(fabric);
+  if(style.bracer){
+   // Bronze guards and gold embroidery follow the same wrist transform as the hand.
+   shape('M-95 15 Q0 -10 95 15 L109 136 L126 1100 H-126 L-109 136Z',pearl);
+   shape('M-96 13 Q0 -13 96 13 L107 109 Q0 82 -107 109Z',gradient(band));
+   for(const y of [16,104])shape('M-102 '+y+' q102 -26 204 0 l1 8 q-103 -26 -206 0Z',gold,ink,3);
+   for(let i=-2;i<=2;i++){
+    ctx.save();ctx.translate(i*40,52+3*i*i);
+    shape('M-19 0 L0 -23 L19 0 L0 23Z',gem,gold,3);
+    shape('M-7 0 L0 -10 L7 0 L0 10Z','#fff6db',null);
+    ctx.restore();
+   }
+   return;
+  }
   shape('M-96 65 Q-118 93 -107 120 Q-125 143 -119 180 L-127 1100 H127 L119 180 Q124 145 107 113 Q115 92 96 65Z',pearl);
   shape('M-108 123 Q-49 92 31 112 Q-53 110 -118 159 L-77 126Z M108 110 Q46 123 6 162 Q72 126 111 134Z',fold,null);
   if(long){
@@ -254,6 +267,18 @@ const GlacierTailor=(()=>{
   shadow:'#59051a85',shine:'#ffad58a8',band:['#120c18','#40232a','#170e17'],
   fabric:['#620618','#c0091d','#ff4429','#f8121b','#b00a1c','#580517']
  });
+ const soulSleeves={
+  ivory:makeSleeves({
+   bracer:true,ink:'#633e21',gem:'#bb7937',band:['#79461e','#efc47b','#885429'],
+   fabric:['#a6774e','#eed5b2','#fff7e7','#ffeacb','#bb8b63'],
+   palette:snowPalette.map((_,n)=>({r:115+.71*n,g:76+.82*n,b:45+.83*n}))
+  }),
+  guardian:makeSleeves({
+   bracer:true,ink:'#271a19',gem:'#613f32',band:['#39251b','#ab7953','#39251b'],
+   fabric:['#281c1d','#644938','#af8a68','#5e473b','#261c1b'],
+   palette:snowPalette.map((_,n)=>({r:36+.61*n,g:22+.51*n,b:22+.40*n}))
+  })
+ };
  // The locker needs an actual image so wings, grips and shadows can use
  // its natural dimensions. Never replace or tint the shared base asset.
  const portraits=new Map();
@@ -459,5 +484,5 @@ const GlacierTailor=(()=>{
   $('location').addEventListener('change',sync);
   sync();return sync;
  }
- return {icon,setup,aurora,coat:snow.coat,dyeFor:snow.dyeFor,portrait,sleeves,witch,ignion};
+ return {icon,setup,aurora,coat:snow.coat,dyeFor:snow.dyeFor,portrait,sleeves,witch,ignion,soulSleeves};
 })();

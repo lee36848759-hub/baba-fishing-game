@@ -57,6 +57,10 @@ test('the picker preserves numbers, ratings, fishing levels and extra conditions
  assert.equal(nasr.level,191);
  assert.equal(nasr.chapter,2);
  assert.match(nasr.detail,/챔피언급 50종.*울트라급 자하크/);
+ assert.equal(byKey('lostSouls').title,'29. 잃어버린 영혼');
+ assert.equal(byKey('lostSouls').level,195);
+ assert.equal(byKey('homecoming').title,'30. 집으로');
+ assert.equal(byKey('homecoming').level,199);
  const canal=byKey('knightCanal');
  assert.equal(canal.title,'27. 타락한 기사들의 쉼터');
  assert.equal(canal.level,188);
@@ -134,6 +138,23 @@ test('a new player can visit every destination and read each corresponding log w
    assert.equal(reward.children[0].src,'nasrNecklace.webp');
    assert.match(reward.children[2].textContent,/신의 가호/);
   }
+  const souls=book.querySelector('.soulRewards');
+  assert.equal(souls.hidden,p.key!=='lostSouls');
+  if(p.key==='lostSouls'){
+   assert.ok(row.children[0].style.background.includes('rpg/souls/sky.webp'));
+   assert.match(book.querySelector('.pencil').textContent,/Lv.195.*60종.*울트라급/);
+   assert.match(book.querySelector('.pencil').textContent,/천사의 묵주.*1%/);
+   assert.equal(book.querySelector('.logScene').src,'rpg/souls/sky.webp');
+   souls.open=true;souls.ontoggle();
+   assert.deepEqual(souls.querySelector('.gearList').children.map(row=>row.children[0].src),
+    ['soulHat.webp','soulShirt.webp','soulPants.webp','soulBoots.webp']);
+  }
+  if(p.key==='homecoming'){
+   assert.ok(row.children[0].style.background.includes('rpg/scene-hd/fishing.webp'));
+   assert.equal(book.querySelector('.logScene').src,'rpg/scene-hd/fishing.webp');
+   assert.match(book.querySelector('.pencil').textContent,/Lv.199.*원래 포인트/);
+   assert.match(book.querySelector('.pencil').textContent,/Lv.200.*마스터.*하루 한 번/);
+  }
   const canal=book.querySelector('.canalRewards');
   assert.equal(canal.hidden,p.key!=='knightCanal');
   if(p.key==='knightCanal'){
@@ -171,7 +192,7 @@ test('a new player can visit every destination and read each corresponding log w
    assert.match(row['aria-label'],/메가급 이상 합성어 60종.*울트라급 포식왕 모비돈.*기계 심장 0개/);
    assert.ok(row.children[0].style.background.includes('rpg/scientist/island.webp'));
    assert.equal(book.querySelector('.logScene').src,'rpg/scientist/island.webp');
-   assert.match(book.querySelector('.pencil').textContent,/울트라급.*20%.*기계 심장.*모비돈의 심장 릴/);
+   assert.match(book.querySelector('.pencil').textContent,/울트라급.*40%.*기계 심장.*모비돈의 심장 릴/);
   }
   if(p.key==='tradeHarbor'){
    assert.ok(row.children[0].style.background.includes('rpg/harbor/harbor.webp'));
@@ -209,7 +230,7 @@ test('a new player can visit every destination and read each corresponding log w
    assert.ok(row.children[0].style.background.includes('rpg/witch/island.webp'));
    assert.equal(book.querySelector('.logScene').src,'rpg/witch/island.webp');
    assert.ok(book.querySelector('.entry').children.some(el=>el.src==='rpg/witch/house.webp'));
-   assert.match(book.querySelector('.pencil').textContent,/보스 19종.*30%/);
+   assert.match(book.querySelector('.pencil').textContent,/보스 19종.*60%/);
    rewards.open=true;rewards.ontoggle();
    const gear=rewards.querySelector('.gearList').children;
    assert.equal(gear.length,3);
@@ -223,8 +244,10 @@ test('a new player can visit every destination and read each corresponding log w
   book.close();
  }
  ids.openLogbook.onclick();
- assert.equal(page.value,'nasrSea');
+ assert.equal(page.value,'homecoming');
  assert.equal(nav.querySelector('.next').disabled,true);
+ nav.querySelector('.prev').onclick();assert.equal(page.value,'lostSouls');
+ nav.querySelector('.prev').onclick();assert.equal(page.value,'nasrSea');
  nav.querySelector('.prev').onclick();assert.equal(page.value,'knightCanal');
  nav.querySelector('.prev').onclick();assert.equal(page.value,'tradeHarbor');
  assert.equal(book.querySelector('.canalRewards').hidden,true);
@@ -238,7 +261,7 @@ test('a new player can visit every destination and read each corresponding log w
  nav.querySelector('.prev').onclick();assert.equal(page.value,'kuwaIsland');
  nav.querySelector('.prev').onclick();assert.equal(page.value,'glacierRoad');
  nav.querySelector('.next').onclick();assert.equal(page.value,'kuwaIsland');
- assert.equal(spot.value,'nasrSea');
+ assert.equal(spot.value,'homecoming');
  book.close();
  assert.equal(JSON.stringify(state),before);
  BABA.hero().xp=RPG.xpForLevel(149);
@@ -248,28 +271,28 @@ test('a new player can visit every destination and read each corresponding log w
  BABA.hero().xp=RPG.xpForLevel(150);
  ids.choosePoint.dispatchEvent(new Event('click'));
  const locked=()=>[...ids.one.children,...ids.two.children].filter(row=>row['aria-label'].includes('둘러보기')).map(row=>row.value);
- assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland','volcanoIsland','tradeHarbor','knightCanal','nasrSea']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland','volcanoIsland','tradeHarbor','knightCanal','nasrSea','lostSouls','homecoming']);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(159);
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland','volcanoIsland','tradeHarbor','knightCanal','nasrSea']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','scientistIsland','volcanoIsland','tradeHarbor','knightCanal','nasrSea','lostSouls','homecoming']);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(160);
  BABA.hero().bag.machineHeart=2;
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','volcanoIsland','tradeHarbor','knightCanal','nasrSea']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','volcanoIsland','tradeHarbor','knightCanal','nasrSea','lostSouls','homecoming']);
  assert.match(ids.two.children.find(row=>row.value==='scientistIsland')['aria-label'],/낚시 Lv\.160.*기계 심장 2개/);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(174);
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','volcanoIsland','tradeHarbor','knightCanal','nasrSea']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','volcanoIsland','tradeHarbor','knightCanal','nasrSea','lostSouls','homecoming']);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(175);
  BABA.hero().bag.obsidian=9;
  state.smithHammerMisses=59;
  const volcano=()=>ids.two.children.find(row=>row.value==='volcanoIsland')['aria-label'];
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','tradeHarbor','knightCanal','nasrSea']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','tradeHarbor','knightCanal','nasrSea','lostSouls','homecoming']);
  spot.value='volcanoIsland';
  assert.match(volcano(),/낚시 Lv\.175.*흑요석 9개.*망치 찾는 중/);
  ids.pointPicker.close();
@@ -289,11 +312,11 @@ test('a new player can visit every destination and read each corresponding log w
  spot.value='tradeHarbor';
  BABA.hero().xp=RPG.xpForLevel(182);
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','tradeHarbor','knightCanal','nasrSea']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','tradeHarbor','knightCanal','nasrSea','lostSouls','homecoming']);
  ids.pointPicker.close();
  BABA.hero().xp=RPG.xpForLevel(183);
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','knightCanal','nasrSea']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','knightCanal','nasrSea','lostSouls','homecoming']);
  ids.pointPicker.close();
  BABA.hero().bag.robinsonMap=1;
  ids.openLogbook.onclick();
@@ -318,7 +341,7 @@ test('a new player can visit every destination and read each corresponding log w
  state.canalUnlocked=true;
  const canalState=JSON.stringify(state);
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle','nasrSea']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','nasrSea','lostSouls','homecoming']);
  assert.match(ids.two.children.find(row=>row.value==='knightCanal')['aria-label'],/낚시 Lv\.188.*가죽조각 5개.*수문 열림/);
  ids.pointPicker.close();
  ids.openLogbook.onclick();
@@ -330,11 +353,111 @@ test('a new player can visit every destination and read each corresponding log w
  spot.value='nasrSea';
  BABA.hero().xp=RPG.xpForLevel(191);
  ids.choosePoint.dispatchEvent(new Event('click'));
- assert.deepEqual(locked(),['blackRoad','crystalCastle']);
+ assert.deepEqual(locked(),['blackRoad','crystalCastle','lostSouls','homecoming']);
  ids.pointPicker.close();
  BABA.hero().nasrQuest='claimed';
  ids.openLogbook.onclick();
  assert.match(text(),/마지막 한 명.*목걸이/);
  assert.match(book.querySelector('.pencil').textContent,/의뢰 완료/);
  book.close();
+ const endLocks=()=>{
+  ids.choosePoint.dispatchEvent(new Event('click'));
+  const keys=locked().filter(k=>k==='lostSouls'||k==='homecoming');
+  ids.pointPicker.close();
+  return keys;
+ };
+ const hero=BABA.hero();
+ hero.xp=RPG.xpForLevel(195);
+ assert.deepEqual(endLocks(),['lostSouls','homecoming']);
+ hero.wing='wisdom';
+ delete hero.nasrQuest;
+ assert.deepEqual(endLocks(),['lostSouls','homecoming']);
+ hero.nasrQuest='claimed';
+ assert.deepEqual(endLocks(),['homecoming']);
+ hero.soulQuest='pending';spot.value='lostSouls';
+ ids.openLogbook.onclick();
+ assert.match(book.querySelector('.pencil').textContent,/묵주를 찾았습니다/);
+ assert.doesNotMatch(text(),/돌아갈 곳|집으로 보내/);
+ assert.equal(book.querySelector('.keepsakes').children[0].src,'angelRosary.webp');
+ book.close();
+ hero.xp=RPG.xpForLevel(199);
+ assert.deepEqual(endLocks(),['homecoming']);
+ hero.soulQuest='claimed';
+ assert.deepEqual(endLocks(),[]);
+ ids.openLogbook.onclick();
+ assert.match(text(),/집으로 보내.*로빈슨.*나침반/);
+ assert.equal(book.querySelector('.keepsakes').children.length,0);
+ book.close();
+ hero.xp=RPG.xpForLevel(200);hero.journalComplete=true;
+ spot.value='homecoming';
+ ids.openLogbook.onclick();
+ assert.equal(book.querySelector('.keepsakes').children[0].src,'polarSeal.webp');
+ book.close();
+});
+
+test('the two introductions and Michael’s exchange are bound to the current hero',async()=>{
+ const RPG=vm.runInNewContext(read('rpg/model.js')+';RPG');
+ const state=RPG.fresh();
+ RPG.command(state,'create','nami');
+ const hero=RPG.current(state);
+ Object.assign(hero,{xp:RPG.xpForLevel(199),nasrQuest:'claimed',wing:'wisdom'});
+ const nodes={},stored=new Map();
+ class Element{
+  dataset={};children={};
+  append(child){nodes[child.id]=child}
+  setAttribute(){}
+  querySelector(key){return this.children[key]??=new Element()}
+  getContext(){return {}}
+  focus(){}
+  showModal(){this.open=true}
+  close(){this.open=false}
+  dispatchEvent(event){assert.equal(event.type,'change')}
+ }
+ const at=id=>nodes[id],document={getElementById:at,createElement:()=>new Element(),head:new Element(),body:new Element()};
+ nodes.islandStage=new Element();
+ nodes.location=Object.assign(new Element(),{value:'lostSouls'});
+ let calls=0,refreshed=0;
+ const BABA={hero:()=>RPG.current(state),api:async(action,params)=>{
+  calls++;
+  assert.equal(action,'rpg');assert.equal(params.op,'returnRosary');
+  assert.equal(params.id,hero.hero);assert.equal(params.expectedHero,hero.hero);
+  RPG.command(state,params.op,params.id);
+ }};
+ const scene=vm.runInNewContext(read('rpg/souls/scene.js')+';SoulsScene',{
+  RPG,BABA,document,Event,crypto:{randomUUID:()=>String(calls)},matchMedia:()=>({matches:true}),
+  requestAnimationFrame:()=>1,cancelAnimationFrame(){},localStorage:{getItem:key=>stored.get(key),setItem:(key,v)=>stored.set(key,v)}
+ });
+ scene.setup({member:()=>'member',refresh:()=>refreshed++});
+ scene.sync('lostSouls',true);
+ const tap=at('soulGuide'),dialog=at('soulStory'),next=dialog.querySelector('.next');
+ assert.equal(tap.hidden,false);
+ const cancelled=scene.introduce('lostSouls');
+ assert.equal(dialog.open,true);dialog.oncancel({preventDefault(){}});
+ assert.equal(await cancelled,false);
+ const first=scene.introduce('lostSouls');
+ dialog.querySelector('.later').onclick();
+ assert.equal(await first,true);assert.equal(dialog.open,false);
+ assert.equal(await scene.introduce('lostSouls'),true);
+ assert.equal(calls,0);
+ hero.soulQuest='pending';scene.sync('lostSouls',true);tap.onclick();
+ assert.match(dialog.querySelector('[role=status]').textContent,/거대 무역항/);
+ await next.onclick();assert.equal(calls,0);
+ hero.bag.robinsonMap=1;hero.bag.robinsonCompass=1;
+ tap.onclick();
+ assert.equal(next.textContent,'묵주 돌려주기');
+ await Promise.all([next.onclick(),next.onclick()]);
+ assert.equal(calls,1);assert.equal(refreshed,1);assert.equal(hero.soulQuest,'claimed');
+ assert.equal(RPG.canFinishJourney(hero),true);
+ await next.onclick();
+ assert.equal(nodes.location.value,'homecoming');
+ const home=scene.introduce('homecoming');
+ for(let i=0;i<3;i++)await next.onclick();
+ assert.equal(await home,true);assert.equal(dialog.open,false);
+ assert.equal(await scene.introduce('homecoming'),true);
+ assert.equal(stored.size,2);
+ RPG.command(state,'create','robin');
+ const other=scene.introduce('lostSouls');
+ assert.equal(dialog.open,true);dialog.oncancel({preventDefault(){}});
+ assert.equal(await other,false);
+ scene.sync('homecoming',false);assert.equal(tap.hidden,true);
 });

@@ -12,7 +12,7 @@ function part(a,b){
 const engine=new vm.Script([
  ...['model','admin/test-play','fish','fish-labels','dark/species','dark/engine','poseidon/species',
      'poseidon/chain','ghost/species','crystal/species','castle/species','glacier/species','kuwa/species','kuwa/flight','kuwa/hunt','kuwa/fish-art','ocean/species','ocean/trial','ocean/fish-art','witch/species',
-     'scientist/species','scientist/heartbeat','scientist/lab','volcano/species','harbor/species','harbor/duel','canal/species','nasr/species'].map(name=>read('rpg/'+name+'.js')),
+     'scientist/species','scientist/heartbeat','scientist/lab','volcano/species','harbor/species','harbor/duel','canal/species','nasr/species','souls/species'].map(name=>read('rpg/'+name+'.js')),
  part('function formatTripQuota(', '</script>'),
  part('const locationNames=', 'async function postGame('),
  part('async function getSession()', 'let adminConfirming=false;'),
@@ -69,8 +69,12 @@ test('the trial can inspect every journal card before catching anything, without
   ...['rpg/landing-fish','windmill/fish-art','rpg/ghost/fish-art','rpg/crystal/fish-art',
     'rpg/castle/whales','rpg/glacier/fish-art','rpg/nasr/fish-art'].map(name=>read(name+'.js')),
   part('function escapeRank(s){','async function refreshJournal()'),
-  'const speciesData={};',part('const straitArt=', 'function displayFishArt('),
-  '({waters,poses:landingFishArt,render(data){journalData=data;renderJournal()}})'
+  part('const speciesData=', ';let w='),';',part('Object.assign(speciesData,','let playerHealth='),
+  part('for(const name of windmillFish)', 'function displayFishArt('),
+  'let assignedCatch=null,landedCatch=null;',
+  `({waters,poses:landingFishArt,speciesData,render(data){journalData=data;renderJournal()},
+    homeArt(name,point){assignedCatch={homeSource:point};return catchArtPath(name,"homecoming")},
+    nativeArt:catchArtPath})`
  ].join('\n'),ctx);
  let total=0;
  for(const {value:loc} of $('journalSpot').options){
@@ -118,6 +122,23 @@ test('the trial can inspect every journal card before catching anything, without
     assert.ok(note.trim());
    }
   }
+  if(loc==='lostSouls'){
+   assert.equal(size,60);
+   assert.match(html,/잃어버린 영혼 도감/);
+   for(const [i,name] of journal.waters[loc].entries()){
+    const imagePath='rpg/souls/fish/'+String(i+1).padStart(3,'0')+'.webp';
+    assert.equal(journal.nativeArt(name,loc),imagePath);
+    assert.equal(fs.readFileSync(path.join(__dirname,'..',imagePath)).toString('ascii',8,12),'WEBP');
+    assert.ok(journal.poses[imagePath]&&journal.speciesData[name].note.trim());
+   }
+  }
+  if(!['blackRoad','witchIsland'].includes(loc)){
+   for(const name of journal.waters[loc]){
+    const info=journal.speciesData[name];
+    assert.ok(info?.power>0&&info.max>0,loc+'/'+name);
+    assert.equal(journal.homeArt(name,loc),journal.nativeArt(name,loc));
+   }
+  }
   if(loc==='volcanoIsland'){
    assert.equal(size,61);
    assert.match(html,/화산섬의 비밀 도감/);
@@ -138,9 +159,11 @@ test('the trial can inspect every journal card before catching anything, without
   assert.equal((discovered.match(/미발견/g)||[]).length,size-1,loc);
   assert.deepEqual(discovered.match(/No\.\d+/g)||[],loc==='scientistIsland'?['No.000']:[],loc);
  }
- assert.equal($('journalSpot').options.length,$('location').options.length);
- assert.equal($('journalSpot').options.at(-1).value,'nasrSea');
- assert.equal(total,1186);
+ assert.equal($('journalSpot').options.length,$('location').options.length-1);
+ assert.equal($('location').options.at(-1).value,'homecoming');
+ assert.ok(!$('journalSpot').options.some(o=>o.value==='homecoming'));
+ assert.equal($('journalSpot').options.at(-1).value,'lostSouls');
+ assert.equal(total,1246);
  assert.equal(Object.keys(BABA.hero().seen).length,0);
  assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
 });
@@ -369,7 +392,7 @@ test('a test boss repeats until cleared and cannot follow the user to a differen
  select('poseidonSea/포세이돈');
  assert.equal(point.value,'poseidonSea');
  assert.equal(BABA.testPlay.bossAt('poseidonSea'),'포세이돈');
- assert.ok(!picker.options.some(o=>/^(darkSea|descendantsSea)\//.test(o.value)));
+ assert.ok(!picker.options.some(o=>/^(darkSea|descendantsSea|lostSouls|homecoming)\//.test(o.value)));
 });
 
 test('trial equips every catalog item and rolled epic grade with every permitted forge stage',async()=>{
@@ -382,14 +405,14 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   for(let slot=0;slot<4;slot++)await gameApi('rpg',{op:'clear',id:null,slot});
   const types=new Set(['rod','reel','jig','hat','shirt','pants','boots','acc']);
   const ids=Object.keys(RPG.goods).filter(id=>types.has(RPG.goods[id].type));
-  assert.equal(ids.length,283);assert.ok(ids.includes('robinsonBelt'));assert.ok(ids.includes('oceanCompass'));
+  assert.equal(ids.length,287);assert.ok(ids.includes('robinsonBelt'));assert.ok(ids.includes('oceanCompass'));
   for(const family of Object.keys(RPG.epicEquipment)){
    const rolls=[1-Number.EPSILON,.70,.50,.10].map(r=>RPG.rollEpic(family,()=>r));
    assert.deepEqual(rolls.map(id=>RPG.goods[id].grade),['S','A','B','C']);
    ids.push(...rolls);
   }
   for(const kind of Object.keys(RPG.canalItems))ids.push(RPG.rollCanalItem(kind,()=>.5));
-  assert.equal(new Set(ids).size,319);
+  assert.equal(new Set(ids).size,323);
   for(const id of ids){
    const key=id==='nasrNecklace'&&stage===0?id:RPG.grantItemKey(id,stage);
    if(!key)continue;
@@ -407,8 +430,8 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
   assert.equal(JSON.stringify(real),before);
  }
- // 282 upgradeable pieces × 8 stages, plus 37 fixed items.
- assert.equal(checks,2293);
+ // 282 upgradeable pieces × 8 stages, plus 41 fixed items.
+ assert.equal(checks,2297);
 });
 
 test('every wearable option is selectable in its own test gear category, including both starters',()=>{
@@ -421,11 +444,11 @@ test('every wearable option is selectable in its own test gear category, includi
  }));
  const available=new Set(entries);
  assert.equal(entries.length,available.size);
- assert.equal(available.size,321);assert.ok(available.has('nasrNecklace'));assert.ok(available.has('robinsonBelt'));assert.ok(available.has('oceanCompass'));
+ assert.equal(available.size,325);assert.ok(available.has('nasrNecklace'));assert.ok(available.has('robinsonBelt'));assert.ok(available.has('oceanCompass'));
  for(const kind of Object.keys(RPG.canalItems)){
   assert.equal(entries.filter(id=>RPG.goods[id]?.canalKind===kind).length,1,kind);
  }
- for(const id of ['ignionHat','ignionShirt','ignionPants','ignionBoots'])assert.ok(available.has(id),id);
+ for(const id of ['ignionHat','ignionShirt','ignionPants','ignionBoots',...RPG.soulGear])assert.ok(available.has(id),id);
  assert.ok(available.has('starterRod')&&available.has('starterReel'));
  for(const [id,g] of Object.entries(RPG.goods)){
   assert.equal(available.has(id),['rod','reel','jig','acc','hat','shirt','pants','boots'].includes(g.type),id);
@@ -633,6 +656,49 @@ test('mid-fight, pending saves and bad picker values cannot switch the trial her
  BABA.canSwitchPreset=()=>true;pendingSaves.add('pending');await blocked('robin');
  pendingSaves.clear();await blocked('unknown');
  assert.deepEqual(calls,['status']);
+});
+
+test('temporary Michael and master checkpoints preserve quest gates, native rewards and one charged summon on retry',async()=>{
+ const {BABA,RPG,gameApi,refreshQuota,real,calls,saved}=load();
+ const before=JSON.stringify(real);
+ assert.ok(await refreshQuota());
+ const equip=id=>gameApi('rpg',{op:'testEquip',id,stage:0,expectedHero:'luffy'});
+ const cmd=op=>gameApi('rpg',{op,id:'luffy',expectedHero:'luffy',requestId:crypto.randomUUID()});
+ const boss='화산왕 이그니온';
+ const home=(playId,selectedBoss)=>gameApi('start',{location:'homecoming',playId,selectedBoss});
+ assert.ok(!RPG.isMaster(BABA.hero()));
+ await assert.rejects(home('not-yet'),/묵주/);
+ await equip('heavenTrial');await equip('soulSet');
+ assert.equal(RPG.soulForm(BABA.hero()),'guardian');
+ const sky=await gameApi('start',{location:'lostSouls',playId:'heaven'});
+ assert.ok(sky.catch.ultra&&!sky.catch.boss);
+ await equip('rosaryTrial');
+ assert.equal(BABA.hero().soulQuest,'pending');
+ await cmd('returnRosary');
+ assert.equal(BABA.hero().soulQuest,'claimed');
+ await assert.rejects(home('no-seal',boss),/증표/);
+ await equip('masterTrial');
+ assert.ok(RPG.isMaster(BABA.hero())&&RPG.hasPolarSeal(BABA.hero()));
+ const {badges}=await gameApi('journal');
+ assert.equal(badges.filter(id=>id!=='master').length,29);
+ assert.ok(badges.includes('master')&&!badges.includes('homecoming'));
+ await cmd('unequipSeal');
+ await assert.rejects(home('not-worn',boss),/증표/);
+ await cmd('equipSeal');
+ const first=await home('star',boss),retry=await home('star',boss);
+ assert.ok(first.catch.starSummon&&first.catch.boss);
+ assert.equal(first.catch.name,boss);assert.equal(first.catch.homeSource,'volcanoIsland');
+ assert.equal(first.remaining,sky.remaining-1);assert.equal(retry.remaining,first.remaining);
+ assert.equal(JSON.stringify(retry.catch),JSON.stringify(first.catch));
+ await assert.rejects(home('another',boss),/이미/);
+ const obsidian=BABA.hero().bag.obsidian;
+ await gameApi('saveCatch',{playId:'star'});
+ await gameApi('saveCatch',{playId:'star'});
+ assert.equal(BABA.hero().bag.obsidian,obsidian+3);
+ assert.equal(BABA.hero().count,1);
+ assert.ok(!BABA.hero().seen['homecoming/'+boss]);
+ assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
+ assert.equal(JSON.stringify(real),before);
 });
 
 test('only the selected Bungman point waives a trip, and its waiver ends at minute ten',async()=>{

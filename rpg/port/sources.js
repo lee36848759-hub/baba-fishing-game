@@ -49,7 +49,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
   for(const id of ids){
    const g=RPG.goods[id];
    const [name,type]=prototypes[id]||[g.previewName||g.name,g.type];
-   const group=({rod:'tackle',reel:'tackle',scrap:'part',hat:'apparel',shirt:'apparel',pants:'apparel',boots:'apparel'})[type]||type;
+   const group=id==='polarSeal'?'acc':({rod:'tackle',reel:'tackle',scrap:'part',hat:'apparel',shirt:'apparel',pants:'apparel',boots:'apparel'})[type]||type;
    // Show the possible range for rolled gear, never an arbitrary owned copy.
    const epic=RPG.epicEquipment[id==='royalRod'?'royalrod':id]||RPG.canalItems[id];
    const effect=use||g?.previewEffect||epic?.options||
@@ -123,6 +123,11 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
  }
  add(['nasrNecklace'],['nasrSea'],{boss:'심해의 폭군 자하크',native:false,
   extra:'Lv.191 · 첫 승리 후 빈 나스르와 대화하면 현상금 2,000만 코인과 목걸이를 캐릭터당 한 번만 받습니다.'});
+ add(['angelRosary'],['lostSouls'],{native:false,extra:'미카엘의 의뢰 · 구름 속 물고기를 낚으면 획득 가능',
+  use:'로빈슨의 지도와 나침반을 소지하고 미카엘에게 돌려주면 귀향합니다.'});
+ add(RPG.soulGear,['lostSouls'],{native:false,extra:'날개 달린 물고기를 낚으면 획득 가능 · 착용 Lv.195'});
+ add(['polarSeal'],[],{native:false,craft:'Lv.200 · 1~29번 어종도감 완성',extra:'마스터 전용 칸에 자동 장착 · 30번 ‘집으로’에서 하루 한 번 보스 소환',
+  use:RPG.goods.polarSeal.effect});
  add(['serpentLeather'],['knightCanal'],{boss:'거대 바다뱀',extra:'랜딩 시 1개 확정',native:false});
  add(['serpentBelt'],['knightCanal'],{craft:'조드에게 가죽조각 5개와 10만 코인으로 제작',extra:'제작할 때마다 옵션별 수치 결정'});
  for(const g of Object.values(RPG.canalItems))if(g.dropChance){
@@ -197,7 +202,7 @@ function setupShopSources(options){
      <option value="apparel">의류</option><option value="jig">지그</option><option value="part">재료 · 중요 아이템</option>
     </select>
    </div>
-   <p>12번과 23번은 만난 어종의 원래 포인트에 따라 보상이 달라져요.</p>
+   <p>12번과 23번, 30번은 어종의 원래 포인트를 기준으로 보상을 확인하세요. 30번에서는 일회성 의뢰 보상을 다시 받지 못합니다.</p>
    <div id="shopSourceCount" role="status"></div>
    <ul id="shopSourceList" tabindex="0" aria-label="획득처 목록"></ul>`;
   document.body.append(dialog);

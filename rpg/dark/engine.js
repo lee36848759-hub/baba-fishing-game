@@ -189,7 +189,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   // Freeze just the combat inputs. Neither a later gear change nor a meal
   // expiring when the cast is charged may change a server replay.
   const {hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing}=c;
-  const angler={hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing,stats:[...c.stats],slots:[...c.slots],
+  const angler={...(RPG.hasPolarSeal(c)?{journalComplete:true}:{}),hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing,stats:[...c.stats],slots:[...c.slots],
    condition:{rod:Math.max(0,c.condition?.rod??100)},breadEffects:{...c.breadEffects}};
   angler.tripPet=RPG.readyPet(c);
   if(angler.tripPet)angler.tripPetLevel=RPG.petLevel(c,angler.tripPet);

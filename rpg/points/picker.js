@@ -17,6 +17,7 @@ const PointPicker=(()=>{
  // The requirement describes starting a trip. A visit is always free.
  function lockFor(point,state,hero){
   if(!hero||RPG.level(hero)<point.level)return 'Lv.'+point.level+'부터 낚시 가능';
+  if(point.key==='lostSouls'||point.key==='homecoming')return RPG.pointLevelLock(hero,point.key);
   if(point.key==='blackRoad')return RPG.blackRoadLock(state);
   return RPG.crystalGateLock(state,point.key);
  }
@@ -85,6 +86,14 @@ const PointPicker=(()=>{
   function picture(key){
    const thumb=span('pointView');
    thumb.setAttribute('aria-hidden','true');
+   if(key==='lostSouls'){
+    thumb.style.background='url("rpg/souls/michael.webp") 76% center / auto 100% no-repeat,url("rpg/souls/sky.webp") center / cover no-repeat';
+    return thumb;
+   }
+   if(key==='homecoming'){
+    thumb.style.background='url("rpg/souls/crowd.webp") right bottom / auto 55% no-repeat,url("rpg/scene-hd/fishing.webp") center / cover no-repeat';
+    return thumb;
+   }
    if(key==='nasrSea'){
     thumb.style.background='url("rpg/nasr/bow.webp") center bottom / cover no-repeat,url("rpg/nasr/sea.webp") left center / cover no-repeat';
     return thumb;
@@ -154,6 +163,11 @@ const PointPicker=(()=>{
    const state=BABA.shopState(),hero=BABA.hero();
    const lock=lockFor(point,state,hero);
    if(point.key==='kuwaIsland')point.detail='무지갯빛 어종 50종 · 쿠와 지그 '+(hero?.bag?.kuwaJig||0)+'개';
+   else if(point.key==='lostSouls')point.detail='날개 달린 울트라급 60종 · '+(hero?.soulQuest==='claimed'?'미카엘의 부탁 완료':
+    hero?.soulQuest==='pending'?(RPG.canFinishJourney(hero)?'미카엘에게 묵주 돌려주기':'로빈슨의 지도와 나침반 필요'):
+    hero?.nasrQuest!=='claimed'?'빈 나스르의 보상 수령 필요':!RPG.activeWing(hero)?'날개 필요':'천사의 묵주 찾기');
+   else if(point.key==='homecoming')point.detail='전 어종과 보스 · '+(hero?.soulQuest!=='claimed'?'미카엘에게 묵주를 돌려준 뒤 출조':
+    RPG.hasPolarSeal(hero)?'북극성의 증표 장착 중':RPG.isMaster(hero)?'마스터 · 북극성의 증표를 장착하세요':'세리의 마법진');
    else if(point.key==='scientistIsland')point.detail='메가급 이상 합성어 60종 · 울트라급 포식왕 모비돈 · 기계 심장 '+(hero?.bag?.machineHeart||0)+'개';
    else if(point.key==='nasrSea')point.detail='챔피언급 50종 · 울트라급 자하크 · '+(hero?.nasrQuest==='claimed'?'의뢰 완료':hero?.nasrQuest==='pending'?'빈 나스르의 선물 수령 가능':'현상금 2천만 코인 · 최초 1회');
    else if(point.key==='knightCanal')point.detail='메가급 이상 30종 · 울트라급 거대 바다뱀 · 가죽조각 '+(hero?.bag?.serpentLeather||0)+'개 · '+(state.canalUnlocked?'수문 열림':'수문 닫힘');

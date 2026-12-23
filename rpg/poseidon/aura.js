@@ -2,11 +2,14 @@
 // All coordinates follow the current sprite cell. Each pose needs just one
 // small alpha read, regardless of the camera zoom, character size or lift.
 // Each set owns its tinted pose cache and lazily built particle textures.
-function createSetAura(crimson){
+function createSetAura(tone){
+ const platinum=tone==='platinum',crimson=tone===true;
  const {min,max,sin,cos,PI,floor,round,exp}=Math;
  const frames=new WeakMap(),rows=192,pad=29;
- const glintColors=crimson?['#fff1e6','#ff9a83','#ff271582','#ff071100']:['#e6fff5','#88ffca','#03ff9d82','#00ff7900'];
- const glowColors=crimson?['#ffd0bced','#ff3325bf','#fc0b1976','#e5001900']:['#bdffdbed','#25ffacbf','#03ef8076','#00dc7200'];
+ const glintColors=platinum?['#fffef5','#ffeaca','#bfdbff9b','#829dff00']:
+  crimson?['#fff1e6','#ff9a83','#ff271582','#ff071100']:['#e6fff5','#88ffca','#03ff9d82','#00ff7900'];
+ const glowColors=platinum?['#fff3d9d0','#f6faff9f','#bed7fa60','#afcffe00']:
+  crimson?['#ffd0bced','#ff3325bf','#fc0b1976','#e5001900']:['#bdffdbed','#25ffacbf','#03ef8076','#00dc7200'];
  let textures;
  function surface(w,h){
   const tile=typeof document!=='undefined'&&document.createElement?document.createElement('canvas'):
@@ -51,9 +54,9 @@ function createSetAura(crimson){
   for(let i=0;i<3*pad;i++){
    const d=i/3,hot=exp(-d*d*.126);
    const bright=205+50*exp(-d*d*.0044);
-   ramp[i*4]=crimson?bright:175*hot;
-   ramp[i*4+1]=crimson?178*hot+29*exp(-d*.21):bright;
-   ramp[i*4+2]=crimson?25+140*hot:101+122*hot+31*exp(-d*.14);
+   ramp[i*4]=platinum?183+72*hot:crimson?bright:175*hot;
+   ramp[i*4+1]=platinum?210+42*hot:crimson?178*hot+29*exp(-d*.21):bright;
+   ramp[i*4+2]=platinum?255-31*hot:crimson?25+140*hot:101+122*hot+31*exp(-d*.14);
    ramp[i*4+3]=150*exp(-d*d*.026)+141*exp(-d*d*.0058);
   }
   const rgb=new Uint32Array(ramp.buffer),out=new Uint32Array(data.buffer,data.byteOffset,w*h);
@@ -89,9 +92,9 @@ function createSetAura(crimson){
     const curl=dx+sin(6*v)*1.05;
     const split=exp(-curl*curl*18)*fade;
     const light=glint+split;
-    d[k]=crimson?255:75*light;
-    d[k+1]=crimson?13+104*light:255;
-    d[k+2]=crimson?23+53*light:125+65*light;
+    d[k]=platinum?187+66*light:crimson?255:75*light;
+    d[k+1]=platinum?210+37*light:crimson?13+104*light:255;
+    d[k+2]=platinum?255-24*light:crimson?23+53*light:125+65*light;
     d[k+3]=fade*(112*ribbon+100*glint+88*split+39*exp(-dx*dx*.8));
    }
   }
@@ -144,3 +147,4 @@ function createSetAura(crimson){
 }
 const PoseidonAura=createSetAura(false);
 const CaptainAura=createSetAura(true);
+const PlatinumAura=createSetAura('platinum');

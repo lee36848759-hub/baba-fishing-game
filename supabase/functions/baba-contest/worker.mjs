@@ -115,6 +115,16 @@ export function contestWorker(RPG,E,announce=()=>{}){
    if(input.op==='create')lobby.title=lobbyText(input.title,'방 제목',24);
    const {data,error}=await db.from('baba_rpg_profiles').select('state,revision').eq('member_id',member.id).maybeSingle();
    if(error)throw Error('CONTEST_PROFILE');
+   if(data?.state?.crew?.[data.state.active]){
+    const c=data.state.crew[data.state.active];
+    c.journalComplete=false;
+    if(RPG.savedLevel(c.xp,data.state.xpCurveVersion)>=RPG.maxLevel){
+     const rows=await db.from('baba_masters').select('location').eq('member_id',member.id);
+     if(rows.error)throw Error('CONTEST_PROFILE');
+     // The shared catalog, excluding the aggregate homecoming point.
+     c.journalComplete=new Set(rows.data.map(row=>row.location)).size===29;
+    }
+   }
    const r=await call(input.op,{...entry(data,input.mode,member),...lobby});
    return visible(r,'참가 조건이 변경됐습니다. 다시 시도해 주세요.');
   }

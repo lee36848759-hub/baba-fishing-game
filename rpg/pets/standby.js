@@ -45,7 +45,7 @@ const StandbyPets=(()=>{
   // Reserve the rod-hand side from the first landing frame, before the turn.
   const left=hero.finished||hero.victory||(guests&&SailingShip.aboard(scene));
   const sign=left?-1:1;
-  const small=hero.hero==='chopper',unit=hero.bodyHeight/(small?.56:1);
+  const small=!hero.soul&&hero.hero==='chopper',unit=hero.bodyHeight/(small?.56:1);
   const margin=Math.min(w*.039,unit*.09);
   const extent=Math.max(hero.width/2,small&&hero.wing?hero.wing.span*.54:0);
   // On a captain landing the angler moves to the far left. Keep a small

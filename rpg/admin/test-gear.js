@@ -55,9 +55,20 @@ function openAdminTestGear({RPG,BABA,epicStatLabels,update,initialType,initialSl
  img.alt='';desc.append(name,effect);preview.append(img,desc);
  const footer=el('footer'),result=el('div'),buttons=el('div');
  result.setAttribute('role','status');
- const snow=el('button','설원 4종 착용'),apply=el('button','선택 장비 착용');
- snow.type=apply.type='button';buttons.append(snow,apply);footer.append(result,buttons);
- panel.append(header,note,fields,custom,preview,wearing,footer);
+ const snow=el('button','설원 4종 착용'),soul=el('button','천사 4종 착용'),apply=el('button','선택 장비 착용');
+ snow.type=soul.type=apply.type='button';buttons.append(snow,soul,apply);footer.append(result,buttons);
+ const checkpoints=el('div'),trials=new Map([
+  ['heavenTrial',['천상 준비','나스르의 선물과 항해 준비물 획득 · 천사의 묵주 탐색 가능']],
+  ['rosaryTrial',['귀환 준비','묵주 획득 · 잃어버린 영혼에서 미카엘에게 돌려주세요.']],
+  ['masterTrial',['마스터 시험','어종도감 완성 · 북극성의 증표 착용 · 집으로 출조 가능']]
+ ]);
+ checkpoints.style.cssText='display:flex;gap:6px;margin-top:8px';
+ for(const [id,[label]] of trials){
+  const button=el('button',label);
+  button.type='button';button.style.flex='1';button.onclick=()=>equip(id);
+  checkpoints.append(button);
+ }
+ panel.append(header,note,fields,custom,preview,wearing,checkpoints,footer);
  document.body.append(panel);
  let inputs=[],busy=false,selected;
  function slots(index){
@@ -118,19 +129,24 @@ function openAdminTestGear({RPG,BABA,epicStatLabels,update,initialType,initialSl
   if(rows.some(row=>row.id===current))item.value=current;
   BabaDialog.picker(item,{items:true});pick();
  }
- async function equip(all){
-  if(busy||!all&&apply.disabled)return;
-  const packet=all?{id:'snowSet',stage:0}:choice();
-  const title=all?'설원 방한복 4종':name.textContent;
-  busy=true;apply.disabled=snow.disabled=true;
+ async function equip(set){
+  if(busy||!set&&apply.disabled)return;
+  const packet=set?{id:set,stage:0}:choice();
+  const title=set==='soulSet'?'천사의 의류 4종':set==='snowSet'?'설원 방한복 4종':name.textContent;
+  busy=true;apply.disabled=snow.disabled=soul.disabled=true;
+  for(const button of checkpoints.children)button.disabled=true;
   try{
    await BABA.api('rpg',{op:'testEquip',id:packet.id,stage:packet.stage,slot:packet.slot,expectedHero:hero});
    update();slots(Number(slot.value));busy=false;draw();
-   result.textContent=title+' 착용 완료 · 장비 '+RPG.activePreset(BABA.hero())+'번';
+   result.textContent=trials.get(set)?.[1]??(title+' 착용 완료 · 장비 '+RPG.activePreset(BABA.hero())+'번');
   }catch(e){result.textContent=e.message}
-  finally{busy=false;snow.disabled=false;apply.disabled=!choice().key||inputs.some(e=>!e.validity.valid)}
+  finally{
+   busy=false;snow.disabled=soul.disabled=false;
+   for(const button of checkpoints.children)button.disabled=false;
+   apply.disabled=!choice().key||inputs.some(e=>!e.validity.valid);
+  }
  }
  type.onchange=chooseType;item.onchange=pick;stage.onchange=slot.onchange=draw;
- apply.onclick=()=>equip(false);snow.onclick=()=>equip(true);
+ apply.onclick=()=>equip();snow.onclick=()=>equip('snowSet');soul.onclick=()=>equip('soulSet');
  BabaDialog.picker(type);slots(initialSlot);chooseType();panel.showModal();
 }

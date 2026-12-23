@@ -43,11 +43,11 @@ const WingArt=(()=>{
   const img=load(id);
   if(!BabaArt.ready(img))return;
   const cell=p.front?1:p.original?0:2+p.frame;
-  const [u,v,lean,turn]=sockets[p.hero][cell];
+  const [u,v,lean,turn]=p.soul?.socket??sockets[p.hero][cell];
   const stretch=p.sourceWidth?p.width*p.img.naturalHeight/(p.height*p.sourceWidth):1;
   const roll=Math.atan(Math.tan(lean)*stretch);
   const dx=p.width*(u-.5),dy=p.height*(v-p.baseline);
-  const small=p.hero==='chopper';
+  const small=!p.soul&&p.hero==='chopper';
   const span=Math.min(limit,p.bodyHeight*(small?1.29:.96));
   const height=span*(small?.52:.58);
   return {id,img,dx,dy,span,height,roll,turn,front:p.front};
@@ -96,14 +96,15 @@ const WingArt=(()=>{
   const s=Math.min(frame.width/portrait.naturalWidth,frame.height/portrait.naturalHeight);
   const height=s*portrait.naturalHeight,width=s*portrait.naturalWidth;
   const center=(frame.left+frame.right)/2-area.left,feet=frame.bottom-area.top;
-  const x=center+(sockets[c.hero][1][0]-.5)*width;
+  const form=RPG.soulForm?.(c),soul=form&&SoulOutfit.front(form);
+  const x=center+((soul?.socket??sockets[c.hero][1])[0]-.5)*width;
   const edge=panel.top>=area.bottom-12?area.width:panel.left-area.left;
   const span=1.86*Math.min(x,edge-x);
   if(span<1)return;
-  const pose=position(c,{hero:c.hero,front:true,baseline:1,height,width,bodyHeight:height},span);
+  const pose=position(c,{hero:c.hero,soul,front:true,baseline:1,height,width,bodyHeight:height},span);
   // The locker is a still portrait. Trace the projected feathers at the
   // same scale as the field view without scheduling an animation loop.
-  const aura=RPG.ignionSet?.(c)?CaptainAura:null;
+  const aura=soul?PlatinumAura:RPG.ignionSet?.(c)?CaptainAura:null;
   ctx.save();ctx.translate(center,feet);draw(ctx,pose,'cabin','back',aura,0,true);ctx.restore();
  }
  return {url,position,draw,cabin};

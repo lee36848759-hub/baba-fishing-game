@@ -18,8 +18,26 @@ function equipAdminTestItem(RPG,s,{id,stage=0,slot,expectedHero}){
   if(RPG.isStaff(c))RPG.command(s,'staffOff');
   if(RPG.isElectric(c))RPG.command(s,'electricOff');
  }
- if(stage===0&&id==='snowSet'){
-  for(const key of RPG.glacierRecipes){stock(key);RPG.command(s,'equip',key)}
+ if(stage===0&&(id==='snowSet'||id==='soulSet')){
+  const parts=id==='soulSet'?RPG.soulGear:RPG.glacierRecipes;
+  for(const key of parts){stock(key);RPG.command(s,'equip',key)}
+  return id;
+ }
+ // These checkpoints exist only in a verified test session's private memory.
+ // Leave a new session untouched so the quests can also be played from scratch.
+ if(stage===0&&['heavenTrial','rosaryTrial','masterTrial'].includes(id)){
+  c.nasrQuest='claimed';
+  c.bag.nasrNecklace=c.bag.robinsonMap=c.bag.robinsonCompass=1;
+  if(id==='heavenTrial')delete c.soulQuest;
+  else c.soulQuest='pending';
+  if(id==='masterTrial'){
+   RPG.command(s,'returnRosary',c.hero);
+   for(const [point,names] of Object.entries(waters)){
+    if(point==='homecoming')continue;
+    for(const name of names)c.seen[point+'/'+name]=true;
+   }
+   RPG.command(s,'equipSeal',c.hero);
+  }
   return id;
  }
  if(stage===0&&(id==='starterRod'||id==='starterReel')){
@@ -134,7 +152,7 @@ function createAdminTestSession(RPG,owner,initialHero){
   // Poseidon is a scripted encounter and never enters the catch table.
   const choices=new Map();
   for(const {value:location} of point.options){
-   if(location==='descendantsSea'||location==='darkSea'||location==='kuwaIsland'||location==='oceanLight')continue;
+   if(['descendantsSea','darkSea','kuwaIsland','oceanLight','lostSouls','homecoming'].includes(location))continue;
    const bosses=location==='tradeHarbor'?['미스터 로빈슨']:location==='witchIsland'?waters.witchIsland:location==='poseidonSea'?['포세이돈']:location==='blackRoad'?blackRoadBosses:
     waters[location].slice(0,['scylla','crystalCastle','glacierRoad'].includes(location)?2:1);
    for(const name of bosses){

@@ -326,6 +326,32 @@
    hint:"Lv.191부터 출조할 수 있습니다. 챔피언급 어종 50종과 울트라급 거대 문어 ‘심해의 폭군 자하크’가 나타납니다. 자하크의 기본 출현 확률은 3%이며 단독으로 걸립니다. 이곳에서는 아이템이 드롭되지 않습니다.",
    items:['nasrNecklace']
   },
+  lostSouls: {
+   title:'잃어버린 영혼',art:'rpg/souls/sky.webp',
+   story:[
+    '빈 나스르와 작별하고 다시 북극성을 따라 돛을 올렸다. 갑자기 짙은 안개가 내려앉았다. 뱃머리조차 보이지 않는데, 멀리서 바다가 하늘로 솟구치고 있었다.',
+    '“토네이도다!” 누가 외쳤을 땐 이미 늦었다. 돛대가 부러지고 배가 기울었다. 물속으로 빨려 들어가기 직전, 등 뒤에서 날개가 활짝 펴졌다. 우리는 가라앉는 배를 뒤로하고 회오리를 타고 한없이 올라갔다.',
+    '구름을 뚫고 나오자 눈이 부셨다. 태양 곁에서 누군가가 구름을 헤집고 있었다. 대천사 미카엘이었다.',
+    '“사람이 여길 어떻게…… 아, 날개가 있군요.” 미카엘은 잠시 웃더니 다시 고개를 숙였다. “천사의 묵주를 이 아래에 떨어뜨렸어요. 아무리 찾아도 보이지 않네요.”',
+    '구름 사이로 날개 달린 물고기가 꼬리를 흔들며 사라졌다. 그 모습을 본 우리는 동시에 낚싯대를 꺼냈다. “저희가 찾아 드릴게요.”'
+   ],
+   ending:[
+    '묵주를 받아 든 미카엘이 두 손으로 우리 손을 감쌌다. “고마워요. 이번에는 제가 여러분을 집으로 보내 드릴게요. 집이 어디죠?”',
+    '로빈슨이 준 지도를 펼치고 그 위에 나침반을 놓았다. 바늘이 북쪽을 가리키자 미카엘이 손가락으로 항로를 더듬었다. “여기, 풍차 옆 작은 낚시터가 보이네요. 눈을 감아 보세요.”'
+   ],
+   hint:'Lv.195부터 빈 나스르의 의뢰 보상을 받고 날개를 갖춘 캐릭터로 출조할 수 있습니다. 천사어·태양어·은하어·수정어·정령어·천공어 60종은 모두 날개 달린 울트라급입니다. 보스는 없습니다.',
+   items:RPG.soulGear
+  },
+  homecoming: {
+   title:'집으로',art:'rpg/scene-hd/fishing.webp',
+   story:[
+    '눈을 뜨니 낡은 부두가 발밑에 있었다. 손바닥에 닿는 난간의 나뭇결까지 기억났다. “얘들아!” 누군가 달려와 우리를 꼭 끌어안았다. 집을 떠난 지 꼬박 3년 만이었다.',
+    '우리는 주머니에서 보석과 장신구를 하나씩 꺼내 놓았다. 검은 바다에서 번개를 맞은 이야기며 구름 위에서 낚시한 이야기를 들려주는 사이, 마당은 어느새 사람들로 가득 찼다.',
+    '“그래서 지금은 얼마나 잘 낚는데? 어디 한번 보여 줘!” 저마다 자리를 잡겠다며 낚시터로 달려갔다. 여기서 그 많은 물고기를 어떻게 보여 줄까 망설이던 참이었다.',
+    '“내가 너희를 도와줄게!” 머리 위에서 세리의 목소리가 들렸다. 수면에 보랏빛 마법진이 번지더니, 지난 3년 동안 만난 물고기들의 그림자가 하나둘씩 그 안을 가로질렀다.'
+   ],
+   hint:'Lv.199부터 미카엘에게 묵주를 돌려준 캐릭터로 출조할 수 있습니다. 모든 포인트의 어종과 보스가 등장합니다. 아이템과 도감 기록은 각 어종의 원래 포인트를 따르며 일회성 의뢰 보상은 다시 지급되지 않습니다.'
+  },
   glacierRoad: {
    title: "빙하의 길, 북극성을 따라",
    story: [
@@ -401,6 +427,15 @@
    <p>자하크를 낚고 대기 화면의 ‘항구로 돌아가기’를 누르세요. 빈 나스르가 현상금 2,000만 코인과 목걸이를 직접 건넵니다. 두 보상 모두 캐릭터당 최초 1회만 받을 수 있습니다.</p>
    <div class="gearList"></div>
   </details>
+  <details class="soulRewards" hidden>
+   <summary>천사의 의류 4종과 세트 외형</summary>
+   <p>각 부위의 기본 획득 확률은 ${RPG.soulRules.pieceChance*100}%이며 보물 발견 효과를 받습니다. 머리띠·상의·하의·신발을 모두 착용하면 나미와 로빈은 아이보리 드레스 차림으로, 나머지 다섯 캐릭터는 붉은 망토의 전사로 변신합니다.</p>
+   <div class="soulGallery">
+    <figure><img loading="lazy" src="rpg/souls/ivory-front.webp" alt=""><figcaption>아이보리 드레스</figcaption></figure>
+    <figure><img loading="lazy" src="rpg/souls/guardian-front.webp" alt=""><figcaption>붉은 망토의 전사</figcaption></figure>
+   </div>
+   <div class="gearList"></div>
+  </details>
   <details class="canalRewards" hidden>
    <summary>조드의 가죽벨트와 수로의 보물</summary>
    <p>수로에서 일반 어종을 낚으면 진주목걸이와 고대기사의 반지, 패왕의 투구를 발견할 수 있습니다. 패왕의 투구는 의류의 모자 칸에, 나머지 세 장비는 장신구 칸에 착용하세요.</p>
@@ -438,6 +473,17 @@
   #voyageLog select{min-width:0;width:100%;text-overflow:ellipsis}
   #voyageLog h2{margin:.55em 0;line-height:1.35}
   #voyageLog .logScene{display:block;width:100%;height:auto;border-radius:4px}
+  #voyageLog .soulRewards{margin:.5em 0;word-break:keep-all}
+  #voyageLog .soulRewards summary{font-weight:bold;cursor:pointer}
+  #voyageLog .soulGallery{
+   display:grid;grid-template-columns:1fr 1fr;padding:3% 5% 0;border-radius:5px;
+   box-shadow:inset 0 0 22px #081e3888;border:1px solid #957548;
+   background:linear-gradient(transparent 65%,#18233de8),url("rpg/souls/sky.webp") center/cover #71695f;
+  }
+  #voyageLog .soulGallery figure{min-width:0;margin:0;text-align:center}
+  #voyageLog .soulGallery img{display:block;width:100%;height:clamp(170px,min(68vw,43dvh),350px);object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 3px #07101894)}
+  #voyageLog .soulGallery figcaption{padding:.65em 0;font:600 clamp(12px,3.5vw,16px)/1.4 "Board Body",sans-serif;color:#ffe8bb;text-shadow:0 1px 3px #13101a}
+  #voyageLog .logScene:is([data-spot=lostSouls],[data-spot=homecoming])~.pencil{white-space:pre-line;word-break:keep-all}
   #voyageLog .logScene:is([data-spot=kuwaIsland],[data-spot=oceanLight]){aspect-ratio:16/9;object-fit:cover;object-position:center 12%}
   #voyageLog .logScene[data-spot=oceanLight]{object-position:center 22%}
   #voyageLog .logScene:is([data-spot=witchIsland],[data-spot=scientistIsland],[data-spot=volcanoIsland],[data-spot=tradeHarbor],[data-spot=knightCanal]){aspect-ratio:1;object-fit:cover;object-position:center top}
@@ -475,6 +521,8 @@
  harbor.ontoggle=()=>showGear(harbor,['robinsonBelt']);
  const nasr=book.querySelector('.nasrRewards');
  nasr.ontoggle=()=>showGear(nasr,['nasrNecklace']);
+ const souls=book.querySelector('.soulRewards');
+ souls.ontoggle=()=>showGear(souls,RPG.soulGear);
  const canal=book.querySelector('.canalRewards');
  canal.ontoggle=()=>showGear(canal,Object.keys(RPG.canalItems));
  const witch=book.querySelector('.witchRewards');
@@ -564,6 +612,9 @@
   if(key==='tradeHarbor')art.alt='대형 무역 범선들이 부두에 줄지어 정박한 거대 무역항';
   nasr.hidden=key!=='nasrSea';nasr.open=false;
   if(key==='nasrSea')art.alt='항구 식당에서 해도를 펼쳐 놓고 근심에 잠긴 빈 나스르';
+  souls.hidden=key!=='lostSouls';souls.open=false;
+  if(key==='lostSouls')art.alt='태양 아래 황금빛으로 물든 구름 바다';
+  if(key==='homecoming')art.alt='3년 만에 돌아온 고향의 낚시터와 풍차';
   canal.hidden=key!=='knightCanal';canal.open=false;
   if(key==='knightCanal')art.alt='회색 벽돌 성 안에서 바다 수로 양쪽에 걸터앉아 낚시하는 기사들';
   if(key==='volcanoIsland')art.alt='분화하는 화산과 용암이 흐르는 산기슭의 마을, 옅게 붉은 앞바다';
@@ -588,6 +639,16 @@
   art.src=page.art||'rpg/voyage/'+key+'.webp';
   entry.replaceChildren(...page.story.map(paragraph));
   hint.textContent=page.hint||'';
+  if(key==='lostSouls'){
+   const hero=BABA.hero(),quest=hero?.soulQuest;
+   if(quest==='claimed')entry.append(...page.ending.map(paragraph));
+   hint.textContent+='\n천사의 묵주는 보물 발견 효과와 별개로 '+RPG.soulRules.rosaryChance*100+'% 확률로 얻습니다. 로빈슨의 지도와 나침반을 가지고 대기 화면에서 미카엘에게 묵주를 돌려주세요.';
+   if(quest==='claimed')hint.textContent+='\n묵주를 돌려줬습니다. Lv.199부터 ‘집으로’에서 출조할 수 있습니다.';
+   if(quest==='pending')hint.textContent+=RPG.canFinishJourney(hero)?'\n묵주를 찾았습니다. 미카엘에게 말을 걸어 보세요.':'\n묵주를 찾았습니다. 거대 무역항에서 로빈슨에게 지도와 나침반을 받으세요.';
+  }
+  if(key==='homecoming'){
+   hint.textContent+='\nLv.200에 1~29번 어종도감을 모두 완성하면 마스터가 되고 전용 칸에 북극성의 증표가 자동으로 장착됩니다. 증표를 장착한 동안 이곳에서 ‘별의 인도’로 하루 한 번 보스를 선택해 소환할 수 있습니다. 실패해도 출조권은 소모됩니다.';
+  }
   if(key==='scientistIsland'){
    const materials=Object.entries(RPG.mobidonRecipe).map(([id,n])=>RPG.goods[id].name+' '+n+'개').join(', ');
    const cost=RPG.mobidonCraftCost.toLocaleString('ko-KR')+'코인';
@@ -664,6 +725,8 @@
    const img=new Image();img.src=BABA.shopImage(id);img.alt='';
    keepsakes.append(img,document.createTextNode(name+' '));
   }
+  if(key==='lostSouls'&&BABA.hero()?.soulQuest==='pending')keepsake('angelRosary',RPG.goods.angelRosary.name);
+  if(key==='homecoming'&&RPG.isMaster(BABA.hero()))keepsake('polarSeal',RPG.goods.polarSeal.name);
   for(const id of page.items||[]){
    if(bag[id]>0||(id==='christopherRing'&&Object.keys(bag).some(k=>bag[k]>0&&RPG.baseId(k)===id)))keepsake(id,RPG.goods[id].name);
   }
