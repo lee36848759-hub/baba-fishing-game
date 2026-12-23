@@ -3,48 +3,49 @@
 // sprite dimensions, grips, wing anchors and animation frames.
 const SoulOutfit=(()=>{
  // Per-pose tailoring marks in the same units as GlacierTailor.patterns.
- // Shoulder x/y, shoulder span, belt x/y, hem x/y, hem span.
+ // Shoulder x/y and span, belt x/y, hem x and span. Only the front view
+ // has its own hem y. Rear capes all end at the knees of the current pose.
  // Entries are front, back, then the four seaward poses.
  const marks={
   sanji: [
-   [100,95,135,101,239,101,416,189],
-   [51,63,88,62,171,69,236,85],
-   [62,54,72,63,137,63,198,70],
-   [57,63,70,58,139,62,200,71],
-   [54,54,71,61,135,63,187,68],
-   [52,61,72,59,137,62,190,70]
+   [100,95,135,101,239,101,189,416],
+   [51,63,88,62,171,66,130],
+   [62,54,72,63,137,65,106],
+   [57,63,70,58,139,72,112],
+   [54,54,71,61,135,62,107],
+   [52,61,72,59,137,63,108]
   ],
   luffy: [
-   [116,109,121,116,231,116,410,197],
-   [106,84,85,116,165,114,230,108],
-   [73,74,68,76,139,76,196,68],
-   [71,82,68,72,146,70,207,76],
-   [64,72,67,69,138,69,197,77],
-   [57,79,66,66,140,73,193,78]
+   [116,109,121,116,231,116,197,410],
+   [106,84,85,116,165,117,175],
+   [73,74,68,76,139,77,123],
+   [71,82,68,72,146,78,126],
+   [64,72,67,69,138,74,124],
+   [57,79,66,66,140,74,122]
   ],
   zoro: [
-   [121,94,149,121,220,121,405,212],
-   [123,68,103,151,199,150,399,246],
-   [84,59,83,88,153,87,298,132],
-   [78,66,82,81,160,85,298,127],
-   [74,57,85,78,153,84,296,134],
-   [103,70,78,81,153,89,294,125]
+   [121,94,149,121,220,121,212,405],
+   [123,68,103,151,199,146,218],
+   [84,59,83,88,153,86,139],
+   [78,66,82,81,160,84,138],
+   [74,57,85,78,153,81,138],
+   [103,70,78,81,153,90,137]
   ],
   usopp: [
-   [117,102,120,117,206,117,400,199],
-   [150,91,94,154,186,154,258,124],
-   [86,91,71,87,164,86,216,70],
-   [79,100,71,80,171,86,223,83],
-   [76,85,67,87,158,89,209,71],
-   [83,95,69,90,157,96,198,69]
+   [117,102,120,117,206,117,199,400],
+   [150,91,94,154,186,156,205],
+   [86,91,71,87,164,85,132],
+   [79,100,71,80,171,91,130],
+   [76,85,67,87,158,90,133],
+   [83,95,69,90,157,96,126]
   ],
   chopper: [
-   [117,165,87,118,219,118,270,116],
-   [88,128,78,88,193,98,238,89],
-   [119,172,82,119,242,119,294,90],
-   [119,176,82,124,240,126,294,99],
-   [134,159,78,137,230,139,281,89],
-   [112,168,79,108,235,109,283,88]
+   [117,165,87,118,219,118,116,270],
+   [88,128,78,88,193,97,92],
+   [119,172,82,119,242,119,102],
+   [119,176,82,124,240,129,111],
+   [134,159,78,137,230,136,107],
+   [112,168,79,108,235,110,105]
   ]
  };
  // The existing rear sprites already have the right anatomy. Place the
@@ -366,10 +367,10 @@ const SoulOutfit=(()=>{
   ctx.restore();
  }
  function warrior(ctx,hero,i,restore,sy){
-  const [x,y,span,bx,by,hx,hy,hem]=marks[hero][i],front=i===0;
+  const [x,y,span,bx,by,hx,hem,frontEnd]=marks[hero][i],front=i===0;
   const {head,hands}=keep[hero][i];
-  // Keep the complete original alpha in every frame. All garment layers
-  // stay inside the stance, even in a raised step or a crossed leg pose.
+  // Keep the fitted armor inside the original stance. Only the free
+  // lower part of the cape can hang across the gap between the legs.
   ctx.globalCompositeOperation='source-atop';
   for(const [k,l,a,ay,d,mid,top,width,bottom,direction] of legs[hero][i]){
    plate(ctx,front?layers.greave:layers.greaveRear,k,l,a,ay,d*1.17);
@@ -379,13 +380,17 @@ const SoulOutfit=(()=>{
    else piece(ctx,layers.bronzeRear,a,top,Math.min(width,(bottom-top)*.88),bottom-top,a<bx);
   }
   if(front){
-   const end=hero==='zoro'?hy:by+(by-y)*.8;
+   const end=hero==='zoro'?frontEnd:by+(by-y)*.8;
    drape(ctx,layers.cape,[[0,y,x,span*1.8],[.44,by,bx,span*1.3],[1,end,hx,hero==='zoro'?hem:span*1.1]],sy);
    drape(ctx,layers.armor,[[0,y-span*.11,x,span],[.56,by,bx,span*1.09],[1,end-(hero==='zoro'?89:0),bx,span*1.1]],sy);
   }else{
+   const [left,right]=legs[hero][i],knee=(left[1]+right[1])/2;
+   const belt=[.48,by,bx-span*.03,span*1.06];
    drape(ctx,layers.cape,[[0,y,x-span*.09,span*1.94],
-    [.39,(y+by)/2,(x+bx)/2-span*.064,span*1.37],
-    [.62,by,bx-span*.03,span*1.11],[1,hy,hx,hem]],sy);
+    [.28,(y+by)/2,(x+bx)/2-span*.064,span*1.32],belt],sy);
+   ctx.save();ctx.globalCompositeOperation='source-over';
+   drape(ctx,layers.cape,[belt,[1,knee,hx,hem]],sy);
+   ctx.restore();
   }
   if(bareArms[hero]){
    ctx.globalCompositeOperation='copy';

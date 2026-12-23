@@ -331,6 +331,13 @@ test('paint only the selected garments, preserve each pose and fall back atomica
  };
  const src=name=>'rpg/souls/'+name+'.webp';
  const guardAssets=new Set([...wardrobe.guardian.front,...wardrobe.guardian.rear,'bracer'].map(src));
+ // Knee line in the original illustrations, then in each 360-unit cast
+ // pose. The lightweight poster and the strip share the first pose.
+ const kneeLines={
+  luffy:[319.5,244,247,241.5,242],zoro:[363,282.5,282,276,279],
+  sanji:[314.5,247.5,243.5,243.5,245],usopp:[352.5,270.5,270,268,265.5],
+  chopper:[237.5,295,290.5,284,286]
+ };
  const outfit=await load(),missing=new Map();
  for(const form of Object.values(wardrobe)){
   for(const name of new Set([...form.front,...form.rear]))missing.set(name,await load(name));
@@ -344,6 +351,7 @@ test('paint only the selected garments, preserve each pose and fall back atomica
    const required=[...wardrobe[ivory?'ivory':'guardian'][pose.front?'front':'rear']];
    if(hero==='sanji')required.push('bracer');
    const stack=[],garments=Array.from({length:n},()=>new Set());
+   const capeEnds=[];
    const fitted=Array.from({length:n},()=>({body:false,top:false,skirt:false,exposed:0,shoes:0}));
    let cut=false,clears=0,dyes=0,parts=0,frame=-1;
    const ctx={
@@ -358,7 +366,7 @@ test('paint only the selected garments, preserve each pose and fall back atomica
     getImageData:()=>({data:Uint8ClampedArray.of(82,60,54,227,0,0,0,0)}),
     putImageData({data}){dyes++;assert.equal(data[3],227);assert.equal(data[7],0)},
     clip(path){if(path)cut=true},
-    drawImage(img,x){
+    drawImage(img,x,sy,sw,sh,dx,dy,dw,dh){
      const fit=fitted[frame],mode=this.globalCompositeOperation;
      if(img.source){
       assert.ok(cut,'original art drawn without a cutout');parts++;
@@ -370,7 +378,11 @@ test('paint only the selected garments, preserve each pose and fall back atomica
      if(img.sandals){fit.shoes+=2;return}
      garments[frame].add(img.src);
      if(!ivory){
-      assert.equal(mode,'source-atop','armor must follow the existing silhouette');
+      if(!pose.front&&img.src===src('cape')&&mode==='source-over'){
+       // The lower panel must bridge the gap when the legs spread.
+       if(capeEnds[frame]!==undefined)assert.equal(dy,capeEnds[frame],'unbroken cape panel');
+       capeEnds[frame]=dy+dh;
+      }else assert.equal(mode,'source-atop','armor must follow the existing silhouette');
       if(img.src===src(pose.front?'shoe':'bronzeRear'))fit.shoes++;
      }else if(img.src===src('ivoryRear')){
       assert.equal(mode,'source-atop');assert.ok(fit.body,'keep original torso');fit.top=true;
@@ -399,6 +411,11 @@ test('paint only the selected garments, preserve each pose and fall back atomica
    for(const [i,seen] of garments.entries()){
     const label=hero+' '+dir+tail+' frame '+i,fit=fitted[i];
     assert.equal(fit.shoes,2,label+' both feet');
+    if(!ivory&&!pose.front){
+     const knee=kneeLines[hero][pose.original?0:i+1];
+     const scale=pose.original?1:height/360;
+     assert.equal(capeEnds[i],Math.round(knee*scale)/scale,label+' knee-length cape');
+    }
     if(ivory&&!pose.front)assert.deepEqual(fit,{body:true,top:true,skirt:true,exposed:2,shoes:2},label);
     if(!ivory)assert.ok(fit.exposed>=2,label+' head and hands');
     assert.deepEqual(seen,new Set(required.map(src)),label+' garment layers');
