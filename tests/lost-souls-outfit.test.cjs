@@ -313,16 +313,36 @@ test('each complete outfit rebuilds a blank atlas and restores original art only
    const required=wardrobe[ivory?'ivory':'guardian'][pose.front?'front':'rear'];
    const shoeSrc=required.map(src).find(file=>shoePaths.has(file));
    const stack=[],garments=Array.from({length:n},()=>new Set()),shoes=Array.from({length:n},()=>[]);
+   const fitted=Array.from({length:n},()=>({body:false,top:false,skirt:false,exposed:0}));
    let cut=false,clears=0,parts=0,frame=-1;
    const ctx={
-    canvas:{width,height},save(){if(!stack.length)frame++;stack.push(cut)},restore(){cut=stack.pop()},
+    canvas:{width,height},globalCompositeOperation:'source-over',
+    save(){if(!stack.length)frame++;stack.push([cut,this.globalCompositeOperation])},
+    restore(){[cut,this.globalCompositeOperation]=stack.pop()},
     clearRect(...args){assert.deepEqual(args,[0,0,width,height]);clears++},
     clip(path){if(path)cut=true},
     drawImage(img,x,y,w,h){
      assert.equal(clears,1);
-     if(img===saved){assert.ok(cut,'original art drawn without a cutout');parts++}
+     const fit=fitted[frame],mode=this.globalCompositeOperation;
+     if(img===saved){
+      assert.ok(cut,'original art drawn without a cutout');parts++;
+      if(ivory&&!pose.front){
+       assert.equal(x,frame*width/n,'restore the active pose');
+       if(!fit.top)fit.body=true;
+       if(mode==='copy')fit.exposed++;
+      }
+     }
      else{
       garments[frame].add(img.src);
+      if(img.src===src('ivoryRear')){
+       if(mode==='source-atop'){
+        assert.ok(fit.body,'fit the bodice over the original torso');
+        fit.top=true;
+       }else{
+        assert.ok(fit.top,'fit the bodice before draping the skirt');
+        fit.skirt=true;
+       }
+      }
       if(shoePaths.has(img.src)){
        shoes[frame].push(img.src);
        if(!pose.front)assert.ok(Math.abs(w/h-img.naturalWidth/img.naturalHeight)<1e-6,'rear shoe proportions');
@@ -346,6 +366,7 @@ test('each complete outfit rebuilds a blank atlas and restores original art only
    for(const [i,seen] of garments.entries()){
     const label=hero+' '+dir+tail+' frame '+i;
     assert.deepEqual(shoes[i],[shoeSrc,shoeSrc],label+' footwear');
+    if(ivory&&!pose.front)assert.deepEqual(fitted[i],{body:true,top:true,skirt:true,exposed:2},label+' torso, arms and hair');
     const allowed=new Set(required.map(src));
     for(const file of seen)assert.ok(allowed.has(file),label+' unexpected '+file);
     for(const name of required){

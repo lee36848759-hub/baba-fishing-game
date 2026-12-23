@@ -6,16 +6,8 @@ const SoulOutfit=(()=>{
  // Shoulder x/y, shoulder span, belt x/y, hem x/y, hem span.
  // Entries are front, back, then the four seaward poses.
  const marks={
-  nami:[
-   [97,112,82,98,198,98,451,190],[109,98,70,108,188,110,434,207],
-   [72,87,55,68,146,67,320,130],[78,99,51,64,159,67,319,129],
-   [69,80,55,64,144,68,318,131],[65,86,52,61,144,69,316,129]
-  ],
-  robin:[
-   [91,87,93,91,187,89,425,179],[115,76,73,108,178,91,409,170],
-   [68,76,68,68,147,68,308,124],[65,77,67,63,152,69,309,125],
-   [63,69,66,64,146,66,303,124],[59,77,65,55,147,60,306,116]
-  ],
+  nami:[[97,112,82,98,198,98,451,190]],
+  robin:[[91,87,93,91,187,89,425,179]],
   sanji:[
    [100,95,135,101,239,101,416,189],[53,74,103,66,191,65,401,127],
    [62,65,83,63,155,63,302,120],[57,74,82,57,157,61,302,118],
@@ -42,6 +34,26 @@ const SoulOutfit=(()=>{
    [131,173,84,136,242,128,312,149],[111,180,83,109,246,106,315,145]
   ]
  };
+ // The existing rear sprites already have the right anatomy. Place the
+ // textile along their spine, waist, hip, knee and hem in each pose.
+ // Each [x, y, width] includes the transparent texture margins. The
+ // full-size standby art also has an upper hip mark under the far hand.
+ const rearGowns={
+  nami:[null,
+   [[99,78,155],[100,132,172],[112,183,138],[112,231,214],[106,307,221],[105,429,204],[113,205,194]],
+   [[73,75,116],[69,111,139],[70,145,113],[69,182,150],[69,246,153],[67,320,130]],
+   [[77,80,120],[76,117,139],[65,158,110],[65,194,159],[74,245,169],[68,319,125]],
+   [[68,66,116],[67,107,137],[65,144,114],[66,180,149],[67,246,154],[69,318,127]],
+   [[65,74,120],[64,109,134],[61,145,106],[59,182,153],[65,249,153],[69,316,129]]
+  ],
+  robin:[null,
+   [[104,51,165],[104,114,185],[115,175,158],[113,223,198],[105,290,196],[84,413,160],[117,198,218]],
+   [[68,63,132],[69,105,145],[69,145,130],[70,181,161],[69,245,162],[68,308,124]],
+   [[65,61,133],[66,106,151],[63,149,128],[63,185,170],[73,243,175],[69,309,125]],
+   [[64,55,144],[67,99,142],[65,142,132],[64,178,166],[67,240,167],[67,303,119]],
+   [[60,66,136],[57,105,139],[52,143,122],[50,182,166],[58,243,159],[61,306,109]]
+  ]
+ };
  // In front, retain the neckline behind the bodice. From behind, hair
  // overlaps the waist and needs its own cut above the new fabric.
  // Each pose has head/hair, visible arms, neckline, shoes and sleeve caps.
@@ -52,20 +64,20 @@ const SoulOutfit=(()=>{
     'M0 133L58 118L72 116L67 130Q55 150 64 168L53 201L39 230L36 263L43 290L41 325H0Z M124 116L128 132Q139 152 131 167L143 191L148 209H227V107L152 125L135 117Z',
     'M87 90H108L111 112L115 126Q117 144 98 146Q74 143 79 126L83 112Z',
     [[32,511,452,24,46],[155,511,452,168,46]],[]],
-   ['M0 0H224V90H104L98 108L94 125L84 133L85 146L82 159L77 182H0Z',
-    'M108 93Q98 107 114 130L130 156L143 186L153 205L157 217L166 241H224V87Z',
-    '',[[43,484],[171,484]],[]],
-   ['M0 0H100L93 79L90 92L81 107L81 119L77 120L73 128L56 133L46 141H0Z',
-    'M92 81L92 106L96 119L87 132L92 141H140V75Z',
+   ['M0 0H224V90H107L108 94L96 94Q106 113 90 124Q81 136 91 141L98 138Q96 147 86 149L85 159L81 163L82 169L79 183H0Z',
+    'M110 93Q96 106 108 128L117 133L131 156L130 170L146 201L156 213L164 241H224V89Z',
+    '',[[26,484],[177,484]],[]],
+   ['M0 0H100L98 80L90 80Q104 97 83 110L79 116Q83 119 90 116Q87 121 80 121Q79 134 66 134L54 143H0Z',
+    'M91 80Q96 90 92 102L95 117L87 130L89 141H140V75Z',
     '',[[24,353],[108,353]],[]],
-   ['M0 0H96L88 88L81 98L77 109L73 115L77 122L69 137L62 137L54 149L39 152H0Z',
-    'M91 38H140V114L98 110L90 118Q81 118 82 97L89 87Z',
+   ['M0 0H96L89 89L80 89Q85 102 76 115L74 120L78 124L82 122Q81 126 74 126L70 136Q60 146 52 145L50 151H0Z',
+    'M88 38H140V114L98 110L90 118Q79 116 83 92L88 89Z',
     '',[[25,353],[97,353]],[]],
-   ['M0 0H89L83 78L82 97L71 110L71 128L57 137L41 143H0Z',
-    'M84 26H140V103L95 101L89 102L88 92L84 81Z',
+   ['M0 0H89V78L82 80Q93 96 76 110L73 115Q77 120 83 115Q81 122 73 121L69 132L60 135L46 142H0Z',
+    'M84 26H140V103L95 101L88 104L82 79L87 76Z',
     '',[[26,353],[114,353]],[]],
-   ['M0 0H90L82 85L82 101L73 110L74 123L60 134L37 142H0Z',
-    'M85 65H140V111L88 109L83 104Z',
+   ['M0 0H90L87 82L80 82Q91 98 74 112L73 117L76 119L81 116Q77 122 73 121L70 131L57 135L46 143H0Z',
+    'M82 65H140V111L89 111L82 104Z',
     '',[[34,353],[112,348]],[]]
   ],
   robin:[
@@ -73,19 +85,19 @@ const SoulOutfit=(()=>{
     'M0 130L40 125L51 129L60 146L46 192L35 223L44 252L43 289H0Z M129 129L121 145L134 179L144 181L206 150V104L158 119L142 124Z',
     'M82 61H100L102 85L104 97Q105 111 91 129Q74 109 77 95L80 85Z',
     [[34,486,431,24,46],[129,486,431,140,46]],[[56,81,47,57],[126,81,47,57]]],
-   ['M0 0H194V70H103Q97 100 92 108L81 135L85 182H0Z',
-    'M119 112L134 104L153 123L194 157V230L162 226L159 197L153 185L141 158L139 146Z',
-    '',[[48,479],[138,479]],[[123,71,52,51]]],
-   ['M0 0H94L88 67Q95 92 81 136L77 132L77 140L69 136L71 143L56 136L55 140L38 124L36 112L44 71H0Z',
-    'M103 78L99 99L94 101L95 118L104 140H140V76Z',
+   ['M0 0H194V70H102Q98 104 80 134L81 142L85 182H0Z',
+    'M116 111L135 103L141 119L194 157V230L162 223L159 199Q158 190 150 190L140 162L139 153Q136 139 116 111Z',
+    '',[[25,479],[137,479]],[[120,73,42,42]]],
+   ['M0 0H94V63L89 69Q95 92 81 136L77 132L77 140L69 136L71 143L56 135L55 139L49 133L43 122L45 132H0V103H36L44 71H0Z',
+    'M103 78L102 97L93 101L89 125L97 140H140V76Z',
     '',[[44,353],[95,353]],[[46,72,30,32],[89,72,31,34]]],
-   ['M0 0H88L80 73Q84 104 70 134L70 140L64 137L66 146L56 139L58 145L50 139L47 144L39 131Q24 106 37 65H0Z',
+   ['M0 0H88L80 73Q84 104 70 134L70 140L64 137L66 146L56 139L58 145L50 138L47 141L42 131L39 126L41 139H0Z',
     'M81 25V70L94 70L102 79L101 96L140 97V23Z',
     '',[[35,350],[84,353]],[[88,69,34,31]]],
-   ['M0 0H87L83 65Q86 99 73 131L65 127L65 135L57 130L59 137L48 128V135L42 126Q28 102 38 61H0Z',
+   ['M0 0H87V59L84 65Q86 99 73 131L65 127L65 135L57 130L59 137L48 128V135L42 126L39 118L40 130H0Z',
     'M84 10V65L93 61L101 65L106 75L140 53V11Z',
     '',[[36,353],[97,352]],[[92,56,34,34]]],
-   ['M0 0H86L80 70Q68 122 52 128L53 136L44 130L46 136L38 131L39 135L30 128Q20 107 36 71H0Z',
+   ['M0 0H86V69L79 76Q66 118 52 128L53 136L44 130L46 136L38 131L39 135L30 128L29 121L29 132H0Z',
     'M95 73V99L89 104L103 116L140 102V66Z',
     '',[[33,352],[91,353]],[[79,74,36,32]]]
   ]
@@ -367,46 +379,64 @@ const SoulOutfit=(()=>{
   restore(keep[hero][i].head,true);
   restore(keep[hero][i].hands,true);
  }
+ function rearGown(ctx,hero,i,restore,sy){
+  const [head,arms,,shoes,sleeves]=dressCuts[hero][i];
+  const [neck,back,waist,hip,knee,hem,upperHip]=rearGowns[hero][i];
+  const row=(v,[x,y,w])=>[v,y,x,w];
+  const belt=row(.223,waist);
+  // Use the original body alpha as a sewing pattern. Keep the neckline,
+  // back, arm openings and lean of the active pose, even under the wings.
+  const width=GlacierTailor.patterns[i===1?'back':'cast'][hero][0];
+  restore('M0 0H'+width+'V'+waist[1]+'H0Z');
+  ctx.save();ctx.globalCompositeOperation='source-atop';
+  drape(ctx,layers.ivoryRear,[row(0,neck),row(.118,back),belt],sy);
+  ctx.restore();
+  const boots=i===1?65:49;
+  for(const [ankle,bottom] of shoes){
+   // Keep the real calf visible between the curved hem and the boot.
+   const top=bottom-boots,under=hem[1]-14,r=boots*.28;
+   if(top>under)restore('M'+(ankle-r)+' '+under+'h'+(2*r)+'V'+(top+4)+'H'+(ankle-r)+'Z');
+   rearBoot(ctx,layers.ivoryHeel,ankle,bottom,boots,ankle<waist[0]);
+  }
+  const skirt=[belt];
+  if(upperHip)skirt.push(row(.275,upperHip));
+  skirt.push(row(.35,hip),row(.56,knee),row(1,hem));
+  drape(ctx,layers.ivoryRear,skirt,sy);
+  // Copy the exposed skin and hair once, preserving semitransparent
+  // edges. The sleeve caps also stay within the original shoulders.
+  ctx.save();
+  ctx.globalCompositeOperation='copy';
+  restore(arms);
+  ctx.globalCompositeOperation='source-atop';
+  for(const [u,v,w,h] of sleeves)piece(ctx,layers.sleeve,u,v,w,h,u>neck[0]);
+  ctx.globalCompositeOperation='copy';
+  restore(head);
+  ctx.restore();
+ }
  function gown(ctx,hero,i,restore,sy){
+  if(i!==0)return rearGown(ctx,hero,i,restore,sy);
   const [x,y,span,bx,by,hx,hy,hem]=marks[hero][i],length=by-y;
   const [head,arms,neck,shoes,sleeves]=dressCuts[hero][i];
-  const bootHeight=i===1?65:49;
   for(const [ankle,bottom,ay,foot,w] of shoes){
-   const y=i===0?ay:bottom-bootHeight,diameter=i===0?w:bootHeight*.56;
-   segment(ctx,bx+(ankle-bx)*.68,hy-36,ankle,y+5,diameter*.55,diameter*.42,null,1,['#a26b40','#f8dfa9','#cf9e6b','#835435']);
-   if(i===0){
-    const high=Math.min(ay,hy-7);
-    piece(ctx,layers.ivoryShoe,foot,high,w,bottom-high,foot<ankle);
-   }else rearBoot(ctx,layers.ivoryHeel,ankle,bottom,bootHeight,ankle<bx);
+   segment(ctx,bx+(ankle-bx)*.68,hy-36,ankle,ay+5,w*.55,w*.42,null,1,['#a26b40','#f8dfa9','#cf9e6b','#835435']);
+   const high=Math.min(ay,hy-7);
+   piece(ctx,layers.ivoryShoe,foot,high,w,bottom-high,foot<ankle);
   }
 
   segment(ctx,x,y+span*.41,bx,by,span*.67,span*.56,null,1,['#aa784d','#f8e5c9','#ffebcd','#ab7443']);
-  if(i===0){
-   const cover=hero==='robin'?20:7,belt=span*.74;
-   segment(ctx,x,y-cover+span*.21,x,y+length*.42,span*.52,span*.87,null,1,['#a0774c','#e8d2b1','#ffe5c7','#b38454']);
-   if(hero==='nami'){
-    ctx.fillStyle='#bc5c1a';ctx.beginPath();ctx.ellipse(97,109,29,10,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#efd0aa';ctx.beginPath();ctx.ellipse(97,122,28,16,0,0,Math.PI*2);ctx.fill();
-   }else{
-    ctx.fillStyle='#242232';ctx.beginPath();ctx.ellipse(91,88,37,21,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#efd9b8';ctx.beginPath();ctx.ellipse(91,105,28,28,0,0,Math.PI*2);ctx.fill();
-   }
-   restore(neck);
-   drape(ctx,layers.bodice,[[0,y-3,x,span*1.08],[.49,y+length*.49,(x+bx)/2,span*1.11],[1,by+7,bx,span*.96]],sy);
-   drape(ctx,layers.skirt,[[0,by-5,bx-belt*.08,belt*4.2],[.12,by+length*.35,bx-belt*.08,belt*3.96],
-    [.31,by+(hy-by)*.31,bx,hem*1.49],[.58,by+(hy-by)*.58,(bx+hx)/2,hem*1.2],[1,hy,hx,hem]],sy);
+  const cover=hero==='robin'?20:7,belt=span*.74;
+  segment(ctx,x,y-cover+span*.21,x,y+length*.42,span*.52,span*.87,null,1,['#a0774c','#e8d2b1','#ffe5c7','#b38454']);
+  if(hero==='nami'){
+   ctx.fillStyle='#bc5c1a';ctx.beginPath();ctx.ellipse(97,109,29,10,0,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#efd0aa';ctx.beginPath();ctx.ellipse(97,122,28,16,0,0,Math.PI*2);ctx.fill();
   }else{
-   const collar=hero==='nami'?[0,101,73,76,70,68][i]:x;
-   const capped=i===1&&hero==='robin';
-   segment(ctx,collar,y+span*.24,x,y+length*.41,span*.54,span*.58,null,1,['#a77f52','#eedabe','#f1d6b5','#a77f52']);
-   // The back is one continuous panel. Pin the sash and bow to the
-   // waist, letting the skirt follow the stance as the shoulders turn.
-   drape(ctx,layers.ivoryRear,[
-    [0,capped?y+5:y-3,collar,span*(i===1?1.12:1.44)],[.12,y+length*.49,(x+bx)/2,span*1.66],
-    [.237,by,bx,span*1.8],[.34,by+(hy-by)*.15,bx,span*1.89],
-    [.62,by+(hy-by)*.5,(bx+hx)/2,hem*.94],[1,hy,hx,hem]
-   ],sy);
+   ctx.fillStyle='#242232';ctx.beginPath();ctx.ellipse(91,88,37,21,0,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#efd9b8';ctx.beginPath();ctx.ellipse(91,105,28,28,0,0,Math.PI*2);ctx.fill();
   }
+  restore(neck);
+  drape(ctx,layers.bodice,[[0,y-3,x,span*1.08],[.49,y+length*.49,(x+bx)/2,span*1.11],[1,by+7,bx,span*.96]],sy);
+  drape(ctx,layers.skirt,[[0,by-5,bx-belt*.08,belt*4.2],[.12,by+length*.35,bx-belt*.08,belt*3.96],
+   [.31,by+(hy-by)*.31,bx,hem*1.49],[.58,by+(hy-by)*.58,(bx+hx)/2,hem*1.2],[1,hy,hx,hem]],sy);
   restore(arms);
   for(const [u,v,w,h] of sleeves)piece(ctx,layers.sleeve,u,v,w,h,u>x);
   restore(head,true);
