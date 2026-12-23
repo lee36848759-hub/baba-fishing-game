@@ -290,31 +290,37 @@ test('each complete outfit rebuilds a blank atlas and restores original art only
   await lib.ready();
   return lib;
  };
- const outfit=await load(),failed={ivory:await load('skirt'),guardian:await load('greave')};
- const missingShoe=new Map();
- for(const name of ['ivoryShoe','ivoryHeel','shoe','bronzeRear']){
-  missingShoe.set('rpg/souls/'+name+'.webp',await load(name));
+ const outfit=await load();
+ const wardrobe={
+  ivory:{front:['bodice','skirt','sleeve','ivoryShoe'],rear:['ivoryRear','sleeve','ivoryHeel']},
+  guardian:{front:['armor','cape','bracer','shoulder','greave','shoe'],rear:['cape','bracer','shoulder','greaveRear','bronzeRear']}
+ };
+ const src=name=>'rpg/souls/'+name+'.webp';
+ const missing=new Map();
+ for(const form of Object.values(wardrobe)){
+  for(const name of new Set([...form.front,...form.rear]))missing.set(name,await load(name));
  }
+ const shoePaths=new Set(['ivoryShoe','ivoryHeel','shoe','bronzeRear'].map(src));
  for(const hero of Object.keys(RPG.heroes)){
   const ivory=['nami','robin'].includes(hero);
   for(const [dir,tail,n] of [['front','',1],['art','',1],['cast-seaward','-ready',1],['cast-seaward','',4]]){
    const {naturalWidth:width,naturalHeight:height}=image('rpg/'+dir+'/'+hero+tail+'.webp');
    const pose={hero,front:dir==='front',original:dir!=='cast-seaward',inStrip:n===4};
-   const shoe=ivory?(pose.front?'ivoryShoe':'ivoryHeel'):(pose.front?'shoe':'bronzeRear');
-   const shoeSrc='rpg/souls/'+shoe+'.webp';
-   const stack=[],garments=new Set(),shoes=[];
-   let cut=false,clears=0,parts=0;
+   const required=wardrobe[ivory?'ivory':'guardian'][pose.front?'front':'rear'];
+   const shoeSrc=required.map(src).find(file=>shoePaths.has(file));
+   const stack=[],garments=Array.from({length:n},()=>new Set()),shoes=Array.from({length:n},()=>[]);
+   let cut=false,clears=0,parts=0,frame=-1;
    const ctx={
-    canvas:{width,height},save(){stack.push(cut)},restore(){cut=stack.pop()},
+    canvas:{width,height},save(){if(!stack.length)frame++;stack.push(cut)},restore(){cut=stack.pop()},
     clearRect(...args){assert.deepEqual(args,[0,0,width,height]);clears++},
     clip(path){if(path)cut=true},
     drawImage(img,x,y,w,h){
      assert.equal(clears,1);
      if(img===saved){assert.ok(cut,'original art drawn without a cutout');parts++}
      else{
-      garments.add(img.src);
-      if(missingShoe.has(img.src)){
-       shoes.push(img.src);
+      garments[frame].add(img.src);
+      if(shoePaths.has(img.src)){
+       shoes[frame].push(img.src);
        if(!pose.front)assert.ok(Math.abs(w/h-img.naturalWidth/img.naturalHeight)<1e-6,'rear shoe proportions');
       }
      }
@@ -322,15 +328,27 @@ test('each complete outfit rebuilds a blank atlas and restores original art only
     beginPath:idle,arc:idle,ellipse:idle,moveTo:idle,lineTo:idle,closePath:idle,fill:idle,
     translate:idle,rotate:idle,scale:idle,rect:idle,createLinearGradient:()=>({addColorStop:idle})
    };
-   failed[ivory?'ivory':'guardian'].dyeFor(pose)(ctx);
-   missingShoe.get(shoeSrc).dyeFor(pose)(ctx);
-   assert.equal(clears,0,'retain original when an asset is unavailable');
+   for(const name of required){
+    const partial=missing.get(name);
+    partial.dyeFor(pose)(ctx);
+    assert.equal(clears,0,'retain original when missing '+name);
+    if(dir==='art'){
+     const fallback={...pose,feet:[]};
+     assert.equal(partial.heelContacts(fallback),fallback.feet,'retain original shadow when missing '+name);
+    }
+   }
    outfit.dyeFor(pose)(ctx);
    assert.equal(clears,1);assert.equal(stack.length,0);assert.ok(parts>=2*n);
-   for(const name of ivory?['skirt','bodice']:['cape','armor','bracer','greave','shoulder']){
-    assert.ok(garments.has('rpg/souls/'+name+'.webp'),hero+' '+dir+' '+name);
+   for(const [i,seen] of garments.entries()){
+    const label=hero+' '+dir+tail+' frame '+i;
+    assert.deepEqual(shoes[i],[shoeSrc,shoeSrc],label+' footwear');
+    const allowed=new Set(required.map(src));
+    for(const file of seen)assert.ok(allowed.has(file),label+' unexpected '+file);
+    for(const name of required){
+     // The shoulder caps are hidden by hair in some poses.
+     if(name!=='sleeve'||hero==='robin')assert.ok(seen.has(src(name)),label+' missing '+name);
+    }
    }
-   assert.deepEqual(shoes,Array(2*n).fill(shoeSrc),hero+' '+dir+tail);
   }
  }
 });
