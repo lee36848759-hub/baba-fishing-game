@@ -13,7 +13,8 @@ const scene='glacierRoad',identity=value=>value;
 const view=vm.createContext({
  FightRig:{rodFinish:identity,royalRodImage:identity,reelGlow:identity,equipmentColor:identity},
  BABA:{assets:{},hero:()=>({hero:'nami'})},currentLocation:scene,ctx:{},w:390,h:844,time:0,motion:{},
- fishContact:()=>({x:80,y:300}),criticalLineEnd:identity,
+ fishContact:()=>({x:80,y:300}),criticalLineEnd:identity,criticalReel:null,assignedCatch:null,
+ BabaArt:{image:src=>({src,naturalWidth:260,naturalHeight:780}),ready:()=>true,material:identity},
  paintFirstPerson(ctx,w,h,time,motion,gear,angler){view.frame={gear,angler}}
 });
 const {RPG,GlacierTailor,GlacierCombat}=vm.runInContext([
@@ -41,6 +42,7 @@ test('first-person sleeves follow immunity even when the rod, reel and scene do 
   c.hero=hero;
   const {sleeves}=gear();
   assert.equal(sleeves,GlacierTailor.sleeves[hero]);
+  assert.equal(sleeves.snow,true);
   assert.equal(typeof sleeves.grip,'function');
   assert.equal(typeof sleeves.staff,'function');
  }
@@ -69,29 +71,33 @@ test('witch sleeves replace snow and revert as soon as either piece comes off',(
  }
 });
 
-test('painted spinning, electric and staff grips share the same violet dye and preserve warm details',()=>{
+test('spinning and fixed grips share the witch sleeve artwork and keep each hero’s hands',()=>{
  const paints=[];
  const capture=(img,scene,strength,paint)=>{if(paint)paints.push(paint);return img};
  const BabaArt={image:src=>({src}),ready:()=>true,material:capture,prime:capture};
  const art=vm.runInNewContext(read('rpg/grip-art.js')+'\nGripArt',{BabaArt,Path2D:class{}});
  for(const hero of Object.keys(RPG.heroes)){
-  const sleeves=GlacierTailor.witch.sleeves[hero];
+  const {sleeves}=view.fishingGear({hero,hat:'witchHat',shirt:'witchCloak'},scene);
+  assert.ok(!sleeves.snow);
   paints.length=0;
-  art.prepareSpin(hero,sleeves,scene);
+  const sheet=art.prepareSpin(hero,sleeves,scene);
+  assert.equal(sheet.src,'rpg/hands/painted/'+(hero==='chopper'?'chopper-hooves':hero)+'.webp');
   art.spinning(hero,{scene,sleeves});
   art.prepareHeld(hero,sleeves,scene);
   assert.equal(paints.length,3);
   assert.ok(paints.every(p=>p===paints[0]));
   art.prepareSpin(hero,GlacierTailor.sleeves[hero],scene);
   assert.notEqual(paints[3],paints[0]);
-  const warm=[240,185,80,255],pixels=new Uint8ClampedArray([...warm,194,190,182,255,255,255,255,0]);
-  paints[0]({
-   canvas:{width:3,height:1670},save(){},restore(){},fill(){},
-   getImageData:()=>({data:pixels}),putImageData(){}
-  });
-  assert.deepEqual([...pixels.slice(0,4)],warm);
-  assert.ok(pixels[6]>pixels[4]&&pixels[4]>pixels[5]);
-  assert.deepEqual([...pixels.slice(8)],[255,255,255,0]);
+  const drawn=[],ctx={
+   canvas:{width:941,height:1670},save(){},restore(){},fill(){},beginPath(){},rect(){},clip(){},
+   clearRect(){},transform(){},translate(){},drawImage(img){drawn.push(img.src)}
+  };
+  for(const paint of [paints[0],sleeves.support]){
+   drawn.length=0;
+   paint(ctx,scene,hero==='chopper');
+   assert.ok(drawn.length>0);
+   assert.ok(drawn.every(src=>src==='rpg/hands/sleeves/witch.webp'));
+  }
  }
 });
 

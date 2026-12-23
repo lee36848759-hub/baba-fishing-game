@@ -45,48 +45,49 @@ const SoulOutfit=(()=>{
  // In front, retain the neckline behind the bodice. From behind, hair
  // overlaps the waist and needs its own cut above the new fabric.
  // Each pose has head/hair, visible arms, neckline, shoes and sleeve caps.
+ // Shoes use heel x and ground y. Front views add ankle y, toe x and width.
  const dressCuts={
   nami:[
    ['M0 0H174V190H151L139 172L132 121L122 115L114 108H81L72 115L58 120L51 134L45 172L23 194H0Z',
     'M0 133L58 118L72 116L67 130Q55 150 64 168L53 201L39 230L36 263L43 290L41 325H0Z M124 116L128 132Q139 152 131 167L143 191L148 209H227V107L152 125L135 117Z',
     'M87 90H108L111 112L115 126Q117 144 98 146Q74 143 79 126L83 112Z',
-    [[32,452,24,511,46],[155,452,168,511,46]],[]],
+    [[32,511,452,24,46],[155,511,452,168,46]],[]],
    ['M0 0H224V90H104L98 108L94 125L84 133L85 146L82 159L77 182H0Z',
     'M108 93Q98 107 114 130L130 156L143 186L153 205L157 217L166 241H224V87Z',
-    '',[[25,425,19,483,37],[179,425,192,483,56]],[]],
+    '',[[43,484],[171,484]],[]],
    ['M0 0H100L93 79L90 92L81 107L81 119L77 120L73 128L56 133L46 141H0Z',
     'M92 81L92 106L96 119L87 132L92 141H140V75Z',
-    '',[[26,312,22,353,28],[106,314,111,353,27]],[]],
+    '',[[24,353],[108,353]],[]],
    ['M0 0H96L88 88L81 98L77 109L73 115L77 122L69 137L62 137L54 149L39 152H0Z',
     'M91 38H140V114L98 110L90 118Q81 118 82 97L89 87Z',
-    '',[[27,312,29,352,31],[95,312,99,353,39]],[]],
+    '',[[25,353],[97,353]],[]],
    ['M0 0H89L83 78L82 97L71 110L71 128L57 137L41 143H0Z',
     'M84 26H140V103L95 101L89 102L88 92L84 81Z',
-    '',[[26,312,24,353,28],[110,312,113,353,28]],[]],
+    '',[[26,353],[114,353]],[]],
    ['M0 0H90L82 85L82 101L73 110L74 123L60 134L37 142H0Z',
     'M85 65H140V111L88 109L83 104Z',
-    '',[[40,306,35,353,31],[110,305,115,347,26]],[]]
+    '',[[34,353],[112,348]],[]]
   ],
   robin:[
    ['M0 0H166V106L154 112L145 119L136 90L117 84L114 71L101 67H78L66 72L63 84L41 93L34 118L28 174L8 189H0Z',
     'M0 130L40 125L51 129L60 146L46 192L35 223L44 252L43 289H0Z M129 129L121 145L134 179L144 181L206 150V104L158 119L142 124Z',
     'M82 61H100L102 85L104 97Q105 111 91 129Q74 109 77 95L80 85Z',
-    [[34,431,24,486,46],[129,431,140,486,46]],[[56,81,47,57],[126,81,47,57]]],
+    [[34,486,431,24,46],[129,486,431,140,46]],[[56,81,47,57],[126,81,47,57]]],
    ['M0 0H194V70H103Q97 100 92 108L81 135L85 182H0Z',
     'M119 112L134 104L153 123L194 157V230L162 226L159 197L153 185L141 158L139 146Z',
-    '',[[32,423,21,478,38],[138,422,153,478,49]],[[119,73,50,49]]],
+    '',[[48,479],[138,479]],[[119,73,50,49]]],
    ['M0 0H94L88 67Q95 92 81 136L77 132L77 140L69 136L71 143L56 136L55 140L38 124L36 112L44 71H0Z',
     'M103 78L99 99L94 101L95 118L104 140H140V76Z',
-    '',[[42,313,38,353,25],[95,313,101,353,25]],[[46,72,30,32],[89,72,31,34]]],
+    '',[[44,353],[95,353]],[[46,72,30,32],[89,72,31,34]]],
    ['M0 0H88L80 73Q84 104 70 134L70 140L64 137L66 146L56 139L58 145L50 139L47 144L39 131Q24 106 37 65H0Z',
     'M81 25V70L94 70L102 79L101 96L140 97V23Z',
-    '',[[37,312,32,353,32],[88,312,93,353,35]],[[88,69,34,31]]],
+    '',[[35,350],[84,353]],[[88,69,34,31]]],
    ['M0 0H87L83 65Q86 99 73 131L65 127L65 135L57 130L59 137L48 128V135L42 126Q28 102 38 61H0Z',
     'M84 10V65L93 61L101 65L106 75L140 53V11Z',
-    '',[[38,313,33,353,27],[93,311,96,348,27]],[[92,56,34,34]]],
+    '',[[36,353],[97,352]],[[92,56,34,34]]],
    ['M0 0H86L80 70Q68 122 52 128L53 136L44 130L46 136L38 131L39 135L30 128Q20 107 36 71H0Z',
     'M95 73V99L89 104L103 116L140 102V66Z',
-    '',[[32,312,29,352,27],[79,305,87,353,26]],[[79,74,36,32]]]
+    '',[[33,352],[91,353]],[[79,74,36,32]]]
   ]
  };
  // Head and hand paths exclude everyday garments.
@@ -218,55 +219,57 @@ const SoulOutfit=(()=>{
    [[89,198,151,191,182,183,13]]
   ],
  };
- // Hip, knee, ankle, shoe center/bottom, shoe width and knee diameter.
+ // Hip, knee, heel x, ground y and knee diameter. Only the front view
+ // has extra marks for the turned shoes (ankle y, toe x and width).
+ // In each cast frame both soles follow the original deck contact marks.
  const legs={
   sanji:[
-   [[76,254,59,354,43,461,31,504,62,31],[124,254,141,354,155,461,168,504,64,31]],
-   [[52,214,49,314,58,432,77,469,67,26],[91,214,114,309,62,396,58,465,56,28]],
-   [[47,177,41,248,29,329,25,353,32,22],[80,177,89,248,98,329,103,353,34,22]],
-   [[42,184,53,243,26,322,28,348,38,22],[72,184,106,247,86,325,96,353,55,24]],
-   [[47,175,47,243,33,325,34,350,32,22],[80,175,92,243,94,317,101,353,41,22]],
-   [[45,173,46,245,40,327,41,351,28,22],[77,173,88,247,99,301,109,353,31,23]]
+   [[76,254,59,354,43,504,31,461,31,62],[124,254,141,354,155,504,31,461,168,64]],
+   [[52,214,43,314,31,469,26],[91,214,100,309,106,469,28]],
+   [[47,177,41,248,29,353,22],[80,177,89,248,98,353,22]],
+   [[42,184,53,243,21,348,22],[72,184,106,247,92,353,24]],
+   [[47,175,47,243,30,350,22],[80,175,92,243,106,353,22]],
+   [[45,173,46,245,39,351,22],[77,173,88,247,110,353,23]]
   ],
   luffy:[
-   [[86,256,65,365,45,459,32,507,64,32],[142,256,162,365,179,459,195,505,71,32]],
-   [[102,218,72,324,41,419,28,465,56,29],[148,218,183,321,202,419,222,465,74,30]],
-   [[61,178,47,251,37,320,32,353,38,22],[97,178,112,251,123,320,130,353,41,22]],
-   [[54,188,45,257,27,320,29,350,40,22],[88,188,136,252,112,321,124,353,59,25]],
-   [[54,176,43,249,34,320,31,353,37,22],[90,176,105,247,119,320,129,353,44,22]],
-   [[59,174,49,248,40,319,35,353,37,22],[94,174,103,246,115,299,128,352,40,24]]
+   [[86,256,65,365,45,507,32,459,32,64],[142,256,162,365,179,505,32,459,195,71]],
+   [[102,218,72,324,56,465,29],[148,218,180,321,196,465,30]],
+   [[61,178,47,251,33,353,22],[97,178,112,251,125,353,22]],
+   [[54,188,45,257,26,350,22],[88,188,126,252,123,353,25]],
+   [[54,176,43,249,31,353,22],[90,176,105,247,128,353,22]],
+   [[59,174,49,248,37,353,22],[94,174,103,246,132,352,24]]
   ],
   zoro:[
-   [[84,252,61,350,44,460,30,505,60,35],[155,252,181,350,196,460,211,505,64,35]],
-   [[121,222,79,322,41,419,29,462,58,33],[191,222,244,320,289,418,305,462,64,34]],
-   [[65,173,53,249,43,325,37,353,35,25],[109,173,122,249,131,325,137,353,35,25]],
-   [[58,178,39,243,35,318,31,342,36,24],[101,178,125,249,125,324,135,353,46,27]],
-   [[57,172,44,244,38,319,34,345,35,24],[99,172,117,246,127,322,136,353,49,26]],
-   [[63,172,54,243,51,317,47,344,33,24],[103,172,125,244,133,307,142,353,42,26]]
+   [[84,252,61,350,44,505,35,460,30,60],[155,252,181,350,196,505,35,460,211,64]],
+   [[121,222,106,322,94,462,33],[191,222,228,320,242,462,34]],
+   [[65,173,53,249,42,353,25],[109,173,122,249,130,353,25]],
+   [[58,178,39,243,37,342,24],[101,178,125,249,136,353,27]],
+   [[57,172,44,244,37,345,24],[99,172,117,246,143,353,26]],
+   [[63,172,54,243,51,344,24],[103,172,125,244,147,353,26]]
   ],
   usopp:[
-   [[87,249,68,353,48,447,34,491,68,33],[145,249,162,353,183,447,199,491,72,33]],
-   [[134,225,88,324,37,431,27,472,53,33],[189,225,251,324,283,431,303,472,78,34]],
-   [[66,196,52,260,39,329,32,353,44,23],[105,196,119,260,130,329,137,353,44,23]],
-   [[61,197,42,253,29,324,27,352,36,23],[93,197,138,250,123,326,133,353,59,25]],
-   [[73,193,49,255,28,317,26,350,33,23],[113,193,128,257,133,328,140,353,44,23]],
-   [[77,196,62,251,39,307,33,353,37,25],[114,196,126,256,130,325,137,350,41,23]]
+   [[87,249,68,353,48,491,33,447,34,68],[145,249,162,353,183,491,33,447,199,72]],
+   [[134,225,109,324,91,472,33],[189,225,232,324,249,472,34]],
+   [[66,196,52,260,36,353,23],[105,196,119,260,132,353,23]],
+   [[61,197,42,253,31,352,23],[93,197,128,250,132,353,25]],
+   [[73,193,49,255,26,350,23],[113,193,128,257,134,353,23]],
+   [[77,196,62,251,30,353,25],[114,196,126,256,132,350,23]]
   ],
   chopper:[
-   [[99,235,94,257,92,273,87,300,37,16],[138,235,146,257,149,273,156,300,38,16]],
-   [[81,215,71,242,67,261,64,285,35,16],[121,215,137,242,139,261,147,285,40,16]],
-   [[98,271,90,302,85,324,77,353,48,21],[141,271,151,302,153,324,162,353,48,21]],
-   [[97,272,93,298,96,323,90,350,49,21],[141,272,177,296,166,325,173,353,54,23]],
-   [[116,262,102,294,98,323,91,349,49,21],[157,262,171,295,170,324,178,353,52,22]],
-   [[85,265,83,295,87,321,83,348,48,21],[124,265,143,294,146,311,154,353,42,23]]
+   [[99,235,94,257,92,300,16,273,87,37],[138,235,146,257,149,300,16,273,156,38]],
+   [[81,215,62,242,49,285,16],[121,215,118,242,118,285,16]],
+   [[98,271,90,302,79,353,21],[141,271,151,302,159,353,21]],
+   [[97,272,93,298,92,350,21],[141,272,177,296,171,353,23]],
+   [[116,262,102,294,92,349,21],[157,262,171,295,175,353,22]],
+   [[85,265,83,295,83,348,21],[124,265,143,294,154,353,23]]
   ],
  };
  const layers={},painters=new Map();
- const ivoryPieces=['bodice','skirt','sleeve','ivoryShoe','ivoryHeel'];
- const bronzePieces=['armor','cape','bracer','shoulder','greave','shoe'];
+ const ivoryPieces=['bodice','skirt','sleeve'];
+ const bronzePieces=['armor','cape','bracer','shoulder','greave'];
  let loading,decoded=false;
  function ready(){
-  if(!loading)loading=Promise.all(ivoryPieces.concat(bronzePieces).map(async name=>{
+  if(!loading)loading=Promise.all(ivoryPieces.concat(bronzePieces,'ivoryShoe','ivoryHeel','shoe','bronzeRear').map(async name=>{
    const image=new Image();
    try{
     image.src='rpg/souls/'+name+'.webp';
@@ -307,16 +310,26 @@ const SoulOutfit=(()=>{
   if(img)piece(ctx,img,0,-a*.36,a*scale,len+a*.48);
   ctx.restore();
  }
+ // Use one scale per stance so rotating legs cannot stretch the boots.
+ function rearBoot(ctx,img,x,bottom,height,left){
+  piece(ctx,img,x,bottom-height,height*img.naturalWidth/img.naturalHeight,height,left);
+ }
  function warrior(ctx,hero,i,restore,sy){
   const [x,y,span,bx,by,hx,hy,hem]=marks[hero][i],length=by-y;
   const top=y-span*.11,front=i===0;
   const narrow=hero==='sanji'&&i===1;
   const cape=()=>drape(ctx,layers.cape,[[0,top,x-span*.07,span*1.85],[.47,by,bx-span*.04,span*1.54],[1,hy,narrow?70:hx,narrow?116:hem]],sy);
   if(front)cape();
-  for(const [u,v,k,l,a,b,f,bottom,w,d] of legs[hero][i]){
+  const bootHeight=i===1?(hero==='chopper'?31:52):39;
+  for(const [u,v,k,l,a,bottom,d,ay,f,w] of legs[hero][i]){
    segment(ctx,u,v,k,l,d*1.39,d*.98);
-   piece(ctx,layers.shoe,f,b-d*.28,w,bottom-b+d*.28,f<a);
-   segment(ctx,k,l,a,b,d,d*.63,layers.greave,1.34);
+   if(front){
+    piece(ctx,layers.shoe,f,ay-d*.28,w,bottom-ay+d*.28,f<a);
+    segment(ctx,k,l,a,ay,d,d*.63,layers.greave,1.34);
+   }else{
+    segment(ctx,k,l,a,bottom-bootHeight*.80,d,d*.63,layers.greave,1.34);
+    rearBoot(ctx,layers.bronzeRear,a,bottom,bootHeight,a<bx);
+   }
   }
   // Cloth beneath the cuirass bridges the neckline and the leg openings.
   segment(ctx,x,top+span*.23,bx,by+length*.18,span*.62,span*.64);
@@ -336,12 +349,14 @@ const SoulOutfit=(()=>{
   const [x,y,span,bx,by,hx,hy,hem]=marks[hero][i],length=by-y;
   const [head,arms,neck,shoes,sleeves]=dressCuts[hero][i];
   const belt=span*.74;
-  for(const [ankle,ay,foot,bottom,w] of shoes){
-   const rear=i>0&&Math.abs(foot-ankle)<8;
-   const high=Math.min(ay,hy-7);
-   const tip=rear?ankle:foot;
-   segment(ctx,bx+(ankle-bx)*.68,hy-36,ankle,ay+5,w*.55,w*.42,null,1,['#a26b40','#f8dfa9','#cf9e6b','#835435']);
-   piece(ctx,rear?layers.ivoryHeel:layers.ivoryShoe,tip,high,rear?w*.75:w,bottom-high,foot<ankle);
+  const bootHeight=i===1?65:49;
+  for(const [ankle,bottom,ay,foot,w] of shoes){
+   const y=i===0?ay:bottom-bootHeight,diameter=i===0?w:bootHeight*.56;
+   segment(ctx,bx+(ankle-bx)*.68,hy-36,ankle,y+5,diameter*.55,diameter*.42,null,1,['#a26b40','#f8dfa9','#cf9e6b','#835435']);
+   if(i===0){
+    const high=Math.min(ay,hy-7);
+    piece(ctx,layers.ivoryShoe,foot,high,w,bottom-high,foot<ankle);
+   }else rearBoot(ctx,layers.ivoryHeel,ankle,bottom,bootHeight,ankle<bx);
   }
 
   segment(ctx,x,y+span*.41,bx,by,span*.67,span*.56,null,1,['#aa784d','#f8e5c9','#ffebcd','#ab7443']);
@@ -371,6 +386,10 @@ const SoulOutfit=(()=>{
  function dress(ctx,hero,view,count){
   const ivory=!!dressCuts[hero];
   if(!decoded||!(ivory?ivoryPieces:bronzePieces).every(name=>layers[name]))return;
+  // A missing rear boot must leave the original pose intact without
+  // preventing a fully loaded front portrait from being displayed.
+  const front=view==='front';
+  if(!(ivory?(front?layers.ivoryShoe:layers.ivoryHeel):(front?layers.shoe:layers.bronzeRear)))return;
   const pattern=GlacierTailor.patterns[view][hero],cast=view==='cast';
   const width=pattern[0],height=cast?360:pattern[1];
   const w=ctx.canvas.width,h=ctx.canvas.height,cell=w/count,sy=h/height;
@@ -409,5 +428,18 @@ const SoulOutfit=(()=>{
   if(!painters.has(key))painters.set(key,ctx=>dress(ctx,hero,view,count));
   return painters.get(key);
  }
- return {ready,dyeFor};
+ // Casting already follows the deck contact marks in BabaArt. Standby
+ // uses a separate full-height illustration, with its own stance.
+ const contacts={};
+ function heelContacts(p){
+  if(!p.original||p.front||!decoded)return p.feet;
+  const hero=p.hero,ivory=!!dressCuts[hero];
+  if(!(ivory?layers.ivoryHeel:layers.bronzeRear)||
+     !(ivory?ivoryPieces:bronzePieces).every(name=>layers[name]))return p.feet;
+  const [w,h]=GlacierTailor.patterns.back[hero];
+  const heels=ivory?dressCuts[hero][1][3]:legs[hero][1];
+  const n=ivory?0:4;
+  return contacts[hero]??=heels.map(leg=>[leg[n]/w,leg[n+1]/h]);
+ }
+ return {ready,dyeFor,heelContacts};
 })();

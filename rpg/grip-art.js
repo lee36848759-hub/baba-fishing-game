@@ -156,6 +156,15 @@ const GripArt = (() => {
   // the rotating handle. Keep the cuff round and fit long sleeves to the edge.
   const turn=heading-Math.PI/2-bearing;
   const h=Math.hypot(fall,span)/scale+180;
+  const cuff=view.sleeves?.support;
+  if(cuff){
+   // The cel hand can turn before the high-resolution pair is decoded.
+   // Keep the band on the forearm and overlap the rotating palm beneath it.
+   const fit=r/87;
+   ctx.save();ctx.translate(x,y);ctx.rotate(turn);ctx.scale(fit,fit);
+   cuff(ctx,view.scene,false,Math.max(1390,h/fit+60));
+   ctx.restore();return;
+  }
   const tail=end-53,offset=18;
   ctx.save();ctx.translate(x,y);
   ctx.rotate(turn);ctx.transform(1,0,-drift,1,0,0);
@@ -179,8 +188,9 @@ const GripArt = (() => {
   const [ax,ay,,,split,end,elbowX,drift]=marks(hero,kind);
   ctx.save();ctx.translate(...at);ctx.rotate(rotation);ctx.scale(flip*size,size);ctx.translate(-ax,-ay);
   const spin=kind==='spin'||kind==='spinLeft';
-  const art=BabaArt.material(src,scene,.90,sleeves?.grip,'hands'),column=plainPalm?0:columns[kind]*cellWidth;
   const joint=view.spinView&&ctx.canvas?.width&&ctx.canvas.height&&cuffs[hero]&&(spin||kind==='knob'||kind==='knobLeft');
+  const separate=joint&&sleeves?.support;
+  const art=BabaArt.material(src,scene,.90,separate?undefined:sleeves?.grip,'hands'),column=plainPalm?0:columns[kind]*cellWidth;
   if(spin){
    if(!behindRod){
     for(const plane of ['tips','thumb']){
@@ -195,7 +205,7 @@ const GripArt = (() => {
   }
   if(joint){
    const pivot=cuffs[hero][spin?0:2];
-   const length=pivot+(view.sleeves?-14:28);
+   const length=pivot+(separate?14:view.sleeves?-14:28);
    ctx.drawImage(art,column,0,cellWidth,length,0,0,cellWidth,length);
    if(spin)ctx.restore();
    sleeveJoint(ctx,art,column,hero,kind,view,elbowX,split,drift,end);
@@ -303,17 +313,17 @@ const GripArt = (() => {
  const handScale={luffy:.316,zoro:.317,sanji:.310,nami:.290,robin:.295,usopp:.310,chopper:.286};
  let spinSheet,spinStyle;
  // Keep the composite callback stable for the idle pass, the first frame
- // and both fixed grips. The same original sleeve sheet can carry two dyes.
- const tintedGrips=new WeakMap();
+ // and both fixed grips. Each outfit has its own stable painter.
+ const dressedGrips=new WeakMap();
  function spinPainter(hero,sleeves){
   const clear=hero==='chopper'?hoofGrip:humanGrip,dye=sleeves?.painted;
   if(!dye)return clear;
-  if(!tintedGrips.has(dye))tintedGrips.set(dye,ctx=>{clear(ctx);dye(ctx)});
-  return tintedGrips.get(dye);
+  if(!dressedGrips.has(dye))dressedGrips.set(dye,ctx=>{clear(ctx);dye(ctx)});
+  return dressedGrips.get(dye);
  }
  function prepareSpin(hero,sleeves,scene){
   const id=Object.hasOwn(handScale,hero)?hero:'luffy';
-  const style=sleeves?(id==='chopper'?'snow-hooves':id==='usopp'?'snow-usopp':'snow'):
+  const style=sleeves?.snow?(id==='chopper'?'snow-hooves':id==='usopp'?'snow-usopp':'snow'):
    id==='chopper'?'chopper-hooves':id;
   if(spinStyle!==style){
    spinStyle=style;
@@ -415,9 +425,10 @@ const GripArt = (() => {
   const outfit=spinning(hero,{scene,sleeves});
   if(!outfit)return null;
   if(heldPose?.art===outfit.art&&heldPose.staff===staff&&heldPose.hero===hero)return heldPose;
-  const palm=makePalm(BabaArt.material(support,scene,.90,undefined,'hands'),staff,outfit.hoof,hero,sleeves);
-  const pair={...outfit,hero,palm,staff,snow:!!sleeves};
-  if(!staff&&hero==='usopp'&&!sleeves)pair.knob=bareKnob(pair.art,pair.scale);
+  const snow=!!sleeves?.snow;
+  const palm=makePalm(BabaArt.material(support,scene,.90,undefined,'hands'),staff,outfit.hoof,hero,snow);
+  const pair={...outfit,hero,palm,staff,snow,scene,cuff:sleeves?.support};
+  if(!staff&&hero==='usopp'&&!snow&&!pair.cuff)pair.knob=bareKnob(pair.art,pair.scale);
   return heldPose=pair;
  }
  function sleeve(ctx,pair){
@@ -425,6 +436,9 @@ const GripArt = (() => {
   const [x,y,turn]=wrist(staff);
   const size=hoof?1.25:staff?1.35:1.32;
   ctx.save();ctx.translate(x,y);ctx.rotate(turn);ctx.scale(size,size);
+  if(pair.cuff){
+   pair.cuff(ctx,pair.scene,hoof);ctx.restore();return;
+  }
   ctx.translate(hoof?(staff&&!snow?-210:-203):snow?-195:-185,snow?(hoof?-461:-304):hoof?-354:-329);
   const edge=snow?(hoof?'M0 504Q194 323 456 512':'M0 373Q28 312 105 280Q202 238 298 282Q392 313 440 414'):
    pair.hero==='usopp'?'M0 442L91 393Q96 337 146 321Q185 306 226 321Q262 332 277 368L328 440H440':hoof?'M0 431Q109 428 132 324Q198 312 263 325Q285 379 314 438H440':'M0 324Q133 242 248 310Q250 395 290 416H440';
@@ -438,7 +452,7 @@ const GripArt = (() => {
   if(staff)ctx.translate(-389,-282);
   else if(hoof)ctx.translate(-350,-198);
   else ctx.translate(-405,-81);
-  const cuff=pair.snow||pair.hero==='usopp';
+  const cuff=pair.cuff||pair.snow||pair.hero==='usopp';
   if(!cuff)sleeve(ctx,pair);
   ctx.drawImage(palm,0,0);
   if(cuff)sleeve(ctx,pair);

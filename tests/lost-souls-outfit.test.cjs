@@ -88,7 +88,7 @@ async function stage(){
  const ctx={save:idle,restore:idle,translate:idle,rotate:idle,drawImage:idle,setTransform:idle,clearRect:idle};
  const v=vm.createContext({
   RPG,BABA:{hero:()=>v.c,assets:{}},w:390,h:844,currentLocation:'lostSouls',resultWon:true,resultAge:1,
-  ctx,time:1,calmMotion:{matches:true},drawRod:idle,paintAngler:idle,landedCatch:null,
+  ctx,time:1,calmMotion:{matches:true},drawRod:idle,paintAngler:idle,landedCatch:null,Path2D:class{},
   document:{body:{dataset:{}},createElement:()=>({getContext:()=>ctx})},
   FightRig:{rodFinish:idle,royalRodImage:idle,reelGlow:idle,equipmentColor:idle},
   Image:class{
@@ -108,11 +108,11 @@ async function stage(){
   PlatinumAura:{draw(...args){glows.push(args)}}
  });
  const libs=vm.runInContext([
-  read('rpg/angler-art.js'),read('rpg/glacier/tailor.js'),read('rpg/souls/outfit.js'),read('rpg/wings/art.js'),
+  read('rpg/angler-art.js'),read('rpg/glacier/tailor.js'),read('rpg/souls/outfit.js'),read('rpg/wings/art.js'),read('rpg/grip-art.js'),
   section('const heroHeights=','const contactPatch='),'shoreView={deckY:720,anglerHeight:230};',
   section('function castMotion()','function animateCamera('),section('const victoryGrips=','function paintAngler('),
   section('let equippedView;','function drawStage('),
-  '({BabaArt,GlacierTailor,SoulOutfit,WingArt,heroHeights})'
+  '({BabaArt,GlacierTailor,SoulOutfit,WingArt,GripArt,heroHeights})'
  ].join('\n'),v);
  await libs.SoulOutfit.ready();
  libs.BabaArt.image=image;
@@ -149,7 +149,12 @@ test('four garments preserve each original hero, casting cell, grip, scale, stan
    assert.equal(p.img.src,source);assert.equal(p.frame,frame);
    assert.deepEqual(p,plain,hero+' '+phase+' '+age);
    assert.equal(p.img,plain.img);assert.deepEqual(wing,plainWing);
-   if(phase==='ready')assert.equal(p.bodyHeight,230*heroHeights[hero]*.94);
+   if(phase==='ready'){
+    assert.equal(p.bodyHeight,230*heroHeights[hero]*.94);
+    const [[left,y1],[right,y2]]=SoulOutfit.heelContacts(p);
+    assert.ok(left>0&&left<.5&&right>.5&&right<1,hero+' heel spacing');
+    assert.equal(y1,1);assert.equal(y2,1);
+   }else assert.equal(SoulOutfit.heelContacts(p),p.feet);
    paint.length=0;
    v.drawFigure({...p,wing});
    assert.equal(paint.length,1);assert.equal(paint[0].img,plain.img);
@@ -166,8 +171,22 @@ test('four garments preserve each original hero, casting cell, grip, scale, stan
  }
 });
 
-test('first-person sleeves use the active hero’s own hand, and the cabin keeps each wing attachment',async()=>{
- const {v,GlacierTailor,WingArt,glows}=await stage();
+test('the original and clothed poses keep separate shadows when changing equipment',async()=>{
+ const {v,BabaArt}=await stage();
+ const src={...image('rpg/art/nami.webp'),complete:true};
+ const dressed={width:src.naturalWidth,height:src.naturalHeight};
+ const draws=[];
+ v.ctx.drawImage=body=>draws.push(body);
+ v.ctx.fillRect=(x,y,w,h)=>assert.deepEqual([x,y,w,h],[0,0,dressed.width,dressed.height]);
+ const plain=BabaArt.silhouette(src),gown=BabaArt.silhouette(src,dressed);
+ assert.notEqual(plain,gown);
+ assert.equal(BabaArt.silhouette(src,dressed),gown);
+ assert.equal(BabaArt.silhouette(src),plain);
+ assert.deepEqual(draws,[src,dressed]);
+});
+
+test('first-person sleeves layer each form over the hero’s own hands, and the cabin keeps each wing attachment',async()=>{
+ const {v,GlacierTailor,WingArt,GripArt,glows,paint}=await stage();
  const hands=vm.runInContext('(gear,angler,motion)=>{'+
   section('  const phaseAngle=motion.crank','  const portrait=w<h;')+'return [hero,aura===PlatinumAura]}',v);
  for(const hero of Object.keys(RPG.heroes)){
@@ -175,13 +194,31 @@ test('first-person sleeves use the active hero’s own hand, and the cabin keeps
   const c=v.c=RPG.current(s),gear=v.gearArt();
   assert.equal(gear.sleeves,GlacierTailor.soulSleeves[RPG.soulForm(c)][hero]);
   assert.deepEqual([...hands(gear,c,{})],[hero,true]);
-  for(const key of ['painted','grip','staff'])assert.equal(typeof gear.sleeves[key],'function');
-  // The cuff is recolored, preserving skin, gold details and transparent pixels.
-  const data=Uint8ClampedArray.of(192,198,220,255, 234,177,119,255, 255,205,68,255, 40,50,60,0);
-  const before=data.slice(),top=hero==='chopper'?409:245;
-  gear.sleeves.painted({canvas:{width:4,height:top+1},getImageData:()=>({data}),putImageData(){}});
-  assert.notDeepEqual(data.slice(0,3),before.slice(0,3));
-  assert.deepEqual(data.slice(3),before.slice(3));
+  const sheet='rpg/hands/painted/'+(hero==='chopper'?'chopper-hooves':hero)+'.webp';
+  const sleeve='rpg/hands/sleeves/'+RPG.soulForm(c)+'.webp';
+  const keys=['painted','grip','staff','support'];
+  v.loading=sleeve;
+  for(const key of keys)assert.equal(gear.sleeves[key],undefined);
+  assert.equal(GripArt.spinning(hero,gear).art.src,sheet);
+  const bare=paint.at(-1).dye;
+  v.loading=null;
+  for(const key of keys)assert.equal(typeof gear.sleeves[key],'function');
+  const pair=GripArt.spinning(hero,gear),dress=paint.at(-1).dye;
+  assert.equal(pair.art.src,sheet);
+  assert.notEqual(dress,bare);
+  // Check the material callback actually draws the selected texture on both
+  // arms. The two clips keep the rotating crank separate from the rod hand.
+  const idle=()=>{},clips=[],clears=[],draws=[];
+  dress({
+   canvas:{width:pair.art.naturalWidth,height:pair.art.naturalHeight},
+   save:idle,restore:idle,fill:idle,beginPath:idle,clip:idle,transform:idle,
+   rect(x,y,w){clips.push([x,x+w])},
+   clearRect(x,y,w){assert.ok(y>250,'preserve the fingers');clears.push([x,x+w])},
+   drawImage(img){assert.equal(img.src,sleeve);draws.push(clips.length)}
+  });
+  assert.deepEqual(clips,[[0,470],[470,pair.art.naturalWidth]]);
+  assert.deepEqual(clears,clips);
+  assert.deepEqual([...new Set(draws)],[1,2]);
   const cabin=()=>WingArt.cabin({getContext:()=>v.ctx},c,{...image('rpg/front/'+hero+'.webp'),complete:true},
    {left:50,right:200,bottom:350,width:150,height:300},{left:0,top:0,width:500,height:400,bottom:400},
    {left:300,top:0},1,()=>{});
@@ -254,33 +291,46 @@ test('each complete outfit rebuilds a blank atlas and restores original art only
   return lib;
  };
  const outfit=await load(),failed={ivory:await load('skirt'),guardian:await load('greave')};
+ const missingShoe=new Map();
+ for(const name of ['ivoryShoe','ivoryHeel','shoe','bronzeRear']){
+  missingShoe.set('rpg/souls/'+name+'.webp',await load(name));
+ }
  for(const hero of Object.keys(RPG.heroes)){
   const ivory=['nami','robin'].includes(hero);
   for(const [dir,tail,n] of [['front','',1],['art','',1],['cast-seaward','-ready',1],['cast-seaward','',4]]){
    const {naturalWidth:width,naturalHeight:height}=image('rpg/'+dir+'/'+hero+tail+'.webp');
    const pose={hero,front:dir==='front',original:dir!=='cast-seaward',inStrip:n===4};
-   const stack=[],garments=new Set();
+   const shoe=ivory?(pose.front?'ivoryShoe':'ivoryHeel'):(pose.front?'shoe':'bronzeRear');
+   const shoeSrc='rpg/souls/'+shoe+'.webp';
+   const stack=[],garments=new Set(),shoes=[];
    let cut=false,clears=0,parts=0;
    const ctx={
     canvas:{width,height},save(){stack.push(cut)},restore(){cut=stack.pop()},
     clearRect(...args){assert.deepEqual(args,[0,0,width,height]);clears++},
     clip(path){if(path)cut=true},
-    drawImage(img){
+    drawImage(img,x,y,w,h){
      assert.equal(clears,1);
      if(img===saved){assert.ok(cut,'original art drawn without a cutout');parts++}
-     else garments.add(img.src);
+     else{
+      garments.add(img.src);
+      if(missingShoe.has(img.src)){
+       shoes.push(img.src);
+       if(!pose.front)assert.ok(Math.abs(w/h-img.naturalWidth/img.naturalHeight)<1e-6,'rear shoe proportions');
+      }
+     }
     },
     beginPath:idle,arc:idle,ellipse:idle,moveTo:idle,lineTo:idle,closePath:idle,fill:idle,
     translate:idle,rotate:idle,scale:idle,rect:idle,createLinearGradient:()=>({addColorStop:idle})
    };
    failed[ivory?'ivory':'guardian'].dyeFor(pose)(ctx);
+   missingShoe.get(shoeSrc).dyeFor(pose)(ctx);
    assert.equal(clears,0,'retain original when an asset is unavailable');
    outfit.dyeFor(pose)(ctx);
    assert.equal(clears,1);assert.equal(stack.length,0);assert.ok(parts>=2*n);
-   for(const name of ivory?['skirt','bodice']:['cape','armor','shoe','bracer','greave','shoulder']){
+   for(const name of ivory?['skirt','bodice']:['cape','armor','bracer','greave','shoulder']){
     assert.ok(garments.has('rpg/souls/'+name+'.webp'),hero+' '+dir+' '+name);
    }
-   if(ivory)assert.ok([...garments].some(p=>/ivory(Shoe|Heel)\.webp$/.test(p)));
+   assert.deepEqual(shoes,Array(2*n).fill(shoeSrc),hero+' '+dir+tail);
   }
  }
 });

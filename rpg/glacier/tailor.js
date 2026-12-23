@@ -150,7 +150,7 @@ const GlacierTailor=(()=>{
  };
  // Paint the cloth, embroidered band and fur as one material before
  // scene lighting. Keep the trim above the stretchable end of each cell.
- function sleeve(ctx,long,style){
+ function snowSleeve(ctx,long,style){
   const {ink,fabric,band,fold,gem}=style,gold='#f9ce6d';
   function gradient(colors){
    const g=ctx.createLinearGradient(-120,0,120,0);
@@ -164,19 +164,6 @@ const GlacierTailor=(()=>{
   }
   ctx.lineJoin='round';
   const pearl=gradient(fabric);
-  if(style.bracer){
-   // Bronze guards and gold embroidery follow the same wrist transform as the hand.
-   shape('M-95 15 Q0 -10 95 15 L109 136 L126 1100 H-126 L-109 136Z',pearl);
-   shape('M-96 13 Q0 -13 96 13 L107 109 Q0 82 -107 109Z',gradient(band));
-   for(const y of [16,104])shape('M-102 '+y+' q102 -26 204 0 l1 8 q-103 -26 -206 0Z',gold,ink,3);
-   for(let i=-2;i<=2;i++){
-    ctx.save();ctx.translate(i*40,52+3*i*i);
-    shape('M-19 0 L0 -23 L19 0 L0 23Z',gem,gold,3);
-    shape('M-7 0 L0 -10 L7 0 L0 10Z','#fff6db',null);
-    ctx.restore();
-   }
-   return;
-  }
   shape('M-96 65 Q-118 93 -107 120 Q-125 143 -119 180 L-127 1100 H127 L119 180 Q124 145 107 113 Q115 92 96 65Z',pearl);
   shape('M-108 123 Q-49 92 31 112 Q-53 110 -118 159 L-77 126Z M108 110 Q46 123 6 162 Q72 126 111 134Z',fold,null);
   if(long){
@@ -196,7 +183,7 @@ const GlacierTailor=(()=>{
   shape('M-112 13 Q-109 -2 -86 -1 Q-72 -14 -53 -8 Q-29 -20 -9 -13 Q12 -22 32 -13 Q60 -19 74 -6 Q98 -9 112 11 L115 31 Q119 56 98 58 L101 66 Q74 64 61 52 L54 58 Q37 55 25 45 L21 53 Q-2 51 -14 43 L-23 53 L-44 48 Q-56 59 -70 55 L-98 66 L-96 59 Q-118 57 -115 35Z',pearl);
   shape('M-113 18 L-98 38 L-95 18 L-77 49 L-83 30 L-53 49 L-70 50 L-91 59 L-87 50 Q-112 57 -113 18 M112 14 L98 39 L98 22 L78 53 L80 37 L57 51 L66 46 L95 59 L92 52 Q116 54 112 14',style.shadow||'#849fc295',null);
  }
- function gripSleeves(ctx,hero,style){
+ function gripSleeves(ctx,hero,paint){
   const cells=wrists[hero],count=ctx.canvas.width/512;
   // The alternate palm has one cell. The last two are mirrored grips.
   const poses=count===1?[1]:count===2?[0,1]:[0,1,2,null,3,0];
@@ -207,10 +194,10 @@ const GlacierTailor=(()=>{
    ctx.beginPath();ctx.rect(0,0,512,640);ctx.clip();
    ctx.clearRect(0,y+55,512,640-y-55);
    ctx.transform(r/100,-drift*.55,drift,1,x,y);
-   sleeve(ctx,false,style);ctx.restore();
+   paint(ctx,false);ctx.restore();
   }
  }
- function staffSleeves(ctx,hero,style){
+ function staffSleeves(ctx,hero,paint){
   // The staff is painted in one piece. Its two wrists use the same landmarks
   // in the 960 × 1280 WebP and the higher resolution AVIF.
   ctx.save();ctx.scale(ctx.canvas.width/960,ctx.canvas.height/1280);
@@ -221,64 +208,89 @@ const GlacierTailor=(()=>{
    ctx.translate(x,y);ctx.rotate(tilt);
    ctx.clearRect(-180,46,410,740);
    ctx.scale(hero==='nami'?.64:.74,.8);
-   sleeve(ctx,true,style);ctx.restore();
+   paint(ctx,true);ctx.restore();
   }
   ctx.restore();
  }
- // The painted pair has a separate palm on each side and a longer fur
- // wrist on the hoof atlas. Protect skin and gold embroidery at both seams.
- function dyeSleeves(ctx,hoof,palette){
-  const w=ctx.canvas.width,top=hoof?409:245,h=ctx.canvas.height-top;
-  if(h<=0)return;
-  let pixels;
-  try{pixels=ctx.getImageData(0,top,w,h)}catch{return}
-  const p=pixels.data;
-  for(let i=0;i<p.length;i+=4){
-   if(!p[i+3])continue;
-   const r=p[i],g=p[i+1],b=p[i+2],warmth=r-b;
-   if(warmth>=62)continue;
-   const a=warmth<=38?1:(62-warmth)/24,light=.36*r+.45*g+.19*b;
-   // Keep a continuous ramp across the curved hem and the folded cloth.
-   const v=light<128?light*.45:(light-128)*1.45+57.6;
-   const dye=palette[v|0];
-   p[i]=r+(dye.r-r)*a;
-   p[i+1]=g+(dye.g-g)*a;
-   p[i+2]=b+(dye.b-b)*a;
-  }
-  ctx.putImageData(pixels,0,top);
- }
- function makeSleeves(style){
-  const humanCuffs=ctx=>dyeSleeves(ctx,false,style.palette),hoofCuffs=ctx=>dyeSleeves(ctx,true,style.palette);
-  return Object.fromEntries(Object.keys(wrists).map(hero=>[hero,{
-   grip:ctx=>gripSleeves(ctx,hero,style),staff:ctx=>staffSleeves(ctx,hero,style),
-   painted:style.palette?(hero==='chopper'?hoofCuffs:humanCuffs):undefined
-  }]));
- }
- const sleeves=makeSleeves({
+ // Only the snow suit uses the padded winter hand paintings.
+ const winter={
   ink:'#344563',gem:'#16536a',fold:'#7a96be88',band:['#113753','#227796','#154870'],
   fabric:['#7794b7','#cbdff1','#ffffff','#eef6ff','#c7d9ee','#7f9ac0']
- });
- witch.sleeves=makeSleeves({
-  palette:witchPalette,ink:'#29113d',gem:'#542076',fold:'#35125488',band:['#271043','#63308c','#36134c'],
-  fabric:['#40114d','#812a94','#d270e3','#ab43bc','#702481','#460f56']
- });
- ignion.sleeves=makeSleeves({
-  palette:ignionPalette,ink:'#230811',gem:'#d4101d',core:'#fff7ac',fold:'#53031694',
-  shadow:'#59051a85',shine:'#ffad58a8',band:['#120c18','#40232a','#170e17'],
-  fabric:['#620618','#c0091d','#ff4429','#f8121b','#b00a1c','#580517']
- });
- const soulSleeves={
-  ivory:makeSleeves({
-   bracer:true,ink:'#633e21',gem:'#bb7937',band:['#79461e','#efc47b','#885429'],
-   fabric:['#a6774e','#eed5b2','#fff7e7','#ffeacb','#bb8b63'],
-   palette:snowPalette.map((_,n)=>({r:115+.71*n,g:76+.82*n,b:45+.83*n}))
-  }),
-  guardian:makeSleeves({
-   bracer:true,ink:'#271a19',gem:'#613f32',band:['#39251b','#ab7953','#39251b'],
-   fabric:['#281c1d','#644938','#af8a68','#5e473b','#261c1b'],
-   palette:snowPalette.map((_,n)=>({r:36+.61*n,g:22+.51*n,b:22+.40*n}))
-  })
  };
+ const winterCuff=(ctx,long)=>snowSleeve(ctx,long,winter);
+ const sleeves=Object.fromEntries(Object.keys(wrists).map(hero=>[hero,{
+  snow:true,grip:ctx=>gripSleeves(ctx,hero,winterCuff),staff:ctx=>staffSleeves(ctx,hero,winterCuff)
+ }]));
+
+ // The satin, leather and armour have different wrist-to-elbow widths.
+ // Fit the opening to the hand, then extend only the far end of the sleeve.
+ function fittedSleeves(name,opening){
+  let image;
+  function prepare(){image??=BabaArt.image('rpg/hands/sleeves/'+name+'.webp')}
+  function ready(){prepare();return BabaArt.ready(image)}
+  function fit(ctx,art,width,length){
+   const w=art.naturalWidth||art.width,h=art.naturalHeight||art.height;
+   // Keep wrist details at their original proportions. Spread the rest
+   // of the folds over the forearm gradually, including on tall screens.
+   const span=width/opening;
+   let from=0,top=0;
+   for(let i=1;i<=8;i++){
+    const t=i/8,to=Math.round(h*.96*(1-(1-t)**2.15));
+    const bottom=Math.round(t*length);
+    ctx.drawImage(art,0,from,w,to-from,-span/2,top,span,bottom-top+.6);
+    from=to;top=bottom;
+   }
+  }
+  function paint(ctx,long){
+   ctx.save();ctx.translate(0,-17);fit(ctx,image,220,long?1140:660);ctx.restore();
+  }
+  function support(ctx,scene,hoof,length=1390){
+   // This palm is a separate painting, so use the cuff without the crank hand.
+   const lit=BabaArt.material(image,scene,.9,undefined,'hands');
+   ctx.translate(0,hoof?-52:-47);fit(ctx,lit,hoof?201:198,length);
+  }
+  return Object.fromEntries(Object.keys(wrists).map(hero=>{
+   const hoof=hero==='chopper';
+   const grip=ctx=>gripSleeves(ctx,hero,paint),staff=ctx=>staffSleeves(ctx,hero,paint);
+   function painted(ctx){
+    // Separate the two forearms below the grip. The crank rotates
+    // independently at x=470. Keep the fingers and the rod cutout intact.
+    const left=hoof?382:hero==='usopp'?267:286,right=hoof?390:309;
+    function arm(start,end,x,y,width,drift){
+     ctx.save();
+     ctx.beginPath();ctx.rect(start,0,end-start,ctx.canvas.height);ctx.clip();
+     ctx.clearRect(start,y+47,end-start,ctx.canvas.height);
+     ctx.transform(1,0,drift,1,x,y);
+     fit(ctx,image,width,ctx.canvas.height-y+1);
+     ctx.restore();
+    }
+    arm(0,470,hoof?201:194,left,hoof?198:194,-.021);
+    arm(470,ctx.canvas.width,hoof?742:736,right,hoof?198:190,.021);
+   }
+   // Until the texture decodes, leave the original hands untouched.
+   // The callback changes once on decode, refreshing the material cache
+   // even when a timed match keeps the same gear for its entire duration.
+   return [hero,{prepare,
+    get grip(){return ready()?grip:undefined},
+    get staff(){return ready()?staff:undefined},
+    get painted(){return ready()?painted:undefined},
+    get support(){return ready()?support:undefined}
+   }];
+  }));
+ }
+ witch.sleeves=fittedSleeves('witch',.60);
+ ignion.sleeves=fittedSleeves('ignion',.60);
+ const soulSleeves={ivory:fittedSleeves('ivory',.58),guardian:fittedSleeves('guardian',.63)};
+ const captain=fittedSleeves('captain',.60),poseidon=fittedSleeves('poseidon',.59);
+ function fightSleeves(c){
+  if(!c)return;
+  const form=RPG.soulForm?.(c);
+  const set=form?soulSleeves[form]:RPG.ignionSet?.(c)?ignion.sleeves:RPG.witchSet(c)?witch.sleeves:
+   RPG.snowCount(c)===4?sleeves:RPG.captainSet(c)?captain:RPG.poseidonSet(c)?poseidon:null;
+  const pair=set?.[c.hero];
+  pair?.prepare?.();
+  return pair;
+ }
  // The locker needs an actual image so wings, grips and shadows can use
  // its natural dimensions. Never replace or tint the shared base asset.
  const portraits=new Map();
@@ -485,5 +497,5 @@ const GlacierTailor=(()=>{
   $('location').addEventListener('change',sync);
   sync();return sync;
  }
- return {icon,setup,aurora,patterns:{front:frontCuts,back:cuts,cast:castCuts},coat:snow.coat,dyeFor:snow.dyeFor,portrait,sleeves,witch,ignion,soulSleeves};
+ return {icon,setup,aurora,patterns:{front:frontCuts,back:cuts,cast:castCuts},coat:snow.coat,dyeFor:snow.dyeFor,portrait,sleeves,witch,ignion,soulSleeves,fightSleeves};
 })();

@@ -16,7 +16,8 @@ function stage(){
   BABA:{hero:()=>c,assets:{}},ctx,time:1,phase:'ready',currentLocation:'volcanoIsland',calmMotion:{matches:true},
   paintAngler:idle,drawRod:idle,landedCatch:null,
   FightRig:{rodFinish:idle,royalRodImage:idle,reelGlow:idle,equipmentColor:idle},
-  BabaArt:{ready:()=>true,material(img,scene,strength,dye){if(dye)paint.push(dye);return img}},
+  BabaArt:{image:src=>({src,naturalWidth:260,naturalHeight:780}),ready:()=>true,
+   material(img,scene,strength,dye){if(dye)paint.push(dye);return img}},
   CaptainAura:{draw(...args){glows.push(args)}},Image:class{width=280;height=146}
  });
  const {RPG,WingArt,GlacierTailor}=vm.runInContext([
@@ -46,7 +47,8 @@ test('four Ignion pieces select the same wardrobe for standby, cast, landing and
   assert.equal(draw({front:true,victory:true}),ignion.front[hero]);
   const sleeves=v.gearArt().sleeves;
   assert.equal(sleeves,ignion.sleeves[hero]);
-  for(const key of ['grip','staff','painted'])assert.equal(typeof sleeves[key],'function');
+  assert.ok(!sleeves.snow);
+  for(const key of ['grip','staff','painted','support'])assert.equal(typeof sleeves[key],'function');
  }
 });
 test('the red contour covers both the sprite and the feather tips, and turns off with any missing piece',()=>{
@@ -73,13 +75,22 @@ test('the red contour covers both the sprite and the feather tips, and turns off
   c[slot]=gear[slot];
  }
 });
-test('recoloring the painted cuff preserves skin, embroidery and transparent pixels',()=>{
- const {ignion}=stage();
- const data=Uint8ClampedArray.of(192,198,220,255, 234,177,119,255, 255,205,68,255, 40,50,60,0);
- const before=data.slice();
- ignion.sleeves.luffy.painted({canvas:{width:4,height:246},getImageData:()=>({data}),putImageData(){}});
- assert.ok(data[0]>200&&data[1]<90&&data[2]<70);
- assert.deepEqual(data.slice(3),before.slice(3));
+test('Ignion replaces only the two forearms below the palms with its own scales',()=>{
+ const {v}=stage(),regions=[],clears=[],drawn=[];
+ v.gearArt().sleeves.painted({
+  canvas:{width:941,height:1670},save(){},restore(){},beginPath(){},clip(){},transform(){},
+  rect(x,y,w,h){regions.push([x,y,w,h])},
+  clearRect(x,y,w){clears.push([x,y,w])},
+  drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh){
+   assert.equal(img.src,'rpg/hands/sleeves/ignion.webp');
+   assert.ok(sw>0&&sh>0&&dw>0&&dh>0);
+   drawn.push(regions.length);
+  }
+ });
+ assert.deepEqual(regions,[[0,0,470,1670],[470,0,471,1670]]);
+ assert.deepEqual(clears.map(([x,,w])=>[x,w]),[[0,470],[470,471]]);
+ assert.ok(clears.every(([,y])=>y>=300&&y<420),'palms must survive, original cuffs must not');
+ assert.deepEqual([...new Set(drawn)],[1,2]);
 });
 test('the locker and crew pictures discard stale Ignion portraits after an outfit change',async()=>{
  const pending=[],img={dataset:{}},c={hero:'nami',...gear};

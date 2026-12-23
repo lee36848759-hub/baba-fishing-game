@@ -13,7 +13,7 @@ function game(){
   const src=url.split('?')[0];
   if(!images.has(src)){
    const img={src};
-   if(src.startsWith('rpg/hands/painted/')){
+   if(src.startsWith('rpg/hands/painted/')||src.startsWith('rpg/hands/sleeves/')){
     // Read the transparent WebP canvas size without a native image decoder.
     const bytes=fs.readFileSync(file(src));
     assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X',src);
@@ -27,7 +27,7 @@ function game(){
  const ctx=vm.createContext({
   window:{matchMedia:()=>({matches:true})},Path2D:class {},BABA:{assets:{}},
   BabaArt:{image,reels:{},ready:img=>!pending.has(img.src),lights:{fishing:{ambient:'#ffffff',strength:.2}},
-   material:(img,scene)=>({...img,scene})}
+   material:(img,scene,strength,paint)=>({...img,scene,paint})}
  });
  for(const src of ['rpg/model.js','rpg/admin/test-play.js','rpg/glacier/tailor.js','rpg/grip-art.js','rpg/fight-rig.js']){
   vm.runInContext(read(src),ctx,{filename:src});
@@ -99,10 +99,12 @@ test('equipping all four snow pieces and removing one switches both arms for eve
 });
 
 test('pending decodes keep both legacy grips until the selected pair is ready',()=>{
- const {FightRig,pending,images}=game();
- const gear={artKey:'reelS0',reel:'reelS0',scene:'kuwaIsland'};
+ const {FightRig,pending,images,fishingGear}=game();
  for(const [hero,style,snow] of [['luffy','luffy',false],['luffy','snow',true],['chopper','snow-hooves',true]]){
-  gear.sleeves=snow?{}:undefined;
+  const player={hero,rod:'rodS0',reel:'reelS0'};
+  if(snow)Object.assign(player,{hat:'snowHat',shirt:'snowShirt',pants:'snowPants',boots:'snowBoots'});
+  const gear=fishingGear(player,'kuwaIsland');
+  assert.equal(!!gear.sleeves?.snow,snow);
   const src=sheet(style);
   pending.add(src);
   FightRig.prepareGear(gear,hero);
@@ -113,6 +115,42 @@ test('pending decodes keep both legacy grips until the selected pair is ready',(
   pending.delete(src);
   checkPair(render(FightRig,gear,hero),src,gear.scene);
  }
+});
+
+test('a late sleeve texture updates the held gear without loading snow or replacing bare hands',()=>{
+ const {FightRig,pending,images,fishingGear}=game();
+ const angel={hat:'soulHat',shirt:'soulShirt',pants:'soulPants',boots:'soulBoots'};
+ for(const [hero,name,equipment] of [
+  ['nami','ivory',angel],['luffy','guardian',angel],
+  ['usopp','witch',{hat:'witchHat',shirt:'witchCloak'}],
+  ['chopper','ignion',{hat:'ignionHat',shirt:'ignionShirt',pants:'ignionPants',boots:'ignionBoots'}],
+  ['zoro','captain',{hat:'captainHat',shirt:'captainJacket',boots:'captainBoots'}],
+  ['sanji','poseidon',{shirt:'poseidonShirt',pants:'poseidonPants',slots:['poseidonManica']}]
+ ]){
+  const src='rpg/hands/sleeves/'+name+'.webp',scene='fishing';
+  const player={hero,rod:'rodS0',reel:'reelS0'};
+  function painter(gear){
+   const result=render(FightRig,gear,hero);
+   checkPair(result,sheet(outfits[hero]),scene);
+   return result.arms[0].img.paint;
+  }
+  const bare=painter(fishingGear(player,scene));
+  pending.add(src);
+  const gear=fishingGear(Object.assign(player,equipment),scene);
+  FightRig.prepareGear(gear,hero);
+  assert.ok(images.has(src),src);
+  assert.ok(!gear.sleeves.snow);
+  for(const key of ['grip','painted','support','staff'])assert.equal(gear.sleeves[key],undefined);
+  assert.equal(painter(gear),bare);
+  pending.delete(src);
+  for(const key of ['grip','painted','support','staff'])assert.equal(typeof gear.sleeves[key],'function');
+  const dressed=painter(gear);
+  assert.notEqual(dressed,bare);
+  assert.equal(painter(gear),dressed);
+  player.shirt=null;
+  assert.equal(painter(fishingGear(player,scene)),bare);
+ }
+ assert.ok(![...images.keys()].some(src=>src.includes('/snow')));
 });
 
 test('the painted crank socket follows the moving spindle while the cork stays on the seat',()=>{

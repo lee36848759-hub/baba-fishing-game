@@ -227,13 +227,14 @@ const BabaArt = (() => {
   variants.clear();variants.set(key,{canvas:c,compose});return c;
  }
  const silhouettes=new WeakMap();
- function silhouette(img){
+ function silhouette(img,body=img){
   if(!ready(img))return null;
-  if(silhouettes.has(img))return silhouettes.get(img);
+  // A dressed canvas can have different foot and hem positions from its source.
+  if(silhouettes.has(body))return silhouettes.get(body);
   const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
   const p=c.getContext('2d');if(!p)return null;
-  p.drawImage(img,0,0);p.globalCompositeOperation='source-in';
-  p.fillStyle='#28313d';p.fillRect(0,0,c.width,c.height);silhouettes.set(img,c);return c;
+  p.drawImage(body,0,0);p.globalCompositeOperation='source-in';
+  p.fillStyle='#28313d';p.fillRect(0,0,c.width,c.height);silhouettes.set(body,c);return c;
  }
  // Standby, victory and each casting cell use separate head positions.
  // [centre, collar, top crop, leading hand] in source-relative coordinates.
