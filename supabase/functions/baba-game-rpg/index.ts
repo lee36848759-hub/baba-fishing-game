@@ -1073,10 +1073,10 @@ const RPG = (() => {
  };
  for(const [id,[name,type,effect]] of Object.entries(apparel))goods[id]={name,type,effect,price:6000,level:1};
  const hasSantaSet=c=>c?.shirt==='santaShirt'&&c.pants==='santaPants';
- const santaSetEffect='산타 상의와 하의를 함께 착용하면 랜딩 시 정산 기준액의 20%를 추가 코인으로 지급 · 빨간색 오로라';
+ const santaSetEffect='랜딩 추가 코인 +20% · 보물 획득 확률 +200% · 빨간색 오로라';
  for(const [id,type,name] of [['santaShirt','shirt','산타 상의'],['santaPants','pants','산타 하의']]){
   goods[id]={name,type,art:id,level:1,price:0,bound:true,fixedOptions:true,
-   effect:'크리스마스 선물 · '+santaSetEffect+' · 거래 불가'};
+   effect:'크리스마스 선물 · 산타 상의와 하의를 함께 착용하면 '+santaSetEffect+' · 거래 불가'};
  }
  const treasureJigs=['devilJig','lureJig','poseidonShard'];
  const dreamTreasureJigs=[...treasureJigs,'rainbowJig'];
@@ -3130,8 +3130,11 @@ const RPG = (() => {
   const bootFind=c.boots==='soulBoots'?2.2:c.boots==='captainBoots'?2:c.boots==='snowBoots'?1.5:c.boots==='ignionBoots'?1.4:1;
   const wingFind=activeWing(c)==='wisdom'?1.5:1;
   const cursedRingFind=1+cursedRingStat(c,'find')/100;
-  const kingdomFind=(hasPolarSeal(c)?2:1)*wingFind*bootFind*guardianFind*crystalFind*(1+ambrosiaFind/100)*(1+.5*copies(c,'keeperScale'))*(1+.5*uniqueRate(c,'whaleEye'))*(1+(goods[c.rod]?.find||0)*rodPerformance(c)/100)*(1+.15*copies(c,'bladeNecklace'))*(1+(goods[c.reel]?.find||0)/100)*cursedRingFind*(1+(relic(c,'pearlNecklace')?.find||0)/100);
-  return {jigFind,wingFind,kingdomFind,cursedRingFind,bootFind};
+  // The lighthouse rod and robot parts use only apparel and wings.
+  // Include the complete Santa outfit once, before the usual discovery caps.
+  const apparelFind=wingFind*bootFind*(hasSantaSet(c)?3:1);
+  const kingdomFind=(hasPolarSeal(c)?2:1)*apparelFind*guardianFind*crystalFind*(1+ambrosiaFind/100)*(1+.5*copies(c,'keeperScale'))*(1+.5*uniqueRate(c,'whaleEye'))*(1+(goods[c.rod]?.find||0)*rodPerformance(c)/100)*(1+.15*copies(c,'bladeNecklace'))*(1+(goods[c.reel]?.find||0)/100)*cursedRingFind*(1+(relic(c,'pearlNecklace')?.find||0)/100);
+  return {jigFind,wingFind,kingdomFind,cursedRingFind,bootFind,apparelFind};
  }
  // Calculate these before consuming the last meal/bread charge. The timed
  // trial freezes the same non-boss rates for its server-side replay.
@@ -3140,11 +3143,11 @@ const RPG = (() => {
   const mapMultiplier=1+.2*activeItem(c,'worldMap');
   const largeBonus=(master?50:0)+(luckyBread?50:0)+(meal==='flatfish'?20:0)+15*copies(c,'a0');
   const largeChance=12*(100+largeBonus)/10000*mapMultiplier*((c.jig==='jLarge'||c.jig==='rainbowJig')?1.5:1);
-  const {jigFind,wingFind,kingdomFind,bootFind}=treasureFactors(c);
+  const {jigFind,wingFind,kingdomFind,bootFind,apparelFind}=treasureFactors(c);
   const ringBonus=1+.2*copies(c,'a2');
   const findBonus=(meal==='herring'?1.2:1)*ringBonus;
   const treasure=kingdomFind*jigFind*(1+.5*activeItem(c,'ancientBook'))*(1+.5*copies(c,'metalNecklace'));
-  return {meal,largeChance,jigFind,wingFind,bootFind,ringBonus,findBonus,treasure,bonus:cappedTreasureBonus(treasure*findBonus)};
+  return {meal,largeChance,jigFind,wingFind,bootFind,apparelFind,ringBonus,findBonus,treasure,bonus:cappedTreasureBonus(treasure*findBonus)};
  }
  function sizeRushFish(item,[,hi,,heavy],scale,factor,minGrowth){
   item.cm=Math.max(Math.round(hi*scale*factor),Math.round(item.cm*minGrowth));
@@ -3203,7 +3206,7 @@ const RPG = (() => {
   const rulesPoint=witch?loc:arena;
   const treasureRate=road?.raid?1:pointTreasureRate(rulesPoint);
   const special=specialtyBread(c),powerBread=special==='power'&&buffTrips(c,'power')>0,luckyBread=special==='luck'&&buffTrips(c,'luck')>0;
-  const {meal,largeChance,jigFind,wingFind,bootFind,ringBonus,findBonus,treasure,bonus}=encounterBonuses(c,luckyBread,master);
+  const {meal,largeChance,jigFind,apparelFind,ringBonus,findBonus,treasure,bonus}=encounterBonuses(c,luckyBread,master);
   const saleRate=fishSaleRate(c,arena);
   const pendant=kuwa&&uniqueRate(c,'kuwaPendant')>0;
   const scale=rulesPoint==='mystery'?2.09:['lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'].includes(rulesPoint)?2:1;
@@ -3260,7 +3263,7 @@ const RPG = (() => {
   const keepChance=bossItemChance(loc,Math.min(1,.5*itemDropMultiplier*pointDropBonus(loc)),boss);
   const keep=id=>keepRate(id,keepChance,treasureRate);
   const award=(id,chance)=>rand()<itemRate(chance*keep(id),nativeFactor);
-  const lighthouseChance=cappedBossLootChance(.10*wingFind*bootFind);
+  const lighthouseChance=cappedBossLootChance(.10*apparelFind);
   let override;
   if(coinBag)override=name==='스킬라'
    ?{ids:['ruby'],chance:cappedBossLootChance(.25*bossLootBonus),replace:true}
@@ -3274,7 +3277,7 @@ const RPG = (() => {
   if(egghead){
    const parts=Object.values(recipes).flat();
    // All six robot parts have the same retention and share one draw.
-   if(award(parts[0],.012*wingFind*bootFind))part=parts[Math.floor(rand()*parts.length)];
+   if(award(parts[0],.012*apparelFind))part=parts[Math.floor(rand()*parts.length)];
   }
   let extraDrop=reward?part:null;
   reward??=part;

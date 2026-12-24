@@ -112,3 +112,42 @@ test('timed catches replay the original outfit even after a gear change',()=>{
   }
  }
 });
+
+test('both Santa pieces triple discovery once for common loot, lighthouse bosses and robot parts',()=>{
+ for(const id of [shirt,pants])assert.match(RPG.goods[id].effect,/보물 획득 확률 \+200%/);
+ for(const gear of [[],[shirt],[pants],[shirt,pants]]){
+  const {state,c,cmd}=player(100);
+  for(const id of gear)cmd('equip',id);
+  const multiplier=gear.length===2?3:1;
+  assert.equal(RPG.encounterBonuses(c).bonus,multiplier);
+  for(const [loc,item,base] of [['fishing','a0',.002],['lighthouse','afterglowRod',.11],['egghead','rodPart1',.012]]){
+   for(const delta of [-1e-8,1e-8]){
+    const pick=base*multiplier+delta;
+    const draws=[loc==='lighthouse'?0:.99,.5,.5,.5,.5,...(loc==='egghead'?[.9,pick,0]:[pick])];
+    const fish=RPG.roll(state,loc,waters,profiles,()=>draws.shift()??.9,false,()=>.99);
+    assert.equal(fish.drop===item,delta<0,[loc,gear,pick].join(' '));
+   }
+  }
+ }
+});
+
+test('discovery stacks before the usual cap and stays fixed for each timed trip',()=>{
+ for(const loc of ['darkSea','oceanLight']){
+  const {c,cmd,cast}=player(140);
+  cmd('equip',shirt);
+  const single=cast(loc).dark;
+  cmd('equip',pants);
+  const pair=cast(loc).dark;
+  c.wing='wisdom';c.boots='snowBoots';
+  const stacked=cast(loc).dark;
+  c.slots=['metalNecklace',null,null,null];c.jig='rainbowJig';
+  const capped=cast(loc).dark;
+  cmd('unequip',shirt);
+  for(const [ticket,value] of [[single,1],[pair,3],[stacked,6.75],[capped,RPG.economyLimits.treasureMultiplier]]){
+   assert.equal(ticket.find,value);
+   assert.equal(ticket.cursedFind,value);
+   assert.equal(ticket.largeChance,RPG.encounterBonuses(ticket.angler).largeChance);
+  }
+  assert.equal(RPG.encounterBonuses(c).bonus,1.5**4);
+ }
+});
