@@ -111,6 +111,10 @@ test('per-piece weights start at the rocks and respect the selected point and di
     const end=chance*(i+1);
     assert.equal(R.rollCursedGear(loc,bonus,()=>end-1e-10),id);
     assert.equal(R.rollCursedGear(loc,bonus,()=>end+1e-10),ids[i+1]);
+    for(const [native,multiplier] of [['rocks',2],['ghostIsland',4]]){
+     assert.equal(R.rollCursedGear(loc,bonus,()=>end*multiplier-1e-10,native,true),id);
+     assert.equal(R.rollCursedGear(loc,bonus,()=>end*multiplier+1e-10,native,true),ids[i+1]);
+    }
    }
   }
  }

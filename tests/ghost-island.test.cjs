@@ -46,7 +46,7 @@ test('mega threshold is five times the normal rate, a captain is always mega and
   assert.equal(roll(shoal(ticket),.099999).mega,true);
   assert.ok(!roll(shoal(ticket),.10).mega);
  }
- assert.equal(R.captainGearChance,.00004);
+ assert.equal(R.captainGearChance,.0004);
  for(const [i,id] of R.captainGear.entries()){
   const draw=(i+.5)*R.captainGearChance;
   assert.equal(R.rollCaptainGear(1,()=>draw),id);
@@ -55,9 +55,9 @@ test('mega threshold is five times the normal rate, a captain is always mega and
   assert.equal(captain.name,'해적선장');assert.ok(!captain.gemPouch);
   assert.deepEqual([...captain.kingdomDrops].filter(id=>R.captainGear.includes(id)),[id]);
  }
- assert.equal(R.rollCaptainGear(1,()=>.00016),undefined);
- assert.equal(R.rollCaptainGear(2,()=>.0003199),'soulNecklace');
- assert.equal(R.rollCaptainGear(2,()=>.00032),undefined);
+ assert.equal(R.rollCaptainGear(1,()=>.0016),undefined);
+ assert.equal(R.rollCaptainGear(2,()=>.0031999),'soulNecklace');
+ assert.equal(R.rollCaptainGear(2,()=>.0032),undefined);
 });
 
 test('a 1,000 kg ghost pays 200 coins and three gems with replacement, with no sale or price bonus',()=>{
@@ -113,7 +113,7 @@ test('a mixed pair keeps the ordinary fish and pays only for the ghost',()=>{
 });
 
 test('Lv.100 boss bonuses follow the actual hook in a mixed pair, even for global items',()=>{
- for(const firstBoss of [false,true]){
+ for(const firstBoss of [false,true])for(const [pick,ordinary] of [[.0009,'cursedReel'],[.0015,'cursedRing']]){
   const {c,roll,s}=expedition();
   c.jig='lureJig';
   const pair=rand=>roll(rand,.5,firstBoss?'해적선장':null);
@@ -122,7 +122,7 @@ test('Lv.100 boss bonuses follow the actual hook in a mixed pair, even for globa
   pair(()=>draw(size++));
   // Final draws on this ghost/captain pair: cursed gear x2, ghost gems x3,
   // Christopher's ring x2, forge stone x2. Use equal draws on either hook.
-  const tail=[.0009,.0009,.5,.5,.5,.0009,.0009,.80,.80];
+  const tail=[pick,pick,.5,.5,.5,pick,pick,.80,.80];
   let at=0;
   const f=pair(()=>at<size-9?draw(at++):tail.shift());
   assert.equal(tail.length,0);
@@ -132,26 +132,43 @@ test('Lv.100 boss bonuses follow the actual hook in a mixed pair, even for globa
   for(const item of R.landedFish(f)){
    const ids=item.kingdomDrops||[];
    for(const id of ['cursedRod','christopherRing','forgeStone'])assert.equal(ids.includes(id),item.boss,id);
-   assert.equal(ids.includes('cursedReel'),!item.boss);
+   assert.equal(ids.includes(ordinary),!item.boss);
   }
   R.land(s,f);
-  for(const id of ['cursedRod','cursedReel','christopherRing','forgeStone'])assert.equal(c.bag[id],1,id);
+  for(const id of ['cursedRod',ordinary,'christopherRing','forgeStone'])assert.equal(c.bag[id],1,id);
  }
 });
 
 test('the captain doubles its common reward and pass rates without raising the discovery cap',()=>{
  const {roll}=expedition();
- for(const [pick,expected] of [[.479999,true],[.48,false]]){
+ for(const [pick,expected] of [[.959999,true],[.96,false]]){
   assert.equal(roll(()=>pick,.5,'해적선장').papaPass,expected);
  }
- // 0.2% base × 1.25 boss discovery × full retention × 2.
- for(const [ticket,id] of [[.005-1e-12,'a0'],[.005+1e-12,'a1']]){
+ // 0.2% base × 1.25 boss discovery × full retention × 2 global × 2 boss.
+ for(const [ticket,id] of [[.01-1e-12,'a0'],[.01+1e-12,'a1']]){
   const rolls=[.9,.9,.9,ticket];
   assert.equal(roll(()=>rolls.shift()??.9,.5,'해적선장').drop,id);
  }
  for(const bonus of [15,30]){
-  const end=.00004*15*4;
+  const end=.0004*15*4;
   assert.equal(R.rollCaptainGear(bonus,()=>end-1e-9),'soulNecklace');
   assert.equal(R.rollCaptainGear(bonus,()=>end),undefined);
+ }
+});
+
+test('Santa triples each 10x captain piece once and leaves the encounter chance unchanged',()=>{
+ for(const parts of [[],['santaShirt'],['santaPants'],['santaShirt','santaPants']]){
+  const {c,s,roll}=expedition();
+  for(const id of parts){c.bag[id]=1;R.command(s,'equip',id)}
+  assert.equal(R.bossChance(c,island),.01);
+  const rate=parts.length===2?.0012:.0004;
+  for(const [i,id] of R.captainGear.entries()){
+   for(const delta of [-1e-10,1e-10]){
+    const f=roll(()=>(i+1)*rate+delta,.99,'해적선장');
+    const drops=[...(f.kingdomDrops||[])].filter(key=>R.captainGear.includes(key));
+    const expected=delta<0?id:R.captainGear[i+1];
+    assert.deepEqual(drops,expected?[expected]:[]);
+   }
+  }
  }
 });

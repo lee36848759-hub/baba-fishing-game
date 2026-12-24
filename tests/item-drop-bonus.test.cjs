@@ -87,24 +87,47 @@ test('low points now award the full 0.2% common first slot', () => {
 
 test('boss loot doubles after the native retention and high-point reduction',()=>{
   for(const [location,id,threshold] of [
-    ['kingdom','secretScroll',.11],['kingdom','bladeNecklace',.055],
-    ['kingdom','ancientRoyalCrown',.055],['lighthouse','afterglowRod',.11],
-    ['sunkenGate','whaleEye',.0165],
+    ['kingdom','secretScroll',.22],['kingdom','bladeNecklace',.11],
+    ['kingdom','ancientRoyalCrown',.11],['lighthouse','afterglowRod',.22],
+    ['sunkenGate','whaleEye',.033],
   ])for(const draw of [threshold-EPSILON,threshold+EPSILON]){
     const fish=roll(location,{boss:true,fallback:draw}).fish;
     assert.equal(treasures(fish).includes(id),draw<threshold,id);
   }
 });
 
-test('the rod scroll has an 11% drop threshold and both materials can be used to forge a rod without treasure news', () => {
+test('a second-hook lighthouse boss doubles its rod odds without boosting the ordinary shared slot',()=>{
+  const options={configure:hero=>{hero.jig='lureJig'},rewardDraws:[.003]};
+  // Each hook then rolls three weapons, a gem pair, cursed gear, a ring and a stone.
+  const rodIndex=roll('lighthouse',options).calls-1-2*(3+3+3);
+  for(const draw of [.22-EPSILON,.22+EPSILON]){
+    const {fish}=roll('lighthouse',{...options,randomAt:(i,opening)=>i===rodIndex?draw:opening[i]??0});
+    assert.ok(fish.doubleHit&&!fish.boss&&fish.secondFish.boss);
+    assert.equal(fish.drop,'a2');
+    assert.equal(fish.extraDrop,draw<.22?'afterglowRod':null);
+  }
+});
+
+test('robot boss doubles the necklace and the independent parts roll',()=>{
+  for(const draw of [.625-EPSILON,.625+EPSILON]){
+    const {fish}=roll('egghead',{boss:true,rewardDraws:[draw,.024-EPSILON,0]});
+    assert.equal(fish.drop,draw<.625?'metalNecklace':'a0');
+    assert.equal(fish.extraDrop,'rodPart1');
+  }
+  const {fish}=roll('egghead',{boss:true,rewardDraws:[0,.024+EPSILON]});
+  assert.equal(fish.drop,'metalNecklace');
+  assert.equal(fish.extraDrop,null);
+});
+
+test('the rod scroll has a 22% drop threshold and both materials can be used to forge a rod without treasure news', () => {
   for(const id of ['whiteHorn','rodScroll']){
     assert.equal(RPG.goods[id].type,'part');
     assert.ok(!RPG.goods[id].treasure);
     assert.equal(RPG.newsItem(id),false);
   }
   assert.ok(RPG.newsItem('secretScroll') && RPG.newsItem('whaleEye'));
-  const pass=roll('sunkenGate',{boss:true,fallback:.11-EPSILON}).fish;
-  const fail=roll('sunkenGate',{boss:true,fallback:.11+EPSILON}).fish;
+  const pass=roll('sunkenGate',{boss:true,fallback:.22-EPSILON}).fish;
+  const fail=roll('sunkenGate',{boss:true,fallback:.22+EPSILON}).fish;
   assert.ok(pass.kingdomDrops.includes('rodScroll'));
   assert.ok(!fail.kingdomDrops.includes('rodScroll'));
   assert.ok(pass.kingdomDrops.includes('whiteHorn') && fail.kingdomDrops.includes('whiteHorn'));
@@ -132,7 +155,7 @@ test('kingdom boss crown and necklace can drop separately or together and land i
   const lastCandidate=initial.calls;
   const outcomes=new Set();
   for(let index=5;index<lastCandidate;index++){
-    const candidate=roll('kingdom',{boss:true,randomAt:(i,opening)=>i===index?.06:opening[i]??0}).fish;
+    const candidate=roll('kingdom',{boss:true,randomAt:(i,opening)=>i===index?.11+EPSILON:opening[i]??0}).fish;
     outcomes.add(ids.filter(id=>candidate.kingdomDrops.includes(id)).join(','));
   }
   for(const id of ids)assert.ok(outcomes.has(id),id);
@@ -183,18 +206,22 @@ test('each weapon uses its point-specific final rate once', () => {
   }
 });
 
-test('Dream Island guardian relics share a 6.6 percent final roll', () => {
-  for (const [draw, expectedCount] of [[0.066 - EPSILON, 1], [0.066 + EPSILON, 0]]) {
+test('Dream Island guardian relics share a 13.2 percent final roll', () => {
+  for (const [draw, expectedCount] of [[0.132 - EPSILON, 1], [0.132 + EPSILON, 0]]) {
     const { fish } = roll('dreamIsland', { boss: true, fallback: draw });
     assert.equal(fish.kingdomDrops.filter(id => ['keeperFang', 'keeperScale'].includes(id)).length, expectedCount);
   }
 });
 
-test('Fishing Papa pass odds double once including the four high-level point bonuses', () => {
+test('Fishing Papa pass odds include point bonuses and double again only on a boss', () => {
   for (const location of [...lowPoints, ...highPoints]) {
     const chance = location === 'dreamIsland' ? 0.528 : highPoints.includes(location) ? 0.264 : 0.24;
     for (const [draw, expected] of [[chance - EPSILON, true], [chance + EPSILON, false]]) {
       assert.equal(roll(location, { fallback: draw }).fish.papaPass, expected, location);
+    }
+    const threshold = Math.min(1, chance * 2);
+    for (const draw of [threshold - EPSILON, Math.min(1 - EPSILON, threshold + EPSILON)]) {
+      assert.equal(roll(location, { boss: true, fallback: draw }).fish.papaPass, draw < threshold, location);
     }
   }
 });
@@ -270,7 +297,7 @@ test('a saturated treasure slot preserves relative weights and awards exactly on
   assert.ok(Math.abs(chance('rustRod')-chance('rustReel'))<1e-8);
 });
 
-test('high discovery caps the guardian relic roll at 85 percent and preserves the guaranteed horn', () => {
+test('high discovery guarantees exactly one guardian relic and preserves the guaranteed horn', () => {
   function configure(hero) {
     hero.wing = 'wisdom';
     hero.rod = 'forge7_fusionRod_2400_70_150_60_60';
@@ -278,12 +305,12 @@ test('high discovery caps the guardian relic roll at 85 percent and preserves th
     hero.jig = 'rainbowJig';
     hero.slots = ['forge7_keeperScale', 'forge7_ambrosia50', 'forge7_metalNecklace', 'forge7_a2'];
   }
-  // In an empty catch the last ten draws include relic, rod, reel, spear, the guaranteed gem pair and three independent rolls.
-  const relicIndex=roll('dreamIsland',{boss:true,configure,fallback:.99}).calls-10;
-  for (const [draw, expected] of [[.85 - EPSILON, 1], [.85 + EPSILON, 0]]) {
+  // After the relic choice come rod, reel, spear, the gem pair and three independent rolls.
+  const choiceIndex=roll('dreamIsland',{boss:true,configure,fallback:.99}).calls-10;
+  for (const [draw, expected] of [[.5 - EPSILON, 'keeperFang'], [.5 + EPSILON, 'keeperScale']]) {
     const {fish}=roll('dreamIsland',{boss:true,configure,randomAt:(i,opening)=>
-      i===relicIndex?draw:i>relicIndex?0:opening[i]??.99});
-    assert.equal(fish.kingdomDrops.filter(id => ['keeperFang', 'keeperScale'].includes(id)).length, expected);
+      i===choiceIndex?draw:opening[i]??1-EPSILON});
+    assert.deepEqual([...fish.kingdomDrops].filter(id => ['keeperFang', 'keeperScale'].includes(id)), [expected]);
   }
   const {fish} = roll('sunkenGate', {boss: true, fallback: .99, configure});
   assert.ok(fish.kingdomDrops.includes('whiteHorn'));
@@ -414,13 +441,13 @@ test('the harbor shop sells a biscuit pouch for 25,000 coins from level one', ()
   assert.equal(hero.bag.biscuitPouch, 1);
 });
 
-test('the gate applies the same treasure threshold to both fish on a double hit',()=>{
+test('the gate doubles the boss threshold only for its own hook on a mixed double hit',()=>{
   const options={configure:hero=>{hero.jig='lureJig'}};
-  for(const draw of [.000165-EPSILON,.000165+EPSILON]){
+  for(const draw of [.000165-EPSILON,.000165+EPSILON,.00033-EPSILON,.00033+EPSILON]){
     const fish=roll('sunkenGate',{...options,fallback:draw}).fish;
     assert.ok(fish.doubleHit);
-    for(const item of RPG.landedFish(fish)){
-      assert.equal(item.kingdomDrops.includes('blackKnightRod'),draw<.000165);
-    }
+    assert.ok(!fish.boss && fish.secondFish.boss);
+    assert.equal(fish.kingdomDrops.includes('blackKnightRod'),draw<.000165);
+    assert.equal(fish.secondFish.kingdomDrops.includes('blackKnightRod'),draw<.00033);
   }
 });

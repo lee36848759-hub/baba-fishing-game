@@ -363,21 +363,23 @@ test('wisdom boosts ordinary and boss discovery by 50% on their final item rolls
  assert.equal(common('wisdom',.00299),'a0');
  assert.equal(common('wisdom',.003),'a1');
  const light=(wing,draw)=>roll(wing,'lighthouse',[...boss,draw]).fish.drop;
- assert.equal(light(null,.10999),'afterglowRod');
- assert.notEqual(light(null,.11001),'afterglowRod');
- assert.equal(light('wisdom',.16499),'afterglowRod');
- assert.notEqual(light('wisdom',.16501),'afterglowRod');
+ assert.equal(light(null,.21999),'afterglowRod');
+ assert.notEqual(light(null,.22001),'afterglowRod');
+ assert.equal(light('wisdom',.32999),'afterglowRod');
+ assert.notEqual(light('wisdom',.33001),'afterglowRod');
  const parts=(wing,draw)=>roll(wing,'egghead',[...ordinary,.9,draw,0]).fish.drop;
  assert.equal(parts(null,.01799),null);
  assert.equal(parts('wisdom',.01799),'rodPart1');
  assert.equal(parts('wisdom',.01801),null);
  const {draws}=roll(null,'blackSea',[0]);
  // After the two relic rolls, cursed gear, Christopher’s ring and the forge stone each draw once.
- // At Lv.90, .07499 misses the base 5% but falls within wisdom's 7.5%.
+ // At Lv.90, .14999 misses the base 10% but falls within wisdom's 15%.
  const relics=[0,...Array(draws-6).fill(.9)];
- assert.deepEqual([...roll(null,'blackSea',[...relics,.07499,.07499]).fish.kingdomDrops],[]);
- assert.deepEqual([...roll('wisdom','blackSea',[...relics,.07499,0,.07499,0]).fish.kingdomDrops],['guardianRing30','knightBelt5']);
- assert.deepEqual([...roll('wisdom','blackSea',[...relics,.07501,.07501]).fish.kingdomDrops],[]);
+ const guaranteed=['sapphireGem','sapphireGem','forgeStone'];
+ assert.deepEqual([...roll(null,'blackSea',[...relics,.14999,.14999]).fish.kingdomDrops],guaranteed);
+ assert.deepEqual([...roll('wisdom','blackSea',[...relics,.14999,0,.14999,0]).fish.kingdomDrops],
+  ['sapphireGem','sapphireGem','guardianRing30','knightBelt5','forgeStone']);
+ assert.deepEqual([...roll('wisdom','blackSea',[...relics,.15001,.15001]).fish.kingdomDrops],guaranteed);
 });
 
 test('wisdom applies to kingdom treasures and dream loot but leaves gems and passes alone',()=>{

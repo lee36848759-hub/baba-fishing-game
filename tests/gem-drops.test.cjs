@@ -119,7 +119,7 @@ test('actual ordinary and boss catches use the two-gem outcome without an extra 
     for (const boss of [false, true]) {
       assert.equal(
         gemsOf(rolled(location, { boss, remainingDraw: MAX_RANDOM }).fish).length,
-        chances[location] === 1 ? 2 : 0,
+        chances[location] * (boss ? 2 : 1) >= 1 ? 2 : 0,
         `${location}: maximum valid random value on ${boss ? 'boss' : 'ordinary'} catch`,
       );
     }

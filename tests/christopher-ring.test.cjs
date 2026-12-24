@@ -51,14 +51,16 @@ test('a separate 0.06% roll on all waters leaves existing common and chained rew
   assert.equal(count,loc==='poseidonSea'?3:loc==='blackRoad'?2:1,loc);
  }
 });
-test('each hook rolls separately at the exact boundary, before forge stones',()=>{
- for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]]){
+test('each hook rolls separately at the ordinary or doubled boss boundary, before forge stones',()=>{
+ for(const boss of [false,true])for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]]){
   const {s,c}=player(50);c.jig='lureJig';
   const cast=rand=>R.roll(s,'fishing',waters,profiles,rand,false,()=>.99);
-  let draws=0;cast(()=>{draws++;return 0});
-  const queue=Array(draws-4).fill(0).concat([.0006-a*1e-9,.0006-b*1e-9,.99,.99]);
+  const opening=boss?0:.02,threshold=boss?.0012:.0006;
+  let draws=0;cast(()=>{draws++;return opening});
+  const queue=Array(draws-4).fill(opening).concat([threshold-a*1e-9,threshold-b*1e-9,.99,.99]);
   const f=cast(()=>queue.shift());
   assert.ok(f.doubleHit);
+  assert.equal(f.boss,boss);assert.equal(f.secondFish.boss,boss);
   assert.equal(+(f.kingdomDrops||[]).includes(id),a);
   assert.equal(+(f.secondFish.kingdomDrops||[]).includes(id),b);
   R.land(s,f);assert.equal(c.bag[id]||0,a+b);

@@ -49,12 +49,12 @@ const RPG = (() => {
  // Keep the health item pool separate from the entry levels of special encounters.
  const healthPointLevels={scylla:40,egghead:55,kingdom:65,lighthouse:73,sunkenGate:80,dreamIsland:85,blackSea:90,descendantsSea:95};
  const pointLevels={fishing:1,rocks:10,deep:15,windmill:25,mystery:30,...healthPointLevels,blackRoad:85,darkSea:97,poseidonSea:99,ghostIsland:100,crystalGate:105,crystalCastle:111,glacierRoad:123,kuwaIsland:130,oceanLight:140,witchIsland:150,scientistIsland:160,volcanoIsland:175,tradeHarbor:183,knightCanal:188,nasrSea:191,lostSouls:195,homecoming:199};
- // Drop rates use the boss's native point, including summons. Apply once
- // after discovery caps. Island-only rewards use the island's own level.
- const bossItemChance=(loc,rate,boss=true)=>boss&&pointLevels[loc]>=100?Math.min(1,rate*2):rate;
- // Multiply the previous final probability once, including any native boss
- // bonus. Guaranteed rewards, fish selection and option rolls stay separate.
+ // Preserve the earlier Lv.100+ bonus at the native point, including summons.
+ // Double boss drops once more at every level, outside capped retention.
  const itemRate=(chance,factor=2)=>Math.min(1,chance*factor);
+ const nativeBossRate=(loc,rate,boss)=>boss&&pointLevels[loc]>=100?itemRate(rate):rate;
+ const bossDropFactor=boss=>boss?2:1;
+ const bossItemChance=(loc,rate,boss=true)=>itemRate(nativeBossRate(loc,rate,boss),bossDropFactor(boss));
  const witchFragmentChance=itemRate(bossItemChance('witchIsland',.30));
  const machineHeartChance=itemRate(bossItemChance('scientistIsland',.20));
  // Counter eligibility follows the point being fished, including summons.
@@ -2734,7 +2734,11 @@ const RPG = (() => {
  }
  const pointLengthLimits={fishing:60,rocks:100,deep:100};
  const megaChance=.02,ultraChance=.005;
- const ghostMegaChance=megaChance*5,ghostUltraChance=ultraChance*5,captainBase=bossItemChance('ghostIsland',.00001),captainGearChance=itemRate(captainBase);
+ const ghostMegaChance=megaChance*5,ghostUltraChance=ultraChance*5;
+ // The four captain drops get 10x in place of the new 2x boss bonus.
+ // Preserve the prior Lv.100 bonus and each location's own roll factor.
+ const captainBase=itemRate(nativeBossRate('ghostIsland',.00001,true),10);
+ const captainGearChance=itemRate(captainBase);
  function rushGrade(f,suffix=''){
   const grade=f?.ultra?'울트라급':f?.mega?'메가급':'';
   return grade?grade+suffix:'';
@@ -3259,9 +3263,12 @@ const RPG = (() => {
   const {name,boss,coinBag}=first;
   const treasureBonus=treasure*(boss?1.25:1);
   const bossLootBonus=cappedTreasureBonus(treasureBonus*ringBonus);
-  const keepChance=bossItemChance(loc,Math.min(1,.5*itemDropMultiplier*pointDropBonus(loc)),boss);
-  const keep=id=>keepRate(id,keepChance,treasureRate);
-  const award=(id,chance)=>rand()<itemRate(chance*keep(id),nativeFactor);
+  // The shared slot belongs to the first hook. Independent rolls use the
+  // actual fish so a boss on either hook never boosts its ordinary partner.
+  const keepChance=Math.min(1,.5*itemDropMultiplier*pointDropBonus(loc));
+  const keep=(id,item=first)=>keepRate(id,nativeBossRate(loc,keepChance,item.boss),treasureRate);
+  const factorFor=item=>nativeFactor*bossDropFactor(item.boss);
+  const award=(item,id,chance)=>rand()<itemRate(chance*keep(id,item),factorFor(item));
   const lighthouseChance=cappedBossLootChance(.10*apparelFind);
   let override;
   if(coinBag)override=name==='스킬라'
@@ -3270,13 +3277,13 @@ const RPG = (() => {
   else if(loc==='lighthouse'&&boss)override={ids:['afterglowRod'],chance:lighthouseChance};
   else if(egghead&&boss)override={ids:['metalNecklace'],chance:cappedBossLootChance(.25*bossLootBonus)};
   let reward=road?.harbor||nasr?null:
-   rollReward(rewardWeights(loc,treasureBonus,findBonus,jigFind,override),keep,nativeFactor,rand);
+   rollReward(rewardWeights(loc,treasureBonus,findBonus,jigFind,override),keep,factorFor(first),rand);
   if(reward==='ambrosia')reward='ambrosia'+(30+Math.floor(rand()*21));
   let part=null;
   if(egghead){
    const parts=Object.values(recipes).flat();
    // All six robot parts have the same retention and share one draw.
-   if(award(parts[0],.012*apparelFind))part=parts[Math.floor(rand()*parts.length)];
+   if(award(first,parts[0],.012*apparelFind))part=parts[Math.floor(rand()*parts.length)];
   }
   let extraDrop=reward?part:null;
   reward??=part;
@@ -3299,36 +3306,37 @@ const RPG = (() => {
   let deferredOverload=firstStun&&rush.overload;
   if(firstStun&&!crystal){rush.overload=false;rush.needsDrag=false}
   const secondFish=guards?rollFish(pool[name===pool[0]?1:0],true):doubleHit?rollFish(null,true):null;
-  if(loc==='lighthouse'&&secondFish?.boss&&award('afterglowRod',lighthouseChance))extraDrop='afterglowRod';
+  if(loc==='lighthouse'&&secondFish?.boss&&award(secondFish,'afterglowRod',lighthouseChance))extraDrop='afterglowRod';
   if(['egghead','kingdom','lighthouse','sunkenGate','dreamIsland','blackSea','descendantsSea'].includes(loc))for(const item of [first,secondFish].filter(Boolean)){
    const drops=item.kingdomDrops=[];
    // Dream Island applies its point bonus to candidates before the final roll.
    const candidateBonus=cappedTreasureBonus(bonus*(dreamIsland?pointDropBonus(loc):1));
    if(loc==='dreamIsland'){
     // A guardian can award at most one of the two equally weighted relics.
-    if(item.boss&&award('keeperFang',cappedBossLootChance(.06*candidateBonus)))drops.push(rand()<.5?'keeperFang':'keeperScale');
-    if(award('deepSeaRod',Math.min(1,.0003*candidateBonus)))drops.push('deepSeaRod');
-    if(award('rainbowReel',Math.min(1,.0003*candidateBonus)))drops.push('rainbowReel');
+    if(item.boss&&award(item,'keeperFang',cappedBossLootChance(.06*candidateBonus)))drops.push(rand()<.5?'keeperFang':'keeperScale');
+    if(award(item,'deepSeaRod',Math.min(1,.0003*candidateBonus)))drops.push('deepSeaRod');
+    if(award(item,'rainbowReel',Math.min(1,.0003*candidateBonus)))drops.push('rainbowReel');
    }else{
-    if(award('blackKnightRod',blackKnightDropChance*bonus))drops.push('blackKnightRod');
-    if(award('blackKnightReel',blackKnightDropChance*bonus))drops.push('blackKnightReel');
+    if(award(item,'blackKnightRod',blackKnightDropChance*bonus))drops.push('blackKnightRod');
+    if(award(item,'blackKnightReel',blackKnightDropChance*bonus))drops.push('blackKnightReel');
    }
    if(loc==='egghead')continue;
-   if(award('blackKnightSpearTip',Math.min(1,blackKnightDropChance*candidateBonus)))drops.push('blackKnightSpearTip');
+   if(award(item,'blackKnightSpearTip',Math.min(1,blackKnightDropChance*candidateBonus)))drops.push('blackKnightSpearTip');
    if(loc==='sunkenGate'&&item.boss){
     drops.push('whiteHorn');
-    if(award('whaleEye',cappedBossLootChance(.03*bonus)))drops.push('whaleEye');
-    if(award('rodScroll',cappedBossLootChance(.10*bonus)))drops.push('rodScroll');
+    if(award(item,'whaleEye',cappedBossLootChance(.03*bonus)))drops.push('whaleEye');
+    if(award(item,'rodScroll',cappedBossLootChance(.10*bonus)))drops.push('rodScroll');
    }
-   drops.push(...rollGemDrops(loc,rand,nativeFactor));
+   drops.push(...rollGemDrops(loc,rand,factorFor(item)));
    if(loc==='kingdom'&&item.boss){
-    if(award('secretScroll',cappedBossLootChance(.10*bonus)))drops.push('secretScroll');
+    if(award(item,'secretScroll',cappedBossLootChance(.10*bonus)))drops.push('secretScroll');
     for(const id of ['bladeNecklace','ancientRoyalCrown']){
-     if(award(id,cappedBossLootChance(.05*bonus)))drops.push(id);
+     if(award(item,id,cappedBossLootChance(.05*bonus)))drops.push(id);
     }
    }
   }
-  // Save final awards with the cast. Landing and retries never reroll.
+  // Captain, castle, glacier and crystal helpers already scale their own drops.
+  // Pass only the point factor to them. Landing and retries never reroll.
   for(const item of [first,secondFish]){
    if(!item)continue;
    ensureBossHorn(loc,item);
@@ -3357,7 +3365,7 @@ const RPG = (() => {
    if(blackSea&&item.boss){
     // These relics bypass retention, so scale their independent chances here.
     // Fix the option in the stock key before saving the catch for any retry.
-    const chance=itemRate(cappedBossLootChance(.05*bonus)*treasureRate,nativeFactor);
+    const chance=itemRate(cappedBossLootChance(.05*bonus)*treasureRate,factorFor(item));
     for(const [kind,{min,max}] of Object.entries(blackSeaRelics)){
      if(rand()<chance)item.kingdomDrops.push(kind+(min+Math.floor(rand()*(max-min+1))));
     }

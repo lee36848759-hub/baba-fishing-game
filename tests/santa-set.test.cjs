@@ -120,7 +120,11 @@ test('both Santa pieces triple discovery once for common loot, lighthouse bosses
   for(const id of gear)cmd('equip',id);
   const multiplier=gear.length===2?3:1;
   assert.equal(RPG.encounterBonuses(c).bonus,multiplier);
-  for(const [loc,item,base] of [['fishing','a0',.002],['lighthouse','afterglowRod',.11],['egghead','rodPart1',.012]]){
+  // The lighthouse boss shares one slot with accessories, gear and jigs.
+  // With the full set the combined weight exceeds one, so all weights scale together.
+  const find=1.25*multiplier;
+  const total=2.2*(1-(1-.10*multiplier)*(1-.009*find)*(1-.06*find)*(1-.003*find));
+  for(const [loc,item,base] of [['fishing','a0',.002],['lighthouse','afterglowRod',.22/Math.max(1,total)],['egghead','rodPart1',.012]]){
    for(const delta of [-1e-8,1e-8]){
     const pick=base*multiplier+delta;
     const draws=[loc==='lighthouse'?0:.99,.5,.5,.5,.5,...(loc==='egghead'?[.9,pick,0]:[pick])];

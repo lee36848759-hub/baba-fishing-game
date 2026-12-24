@@ -127,15 +127,26 @@ test('orb gear is no longer discarded after its native loot roll',()=>{
  }
 });
 
-test('the orb doubles the final captain rate once and uses the full global ring rate',()=>{
+test('the orb preserves its 10x captain rate and the separate 2x global ring rate',()=>{
  const {cast}=setup();
- for(const [point,rate] of [[loc,.00002],['ghostIsland',.00004]]){
+ for(const [point,rate] of [[loc,.0002],['ghostIsland',.0004]]){
   const drops=draw=>cast('해적선장',fixed(draw),fixed(.5),point).kingdomDrops||[];
   const pieces=draw=>[...drops(draw)].filter(id=>RPG.captainGear.includes(id));
   assert.deepEqual(pieces(rate-1e-9),['captainHat']);
   assert.deepEqual(pieces(rate),['captainJacket']);
   assert.deepEqual(pieces(4*rate),[]);
-  assert.ok(drops(.0011999).includes('christopherRing'));
-  assert.ok(!drops(.0012).includes('christopherRing'));
+  assert.ok(drops(.0023999).includes('christopherRing'));
+  assert.ok(!drops(.0024).includes('christopherRing'));
+ }
+});
+
+test('the orb and native glass whale each double their own per-piece threshold',()=>{
+ const {cast}=setup();
+ for(const [point,rate] of [[loc,.00004],['crystalGate',.00008]]){
+  const pieces=draw=>[...(cast('유리 고래',fixed(draw),fixed(.5),point).kingdomDrops||[])]
+   .filter(id=>RPG.crystalGear.includes(id.split('_')[0]));
+  assert.deepEqual(pieces(rate-1e-9),['crystalTiara_5']);
+  assert.deepEqual(pieces(rate),['crystalBrooch']);
+  assert.deepEqual(pieces(2*rate),[]);
  }
 });

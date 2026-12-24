@@ -87,16 +87,16 @@ test('obsidian is available from the first landing, drops are independent of tre
  }
 });
 
-test('Ignion alone doubles the hammer chance, keeping one scale and three obsidian',()=>{
- for(const draw of [.06,.119999,.12]){
+test('Ignion has a 24% hammer chance and keeps one scale and three obsidian',()=>{
+ for(const draw of [.06,.119999,.12,.239999,.24]){
   const {c,s,cast}=setup();
   const f=cast(draw,.5,boss);
-  assert.equal(count(f,'smithHammer'),+(draw<.12));
+  assert.equal(count(f,'smithHammer'),+(draw<.24));
   RPG.land(s,f);
-  assert.equal(c.bag.smithHammer||0,+(draw<.12));
+  assert.equal(c.bag.smithHammer||0,+(draw<.24));
   assert.equal(c.bag.ignionScale,1);
   assert.equal(c.bag.obsidian,3);
-  if(draw<.12)assert.equal(count(cast(0,.5,boss),'smithHammer'),0);
+  if(draw<.24)assert.equal(count(cast(0,.5,boss),'smithHammer'),0);
  }
 });
 

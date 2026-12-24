@@ -184,31 +184,32 @@ test('road bosses keep native loot tables but apply the level 85 reduction only 
       if(source==='egghead'||source==='lighthouse'){
         const robot=source==='egghead',bossRate=robot?.3125:.1,point=robot?1:1.1;
         const bossItem=robot?'metalNecklace':'afterglowRod';
-        const ordinary=(1-bossRate)*point,find=1.25;
+        const ordinary=(1-bossRate)*point*2,find=1.25;
         const lowAccessories=.0082*find;
         const highAccessories=(robot?0:.0008)*find;
         const empty=1-lowAccessories-highAccessories;
-        const start=bossRate*point/2+ordinary*(lowAccessories+highAccessories/2+empty*.0012*find);
+        const start=bossRate*point+ordinary*(lowAccessories+highAccessories/2+empty*.0012*find);
         const scrap=ordinary*empty*(.06-.0012)*find;
-        if(draw<bossRate*point/2)expected.drop=bossItem;
+        if(draw<bossRate*point)expected.drop=bossItem;
         else if(draw>=start&&draw<start+scrap)expected.drop=draw<start+scrap/2?'rustRod':'rustReel';
         else if(draw>=start+scrap+.003*find*ordinary)expected.drop=null;
-        if(robot&&draw>=.006)expected.extraDrop=null;
+        if(robot&&draw>=.012)expected.extraDrop=null;
       }
-      const limits={blackKnightRod:.000165,blackKnightReel:.000165,blackKnightSpearTip:.000165,
-        secretScroll:.055,ancientRoyalCrown:.0275,bladeNecklace:.0275};
-      if(source==='egghead')for(const id of Object.keys(limits))limits[id]=.00015;
+      const limits={blackKnightRod:.00033,blackKnightReel:.00033,blackKnightSpearTip:.00033,
+        secretScroll:.11,ancientRoyalCrown:.055,bladeNecklace:.055};
+      if(source==='egghead')for(const id of Object.keys(limits))limits[id]=.0003;
       if(['egghead','kingdom','lighthouse'].includes(source)&&expected.kingdomDrops)
         expected.kingdomDrops=expected.kingdomDrops.filter(id=>draw<(limits[id]??1));
       expected.announce=RPG.newsItem(expected.drop);
       // Independent treasures use the selected point even for fish from Lv.1.
       if(expected.kingdomDrops)expected.kingdomDrops=expected.kingdomDrops.filter(id=>!RPG.cursedGear.includes(id)&&id!=='christopherRing');
-      if(draw<3*RPG.cursedRate){
+      const cursedChance=2*RPG.cursedRate;
+      if(draw<3*cursedChance){
         const drops=expected.kingdomDrops??=[];
-        const piece=RPG.cursedGear[Math.floor(draw/RPG.cursedRate)];
+        const piece=RPG.cursedGear[Math.floor(draw/cursedChance)];
         drops.splice(drops.includes('forgeStone')?drops.indexOf('forgeStone'):drops.length,0,piece);
       }
-      if(draw<RPG.christopherRate){
+      if(draw<2*RPG.christopherRate){
         const drops=expected.kingdomDrops??=[];
         drops.splice(drops.includes('forgeStone')?drops.indexOf('forgeStone'):drops.length,0,'christopherRing');
       }
@@ -233,11 +234,11 @@ test('45 armored fish start at large size and can upgrade to champion, plus a se
   }
 });
 
-test('black seahorse awards each accessory independently at 5% with fixed inclusive rolls', () => {
+test('black seahorse awards each accessory independently at 10% with fixed inclusive rolls', () => {
   function drops(choices, ring = false) {
     const setup = hero => { if (ring) hero.slots[0] = 'guardianRing30'; };
     const { calls } = trip(90, setup).roll('blackSea', [0]);
-    // Keep the boss draw, vary the two accessory rolls, then miss cursed gear, the ring and stone.
+    // Vary the accessory rolls, miss cursed gear and the ring, then receive the guaranteed stone.
     const rolls = [0, ...Array(calls - 6).fill(.9), ...choices, .9, .9, .9];
     const { state, hero, roll } = trip(90, setup);
     const { fish } = roll('blackSea', rolls);
@@ -245,15 +246,16 @@ test('black seahorse awards each accessory independently at 5% with fixed inclus
     assert.equal(fish.boss, true);
     RPG.land(state, JSON.parse(JSON.stringify(fish)));
     for (const id of fish.kingdomDrops) {
-      assert.equal(hero.bag[id], 1);
+      assert.equal(hero.bag[id], id === 'sapphireGem' ? 2 : 1);
       assert.ok(RPG.goods[id]);
     }
     return [...fish.kingdomDrops];
   }
-  assert.deepEqual(drops([.05, .05]), []);
-  assert.deepEqual(drops([.049999, 0, .05]), ['guardianRing30']);
-  assert.deepEqual(drops([.05, .049999, 0]), ['knightBelt5']);
-  assert.deepEqual(drops([.01, .999999, .01, .999999]), ['guardianRing60', 'knightBelt10']);
-  assert.deepEqual(drops([.064999, 0, .064999, 0], true), ['guardianRing30', 'knightBelt5']);
-  assert.deepEqual(drops([.065001, .065001], true), []);
+  const rewards=(...relics)=>['sapphireGem','sapphireGem',...relics,'forgeStone'];
+  assert.deepEqual(drops([.1, .1]), rewards());
+  assert.deepEqual(drops([.099999, 0, .1]), rewards('guardianRing30'));
+  assert.deepEqual(drops([.1, .099999, 0]), rewards('knightBelt5'));
+  assert.deepEqual(drops([.01, .999999, .01, .999999]), rewards('guardianRing60', 'knightBelt10'));
+  assert.deepEqual(drops([.129999, 0, .129999, 0], true), rewards('guardianRing30', 'knightBelt5'));
+  assert.deepEqual(drops([.130001, .130001], true), rewards());
 });

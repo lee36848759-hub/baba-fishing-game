@@ -180,7 +180,18 @@ test('all native bosses including the guard pair can be drawn naturally and keep
  }
  assert.ok(!c.summonDay&&!s.crystalCastleUnlocked);
  assert.equal(c.bag.serpentLeather,1);assert.equal(c.bag.whiteHorn,1);
+ assert.equal(c.bag.machineHeart,1);
  assert.equal(c.bag.obsidian,3);assert.equal(c.bag.ignionScale,1);
+ for(const draw of [.239999,.24]){
+  c.condition={rod:100,reel:100};
+  const f=cast(home,draw,waters.volcanoIsland[0]);
+  assert.equal(f.kingdomDrops.filter(id=>id==='smithHammer').length,+(draw<.24));
+ }
+ for(const [draw,id] of [[.00039999,'captainHat'],[.0004,'captainJacket'],[.00159999,'soulNecklace'],[.0016,null]]){
+  const f=cast(home,draw,waters.ghostIsland[0]);
+  assert.equal(f.homeSource,'ghostIsland');
+  assert.deepEqual([...(f.kingdomDrops||[])].filter(k=>RPG.captainGear.includes(k)),id?[id]:[]);
+ }
  assert.ok(!cast(home,.03).boss);
 });
 

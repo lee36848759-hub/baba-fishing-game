@@ -251,7 +251,7 @@ test('a new player can visit every destination and read each corresponding log w
    assert.match(row['aria-label'],/메가급 이상 합성어 60종.*울트라급 포식왕 모비돈.*기계 심장 0개/);
    assert.ok(row.children[0].style.background.includes('rpg/scientist/island.webp'));
    assert.equal(book.querySelector('.logScene').src,'rpg/scientist/island.webp');
-   assert.match(book.querySelector('.pencil').textContent,/울트라급.*80%.*기계 심장.*모비돈의 심장 릴/);
+   assert.match(book.querySelector('.pencil').textContent,/울트라급.*100%.*기계 심장.*모비돈의 심장 릴/);
   }
   if(p.key==='tradeHarbor'){
    assert.ok(row.children[0].style.background.includes('rpg/harbor/harbor.webp'));
@@ -276,7 +276,7 @@ test('a new player can visit every destination and read each corresponding log w
    assert.match(story,/용암.*귤밭.*물고기.*붉.*대장장이.*망치.*화산왕 이그니온/);
    const hint=book.querySelector('.pencil').textContent;
    assert.match(hint,/Lv\.175.*60종.*메가급 이상.*울트라급 화산왕 이그니온/);
-   assert.match(hint,/대장장이의 잃어버린 망치.*영구 개방.*6%.*이그니온.*12%.*60번째/);
+   assert.match(hint,/대장장이의 잃어버린 망치.*영구 개방.*6%.*이그니온.*24%.*60번째/);
    assert.match(hint,/흑요석.*처음부터.*50%.*보스.*3개.*쌍걸이/);
    assert.match(hint,/흑요석 로드 제작.*흑요석 20개.*200,000코인/);
    assert.match(hint,/망치 찾는 중.*0 \/ 60회/);
