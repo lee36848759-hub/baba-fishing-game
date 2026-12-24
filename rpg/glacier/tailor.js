@@ -362,11 +362,12 @@ const GlacierTailor=(()=>{
   sanji:fittedSleeves('guardian',.63).sanji
  };
  const soulSleeves={ivory:fittedSleeves('ivory',.58),guardian};
+ const santaSleeves=fittedSleeves('santa',.68);
  const captain=fittedSleeves('captain',.60),poseidon=fittedSleeves('poseidon',.59);
  function fightSleeves(c){
   if(!c)return;
   const form=RPG.soulForm?.(c);
-  const set=form?soulSleeves[form]:RPG.ignionSet?.(c)?ignion.sleeves:RPG.witchSet(c)?witch.sleeves:
+  const set=RPG.hasSantaSet?.(c)?santaSleeves:form?soulSleeves[form]:RPG.ignionSet?.(c)?ignion.sleeves:RPG.witchSet(c)?witch.sleeves:
    RPG.snowCount(c)===4?sleeves:RPG.captainSet(c)?captain:RPG.poseidonSet(c)?poseidon:null;
   const pair=set?.[c.hero];
   pair?.prepare?.();
@@ -376,7 +377,7 @@ const GlacierTailor=(()=>{
  // its natural dimensions. Never replace or tint the shared base asset.
  const portraits=new Map();
  async function portrait(hero,src,face,style=false){
-  const outfit=style==='souls'?SoulOutfit:style==='ignion'?ignion:style?witch:
+  const outfit=style==='santa'?SantaOutfit:style==='souls'?SoulOutfit:style==='ignion'?ignion:style?witch:
    typeof SnowOutfit!=='undefined'?SnowOutfit:snow;
   if(outfit.ready)await outfit.ready();
   const paint=outfit.dyeFor({hero,front:face,original:true});
@@ -400,22 +401,28 @@ const GlacierTailor=(()=>{
   }
   return portraits.get(paint);
  }
- function aurora(ctx,p,time,reduced,plum=false){
+ const auroraColors={
+  snow:['#e9ffff','#55f8ffbb','#47b6ff64','#498dff00','#eaffffcf','#6dffffaa','#81deff77','#4bdeff00','#6ceaff68','#ebffffcf'],
+  witch:['#ffedff','#de8cffbb','#8e47ff64','#8349ff00','#ffe7ffcf','#d28fffaa','#a17bff77','#9a4bff00','#c16cff68','#ffebffcf'],
+  santa:['#fff2e7','#ff4838dc','#f60829a6','#ee001b00','#fff3dbeb','#ff4436ed','#ff123197','#f9002100','#ff183391','#ffdfcedf']
+ };
+ function aurora(ctx,p,time,reduced,plum=false,santa=false){
+  const colors=santa?auroraColors.santa:plum?auroraColors.witch:auroraColors.snow;
   const H=p.height,W=Math.max(H*.41,p.width),clock=reduced?0:time;
   ctx.save();
   ctx.translate(0,-H*.009);ctx.scale(W,H);
   const glow=ctx.createRadialGradient(0,0,0,0,0,.78);
-  glow.addColorStop(0,plum?'#ffedff':'#e9ffff');glow.addColorStop(.44,plum?'#de8cffbb':'#55f8ffbb');
-  glow.addColorStop(.67,plum?'#8e47ff64':'#47b6ff64');glow.addColorStop(1,plum?'#8349ff00':'#498dff00');
+  glow.addColorStop(0,colors[0]);glow.addColorStop(.44,colors[1]);
+  glow.addColorStop(.67,colors[2]);glow.addColorStop(1,colors[3]);
   ctx.save();ctx.scale(1,.18);ctx.fillStyle=glow;ctx.fillRect(-.82,-.8,1.64,1.6);ctx.restore();
   ctx.lineWidth=.0048;
   for(let j=0;j<3;j++){
    const radius=.51+.07*j+.03*Math.sin(clock*2+j);
    ctx.beginPath();ctx.ellipse(0,0,radius,.038+.013*j,0,0,Math.PI*2);
-   ctx.strokeStyle=(plum?['#ffe7ffcf','#d28fffaa','#a17bff77']:['#eaffffcf','#6dffffaa','#81deff77'])[j];ctx.stroke();
+   ctx.strokeStyle=colors[4+j];ctx.stroke();
   }
   const mist=ctx.createLinearGradient(0,-.35,0,.03);
-  mist.addColorStop(0,plum?'#9a4bff00':'#4bdeff00');mist.addColorStop(.75,plum?'#c16cff68':'#6ceaff68');mist.addColorStop(1,plum?'#ffebffcf':'#ebffffcf');
+  mist.addColorStop(0,colors[7]);mist.addColorStop(.75,colors[8]);mist.addColorStop(1,colors[9]);
   for(let i=0;i<16;i++){
    const x=Math.sin(i*2.3+clock*.6)*.6;
    const rise=.23+.12*Math.sin(clock*1.7+i*4);
@@ -424,7 +431,7 @@ const GlacierTailor=(()=>{
    ctx.quadraticCurveTo(x+.023,-rise*.37,x-.04,.01);ctx.fill();
   }
   ctx.restore();
-  ctx.save();ctx.fillStyle='#ffffff';ctx.lineWidth=Math.max(.75,H*.004);
+  ctx.save();ctx.fillStyle=santa?'#ff4848':'#ffffff';ctx.lineWidth=Math.max(.75,H*.004);
   for(let i=0;i<24;i++){
    let u=(clock*(.10+.016*(i%6))+i*.618034)%1;
    if(plum)u=1-u;
@@ -441,7 +448,7 @@ const GlacierTailor=(()=>{
     }
     ctx.fill();
    }else{
-    ctx.strokeStyle='#e9ffff';ctx.beginPath();
+    ctx.strokeStyle=santa?'#fff2dd':'#e9ffff';ctx.beginPath();
     for(let j=0;j<6;j++){
      ctx.moveTo(0,0);ctx.lineTo(0,r*2);ctx.moveTo(-r*.61,r*1.7);ctx.lineTo(0,r);ctx.lineTo(r*.61,r*1.7);ctx.rotate(Math.PI/3);
     }

@@ -95,7 +95,7 @@ async function stage(missing){
    width=280;height=146;naturalWidth=280;naturalHeight=146;complete=true;
    set src(url){
     this.url=url;
-    if(url.startsWith('rpg/souls/')||url.startsWith('rpg/glacier/items/')){
+    if(url.startsWith('rpg/souls/')||url.startsWith('rpg/glacier/items/')||url.includes('/santa')){
      const original=image(url.split('?')[0]);
      this.width=this.naturalWidth=original.naturalWidth;
      this.height=this.naturalHeight=original.naturalHeight;
@@ -112,7 +112,7 @@ async function stage(missing){
   section('const heroHeights=','const contactPatch='),'shoreView={deckY:720,anglerHeight:230};',
   section('function castMotion()','function animateCamera('),section('const victoryGrips=','function paintAngler('),
   section('let equippedView;','function drawStage('),
-  '({BabaArt,GlacierTailor,SoulOutfit,SnowOutfit,WingArt,GripArt,heroHeights})'
+  '({BabaArt,GlacierTailor,SoulOutfit,SnowOutfit,SantaOutfit,WingArt,GripArt,heroHeights})'
  ].join('\n'),v);
  await libs.SoulOutfit.ready();
  libs.BabaArt.image=image;
@@ -528,6 +528,45 @@ test('an unavailable snow layer never clears the original figure or changes the 
    const p={hero,front:true,feet:[[.3,1],[.7,1]]};
    assert.equal(SnowOutfit.dyeFor(p),undefined);
    assert.equal(SnowOutfit.heelContacts(p),p.feet);
+  }
+ }
+});
+
+test('Santa needs only shirt and pants for the red aurora, casting body, shadows, portraits and sleeves',async()=>{
+ const {v,paint,GlacierTailor:T,SantaOutfit:S,BabaArt}=await stage();
+ assert.equal(await S.ready(),true);
+ const shadow=vm.runInContext(section('function castShadow(','// Normalized sea-surface')+'\ncastShadow',v);
+ v.clipPier=()=>{};v.contactPatch={};
+ const auras=[],shadows=[];
+ T.aurora=(ctx,p,t,reduced,witch,santa)=>auras.push([witch,santa]);
+ BabaArt.silhouette=(img,body)=>{shadows.push(body)};
+ const material=BabaArt.material;
+ BabaArt.material=(img,scene,strength,dye)=>{material(img,scene,strength,dye);return dye||img};
+ for(const hero of Object.keys(RPG.heroes)){
+  v.c={hero,shirt:'santaShirt',pants:'santaPants',slots:[]};
+  v.BABA.assets[hero]=image('rpg/art/'+hero+'.webp');
+  assert.equal(RPG.snowCount(v.c),0);
+  const sleeves=T.fightSleeves(v.c);
+  assert.equal(typeof sleeves?.staff,'function');
+  assert.notEqual(sleeves,T.sleeves[hero]);
+  assert.equal(image('rpg/hands/sleeves/santa.webp').naturalHeight,502);
+  for(const [phase,time] of [['ready',0],['waiting',.03],['waiting',.3],['waiting',.52],['waiting',.9],['outcome',1]]){
+   v.phase=phase;v.castAge=time;
+   const p=v.anglerPose(),dye=S.dyeFor(p);
+   assert.equal(typeof dye,'function');
+   assert.equal(p.front,phase==='outcome');
+   assert.ok(S.heelContacts(p).length);
+   paint.length=0;shadow(p);v.drawFigure(p);
+   assert.equal(shadows.pop(),dye);assert.equal(paint.at(-1).dye,dye);
+   assert.deepEqual(auras.pop(),[false,true]);
+   for(const slot of ['shirt','pants']){
+    const id=v.c[slot];v.c[slot]=null;
+    assert.equal(T.fightSleeves(v.c),undefined);
+    shadow(p);v.drawFigure(p);
+    assert.equal(shadows.pop(),p.img);assert.equal(paint.at(-1).dye,undefined);
+    assert.equal(auras.length,0);
+    v.c[slot]=id;
+   }
   }
  }
 });

@@ -166,6 +166,26 @@ for(const [limit,abandoned] of [[4,false],[5,false],[6,true],[6,false]]){
   });
 }
 
+test('darkSea settles the Santa set only on success, using the equipped pair at entry',async()=>{
+  for(const limit of [5,6]){
+    const {call,hero,writes}=fixture(97,{...shop97,rod:'deepSeaRod',reel:'rainbowReel',
+      shirt:'santaShirt',pants:'santaPants',
+      bag:{santaShirt:1,santaPants:1}});
+    const first=await call('start');
+    const {g,trace}=play(first.catch.dark,limit);
+    assert.equal(g.caught.length,limit);
+    hero().pants=null;
+    const amount=g.caught.reduce((sum,f)=>sum+Math.floor(RPG.fishPrice(f,g.config.price)/5),0);
+    assert.ok(amount>0);
+    for(let i=0;i<2;i++){
+      const result=await call('darkFinish',{trace,abandoned:false,coins:99999});
+      assert.equal(result.completed,limit===6);
+      assert.equal(hero().coins,limit===6?amount:0);
+    }
+    assert.deepEqual(writes,['start','darkFinish']);
+  }
+});
+
 test('darkSea book XP uses the cast snapshot and successful replay exactly once for the hero and trip pet',async()=>{
   for(const [limit,abandoned,prior] of [[5,false,4],[6,true,4],[6,false,0],[6,false,4],[6,false,9]]){
     const {call,state,hero,writes}=fixture(97,{...shop97,book:prior,slots:['a6',null,null,null],

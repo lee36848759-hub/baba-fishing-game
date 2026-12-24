@@ -186,7 +186,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const price=RPG.fishPrice(fish,cfg.price);
   // Both timed courses replay the cast-time event, including paired catches.
   fish.price=cfg.bungman?price*2:price;
-  fish.coinBonus=Math.floor(price*.05*(cfg.metal??0))+(cfg.shorts?Math.floor(price/10):0);
+  fish.coinBonus=RPG.landingCoinBonus(cfg.angler,price,cfg.metal??0,!!cfg.shorts);
   return {index,fish};
  }
  function entry(c,rand,bonuses={}){

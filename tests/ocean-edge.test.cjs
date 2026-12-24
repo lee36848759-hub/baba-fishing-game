@@ -77,6 +77,64 @@ test('rank reads and rejected starts for an outdated client or Lv139 never take 
  assert.match((await high.call('start',{darkRules:0})).error,/새로고침/);
  assert.equal(high.commits.length,0);
 });
+
+test('Santa coins use both worn pieces at cast time and settle once even if clothing changes',async()=>{
+ const location='fishing',shirt='santaShirt',pants='santaPants';
+ for(const pieces of [[],[shirt],[pants],[shirt,pants]]){
+  const {call,commits}=fixture(1,.375,{rod:null,reel:null,jig:'j0',stats:[0,0,0,0],
+   bag:{j0:1,[shirt]:1,[pants]:1}});
+  const dress=(op,id)=>call('rpg',{op,id,requestId:crypto.randomUUID()});
+  for(const id of pieces)assert.ok((await dress('equip',id)).ok);
+  const first=await call('start',{location,shirt,pants});
+  const c=RPG.current(first.rpg),fish=first.catch;
+  assert.equal(RPG.rodLimit(c),RPG.rodLimit({...c,shirt:null,pants:null}));
+  assert.equal(c.coins,0);
+  const expected=pieces.length===2?Math.floor(RPG.fishPrice(fish)/5):0;
+  assert.equal(fish.coinBonus,expected);
+  if(pieces.length===2)assert.ok((await dress('unequip',shirt)).ok);
+  else for(const id of [shirt,pants])if(!pieces.includes(id))assert.ok((await dress('equip',id)).ok);
+  for(let i=0;i<2;i++){
+   const result=await call('saveCatch',{location,coinBonus:99999});
+   const after=RPG.current(result.rpg);
+   assert.equal(after.coins,expected);
+   assert.equal(after.fish[0].price,fish.price);
+   assert.equal(after.bag[shirt],1);
+   assert.equal(after.bag[pants],1);
+  }
+  assert.equal(commits.filter(v=>v.op==='saveCatch').length,1);
+ }
+});
+
+function playOcean(config){
+ const g=T.create(config),trace=[];
+ let paired=false;
+ while(g.t<T.ticks){
+  let bits=['warning','rush'].includes(T.stage(g))?2:1;
+  if(!g.wait&&g.charge>=g.config.cooldown)bits|=4;
+  if(bits!==g.mode)trace.push([g.t,bits]);
+  const count=g.caught.length;
+  T.step(g,bits);
+  if(g.caught.length-count===2)paired=true;
+ }
+ return {g,trace,paired};
+}
+
+test('ocean replay pays the Santa bonus for every verified fish, including paired catches',async()=>{
+ const {call,commits}=fixture(140,.25,{shirt:'santaShirt',pants:'santaPants',
+  bag:{santaShirt:1,santaPants:1},jig:'lureJig',slots:['metalNecklace',null,null,null]});
+ const first=await call('start'),{g,trace,paired}=playOcean(first.catch.dark);
+ assert.ok(paired&&g.caught.length>=5);
+ const expected=g.caught.reduce((sum,f)=>{
+  const price=RPG.fishPrice(f,g.config.price);
+  return sum+Math.floor(price*.05)+Math.floor(price/5);
+ },0);
+ for(let i=0;i<2;i++){
+  const result=await call('oceanFinish',{trace,abandoned:false,endTick:T.ticks,coins:99999});
+  assert.equal(RPG.current(result.rpg).coins,expected);
+ }
+ assert.equal(commits.length,2);
+});
+
 test('server replays the full 90 seconds exactly once, including paired catches, and ignores client totals',async()=>{
  const {call,commits}=fixture(140,.375,{slots:['a6',null,null,null],book:4});
  const entry=await call('start');
@@ -88,13 +146,7 @@ test('server replays the full 90 seconds exactly once, including paired catches,
  const finish=extra=>call('oceanFinish',{abandoned:false,endTick:T.ticks,trace:[],...extra});
  assert.equal((await finish({endTick:T.ticks-1})).error,'INVALID_DARK_INPUT');
  assert.equal((await finish({trace:[[-1,3]]})).error,'INVALID_DARK_INPUT');
- const g=T.create(entry.catch.dark),trace=[];
- while(g.t<T.ticks){
-  let bits=['warning','rush'].includes(T.stage(g))?2:1;
-  if(!g.wait&&g.charge>=g.config.cooldown)bits|=4;
-  if(bits!==g.mode)trace.push([g.t,bits]);
-  T.step(g,bits);
- }
+ const {g,trace}=playOcean(entry.catch.dark);
  assert.ok(g.caught.length>=5);
  const r=await finish({trace,totalWeight:999999,xp:999,count:123,book:999,bookXp:999});
  assert.equal(r.count,g.caught.length);assert.equal(r.totalWeight,T.weight(g.caught));

@@ -405,14 +405,14 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   for(let slot=0;slot<4;slot++)await gameApi('rpg',{op:'clear',id:null,slot});
   const types=new Set(['rod','reel','jig','hat','shirt','pants','boots','acc']);
   const ids=Object.keys(RPG.goods).filter(id=>types.has(RPG.goods[id].type));
-  assert.equal(ids.length,287);assert.ok(ids.includes('robinsonBelt'));assert.ok(ids.includes('oceanCompass'));
+  assert.equal(ids.length,289);assert.ok(ids.includes('robinsonBelt'));assert.ok(ids.includes('oceanCompass'));
   for(const family of Object.keys(RPG.epicEquipment)){
    const rolls=[1-Number.EPSILON,.70,.50,.10].map(r=>RPG.rollEpic(family,()=>r));
    assert.deepEqual(rolls.map(id=>RPG.goods[id].grade),['S','A','B','C']);
    ids.push(...rolls);
   }
   for(const kind of Object.keys(RPG.canalItems))ids.push(RPG.rollCanalItem(kind,()=>.5));
-  assert.equal(new Set(ids).size,323);
+  assert.equal(new Set(ids).size,325);
   for(const id of ids){
    const key=id==='nasrNecklace'&&stage===0?id:RPG.grantItemKey(id,stage);
    if(!key)continue;
@@ -430,8 +430,8 @@ test('trial equips every catalog item and rolled epic grade with every permitted
   assert.deepEqual(calls,['status']);assert.equal(saved.size,0);
   assert.equal(JSON.stringify(real),before);
  }
- // 282 upgradeable pieces × 8 stages, plus 41 fixed items.
- assert.equal(checks,2297);
+ // 282 upgradeable pieces × 8 stages, plus 43 fixed items.
+ assert.equal(checks,2299);
 });
 
 test('every wearable option is selectable in its own test gear category, including both starters',()=>{
@@ -444,11 +444,11 @@ test('every wearable option is selectable in its own test gear category, includi
  }));
  const available=new Set(entries);
  assert.equal(entries.length,available.size);
- assert.equal(available.size,325);assert.ok(available.has('nasrNecklace'));assert.ok(available.has('robinsonBelt'));assert.ok(available.has('oceanCompass'));
+ assert.equal(available.size,327);assert.ok(available.has('nasrNecklace'));assert.ok(available.has('robinsonBelt'));assert.ok(available.has('oceanCompass'));
  for(const kind of Object.keys(RPG.canalItems)){
   assert.equal(entries.filter(id=>RPG.goods[id]?.canalKind===kind).length,1,kind);
  }
- for(const id of ['ignionHat','ignionShirt','ignionPants','ignionBoots',...RPG.soulGear])assert.ok(available.has(id),id);
+ for(const id of ['santaShirt','santaPants','ignionHat','ignionShirt','ignionPants','ignionBoots',...RPG.soulGear])assert.ok(available.has(id),id);
  assert.ok(available.has('starterRod')&&available.has('starterReel'));
  for(const [id,g] of Object.entries(RPG.goods)){
   assert.equal(available.has(id),['rod','reel','jig','acc','hat','shirt','pants','boots'].includes(g.type),id);

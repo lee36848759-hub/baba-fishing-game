@@ -1,8 +1,15 @@
 'use strict';
-// A four-piece winter suit fitted to the existing figure and its four
+// Both winter suits are fitted to the existing figure and its four
 // casting cells. The face, hands, rod socket and deck coordinates never scale
 // with an item. The front and rear panels share one transparent texture.
-const SnowOutfit=(()=>{
+function winterOutfit(santa=false){
+ // Separate image and paint caches let the player swap presets while
+ // textures decode. Santa's hat and boots are cosmetic parts of the suit.
+ const textures=santa?{
+  snowHat:['rpg/santa/caps.webp',840,343],snowShirt:['rpg/apparel/santaShirt.webp',360,360],
+  snowPants:['rpg/apparel/santaPants.webp',360,360],snowBoots:['rpg/santa/boots.webp',360,360],
+  parka:['rpg/santa/coat.webp',840,420]
+ }:null;
  const layers={},painters=new Map();
  let loading,complete=false,retryAt=0;
  function ready(){
@@ -11,9 +18,10 @@ const SnowOutfit=(()=>{
   loading=Promise.all(names.map(async name=>{
    if(layers[name])return;
    const img=new Image();
-   img.src=GlacierTailor.icon(name);
+   const [src,w,h]=textures?.[name]??[GlacierTailor.icon(name),name==='parka'?840:360,name==='parka'?420:360];
+   img.src=src;
    await img.decode();
-   if(img.naturalWidth!==(name==='parka'?840:360)||img.naturalHeight!==(name==='parka'?420:360))
+   if(img.naturalWidth!==w||img.naturalHeight!==h)
     throw Error('Unexpected winter garment size');
    layers[name]=img;
   })).then(()=>{complete=true;return true},()=>{
@@ -148,7 +156,7 @@ const SnowOutfit=(()=>{
  }
  // Fit the left embroidered panel to each thigh, reversing its grain
  // for the right side. Keep the fold at the knee through every cast.
- const legPanel=[[54,108,178],[85,93,178],[125,85,178],[166,79,177],[194,74,172],[214,75,164],[235,67,171],[245,68,171],[263,76,161],[279,80,158]];
+ const legPanel=santa?[[54,97,178],[85,89,178],[125,81,177],[166,69,174],[194,67,168],[214,68,158],[235,60,165],[245,62,166],[263,68,162],[279,73,158]]:[[54,108,178],[85,93,178],[125,85,178],[166,79,177],[194,74,172],[214,75,164],[235,67,171],[245,68,171],[263,76,161],[279,80,158]];
  function legTrouser(ctx,hip,waist,knee,bend,cuff,top,d,mirror){
   const end=top+d*.69;
   const points=[[waist,hip,.62],[waist+(bend-waist)*.39,hip+(knee-hip)*.39,1.55],
@@ -168,7 +176,7 @@ const SnowOutfit=(()=>{
   }
   path.closePath();
   ctx.save();ctx.strokeStyle='#532d20';ctx.lineWidth=d*.085;ctx.lineJoin='round';ctx.stroke(path);
-  ctx.clip(path);ctx.fillStyle='#c9bcae';ctx.fill(path);
+  ctx.clip(path);ctx.fillStyle=santa?'#780817':'#c9bcae';ctx.fill(path);
   if(mirror)ctx.scale(-1,1);
   const s=mirror?-1:1,scale=Math.abs(ctx.getTransform().d);
   for(let a=Math.floor(waist*scale),j=1,u=1;a<end*scale;a++){
@@ -190,10 +198,10 @@ const SnowOutfit=(()=>{
  // The inventory boot is empty. Its inner opening and far rim must
  // never cover the calf. Clip the visible fur to a single curved edge
  // on the camera side, for both the frontal and reversed boot poses.
- const nearFur='M182 65 Q186 42 201 37 Q221 52 252 54 Q284 54 315 39 Q341 37 348 68';
- const bootLower='L358 359H138L139 326L147 304L156 289L188 265L193 228L198 149L196 119';
- const bootEdge='L197 106Q182 99 182 65Z';
- const bootBand='L352 114L337 126L303 148L287 130L255 140L228 160L204 132'+bootEdge;
+ const nearFur=santa?'M177 71Q182 45 207 40Q254 64 333 37Q350 41 351 68':'M182 65 Q186 42 201 37 Q221 52 252 54 Q284 54 315 39 Q341 37 348 68';
+ const bootLower=santa?'L347 96L325 158L331 274L306 309L208 357H126L128 310L145 285L194 257L205 207L201 115':'L358 359H138L139 326L147 304L156 289L188 265L193 228L198 149L196 119';
+ const bootEdge=santa?'L196 106Q176 96 177 71Z':'L197 106Q182 99 182 65Z';
+ const bootBand=santa?'L345 91L327 99L317 139L276 149L262 167L242 151L204 137'+bootEdge:'L352 114L337 126L303 148L287 130L255 140L228 160L204 132'+bootEdge;
  // Use the right boot on the item plate, reflected for the other foot.
  // In rear views the heel and leather sole hide the decorated toe.
  function legBoot(ctx,a,center,top,d,mid,width,bottom,dir){
@@ -219,11 +227,12 @@ const SnowOutfit=(()=>{
     ?'M-1 0H1V.5Q.12 .86 -1 .54Z':'M-1 0H1V.57Q0 1 -1 .57Z'));
    const back=new Path2D('M-.49 .32L.51 .32Q.39 .62 .49 .74Q.56 .79 .52 .94Q0 .97 -.53 .925Q-.46 .81 -.51 .75Q-.44 .46 -.49 .32Z');
    const leather=ctx.createLinearGradient(-.55,0,.54,0);
-   for(const [i,col] of ['#775338','#d6bea3','#fff6e6','#efdfc6','#795640'].entries())leather.addColorStop(i/4,col);
+   const hide=santa?['#1c1110','#493029','#78503e','#39211b','#150d0b']:['#775338','#d6bea3','#fff6e6','#efdfc6','#795640'];
+   for(const [i,col] of hide.entries())leather.addColorStop(i/4,col);
    ctx.fillStyle=leather;ctx.fill(back);
    ctx.lineWidth=.042;ctx.strokeStyle='#674027';ctx.stroke(back);
    ctx.save();ctx.clip(back);
-   ctx.globalAlpha=.48;ctx.drawImage(layers.snowPants,121,115,43,108,-.51,.29,1.05,.66);ctx.globalAlpha=1;
+   ctx.globalAlpha=santa ? .12 : .48;ctx.drawImage(layers.snowPants,121,115,43,108,-.51,.29,1.05,.66);ctx.globalAlpha=1;
    ctx.fillStyle='#9d6a35';ctx.fillRect(-.036,.37,.072,.57);
    ctx.fillStyle='#fae3a9';ctx.fillRect(-.015,.37,.03,.57);
    for(const v of [.49,.67]){
@@ -245,7 +254,7 @@ const SnowOutfit=(()=>{
   // Opaque lining behind the seam, inside the calf silhouette. Keep
   // the outside of the fur soft without exposing the scene through it.
   ctx.globalCompositeOperation='destination-over';
-  ctx.fillStyle='#c9bcae';
+  ctx.fillStyle=santa?'#6c0f17':'#c9bcae';
   ctx.fillRect(-d*.39,-d*.15,d*.78,height*.32+d*.15);
   ctx.restore();
   if(lifted){
@@ -375,7 +384,8 @@ const SnowOutfit=(()=>{
     ctx.save();ctx.translate(ax,ay);ctx.rotate(Math.atan2(ax-bx,by-ay));
     const r=width/2;
     const g=ctx.createLinearGradient(-r,0,r,0);
-    ['#785540','#d0bfb2','#fff6e8','#ecdcc9','#8a6850'].forEach((c,k)=>g.addColorStop(k/4,c));
+    const fabric=santa?['#4f0012','#911021','#e12c31','#a20c1f','#4a0819']:['#785540','#d0bfb2','#fff6e8','#ecdcc9','#8a6850'];
+    fabric.forEach((c,k)=>g.addColorStop(k/4,c));
     ctx.fillStyle=g;ctx.strokeStyle='#59402f';ctx.lineWidth=width*.035;
     ctx.beginPath();ctx.arc(0,0,r*.93,Math.PI,Math.PI*2);
     if(upper)ctx.arc(0,long,r*.91,0,Math.PI);
@@ -452,7 +462,9 @@ const SnowOutfit=(()=>{
   const [x,y,w,edge,end,angle=0]=headFit[hero][i],hat=layers.snowHat;
   ctx.save();
   // Exclude loose locks and sunglasses above the replacement crown.
-  if(hero==='nami'||hero==='robin'||(!i&&(hero==='sanji'||hero==='zoro'))){
+  if(santa){
+   ctx.beginPath();ctx.rect(0,y+(edge-y)*.62,350,250);ctx.clip();
+  }else if(hero==='nami'||hero==='robin'||(!i&&(hero==='sanji'||hero==='zoro'))){
    ctx.beginPath();ctx.rect(0,y+(hero==='nami'?21:15),350,250);ctx.clip();
   }
   // Back fur fills the narrow space the deep brim used to hide.
@@ -471,6 +483,21 @@ const SnowOutfit=(()=>{
   ctx.restore();
   ctx.save();
   ctx.translate(x,(edge+y)*.5);ctx.rotate(angle);ctx.translate(0,(y-edge)*.5);
+  if(santa){
+   // Place the white band at the brow. Exclude the hollow underside
+   // of the front cap, leaving the pom-pom outside the face cutout.
+   // Keep the tip inside narrow sprites, including the tilted antlers.
+   const small=hero==='chopper',narrow=hero==='sanji'&&i===1;
+   const capWidth=small?[140,107,139,139,151,128][i]:narrow?65:w;
+   ctx.translate(small?[-4,4,0,0,0,0][i]:narrow?12:0,0);
+   ctx.scale(capWidth/300,(edge-y)/(i?296:224));
+   ctx.translate(i?-680:-161,0);
+   if(!i)ctx.clip(new Path2D('M0 0H420V343H289L296 265Q274 260 244 243Q160 208 69 251L33 276H0Z'));
+   ctx.drawImage(hat,i?420:0,0,420,343,i?420:0,0,420,343);
+   ctx.restore();
+   if(hero==='chopper')restore(headAntlers[i]);
+   return;
+  }
   ctx.scale(w/260,1);ctx.translate(-176,0);
   // Leave the centre of the ear flaps open for the wearer's face.
   for(const sign of [-1,1]){
@@ -557,4 +584,5 @@ const SnowOutfit=(()=>{
  }
  function heelContacts(p){return complete&&coatFits[p.hero]?winterFeet(p):p.feet}
  return {ready,dyeFor,heelContacts};
-})();
+}
+const SnowOutfit=winterOutfit(),SantaOutfit=winterOutfit(true);
