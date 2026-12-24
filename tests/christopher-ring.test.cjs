@@ -51,11 +51,11 @@ test('a separate 0.06% roll on all waters leaves existing common and chained rew
   assert.equal(count,loc==='poseidonSea'?3:loc==='blackRoad'?2:1,loc);
  }
 });
-test('each hook rolls separately at the ordinary or doubled boss boundary, before forge stones',()=>{
+test('each hook rolls separately at the ordinary or boosted boss boundary, before forge stones',()=>{
  for(const boss of [false,true])for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]]){
   const {s,c}=player(50);c.jig='lureJig';
   const cast=rand=>R.roll(s,'fishing',waters,profiles,rand,false,()=>.99);
-  const opening=boss?0:.02,threshold=boss?.0012:.0006;
+  const opening=boss?0:.02,threshold=boss?.0018:.0006;
   let draws=0;cast(()=>{draws++;return opening});
   const queue=Array(draws-4).fill(opening).concat([threshold-a*1e-9,threshold-b*1e-9,.99,.99]);
   const f=cast(()=>queue.shift());

@@ -7,8 +7,8 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const context = vm.createContext({ console });
 vm.runInContext(
-  fs.readFileSync(path.join(root, 'rpg/model.js'), 'utf8') + '\n' +
-  fs.readFileSync(path.join(root, 'rpg/fish.js'), 'utf8') +
+  ['model','fish','ghost/species','crystal/species','castle/species','glacier/species','witch/species']
+    .map(file=>fs.readFileSync(path.join(root,'rpg',file+'.js'),'utf8')).join('\n') +
   '\n;globalThis.subject = { RPG, waters, profiles };',
   context,
 );
@@ -119,13 +119,31 @@ test('actual ordinary and boss catches use the two-gem outcome without an extra 
     for (const boss of [false, true]) {
       assert.equal(
         gemsOf(rolled(location, { boss, remainingDraw: MAX_RANDOM }).fish).length,
-        chances[location] * (boss ? 2 : 1) >= 1 ? 2 : 0,
+        chances[location] * (boss ? 3 : 1) >= 1 ? 2 : 0,
         `${location}: maximum valid random value on ${boss ? 'boss' : 'ordinary'} catch`,
       );
     }
   }
   for (const location of lowerPoints) {
     assert.equal(gemsOf(rolled(location, { boss: true }).fish).length, 0, `${location}: lower-point boss`);
+  }
+});
+
+test('summoned bosses gain 50% on their own gem pair rate without changing the source pool',()=>{
+  const state=makeState();
+  RPG.current(state).xp=RPG.xpForLevel(150);
+  for(const [source,rate] of Object.entries({
+    kingdom:.792,lighthouse:.792,sunkenGate:.96624,blackSea:.96624,dreamIsland:1,
+  })){
+    const name=waters[source][0];
+    for(const draw of [rate-1e-10,Math.min(MAX_RANDOM,rate+1e-10)]){
+      const fish=RPG.roll(state,'witchIsland',waters,profiles,()=>draw,false,()=>.99,name);
+      assert.equal(fish.witchSource,source);
+      assert.equal(fish.boss,true);
+      const gems=gemsOf(fish);
+      assert.equal(gems.length,draw<rate?2:0,source);
+      if(source==='kingdom'||source==='lighthouse')assert.ok(gems.every(id=>ordinaryGems.includes(id)));
+    }
   }
 });
 

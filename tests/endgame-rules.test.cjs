@@ -187,12 +187,35 @@ test('all native bosses including the guard pair can be drawn naturally and keep
   const f=cast(home,draw,waters.volcanoIsland[0]);
   assert.equal(f.kingdomDrops.filter(id=>id==='smithHammer').length,+(draw<.24));
  }
- for(const [draw,id] of [[.00039999,'captainHat'],[.0004,'captainJacket'],[.00159999,'soulNecklace'],[.0016,null]]){
+ for(const [draw,id] of [[.00799999,'captainHat'],[.008,'captainJacket'],[.03199999,'soulNecklace'],[.032,null]]){
   const f=cast(home,draw,waters.ghostIsland[0]);
   assert.equal(f.homeSource,'ghostIsland');
   assert.deepEqual([...(f.kingdomDrops||[])].filter(k=>RPG.captainGear.includes(k)),id?[id]:[]);
  }
  assert.ok(!cast(home,.03).boss);
+});
+
+test('the 0.8% exclusive floor precedes Santa in native waters, Witch Island and Homecoming',()=>{
+ // Each row is a separate draw. Both guards participate in the same encounter.
+ for(const [source,boss,items] of [
+  ['ghostIsland','해적선장',RPG.captainGear],
+  ['crystalGate','유리 고래',RPG.crystalGear],
+  ['crystalCastle','라울',['raulRing']],
+  ['crystalCastle','뮤즈',['museNecklace']],
+  ['glacierRoad','범고래',['orcaTooth']],
+  ['glacierRoad','흰긴수염고래',['whaleWing']]
+ ])for(const point of [source,'witchIsland',home])for(const santa of [false,true]){
+  const {s,c,cast}=setup();
+  c.soulQuest='claimed';s.crystalGateUnlocked=true;
+  if(santa)for(const id of ['santaShirt','santaPants']){c.bag[id]=1;RPG.command(s,'equip',id)}
+  const rate=santa?.024:.008;
+  for(const [i,id] of items.entries())for(const delta of [-1e-10,1e-10]){
+   const f=cast(point,(i+1)*rate+delta,boss);
+   const drops=[...(f.kingdomDrops||[])].map(key=>key.split('_')[0]).filter(key=>items.includes(key));
+   const expected=delta<0?id:items[i+1];
+   assert.deepEqual(drops,expected?[expected]:[],[point,boss,santa,id,delta].join(' '));
+  }
+ }
 });
 
 test('full account journal and hero Lv.200 together unlock one independent, reversible master slot',()=>{

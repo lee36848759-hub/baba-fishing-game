@@ -55,6 +55,9 @@ const RPG = (() => {
  const nativeBossRate=(loc,rate,boss)=>boss&&pointLevels[loc]>=100?itemRate(rate):rate;
  const bossDropFactor=boss=>boss?2:1;
  const bossItemChance=(loc,rate,boss=true)=>itemRate(nativeBossRate(loc,rate,boss),bossDropFactor(boss));
+ // Only shared loot and gems get the additional 50% on a boss hook.
+ const bossCommonFactor=boss=>boss?1.5:1;
+ const commonItemChance=(loc,rate,boss=false)=>itemRate(bossItemChance(loc,rate,boss),bossCommonFactor(boss));
  const witchFragmentChance=itemRate(bossItemChance('witchIsland',.30));
  const machineHeartChance=itemRate(bossItemChance('scientistIsland',.20));
  // Counter eligibility follows the point being fished, including summons.
@@ -83,7 +86,7 @@ const RPG = (() => {
  // One bonus item at most per catch. Each piece has the same base probability.
  function rollCursedGear(loc,bonus,rand,itemLoc=loc,boss=false){
   if(!cursedPoint(loc))return;
-  const chance=bossItemChance(itemLoc,independentDropChance(cursedRate,loc,bonus),boss);
+  const chance=commonItemChance(itemLoc,independentDropChance(cursedRate,loc,bonus),boss);
   const draw=rand();
   return cursedGear.find((_,i)=>draw<(i+1)*chance);
  }
@@ -2720,14 +2723,24 @@ const RPG = (() => {
   }
   return weights;
  }
- // This slot can award at most one item. Double the actual probability
- // after retention, preserving relative odds if the total would exceed 1.
- function rollReward(weights,keep,factor,rand){
+ // One shared slot. Overrides are first, so their existing probabilities
+ // stay fixed while common rewards grow proportionally into unused space.
+ function rollReward(weights,keep,factor,rand,commonFactor,exclusiveCount){
   let total=0;
   for(const entry of weights){
    entry[1]*=keep(entry[0])*factor;
    total+=entry[1];
   }
+  if(commonFactor>1&&total<1){
+   let exclusive=0;
+   for(let i=0;i<exclusiveCount;i++)exclusive+=weights[i][1];
+   const common=total-exclusive;
+   if(common>0){
+    const scale=Math.min(commonFactor,(1-exclusive)/common);
+    for(let i=exclusiveCount;i<weights.length;i++)weights[i][1]*=scale;
+   }
+  }
+  // Already full slots preserve their original normalization.
   let ticket=rand()*Math.max(1,total);
   for(const [id,weight] of weights){ticket-=weight;if(ticket<0)return id;}
   return null;
@@ -2735,18 +2748,19 @@ const RPG = (() => {
  const pointLengthLimits={fishing:60,rocks:100,deep:100};
  const megaChance=.02,ultraChance=.005;
  const ghostMegaChance=megaChance*5,ghostUltraChance=ultraChance*5;
- // The four captain drops get 10x in place of the new 2x boss bonus.
- // Preserve the prior Lv.100 bonus and each location's own roll factor.
- const captainBase=itemRate(nativeBossRate('ghostIsland',.00001,true),10);
- const captainGearChance=itemRate(captainBase);
+ // All ten rare boss-only pieces now start at the 0.8% minimum,
+ // including summoned bosses. Discovery applies once to the final base.
+ const rareBossGearChance=.008;
+ const rareBossRoll=bonus=>rareBossGearChance*cappedTreasureBonus(bonus);
+ const captainGearChance=rareBossGearChance,crystalGearChance=rareBossGearChance;
  function rushGrade(f,suffix=''){
   const grade=f?.ultra?'울트라급':f?.mega?'메가급':'';
   return grade?grade+suffix:'';
  }
  // Final per-piece probability on a successful captain catch. Discovery
  // applies once. One ticket can grant at most one of the four pieces.
- function rollCaptainGear(bonus,rand=Math.random,factor=2){
-  const chance=itemRate(captainBase*cappedTreasureBonus(bonus),factor);
+ function rollCaptainGear(bonus,rand=Math.random){
+  const chance=rareBossRoll(bonus);
   const draw=rand();
   return captainGear.find((_,i)=>draw<(i+1)*chance);
  }
@@ -2754,7 +2768,7 @@ const RPG = (() => {
  function rollCastleDrop(item,bonus,rand,factor=2){
   const pick=rand();
   if(item.boss){
-   if(pick>=itemRate(bossItemChance('crystalCastle',.0005)*cappedTreasureBonus(bonus),factor))return null;
+   if(pick>=rareBossRoll(bonus))return null;
    const kind=item.name==='라울'?'raulRing':'museNecklace';
    return rollGuardAccessory(kind,rand);
   }
@@ -2767,16 +2781,15 @@ const RPG = (() => {
  }
  // Guaranteed crafting part and a separate, discovery-limited accessory draw.
  // Roll on the cast ticket once, then use the saved drops at settlement.
- function rollGlacierDrops(item,bonus,rand=Math.random,factor=2){
+ function rollGlacierDrops(item,bonus,rand=Math.random){
   if(!item.boss)return [];
   const orca=item.name==='범고래';
   const drops=[orca?'whaleLeather':'whaleBaleen'];
-  if(rand()<itemRate(bossItemChance('glacierRoad',.0005)*cappedTreasureBonus(bonus),factor))drops.push(orca?'orcaTooth':'whaleWing');
+  if(rand()<rareBossRoll(bonus))drops.push(orca?'orcaTooth':'whaleWing');
   return drops;
  }
- const crystalBase=bossItemChance('crystalGate',.00001),crystalGearChance=itemRate(crystalBase);
- function rollCrystalGear(bonus,rand=Math.random,factor=2){
-  const chance=itemRate(crystalBase*cappedTreasureBonus(bonus),factor),draw=rand();
+ function rollCrystalGear(bonus,rand=Math.random){
+  const chance=rareBossRoll(bonus),draw=rand();
   const piece=crystalGear.find((_,i)=>draw<(i+1)*chance);
   if(piece==='crystalTiara')return rollGuardAccessory(piece,rand);
   return piece==='crystalBrooch'?broochKey(50+Math.floor(rand()*51)):piece;
@@ -3089,11 +3102,11 @@ const RPG = (() => {
   if(!timedTrial(loc)&&source!=='nasrSea'){
    const ringChance=christopherRingChance(source,encounterBonuses(c,result.luckyBread,master).bonus);
    for(let f=result;f;f=f.nextFight){
-    for(const item of source==='darkSea'?[f]:landedFish(f))if(rand()<bossItemChance(f.witchSource||loc,ringChance,item.boss))(item.kingdomDrops??=[]).push('christopherRing');
+    for(const item of source==='darkSea'?[f]:landedFish(f))if(rand()<commonItemChance(f.witchSource||loc,ringChance,item.boss))(item.kingdomDrops??=[]).push('christopherRing');
    }
    for(let f=result;f;f=f.nextFight){
     const chance=forgeStoneChance(f.sourceLoc||f.loc);
-    for(const item of landedFish(f))if(rand()<bossItemChance(f.witchSource||loc,chance,item.boss))(item.kingdomDrops??=[]).push('forgeStone');
+    for(const item of landedFish(f))if(rand()<commonItemChance(f.witchSource||loc,chance,item.boss))(item.kingdomDrops??=[]).push('forgeStone');
    }
   }
   // Charge once only after all encounters roll successfully. The final
@@ -3268,7 +3281,9 @@ const RPG = (() => {
   const keepChance=Math.min(1,.5*itemDropMultiplier*pointDropBonus(loc));
   const keep=(id,item=first)=>keepRate(id,nativeBossRate(loc,keepChance,item.boss),treasureRate);
   const factorFor=item=>nativeFactor*bossDropFactor(item.boss);
-  const award=(item,id,chance)=>rand()<itemRate(chance*keep(id,item),factorFor(item));
+  const commonFactorFor=item=>factorFor(item)*bossCommonFactor(item.boss);
+  const award=(item,id,chance,factor=factorFor(item))=>rand()<itemRate(chance*keep(id,item),factor);
+  const awardCommon=(item,id,chance)=>award(item,id,chance,commonFactorFor(item));
   const lighthouseChance=cappedBossLootChance(.10*apparelFind);
   let override;
   if(coinBag)override=name==='스킬라'
@@ -3277,7 +3292,8 @@ const RPG = (() => {
   else if(loc==='lighthouse'&&boss)override={ids:['afterglowRod'],chance:lighthouseChance};
   else if(egghead&&boss)override={ids:['metalNecklace'],chance:cappedBossLootChance(.25*bossLootBonus)};
   let reward=road?.harbor||nasr?null:
-   rollReward(rewardWeights(loc,treasureBonus,findBonus,jigFind,override),keep,factorFor(first),rand);
+   rollReward(rewardWeights(loc,treasureBonus,findBonus,jigFind,override),keep,
+    factorFor(first),rand,bossCommonFactor(boss),override?.ids.length??0);
   if(reward==='ambrosia')reward='ambrosia'+(30+Math.floor(rand()*21));
   let part=null;
   if(egghead){
@@ -3287,7 +3303,7 @@ const RPG = (() => {
   }
   let extraDrop=reward?part:null;
   reward??=part;
-  const papaPass=!nasr&&rand()<itemRate(bossItemChance(loc,.12*itemDropMultiplier*pointDropBonus(loc),boss));
+  const papaPass=!nasr&&rand()<itemRate(commonItemChance(loc,.12*itemDropMultiplier*pointDropBonus(loc),boss));
   const randomRodDamage=!road?.boss&&baseId(c.rod)!=='staffUpper'&&rand()<.05?10+Math.floor(rand()*21):0;
   let burstDuration=loc==='kingdom'?kingdomFish[name].burst+rand()*.7:(boss?4.1:2.6)+(boss?1.9:1.4)*rand();
   // A guard pair fights sequentially, without simultaneous hook pressure.
@@ -3317,17 +3333,17 @@ const RPG = (() => {
     if(award(item,'deepSeaRod',Math.min(1,.0003*candidateBonus)))drops.push('deepSeaRod');
     if(award(item,'rainbowReel',Math.min(1,.0003*candidateBonus)))drops.push('rainbowReel');
    }else{
-    if(award(item,'blackKnightRod',blackKnightDropChance*bonus))drops.push('blackKnightRod');
-    if(award(item,'blackKnightReel',blackKnightDropChance*bonus))drops.push('blackKnightReel');
+    if(awardCommon(item,'blackKnightRod',blackKnightDropChance*bonus))drops.push('blackKnightRod');
+    if(awardCommon(item,'blackKnightReel',blackKnightDropChance*bonus))drops.push('blackKnightReel');
    }
    if(loc==='egghead')continue;
-   if(award(item,'blackKnightSpearTip',Math.min(1,blackKnightDropChance*candidateBonus)))drops.push('blackKnightSpearTip');
+   if(awardCommon(item,'blackKnightSpearTip',Math.min(1,blackKnightDropChance*candidateBonus)))drops.push('blackKnightSpearTip');
    if(loc==='sunkenGate'&&item.boss){
     drops.push('whiteHorn');
     if(award(item,'whaleEye',cappedBossLootChance(.03*bonus)))drops.push('whaleEye');
     if(award(item,'rodScroll',cappedBossLootChance(.10*bonus)))drops.push('rodScroll');
    }
-   drops.push(...rollGemDrops(loc,rand,factorFor(item)));
+   drops.push(...rollGemDrops(loc,rand,commonFactorFor(item)));
    if(loc==='kingdom'&&item.boss){
     if(award(item,'secretScroll',cappedBossLootChance(.10*bonus)))drops.push('secretScroll');
     for(const id of ['bladeNecklace','ancientRoyalCrown']){
@@ -3335,8 +3351,7 @@ const RPG = (() => {
     }
    }
   }
-  // Captain, castle, glacier and crystal helpers already scale their own drops.
-  // Pass only the point factor to them. Landing and retries never reroll.
+  // Save exclusive drops once. Landing and retries never reroll.
   for(const item of [first,secondFish]){
    if(!item)continue;
    ensureBossHorn(loc,item);
@@ -3348,18 +3363,18 @@ const RPG = (() => {
     }
    }
    if(kuwa&&rand()<itemRate(.0005*bonus))(item.kingdomDrops??=[]).push('kuwaTreasure');
-   if(glacier&&item.boss)(item.kingdomDrops??=[]).push(...rollGlacierDrops(item,bonus,rand,nativeFactor));
+   if(glacier&&item.boss)(item.kingdomDrops??=[]).push(...rollGlacierDrops(item,bonus,rand));
    // One independent roll on the catch ticket, unaffected by treasure boosts.
    if(loc==='scientistIsland'&&item.boss&&rand()<machineHeartChance)(item.kingdomDrops??=[]).push('machineHeart');
    if(haunted&&item.boss){
-    const piece=rollCaptainGear(bonus,rand,nativeFactor);
+    const piece=rollCaptainGear(bonus,rand);
     if(piece)(item.kingdomDrops??=[]).push(piece);
    }
    if(castle){
     const piece=rollCastleDrop(item,bonus,rand,nativeFactor);
     if(piece)(item.kingdomDrops??=[]).push(piece);
    }else if(crystal&&item.boss){
-    const piece=rollCrystalGear(bonus,rand,nativeFactor);
+    const piece=rollCrystalGear(bonus,rand);
     if(piece)(item.kingdomDrops??=[]).push(piece);
    }
    if(blackSea&&item.boss){

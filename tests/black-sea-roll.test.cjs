@@ -184,32 +184,36 @@ test('road bosses keep native loot tables but apply the level 85 reduction only 
       if(source==='egghead'||source==='lighthouse'){
         const robot=source==='egghead',bossRate=robot?.3125:.1,point=robot?1:1.1;
         const bossItem=robot?'metalNecklace':'afterglowRod';
-        const ordinary=(1-bossRate)*point*2,find=1.25;
+        const ordinary=(1-bossRate)*point*3,find=1.25;
         const lowAccessories=.0082*find;
         const highAccessories=(robot?0:.0008)*find;
         const empty=1-lowAccessories-highAccessories;
         const start=bossRate*point+ordinary*(lowAccessories+highAccessories/2+empty*.0012*find);
         const scrap=ordinary*empty*(.06-.0012)*find;
+        const perJig=ordinary*empty*(1-.06*find)*.001*find;
         if(draw<bossRate*point)expected.drop=bossItem;
         else if(draw>=start&&draw<start+scrap)expected.drop=draw<start+scrap/2?'rustRod':'rustReel';
-        else if(draw>=start+scrap+.003*find*ordinary)expected.drop=null;
+        else if(draw>=start+scrap){
+          const jig=Math.floor((draw-start-scrap)/perJig);
+          expected.drop=['devilJig','lureJig','poseidonShard'][jig]??null;
+        }
         if(robot&&draw>=.012)expected.extraDrop=null;
       }
-      const limits={blackKnightRod:.00033,blackKnightReel:.00033,blackKnightSpearTip:.00033,
+      const limits={blackKnightRod:.000495,blackKnightReel:.000495,blackKnightSpearTip:.000495,
         secretScroll:.11,ancientRoyalCrown:.055,bladeNecklace:.055};
-      if(source==='egghead')for(const id of Object.keys(limits))limits[id]=.0003;
+      if(source==='egghead')for(const id of ['blackKnightRod','blackKnightReel'])limits[id]=.00045;
       if(['egghead','kingdom','lighthouse'].includes(source)&&expected.kingdomDrops)
         expected.kingdomDrops=expected.kingdomDrops.filter(id=>draw<(limits[id]??1));
       expected.announce=RPG.newsItem(expected.drop);
       // Independent treasures use the selected point even for fish from Lv.1.
       if(expected.kingdomDrops)expected.kingdomDrops=expected.kingdomDrops.filter(id=>!RPG.cursedGear.includes(id)&&id!=='christopherRing');
-      const cursedChance=2*RPG.cursedRate;
+      const cursedChance=3*RPG.cursedRate;
       if(draw<3*cursedChance){
         const drops=expected.kingdomDrops??=[];
         const piece=RPG.cursedGear[Math.floor(draw/cursedChance)];
         drops.splice(drops.includes('forgeStone')?drops.indexOf('forgeStone'):drops.length,0,piece);
       }
-      if(draw<2*RPG.christopherRate){
+      if(draw<3*RPG.christopherRate){
         const drops=expected.kingdomDrops??=[];
         drops.splice(drops.includes('forgeStone')?drops.indexOf('forgeStone'):drops.length,0,'christopherRing');
       }

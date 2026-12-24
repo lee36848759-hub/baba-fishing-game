@@ -46,7 +46,7 @@ test('mega threshold is five times the normal rate, a captain is always mega and
   assert.equal(roll(shoal(ticket),.099999).mega,true);
   assert.ok(!roll(shoal(ticket),.10).mega);
  }
- assert.equal(R.captainGearChance,.0004);
+ assert.equal(R.captainGearChance,.008);
  for(const [i,id] of R.captainGear.entries()){
   const draw=(i+.5)*R.captainGearChance;
   assert.equal(R.rollCaptainGear(1,()=>draw),id);
@@ -55,9 +55,9 @@ test('mega threshold is five times the normal rate, a captain is always mega and
   assert.equal(captain.name,'해적선장');assert.ok(!captain.gemPouch);
   assert.deepEqual([...captain.kingdomDrops].filter(id=>R.captainGear.includes(id)),[id]);
  }
- assert.equal(R.rollCaptainGear(1,()=>.0016),undefined);
- assert.equal(R.rollCaptainGear(2,()=>.0031999),'soulNecklace');
- assert.equal(R.rollCaptainGear(2,()=>.0032),undefined);
+ assert.equal(R.rollCaptainGear(1,()=>.032),undefined);
+ assert.equal(R.rollCaptainGear(2,()=>.0639999),'soulNecklace');
+ assert.equal(R.rollCaptainGear(2,()=>.064),undefined);
 });
 
 test('a 1,000 kg ghost pays 200 coins and three gems with replacement, with no sale or price bonus',()=>{
@@ -113,7 +113,7 @@ test('a mixed pair keeps the ordinary fish and pays only for the ghost',()=>{
 });
 
 test('Lv.100 boss bonuses follow the actual hook in a mixed pair, even for global items',()=>{
- for(const firstBoss of [false,true])for(const [pick,ordinary] of [[.0009,'cursedReel'],[.0015,'cursedRing']]){
+ for(const firstBoss of [false,true])for(const [pick,ordinary] of [[.0009,'cursedReel'],[.0015,'cursedRing'],[.00359999,null]]){
   const {c,roll,s}=expedition();
   c.jig='lureJig';
   const pair=rand=>roll(rand,.5,firstBoss?'해적선장':null);
@@ -132,36 +132,36 @@ test('Lv.100 boss bonuses follow the actual hook in a mixed pair, even for globa
   for(const item of R.landedFish(f)){
    const ids=item.kingdomDrops||[];
    for(const id of ['cursedRod','christopherRing','forgeStone'])assert.equal(ids.includes(id),item.boss,id);
-   assert.equal(ids.includes(ordinary),!item.boss);
+   assert.deepEqual([...ids].filter(id=>R.cursedGear.includes(id)),item.boss?['cursedRod']:ordinary?[ordinary]:[]);
   }
   R.land(s,f);
-  for(const id of ['cursedRod',ordinary,'christopherRing','forgeStone'])assert.equal(c.bag[id],1,id);
+  for(const id of ['cursedRod',ordinary,'christopherRing','forgeStone'].filter(Boolean))assert.equal(c.bag[id],1,id);
  }
 });
 
-test('the captain doubles its common reward and pass rates without raising the discovery cap',()=>{
+test('the captain gains 50% on common rewards and caps the pass at one without changing discovery limits',()=>{
  const {roll}=expedition();
- for(const [pick,expected] of [[.959999,true],[.96,false]]){
-  assert.equal(roll(()=>pick,.5,'해적선장').papaPass,expected);
+ for(const pick of [.959999,.96,1-Number.EPSILON]){
+  assert.equal(roll(()=>pick,.5,'해적선장').papaPass,true);
  }
- // 0.2% base × 1.25 boss discovery × full retention × 2 global × 2 boss.
- for(const [ticket,id] of [[.01-1e-12,'a0'],[.01+1e-12,'a1']]){
+ // 0.2% base × 1.25 boss discovery × full retention × 2 global × 2 boss × 1.5.
+ for(const [ticket,id] of [[.015-1e-12,'a0'],[.015+1e-12,'a1']]){
   const rolls=[.9,.9,.9,ticket];
   assert.equal(roll(()=>rolls.shift()??.9,.5,'해적선장').drop,id);
  }
  for(const bonus of [15,30]){
-  const end=.0004*15*4;
+  const end=.008*15*4;
   assert.equal(R.rollCaptainGear(bonus,()=>end-1e-9),'soulNecklace');
   assert.equal(R.rollCaptainGear(bonus,()=>end),undefined);
  }
 });
 
-test('Santa triples each 10x captain piece once and leaves the encounter chance unchanged',()=>{
+test('Santa triples each 0.8% captain piece once and leaves the encounter chance unchanged',()=>{
  for(const parts of [[],['santaShirt'],['santaPants'],['santaShirt','santaPants']]){
   const {c,s,roll}=expedition();
   for(const id of parts){c.bag[id]=1;R.command(s,'equip',id)}
   assert.equal(R.bossChance(c,island),.01);
-  const rate=parts.length===2?.0012:.0004;
+  const rate=parts.length===2?.024:.008;
   for(const [i,id] of R.captainGear.entries()){
    for(const delta of [-1e-10,1e-10]){
     const f=roll(()=>(i+1)*rate+delta,.99,'해적선장');

@@ -119,6 +119,32 @@ test('robot boss doubles the necklace and the independent parts roll',()=>{
   assert.equal(fish.extraDrop,null);
 });
 
+test('a 50% common increase preserves the lighthouse rod even when the slot fills up',()=>{
+  // Empty space, a slot newly saturated by the common bonus, and one
+  // already saturated under Santa have different available capacities.
+  for(const [apparel,find,configure] of [
+    [1,1.25,()=>{}],
+    [2,3.75,c=>{c.boots='captainBoots';c.slots[0]='keeperScale'}],
+    [3,3.75,c=>{c.shirt='santaShirt';c.pants='santaPants'}]
+  ]){
+    const pick=draw=>roll('lighthouse',{boss:true,configure,rewardDraws:[draw]}).fish.drop;
+    const replace=.1*apparel,retained=2.2;
+    const common=retained*(1-replace)*(1-(1-.009*find)*(1-.06*find)*(1-.003*find));
+    const rod=retained*replace/Math.max(1,retained*replace+common);
+    const room=Math.min(common*1.5,1-rod);
+    const scale=retained*(1-replace)*find*room/common;
+    for(const [end,left,right] of [
+      [rod,'afterglowRod','a0'],[rod+.002*scale,'a0','a1'],
+      [rod+room-.001*(1-.009*find)*(1-.06*find)*scale,'lureJig','poseidonShard']
+    ]){
+      assert.equal(pick(end-EPSILON),left);
+      assert.equal(pick(end+EPSILON),right);
+    }
+    assert.equal(pick(rod+room-EPSILON),'poseidonShard');
+    if(rod+room<1-EPSILON)assert.equal(pick(rod+room+EPSILON),null);
+  }
+});
+
 test('the rod scroll has a 22% drop threshold and both materials can be used to forge a rod without treasure news', () => {
   for(const id of ['whiteHorn','rodScroll']){
     assert.equal(RPG.goods[id].type,'part');
@@ -213,13 +239,21 @@ test('Dream Island guardian relics share a 13.2 percent final roll', () => {
   }
 });
 
-test('Fishing Papa pass odds include point bonuses and double again only on a boss', () => {
+test('the shared spear tip gets the boss bonus while Dream-only weapons retain their rates',()=>{
+  for(const draw of [.00066-EPSILON,.00066+EPSILON,.00099-EPSILON,.00099+EPSILON]){
+    const {kingdomDrops}=roll('dreamIsland',{boss:true,fallback:draw}).fish;
+    for(const id of ['deepSeaRod','rainbowReel'])assert.equal(kingdomDrops.includes(id),draw<.00066,id);
+    assert.equal(kingdomDrops.includes('blackKnightSpearTip'),draw<.00099);
+  }
+});
+
+test('Fishing Papa passes get the extra 50% only on a boss and cap at one', () => {
   for (const location of [...lowPoints, ...highPoints]) {
     const chance = location === 'dreamIsland' ? 0.528 : highPoints.includes(location) ? 0.264 : 0.24;
     for (const [draw, expected] of [[chance - EPSILON, true], [chance + EPSILON, false]]) {
       assert.equal(roll(location, { fallback: draw }).fish.papaPass, expected, location);
     }
-    const threshold = Math.min(1, chance * 2);
+    const threshold = Math.min(1, chance * 3);
     for (const draw of [threshold - EPSILON, Math.min(1 - EPSILON, threshold + EPSILON)]) {
       assert.equal(roll(location, { boss: true, fallback: draw }).fish.papaPass, draw < threshold, location);
     }
@@ -441,13 +475,15 @@ test('the harbor shop sells a biscuit pouch for 25,000 coins from level one', ()
   assert.equal(hero.bag.biscuitPouch, 1);
 });
 
-test('the gate doubles the boss threshold only for its own hook on a mixed double hit',()=>{
+test('only the boss hook receives the extra 50% on shared weapons on a mixed double hit',()=>{
   const options={configure:hero=>{hero.jig='lureJig'}};
-  for(const draw of [.000165-EPSILON,.000165+EPSILON,.00033-EPSILON,.00033+EPSILON]){
+  for(const draw of [.000165-EPSILON,.000165+EPSILON,.000495-EPSILON,.000495+EPSILON]){
     const fish=roll('sunkenGate',{...options,fallback:draw}).fish;
     assert.ok(fish.doubleHit);
     assert.ok(!fish.boss && fish.secondFish.boss);
-    assert.equal(fish.kingdomDrops.includes('blackKnightRod'),draw<.000165);
-    assert.equal(fish.secondFish.kingdomDrops.includes('blackKnightRod'),draw<.00033);
+    for(const id of ['blackKnightRod','blackKnightReel','blackKnightSpearTip']){
+      assert.equal(fish.kingdomDrops.includes(id),draw<.000165,id);
+      assert.equal(fish.secondFish.kingdomDrops.includes(id),draw<.000495,id);
+    }
   }
 });
