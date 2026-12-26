@@ -7,16 +7,16 @@ const {runInNewContext}=require('node:vm');
 const read=path=>readFileSync(join(__dirname,'..',path),'utf8');
 const files=['rpg/model.js','rpg/fish.js','rpg/dark/species.js','rpg/dark/engine.js'];
 const {RPG,T}=runInNewContext(files.map(read).join('\n')+'\n;({RPG,T:DarkTrial})');
-function ticket(equipped=true){
+function legacyTicket(equipped=true){
  const state=RPG.fresh();
  RPG.command(state,'create','nami');
  const c=RPG.current(state);
  Object.assign(c,{xp:RPG.xpForLevel(100),hat:'captainHat',shirt:'captainJacket',pants:'brownShorts',boots:'captainBoots'});
  if(equipped)c.slots[0]='soulNecklace';
- return T.entry(c,()=>.375).dark;
+ return {...T.entry(c,()=>.375).dark,rules:17};
 }
-test('dark trial freezes the complete captain set and transfers matching health percentages per attacker',()=>{
- const cfg=ticket(),g=T.create(cfg);
+test('manual dark trial freezes the complete captain set and transfers matching health percentages per attacker',()=>{
+ const cfg=legacyTicket(),g=T.create(cfg);
  assert.deepEqual([cfg.angler.hat,cfg.angler.shirt,cfg.angler.pants,cfg.angler.boots],
   ['captainHat','captainJacket','brownShorts','captainBoots']);
  assert.equal(Object.hasOwn(cfg.angler,'shirt2'),false);
@@ -44,7 +44,7 @@ test('dark trial freezes the complete captain set and transfers matching health 
  T.step(g,8);assert.equal(g.soul.attempts,1);
 });
 test('old dark tickets with the hat in either top slot replay without modifying the issued ticket',()=>{
- const cfg=ticket(),trace=[[0,9],[16,9],[45,2],[87,1],[166,5]];
+ const cfg=legacyTicket(),trace=[[0,9],[16,9],[45,2],[87,1],[166,5]];
  const expected=T.replay(cfg,trace);
  for(const [shirt,shirt2] of [['captainHat','captainJacket'],['captainJacket','captainHat']]){
   const legacy={...cfg,angler:{...cfg.angler,shirt,shirt2}};
@@ -56,8 +56,8 @@ test('old dark tickets with the hat in either top slot replay without modifying 
   assert.deepEqual(structuredClone(g),structuredClone(expected));
  }
 });
-test('soul pulses can accompany power, wind and drag and replay deterministically without adding a held action',()=>{
- const cfg=ticket(),g=T.create(cfg),trace=[];
+test('legacy soul pulses can accompany power, wind and drag and replay deterministically without adding a held action',()=>{
+ const cfg=legacyTicket(),g=T.create(cfg),trace=[];
  while(g.t<T.ticks){
   let bits=['warning','rush'].includes(T.stage(g))?2:1;
   if(g.charge>=cfg.cooldown)bits|=4;
@@ -72,7 +72,7 @@ test('soul pulses can accompany power, wind and drag and replay deterministicall
  for(const bits of [7,11,15,16])assert.throws(()=>T.replay(cfg,[[0,bits]]),/INVALID_DARK_INPUT/);
 });
 test('legacy and unequipped tickets keep the original trace validation and random stream',()=>{
- const cfg=ticket(false);
+ const cfg=legacyTicket(false);
  for(const ticket of [cfg,{...cfg,v:1}]){
   const g=T.create(ticket),baseline=T.create(ticket);
   assert.equal(g.soul,undefined);

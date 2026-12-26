@@ -67,7 +67,7 @@ const OceanTrial=(()=>{
    xp,bookXp,abandoned,moonScales:0,darkDrops,kingdomDrops:darkDrops,forgeStones};
  }
  const {rules,championChance,megaChance,ultraChance,rushMultiplier,duration,ticks,target,
-  cooldown,entry,create,stage,step,soulReady,replay}=engine;
+  cooldown,entry,create,stage,step,soulReady,validButtons,replay}=engine;
  return {rules,championChance,megaChance,ultraChance,rushMultiplier,rate,duration,ticks,target,
-  cooldown,entry,create,stage,step,soulReady,replay,settle,wave,weight,rewardXp};
+  cooldown,entry,create,stage,step,soulReady,validButtons,replay,settle,wave,weight,rewardXp};
 })();

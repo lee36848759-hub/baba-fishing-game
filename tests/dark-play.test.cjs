@@ -8,7 +8,7 @@ const html=read('index.html');
 const order=Array.from(html.matchAll(/<script src="(rpg\/(?:model|fish|fish-labels|dark\/\w+)\.js)\?/g),m=>m[1]);
 const next=()=>new Promise(resolve=>setImmediate(resolve));
 
-function client({legacy=false,reduced=false,fishFrame=()=>{},rigFrame=()=>{},syncFightReelSounds}={}){
+function client({legacy=false,manualSoul=false,reduced=false,fishFrame=()=>{},rigFrame=()=>{},syncFightReelSounds}={}){
  let now=0,frame,dialog,response,settled,game;
  const saved=new Map(),calls=[],events={},parts={},keys={reel:'Space',drag:'KeyD',power:'KeyF'};
  const fakeContext=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(obj,key)=>obj[key]||(()=>{})});
@@ -45,6 +45,7 @@ function client({legacy=false,reduced=false,fishFrame=()=>{},rigFrame=()=>{},syn
    assert.equal(args.darkRules,T.rules);
    const fish=state.trips[args.playId]??=RPG.roll(state,'darkSea',waters,profiles,()=>.375);
    if(legacy){fish.dark.v=1;delete fish.dark.target;delete fish.dark.cooldown;delete fish.dark.rules}
+   if(manualSoul)fish.dark.rules=17;
    return {catch:fish};
   }
   assert.equal(action,'darkFinish');
@@ -169,8 +170,10 @@ test('keyboard follows the latest held key and clears the whole stack on pause',
  c.key('drag',false);tick(0);
  c.key('reel',false);tick(0);
 });
-test('keyboard skills fire once and an unavailable skill never interrupts or queues behind a hold',async()=>{
- const c=client();c.hero().slots[0]='soulNecklace';await c.parts.go.onclick();
+test('manual tickets fire keyboard skills once and unavailable skills never interrupt or queue behind a hold',async()=>{
+ const c=client({manualSoul:true});c.hero().slots[0]='soulNecklace';await c.parts.go.onclick();
+ assert.equal(c.parts.soul.hidden,false);
+ assert.equal(c.parts.soulStatus.hidden,true);
  const g=c.game(),tick=mode=>{c.step(50);assert.equal(g.mode,mode)};
  g.charge=g.config.cooldown-1;
  c.key('reel',true);c.key('power',true);tick(1);
@@ -185,8 +188,8 @@ test('keyboard skills fire once and an unavailable skill never interrupts or que
  c.key('drag',false);tick(1);
  c.key('reel',false);tick(0);
 });
-test('first held control wins across touch and keyboard without queuing rejected taps',async()=>{
- const c=client();c.hero().slots=['soulNecklace',null,null,null];await c.parts.go.onclick();
+test('manual tickets respect the first held control across touch and keyboard without queuing rejected taps',async()=>{
+ const c=client({manualSoul:true});c.hero().slots=['soulNecklace',null,null,null];await c.parts.go.onclick();
  const [drag,power,reel]=c.buttons,g=c.game(),soul=c.parts.soul;
  const e=id=>({pointerId:id,button:0,preventDefault(){}});
  g.charge=g.config.cooldown;
@@ -210,6 +213,32 @@ test('first held control wins across touch and keyboard without queuing rejected
 function pointer(pointerId,pointerType='touch',isPrimary=true){
  return {pointerId,pointerType,isPrimary,button:0,buttons:1,preventDefault(){}};
 }
+test('automatic soul drain leaves holds intact, reports both attempts and retains MAX after a failed retry',async()=>{
+ const c=client();c.hero().slots[0]='soulNecklace';await c.parts.go.onclick();
+ const g=c.game(),{soul,soulStatus}=c.parts;
+ assert.ok(soul.hidden&&soul.disabled);
+ assert.equal(soulStatus.hidden,false);
+ assert.match(soulStatus.textContent,/자동 흡수.*내 체력 70% 이하/);
+ c.key('drag',true);c.key('soul',true);c.key('soul',false);
+ soul.onpointerdown(pointer(2));soul.onclick({detail:0});c.step(50);
+ assert.equal(g.soul.attempts,2);assert.equal(g.mode,2);
+ c.key('drag',false);
+ // Start low enough for the second attempt even after the first heal.
+ g.health=.1*g.maxHealth;g.seed=0;c.step(50);
+ assert.match(soulStatus.textContent,/성공.*MAX 50%/);
+ assert.equal(c.parts['.ds-feedback'].textContent,'영혼 흡수 성공 · MAX 50%');
+ g.seed=1000;c.step(250);
+ assert.match(soulStatus.textContent,/성공 → 실패.*MAX 50%/);
+ assert.equal(c.parts['.ds-feedback'].textContent,'2차 실패 · MAX 50% 유지');
+ assert.equal(g.soul.attempts,0);
+ c.step(1000);
+ assert.equal(soulStatus.textContent,'자동 흡수 · MAX 50%');
+ g.wait=1;c.step(50);
+ assert.match(soulStatus.textContent,/내 체력 70% 이하/);
+ assert.doesNotMatch(soulStatus.textContent,/MAX/);
+ g.health=.7*g.maxHealth;g.seed=0;c.step(1050);
+ assert.match(soulStatus.textContent,/1회 남음 · MAX 50%/);
+});
 test('a held second touch takes over on lift, with one action per replay tick',async()=>{
  const c=client();await c.parts.go.onclick();
  const [drag,power,reel]=c.buttons,g=c.game();

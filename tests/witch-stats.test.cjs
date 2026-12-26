@@ -63,7 +63,9 @@ test('two garments lift the ceiling by 2 percentage points without adding flat M
   const stacked={...pair,slots:['soulNecklace','forge7_orcaTooth','forge7_guardianRing60','forge7_knightBelt9'],
    rod:'forge7_crystalRod_2700_80_180_60_60_15'};
   const maxed=RPG.powerHookMax(stacked,{...withPet,soulBoost:true});
-  near(maxed.chance,cap+.07);
+  near(RPG.powerHookMax(stacked,{...withPet,soulBoost:true},17).chance,cap+.07);
+  near(RPG.powerHookMax(stacked,withPet).cap,cap+.07);
+  near(maxed.chance,.5);
  }
  assert.equal(RPG.powerHookMax(pair,{ultra:true,pet:'kkoko',petLevel:200}).cap,.32);
  assert.equal(RPG.powerHookCooldown(pair),8);

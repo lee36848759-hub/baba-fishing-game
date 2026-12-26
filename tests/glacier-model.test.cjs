@@ -131,9 +131,16 @@ test('unique accessories stack with each other; frost scales the final capped MA
  near(RPG.fightStats(c).reel,1.3);near(RPG.fightStats(c).rushTension,.7);
  c.rod=RPG.rollEpic('crystalRod',()=>.999);c.reel=RPG.rollEpic('crystalReel',()=>.999);
  c.slots[3]='forge7_knightBelt10';c.jig='scholarJig';
- const chance=RPG.powerHookMax(c,{boss:true,ultra:true,soulBoost:true}).chance;
+ const chance=RPG.powerHookMax(c,{boss:true,ultra:true,soulBoost:true},17).chance;
+ for(const scale of [0,.2,1]){
+  const tier=delta=>{
+   const draws=[0,7/15+delta];
+   return RPG.hookTier(c,true,()=>draws.shift(),true,false,true,null,undefined,undefined,true,scale);
+  };
+  assert.equal(tier(-1e-8),15);assert.notEqual(tier(1e-8),15);
+ }
  assert.equal(chance,.25);
- const tier=(scale,roll)=>RPG.hookTier(c,true,()=>roll,true,false,true,null,undefined,undefined,true,scale);
+ const tier=(scale,roll)=>RPG.hookTier(c,true,()=>roll,true,false,true,null,17,undefined,true,scale);
  assert.equal(tier(1,.9999),15);
  assert.ok(tier(.2,1-chance*.2-.00001)<15);assert.equal(tier(.2,1-chance*.2+.00001),15);
  assert.ok(tier(0,.999999)<15);

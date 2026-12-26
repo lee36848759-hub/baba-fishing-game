@@ -39,7 +39,7 @@ class Element{
  focus(){}
 }
 
-async function match(mode,bindings={}){
+async function match(mode,bindings={},{necklace=false,manualSoul=false}={}){
  const window=new Element(),document=new Element(),entry=new Element();
  document.body=new Element();document.createElement=()=>new Element();
  let time=0,nextFrame,game;
@@ -49,6 +49,8 @@ async function match(mode,bindings={}){
   setTimeout(){},clearTimeout(){}
  });
  const config=engine.make(mode,10,0);
+ if(necklace)config.angler.slots[0]='soulNecklace';
+ if(manualSoul)Object.assign(config,{rules:17,cupRules:4});
  const room={id:'match',state:'playing',seat:0,mode,start:0,end:config.ticks*1000/engine.rate,config,
   players:['A','B','C','D'].map((name,seat)=>({name,seat}))};
  setup({entry,bindings,hero:()=>config.angler,fishImage:()=>'',drawFishing(canvas,g){game=g},
@@ -104,10 +106,10 @@ for(const mode of ['bingo','count']){
   key('KeyD',true);tick(2);blur();key('KeyD',false);tick(0);
   key('Space',true);key('KeyD',true);frame(1250);key('KeyD',false);tick(0);
  });
- test(mode+' keeps one action per tick and never queues an invalid or repeated keyboard hook',async()=>{
-  const {game,frame,key,engine}=await match(mode,{reel:'Space',drag:'ArrowUp',power:'KeyH'});
+ test(mode+' manual tickets keep one action per tick and never queue invalid or repeated keyboard hooks',async()=>{
+  const {game,frame,key,engine,buttons,ui}=await match(mode,{reel:'Space',drag:'ArrowUp',power:'KeyH'},{necklace:true,manualSoul:true});
   game.charge=game.config.cooldown-1;
-  game.soul={attempts:2,boost:false,readyAt:0};
+  assert.equal(buttons.soul.hidden,false);assert.equal(ui.soulStatus.hidden,true);
   const ticks=[],step=engine.step;
   engine.step=(g,bits)=>{ticks.push(bits);step(g,bits)};
   key('Space',true);key('KeyH',true);frame();
@@ -121,6 +123,26 @@ for(const mode of ['bingo','count']){
   assert.ok(game.charge<game.config.cooldown);
   key('ArrowUp',false);frame();key('Space',false);frame();
   assert.deepEqual(ticks,[1,1,2,8,2,4,2,1,0]);
+ });
+ test(mode+' automatic soul drain ignores key 1 and taps and shows both fast results without a skill pulse',async()=>{
+  const {game,frame,key,touch,engine,buttons,ui}=await match(mode,{drag:'ArrowUp'},{necklace:true});
+  assert.ok(buttons.soul.hidden&&buttons.soul.disabled);
+  assert.equal(ui.soulStatus.hidden,false);
+  assert.match(ui.soulStatus.textContent,/자동 흡수.*내 체력 70% 이하/);
+  const ticks=[],step=engine.step;
+  engine.step=(g,bits)=>{ticks.push(bits);step(g,bits)};
+  key('ArrowUp',true);key('Digit1',true);key('Digit1',false);
+  touch('pointerdown','soul',3);buttons.soul.onclick({detail:0});frame();
+  assert.equal(game.mode,2);assert.equal(game.soul.attempts,2);
+  key('ArrowUp',false);game.health=.7*game.maxHealth;game.seed=1000;frame();
+  assert.match(ui.soulStatus.textContent,/실패/);
+  game.seed=0;frame(250);
+  assert.match(ui.soulStatus.textContent,/실패 → 성공.*MAX 50%/);
+  assert.equal(ui.effect.textContent,'영혼 흡수 성공 · MAX 50%');
+  assert.equal(game.soul.attempts,0);
+  assert.deepEqual(ticks,[2,0,0,0,0,0,0]);
+  frame(1000);
+  assert.equal(ui.soulStatus.textContent,'자동 흡수 · MAX 50%');
  });
 }
 
@@ -253,6 +275,7 @@ for(const mode of ['bingo','count'])test(mode+' follows the regular fight layout
  const {ui,game,frame,buttons,touch}=await match(mode,{power:'KeyH',drag:'ArrowLeft',reel:'Space'});
  assert.deepEqual(Object.keys(buttons),['soul','power','drag','reel']);
  assert.equal(buttons.soul.hidden,true);
+ assert.equal(ui.soulStatus.hidden,true);
  assert.equal(buttons.power.dataset.shortcut,'H');
  assert.equal(buttons.drag.dataset.shortcut,'←');
  assert.equal(buttons.reel.dataset.shortcut,'Space');

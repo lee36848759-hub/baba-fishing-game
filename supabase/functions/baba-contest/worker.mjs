@@ -50,8 +50,7 @@ export function contestWorker(RPG,E,announce=()=>{}){
   for(const pair of trace){
    if(!Array.isArray(pair)||pair.length!==2)bad();
    const [tick,bits]=pair;
-   if(!Number.isInteger(tick)||tick<=prev||tick>=g.config.ticks||
-     !Number.isInteger(bits)||bits<0||bits>15||(bits&3)===3||((bits&8)&&!g.soul))bad();
+   if(!Number.isInteger(tick)||tick<=prev||tick>=g.config.ticks||!E.validButtons(g,bits))bad();
    prev=tick;
   }
   if(r.mode==='count'&&r.now<r.end)return null;

@@ -2,7 +2,7 @@
 // Browser prediction and server replay use exactly the same controls and clock.
 // A contest never spends a trip, applies wear or calls the solo reward path.
 const ContestEngine=(()=>{
- const rate=DarkTrial.rate,cupRules=4;
+ const {rate,validButtons}=DarkTrial,cupRules=5;
  const cells=Array.from({length:5},(_,i)=>i);
  const lines=[
   ...cells.map(row=>cells.map(col=>row*5+col)),
@@ -102,9 +102,9 @@ const ContestEngine=(()=>{
  function stage(g){return g.completedAt!==null?'end':trial(g).stage(g)}
  function soulReady(g){return g.completedAt===null&&trial(g).soulReady(g)}
  function step(g,bits=g.mode){
+  if(!validButtons(g,bits))throw Error('INVALID_CONTEST_INPUT');
   if(g.t>=g.config.ticks)return;
   if(g.completedAt!==null){g.t++;return}
-  if(!Number.isInteger(bits)||bits<0||bits>15||(bits&3)===3||((bits&8)&&!g.soul))throw Error('INVALID_CONTEST_INPUT');
   const count=g.caught.length,wave=g.wave;
   trial(g).step(g,bits);
   if(wave!==g.wave)shortenCast(g);
@@ -113,5 +113,5 @@ const ContestEngine=(()=>{
    if(g.config.mode==='bingo'&&score(g).lines>=3)g.completedAt=g.t;
   }
  }
- return {rate,cupRules,make,reseed,create,step,stage,soulReady,score,coins,lineCells};
+ return {rate,cupRules,make,reseed,create,step,stage,soulReady,validButtons,score,coins,lineCells};
 })();

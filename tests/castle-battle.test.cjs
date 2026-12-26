@@ -11,6 +11,7 @@ function part(a,b){
 const engine=new vm.Script([
  read('rpg/model.js'),read('rpg/crystal/combat.js'),read('rpg/castle/battle.js'),read('rpg/boss-skills.js'),
  part('function hookSecondKnight(){','function pouchResult('),
+ part('function useSoulDrain(){','function syncFightButtons(){'),
  part('function controlsLocked(){','function drawCriticalStamp('),
  part('let criticalReel=null;','function sizeLabel('),
  part('function escapeReason(','function fishContact('),
@@ -81,7 +82,7 @@ for(const name of ['라울','뮤즈']){
   const {live:v,pendingSaves,saved,assignedCatch:pair}=await fight(name),first=v.assignedCatch;
   assert.equal(v.fishEndurance,1);assert.equal(first.doubleHit,false);
   assert.throws(()=>v.rules.CastleBattle.complete(first));
-  first.soulAttempts=1;first.soulBoost=true;first.electricResetAt=1;
+  first.soulAttempts=1;first.soulBoost=true;first.soulResults=[true];first.electricResetAt=1;
   v.stunFish(5,'스턴');
   assert.equal(first.knights.calledAt,v.time);
   assert.equal(v.stunEnd,9);
@@ -94,7 +95,7 @@ for(const name of ['라울','뮤즈']){
   assert.equal(second.knights.stage,2);assert.equal(second.knights.calledAt,first.knights.calledAt);
   assert.equal(v.stunEnd,0);assert.equal(v.energy,100);assert.equal(v.fightAge,0);
   assert.ok(v.playerHealth<50);assert.equal(second.healthKit,first.healthKit);
-  assert.equal(second.soulAttempts,1);assert.equal(second.soulBoost,true);
+  assert.equal(second.soulAttempts,1);assert.equal(second.soulBoost,true);assert.deepEqual(second.soulResults,[true]);
   assert.ok(second.electricResetAt!=null);assert.equal(pendingSaves.size,0);assert.deepEqual(saved,[]);
   v.fightAge=4;v.stunFish(5,'스턴');v.dist=.1;v.holdingReel=true;v.update(.05);
   assert.equal(v.phase,'outcome');assert.equal(v.resultWon,true);

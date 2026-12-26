@@ -21,6 +21,7 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
       <span>거리: <b data-cv="distance"></b></span>
       <div class="cv-vitals" data-cv="vitals"><span>물고기 체력 <b data-cv="energy"></b></span><span>내 체력 <b data-cv="health"></b></span></div>
       <span>상태: <b data-cv="state"></b></span>
+      <span data-cv="soulStatus" role="status" title="내 체력 70% 이하에서 최대 2회 자동 시도 · 재사용 대기 0.25초 · 매회 성공 확률 50% · 성공 시 이번 파이팅의 MAX 확률 50% 고정" hidden></span>
      </div>
     </div>
    <button type="button" data-cv="rankOpen"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 17V9h5v8m0 0V3h6v14m0 0v-6h5v6M1 17h18"/></svg>랭킹</button>
@@ -429,7 +430,7 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
  for(const type of ['touchend','touchcancel'])window.addEventListener(type,endTouches,{capture:true,passive:true});
  for(const [key,b] of Object.entries(buttons)){
   b.onpointerdown=e=>{
-   if(e.button!==0)return;
+   if(e.button!==0||b.hidden)return;
    e.preventDefault();
    // A fresh primary touch cannot coexist with an earlier touch.
    if(e.pointerType==='touch'&&e.isPrimary){
@@ -579,6 +580,7 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
  function meter(el,value){el.style.transform='scaleX('+Math.min(1,Math.max(0,value))+')'}
  function fight(g){
   const stage=ContestEngine.stage(g),f=g.fish,flash=g.flash,cooldown=g.config.cooldown;
+  const autoSoul=g.config.rules>=18;
   if(lastStage!==stage){
    lastStage=stage;
    set(dlg,'stage',stage);text(ui.signal,signals[stage]||'');
@@ -597,7 +599,9 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
   if(id&&id!==lastFlash){
    const alreadyHeard=flash.key==='criticalCatch'&&lastFlash.startsWith('critical:');
    lastFlash=id;
-   const [message,cue]=effects[flash.key]||['',''];
+   const [label,cue]=effects[flash.key]||['',''];
+   const message=autoSoul&&flash.key==='soul'?'영혼 흡수 성공 · MAX 50%':
+    autoSoul&&flash.key==='soulMiss'&&g.soul.boost?'2차 실패 · MAX 50% 유지':label;
    text(ui.effect,flash.key==='caught'&&f.doubleHit?'쌍걸이 +2':message);
    if(!alreadyHeard&&cue&&interactive&&g.t-flash.at<5){tone(cue);if(cue==='land'||cue==='max')vibrate(45)}
   }
@@ -622,9 +626,16 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
   meter(ui.charge,g.charge/cooldown);
   text(ui.power,ready?'사용 가능':g.wait||stage==='critical'?'대기':Math.floor(100*g.charge/cooldown)+'%');
   set(buttons.power,'ready',String(ready));buttons.power.disabled=!ready;
-  buttons.soul.hidden=!g.soul;
-  if(g.soul){
-   buttons.soul.disabled=!ContestEngine.soulReady(g);
+  buttons.soul.hidden=!g.soul||autoSoul;
+  buttons.soul.disabled=buttons.soul.hidden||!ContestEngine.soulReady(g);
+  ui.soulStatus.hidden=!g.soul||!autoSoul;
+  if(!ui.soulStatus.hidden){
+   const s=g.soul,proc=g.t<s.until;
+   const note=proc?s.results.map(ok=>ok?'성공':'실패').join(' → '):
+    s.attempts===2?'내 체력 70% 이하':s.attempts?'1회 남음':s.boost?'':'종료';
+   set(ui.soulStatus,'result',s.boost?'boost':proc?'miss':'');
+   text(ui.soulStatus,['자동 흡수',note,s.boost?'MAX 50%':''].filter(Boolean).join(' · '));
+  }else if(!buttons.soul.hidden){
    buttons.soul.toggleAttribute('data-boost',!!g.soul.boost);
    text(ui.attempts,(g.soul.boost?'MAX 강화 · ':'')+g.soul.attempts+'/2');
   }

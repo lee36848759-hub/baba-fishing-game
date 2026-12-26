@@ -22,22 +22,23 @@ function run(gear,seed,limit=Infinity,abandon=false){
  if(gear!==legacy)Object.assign(c,{xp:RPG.xpForLevel(100),stats:[40,45,0,10]},gear);
  const ticket=state.trips.play=gear===legacy?{loc:'darkSea',hero:c.hero,dark:legacy}:T.entry(c,()=>seed);
  const g=T.create(ticket.dark),trace=[];
- let crossing;
+ let crossing,drains=0;
  while(g.t<T.ticks&&(!abandon||g.caught.length<limit)){
   const before=g.caught.length,critical=!!g.critical;
   let bits=0;
   if(before<limit){
    bits=['warning','rush'].includes(T.stage(g))?2:1;
    if(!g.wait&&g.charge>=(ticket.dark.cooldown??T.legacyCooldown))bits|=4;
-   if(T.soulReady(g))bits|=8;
   }
   if(bits!==g.mode)trace.push([g.t,bits]);
+  const attempts=g.soul?.attempts;
   T.step(g,bits);
+  if(g.soul?.attempts<attempts)drains++;
   const after=g.caught.length;
   if(before<6&&after>=6)crossing={before,after,critical,ticks:g.t};
   assert.equal(g.sixTicks,gear===legacy?undefined:crossing?.ticks);
  }
- return {g,state,trace,crossing};
+ return {g,state,trace,crossing,drains};
 }
 
 for(const [label,gear,seed,from,to,critical] of [
@@ -48,13 +49,16 @@ for(const [label,gear,seed,from,to,critical] of [
  ['captain set with soul drain',captain,.36,5,6,false]
 ]){
  test('first six-fish time is frozen and replayed at the actual landing — '+label,()=>{
-  const {g,state,trace,crossing}=run(gear,seed);
+  const {g,state,trace,crossing,drains}=run(gear,seed);
   assert.ok(crossing,'expected a sixth landing, got '+g.caught.length);
   assert.deepEqual([crossing.before,crossing.after,crossing.critical],[from,to,critical]);
   assert.ok(g.caught.length>to);
   assert.ok(crossing.ticks>0&&crossing.ticks<T.ticks);
   assert.equal(g.sixTicks,crossing.ticks);
-  if(gear===captain)assert.ok(trace.some(([,input])=>input&8));
+  if(gear===captain){
+   assert.ok(drains>0);
+   assert.ok(trace.every(([,input])=>!(input&8)));
+  }
   // Even stray client fields must never be the source of the elapsed time.
   trace.sixTicks=1;
   state.trips.play.sixTicks=1;

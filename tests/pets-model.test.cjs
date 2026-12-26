@@ -184,7 +184,7 @@ test('all eight companions raise each MAX ceiling by 1 to 5 points without boost
   assert.deepEqual(RPG.stats(c),RPG.stats(bare));
   assert.deepEqual(RPG.healthEquipment(c),RPG.healthEquipment(bare));
   assert.deepEqual(RPG.fightStats(c),RPG.fightStats(bare));
-  // The necklace's temporary boost reaches every grade's ceiling, including Ultra.
+  // Pet caps apply to old tickets. Successful automatic absorption fixes MAX at 50%.
   const gear=maxGear(c);
   gear.slots[3]='soulNecklace';
   gear.stats=[80,0,0,0];
@@ -196,8 +196,10 @@ test('all eight companions raise each MAX ceiling by 1 to 5 points without boost
     [{ultra:true},.25],[{boss:true,ultra:true},.25]]){
     assert.equal(RPG.powerHookMax(c,fish).chance,RPG.powerHookMax(bare,fish).chance);
     const boosted={...fish,soulBoost:true};
-    const base=RPG.powerHookMax({...gear,pets:null},boosted);
-    const actual=RPG.powerHookMax(gear,boosted);
+    const base=RPG.powerHookMax({...gear,pets:null},boosted,17);
+    const actual=RPG.powerHookMax(gear,boosted,17);
+    near(RPG.powerHookMax(gear,fish).cap,cap+bonus);
+    near(RPG.powerHookMax(gear,boosted).chance,.50);
     assert.equal(base.cap,cap);
     assert.equal(base.chance,cap);
     near(actual.cap,cap+bonus);

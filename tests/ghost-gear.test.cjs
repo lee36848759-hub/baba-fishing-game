@@ -201,22 +201,26 @@ test('transferring an item across shared inventory frees only its clothing slot'
  assert.equal(restored.crew.nami.pants,'brownShorts');
 });
 
-test('soul bonus requires the equipped necklace and applies once above the normal cap',()=>{
+test('only a successful drain with the necklace equipped fixes MAX at one half',()=>{
  const {s,c,cmd}=fixture();
  assert.equal(R.powerHookMax(c,{soulBoost:true}).chance,R.powerHookMax(c).chance);
  cmd('equip',soul,0);
  assert.ok(R.hasSoulNecklace(c));
  for(const active of [false,true]){
   const max=R.powerHookMax(c,{soulBoost:active});
-  assert.equal(max.bonus,active?500:0);
-  near(max.chance,active?.375:.0625);
+  assert.equal(max.bonus,0);
+  near(max.chance,active?.50:.0625);
   const rolls=[0,.2];
   assert.equal(R.hookTier(c,false,()=>rolls.shift(),false,false,active),active?15:0);
  }
  c.rod='afterglowRod';c.slots=[soul,...Array(3).fill('forge7_lab_bladeNecklace')];
  cmd('equip',jacket);
- near(R.powerHookMax(c,{mega:true}).chance,.30);
- near(R.powerHookMax(c,{mega:true,soulBoost:true}).chance,.30+500/1600);
+ // Mega base plus afterglow, jacket and three enhanced 75% charms.
+ near(R.powerHookMax(c,{mega:true}).chance,.0375*(1+1+1+3*.75));
+ near(R.powerHookMax(c,{mega:true}).cap,.30);
+ near(R.powerHookMax(c,{mega:true,soulBoost:true}).chance,.50);
+ assert.match(R.accessoryEffect(soul),/체력 70% 이하.*자동 시전.*최대 2회.*성공 확률 50%.*MAX 확률 50% 고정/);
+ assert.doesNotMatch(R.accessoryEffect(soul),/500%/);
  assert.ok(!R.labTargets(s).some(t=>t.id===soul));
  assert.ok(!R.forgeTargets(s).some(t=>t.id===soul));
  cmd('clear',null,0);

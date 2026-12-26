@@ -49,7 +49,7 @@ const CastleBattle=(()=>{
   // block, fatigue, critical and automatic recovery are never transferred.
   const {pair}=run,{secondFish,...cast}=pair;
   const second={...cast,...secondFish,doubleHit:false,knights:{...run,stage:2},
-   healthKit:f.healthKit,soulAttempts:f.soulAttempts,soulBoost:f.soulBoost,
+   healthKit:f.healthKit,soulAttempts:f.soulAttempts,soulBoost:f.soulBoost,soulResults:f.soulResults,
    firstStun:secondFish.firstStun??false,guardedUntil:f.guardedUntil,guardedEffect:f.guardedEffect};
   // The next guard gets its own fight clock. Convert player effect times to it.
   for(const key of ['electricResetAt','soulReadyAt','soulResultUntil','chaosUntil']){

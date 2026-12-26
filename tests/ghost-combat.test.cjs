@@ -13,6 +13,7 @@ function slice(a,b){
  return page.slice(from,to);
 }
 const logic=[
+ read('rpg/crystal/combat.js'),
  slice('function fightWearNotice(', 'let megaWarning='),
  slice('function escapeReason(', 'function fishContact('),
  slice('function controlsLocked(){','function drawCriticalStamp('),
@@ -75,13 +76,13 @@ test('both mega charges and ordinary ghost rushes triple pull and applied tensio
  assert.equal(v.dist,180);assert.equal(v.runningFish,false);
 });
 
-test('the soul skill transfers equal percentage points, consumes failed attempts and rejects duplicate clicks',()=>{
+test('automatic absorption transfers equal percentage points, consumes failures and respects its cooldown',()=>{
  const rolls=[.49999,.5,0],{v,f,$}=fight({rolls});
  v.useSoulDrain();
  assert.equal(v.energy,30);
  assert.equal(v.playerHealth,99); // 25% -> 55% of 180.
  assert.equal(f.soulAttempts,1);assert.equal(f.soulBoost,true);
- assert.match($('soulCount').textContent,/500%.*1\/2/);
+ assert.match($('soulCount').textContent,/MAX 50%.*1\/2/);
  v.useSoulDrain();
  assert.equal(rolls.length,2);
  v.fightAge+=1;
@@ -96,14 +97,30 @@ test('the soul skill transfers equal percentage points, consumes failed attempts
 
 test('two successful uses rehalve the remaining gauge, cap healing and apply the MAX bonus once in the real hook',()=>{
  const {v,f,hero}=fight({rolls:[0,0,.95,.51,.2,.9]});
- v.playerHealth=145;
+ v.playerHealth=126;
  v.useSoulDrain();
+ assert.equal(v.playerHealth,180);
  v.fightAge+=1;v.useSoulDrain();
- assert.equal(v.energy,15);assert.equal(v.playerHealth,180);
+ assert.equal(f.soulAttempts,1); // Recovery above 70% saves the second attempt.
+ v.playerHealth=126;v.useSoulDrain();
+ assert.equal(v.energy,15);assert.equal(v.playerHealth,153);
  const after=RPG.powerHookMax(hero,f),before=RPG.powerHookMax(hero,{...f,soulBoost:false});
- assert.equal(after.bonus-before.bonus,500);
+ assert.equal(after.chance,.5);assert.equal(before.chance,.0625);
  v.usePower();
  assert.ok(v.maxHookUntil>v.time);
+});
+
+test('the update loop casts automatically at 70% and retries a miss without manual input',()=>{
+ const {v,f,$}=fight({rolls:[.5,.499999]});
+ v.playerHealth=126.01;v.update(0);assert.equal(f.soulAttempts,2);
+ v.playerHealth=126;v.update(0);
+ assert.equal(f.soulAttempts,1);assert.equal(f.soulBoost,undefined);
+ v.fightAge+=.249;v.update(0);assert.equal(f.soulAttempts,1);
+ v.fightAge+=.0011;v.update(0);assert.equal(f.soulAttempts,0);
+ assert.equal(f.soulBoost,true);assert.equal(v.energy,30);assert.equal(v.playerHealth,180);
+ assert.match($('soulResult').textContent,/실패 → 성공/);
+ assert.doesNotMatch(page,/button id="soulDrain"|press\('soulDrain'|id==='soulDrain'/);
+ v.fightAge+=1;v.playerHealth=50;v.update(0);assert.equal(v.energy,30);
 });
 
 test('the captain arrives during preparation; inaccessible states do not consume the necklace',async()=>{
@@ -127,7 +144,7 @@ test('the captain arrives during preparation; inaccessible states do not consume
 });
 
 test('the jacket in the shirt slot can deliver a named MAX critical alongside the captain hat',()=>{
- const {v,f,hero}=fight({rolls:[.95,.999,.199]});
+ const {v,f,hero}=fight({equipped:false,rolls:[.95,.999,.199]});
  hero.hat='captainHat';hero.shirt='captainJacket';
  v.usePower();
  assert.equal(f.instantLandSource,'선장의 자켓');assert.equal(v.energy,0);

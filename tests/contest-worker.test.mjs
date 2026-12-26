@@ -211,7 +211,7 @@ test('sync is read-only, scores and checkpoints are private until settlement',as
 test('reject legacy join and invalid full controls, including controls after a shortened cutoff',async()=>{
  const {row,join,send,submit,submissions}=client('bingo',0);
  for(const batch of [undefined,'1',true,0])await assert.rejects(send({op:'join',id:roomId,mode:'bingo',batch,cupRules:B.cupRules}),/새로고침/);
- for(const cupRules of [undefined,1,2,3,'4',5])await assert.rejects(send({op:'join',id:roomId,mode:'bingo',batch:1,cupRules}),/새로고침/);
+ for(const cupRules of [undefined,1,2,3,4,'5',6])await assert.rejects(send({op:'join',id:roomId,mode:'bingo',batch:1,cupRules}),/새로고침/);
  await join();
  row.end=row.now=row.start+50;
  for(const trace of [undefined,null,{},[null],[[0]],[[0,1,2]],[[0,1],[0,4]],[[2,1],[1,0]],
@@ -221,21 +221,26 @@ test('reject legacy join and invalid full controls, including controls after a s
  await submit([[1,1]]);
  assert.deepEqual(submissions,[{to:1,played:false,events:[],score:{count:0,lines:0,marked:[],completedAt:null,lastCatch:0,coins:0}}]);
 });
-test('replay allows every legal button combination and requires the equipped soul necklace for bit 3',async()=>{
- const {row,join,submit,submissions}=client('count',3);
- await join();
- row.now=row.end;
- for(const soul of [false,true]){
-  if(soul)row.kit.angler.slots[0]='soulNecklace';
+test('only legacy seats with the necklace can submit bit 3, including after a shortened cutoff',async()=>{
+ for(const mode of ['count','bingo'])for(const legacy of [false,true])for(const soul of [false,true]){
+  const {row,join,submit,submissions,player,state}=client(mode,3);
+  if(soul){player.bag.soulNecklace=1;RPG.command(state,'equip','soulNecklace',0)}
+  await join();
+  assert.equal(row.kit.rules,18);
+  assert.equal(row.kit.cupRules,5);
+  if(legacy){row.kit.rules=17;row.kit.cupRules=4}
+  row.end=row.now=row.start+50;
   const trace=[];
   for(let bits=0;bits<=15;bits++){
-   if((bits&3)===3||(!soul&&(bits&8)))await assert.rejects(submit([[0,bits]]),/기록/);
-   else trace.push([bits,bits]);
+   if((bits&3)===3||((!legacy||!soul)&&(bits&8))){
+    await assert.rejects(submit([[0,bits]]),/기록/);
+    await assert.rejects(submit([[2,bits]]),/기록/);
+   }else trace.push([bits,bits]);
   }
+  assert.equal(submissions.length,0);
   assert.equal((await submit(trace)).room.submitted,true);
-  row.submitted=false;
+  assert.equal(submissions.length,1);
  }
- assert.equal(submissions.length,2);
 });
 test('abandoned count submits no catches and stale clocks cannot drive unbounded replay',async()=>{
  const {row,join,submit,submissions}=client('count',0);

@@ -162,7 +162,7 @@ test('a fast Cup reel has time to respond to a warning, but cannot skip all rush
   const angler=fastAngler();
   angler.reel='forge7_'+angler.reel;
   const config=E.make(mode,7,0,angler);
-  assert.equal(config.cupRules,4);
+  assert.equal(config.cupRules,5);
   const old=clone(config);delete old.cupRules;
   const current=E.create(config),prior=E.create(old);
   assert.equal(current.speed,prior.speed);

@@ -70,15 +70,19 @@ test('MAX caps with and without a pet govern actual tier draws for every grade a
  for(const boss of [false,true])for(const [pet,petLevel,extra] of [[null,1,0],['kkul',1,.01],['kkul',200,.05]]){
   for(const variant of [{},{large:true},{champion:true},{mega:true},{ultra:true}]){
    const fish={...variant,boss,pet,petLevel,soulBoost:true};
-   const expected=(fish.ultra ? .25 : fish.mega ? .30 : boss ? .35 : .40)+extra;
+   const normalCap=(fish.ultra ? .25 : fish.mega ? .30 : boss ? .35 : .40)+extra;
+   near(RPG.powerHookMax(c,{...fish,soulBoost:false}).cap,normalCap);
+   const expected=.50;
    const {chance,cap}=RPG.powerHookMax(c,fish);
    near(cap,expected);
    near(chance,expected);
    // The first draw misses the original 1/16. Probe both sides of the conditional MAX threshold.
-   function hook(delta){
-    const rolls=[0,(16*expected-1)/15+delta];
-    return RPG.hookTier(c,boss,()=>rolls.shift(),fish.large||fish.champion,fish.mega,fish.soulBoost,pet,undefined,petLevel,fish.ultra);
+   function hook(delta,rules,limit=expected){
+    const rolls=[0,(16*limit-1)/15+delta];
+    return RPG.hookTier(c,boss,()=>rolls.shift(),fish.large||fish.champion,fish.mega,fish.soulBoost,pet,rules,petLevel,fish.ultra);
    }
+   assert.equal(hook(-1e-7,17,normalCap),15);
+   assert.notEqual(hook(1e-7,17,normalCap),15);
    assert.equal(hook(-1e-7),15);
    assert.notEqual(hook(1e-7),15);
   }
@@ -122,7 +126,7 @@ test('Dark Trial preserves rule-11 direct pet boosts and uses frozen pet levels 
  const {c}=trip();
  c.pets={active:'kkul',owned:{kkul:20},food:0,xp:{kkul:RPG.xpForLevel(200)}};
  const {angler,rules}=DarkTrial.entry(c,()=>.5).dark;
- assert.equal(rules,17);
+ assert.equal(rules,18);
  c.pets.active=null;
  const legacy=RPG.powerHookMax(angler,{},11),current=RPG.powerHookMax(angler,{},rules);
  near(legacy.cap,.40);
@@ -156,12 +160,16 @@ test('Dark Trial replay retains an independent Ultra on the second lure hook',()
  assert.equal(fish.secondFish.price,RPG.fishPrice(fish.secondFish));
 });
 
-test('soul absorption respects the new caps and retains the old effect for in-flight timed runs',()=>{
+test('soul absorption overrides grade caps but preserves manual bonuses for old timed runs',()=>{
  const {c}=trip();
  c.slots=['soulNecklace'];
  const soul={soulBoost:true};
  for(const [grade,cap] of [[{},.4],[{boss:true},.35],[{mega:true},.30],[{ultra:true,boss:true},.25]]){
-  const result=RPG.powerHookMax(c,{...grade,...soul});
+  for(const version of [undefined,18]){
+   const current=RPG.powerHookMax(c,{...grade,...soul},version);
+   assert.equal(current.cap,.50);assert.equal(current.chance,.50);
+  }
+  const result=RPG.powerHookMax(c,{...grade,...soul},17);
   assert.equal(result.cap,cap);
   const base=grade.ultra?.025:grade.mega?.0375:grade.boss?.05:.0625;
   near(result.chance,Math.min(cap,base*6));

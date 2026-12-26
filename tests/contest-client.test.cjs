@@ -82,7 +82,7 @@ test('duplicate joins coalesce, a queued leave waits for the running poll, and t
  const joined=c.callbacks.join(options);assert.equal(joined,c.callbacks.join(options));
  assert.deepEqual(c.calls.map(x=>x.payload),[{op:'resume'}]);
  await c.answer(null);
- assert.deepEqual(c.calls[1].payload,{op:'join',...options,batch:1,cupRules:4});
+ assert.deepEqual(c.calls[1].payload,{op:'join',...options,batch:1,cupRules:5});
  const waiting=match({state:'waiting',mode:'bingo',config:null,start:null,end:null});
  await c.answer(waiting);await joined;
  assert.equal(c.storage.size,0);
@@ -118,7 +118,7 @@ test('creating a full room still waits for a host start and never persists a pas
  const options={mode:'count',title:'바바컵 첫 대전',password:'우리방'};
  const created=c.callbacks.create(options);
  assert.equal(c.callbacks.create(options),created);
- assert.deepEqual(c.calls.at(-1).payload,{op:'create',...options,batch:1,cupRules:4});
+ assert.deepEqual(c.calls.at(-1).payload,{op:'create',...options,batch:1,cupRules:5});
  await c.answer(lobby(1));await created;
  await assert.rejects(c.callbacks.start(),/4명/);
  assert.equal(c.calls.length,2);
@@ -209,6 +209,17 @@ test('waiting cancellation cannot forfeit a match racing a sync or a leave',asyn
  }
 });
 
+test('Cup 5 rejects stale manual soul controls without interrupting an active hold or adding a pulse to the replay',async()=>{
+ const c=client(),r=match();
+ r.config.angler.slots[0]='soulNecklace';
+ c.entry.onclick();await c.answer(r);
+ c.callbacks.control('drag',true);
+ assert.equal(c.callbacks.control('soul',true),false);
+ c.frame(100);
+ assert.equal(c.game.mode,2);assert.equal(c.game.soul.attempts,2);
+ c.callbacks.control('drag',false);c.frame(119900);
+ assert.deepEqual(c.calls.at(-1).payload,{op:'submit',id:r.id,trace:[[0,2],[2,0]]});
+});
 test('countdown blocks controls and 120 seconds of fishing send no progress before a single trace',async()=>{
  const c=client(),r=match({start:51000,end:171000,settleAt:183000});
  c.entry.onclick();await c.answer(r);

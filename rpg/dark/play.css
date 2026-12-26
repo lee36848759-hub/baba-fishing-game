@@ -99,6 +99,9 @@
 #darkTrip [data-part=vitals]{display:contents}
 #darkTrip [data-part=limit]{font-size:10px;color:#bee8f5}
 #darkTrip [data-part=limit].excess{color:#ffad94}
+#darkTrip [data-part=soulStatus]{color:#a5fbe0;font-weight:800}
+#darkTrip [data-part=soulStatus][data-result=boost]{color:#ffdf86}
+#darkTrip [data-part=soulStatus][data-result=miss]{color:#ffb7a7}
 #darkTrip .ds-record{padding-block:4px;background:#071e3cdb;border-color:#ecbe8180}
 #darkTrip .ds-tools{
  display:grid;grid-template-columns:var(--tool-width);grid-auto-rows:44px;gap:var(--hud-gap);justify-self:end

@@ -781,7 +781,7 @@ const RPG = (() => {
   effect:'에픽 상의 · 로드 버티기 한도 +20% · 파워후킹 MAX 확률 +100% · MAX 적중 시 즉사 확률 20% · '+captainBonus};
  goods.captainBoots={...captainItem,name:'선장의 부츠',type:'boots',art:'captainBoots',
   effect:'에픽 신발 · 보물 발견 확률 +100% · '+captainBonus};
- goods.soulNecklace={...captainItem,name:'선원들의 목걸이',type:'acc',art:'soulNecklace',singleEquipKind:'soulNecklace',maxBoost:500,fixedOptions:true};
+ goods.soulNecklace={...captainItem,name:'선원들의 목걸이',type:'acc',art:'soulNecklace',singleEquipKind:'soulNecklace',soulMaxChance:.5,fixedOptions:true};
  const crystalGear=Object.freeze(['crystalTiara','crystalBrooch']);
  const crystalAccessory={type:'acc',level:100,treasure:true,epic:true};
  registerGuardAccessory('crystalTiara','크리스탈 티아라',{...crystalAccessory,maxBoost:50,find:50});
@@ -795,6 +795,9 @@ const RPG = (() => {
  const captainSetCount=c=>Number(c?.hat==='captainHat')+Number(hasShirt(c,'captainJacket'))+Number(c?.boots==='captainBoots');
  const captainSet=c=>captainSetCount(c)===3;
  const hasSoulNecklace=c=>!!c?.slots?.some(id=>baseId(id)==='soulNecklace');
+ // An attempt is consumed even on a miss. Recheck after the cooldown so
+ // a heal above 70% saves the other attempt until the next health loss.
+ const autoSoulReady=(attempts,hp,maxHp)=>attempts>0&&maxHp>0&&hp*10<=maxHp*7;
  const poseidonGear=Object.freeze(['poseidonShirt','poseidonPants','poseidonManica']);
  // The set has its own additional reduction. Common rewards never use this rate.
  const poseidonGearChance=gearRate(.003*pointTreasureRate('poseidonSea')*.5);
@@ -1055,7 +1058,7 @@ const RPG = (() => {
   if((item?.art??id)==='museNecklace')return '에픽 장신구 · 릴링 +'+boost(15)+'% · 10초마다 체력 '+boost(10)+' 회복 · 파워후킹 재사용 시간 2초 감소 · '+guardEffect(item)+' · 캐릭터당 1개 착용';
   if((item?.art??id)==='crystalTiara')return '에픽 장신구 · '+guardEffect(item)+' · 파워후킹 MAX 확률 +'+(item?.maxBoost??50)+'% · 보물 발견 +'+(item?.find??50)+'% · 캐릭터당 1개 착용';
   if((item?.art??id)==='crystalBrooch')return '에픽 장신구 · 파워후킹 MAX 적중 시 '+boost(10)+'% 확률로 5~10초 기절 · 즉사·랜딩 '+accessoryInstantLand(10,item)+'% · 보물 발견 +'+(item?.find??'50~100')+'% (획득 시 '+(item?.find?'+50~100% 중 하나로 ':'')+'고정) · 캐릭터당 1개 착용';
-  if(id==='soulNecklace')return '에픽 장신구 · 파이팅당 영혼 흡수 2회 (실패 시에도 차감) · 성공 확률 50% · 물고기의 남은 체력을 절반으로 줄이고 줄어든 비율만큼 내 체력 회복 · 파이팅 종료까지 MAX 확률 +'+item.maxBoost+'% (등급별 상한 적용 · 중첩 불가) · 1개 착용 · 강화 불가';
+  if(id==='soulNecklace')return '에픽 장신구 · 내 체력 70% 이하에서 영혼 흡수 자동 시전 · 파이팅당 최대 2회 (실패 시에도 차감) · 회당 성공 확률 50% · 성공하면 물고기의 남은 체력을 절반으로 줄이고 줄어든 비율만큼 내 체력 회복 · 파이팅 종료까지 파워후킹 MAX 확률 50% 고정 (중첩 불가) · 1개 착용 · 강화 불가';
   if(id==='christopherRing')return '파워후킹 MAX 적중 시 '+boost(item.stunChance*100)+'% 확률로 '+item.stunSeconds+'초 스턴 · 즉사 확률 +'+accessoryInstantLand(item.instantKill,item)+'%p · 캐릭터당 1개 착용';
   if(id==='cursedRing')return '파워후킹 MAX 확률 +'+scaledValue(item.maxBoost,count)+'% · 보물 발견 +'+scaledValue(item.find,count)+'% · 최대 체력 −'+item.healthPenalty*count+'% · 중복 착용 시 모두 중첩';
   if((item?.art??id)==='guardianRing')return '보물 발견 +'+(item?.find??30)+'% · 최대 체력 +'+boost(10)+'% · 파워후킹 MAX 확률 +'+(item?.maxBoost??'30~60')+'% (획득 시 고정) · MAX 적중 시 즉사·랜딩 '+accessoryInstantLand(10,item)+'% · 캐릭터당 1개 착용';
@@ -1249,14 +1252,20 @@ const RPG = (() => {
   const chance=Math.min(cap,base*(100+bonus)/100+growthBonus+legacyPetChance);
   const soul=fish.soulBoost&&relic(c,'soulNecklace');
   if(soul){
-   const boost=base*soul.maxBoost/100,limit=legacy?Math.min(1,cap+boost):cap;
-   return {base,bonus:bonus+soul.maxBoost,growthBonus,cap:limit,chance:Math.min(limit,chance+boost)};
+   if(trialRules==null||trialRules>=18){
+    const fixed=soul.soulMaxChance;
+    return {base,bonus,growthBonus,cap:fixed,chance:fixed,soulActive:true};
+   }
+   // Matches issued before automatic absorption used a +500% base bonus.
+   const boost=base*5,limit=legacy?Math.min(1,cap+boost):cap;
+   return {base,bonus:bonus+500,growthBonus,cap:limit,chance:Math.min(limit,chance+boost)};
   }
   return {base,bonus,growthBonus,cap,chance};
  }
  function hookTier(c,boss,rand=Math.random,large=false,mega=false,soulBoost=false,pet,trialRules,petLevel,ultra=false,chanceScale=1){
   const roll=rand();
-  const chance=powerHookMax(c,{boss,large,mega,ultra,soulBoost,pet,petLevel},trialRules).chance*Math.max(0,Math.min(1,chanceScale));
+  const max=powerHookMax(c,{boss,large,mega,ultra,soulBoost,pet,petLevel},trialRules);
+  const chance=max.soulActive?max.chance:max.chance*Math.max(0,Math.min(1,chanceScale));
   // Below 1/16, reserve just the final MAX interval and split the remainder evenly.
   if(chance<1/16)return roll>=1-chance?15:Math.min(14,Math.floor(roll*15/(1-chance)));
   // Preserve the old draw order for existing tickets and higher chances.
@@ -3697,7 +3706,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {hasSantaSet,santaSetEffect,landingCoinBonus,soulGear,soulRules,soulSet,soulForm,soulSetEffect,isMaster,hasPolarSeal,canSummon,homeBosses,nasrBounty,hasNasrNecklace,queenMirror,rolledGear,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,counterGuardCapPercent,counterSummary,blocksCounter,harborRaceSeconds,harborDuelXp,harborBeltChance,witchFragmentChance,machineHeartChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,oceanCompassChance,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,reelPerformance,wearMultiplier,scaledWear,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {hasSantaSet,santaSetEffect,landingCoinBonus,autoSoulReady,soulGear,soulRules,soulSet,soulForm,soulSetEffect,isMaster,hasPolarSeal,canSummon,homeBosses,nasrBounty,hasNasrNecklace,queenMirror,rolledGear,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,counterGuardCapPercent,counterSummary,blocksCounter,harborRaceSeconds,harborDuelXp,harborBeltChance,witchFragmentChance,machineHeartChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,oceanCompassChance,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,reelPerformance,wearMultiplier,scaledWear,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -4160,7 +4169,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
  // Rules 16 soften stacked reeling bonuses and cap the drag reduction from reeling.
  // Rules 17 snapshot reel condition and wear reduction. Earlier tickets have
  // no reel condition and use full reel performance throughout the run.
- const rules=17,championChance=course?.championChance??.30,megaChance=.05;
+ // Rules 18 trigger soul absorption from the fight state instead of bit 3.
+ const rules=18,championChance=course?.championChance??.30,megaChance=.05;
  const ultraChance=course?.ultraChance??RPG.ultraChance*2.5,rushMultiplier=course?.rushMultiplier??1.5;
  const rate=20, ticks=rate*duration, target=course?.target??6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
@@ -4201,7 +4211,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    const c=cfg.angler;
    if(RPG.isMobidonReel(c))
     g.kit.heartbeat={dragTicks:0,armedAt:null,turns:0,boosted:false};
-   if(RPG.hasSoulNecklace(c))g.soul={attempts:2,boost:false,readyAt:0};
+   if(RPG.hasSoulNecklace(c))g.soul={attempts:2,boost:false,readyAt:0,...(cfg.rules>=18?{results:[]}:{})};
    const pairChance=RPG.doubleHitChance(c);
    if(pairChance>0&&r()<pairChance){
     fish.doubleHit=true;
@@ -4427,13 +4437,21 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   g.hitUntil=Math.max(g.hitUntil,g.t+Math.round(rate*seconds));
   g.tension=0;
  }
- function soulReady(g){
+ function canDrain(g){
   return !!g.soul?.attempts&&g.t>=g.soul.readyAt&&g.t<ticks&&!g.wait&&!g.critical&&g.energy>0;
+ }
+ // Only issued manual-mode tickets can request a soul pulse from the client.
+ function soulReady(g){return !(g.config.rules>=18)&&canDrain(g)}
+ function validButtons(g,bits){
+  const limit=g.soul&&!(g.config.rules>=18)?14:6;
+  return Number.isInteger(bits)&&bits>=0&&bits<=limit&&(bits&3)!==3;
  }
  function drain(g){
   const s=g.soul;
   s.attempts--;s.readyAt=g.t+rate/4;
   s.success=random(g)<.5;
+  // Two attempts may resolve within one feedback animation.
+  s.results?.push(s.success);
   s.until=g.t+rate;
   if(s.success){
    const points=g.energy/2;
@@ -4491,7 +4509,11 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const cfg=g.config,f=g.fight,pull=g.mode===1,drag=g.mode===2;
   if(!g.critical){
    g.glow=Math.min(12*rate,g.glow+1);
-   if((buttons&8)&&soulReady(g))drain(g);
+   // Check health again after the cooldown. A successful heal can postpone
+   // the second attempt. A simultaneous hook gets the bonus on this tick.
+   if(canDrain(g)&&(cfg.rules>=18
+    ?RPG.autoSoulReady(g.soul.attempts,g.health,g.maxHealth)
+    :buttons&8))drain(g);
    if((buttons&4)&&g.charge>=cfg.cooldown)powerHook(g);
   }
   if(g.critical){
@@ -4590,8 +4612,9 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    beat.turns=3;
   }
  }
- // Bits 0/1 select hold, wind or drag. Bits 2/3 pulse power hook and soul drain.
+ // Bits 0/1 select hold, wind or drag. Bit 2 pulses power, bit 3 is legacy only.
  function step(g,buttons=g.mode){
+  if(g.config.rules>=18&&!validButtons(g,buttons))throw Error('INVALID_DARK_INPUT');
   if(g.t>=ticks)return;
   g.mode=buttons&3;
   if(g.wait){
@@ -4646,13 +4669,10 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   if((config?.v!==1&&config?.v!==2)||!Number.isInteger(endTick)||endTick<0||endTick>ticks||
      !Array.isArray(trace)||trace.length>endTick)throw Error('INVALID_DARK_INPUT');
   const g=create(config);
-  // Only newer tickets carrying the necklace unlock bit 3. Existing tickets
-  // keep their original input range and consume no additional random draws.
-  const maxButtons=g.soul?14:6;
   for(const input of trace){
    if(!Array.isArray(input)||input.length!==2)throw Error('INVALID_DARK_INPUT');
    const [t,buttons]=input;
-   if(!Number.isInteger(t)||t<g.t||t>=endTick||!Number.isInteger(buttons)||buttons<0||buttons>maxButtons||(buttons&3)===3)
+   if(!Number.isInteger(t)||t<g.t||t>=endTick||!validButtons(g,buttons))
      throw Error('INVALID_DARK_INPUT');
    while(g.t<t)step(g);
    step(g,buttons);
@@ -4677,7 +4697,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const ticket=state.trips?.[id];
   if(!ticket||ticket.loc!=='darkSea'||!state.crew[ticket.hero])throw Error('INVALID_OR_EXPIRED_PLAY');
   // Only a forfeit can use a shortened trace. Older forfeits did not save one.
-  const run=abandoned&&!ticket.dark.championWear?{}:replay(ticket.dark,trace,abandoned?(endTick??0):ticks);
+  const skipLegacy=abandoned&&!ticket.dark.championWear&&!(ticket.dark.rules>=18);
+  const run=skipLegacy?{}:replay(ticket.dark,trace,abandoned?(endTick??0):ticks);
   const caught=abandoned?[]:run.caught,{sixTicks,championWear=0}=run;
   const wear=settleWear(state,ticket,championWear);
   const required=ticket.dark.v===1?5:target;
@@ -4724,7 +4745,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const pad=n=>String(n).padStart(2,'0');
   return pad(Math.floor(hundredths/6000))+':'+pad(Math.floor(hundredths/100)%60)+'.'+pad(hundredths%100);
  }
- return {rules,rewardXp,championChance,megaChance,ultraChance,rushMultiplier,rate,duration,ticks,target,cooldown,legacyCooldown,sixTime,entry,create,stage,step,soulReady,replay,settleWear,settle,scaleCount,get loot(){return RPG.darkLoot}};
+ return {rules,rewardXp,championChance,megaChance,ultraChance,rushMultiplier,rate,duration,ticks,target,cooldown,legacyCooldown,sixTime,entry,create,stage,step,soulReady,validButtons,replay,settleWear,settle,scaleCount,get loot(){return RPG.darkLoot}};
 }
 const DarkTrial=createFishingTrial();
 // END DARK SEA RULES
@@ -5531,9 +5552,9 @@ const OceanTrial=(()=>{
    xp,bookXp,abandoned,moonScales:0,darkDrops,kingdomDrops:darkDrops,forgeStones};
  }
  const {rules,championChance,megaChance,ultraChance,rushMultiplier,duration,ticks,target,
-  cooldown,entry,create,stage,step,soulReady,replay}=engine;
+  cooldown,entry,create,stage,step,soulReady,validButtons,replay}=engine;
  return {rules,championChance,megaChance,ultraChance,rushMultiplier,rate,duration,ticks,target,
-  cooldown,entry,create,stage,step,soulReady,replay,settle,wave,weight,rewardXp};
+  cooldown,entry,create,stage,step,soulReady,validButtons,replay,settle,wave,weight,rewardXp};
 })();
 
 waters.witchIsland=Object.keys(RPG.witchBossSources(waters));
@@ -6040,7 +6061,7 @@ async function verifiedMember(token: unknown, kind: 'launch' | 'session', key: C
 // Browser prediction and server replay use exactly the same controls and clock.
 // A contest never spends a trip, applies wear or calls the solo reward path.
 const ContestEngine=(()=>{
- const rate=DarkTrial.rate,cupRules=4;
+ const {rate,validButtons}=DarkTrial,cupRules=5;
  const cells=Array.from({length:5},(_,i)=>i);
  const lines=[
   ...cells.map(row=>cells.map(col=>row*5+col)),
@@ -6140,9 +6161,9 @@ const ContestEngine=(()=>{
  function stage(g){return g.completedAt!==null?'end':trial(g).stage(g)}
  function soulReady(g){return g.completedAt===null&&trial(g).soulReady(g)}
  function step(g,bits=g.mode){
+  if(!validButtons(g,bits))throw Error('INVALID_CONTEST_INPUT');
   if(g.t>=g.config.ticks)return;
   if(g.completedAt!==null){g.t++;return}
-  if(!Number.isInteger(bits)||bits<0||bits>15||(bits&3)===3||((bits&8)&&!g.soul))throw Error('INVALID_CONTEST_INPUT');
   const count=g.caught.length,wave=g.wave;
   trial(g).step(g,bits);
   if(wave!==g.wave)shortenCast(g);
@@ -6151,7 +6172,7 @@ const ContestEngine=(()=>{
    if(g.config.mode==='bingo'&&score(g).lines>=3)g.completedAt=g.t;
   }
  }
- return {rate,cupRules,make,reseed,create,step,stage,soulReady,score,coins,lineCells};
+ return {rate,cupRules,make,reseed,create,step,stage,soulReady,validButtons,score,coins,lineCells};
 })();
 
 export { RPG, ContestEngine, cors, response, signingKey, verifiedMember, uuid };

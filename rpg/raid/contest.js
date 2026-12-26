@@ -135,6 +135,7 @@ function setupContest({entry,request,hero,fishImage,drawFishing,bindings,tone,vi
  }
  function control(op,down,completed=false){
   if(!shown||!game||leaving||final||room.submitted||document.hidden)return false;
+  if(op==='soul'&&game.config.rules>=18)return false;
   const time=now();
   advance(time);
   if(!down){

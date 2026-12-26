@@ -30,6 +30,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
        <b data-part="limit"></b>
       </span>
       <span>상태: <b data-part="state"></b></span>
+      <span data-part="soulStatus" role="status" title="내 체력 70% 이하에서 최대 2회 자동 시도 · 재사용 대기 0.25초 · 매회 성공 확률 50% · 성공 시 이번 파이팅의 MAX 확률 50% 고정" hidden></span>
      </div>
      <div class="ds-record" data-part="stats" hidden>
       <span>총무게 <b data-part="total"></b></span>
@@ -353,7 +354,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
     if(!powerReady())return false;
     pulse=4;
    }else if(control==='soul'){
-    if(pulse||!T.soulReady(game))return false;
+    if(ui.soul.hidden||pulse||!T.soulReady(game))return false;
     pulse=8;
    }
    owner={id,pointerType,target,touch,tick:game.t,start:clock};held=control;
@@ -416,7 +417,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
  for(const b of controls){
   const action=b.dataset.input||b.dataset.part;
   b.onpointerdown=e=>{
-   if(e.button!==0)return;
+   if(e.button!==0||b.hidden)return;
    e.preventDefault();
    if(typeof owner?.id==='number'&&(owner.id===e.pointerId||
       e.isPrimary&&e.pointerType&&owner.pointerType===e.pointerType))input(owner.id);
@@ -446,6 +447,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   const control=e.code==='Digit1'?'soul':['drag','reel','power'].find(k=>bindings[k]===e.code);
   if(!control)return;
   e.preventDefault();
+  if(control==='soul'&&ui.soul.hidden)return;
   if(e.repeat||keyboardHolds.has(e.code)||owner?.id===e.code)return;
   if(input(e.code,control,{pointerType:'keyboard'})&&(control==='reel'||control==='drag'))
    keyboardHolds.set(e.code,control);
@@ -580,17 +582,27 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   power.setAttribute('aria-disabled',String(!ready));
   ui.charge.style.transform='scaleX('+charge/100+')';
   tell(powerLabel,critical?'자동 회수':g.wait?'대기':!ready?charge+'%':holding?release:'사용 가능');
-  ui.soul.hidden=!g.soul;
-  if(g.soul){
+  const autoSoul=g.config.rules>=18;
+  ui.soul.hidden=!g.soul||autoSoul;
+  ui.soul.disabled=ui.soul.hidden||!T.soulReady(g);
+  ui.soulStatus.hidden=!g.soul||!autoSoul;
+  if(!ui.soulStatus.hidden){
+   const s=g.soul,proc=g.t<s.until;
+   const note=proc?s.results.map(ok=>ok?'성공':'실패').join(' → '):
+    s.attempts===2?'내 체력 70% 이하':s.attempts?'1회 남음':s.boost?'':'종료';
+   ui.soulStatus.dataset.result=s.boost?'boost':proc?'miss':'';
+   tell(ui.soulStatus,['자동 흡수',note,s.boost?'MAX 50%':''].filter(Boolean).join(' · '));
+  }else if(!ui.soul.hidden){
    const s=g.soul;
-   ui.soul.disabled=!T.soulReady(g);
    ui.soul.classList.toggle('boost',s.boost);
    const note=g.t<s.until?(s.success?'성공 · ':'실패 · '):s.boost?'MAX · ':'';
    tell(ui.soul.querySelector('small'),note+s.attempts+'/2');
   }
   if(g.flash&&g.flash!==prevFlash){
    const {key,name}=prevFlash=g.flash;
-   const [label,cue]=effects[key]||['',''];
+   const [message,cue]=effects[key]||['',''];
+   const label=autoSoul&&key==='soul'?'영혼 흡수 성공 · MAX 50%':
+    autoSoul&&key==='soulMiss'&&g.soul.boost?'2차 실패 · MAX 50% 유지':message;
    feedback.dataset.effect=key;
    tell(feedback,key==='caught'&&g.fish.doubleHit?'쌍걸이 +2':key==='lost'||key==='caught'?fishDisplayName(name)+' '+label:label);
    if(cue)tone(cue);

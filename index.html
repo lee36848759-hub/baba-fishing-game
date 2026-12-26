@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><title>Team BABA | 대물낚시</title><style>
-*{box-sizing:border-box}body{margin:0;background:#071a2c;color:#fff;font-family:system-ui,'Malgun Gothic',sans-serif;overflow:hidden;touch-action:manipulation}#game{display:block;width:100vw;height:100dvh}#hud{position:fixed;inset:0;pointer-events:none}header{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;gap:10px;align-items:start}.brand{font-weight:900;font-size:clamp(15px,3vw,23px);text-shadow:0 2px 8px #000}.sub{font-size:11px;color:#c5e8ff}.pill{background:#092b45cc;border:1px solid #ffffff44;border-radius:14px;padding:8px 12px;font-size:13px;text-align:right}#info{position:absolute;top:78px;left:14px;background:#06263ac9;border:1px solid #ffffff33;border-radius:13px;padding:10px 13px;font-size:13px;line-height:1.8}#info b{color:#ffdf86}#message{position:absolute;top:27%;left:50%;transform:translateX(-50%);font-size:clamp(18px,4vw,32px);font-weight:900;text-shadow:0 3px 9px #001;white-space:nowrap;text-align:center}#controls{position:absolute;bottom:18px;left:0;right:0;display:flex;align-items:end;justify-content:flex-end;padding:0 18px;gap:14px;pointer-events:auto}.panel{position:fixed;top:205px;left:14px;width:190px;min-width:0;max-width:190px;background:#052238df;border:1px solid #ffffff44;border-radius:17px;padding:12px;min-width:165px;max-width:260px;flex:1}.meter{height:12px;border-radius:8px;background:#203b4b;overflow:hidden;margin:6px 0 10px}.fill{height:100%;width:0%;background:linear-gradient(90deg,#36d7a6,#ffe164,#f25755);transition:width .12s}.label{font-size:12px;display:flex;justify-content:space-between}.actions{display:flex;gap:10px;align-items:end}button{border:0;border-radius:18px;background:#ffcf53;color:#172438;font-weight:900;padding:19px 21px;font-size:17px;cursor:pointer;touch-action:none;box-shadow:0 5px 0 #9d7429;user-select:none}button:where(:not(#reel,#drag,#power,#soulDrain,.ds-controls button)):active{transform:translateY(3px);box-shadow:0 2px 0 #9d7429}#drag{background:#6ce0e5;box-shadow:0 5px 0 #24888b}#cast{background:#f9f5ed;box-shadow:0 5px 0 #8d8b83}#menu{position:fixed;inset:0;background:#031522d9;display:flex;align-items:center;justify-content:center;padding:18px;z-index:3}#menu.hidden{display:none}.modal{width:min(490px,100%);background:#10334d;border:1px solid #5e8caa;border-radius:22px;padding:26px;text-align:center;box-shadow:0 20px 80px #0008}.modal h1{margin:0 0 10px;font-size:29px}.modal p{color:#d4eaf8;line-height:1.7}.modal select{width:100%;padding:13px;margin:9px 0 17px;border-radius:12px;font-size:16px;background:#e9f7ff;color:#123}.modal button{width:100%}#score{font-size:13px;color:#cce9fa;line-height:1.8;margin-top:13px}#hint{position:absolute;bottom:128px;right:20px;color:#e0f4ff;font-size:12px;text-shadow:0 2px 5px #000}@media(max-width:640px){#controls{padding:0 9px 12px;gap:7px}.panel{top:177px;left:9px;width:150px;min-width:0;max-width:150px}.panel{min-width:118px;padding:9px}.actions{gap:6px}button{font-size:13px;padding:16px 10px;border-radius:12px}#info{top:70px;font-size:11px;padding:7px 9px}#hint{bottom:120px;right:10px;font-size:10px}header{top:8px;left:9px;right:9px}.pill{font-size:11px}}
+*{box-sizing:border-box}body{margin:0;background:#071a2c;color:#fff;font-family:system-ui,'Malgun Gothic',sans-serif;overflow:hidden;touch-action:manipulation}#game{display:block;width:100vw;height:100dvh}#hud{position:fixed;inset:0;pointer-events:none}header{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;gap:10px;align-items:start}.brand{font-weight:900;font-size:clamp(15px,3vw,23px);text-shadow:0 2px 8px #000}.sub{font-size:11px;color:#c5e8ff}.pill{background:#092b45cc;border:1px solid #ffffff44;border-radius:14px;padding:8px 12px;font-size:13px;text-align:right}#info{position:absolute;top:78px;left:14px;background:#06263ac9;border:1px solid #ffffff33;border-radius:13px;padding:10px 13px;font-size:13px;line-height:1.8}#info b{color:#ffdf86}#message{position:absolute;top:27%;left:50%;transform:translateX(-50%);font-size:clamp(18px,4vw,32px);font-weight:900;text-shadow:0 3px 9px #001;white-space:nowrap;text-align:center}#controls{position:absolute;bottom:18px;left:0;right:0;display:flex;align-items:end;justify-content:flex-end;padding:0 18px;gap:14px;pointer-events:auto}.panel{position:fixed;top:205px;left:14px;width:190px;min-width:0;max-width:190px;background:#052238df;border:1px solid #ffffff44;border-radius:17px;padding:12px;min-width:165px;max-width:260px;flex:1}.meter{height:12px;border-radius:8px;background:#203b4b;overflow:hidden;margin:6px 0 10px}.fill{height:100%;width:0%;background:linear-gradient(90deg,#36d7a6,#ffe164,#f25755);transition:width .12s}.label{font-size:12px;display:flex;justify-content:space-between}.actions{display:flex;gap:10px;align-items:end}button{border:0;border-radius:18px;background:#ffcf53;color:#172438;font-weight:900;padding:19px 21px;font-size:17px;cursor:pointer;touch-action:none;box-shadow:0 5px 0 #9d7429;user-select:none}button:where(:not(#reel,#drag,#power,.ds-controls button)):active{transform:translateY(3px);box-shadow:0 2px 0 #9d7429}#drag{background:#6ce0e5;box-shadow:0 5px 0 #24888b}#cast{background:#f9f5ed;box-shadow:0 5px 0 #8d8b83}#menu{position:fixed;inset:0;background:#031522d9;display:flex;align-items:center;justify-content:center;padding:18px;z-index:3}#menu.hidden{display:none}.modal{width:min(490px,100%);background:#10334d;border:1px solid #5e8caa;border-radius:22px;padding:26px;text-align:center;box-shadow:0 20px 80px #0008}.modal h1{margin:0 0 10px;font-size:29px}.modal p{color:#d4eaf8;line-height:1.7}.modal select{width:100%;padding:13px;margin:9px 0 17px;border-radius:12px;font-size:16px;background:#e9f7ff;color:#123}.modal button{width:100%}#score{font-size:13px;color:#cce9fa;line-height:1.8;margin-top:13px}#hint{position:absolute;bottom:128px;right:20px;color:#e0f4ff;font-size:12px;text-shadow:0 2px 5px #000}@media(max-width:640px){#controls{padding:0 9px 12px;gap:7px}.panel{top:177px;left:9px;width:150px;min-width:0;max-width:150px}.panel{min-width:118px;padding:9px}.actions{gap:6px}button{font-size:13px;padding:16px 10px;border-radius:12px}#info{top:70px;font-size:11px;padding:7px 9px}#hint{bottom:120px;right:10px;font-size:10px}header{top:8px;left:9px;right:9px}.pill{font-size:11px}}
 
 /* v1.4: 장력/제압 게이지를 메인 게임 화면 좌측 상단에 고정 */
 #controls{position:fixed;inset:0;display:block;padding:0;pointer-events:none}
@@ -302,7 +302,7 @@ body[data-phase="waiting"] #readyWear .rodPerformance::before{content:"다음 �
 .ghostPairs>div:last-child{grid-column:1/-1;color:#ffe093}
 .ghostPairs img,.ghostPairs b{min-height:66px}
 .ghostPairs>div:last-child img{height:108px}
-.journalGrid img,.journalGrid b{width:100%;height:45px;object-fit:contain;display:grid;place-items:center}.journalGrid b{color:#acbec4;font-size:21px}.badgeRow{font-size:.92em;color:#ffe497}#controls .actions button,#controls .actions button *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#drag,#reel,#power,#soulDrain{touch-action:none}</style><link rel="stylesheet" href="rpg/ui.css?v=bag-quick-1"><style>
+.journalGrid img,.journalGrid b{width:100%;height:45px;object-fit:contain;display:grid;place-items:center}.journalGrid b{color:#acbec4;font-size:21px}.badgeRow{font-size:.92em;color:#ffe497}#controls .actions button,#controls .actions button *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}#drag,#reel,#power{touch-action:none}</style><link rel="stylesheet" href="rpg/ui.css?v=bag-quick-1"><style>
 #rpgPanel:is([data-section="shop"],[data-section="bakery"],[data-section="papa"]){isolation:isolate;background:#20343a}
 #rpgPanel:is([data-section="shop"],[data-section="bakery"],[data-section="papa"]) > .roomView{position:absolute;display:block;inset:0;z-index:0;overflow:hidden}
 #rpgPanel:is([data-section="shop"],[data-section="bakery"],[data-section="papa"]) > .roomView > #storeIllustration{display:block;position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center}
@@ -488,7 +488,7 @@ body[data-road-whiteout] #exitOverlay{z-index:102}
 #catchTreasure[data-crafted] button{grid-area:ok;width:100%;min-height:44px;margin-top:.55rem;border:0;border-radius:9px;background:#f4cd80;color:#322411;font-weight:700}
 #portShop .portStatus .craftReplay,#islandLab #labStatus .craftReplay{display:block;margin-top:.6rem;min-height:44px;width:100%}
 </style><link rel="stylesheet" href="rpg/port/shops.css?v=harbor-wood-1"><link rel="stylesheet" href="rpg/pets/ui.css?v=pet-growth-1"><link rel="stylesheet" href="rpg/fight-feedback.css?v=1">
-<link rel="stylesheet" href="rpg/ghost/combat.css?v=touch-release-2"><style>
+<link rel="stylesheet" href="rpg/ghost/combat.css?v=soul-auto-1"><style>
 #saleNotice{width:min(92vw,420px);max-height:85dvh;padding:18px;border:2px solid #c19662;border-radius:14px;background:#482b18;color:#fff3da;font:inherit}
 #saleNotice::backdrop{background:#140e09ae}
 #saleNotice h2{margin:0 0 12px;color:#ffdfa5;font-size:1.25em}
@@ -717,7 +717,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
  #rpgPanel[data-section="bag"] .roomActor.hasWings[data-hero="chopper"]{left:50%;width:68%}
 }
 #rpgTabs #wingBagOpen{background:#f8d388;color:#3b2609}
-</style><link rel="stylesheet" href="rpg/raid/contest.css?v=monthly-play-1"><link rel="stylesheet" href="rpg/ocean/rank.css?v=monthly-play-1"><link rel="stylesheet" href="rpg/dark/play.css?v=monthly-play-1"><link rel="stylesheet" href="rpg/poseidon/play.css?v=wing-aura-1"><link rel="stylesheet" href="rpg/points/picker.css?v=monthly-play-1"><link rel="stylesheet" href="rpg/mail/entry.css?v=1"><link rel="stylesheet" href="rpg/mail/panel.css?v=delete-1"><link rel="stylesheet" href="rpg/admin/notice.css?v=1"><link rel="stylesheet" href="rpg/dialogs.css?v=picker-close-2"><link rel="stylesheet" href="rpg/crystal/combat.css?v=1">
+</style><link rel="stylesheet" href="rpg/raid/contest.css?v=soul-auto-1"><link rel="stylesheet" href="rpg/ocean/rank.css?v=monthly-play-1"><link rel="stylesheet" href="rpg/dark/play.css?v=soul-auto-1"><link rel="stylesheet" href="rpg/poseidon/play.css?v=wing-aura-1"><link rel="stylesheet" href="rpg/points/picker.css?v=monthly-play-1"><link rel="stylesheet" href="rpg/mail/entry.css?v=1"><link rel="stylesheet" href="rpg/mail/panel.css?v=delete-1"><link rel="stylesheet" href="rpg/admin/notice.css?v=1"><link rel="stylesheet" href="rpg/dialogs.css?v=picker-close-2"><link rel="stylesheet" href="rpg/crystal/combat.css?v=1">
 <link rel="stylesheet" href="rpg/harbor/play.css?v=canal-188-1">
 <link rel="stylesheet" href="rpg/nasr/prince.css?v=1">
 </head><body data-phase="menu"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
@@ -765,10 +765,10 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
  <span class="rodPerformance" title="로드와 릴은 각각 내구도 50 미만부터 1이 줄 때마다 성능이 1%p씩 감소합니다. 내구도가 0이면 수리하거나 교체해야 다시 낚시할 수 있습니다."><span>로드 성능 <b></b></span><span>릴 성능 <b class="reelPerformance"></b></span><small></small></span>
  <span>내구도</span><span data-part="rod">로드 <b></b></span><span data-part="reel">릴 <b></b></span></div>
 <div id="soulResult" role="status" hidden></div>
-<button id="soulDrain" type="button" aria-keyshortcuts="1" title="선원들의 목걸이 · 성공 확률 50% · 파이팅당 2회" hidden disabled>
+<div id="soulDrain" role="status" title="내 체력 70% 이하에서 영혼 흡수 자동 시전 · 파이팅당 최대 2회 · 회당 성공 확률 50%" hidden>
  <span id="soulOrb" aria-hidden="true"></span>
- <span class="soulName">영혼 흡수<span id="soulCount">2/2</span></span>
-</button><button id="power" disabled>⚡ 파워후킹 <span id="powerValue">0%</span></button><button id="drag">드랙 풀기</button><button id="reel">릴 감기</button><button id="readyMain" type="button">메인으로</button><button id="cast">채비 투하</button></div></div></div><dialog id="gameAdmin" aria-labelledby="gameAdminTitle"><header><h2 id="gameAdminTitle">관리자 설정</h2><form method="dialog" class="adminDismiss"><button id="closeGameAdmin" type="submit">닫기</button></form></header><section id="adminTestCard">
+ <span class="soulName">자동 흡수<span id="soulCount">남은 횟수 2/2</span></span>
+</div><button id="power" disabled>⚡ 파워후킹 <span id="powerValue">0%</span></button><button id="drag">드랙 풀기</button><button id="reel">릴 감기</button><button id="readyMain" type="button">메인으로</button><button id="cast">채비 투하</button></div></div></div><dialog id="gameAdmin" aria-labelledby="gameAdminTitle"><header><h2 id="gameAdminTitle">관리자 설정</h2><form method="dialog" class="adminDismiss"><button id="closeGameAdmin" type="submit">닫기</button></form></header><section id="adminTestCard">
 <h3>테스트 캐릭터</h3>
 <label for="adminTestHero">시작 캐릭터</label>
 <select id="adminTestHero" autocomplete="off"></select>
@@ -882,7 +882,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=mirror-wear-1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=mirror-wear-1"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=mirror-wear-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=soul-auto-1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=soul-auto-1"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=soul-auto-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -915,7 +915,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
 <script src="rpg/witch/species.js?v=seri-1"></script>
 <script src="rpg/witch/house.js?v=boss-loot-100-1"></script>
 <script src="rpg/witch/scene.js?v=seri-1"></script>
-<script src="rpg/ocean/trial.js?v=mirror-wear-1"></script>
+<script src="rpg/ocean/trial.js?v=soul-auto-1"></script>
 <script src="rpg/ocean/fish-art.js?v=ocean-140-1"></script>
 <script src="rpg/ocean/scene.js?v=timed-water-2"></script>
 <script src="rpg/ocean/rank.js?v=monthly-rank-2"></script>
@@ -925,7 +925,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
 <script src="rpg/glacier/combat.js?v=first-ice-2"></script>
 <script src="rpg/glacier/tailor.js?v=santa-2026-1"></script>
 <script src="rpg/castle/whales.js?v=111"></script>
-<script src="rpg/castle/battle.js?v=weapon-1"></script>
+<script src="rpg/castle/battle.js?v=soul-auto-1"></script>
 <script src="rpg/castle/weapon.js?v=1"></script>
 <script src="rpg/castle/scene.js?v=queen-gate-1"></script>
 <script src="rpg/castle/court.js?v=queen-gate-1"></script>
@@ -2260,7 +2260,7 @@ const BABA = (() => {
   panel.append(element('small','abilityNote','대어·챔피언은 일반과 기본 확률 및 상한이 같습니다. 메가급·울트라급 보스는 해당 등급을 따릅니다.'),
    element('small','abilityNote','후킹 1P당 MAX 확률 +'+percent(RPG.hookMaxChancePerPoint)+'p · 현재 '+points+'P로 +'+percent(growthBonus)+'p (상한 적용 전)'),
    element('small','abilityNote','일반 파이팅 파워후킹 회수 거리 +'+percent(RPG.powerHookGrowth(c)-1)+' · 후킹 1P당 +'+percent(RPG.hookRecoveryPerPoint)+' (MAX 포함)'),
-   element('small','abilityNote','등급별 기본 확률에 장비 증가율을 적용한 뒤 성장 보너스를 더합니다. 영혼 흡수도 상한에 포함됩니다.'));
+   element('small','abilityNote','등급별 기본 확률에 장비 증가율을 적용한 뒤 성장 보너스를 더합니다.'));
   const instantLandCap=RPG.activeWing(c)==='strike'?RPG.combatLimits.strikeInstantLandChance:RPG.combatLimits.instantLandChance;
   const effects=['즉사·랜딩 '+percent(fight.instantLandChance)+' (상한 '+percent(instantLandCap)+')','기본 '+fight.powerStunSeconds+'초 스턴 '+percent(fight.powerHookStunChance)];
   const rod=RPG.goods[c.rod];
@@ -2283,6 +2283,7 @@ const BABA = (() => {
    element('small','abilityNote','실제 회수량이 있을 때 즉사를 먼저 판정합니다. 장비별 스턴은 별도로 판정하며, 기본 스턴은 마지막에 판정합니다.'));
   const {reflectGuard}=RPG.crystalStats(c);
   if(reflectGuard)panel.append(element('small','abilityNote','카운터 무효 확률 '+percent(reflectGuard)+' (착용 장비 합산, 최대 '+RPG.counterGuardCapPercent+'%) · 무효 시 내 스턴·즉사와 상대의 반사가 모두 취소됩니다.'));
+  if(RPG.hasSoulNecklace(c))panel.append(element('small','abilityNote','선원들의 목걸이 · 내 체력 70% 이하에서 최대 2회 자동 흡수 · 회당 성공 확률 50% · 성공하면 해당 파이팅 종료까지 등급과 관계없이 MAX 확률 50% 고정'));
   const wearReduction=1-RPG.wearMultiplier(c);
   if(wearReduction)panel.append(element('small','abilityNote','여왕의 거울 · 로드·릴 내구도 손실 '+percent(wearReduction)+' 감소 (고정)'));
   return panel;
@@ -2618,7 +2619,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,bagBusy:()=>busy,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyFairy,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,testPlay,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=mirror-wear-1"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=pc-input-1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=science160-1"></script><script src="rpg/raid/contest.js?v=pc-input-1"></script><script src="rpg/wings/art.js?v=angel-wardrobe-2"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=mirror-wear-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=mirror-wear-1"></script><script src="rpg/port/sources.js?v=quartz-equal-1"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=mirror-wear-1"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=queen-mirror-1"></script><script src="windmill/fish-art.js?v=kuwa-130-1"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=soul-auto-1"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=soul-auto-1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=science160-1"></script><script src="rpg/raid/contest.js?v=soul-auto-1"></script><script src="rpg/wings/art.js?v=angel-wardrobe-2"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=mirror-wear-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=mirror-wear-1"></script><script src="rpg/port/sources.js?v=quartz-equal-1"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=mirror-wear-1"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=queen-mirror-1"></script><script src="windmill/fish-art.js?v=kuwa-130-1"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={lostSouls:'잃어버린 영혼',homecoming:'집으로',nasrSea:'빈 나스르의 부탁',knightCanal:'타락한 기사들의 쉼터',tradeHarbor:'거대 무역항',volcanoIsland:'화산섬의 비밀',scientistIsland:'과학자들의 섬',witchIsland:'마녀의 섬',oceanLight:'대양을 가르는 빛',kuwaIsland:'쿠와섬의 비밀',glacierRoad:'빙하의 길',crystalCastle:'크리스탈성 정문',crystalGate:'크리스탈성 입구',ghostIsland:'유령섬',poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'로봇섬',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -5035,11 +5036,14 @@ let powerPressUntil=0;
 function useSoulDrain(){
   const f=assignedCatch;
   if(phase!=='fight'||fishingPaused||criticalReel||controlsLocked()||fightAge<3||!f||f.divine||
-     !f.soulAttempts||fightAge<f.soulReadyAt||energy<=0||!RPG.hasSoulNecklace(BABA.hero())||$('exitOverlay').classList.contains('open'))return;
+     fightAge<f.soulReadyAt||energy<=0||!RPG.autoSoulReady(f.soulAttempts,playerHealth,playerMaxHealth)||
+     !RPG.hasSoulNecklace(castAngler)||$('exitOverlay').classList.contains('open'))return;
   f.soulAttempts--;
   f.soulReadyAt=fightAge+.25;
   const success=Math.random()<.5;
   const result=$('soulResult');
+  (f.soulResults??=[]).push(success);
+  const history=f.soulResults.map(ok=>ok?'성공':'실패').join(' → ');
   if(success){
     const before=playerHealth;
     // Transfer equal percentage points between the two gauges, even when
@@ -5050,10 +5054,10 @@ function useSoulDrain(){
     playerHealth=Math.min(playerMaxHealth,playerHealth+playerMaxHealth*drained/100);
     f.soulBoost=true;
     const healed=Math.ceil(playerHealth)-Math.ceil(before);
-    result.textContent='영혼 흡수 성공 · '+(healed?'체력 +'+healed:'체력 최대')+' · MAX +500%';
+    result.textContent='자동 흡수 '+history+' · '+(healed?'체력 +'+healed:'체력 최대')+' · MAX 50%';
     tone('power');vibrate([45,30,80]);
   }else{
-    result.textContent='영혼 흡수 실패 · 남은 시전 '+f.soulAttempts+'회';
+    result.textContent='자동 흡수 '+history+(f.soulBoost?' · MAX 50% 유지':f.soulAttempts?' · 1회 남음':' · 시전 종료');
     tone('miss');vibrate(32);
   }
   result.toggleAttribute('data-fail',!success);
@@ -5066,17 +5070,15 @@ function syncGhostFight(){
   const arriving=!!(active&&(assignedCatch.witchSource||assignedCatch.loc)==='ghostIsland'&&assignedCatch.boss&&fightAge<3);
   if(arriving&&captain.hidden)captain.querySelector('small').textContent=(assignedCatch.homeSource?'집으로':assignedCatch.witchSource?'마녀의 섬':'유령섬')+' · '+RPG.rushGrade(assignedCatch,' ')+'보스';
   if(captain.hidden===arriving)captain.hidden=!arriving;
-  const button=$('soulDrain'),result=$('soulResult');
+  const status=$('soulDrain'),result=$('soulResult');
   const visible=!!(active&&assignedCatch.soulAttempts!=null);
-  if(button.hidden===visible)button.hidden=!visible;
+  if(status.hidden===visible)status.hidden=!visible;
   const feedback=!!(visible&&fightAge<assignedCatch.soulResultUntil);
   if(result.hidden===feedback)result.hidden=!feedback;
   if(!visible)return;
   const {soulAttempts,soulBoost}=assignedCatch;
-  const disabled=fishingPaused||controlsLocked()||fightAge<3||fightAge<assignedCatch.soulReadyAt||!soulAttempts||energy<=0;
-  if(button.disabled!==disabled)button.disabled=disabled;
-  if(button.hasAttribute('data-boost')!==!!soulBoost)button.toggleAttribute('data-boost',!!soulBoost);
-  const count=$('soulCount'),label=(soulBoost?'MAX +500% · ':'')+soulAttempts+'/2';
+  if(status.hasAttribute('data-boost')!==!!soulBoost)status.toggleAttribute('data-boost',!!soulBoost);
+  const count=$('soulCount'),label=(soulBoost?'MAX 50% · ':soulAttempts?'체력 70%↓ · ':'종료 · ')+soulAttempts+'/2';
   if(count.textContent!==label)count.textContent=label;
 }
 function syncFightButtons(){
@@ -5156,6 +5158,7 @@ function usePower(){
   const ability=kit?.winter?.ability??1;
   if(blessed)kit.maxReady=false;
   spendFightHealth(1.25);
+  if(assignedCatch.soulAttempts)useSoulDrain();
   if(!blessed&&Math.random()<(ability===1?fight.hookMiss:1-(1-fight.hookMiss)*ability)){showMiss('파워후킹');tone('miss');notice(glowing?'파워후킹 미스 · 잔광 소모':'파워후킹 미스',.85);return;}
   const tier=blessed?15:RPG.hookTier(hero,assignedCatch?.boss,Math.random,assignedCatch?.large||assignedCatch?.champion||assignedCatch?.trophy,assignedCatch?.mega,assignedCatch?.soulBoost,assignedCatch?.pet??null,undefined,assignedCatch?.petLevel??1,assignedCatch?.ultra,ability);
   const doubleMax=keeper&&tier===15&&Math.random()<afterglow.doubleChance;
@@ -6032,7 +6035,7 @@ async function cast(){if(fishingPaused||$('volcanoForge')?.open||$('scienceLab')
  // Summoned bosses keep their own combat rules. The cast and its rewards stay on Witch Island.
  const fightPoint=assignedCatch.witchSource||currentLocation;
  megaWarning='';lighthouseSurgeEnd=null;rushIndex=-1;holdStunRush=-1;stunEnd=0;stunStampUntil=0;lastReelRecovery=0;fightAge=0;peakCleared=false;reelNext=0;maxHookUntil=0;doubleMaxUntil=0;runningFish=false;surgeClock=2;zeroLanding=null;zeroTension=null;charge=0;vibrate([170,60,100]);lastPulse=time;dist=hookedDistance=assignedCatch.tug?(assignedCatch.champion?310:228):(fightPoint==='tradeHarbor'||fightPoint==='knightCanal'||fightPoint==='nasrSea')?185:fightPoint==='glacierRoad'?115:(fightPoint==='crystalCastle'||fightPoint==='ghostIsland'||fightPoint==='poseidonSea'||fightPoint==='descendantsSea'||fightPoint==='blackRoad'||fightPoint==='blackSea'||fightPoint==='dreamIsland'||fightPoint==='sunkenGate')?220:fightPoint==='lighthouse'?200:fightPoint==='kingdom'?220:fightPoint==='egghead'?213:fightPoint==='scylla'?155:fightPoint==='mystery'?200:65+Math.random()*40;dist=assignedCatch.tug?hookedDistance/2:Math.max(1,dist-6*RPG.stats(castAngler,assignedCatch).hook);energy=100;
- if(RPG.hasSoulNecklace?.(BABA.hero()))assignedCatch.soulAttempts=2;
+ if(RPG.hasSoulNecklace?.(castAngler))assignedCatch.soulAttempts=2;
  fishEndurance=RPG.hitStrengthMultiplier(assignedCatch.doubleHit)*(fightPoint==='blackSea'?1.2:assignedCatch.endurance??1);
  if(assignedCatch.loc==='poseidonSea'&&assignedCatch.stage>1){
   const carry=templeRun.carry;
@@ -6231,6 +6234,9 @@ async function cast(){if(fishingPaused||$('volcanoForge')?.open||$('scienceLab')
      spendFishHealth(2);
    }
  }
+ // Evaluate after exertion, before passive healing. The fight clock also
+ // lets an unused second attempt trigger while health stays at or below 70%.
+ if(assignedCatch.soulAttempts)useSoulDrain();
  tickHealthGear(Math.min(dt,fightAge-3));
  if(assignedCatch.knights)CastleBattle.summon(assignedCatch,time,energy,dist,hookedDistance);
  // Check after both the rush and the winding increment. A fresh catch owns
@@ -7224,7 +7230,6 @@ function bindFightInput(advance){
  }
  function available(id){
   if(id==='power')return charge>=powerCooldown()&&!(assignedCatch?.knights&&fightAge<3);
-  if(id==='soulDrain')return !$('soulDrain').hidden&&!$('soulDrain').disabled;
   return true;
  }
  function activate(contact,stamp){
@@ -7239,13 +7244,12 @@ function bindFightInput(advance){
   if(contact.type==='keyboard')$(id).keyboardHold=true;
   $(id).classList.add('inputPressed');
   if(id==='power')usePower();
-  else if(id==='soulDrain')useSoulDrain();
   else if(id==='reel')holdingReel=true;
   else if(id==='drag'){holdingDrag=true;vibrate(0,'rod');lastPulse=-Infinity}
   if(holdingReel||holdingDrag)syncPowerButton();
   return true;
  }
- for(const id of ['reel','drag','power','soulDrain']){
+ for(const id of ['reel','drag','power']){
   const button=$(id);
   button.addEventListener('pointerdown',e=>{
    if(e.button!==0)return;
@@ -7258,7 +7262,7 @@ function bindFightInput(advance){
    const contact={id,token:e.pointerId,type:e.pointerType};
    if(owner?.type==='touch'&&e.pointerType==='touch'){
     // A hook fires on press, but its finger still owns the gesture until lift.
-    if(owner.next||blocked()||owner.id===id||owner.id==='soulDrain'||id==='soulDrain')return;
+    if(owner.next||blocked()||owner.id===id)return;
     if(id==='power'&&(charge<powerCooldown()||assignedCatch?.knights&&fightAge<3))return;
     contact.fish=assignedCatch;
     owner.next=contact;
@@ -7349,9 +7353,6 @@ addEventListener('keydown',e=>{
  if(fishingPaused||$('volcanoForge')?.open||$('scienceLab')?.open||$('voyageLog')?.open||$('soulStory')?.open||$('masterWelcome')?.open||$('wingPicker')?.open||$('roadStage').open||$('islandLab')?.open||$('crystalCourt')?.open||$('snowWorkshop')?.open||$('kuwaVillage')?.open||$('kuwaBirds')?.open||$('tradeConfirm').open||$('catchTreasure').open||e.altKey||e.ctrlKey||e.metaKey||e.isComposing||!$('menu').classList.contains('hidden')||!$('rpgPanel').hidden||$('exitOverlay').classList.contains('open'))return;
  if((e.target===$('volcanoSmith')||e.target===$('volcanoVisit')||e.target===$('scienceDoctor')||e.target===$('scienceVisit')||e.target===$('islandScholar')||e.target===$('glacierTailor')||e.target===$('kuwaElder')||e.target===$('castleQueen')||e.target===$('queenGreeting'))&&['Enter','Space'].includes(e.code))return;
  if(e.code==='Escape'&&canPauseFishing()){e.preventDefault();if(!e.repeat)pauseFishing();return;}
- if(e.code==='Digit1'&&phase==='fight'&&assignedCatch?.soulAttempts){
-  e.preventDefault();if(!e.repeat)fightInput.press('soulDrain',e.code,e);return;
- }
  const id=Object.keys(bindings).find(k=>bindings[k]===e.code);
  if(!id)return;
  e.preventDefault();

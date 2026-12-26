@@ -21,7 +21,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
  // Rules 16 soften stacked reeling bonuses and cap the drag reduction from reeling.
  // Rules 17 snapshot reel condition and wear reduction. Earlier tickets have
  // no reel condition and use full reel performance throughout the run.
- const rules=17,championChance=course?.championChance??.30,megaChance=.05;
+ // Rules 18 trigger soul absorption from the fight state instead of bit 3.
+ const rules=18,championChance=course?.championChance??.30,megaChance=.05;
  const ultraChance=course?.ultraChance??RPG.ultraChance*2.5,rushMultiplier=course?.rushMultiplier??1.5;
  const rate=20, ticks=rate*duration, target=course?.target??6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
@@ -62,7 +63,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    const c=cfg.angler;
    if(RPG.isMobidonReel(c))
     g.kit.heartbeat={dragTicks:0,armedAt:null,turns:0,boosted:false};
-   if(RPG.hasSoulNecklace(c))g.soul={attempts:2,boost:false,readyAt:0};
+   if(RPG.hasSoulNecklace(c))g.soul={attempts:2,boost:false,readyAt:0,...(cfg.rules>=18?{results:[]}:{})};
    const pairChance=RPG.doubleHitChance(c);
    if(pairChance>0&&r()<pairChance){
     fish.doubleHit=true;
@@ -288,13 +289,21 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   g.hitUntil=Math.max(g.hitUntil,g.t+Math.round(rate*seconds));
   g.tension=0;
  }
- function soulReady(g){
+ function canDrain(g){
   return !!g.soul?.attempts&&g.t>=g.soul.readyAt&&g.t<ticks&&!g.wait&&!g.critical&&g.energy>0;
+ }
+ // Only issued manual-mode tickets can request a soul pulse from the client.
+ function soulReady(g){return !(g.config.rules>=18)&&canDrain(g)}
+ function validButtons(g,bits){
+  const limit=g.soul&&!(g.config.rules>=18)?14:6;
+  return Number.isInteger(bits)&&bits>=0&&bits<=limit&&(bits&3)!==3;
  }
  function drain(g){
   const s=g.soul;
   s.attempts--;s.readyAt=g.t+rate/4;
   s.success=random(g)<.5;
+  // Two attempts may resolve within one feedback animation.
+  s.results?.push(s.success);
   s.until=g.t+rate;
   if(s.success){
    const points=g.energy/2;
@@ -352,7 +361,11 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const cfg=g.config,f=g.fight,pull=g.mode===1,drag=g.mode===2;
   if(!g.critical){
    g.glow=Math.min(12*rate,g.glow+1);
-   if((buttons&8)&&soulReady(g))drain(g);
+   // Check health again after the cooldown. A successful heal can postpone
+   // the second attempt. A simultaneous hook gets the bonus on this tick.
+   if(canDrain(g)&&(cfg.rules>=18
+    ?RPG.autoSoulReady(g.soul.attempts,g.health,g.maxHealth)
+    :buttons&8))drain(g);
    if((buttons&4)&&g.charge>=cfg.cooldown)powerHook(g);
   }
   if(g.critical){
@@ -451,8 +464,9 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    beat.turns=3;
   }
  }
- // Bits 0/1 select hold, wind or drag. Bits 2/3 pulse power hook and soul drain.
+ // Bits 0/1 select hold, wind or drag. Bit 2 pulses power, bit 3 is legacy only.
  function step(g,buttons=g.mode){
+  if(g.config.rules>=18&&!validButtons(g,buttons))throw Error('INVALID_DARK_INPUT');
   if(g.t>=ticks)return;
   g.mode=buttons&3;
   if(g.wait){
@@ -507,13 +521,10 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   if((config?.v!==1&&config?.v!==2)||!Number.isInteger(endTick)||endTick<0||endTick>ticks||
      !Array.isArray(trace)||trace.length>endTick)throw Error('INVALID_DARK_INPUT');
   const g=create(config);
-  // Only newer tickets carrying the necklace unlock bit 3. Existing tickets
-  // keep their original input range and consume no additional random draws.
-  const maxButtons=g.soul?14:6;
   for(const input of trace){
    if(!Array.isArray(input)||input.length!==2)throw Error('INVALID_DARK_INPUT');
    const [t,buttons]=input;
-   if(!Number.isInteger(t)||t<g.t||t>=endTick||!Number.isInteger(buttons)||buttons<0||buttons>maxButtons||(buttons&3)===3)
+   if(!Number.isInteger(t)||t<g.t||t>=endTick||!validButtons(g,buttons))
      throw Error('INVALID_DARK_INPUT');
    while(g.t<t)step(g);
    step(g,buttons);
@@ -538,7 +549,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const ticket=state.trips?.[id];
   if(!ticket||ticket.loc!=='darkSea'||!state.crew[ticket.hero])throw Error('INVALID_OR_EXPIRED_PLAY');
   // Only a forfeit can use a shortened trace. Older forfeits did not save one.
-  const run=abandoned&&!ticket.dark.championWear?{}:replay(ticket.dark,trace,abandoned?(endTick??0):ticks);
+  const skipLegacy=abandoned&&!ticket.dark.championWear&&!(ticket.dark.rules>=18);
+  const run=skipLegacy?{}:replay(ticket.dark,trace,abandoned?(endTick??0):ticks);
   const caught=abandoned?[]:run.caught,{sixTicks,championWear=0}=run;
   const wear=settleWear(state,ticket,championWear);
   const required=ticket.dark.v===1?5:target;
@@ -585,6 +597,6 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const pad=n=>String(n).padStart(2,'0');
   return pad(Math.floor(hundredths/6000))+':'+pad(Math.floor(hundredths/100)%60)+'.'+pad(hundredths%100);
  }
- return {rules,rewardXp,championChance,megaChance,ultraChance,rushMultiplier,rate,duration,ticks,target,cooldown,legacyCooldown,sixTime,entry,create,stage,step,soulReady,replay,settleWear,settle,scaleCount,get loot(){return RPG.darkLoot}};
+ return {rules,rewardXp,championChance,megaChance,ultraChance,rushMultiplier,rate,duration,ticks,target,cooldown,legacyCooldown,sixTime,entry,create,stage,step,soulReady,validButtons,replay,settleWear,settle,scaleCount,get loot(){return RPG.darkLoot}};
 }
 const DarkTrial=createFishingTrial();
