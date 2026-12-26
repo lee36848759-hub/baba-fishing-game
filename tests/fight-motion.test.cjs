@@ -48,7 +48,7 @@ function renderer(density=3){
  const v=vm.createContext({w:390,h:844,last:0,dpr:1,devicePixelRatio:density,canvas,
   document:{hidden:false},phase:'fight',fishingPaused:false,resumeFramePending:false,
   ctx:{setTransform(){}},performance:{now:()=>clock},$:()=>({open:false}),syncBungman(){},
-  update(){},requestAnimationFrame(){},draw(){draws++;if(cleared)painted.push(canvas.width);cleared=false;clock+=3}
+  fightInput:{step(){}},requestAnimationFrame(){},draw(){draws++;if(cleared)painted.push(canvas.width);cleared=false;clock+=3}
  });
  vm.runInContext(section('let renderScale=','addEventListener(\'resize\',resize);new ResizeObserver')+
   section('function frame(t){','const rankSpecies=Object.keys(speciesData)')+';syncResolution();',v);

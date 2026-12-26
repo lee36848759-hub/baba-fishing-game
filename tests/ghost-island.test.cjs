@@ -112,30 +112,65 @@ test('a mixed pair keeps the ordinary fish and pays only for the ghost',()=>{
  assert.equal(c.coins-before,f.secondFish.gemPouch.coins);assert.equal(c.bag.diamondGem,3);
 });
 
-test('Lv.100 boss bonuses follow the actual hook in a mixed pair, even for global items',()=>{
- for(const firstBoss of [false,true])for(const [pick,ordinary] of [[.0009,'cursedReel'],[.0015,'cursedRing'],[.00359999,null]]){
-  const {c,roll,s}=expedition();
-  c.jig='lureJig';
-  const pair=rand=>roll(rand,.5,firstBoss?'해적선장':null);
-  const draw=i=>firstBoss?.05:(i===0?.99:.00045);
-  let size=0;
-  pair(()=>draw(size++));
-  // Final draws on this ghost/captain pair: cursed gear x2, ghost gems x3,
-  // Christopher's ring x2, forge stone x2. Use equal draws on either hook.
-  const tail=[pick,pick,.5,.5,.5,pick,pick,.80,.80];
+function mixedPair(firstBoss){
+ const {c,roll,s}=expedition();
+ c.jig='lureJig';
+ const pair=rand=>roll(rand,.5,firstBoss?'해적선장':null);
+ const draw=i=>firstBoss?.05:(i===0?.99:.00045);
+ let size=0;
+ pair(()=>draw(size++));
+ function cast(captain,curse,ring){
+  // Captain equipment, cursed gear x2, ghost gems x3, Christopher's
+  // ring x2 and forge stones x2. A single winning rare needs no tie draw.
+  const tail=[captain,...curse,.5,.5,.5,...ring,.80,.80];
+  const prefix=size-tail.length;
   let at=0;
-  const f=pair(()=>at<size-9?draw(at++):tail.shift());
+  const f=pair(()=>{
+   if(at<prefix)return draw(at++);
+   assert.ok(tail.length,'unexpected draw');
+   return tail.shift();
+  });
   assert.equal(tail.length,0);
   assert.ok(f.doubleHit);
   assert.equal(f.boss,firstBoss);
   assert.equal(f.secondFish.boss,!firstBoss);
-  for(const item of R.landedFish(f)){
-   const ids=item.kingdomDrops||[];
-   for(const id of ['cursedRod','christopherRing','forgeStone'])assert.equal(ids.includes(id),item.boss,id);
-   assert.deepEqual([...ids].filter(id=>R.cursedGear.includes(id)),item.boss?['cursedRod']:ordinary?[ordinary]:[]);
+  const hooks=R.landedFish(f);
+  const gear=[f.drop,f.extraDrop,...hooks.flatMap(item=>item.kingdomDrops||[])]
+   .filter(id=>id&&R.goods[id].type!=='part');
+  assert.equal(gear.length,1);
+  for(const item of hooks){
+   assert.equal((item.kingdomDrops||[]).includes('forgeStone'),item.boss);
+   if(!item.boss)assert.equal(item.gemPouch.gems.length,3);
   }
   R.land(s,f);
-  for(const id of ['cursedRod',ordinary,'christopherRing','forgeStone'].filter(Boolean))assert.equal(c.bag[id],1,id);
+  assert.equal(c.bag.forgeStone,1);
+  assert.equal(Object.keys(R.gemNames).reduce((n,id)=>n+(c.bag[id]||0),0),3);
+  assert.equal(c.bag[gear[0]],1);
+  return {gear:gear[0],hooks};
+ }
+ return {cast,c};
+}
+
+test('Lv.100 bonus odds follow the actual hook in a mixed pair, one rare roll at a time',()=>{
+ for(const firstBoss of [false,true])for(const [pick,ordinary] of [[.0009,'cursedReel'],[.0015,'cursedRing'],[.00359999,null]]){
+  for(const hook of [0,1])for(const curse of [false,true]){
+   const rare=[.99,.99],miss=[.99,.99];
+   rare[hook]=pick;
+   const {cast}=mixedPair(firstBoss);
+   const {gear,hooks}=cast(.99,curse?rare:miss,curse?miss:rare);
+   const item=hooks[hook],expected=curse?(item.boss?'cursedRod':ordinary):item.boss?'christopherRing':null;
+   assert.deepEqual([...(item.kingdomDrops||[])].filter(id=>R.cursedGear.includes(id)||id==='christopherRing'),expected?[expected]:[]);
+   assert.equal(gear,expected||(firstBoss?'chefKnife':'a0'));
+  }
+ }
+});
+
+test('a captain exclusive displaces all other equipment on either hook but preserves gems and materials',()=>{
+ for(const firstBoss of [false,true]){
+  const {cast,c}=mixedPair(firstBoss);
+  const {gear}=cast(.001,[0,0],[0,0]);
+  assert.equal(gear,'captainHat');
+  for(const id of ['a0','chefKnife','cursedRod','christopherRing'])assert.ok(!c.bag[id],id);
  }
 });
 

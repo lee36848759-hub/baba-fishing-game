@@ -31,7 +31,7 @@ function harness(phase = 'fight') {
   node('exitOverlay').classList.contains = () => false;
   const addEventListener = (name, fn) => (events[name] ||= []).push(fn);
   const live = vm.createContext({
-    criticalReel: null,
+    criticalReel: null, fightInput: {clear(){},step(dt){live.update(dt)}},
     $: node, phase, quotaBusy: false, fishingPaused: false, resumeFramePending: false,
     holdingReel: true, holdingDrag: true, vibrationFocused: true, soundOn: true,
     last: 1000, time: 17, fightAge: 10, dist: 130, tension: 65, charge: 4,
@@ -156,7 +156,8 @@ test('a cast response arriving after the app was hidden enters a paused waiting 
   const h = harness('ready');
   let complete;
   Object.assign(h.live, {
-    RPG: { tackleReady: () => true, breadStock: () => 0 }, BABA: { hero: () => ({}) },
+    browsingPoint:false, MasterUI:{choice:()=>null,clear(){}},
+    RPG: { pointLevelLock(){},crystalGateLock(){},fishingLock(){},tackleReady: () => true, breadStock: () => 0 }, BABA: { hero: () => ({}),shopState:()=>({}) },
     quotaBusy: false, quotaRevision: 0, pendingCast: null, activePlayId: null, assignedCatch: null,
     currentLocation: 'fishing', crypto: { randomUUID: () => 'new-play' }, needsLogin: false,
     gameApi: () => new Promise(resolve => { complete = resolve; }),

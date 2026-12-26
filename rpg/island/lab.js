@@ -85,7 +85,7 @@ function setupIslandLab({BABA,RPG,canVisit,afterChange}){
     const item=RPG.goods[t.id];
     const suffix=t.condition==null?'':' · 내구도 '+t.condition;
     let variant='';
-    if(item.canalKind){
+    if(item.rolledKind){
      const number=(rolls.get(item.name)||0)+1;
      rolls.set(item.name,number);variant=' · 옵션 '+number;
     }
@@ -100,7 +100,7 @@ function setupIslandLab({BABA,RPG,canVisit,afterChange}){
    }
    const t=targets[Number(target.value)];
    const selected=RPG.goods[t.id];
-   if(selected.canalKind&&selected.reflectGuard){
+   if(selected.rolledKind&&selected.reflectGuard){
     const fixed=['카운터 무효 확률'];
     if(selected.shedSeconds)fixed.push('탈피 지속 시간');
     if(selected.maxCap)fixed.push('MAX 확률 상한');

@@ -204,19 +204,26 @@ test('road bosses keep native loot tables but apply the level 85 reduction only 
       if(source==='egghead')for(const id of ['blackKnightRod','blackKnightReel'])limits[id]=.00045;
       if(['egghead','kingdom','lighthouse'].includes(source)&&expected.kingdomDrops)
         expected.kingdomDrops=expected.kingdomDrops.filter(id=>draw<(limits[id]??1));
-      expected.announce=RPG.newsItem(expected.drop);
+      // Native royal relics mask the ordinary slot up to .11. On the road they
+      // stop at .055, so check the ordinary draw with the native relic rolls off.
+      if(source==='kingdom'&&draw>=.055&&draw<.11)
+        expected.drop=trip(85).roll(source,[0,.5,.5,.5,.5,draw]).fish.drop;
       // Independent treasures use the selected point even for fish from Lv.1.
       if(expected.kingdomDrops)expected.kingdomDrops=expected.kingdomDrops.filter(id=>!RPG.cursedGear.includes(id)&&id!=='christopherRing');
+      const exclusive=['ruby','staffUpper','staffLower','metalNecklace','afterglowRod',
+        'bladeNecklace','ancientRoyalCrown','whaleEye','keeperFang','keeperScale'];
+      const hasExclusive=[expected.drop,...(expected.kingdomDrops||[])].some(id=>exclusive.includes(id));
       const cursedChance=3*RPG.cursedRate;
-      if(draw<3*cursedChance){
+      // A boss exclusive beats shared gear. For these fixed draws a tie
+      // between a curse and Christopher always selects the first candidate.
+      const shared=draw<3*cursedChance?RPG.cursedGear[Math.floor(draw/cursedChance)]:
+        draw<3*RPG.christopherRate?'christopherRing':null;
+      if(!hasExclusive&&shared){
+        expected.drop=null;
         const drops=expected.kingdomDrops??=[];
-        const piece=RPG.cursedGear[Math.floor(draw/cursedChance)];
-        drops.splice(drops.includes('forgeStone')?drops.indexOf('forgeStone'):drops.length,0,piece);
+        drops.splice(drops.includes('forgeStone')?drops.indexOf('forgeStone'):drops.length,0,shared);
       }
-      if(draw<3*RPG.christopherRate){
-        const drops=expected.kingdomDrops??=[];
-        drops.splice(drops.includes('forgeStone')?drops.indexOf('forgeStone'):drops.length,0,'christopherRing');
-      }
+      expected.announce=RPG.newsItem(expected.drop);
       assert.deepEqual(loot(fish.nextFight), loot(expected), name + ' at ' + draw);
     }
   }
@@ -238,12 +245,12 @@ test('45 armored fish start at large size and can upgrade to champion, plus a se
   }
 });
 
-test('black seahorse awards each accessory independently at 10% with fixed inclusive rolls', () => {
-  function drops(choices, ring = false) {
+test('black seahorse rolls each accessory at 10% but awards only one when both succeed', () => {
+  function drops(choices, ring = false, tie = .9) {
     const setup = hero => { if (ring) hero.slots[0] = 'guardianRing30'; };
     const { calls } = trip(90, setup).roll('blackSea', [0]);
     // Vary the accessory rolls, miss cursed gear and the ring, then receive the guaranteed stone.
-    const rolls = [0, ...Array(calls - 6).fill(.9), ...choices, .9, .9, .9];
+    const rolls = [0, ...Array(calls - 6).fill(.9), ...choices, .9, .9, .9, tie];
     const { state, hero, roll } = trip(90, setup);
     const { fish } = roll('blackSea', rolls);
     assert.equal(fish.name, '검은 해마');
@@ -253,13 +260,17 @@ test('black seahorse awards each accessory independently at 10% with fixed inclu
       assert.equal(hero.bag[id], id === 'sapphireGem' ? 2 : 1);
       assert.ok(RPG.goods[id]);
     }
+    assert.equal(Object.keys(hero.bag).filter(id=>/^(guardianRing|knightBelt)/.test(id)&&hero.bag[id]).length,
+      fish.kingdomDrops.filter(id=>/^(guardianRing|knightBelt)/.test(id)).length);
     return [...fish.kingdomDrops];
   }
   const rewards=(...relics)=>['sapphireGem','sapphireGem',...relics,'forgeStone'];
   assert.deepEqual(drops([.1, .1]), rewards());
   assert.deepEqual(drops([.099999, 0, .1]), rewards('guardianRing30'));
   assert.deepEqual(drops([.1, .099999, 0]), rewards('knightBelt5'));
-  assert.deepEqual(drops([.01, .999999, .01, .999999]), rewards('guardianRing60', 'knightBelt10'));
-  assert.deepEqual(drops([.129999, 0, .129999, 0], true), rewards('guardianRing30', 'knightBelt5'));
+  assert.deepEqual(drops([.01, .999999, .01, .999999], false, .499999), rewards('guardianRing60'));
+  assert.deepEqual(drops([.01, .999999, .01, .999999], false, .5), rewards('knightBelt10'));
+  assert.deepEqual(drops([.129999, 0, .9], true), rewards('guardianRing30'));
+  assert.deepEqual(drops([.9, .129999, 0], true), rewards('knightBelt5'));
   assert.deepEqual(drops([.130001, .130001], true), rewards());
 });

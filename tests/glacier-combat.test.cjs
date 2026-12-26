@@ -602,3 +602,91 @@ test('Lv.175 Ignion is a solo Ultra boss and can be landed with Lv.170 shop gear
  assert.ok(age>5&&age<120);
  assert.equal(v.assignedCatch.instantLandSource,undefined);
 });
+
+test('desktop mouse clicks shorter than one clock resolution are sampled once with no extra time',async()=>{
+ const {live:v}=await fight('범고래');
+ const {down,up,send}=bindControls(v);
+ const mouse={pointerType:'mouse',isPrimary:true};
+ v.fightAge=5;v.tension=45;
+ const start=v.dist;
+ down('reel',1,mouse);up(1,mouse);send('reel','click',1,1,mouse);
+ assert.equal(v.holdingReel,false);
+ v.advanceTo(120);
+ assert.ok(v.dist<start,'first click completed one turn');
+ const high=v.tension;
+ down('drag',1,mouse);up(1,mouse);send('drag','click',1,1,mouse);
+ v.advanceTo(140);
+ assert.ok(v.tension<high,'first click removed tension');
+ assert.equal(v.holdingDrag,false);
+ approx(v.fightAge,5.04);
+ down('power',1,mouse);up(1,mouse);
+ assert.equal(v.charge,0);
+ v.charge=v.powerCooldown();
+ send('power','click',1,1,mouse);
+ assert.equal(v.charge,v.powerCooldown(),'compatibility click did not repeat the hook');
+});
+test('desktop mouse cancellation, pause, and an immediate control switch cancel unprocessed taps',async()=>{
+ for(const end of ['blur','pointercancel','lostpointercapture','pause','fish','switch']){
+  const {live:v}=await fight('범고래');
+  const {down,up,send}=bindControls(v),mouse={pointerType:'mouse',isPrimary:true};
+  v.fightAge=5;v.tension=45;
+  const start=v.dist;
+  down('reel',1,mouse);
+  if(end==='pointercancel'||end==='lostpointercapture')send('window',end,1,1,mouse);
+  else up(1,mouse);
+  if(end==='blur')send('window','blur',1);
+  if(end==='pause')v.fishingPaused=true;
+  if(end==='fish')v.assignedCatch={...v.assignedCatch};
+  if(end==='switch')down('drag',1,mouse);
+  v.advanceTo(120);
+  if(end==='switch')up(1,mouse);
+  v.fishingPaused=false;v.advanceTo(145);
+  assert.ok(v.dist>=start,end);
+  assert.equal(v.holdingReel,false);
+  assert.equal(v.holdingDrag,false);
+ }
+});
+test('desktop click-only activation works with no extra trigger after pointerdown',async()=>{
+ const {live:v}=await fight('범고래');
+ const {send}=bindControls(v);
+ v.fightAge=5;v.tension=45;
+ const start=v.dist;
+ send('reel','click',1,0);v.advanceTo(120);
+ assert.ok(v.dist<start);
+ const high=v.tension;
+ send('drag','click',1,0);v.advanceTo(140);
+ assert.ok(v.tension<high);
+ send('power','click',1,0);
+ assert.equal(v.charge,0);
+});
+test('overlapping keys switch on the first press and resume only a still held continuous key',async()=>{
+ const {live:v}=await fight('범고래');
+ const {controls,send}=bindControls(v);
+ const key=(id,code)=>controls.press(id,code,{timeStamp:v.last});
+ const up=code=>controls.release(code,v.last);
+ assert.ok(key('reel','Space'));assert.ok(v.holdingReel);
+ assert.ok(key('drag','KeyD'));assert.ok(v.holdingDrag&&!v.holdingReel);
+ assert.equal(v.$('powerValue').textContent,'사용 가능');
+ assert.ok(key('power','KeyF'));assert.equal(v.charge,0);
+ assert.ok(!v.holdingReel&&!v.holdingDrag);
+ up('KeyF');assert.ok(v.holdingDrag&&!v.holdingReel);
+ assert.equal(key('power','KeyF'),false);up('KeyF');
+ assert.ok(v.holdingDrag);
+ up('KeyD');assert.ok(v.holdingReel&&!v.holdingDrag);
+ assert.ok(key('drag','KeyD'));up('Space');up('KeyD');
+ assert.ok(!v.holdingReel&&!v.holdingDrag);
+ assert.ok(key('reel','KeyA'));assert.ok(key('drag','KeyB'));
+ send('window','blur',0);up('KeyB');
+ assert.ok(!v.holdingReel&&!v.holdingDrag);
+});
+test('a short keyboard tap is sampled once and releasing the power key never fires another hook',async()=>{
+ const {live:v}=await fight('범고래');
+ const {controls}=bindControls(v);
+ const start=v.dist;
+ controls.press('reel','Space',{timeStamp:100});controls.release('Space',100);
+ v.advanceTo(120);assert.ok(v.dist<start);
+ controls.press('power','KeyF',{timeStamp:120});assert.equal(v.charge,0);
+ controls.press('drag','KeyD',{timeStamp:120});v.charge=v.powerCooldown();
+ controls.release('KeyD',120);controls.release('KeyF',120);
+ assert.equal(v.charge,v.powerCooldown());
+});

@@ -127,7 +127,7 @@ test('orb gear is no longer discarded after its native loot roll',()=>{
  }
 });
 
-test('the orb uses the same 0.8% captain rate and rolls the global ring separately',()=>{
+test('the orb keeps the 0.8% captain rate and prioritizes the exclusive over a ring',()=>{
  const {cast}=setup();
  for(const point of [loc,'ghostIsland']){
   const rate=.008;
@@ -136,8 +136,14 @@ test('the orb uses the same 0.8% captain rate and rolls the global ring separate
   assert.deepEqual(pieces(rate-1e-9),['captainHat']);
   assert.deepEqual(pieces(rate),['captainJacket']);
   assert.deepEqual(pieces(4*rate),[]);
-  assert.ok(drops(.0036-1e-10).includes('christopherRing'));
-  assert.ok(!drops(.0036+1e-10).includes('christopherRing'));
+  assert.ok(!drops(.0036-1e-10).includes('christopherRing'));
+  // No captain or curse roll here. Target just the ring before the stone.
+  let count=0;cast('해적선장',()=>{count++;return .9},fixed(.5),point);
+  for(const delta of [-1e-10,1e-10]){
+   let i=0;
+   const ticket=cast('해적선장',()=>++i===count-1?.0036+delta:.9,fixed(.5),point);
+   assert.equal(!!ticket.kingdomDrops?.includes('christopherRing'),delta<0);
+  }
  }
 });
 

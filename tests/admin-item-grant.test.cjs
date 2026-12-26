@@ -144,8 +144,8 @@ const RPG=vm.runInNewContext(rules+'\nRPG');
 test('the selector includes every bag item and epic generator once, and searching clears stale selections',()=>{
   const f=form(),search=f.element('grantItemSearch'),select=f.element('grantItem');
   const ids=()=>select.children.slice(1).flatMap(group=>group.children.map(o=>o.value));
-  const all=[...Object.keys(RPG.goods).filter(id=>!['smithHammer','robinsonMap','robinsonCompass','nasrNecklace'].includes(id)),
-   ...Object.keys({...RPG.epicEquipment,...RPG.canalItems}).map(id=>'epic:'+id)].sort();
+  const all=[...Object.keys(RPG.goods).filter(id=>!['smithHammer','robinsonMap','robinsonCompass','nasrNecklace','angelRosary','polarSeal'].includes(id)),
+   ...Object.keys({...RPG.epicEquipment,...RPG.rolledGear}).map(id=>'epic:'+id)].sort();
   assert.deepEqual(ids().sort(),all);
   f.select('epic:knight',1);
   search.value='강화 석';search.oninput();
@@ -186,10 +186,10 @@ function grantServer(){
 }
 test('the server accepts the full catalog, preserves quantity and only announces treasure and gems',async()=>{
   const {send,calls}=grantServer();
-  const quest=['smithHammer','robinsonMap','robinsonCompass','nasrNecklace'];
+  const quest=['smithHammer','robinsonMap','robinsonCompass','nasrNecklace','angelRosary','polarSeal'];
   for(const id of quest)assert.equal((await send(id)).status,400,id);
   const items=[...Object.keys(RPG.goods).filter(id=>!quest.includes(id)),...Object.keys(RPG.epicEquipment).map(id=>RPG.rollEpic(id,()=>.5)),
-   ...Object.keys(RPG.canalItems).map(id=>RPG.rollCanalItem(id,()=>.5))];
+   'queenMirror_10_30',...Object.keys(RPG.canalItems).map(id=>RPG.rollCanalItem(id,()=>.5))];
   for(const id of items){
     const result=await send(id);
     assert.equal(result.status,200,id);

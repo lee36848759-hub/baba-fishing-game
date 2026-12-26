@@ -160,6 +160,8 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
   ui.status.hidden=!message;
  }
  let touchOwner=null,nextTouch=null;
+ const keyboardHolds=new Map();
+ let activeKey=null;
  function release(id,lifted=false){
   if(nextTouch?.id===id)nextTouch=null;
   const key=held.get(id);
@@ -167,7 +169,7 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
   held.delete(id);
   if(![...held.values()].includes(key)){
    buttons[key].classList.remove('cv-held');
-   control(key,false);
+   control(key,false,lifted&&touchOwner?.id!==id);
   }
   // control() can reset both touches on a clock gap or at the end of a match.
   if(touchOwner?.id===id){
@@ -176,11 +178,15 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
    if(lifted&&next)press(next.id,next.key,next);
   }
  }
- function releaseAll(){for(const id of [...held.keys()])release(id)}
+ function releaseAll(){
+  keyboardHolds.clear();activeKey=null;
+  for(const id of [...held.keys()])release(id);
+ }
  // Called by the simulation on clock gaps and shutdown. Never feed a
  // synthetic up event back through control() while it is advancing.
  function resetHeld(){
   touchOwner=nextTouch=null;
+  keyboardHolds.clear();activeKey=null;
   held.clear();
   for(const button of Object.values(buttons))button.classList.remove('cv-held');
  }
@@ -258,7 +264,10 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
  ui.rankRetry.onclick=loadRecords;
  for(const [mode,tab] of Object.entries(tabs))tab.onclick=()=>showRecords(mode);
  function press(id,key,touch=null){
-  if(!interactive||confirming||held.has(id)||buttons[key].hidden||buttons[key].disabled)return;
+  if(!interactive||confirming||held.has(id)||buttons[key].hidden)return;
+  // The last painted cooldown can trail the input clock by a frame.
+  // Keyboard presses are checked against live readiness by control().
+  if(buttons[key].disabled&&(typeof id==='number'||id==='activate'))return;
   if(touch&&touchOwner!==null){
    // Only a still-held second finger can take over on a normal lift.
    const active=touchOwner.key;
@@ -271,6 +280,7 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
   held.set(id,key);
   if(touch)touchOwner=touch;
   buttons[key].classList.add('cv-held');
+  return true;
  }
  function switchScreen(next){
   if(dlg.open&&phase===next&&next==='menu'&&(!ui.rankPanel.hidden||creation))return;
@@ -442,9 +452,23 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
   if(!interactive||e.isComposing||e.altKey||e.ctrlKey||e.metaKey)return;
   const key=e.code==='Digit1'?'soul':['reel','drag','power'].find(k=>e.code===bindings[k]);
   if(!key)return;
-  e.preventDefault();e.stopPropagation();if(!e.repeat)press(e.code,key);
+  e.preventDefault();e.stopPropagation();
+  // Keep the current hold when a skill is unavailable. A successful press
+  // takes over immediately, even if the previous key has not been lifted.
+  if(e.repeat||keyboardHolds.has(e.code)||!press(e.code,key))return;
+  if(activeKey!==null)release(activeKey);
+  if(!held.has(e.code))return;
+  activeKey=e.code;
+  if(key==='reel'||key==='drag')keyboardHolds.set(e.code,key);
  });
- dlg.addEventListener('keyup',e=>release(e.code));
+ dlg.addEventListener('keyup',e=>{
+  keyboardHolds.delete(e.code);
+  if(activeKey!==e.code)return;
+  activeKey=null;
+  release(e.code,keyboardHolds.size===0);
+  const previous=[...keyboardHolds].at(-1);
+  if(previous&&press(...previous))activeKey=previous[0];
+ });
  window.addEventListener('blur',releaseAll);
  window.addEventListener('pagehide',releaseAll);
  document.addEventListener('visibilitychange',()=>{

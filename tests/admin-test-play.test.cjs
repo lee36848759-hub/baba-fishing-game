@@ -444,7 +444,11 @@ test('every wearable option is selectable in its own test gear category, includi
  }));
  const available=new Set(entries);
  assert.equal(entries.length,available.size);
- assert.equal(available.size,327);assert.ok(available.has('nasrNecklace'));assert.ok(available.has('robinsonBelt'));assert.ok(available.has('oceanCompass'));
+ assert.equal(available.size,328);assert.ok(available.has('nasrNecklace'));assert.ok(available.has('robinsonBelt'));assert.ok(available.has('oceanCompass'));
+ const mirrors=catalog.acc.filter(row=>row.family==='queenMirror');
+ assert.equal(mirrors.length,1);
+ assert.equal(mirrors[0].id,'queenMirror_30_30');
+ assert.match(mirrors[0].label,/여왕의 거울.*Lv\.115/);
  for(const kind of Object.keys(RPG.canalItems)){
   assert.equal(entries.filter(id=>RPG.goods[id]?.canalKind===kind).length,1,kind);
  }

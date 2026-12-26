@@ -7,12 +7,12 @@ function setupContest({entry,request,hero,fishImage,drawFishing,bindings,tone,vi
  const E=ContestEngine;
  let room=null,game=null,trace=[],shown=false,leaving=false,busy='',inFlight=null,pending=null;
  let timer=0,frame=0,offset=0,failures=0,epoch=0,stopWatch=null,final=false;
- let key='',savedAt=0,hiddenAt=null,pulse=0;
- const held=new Set();
+ let key='',savedAt=0,hiddenAt=null,pulse=0,tap=0;
+ const held=new Map();
  const now=()=>performance.now()+offset;
  const playing=()=>room?.state==='playing';
  const live=()=>room&&room.state!=='done';
- function release(){held.clear();pulse=0;view.resetHeld?.()}
+ function release(){held.clear();pulse=tap=0;view.resetHeld?.()}
  function unwatch(){
   const stop=stopWatch;stopWatch=null;
   if(typeof stop==='function')stop();
@@ -125,25 +125,31 @@ function setupContest({entry,request,hero,fishImage,drawFishing,bindings,tone,vi
   const mode=held.has('drag')?2:held.has('reel')?1:0;
   const before=trace.length;
   while(game.t<end&&game.completedAt==null){
-   // A hook and the following hold can arrive within the same 50 ms tick.
-   const bits=(pulse&4)?pulse:mode|pulse;pulse=0;
+   // A skill and a resumed hold can arrive in the same 50 ms tick.
+   const bits=pulse||mode||tap;pulse=tap=0;
    if(bits!==game.mode)trace.push([game.t,bits]);
    E.step(game,bits);
   }
   if(game.completedAt!=null||game.t===game.config.ticks||time>=room.end)finish();
   else if(before!==trace.length||(game.mode&&game.t-savedAt>=E.rate))save();
  }
- function control(op,down){
+ function control(op,down,completed=false){
   if(!shown||!game||leaving||final||room.submitted||document.hidden)return false;
   const time=now();
   advance(time);
-  if(!down){held.delete(op);return}
+  if(!down){
+   // A desktop press can start and finish between two simulation ticks.
+   if(completed&&held.get(op)===game.t)tap=op==='drag'?2:1;
+   held.delete(op);return;
+  }
   if(time<room.start||final)return false;
   if(op==='power'){
-   if(game.charge>=game.config.cooldown&&!game.wait&&E.stage(game)!=='critical')pulse|=4;
+   if(pulse||game.charge<game.config.cooldown||game.wait||E.stage(game)==='critical')return false;
+   pulse=4;
   }else if(op==='soul'){
-   if(E.soulReady(game))pulse|=8;
-  }else if(op==='drag'||op==='reel')held.add(op);
+   if(pulse||!E.soulReady(game))return false;
+   pulse=8;
+  }else if(op==='drag'||op==='reel')held.set(op,game.t);
  }
  function draw(){
   frame=0;

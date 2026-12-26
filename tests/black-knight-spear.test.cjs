@@ -108,15 +108,34 @@ test('existing instant-land equipment keeps its contribution and the necklace co
   }
 });
 
-function cast(location, boss = false, double = false) {
+function cast(location, boss = false, secondBoss = null, tie = .999999) {
   const { state, hero } = account('nami');
   hero.bag[itemId] = 0;
+  const double = secondBoss !== null, miss = .999999;
   hero.jig = double ? 'lureJig' : 'j0';
-  let first = true;
-  const fish = RPG.roll(state, location, waters, profiles, () => {
-    if (first) { first = false; return boss ? 0 : 0.999999; }
-    return 0;
-  }, false, () => 0.999999);
+  const draws = [boss ? 0 : miss];
+  if (eligiblePoints.includes(location)) {
+    // Pick the largest fish so every location takes both rush draws. Miss
+    // the ordinary item, pass, damage and burst rolls before the second hook.
+    draws.push(...Array(8).fill(miss));
+    if (double) draws.push(0);
+    draws.push(miss, miss);
+    if (double) {
+      draws.push(secondBoss ? 0 : miss, ...Array(4).fill(miss));
+      if (location === 'lighthouse' && secondBoss) draws.push(miss);
+    }
+    for (const isBoss of double ? [boss, secondBoss] : [boss]) {
+      // Isolate the spear from rods, reels and exclusive boss rewards.
+      if (isBoss && location === 'dreamIsland') draws.push(miss);
+      draws.push(miss, miss, 0);
+      if (isBoss && location === 'sunkenGate') draws.push(miss, miss);
+      draws.push(miss); // gem chance
+      if (isBoss || location === 'dreamIsland') draws.push(miss, miss);
+      if (isBoss && location === 'kingdom') draws.push(miss, miss, miss);
+    }
+  }
+  const fallback = eligiblePoints.includes(location) ? tie : 0;
+  const fish = RPG.roll(state, location, waters, profiles, () => draws.shift() ?? fallback, false, () => miss);
   return { state, hero, fish };
 }
 
@@ -132,13 +151,22 @@ test('ordinary fish and bosses can award it in all four eligible points, never b
   }
 });
 
-test('landing a double catch credits each fish\'s necklace to the shared inventory', () => {
-  for (const location of eligiblePoints) {
-    const { state, hero, fish } = cast(location, true, true);
-    assert.equal(fish.doubleHit, true);
-    assert.equal(RPG.landedFish(fish).filter(f => f.kingdomDrops.includes(itemId)).length, 2);
+test('two successful spear rolls pay twice only when both fish are ordinary', () => {
+  for (const location of eligiblePoints) for (const first of [false, true]) for (const second of [false, true]) {
+    const expected = first || second ? 1 : 2;
+    const { state, hero, fish } = cast(location, first, second, .5);
+    const label = [location, first, second].join(' ');
+    assert.equal(fish.doubleHit, true, label);
+    assert.deepEqual([...RPG.landedFish(fish)].map(f => f.boss), [first, second], label);
+    // Either hook can keep the winning piece in a tie, including mixed landings.
+    const winners = f => [...RPG.landedFish(f)].map(item => item.kingdomDrops.includes(itemId));
+    assert.deepEqual(winners(fish), [expected === 2, true], label);
+    if (expected === 1) assert.deepEqual(winners(cast(location, first, second, .499999).fish), [true, false], label);
+    const loot = [fish.drop, fish.extraDrop, ...RPG.landedFish(fish).flatMap(f => f.kingdomDrops)];
+    assert.deepEqual(loot.filter(id => id && RPG.goods[id].type !== 'part'), Array(expected).fill(itemId), label);
     RPG.land(state, fish);
-    assert.equal(hero.bag[itemId], 2, location);
+    assert.equal(hero.bag[itemId], expected, label);
+    if (location === 'sunkenGate') assert.equal(hero.bag.whiteHorn || 0, Number(first) + Number(second), label);
   }
 });
 
@@ -149,7 +177,8 @@ function functionSlice(startLabel, endLabel) {
   return html.slice(start, end);
 }
 const powerSource = functionSlice('let criticalReel=null;', 'function sizeLabel(');
-const stunSource = functionSlice('function stunFish(seconds,source){', 'function drawCriticalStamp(');
+const stunSource = fs.readFileSync(path.join(root, 'rpg/crystal/combat.js'), 'utf8') + '\n' +
+  functionSlice('function controlsLocked(){', 'function drawCriticalStamp(');
 
 function fightHarness({ heroId = 'nami', tier = 15, draws = [], distance = 200, rod = null, stunEnd = 0 } = {}) {
   const { hero } = equipped(heroId);
@@ -162,6 +191,7 @@ function fightHarness({ heroId = 'nami', tier = 15, draws = [], distance = 200, 
   const live = vm.createContext({
     RPG: { ...RPG, hookTier: () => tier }, BABA: { hero: () => hero }, Math: math,
     document:{body:{setAttribute(){},removeAttribute(){}}},activePlayId:'test',queueCatch(){},missSignal:{},calmMotion:{matches:true},stopKingdomBell(){}, phase: 'fight', fishingPaused: false, charge: 8, powerCooldown: () => 8, $: id => fields[id],
+    castAngler: hero, stopReelSounds() {}, afterglowHero: null, afterglowCharge: 0,
     time: 5, fightAge: 10, powerPressUntil: 0, hookedDistance: 200, dist: distance,
     afterglowUntil: 0, doubleMaxUntil: 0, maxHookUntil: 0, powerKick: 0, energy: 100, fishEndurance: 1, playerHealth: 100, playerMaxHealth: 100,
     assignedCatch: { boss: false, large: false },
@@ -260,7 +290,7 @@ test('MAX rolls the royal rod stun at 50% and keeps the longer simultaneous stun
 });
 
 test('Fishing Papa orders the necklace between the level-55 and level-70 necklaces', () => {
-  const sorter = functionSlice("  const types=['rod','reel','jig','acc'", '  const goods=Object.entries(RPG.goods);');
+  const sorter = functionSlice("  const types=['rod','reel','jig','acc'", '  const goods=Object.entries(RPG.goods)');
   const view = vm.createContext({ RPG });
   vm.runInContext(sorter + '\n;globalThis.sorted = inDisplayOrder(' +
     "['whaleEye','blackKnightSpearTip','bladeNecklace'].map(id=>[id,RPG.goods[id]]), RPG.salePrice).map(([id])=>id);", view);

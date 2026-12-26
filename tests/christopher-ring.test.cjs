@@ -29,7 +29,7 @@ test('the shared Christopher ring icon is a transparent WebP',()=>{
  assert.equal(icon.toString('ascii',8,16),'WEBPVP8X');
  assert.ok(icon[20]&0x10,'WebP alpha channel');
 });
-test('a separate 0.06% roll on all waters leaves existing common and chained rewards intact',()=>{
+test('the 0.06% ring roll coexists with ordinary rewards and is settled once per fight',()=>{
  assert.ok(waters.fishing&&waters.darkSea&&waters.ghostIsland&&waters.crystalGate);
  assert.equal(R.christopherRate,.0006);
  for(const loc of Object.keys(waters)){
@@ -40,30 +40,46 @@ test('a separate 0.06% roll on all waters leaves existing common and chained rew
   }
   if(loc==='darkSea')continue;
   const {s,c}=player(loc==='fishing'?1:105);
-  let ticket=structuredClone(R.roll(s,loc,waters,profiles,()=>0,false,()=>.99));
+  // Pick an ordinary encounter and scrap, then hit the final ring and stone
+  // rolls separately. The Black Road's second encounter is always a boss.
+  const stages=loc==='poseidonSea'?3:loc==='blackRoad'?2:1;
+  const cast=rand=>R.roll(s,loc,waters,profiles,rand,false,()=>.99);
+  let draws=0;
+  const control=cast(()=>{draws++;return .02});
+  assert.ok(!control.kingdomDrops?.includes(id),loc);
+  let at=0;
+  let ticket=structuredClone(cast(()=>at++<draws-2*stages?.02:0));
   assert.ok(!c.bag[id]);assert.ok(ticket.drop,loc);
   let count=0;
   for(;ticket;ticket=ticket.nextFight){
    assert.equal(ticket.kingdomDrops.filter(x=>x===id).length,1,loc);
+   assert.equal(ticket.drop,ticket.boss?null:'rustRod',loc);
+   assert.ok(ticket.kingdomDrops.includes('forgeStone'),loc);
    R.land(s,ticket);
    assert.equal(c.bag[id],++count,loc);
+   assert.equal(c.bag.forgeStone,count,loc);
   }
-  assert.equal(count,loc==='poseidonSea'?3:loc==='blackRoad'?2:1,loc);
+  assert.equal(count,stages,loc);
  }
 });
 test('each hook rolls separately at the ordinary or boosted boss boundary, before forge stones',()=>{
  for(const boss of [false,true])for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]]){
   const {s,c}=player(50);c.jig='lureJig';
   const cast=rand=>R.roll(s,'fishing',waters,profiles,rand,false,()=>.99);
-  const opening=boss?0:.02,threshold=boss?.0018:.0006;
+  // A boss draw above the ring threshold keeps the control free of ties.
+  const opening=boss?.004:.02,threshold=boss?.0018:.0006;
   let draws=0;cast(()=>{draws++;return opening});
   const queue=Array(draws-4).fill(opening).concat([threshold-a*1e-9,threshold-b*1e-9,.99,.99]);
-  const f=cast(()=>queue.shift());
+  // The only extra draw breaks a tie between two successful boss hooks.
+  if(boss&&a&&b)queue.push(.75);
+  const f=cast(()=>{assert.ok(queue.length);return queue.shift()});
+  assert.equal(queue.length,0);
   assert.ok(f.doubleHit);
   assert.equal(f.boss,boss);assert.equal(f.secondFish.boss,boss);
-  assert.equal(+(f.kingdomDrops||[]).includes(id),a);
+  assert.equal(+(f.kingdomDrops||[]).includes(id),boss&&b?0:a);
   assert.equal(+(f.secondFish.kingdomDrops||[]).includes(id),b);
-  R.land(s,f);assert.equal(c.bag[id]||0,a+b);
+  assert.equal(f.drop,boss?(a||b?null:'a0'):'rustRod');
+  R.land(s,f);assert.equal(c.bag[id]||0,boss?Math.max(a,b):a+b);
  }
 });
 test('Lv.1 ring is unique per angler, additive with other effects, with a fixed five-second duration',()=>{

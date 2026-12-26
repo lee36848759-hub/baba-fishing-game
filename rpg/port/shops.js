@@ -103,6 +103,8 @@ function forgeAccessoryStats(id){
    change('릴링 회수량',fight.reel/RPG.fightStats(bare).reel);
    change('돌진 장력 증가량',fight.rushTension);break;
   case 'crystalTiara':chance('카운터 무효 확률',item.reflectGuard);break;
+  case 'queenMirror':
+   add('최대 체력',item.mirrorHealth);chance('카운터 무효 확률',item.reflectGuard);break;
   case 'raulRing':
    limit();add('최대 체력',15*rate);add('후킹',10*rate,'%p');chance('카운터 무효 확률',item.reflectGuard);break;
   case 'museNecklace':
@@ -820,7 +822,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
   for(const t of targets){
    const row=button('',()=>previewForge(t,type),'forgeChoice'),copy=make('span');
    copy.append(itemText('strong',gearName(t.id),t.id),make('small',forgeLocation(t)));
-   if(RPG.goods[t.id].grade||RPG.goods[t.id].canalKind)copy.append(make('small',forgeItemStats(t.id).map(([key,v])=>key+' '+v).join(' · '),'forgeRolls'));
+   if(RPG.goods[t.id].grade||RPG.goods[t.id].rolledKind)copy.append(make('small',forgeItemStats(t.id).map(([key,v])=>key+' '+v).join(' · '),'forgeRolls'));
    row.append(forgeIcon(t.id),copy,make('b',(RPG.forgeLevel(t.id)+1)+'강 ›'));list.append(row);
   }
   if(!targets.length)list.append(make('p','강화할 수 있는 장비가 없어요. 현재 착용했거나 보관함에 있는 6강 이하 장비를 확인해 주세요.'));
@@ -1143,7 +1145,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
    const requirement=item?.level&&['rod','reel','acc','jig','hat','shirt','pants','boots'].includes(item.type)?'착용 Lv.'+item.level:'';
    const description=[requirement,gearEffect(row.item)].filter(Boolean).join(' · ')||'등록된 설명이 없습니다.';
    const action=row.mine?'cancel':'buy',b=button(row.mine?'등록 취소':'구매하기',
-    ()=>submitShop('market',{op:action,listing:row.id},row.mine?'판매 등록을 취소했습니다.':'구매를 완료했습니다.',row.mine?null:['구매',gearName(row.item),row.qty,row.price,'개',item?.reflectGuard||item?.canalKind?['',description]:'',image(row.item),1,row.item]),row.mine?'':'shopBuy');
+    ()=>submitShop('market',{op:action,listing:row.id},row.mine?'판매 등록을 취소했습니다.':'구매를 완료했습니다.',row.mine?null:['구매',gearName(row.item),row.qty,row.price,'개',item?.reflectGuard||item?.rolledKind?['',description]:'',image(row.item),1,row.item]),row.mine?'':'shopBuy');
    b.disabled=!row.mine&&hero().coins<row.price;
    const info=[row.seller+' 판매',row.target?'지정 · '+row.target:'공개','총 '+formatCoins(row.price)];
    if(!row.mine&&hero().coins<row.price)info.push('코인 부족');
@@ -1219,7 +1221,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
    if(!chosen||submit.disabled)return;
    submitShop('market',{op:'request',item:chosen.id,qty:Number(qty.value),price:Number(price.value)},
     '구매 요청을 등록했습니다.',['구매 요청 등록',chosen.name,Number(qty.value),Number(price.value),'개',
-     [fullWear(chosen)?'내구도 100인 장비만 구매합니다.':'',RPG.goods[chosen.artId]?.canalKind?'미강화 장비만 구매하며 세부 옵션은 판매자가 보유한 장비에 따라 달라집니다.':chosen.id.startsWith('want_')?'해당 등급 내 세부 옵션은 지정되지 않습니다.':'',note].filter(Boolean).join(' '),image(chosen.artId||chosen.id),1,chosen.id]);
+     [fullWear(chosen)?'내구도 100인 장비만 구매합니다.':'',RPG.goods[chosen.artId]?.rolledKind?'미강화 장비만 구매하며 세부 옵션은 판매자가 보유한 장비에 따라 달라집니다.':chosen.id.startsWith('want_')?'해당 등급 내 세부 옵션은 지정되지 않습니다.':'',note].filter(Boolean).join(' '),image(chosen.artId||chosen.id),1,chosen.id]);
   },'shopBuy');
   controls.append(submit);
   function sync(){

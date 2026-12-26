@@ -41,7 +41,7 @@ test('whale drop cutoffs and independent per-guard treasure probability use the 
   }
  }
 });
-test('double whales give two crystals, guard pairs never mix with whales and both drops settle together',()=>{
+test('double whales give two crystals, guard pairs never mix with whales and grant one exclusive at most',()=>{
  const {s,c,fish}=setup();c.jig='lureJig';
  const f=fish(()=>0);
  assert.equal(f.doubleHit,true);
@@ -56,11 +56,66 @@ test('double whales give two crystals, guard pairs never mix with whales and bot
   assert.throws(()=>RPG.land(s,{...g,doubleHit:false}),/문지기/);
   assert.equal(c.bag.raulRing_5??0,prev);
   RPG.land(s,g);assert.equal(s.crystalCastleUnlocked,true);
-  assert.equal(c.bag.raulRing_5,prev+1);assert.equal(c.bag.museNecklace_5,prev+1);
+  assert.equal(c.bag.raulRing_5,prev+1);assert.equal(c.bag.museNecklace_5,undefined);
  }
 });
 test('shared server rules and catalog include the client code and quest flag',()=>{
  const server=read('supabase/functions/baba-game-rpg/index.ts');
  for(const f of ['rpg/castle/species.js','rpg/model.js','rpg/auction-catalog.js'])assert.ok(server.includes(read(f).trim()),f);
  assert.ok(server.includes('crystalCastleUnlocked:state.crystalCastleUnlocked===true'));
+});
+
+test('one mutually exclusive court draw, exactly 0.8% per piece before discovery, either guard first',()=>{
+ for(const first of ['라울','뮤즈'])for(const santa of [false,true]){
+  const fresh=()=>{const data=setup();if(santa){data.c.shirt='santaShirt';data.c.pants='santaPants'}return data};
+  const rate=.008*(santa?3:1);
+  const rewards=['raulRing','museNecklace','queenMirror'];
+  for(const [i,kind] of rewards.entries())for(const edge of [i*rate,(i+1)*rate-1e-10]){
+   const {s,c,fish}=fresh(),f=fish(()=>edge,first);
+   const equipment=[f.drop,f.extraDrop,...RPG.landedFish(f).flatMap(k=>k.kingdomDrops??[])]
+    .filter(id=>id&&RPG.goods[id].type!=='part');
+   assert.equal(equipment.length,1);
+   assert.equal(RPG.goods[equipment[0]].art,kind);
+   const before=c.bag[equipment[0]]||0;
+   assert.throws(()=>RPG.land(s,{...f,doubleHit:false}),/문지기/);
+   assert.equal(c.bag[equipment[0]]||0,before);
+   RPG.land(s,f);
+   assert.equal(c.bag[equipment[0]],before+1);
+  }
+  const after=fresh().fish(()=>3*rate,first);
+  assert.ok(!RPG.landedFish(after).flatMap(f=>f.kingdomDrops??[]).some(id=>rewards.includes(RPG.goods[id].art)));
+ }
+});
+
+test('the mirror stores both rolls, enforces level and one slot, and guards independently at a fixed 50%',()=>{
+ const {s,c}=setup(114);
+ for(let h=10;h<=30;h++)for(let d=10;d<=30;d++){
+  const id='queenMirror_'+h+'_'+d,item=RPG.goods[id];
+  assert.equal(item.mirrorHealth,h);assert.equal(item.find,d);
+  assert.equal(item.reflectGuard,.5);assert.equal(item.level,115);
+  assert.equal(RPG.requestKey(id),'want_queenMirror');
+  assert.equal(RPG.marketCategory(id),'acc');
+ }
+ for(const bad of ['','_09_10','_31_11','_30_31','_10','_10_10_10','_10_2.5']){
+  assert.equal(RPG.goods['queenMirror'+bad],undefined);
+ }
+ const id='queenMirror_10_30',max='forge7_lab_queenMirror_30_10';
+ c.bag[id]=c.bag[max]=1;
+ assert.throws(()=>RPG.command(s,'equip',id,0));
+ c.xp=RPG.xpForLevel(115);
+ const hp=RPG.stats(c).maxHealth;
+ RPG.command(s,'equip',id,0);
+ assert.equal(RPG.stats(c).maxHealth,Math.round(hp*1.1));
+ assert.equal(RPG.treasureFactors(c).kingdomFind,1.30);
+ assert.equal(RPG.crystalStats(c).reflectGuard,.5);
+ assert.throws(()=>RPG.command(s,'equip',max,1),/1개/);
+ RPG.command(s,'equip',max,0);
+ assert.equal(RPG.stats(c).maxHealth,Math.round(hp*1.54));
+ assert.equal(RPG.treasureFactors(c).kingdomFind,1.18);
+ assert.equal(RPG.crystalStats(c).reflectGuard,.5);
+ c.slots[1]='crystalTiara_15';
+ assert.equal(RPG.crystalStats(c).reflectGuard,.575);
+ c.xp=RPG.xpForLevel(114);RPG.poolInventory(s);
+ assert.equal(c.slots[0],null);
+ assert.equal(c.bag[max],1);
 });

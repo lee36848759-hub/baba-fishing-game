@@ -78,6 +78,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
  const controls=[...buttons,ui.soul],calm=matchMedia('(prefers-reduced-motion: reduce)');
  const power=buttons.find(b=>b.dataset.input==='power'),powerLabel=power.querySelector('small');
  let owner=null,held=null,pulse=0,tap=0;
+ const keyboardHolds=new Map();
  const tell=(el,value)=>{if(el.textContent!==value)el.textContent=value};
  // Keep sound and vibration connected to the same settings as a regular fight.
  function syncTool(button,source){
@@ -102,6 +103,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
  }
  function clear(){
   owner=held=null;pulse=tap=0;
+  keyboardHolds.clear();
   syncFightReelSounds?.();
   for(const b of controls)b.classList.remove('down','queued');
  }
@@ -341,7 +343,10 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
  }
  const powerReady=()=>!pulse&&game.charge>=runCooldown()&&!game.wait&&T.stage(game)!=='critical';
  function input(id,control,{pointerType,target,touch,completed}={},now=performance.now()){
-  if(mode!=='running'||(control?owner!==null:!owner||owner.id!==id))return false;
+  // A new key can replace a key, but never a pointer. Validate the new
+  // action before changing the owner so a cooldown cannot drop a live hold.
+  const switching=pointerType==='keyboard'&&owner?.pointerType==='keyboard';
+  if(mode!=='running'||(control?owner!==null&&!switching:!owner||owner.id!==id))return false;
   advance(now);if(mode!=='running')return false;
   if(control){
    if(control==='power'){
@@ -355,7 +360,8 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   }else{
    // Sample a completed short hold once if it fell entirely between two
    // 50 ms ticks. A new active control or a hook always takes priority.
-   if(completed&&owner.tick===game.t&&clock>owner.start&&(held==='drag'||held==='reel'))
+   const desktop=owner.pointerType==='keyboard'||owner.pointerType==='mouse';
+   if(completed&&owner.tick===game.t&&(desktop||clock>owner.start)&&(held==='drag'||held==='reel'))
     tap=held==='drag'?2:1;
    forgetNext();owner=held=null;
   }
@@ -436,11 +442,22 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   };
  }
  dlg.addEventListener('keydown',e=>{
-  if(mode!=='running'||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(mode!=='running'||e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;
   const control=e.code==='Digit1'?'soul':['drag','reel','power'].find(k=>bindings[k]===e.code);
-  if(control){e.preventDefault();if(!e.repeat)input(e.code,control)}
+  if(!control)return;
+  e.preventDefault();
+  if(e.repeat||keyboardHolds.has(e.code)||owner?.id===e.code)return;
+  if(input(e.code,control,{pointerType:'keyboard'})&&(control==='reel'||control==='drag'))
+   keyboardHolds.set(e.code,control);
  });
- dlg.addEventListener('keyup',e=>input(e.code,null,{completed:true}));
+ dlg.addEventListener('keyup',e=>{
+  keyboardHolds.delete(e.code);
+  if(owner?.pointerType!=='keyboard'||owner.id!==e.code)return;
+  // Only continuous actions can resume. A skill is never fired on keyup.
+  const previous=[...keyboardHolds].at(-1);
+  if(previous)input(previous[0],previous[1],{pointerType:'keyboard'});
+  else input(e.code,null,{completed:true});
+ });
  ui.pause.onclick=pause;ui.quit.onclick=confirmQuit;
  dlg.addEventListener('cancel',e=>{
   e.preventDefault();
@@ -558,7 +575,8 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
   const cooldown=runCooldown(),ready=g.charge>=cooldown&&!g.wait&&!critical;
   const charge=Math.min(100,Math.floor(100*g.charge/cooldown));
   const holding=held==='reel'?'릴':held==='drag'?'드랙':'';
-  const release=holding+(owner?.next?.action==='power'?' 떼면 발동':' 놓고 사용');
+  const release=owner?.pointerType==='keyboard'?power.dataset.key+' 사용 가능':
+   holding+(owner?.next?.action==='power'?' 떼면 발동':' 놓고 사용');
   power.setAttribute('aria-disabled',String(!ready));
   ui.charge.style.transform='scaleX('+charge/100+')';
   tell(powerLabel,critical?'자동 회수':g.wait?'대기':!ready?charge+'%':holding?release:'사용 가능');

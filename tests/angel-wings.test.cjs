@@ -377,8 +377,11 @@ test('wisdom boosts ordinary and boss discovery by 50% on their final item rolls
  const relics=[0,...Array(draws-6).fill(.9)];
  const guaranteed=['sapphireGem','sapphireGem','forgeStone'];
  assert.deepEqual([...roll(null,'blackSea',[...relics,.14999,.14999]).fish.kingdomDrops],guaranteed);
- assert.deepEqual([...roll('wisdom','blackSea',[...relics,.14999,0,.14999,0]).fish.kingdomDrops],
-  ['sapphireGem','sapphireGem','guardianRing30','knightBelt5','forgeStone']);
+ // Isolate each chance so the single boss reward cannot mask a successful roll.
+ for(const [draws,id] of [[[.14999,0,.9],'guardianRing30'],[[.9,.14999,0],'knightBelt5']]){
+  assert.deepEqual([...roll('wisdom','blackSea',[...relics,...draws]).fish.kingdomDrops],
+   ['sapphireGem','sapphireGem',id,'forgeStone']);
+ }
  assert.deepEqual([...roll('wisdom','blackSea',[...relics,.15001,.15001]).fish.kingdomDrops],guaranteed);
 });
 

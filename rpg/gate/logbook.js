@@ -391,7 +391,7 @@
   </details>
   <details class="captainTreasures" hidden>
    <summary>해적선장의 의상과 선원들의 목걸이</summary>
-   <p>해적선장을 잡으면 전용 장비 네 종류 중 하나를 얻을 수 있습니다.</p>
+   <p>해적선장을 잡으면 전용 장비 네 종류 중 하나를 얻을 수 있습니다. 선장 전용 장비가 나오면 같은 랜딩에서 다른 장비는 나오지 않습니다.</p>
    <p>Lv.100부터 모자, 상의, 하의, 신발을 하나씩 착용할 수 있습니다. 선장의 모자와 자켓, 부츠를 모두 착용하면 파워후킹 MAX 확률이 추가로 50% 오르고 <b>붉은 오로라가 나타납니다.</b></p>
    <div class="gearList"></div>
   </details>
@@ -406,11 +406,12 @@
    <summary>문지기 공략과 크리스탈 연구실</summary>
    <p>메가급 라울과 뮤즈 중 한 명이 먼저 물에 뛰어듭니다. 남은 체력이 20% 이하가 되거나 거리를 80% 이상 좁히면 동료를 부릅니다. 스턴이나 즉사에도 지원 요청은 막을 수 없습니다. 내 체력은 두 번째 대결까지 이어집니다.</p>
    <p>두 기사는 처음 돌진할 때 각각 무기를 한 번씩 던집니다. 라울은 검을, 뮤즈는 창을 던집니다. 무기가 부딪히면 화면에 3초 동안 금이 가고 그동안 최대 체력의 20%가 줄어듭니다. 릴과 드랙은 계속 조작할 수 있습니다.</p>
-   <p>두 기사를 모두 잡으면 라울의 수호 반지와 뮤즈의 공명 목걸이를 얻을 수 있습니다. 한 번에 두 개 모두 나올 수도 있습니다.</p>
+   <p>크리스탈성에서 두 기사를 모두 잡으면 라울의 수호 반지, 뮤즈의 공명 목걸이, <b>여왕의 거울</b> 중 한 번에 최대 한 개를 얻을 수 있습니다.</p>
+   <p>여왕의 거울은 Lv.115부터 착용할 수 있습니다. 카운터 무효 확률은 강화해도 50%로 유지됩니다.</p>
    <p>뿔고래를 낚으면 한 마리마다 백수정, 흑수정, 자수정, 장미수정 중 하나를 받습니다. 쌍걸이로 두 마리를 낚으면 수정도 두 개를 받습니다.</p>
    <p>문지기 둘을 잡은 뒤 대기 화면에서 여왕을 누르세요. 수정 네 종류와 100,000코인으로 로드 또는 릴을 제작할 수 있습니다.</p>
    <p>반지와 목걸이를 얻거나 로드와 릴을 만들면 장비마다 카운터 무효 확률이 5~15% 중 하나로 정해집니다. 등급이나 강화 단계에 따라 달라지지 않습니다.</p>
-   <p>카운터 무효가 발동하면 스턴·즉사 효과와 반사가 모두 사라집니다. 장비마다 독립적으로 판정합니다. 티아라를 포함한 다섯 장비가 모두 15%라면 카운터를 막을 확률은 약 55.63%입니다.</p>
+   <p>카운터 무효가 발동하면 스턴·즉사 효과와 반사가 모두 사라집니다. 장비마다 독립적으로 판정합니다. 티아라를 포함한 다섯 장비가 모두 15%라면 카운터를 막을 확률은 약 55.63%입니다. 여기에 여왕의 거울을 더하면 약 77.81%가 됩니다.</p>
    <div class="gearList"></div>
   </details>
   <details class="glacierRewards" hidden>
@@ -453,6 +454,7 @@
   </details>
   <form method="dialog" class="glacierDepart"><button value="sail">빙하의 길로 출항</button></form>
   <details class="commonControls"><summary>공통 낚시 조작</summary>
+   <p>보스를 잡으면 한 번의 랜딩에서 장비는 최대 한 개만 얻을 수 있습니다. 전용 장비가 우선이며, 보석과 제작 재료는 별도로 받습니다.</p>
    <p>파워후킹이 적중하면 등급별 기본 확률로 MAX가 발동합니다. 일반·대어·챔피언 ${RPG.hookMaxBase.normal*100}%, 보스 ${RPG.hookMaxBase.boss*100}%, 메가급 ${RPG.hookMaxBase.mega*100}%, 울트라급 ${RPG.hookMaxBase.ultra*100}%입니다. 장비와 성장 보너스를 더한 뒤 적용하는 기본 상한은 각각 40%, 35%, 30%, 25%입니다. 메가급과 울트라급은 보스여도 해당 등급을 따릅니다. 동반 펫은 레벨에 따라 모든 등급의 상한을 1레벨 +1%p부터 200레벨 +5%p까지 올립니다. 이그니온 의류 4종을 모두 입으면 펫과 별도로 상한이 3%p 오릅니다. 장비와 성장 보너스로 기본 상한을 넘을 때 이 효과를 받습니다.</p>
    <p>일반 포인트에서는 메가급이 2%, 울트라급이 0.5% 확률로 등장합니다. 울트라급은 한 차례 돌진한 뒤 잠시 멈췄다가 3초간 다시 돌진합니다. 기본 경험치는 10이며 같은 무게의 일반어보다 판매가가 3배입니다. 보스는 4배를 유지합니다. 특수 포인트의 별도 보상 규칙은 그대로 적용됩니다.</p><p>입질에 맞춰 챔질하세요. 돌진할 때는 드랙을 풀어 장력을 낮추세요. 릴링 능력치가 높을수록 한 번에 더 많이 감고, 돌진 중 드랙을 풀었을 때 물고기가 가져가는 줄도 줄어듭니다. 물고기와 내 체력은 매 파이팅에서 100%로 시작합니다. 돌진 중에는 양쪽 모두 체력을 더 많이 소모합니다. 릴링보다 파워후킹 한 번의 체력 소모가 조금 더 큽니다. 체력 회복 장비는 실제 파이팅 시간 동안 작동합니다. 물고기가 0%가 되면 지쳐서 돌진이 약해지고 릴로 끌어오기 쉬워집니다. 내 체력이 50% 이하로 내려가면 릴링과 파워후킹의 회수 거리가 25% 줄어듭니다. 보관함에서 체력에 성장 포인트를 배분하면 1P당 기본 최대 체력이 ${RPG.healthPerPoint} HP 늘어납니다. 장력이 100%에 닿으면 줄이 끊어집니다. 장비 내구도는 동아Inc.에서 수리할 수 있습니다.</p></details>
   <details class="islandRecipes" hidden>
@@ -536,7 +538,7 @@
  const crystal=book.querySelector('.crystalTreasures');
  crystal.ontoggle=()=>showGear(crystal,RPG.crystalGear);
  const court=book.querySelector('.castleRewards');
- court.ontoggle=()=>showGear(court,[...RPG.castleAccessories,...Object.keys(RPG.crystalRecipes)]);
+ court.ontoggle=()=>showGear(court,[...RPG.castleAccessories,'queenMirror',...Object.keys(RPG.crystalRecipes)]);
  const glacier=book.querySelector('.glacierRewards');
  glacier.ontoggle=()=>showGear(glacier,[...RPG.glacierAccessories,...RPG.glacierRecipes]);
  const harbor=book.querySelector('.harborRewards');
@@ -571,7 +573,7 @@
   if(!section.open||section.hidden||list.childElementCount)return;
   for(const key of keys){
    const gear=section!==recipes&&!(section===court&&RPG.crystalRecipes[key]);
-   const item=section===canal?RPG.canalItems[key]:gear?RPG.goods[key]:RPG.epicEquipment[key]||RPG.goods[key];
+   const item=RPG.rolledGear[key]||(gear?RPG.goods[key]:RPG.epicEquipment[key]||RPG.goods[key]);
    const row=document.createElement('p'),name=document.createElement('strong'),effect=document.createElement('span');
    const img=new Image();img.src=section===canal?'rpg/canal/'+item.art+'.webp':section===court?'rpg/castle/'+key+'.webp':gear?BABA.shopImage(key):'rpg/island/'+key+'.webp';img.alt='';
    name.textContent=(item.previewName||item.name)+(gear||section===court?' · 착용 Lv.'+item.level:'');
@@ -629,7 +631,7 @@
   for(const key of route){
    // Homecoming draws a native fish, never the Witch's own encounter rewards,
    // Robinson's duel, or another personal quest.
-   const home=key==='homecoming'&&first!=='witchIsland'&&first!=='tradeHarbor'&&id!=='angelRosary';
+   const home=key==='homecoming'&&first!=='witchIsland'&&first!=='tradeHarbor'&&id!=='angelRosary'&&id!=='queenMirror';
    if(key===first||(!points.includes(key)&&!home))continue;
    const {earlier}=rewards.get(key);
    if(!earlier.has(first))earlier.set(first,[]);

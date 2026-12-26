@@ -294,7 +294,7 @@ async function expanded(){
  await requestForm(t);
 }
 async function requestForm(t){
- const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,334);assert.equal(cat.length,334);
+ const cat=t.RPG.requestCatalog();assert.equal(new Set(cat.map(g=>g.id)).size,335);assert.equal(cat.length,335);
  assert.equal(t.RPG.requestKey('christopherRing'),'christopherRing');
  assert.equal(cat.find(g=>g.id==='christopherRing')?.type,'acc');
  assert.ok(!cat.some(g=>/^(rod|reel)B\d/.test(g.id)));
@@ -306,7 +306,16 @@ async function requestForm(t){
   assert.equal(t.RPG.marketCategory(item.id),definition.type==='hat'?'gear':'acc');
  }
  const count=id=>cat.filter(g=>t.RPG.marketCategory(g.id)===id).length;
- assert.equal(count('gear'),127);assert.equal(count('acc'),182);assert.equal(count('etc'),25);
+ assert.equal(count('gear'),127);assert.equal(count('acc'),183);assert.equal(count('etc'),25);
+ const mirror=cat.find(g=>g.id==='want_queenMirror');
+ assert.equal(mirror.type,'acc');
+ assert.equal(mirror.level,115);
+ assert.equal(t.RPG.marketCategory(mirror.id),'acc');
+ assert.match(mirror.description,/카운터 무효.*50%/);
+ for(const id of ['queenMirror_10_10','queenMirror_13_27','queenMirror_30_30']){
+  assert.equal(t.RPG.requestKey(id),mirror.id);
+  assert.notEqual(t.RPG.requestKey('forge1_'+id),mirror.id);
+ }
  for(const kind of ['crystalTiara',...t.RPG.castleAccessories]){
   const variants=cat.filter(g=>t.RPG.goods[g.id]?.art===kind);
   assert.equal(variants.length,11);
@@ -343,9 +352,10 @@ async function requestForm(t){
  await t.accept(cancel,true);assert.equal(t.calls.length,before);
  await t.accept(t.click(submit()));const job=t.calls.at(-1);
  assert.equal(job.op,'request');assert.equal(job.side,'request');assert.equal(job.item,'sapphireGem');assert.equal(job.qty,4);assert.equal(job.price,4900);assert(job.requestId);
- log('334 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
- t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,182);
+ log('335 unique catalog entries, search/reset, unowned item request, unsafe qty/price blocked, lot total, cancel and confirm');
+ t.click('구매 요청 등록');t.click('장신구');assert.equal(opts().length,183);
  const searchAccessories=fields()[0];
+ t.write(searchAccessories,'여왕의 거울');assert.equal(opts().length,1);
  t.write(searchAccessories,'크리스토퍼의 반지');assert.equal(opts().length,1);
  t.write(searchAccessories,'크리스탈 브로치');assert.equal(opts().length,51);
  t.write(searchAccessories,'크리스탈 티아라');assert.equal(opts().length,11);

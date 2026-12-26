@@ -148,13 +148,50 @@ test('gear, health and special action feedback update without an extra server re
  assert.equal(c.parts.condition.textContent,'내 체력 · 지침');
  assert.deepEqual(c.calls,['start']);
 });
+test('desktop taps with identical timestamps are sampled once unless cancelled',async()=>{
+ const c=client();await c.parts.go.onclick();
+ const tick=mode=>{c.step(50);assert.equal(c.game().mode,mode)};
+ const drag=c.buttons[0],mouse=pointer(1,'mouse');
+ c.key('reel',true);c.key('reel',false);tick(1);tick(0);
+ drag.onpointerdown(mouse);drag.onpointerup(mouse);tick(2);tick(0);
+ drag.onpointerdown(mouse);drag.onpointercancel(mouse);tick(0);
+});
+test('keyboard follows the latest held key and clears the whole stack on pause',async()=>{
+ const c=client();await c.parts.go.onclick();
+ const tick=mode=>{c.step(50);assert.equal(c.game().mode,mode)};
+ c.key('drag',true);tick(2);
+ c.key('reel',true);tick(1);
+ c.events.keydown({code:'KeyD',repeat:true,preventDefault(){}});tick(1);
+ c.key('reel',false);tick(2);
+ c.key('reel',true);c.key('drag',false);tick(1);
+ c.key('drag',true);tick(2);
+ c.events.blur();assert.equal(c.mode(),'paused');c.parts.go.onclick();
+ c.key('drag',false);tick(0);
+ c.key('reel',false);tick(0);
+});
+test('keyboard skills fire once and an unavailable skill never interrupts or queues behind a hold',async()=>{
+ const c=client();c.hero().slots[0]='soulNecklace';await c.parts.go.onclick();
+ const g=c.game(),tick=mode=>{c.step(50);assert.equal(g.mode,mode)};
+ g.charge=g.config.cooldown-1;
+ c.key('reel',true);c.key('power',true);tick(1);
+ c.events.keydown({code:'KeyF',repeat:true,preventDefault(){}});tick(1);
+ assert.equal(g.charge,g.config.cooldown);c.key('power',false);
+ c.key('drag',true);c.key('soul',true);c.key('soul',false);
+ c.key('power',true);tick(0);
+ assert.equal(g.soul.attempts,1);assert.equal(g.charge,g.config.cooldown);
+ c.key('power',false);tick(2);
+ c.key('power',true);tick(0);assert.ok(g.charge<g.config.cooldown);
+ c.key('power',false);tick(2);
+ c.key('drag',false);tick(1);
+ c.key('reel',false);tick(0);
+});
 test('first held control wins across touch and keyboard without queuing rejected taps',async()=>{
  const c=client();c.hero().slots=['soulNecklace',null,null,null];await c.parts.go.onclick();
  const [drag,power,reel]=c.buttons,g=c.game(),soul=c.parts.soul;
  const e=id=>({pointerId:id,button:0,preventDefault(){}});
  g.charge=g.config.cooldown;
  c.key('reel',true);drag.onpointerdown(e(1));power.onpointerdown(e(2));soul.onpointerdown(e(3));
- c.step(50);assert.equal(g.mode,1);assert.equal(power.child.textContent,'릴 놓고 사용');
+ c.step(50);assert.equal(g.mode,1);assert.equal(power.child.textContent,'F 사용 가능');
  c.key('reel',false);c.step(50);
  assert.equal(g.mode,0);assert.equal(g.charge,g.config.cooldown);assert.equal(g.soul.attempts,2);
  drag.onpointerup(e(1));power.onpointerup(e(2));soul.onpointerup(e(3));soul.onclick({detail:1});
@@ -318,7 +355,7 @@ for(const book of [false,true])test('active time, pause, keyboard, touch and a r
  for(let t=1000;t<120000;t+=50){
   const need=['rush','warning'].includes(c.stage());
   const release=()=>holding?drag.onpointerup(event):c.key('reel',false);
-  const hook=c.buttons[1].child.textContent.includes('놓고 사용');
+  const hook=['드랙 놓고 사용','F 사용 가능'].includes(c.buttons[1].child.textContent);
   if(need!==holding||hook){
    release();
    if(hook){c.key('power',true);c.key('power',false)}

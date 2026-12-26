@@ -23,7 +23,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
  const timed='암흑의 공포와 대양을 가르는 빛은 성공 시에만 획득';
  const aliases={knight:'knightReel',royalrod:'royalRod'};
  const prototypes={
-  ...Object.fromEntries(Object.entries(RPG.canalItems).map(([id,g])=>[id,[g.name,g.type]])),
+  ...Object.fromEntries(Object.entries(RPG.rolledGear).map(([id,g])=>[id,[g.name,g.type]])),
   obsidianRod:[RPG.epicEquipment.obsidianRod.name,'rod'],
   mobidonReel:[RPG.epicEquipment.mobidonReel.name,'reel'],
   knightReel:[RPG.epicEquipment.knight.name,'reel'],royalRod:[RPG.epicEquipment.royalrod.name,'rod'],
@@ -53,7 +53,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
    const group=id==='polarSeal'?'acc':({rod:'tackle',reel:'tackle',scrap:'part',hat:'apparel',shirt:'apparel',pants:'apparel',boots:'apparel'})[type]||type;
    // Show the possible range for rolled gear, never an arbitrary owned copy.
    const epicId=id==='royalRod'?'royalrod':id==='knightReel'?'knight':id;
-   const epic=RPG.epicEquipment[epicId]||RPG.canalItems[id];
+   const epic=RPG.epicEquipment[epicId]||RPG.rolledGear[id];
    // Some prototypes are only stored under a rolled key. Read their fixed
    // equip level without rolling an item or showing one roll as its effect.
    const relic=RPG.blackSeaRelics[id];
@@ -113,6 +113,8 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
  for(const [id,boss] of [['raulRing','라울'],['museNecklace','뮤즈']]){
   add([id],['crystalCastle'],{boss,extra:'두 기사를 모두 잡으면 획득 가능'});
  }
+ add(['queenMirror'],['crystalCastle'],{boss:'라울·뮤즈',native:false,
+  extra:'크리스탈성에서 두 기사를 모두 잡으면 획득 가능 · 착용 Lv.'+RPG.queenMirror.level});
  for(const id of RPG.crystalMaterials){
   add([id],['crystalCastle'],{native:false,extra:'뿔고래 한 마리당 수정 4종 중 1개 확정',
    use:'크리스탈 연구실 제작 재료 · 로드 '+RPG.crystalRecipes.crystalRod[id]+'개 / 릴 '+RPG.crystalRecipes.crystalReel[id]+'개'});

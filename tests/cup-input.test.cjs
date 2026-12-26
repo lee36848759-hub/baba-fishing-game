@@ -63,14 +63,65 @@ async function match(mode,bindings={}){
   assert.ok(fn,'animation loop is still running');
   fn(time);
  }
- function touch(type,key,pointerId,isPrimary=true,outside=false){
+ function touch(type,key,pointerId,isPrimary=true,outside=false,pointerType='touch'){
   const target=outside?document.body:buttons[key];
-  const event={type,target,pointerId,isPrimary,button:0,pointerType:'touch',
+  const event={type,target,pointerId,isPrimary,button:0,pointerType,
    buttons:type==='pointerdown'?1:0,preventDefault(){},stopPropagation(){}};
   for(const el of [window,document,target])el.dispatch(type,event);
  }
  const fingers=(type,changedTouches,touches)=>window.dispatch(type,{type,changedTouches,touches});
- return {engine,game,ui,buttons,frame,touch,fingers};
+ function key(code,down,repeat=false){
+  dialog.dispatch(down?'keydown':'keyup',{code,repeat,preventDefault(){},stopPropagation(){}});
+ }
+ return {engine,game,ui,buttons,frame,touch,fingers,key,blur:()=>window.dispatch('blur',{}),elapse:ms=>time+=ms};
+}
+
+for(const mode of ['bingo','count']){
+ test(mode+' samples a desktop tap once between ticks and ignores cancellations',async()=>{
+  const {game,frame,key,touch,blur}=await match(mode,{reel:'Space',drag:'KeyD',power:'KeyF'});
+  const tick=n=>{frame();assert.equal(game.mode,n)};
+  const mouse=type=>touch(type,'drag',1,true,false,'mouse');
+  key('Space',true);key('Space',false);tick(1);tick(0);
+  mouse('pointerdown');mouse('pointerup');tick(2);tick(0);
+  mouse('pointerdown');mouse('pointercancel');tick(0);
+  key('Space',true);key('Space',false);blur();tick(0);
+  key('KeyD',true);key('KeyD',false);key('Space',true);tick(1);key('Space',false);tick(0);
+ });
+ test(mode+' uses the live keyboard cooldown between rendered frames',async()=>{
+  const {game,frame,key,buttons,elapse}=await match(mode,{reel:'Space',power:'KeyF'});
+  game.charge=game.config.cooldown-1;
+  key('Space',true);elapse(50);assert.ok(buttons.power.disabled);
+  key('KeyF',true);key('KeyF',false);frame();
+  assert.ok(game.charge<game.config.cooldown);assert.equal(game.mode,0);
+  frame();assert.equal(game.mode,1);
+ });
+ test(mode+' follows the newest valid key, resumes holds and forgets them on gaps or blur',async()=>{
+  const {game,frame,key,blur}=await match(mode,{reel:'Space',drag:'KeyD',power:'KeyF'});
+  const tick=n=>{frame();assert.equal(game.mode,n)};
+  key('KeyD',true);tick(2);key('Space',true);tick(1);
+  key('KeyD',true,true);tick(1);key('Space',false);tick(2);
+  key('Space',true);key('KeyD',false);tick(1);
+  key('KeyD',true);tick(2);blur();key('KeyD',false);tick(0);
+  key('Space',true);key('KeyD',true);frame(1250);key('KeyD',false);tick(0);
+ });
+ test(mode+' keeps one action per tick and never queues an invalid or repeated keyboard hook',async()=>{
+  const {game,frame,key,engine}=await match(mode,{reel:'Space',drag:'ArrowUp',power:'KeyH'});
+  game.charge=game.config.cooldown-1;
+  game.soul={attempts:2,boost:false,readyAt:0};
+  const ticks=[],step=engine.step;
+  engine.step=(g,bits)=>{ticks.push(bits);step(g,bits)};
+  key('Space',true);key('KeyH',true);frame();
+  key('KeyH',true,true);frame();key('KeyH',false);
+  assert.equal(game.charge,game.config.cooldown);
+  key('ArrowUp',true);frame();
+  key('Digit1',true);key('Digit1',false);
+  key('KeyH',true);frame();key('KeyH',false);
+  assert.equal(game.soul.attempts,1);assert.equal(game.charge,game.config.cooldown);
+  frame();key('KeyH',true);key('KeyH',false);frame();frame();
+  assert.ok(game.charge<game.config.cooldown);
+  key('ArrowUp',false);frame();key('Space',false);frame();
+  assert.deepEqual(ticks,[1,1,2,8,2,4,2,1,0]);
+ });
 }
 
 test('after the first bingo line a lost multitouch release and a long frame do not lock reel or drag',async()=>{

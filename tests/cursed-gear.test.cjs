@@ -119,7 +119,7 @@ test('per-piece weights start at the rocks and respect the selected point and di
   }
  }
 });
-test('a bonus never takes the normal reward slot and each stage credits only its own landing',()=>{
+test('a boss pays one piece of equipment while ordinary stages keep their independent bonuses',()=>{
  for(const loc of ['fishing','rocks','deep','windmill','mystery','blackRoad','poseidonSea']){
   const {state,c}=hero(100);state.blackRoadUnlocked=true;
   const first=R.roll(state,loc,waters,profiles,()=>0,false,()=>.99);
@@ -134,10 +134,26 @@ test('a bonus never takes the normal reward slot and each stage credits only its
     assert.equal(c.bag.cursedRod,2+i);
    }
   }else{
-   assert.ok(cloned.drop);
+   const boss=loc!=='blackRoad';
+   assert.equal(cloned.boss,boss);
+   // All draws win. At equal rare priority the zero tie-break picks the
+   // first candidate. Fishing is below the level gate for cursed gear.
+   const rare=loc==='fishing'?'christopherRing':'cursedRod';
+   assert.equal(cloned.drop,boss?null:'a0');
+   assert.deepEqual(cloned.kingdomDrops,boss?[rare,'forgeStone']:['cursedRod','christopherRing','forgeStone']);
    R.land(state,cloned);
    assert.equal(c.bag.cursedRod,loc==='fishing'?2:3);
-   if(loc==='blackRoad'){R.land(state,cloned.nextFight);assert.equal(c.bag.cursedRod,4)}
+   assert.equal(c.bag.christopherRing||0,loc==='fishing'||loc==='blackRoad'?1:0);
+   assert.equal(c.bag.forgeStone,1);
+   if(loc==='blackRoad'){
+    assert.ok(cloned.nextFight.boss);
+    assert.equal(cloned.nextFight.drop,null);
+    assert.deepEqual(cloned.nextFight.kingdomDrops,['cursedRod','forgeStone']);
+    R.land(state,cloned.nextFight);
+    assert.equal(c.bag.cursedRod,4);
+    assert.equal(c.bag.christopherRing,1);
+    assert.equal(c.bag.forgeStone,2);
+   }
   }
  }
  const {state,c}=hero(100);

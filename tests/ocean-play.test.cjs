@@ -70,6 +70,15 @@ function client({syncFightReelSounds,paint={},contact}={}){
   key(k,down){events[down?'keydown':'keyup']({code:bindings[k],preventDefault(){}})}};
 }
 
+test('ocean switches without lifting the reel key and releases inactive keys silently',async()=>{
+ const c=client();c.open('oceanLight');await c.parts.go.onclick();
+ const tick=mode=>{c.step(50);assert.equal(c.play().mode,mode)};
+ c.key('reel',true);tick(1);
+ c.key('drag',true);tick(2);
+ c.key('drag',false);tick(1);
+ c.key('drag',true);c.key('reel',false);tick(2);
+ c.key('drag',false);tick(0);
+});
 test('the ocean start button and guest follow event changes while the dialog stays open',()=>{
  const c=client();
  c.RPG.bungmanLocation=()=>null;

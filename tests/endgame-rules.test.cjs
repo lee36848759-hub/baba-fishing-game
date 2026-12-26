@@ -196,12 +196,13 @@ test('all native bosses including the guard pair can be drawn naturally and keep
 });
 
 test('the 0.8% exclusive floor precedes Santa in native waters, Witch Island and Homecoming',()=>{
- // Each row is a separate draw. Both guards participate in the same encounter.
- for(const [source,boss,items] of [
+ // The castle pair shares one draw, regardless of which guard appears first.
+ const court=['raulRing','museNecklace','queenMirror'];
+ for(const [source,boss,catalog] of [
   ['ghostIsland','해적선장',RPG.captainGear],
   ['crystalGate','유리 고래',RPG.crystalGear],
-  ['crystalCastle','라울',['raulRing']],
-  ['crystalCastle','뮤즈',['museNecklace']],
+  ['crystalCastle','라울',court],
+  ['crystalCastle','뮤즈',court],
   ['glacierRoad','범고래',['orcaTooth']],
   ['glacierRoad','흰긴수염고래',['whaleWing']]
  ])for(const point of [source,'witchIsland',home])for(const santa of [false,true]){
@@ -209,9 +210,13 @@ test('the 0.8% exclusive floor precedes Santa in native waters, Witch Island and
   c.soulQuest='claimed';s.crystalGateUnlocked=true;
   if(santa)for(const id of ['santaShirt','santaPants']){c.bag[id]=1;RPG.command(s,'equip',id)}
   const rate=santa?.024:.008;
+  const items=source==='crystalCastle'&&point!==source?court.slice(0,2):catalog;
   for(const [i,id] of items.entries())for(const delta of [-1e-10,1e-10]){
    const f=cast(point,(i+1)*rate+delta,boss);
-   const drops=[...(f.kingdomDrops||[])].map(key=>key.split('_')[0]).filter(key=>items.includes(key));
+   const gear=[f.drop,f.extraDrop,...RPG.landedFish(f).flatMap(item=>item.kingdomDrops||[])]
+    .filter(key=>key&&RPG.goods[key].type!=='part');
+   assert.ok(gear.length<=1,[point,boss,santa,id,delta,gear].join(' '));
+   const drops=gear.map(key=>key.split('_')[0]).filter(key=>catalog.includes(key));
    const expected=delta<0?id:items[i+1];
    assert.deepEqual(drops,expected?[expected]:[],[point,boss,santa,id,delta].join(' '));
   }

@@ -36,3 +36,38 @@ test('first point preserves encounter and ordinary rates while raising boss comm
   }
  }
 });
+
+test('all boss landings use one equipment slot, including summons, doubles and the Robinson belt',()=>{
+ const modules=['fish','ghost/species','crystal/species','castle/species','glacier/species',
+  'witch/species','scientist/species','volcano/species','harbor/species','canal/species','nasr/species','souls/species'];
+ const {RPG,waters,profiles}=runInNewContext([model,...modules.map(name=>read('rpg/'+name+'.js')),
+  ';({RPG,waters,profiles})'].join('\n'));
+ const sources=RPG.witchBossSources(waters);
+ for(const point of ['scientistIsland','volcanoIsland','knightCanal','nasrSea'])sources[waters[point][0]]=point;
+ assert.equal(Object.keys(sources).length,23);
+ function verify(point,boss,draw){
+  const state=RPG.fresh();RPG.command(state,'create','nami');
+  state.crystalGateUnlocked=true;
+  const hero=RPG.current(state);
+  Object.assign(hero,{xp:RPG.xpForLevel(200),wing:'wisdom',soulQuest:'claimed',jig:'lureJig',shirt:'santaShirt',pants:'santaPants'});
+  const rand=()=>draw;
+  const ticket=RPG.roll(state,point,waters,profiles,rand,false,()=>.5,boss);
+  if(point==='tradeHarbor')ticket.harbor={stage:4,since:Date.now()-10000};
+  else assert.ok(ticket.boss);
+  RPG.land(state,ticket,rand);
+  const ids=[ticket.drop,ticket.extraDrop,...RPG.landedFish(ticket).flatMap(f=>f.kingdomDrops||[])].filter(Boolean);
+  const items=ids.filter(id=>RPG.goods[id].type!=='part');
+  assert.ok(items.length<=1,point+' '+boss+' '+items);
+  if(items.length)assert.equal(hero.bag[items[0]],1);
+  if(point!=='crystalCastle')assert.ok(!ids.some(id=>id.startsWith('queenMirror_')));
+  if(point==='tradeHarbor'&&draw===0)assert.deepEqual(items,['robinsonBelt']);
+ }
+ for(const draw of [0,.00001,.005,.01,.024,.049,.075,.125,.22,.5,.999]){
+  for(const [boss,source] of Object.entries(sources)){
+   verify(source,boss,draw);
+   if(waters.witchIsland.includes(boss))verify('witchIsland',boss,draw);
+   verify('homecoming',boss,draw);
+  }
+  verify('tradeHarbor',null,draw);
+ }
+});

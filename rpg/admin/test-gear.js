@@ -7,12 +7,12 @@ function adminGearCatalog(RPG){
  for(const [family,epic] of Object.entries(RPG.epicEquipment)){
   for(const roll of [1-Number.EPSILON,.70,.50,.10]){
    const id=RPG.rollEpic(family,()=>roll),g=RPG.goods[id];
-   lists[g.type].push({id,family,label:epic.name+' · 에픽 '+g.grade+'등급'});
+   lists[g.type].push({id,family,spec:epic,label:epic.name+' · 에픽 '+g.grade+'등급'});
   }
  }
- for(const [family,def] of Object.entries(RPG.canalItems||{})){
-  const id=RPG.rollCanalItem(family,()=>1-Number.EPSILON);
-  lists[def.type].push({id,family,label:def.name+' · 에픽 Lv.'+def.level});
+ for(const [family,def] of Object.entries(RPG.rolledGear)){
+  const id=[family,...def.ranges.map(([,max])=>max)].join('_');
+  lists[def.type].push({id,family,spec:def,label:def.name+' · 에픽 Lv.'+def.level});
  }
  for(const [id,g] of Object.entries(RPG.goods)){
   if(!Object.hasOwn(lists,g.type)||RPG.baseId(id)!==id||RPG.canonicalAncient(id)!==id)continue;
@@ -77,7 +77,7 @@ function openAdminTestGear({RPG,BABA,epicStatLabels,update,initialType,initialSl
   slot.value=String(index??0);BabaDialog.picker(slot);
  }
  function choice(){
-  const epic=RPG.epicEquipment[selected.family]||RPG.canalItems?.[selected.family];
+  const epic=selected.spec;
   const id=epic?[epic.keyPrefix||selected.family,...inputs.map(e=>e.valueAsNumber)].join('_'):selected.id;
   const n=stage.disabled?0:Number(stage.value);
   const key=id==='starterRod'||id==='starterReel'||id==='nasrNecklace'?id:RPG.grantItemKey(id,n);
@@ -98,7 +98,7 @@ function openAdminTestGear({RPG,BABA,epicStatLabels,update,initialType,initialSl
  }
  function pick(){
   selected=lists[type.value].find(row=>row.id===item.value);
-  const epic=RPG.epicEquipment[selected.family]||RPG.canalItems?.[selected.family];
+  const epic=selected.spec;
   stage.disabled=!RPG.grantItemKey(selected.id,1);
   stage.parentElement.hidden=stage.disabled;
   type.parentElement.classList.toggle('tgWide',stage.disabled);
