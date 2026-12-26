@@ -106,3 +106,24 @@ test('rear feathers cover the rod and body in every cast cell, front portraits k
   }
  }
 });
+
+test('the locker moves the character and wings as one layer in local coordinates',()=>{
+ assert.match(html,/<div class="roomActor" hidden><canvas hidden id="cabinWings"[^>]*><\/canvas><img id="cabinHero"/);
+ const {c,art,ctx,log}=fixture();
+ Object.assign(ctx,{setTransform(){},clearRect(){}});
+ const portrait={naturalWidth:140,naturalHeight:300,complete:true};
+ const area={left:10,top:20,width:800,height:640,bottom:660};
+ function draw(x,y){
+  log.length=0;
+  const canvas={getContext:()=>ctx,getBoundingClientRect:()=>({left:x-140,top:y-375,width:280,height:375})};
+  art.cabin(canvas,c,portrait,{left:x-70,right:x+70,bottom:y,width:140,height:300},area,{left:700,top:35},2,()=>{});
+  assert.equal(canvas.hidden,false);
+  assert.equal(canvas.width,560);assert.equal(canvas.height,750);
+  const moves=log.filter(e=>e[0]==='move');
+  assert.deepEqual(moves[0],['move',140,375]);
+  assert.equal(moves.length,2);
+  assert.ok(log.some(e=>e[0]==='paint'));
+  return moves[1];
+ }
+ assert.deepEqual(draw(260,575),draw(272,564));
+});

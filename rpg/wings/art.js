@@ -88,11 +88,15 @@ const WingArt=(()=>{
    img.decode().then(repaint,()=>{});return;
   }
   if(!portrait.complete||!portrait.naturalWidth){canvas.hidden=true;return}
-  const w=Math.round(area.width*dpr),h=Math.round(area.height*dpr);
+  // The canvas lives inside the actor, with room for overhanging feathers.
+  // Work in its displayed pixels to account for character scale and orientation.
+  const bounds=canvas.getBoundingClientRect?.()||area;
+  if(!bounds.width||!bounds.height)return;
+  const w=Math.round(bounds.width*dpr),h=Math.round(bounds.height*dpr);
   if(canvas.width!==w)canvas.width=w;
   if(canvas.height!==h)canvas.height=h;
   const ctx=canvas.getContext('2d');
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,area.width,area.height);
+  ctx.setTransform(w/bounds.width,0,0,h/bounds.height,0,0);ctx.clearRect(0,0,bounds.width,bounds.height);
   const s=Math.min(frame.width/portrait.naturalWidth,frame.height/portrait.naturalHeight);
   const height=s*portrait.naturalHeight,width=s*portrait.naturalWidth;
   const center=(frame.left+frame.right)/2-area.left,feet=frame.bottom-area.top;
@@ -104,7 +108,7 @@ const WingArt=(()=>{
   // The locker is a still portrait. Trace the projected feathers at the
   // same scale as the field view without scheduling an animation loop.
   const aura=RPG.soulSet?.(c)?PlatinumAura:RPG.ignionSet?.(c)?CaptainAura:null;
-  ctx.save();ctx.translate(center,feet);draw(ctx,pose,'cabin','back',aura,0,true);ctx.restore();
+  ctx.save();ctx.translate(center+area.left-bounds.left,feet+area.top-bounds.top);draw(ctx,pose,'cabin','back',aura,0,true);ctx.restore();
  }
  return {url,position,draw,cabin};
 })();
