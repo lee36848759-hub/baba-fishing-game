@@ -25,13 +25,13 @@ test('castle point enforces both locks and all 30 whales can be landed before se
   assert.equal(fs.readFileSync(path.join(__dirname,'..',castleWhalePortrait(i).split('?')[0])).toString('ascii',8,12),'WEBP');
  }
 });
-test('whale drop cutoffs and independent per-guard treasure probability use the approved rates',()=>{
+test('whale crystals are equally likely at every discovery bonus and guards use separate odds',()=>{
  for(const bonus of [1,15,300]){
   const counts={};
   for(let n=0;n<10000;n++){
    const key=RPG.rollCastleDrop({},bonus,()=>n/10000);counts[key]=(counts[key]??0)+1;
   }
-  assert.deepEqual(counts,{whiteQuartz:4000,blackQuartz:2000,amethyst:2000,roseQuartz:2000});
+  assert.deepEqual(counts,{whiteQuartz:2500,blackQuartz:2500,amethyst:2500,roseQuartz:2500});
   for(const [name,id] of [['라울','raulRing'],['뮤즈','museNecklace']]){
    const n=Math.min(15,bonus)*.006;
    const draws=[n-1e-8,0]; // Roll the item and its counter stat separately.
@@ -44,16 +44,20 @@ test('whale drop cutoffs and independent per-guard treasure probability use the 
 test('each whale saves two independent crystals with a 50% chance of a third',()=>{
  let total=0;
  setup().fish(()=>{total++;return .9});
- for(const [pick,id] of [[.2,'whiteQuartz'],[.5,'blackQuartz'],[.7,'amethyst'],[.9,'roseQuartz']]){
+ const types=['whiteQuartz','blackQuartz','amethyst','roseQuartz'];
+ for(const i of types.keys()){
   for(const [extra,count] of [[.5-1e-10,3],[.5,2]]){
    const {s,c,fish}=setup();
    // The control whale rolls two crystals, then curse, ring and forge stone.
    const prefix=total-6;
-   const tail=[pick,extra,.7,...(count===3?[.9]:[]),.99,.99,.99];
+   // Sample the lower edge of every colour interval in every slot.
+   const indices=[i,(i+1)%4,(i+2)%4].slice(0,count);
+   const [pick,...more]=indices.map(n=>n/4);
+   const tail=[pick,extra,...more,.99,.99,.99];
    let index=0;
    const f=fish(()=>index++<prefix?.9:tail.shift());
    assert.equal(tail.length,0);
-   const expected=[id,'amethyst','roseQuartz'].slice(0,count);
+   const expected=indices.map(n=>types[n]);
    assert.deepEqual([...f.kingdomDrops],expected);
    RPG.land(s,JSON.parse(JSON.stringify(f)));
    for(const key of new Set(expected))assert.equal(c.bag[key],expected.filter(item=>item===key).length);

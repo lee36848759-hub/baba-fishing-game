@@ -116,7 +116,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
  add(['queenMirror'],['crystalCastle'],{boss:'라울·뮤즈',native:false,
   extra:'크리스탈성에서 두 기사를 모두 잡으면 획득 가능 · 착용 Lv.'+RPG.queenMirror.level});
  for(const id of RPG.crystalMaterials){
-  add([id],['crystalCastle'],{native:false,extra:'뿔고래 한 마리당 수정 4종 중 무작위로 총 2~3개 확정',
+  add([id],['crystalCastle'],{native:false,extra:'뿔고래 한 마리당 수정 2~3개 · 네 종류 모두 같은 확률',
    use:'크리스탈 연구실 제작 재료 · 로드 '+RPG.crystalRecipes.crystalRod[id]+'개 / 릴 '+RPG.crystalRecipes.crystalReel[id]+'개'});
  }
  for(const [id,recipe] of Object.entries(RPG.crystalRecipes)){

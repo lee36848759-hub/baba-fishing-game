@@ -650,7 +650,7 @@ const RPG = (() => {
  goods.tranium={name:'트라니륨',type:'part',level:1,price:0,effect:'후손들의 섬 일반 낚시에서만 획득 · 왕국의 집성 로드·릴과 학자의 텅스텐 지그 제작 시 장비당 20개 · 모비돈의 심장 릴 제작 시 '+mobidonRecipe.tranium+'개 · 상점 구매·판매 불가'};
  for(const [id,name] of Object.entries({whiteQuartz:'백수정',blackQuartz:'흑수정',amethyst:'자수정',roseQuartz:'장미수정'})){
   goods[id]={name,type:'part',art:id,level:1,price:0,
-   effect:'크리스탈성 뿔고래 한 마리당 수정 4종 중 무작위로 총 2~3개 · 크리스탈 연구실 제작 재료 · 로드 '+crystalRecipes.crystalRod[id]+'개 / 릴 '+crystalRecipes.crystalReel[id]+'개 · 상점 구매·판매 불가'};
+   effect:'크리스탈성 뿔고래 한 마리당 수정 2~3개 · 네 종류 모두 같은 확률 · 크리스탈 연구실 제작 재료 · 로드 '+crystalRecipes.crystalRod[id]+'개 / 릴 '+crystalRecipes.crystalReel[id]+'개 · 상점 구매·판매 불가'};
  }
  function registerGuardAccessory(id,name,stats){
   const [min,max]=castleGuardRanges[id];
@@ -2818,8 +2818,8 @@ const RPG = (() => {
   if(draw<2*chance)return rollGuardAccessory('museNecklace',rand);
   if(atCastle&&draw<3*chance)return rollGear(queenMirror,rand);
  }
- // Roll each crystal separately so all four colours can be found more often.
- const crystalFromRoll=draw=>draw<.4?'whiteQuartz':draw<.6?'blackQuartz':draw<.8?'amethyst':'roseQuartz';
+ // Every slot in a whale's bundle picks uniformly, with replacement.
+ const crystalFromRoll=draw=>crystalMaterials[Math.floor(draw*crystalMaterials.length)];
  function rollCastleDrop(item,bonus,rand,factor=2){
   const pick=rand();
   if(item.boss){
