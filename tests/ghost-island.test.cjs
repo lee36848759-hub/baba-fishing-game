@@ -41,10 +41,13 @@ test('the 81-entry journal, database and actual server draw agree on the full ro
 
 test('mega threshold is five times the normal rate, a captain is always mega and gives at most one exclusive',()=>{
  const {roll}=expedition();
- assert.equal(R.ghostMegaChance,R.megaChance*5);assert.equal(R.ghostMegaChance,.10);
+ assert.equal(R.ghostMegaChance,R.megaChance*5);assert.equal(R.ghostMegaChance,.30);
+ assert.equal(R.ghostUltraChance,R.ultraChance*5);assert.equal(R.ghostUltraChance,.075);
  for(const ticket of [.2,.6]){
-  assert.equal(roll(shoal(ticket),.099999).mega,true);
-  assert.ok(!roll(shoal(ticket),.10).mega);
+  for(const [draw,grade] of [[.299999,'mega'],[.30,'ultra'],[.374999,'ultra'],[.375,'normal']]){
+   const fish=roll(shoal(ticket),draw);
+   assert.deepEqual([!!fish.mega,!!fish.ultra],[grade==='mega',grade==='ultra']);
+  }
  }
  assert.equal(R.captainGearChance,.006);
  for(const [i,id] of R.captainGear.entries()){
@@ -76,15 +79,17 @@ test('a 1,000 kg ghost pays 200 coins and three gems with replacement, with no s
  }finally{profiles[key]=actual}
 });
 
-test('the two hooks on Ghost Island independently use the 10% mega threshold',()=>{
+test('the two hooks on Ghost Island independently use the 30% Mega and 7.5% Ultra intervals',()=>{
  for(const firstMega of [true,false]){
   const {s,c}=expedition();c.jig='lureJig';
   let draws=0;
-  const draw=()=>(draws++===0 ? firstMega : !firstMega) ? .099999 : .10;
+  const draw=()=>(draws++===0 ? firstMega : !firstMega) ? .299999 : .30;
   const f=R.roll(s,island,waters,profiles,()=>.05,false,draw);
   assert.ok(f.doubleHit);
   assert.equal(!!f.mega,firstMega);
+  assert.equal(!!f.ultra,!firstMega);
   assert.equal(!!f.secondFish.mega,!firstMega);
+  assert.equal(!!f.secondFish.ultra,firstMega);
  }
 });
 

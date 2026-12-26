@@ -29,7 +29,7 @@ test('the sixteenth point introduces the chain of champions without spoiling the
  assert.equal(nodes.location.options[14].value,'darkSea');
  assert.match(nodes.location.options[15].textContent,/^16\. 포세이돈과의 조우 .*Lv\.99$/);
  assert.equal(nodes.spotName.textContent,'16. 포세이돈과의 조우');
- assert.match(nodes.spotBoss.textContent,/백옥빛.*60종.*챔피언 이상.*메가급 2%.*체력과 상태.*3마리.*연속/);
+ assert.match(nodes.spotBoss.textContent,/백옥빛.*60종.*챔피언 이상.*메가급 6%.*울트라급 1\.5%.*체력과 상태.*3마리.*연속/);
  assert.doesNotMatch(nodes.spotBoss.textContent,/장력|결말|첫 돌진|undefined/);
 });
 

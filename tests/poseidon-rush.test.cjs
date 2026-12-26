@@ -31,7 +31,7 @@ function checkBursts(f,first,second){
 }
 
 // The exclusive Ultra interval starts where the Mega interval ends.
-const grades=[[.025,'champions'],[.02,'ultras'],[.02-1e-12,'megas']];
+const grades=[[.075,'champions'],[.06,'ultras'],[.06-1e-12,'megas']];
 for(const [draw,grade] of grades){
  test('all 60 Poseidon '+grade+' gain 25% rush force and duration at each stage',()=>{
   const mega=grade==='megas',ultra=grade==='ultras',second=ultra?3:2.5;

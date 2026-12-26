@@ -32,7 +32,7 @@ test('all 50 ordinary catches are guaranteed champions even on Mega or Ultra dra
  assert.equal(pool.length,52);assert.equal(new Set(pool).size,52);
  for(const [i,name] of pool.slice(2).entries()){
   const {cast}=setup();
-  const f=cast(draws(.01,(i+.5)/50),undefined,()=>i%2?.0201:0);
+  const f=cast(draws(.01,(i+.5)/50),undefined,()=>i%2?.0601:0);
   assert.equal(f.name,name);assert.ok(f.cm>0&&f.kg>0&&f.glacierPeak>0);
   assert.ok(f.champion&&!f.boss&&!f.ultra&&!f.mega&&!f.overload&&!f.needsDrag);
   assert.equal(f.rushPower,1.4);assert.equal(RPG.catchXp(f),2);

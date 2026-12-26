@@ -50,8 +50,8 @@ test('Kuwa uses the 20% champion check only for large or trophy fish',()=>{
   assert.equal(f.champion,expected);
  }
 });
-test('Kuwa rolls Mega at 2% and Ultra at 0.5%, with the pendant doubling each grade reward',()=>{
- for(const [draw,grade,xp] of [[0,'mega',5],[.019999,'mega',5],[.02,'ultra',10],[.024999,'ultra',10],[.025,'normal',1],[.5,'champion',2]]){
+test('Kuwa rolls Mega at 6% and Ultra at 1.5%, with the pendant doubling each grade reward',()=>{
+ for(const [draw,grade,xp] of [[0,'mega',5],[.059999,'mega',5],[.06,'ultra',10],[.074999,'ultra',10],[.075,'normal',1],[.5,'champion',2]]){
   for(const factor of [1,2]){
    const {state,c,cast}=setup();
    if(factor===2)c.slots[0]='kuwaPendant';
@@ -72,7 +72,7 @@ test('Kuwa rolls Mega at 2% and Ultra at 0.5%, with the pendant doubling each gr
 test('a Kuwa double hit rolls the rush grade on the lead fish only',()=>{
  const {state,c,cast}=setup();
  c.slots=['kuwaPendant','kuwaTreasure',null,null];
- const before=c.xp,f=cast(()=>.29,loc,null,()=>.022);
+ const before=c.xp,f=cast(()=>.29,loc,null,()=>.065);
  assert.ok(f.doubleHit&&f.ultra);
  assert.ok(!f.secondFish.boss&&!f.secondFish.mega&&!f.secondFish.ultra);
  RPG.land(state,f);

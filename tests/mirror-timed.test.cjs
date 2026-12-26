@@ -71,7 +71,7 @@ for(const [mode,engine,count,seed,distance] of [
 for(const [loc,engine] of [['darkSea',DarkTrial],['oceanLight',OceanTrial]]){
  test(loc+' applies 70% wear on the cast and a completed run, even if the mirror is removed',()=>{
   const {state,c}=profile(true);
-  const ticket=state.trips.cast=RPG.roll(state,loc,waters,profiles,()=>.5);
+  const ticket=state.trips.cast=RPG.roll(state,loc,waters,profiles,()=>1/2**32);
   assert.equal(ticket.dark.wearMultiplier,.7);
   assert.deepEqual({...ticket.dark.angler.condition},{rod:95.5,reel:84.5});
   assert.deepEqual({...c.condition},{rod:94.8,reel:83.8});
@@ -94,7 +94,7 @@ for(const [loc,engine] of [['darkSea',DarkTrial],['oceanLight',OceanTrial]]){
   for(const wearing of [true,false]){
    const {state,c}=profile(wearing);
    if(wearing)c.condition={rod:1.1,reel:1.3};
-   const ticket=state.trips.cast=RPG.roll(state,loc,waters,profiles,()=>.5);
+   const ticket=state.trips.cast=RPG.roll(state,loc,waters,profiles,()=>wearing?1/2**32:.5);
    if(!wearing){
     ticket.dark.rules=16;
     delete ticket.dark.wearMultiplier;

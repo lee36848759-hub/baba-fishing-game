@@ -38,13 +38,14 @@ test('chapter 2 starts at 105 with sixty distinct champions and one whale',()=>{
  const sql=read('supabase/migrations/20261217014409_crystal_gate.sql');
  assert.deepEqual([...sql.split('ARRAY[')[1].split('];')[0].matchAll(/'([^']+)'/g)].map(m=>m[1]),[...names]);
 });
-test('crystal champions and the glass whale use the same 2% mega threshold',()=>{
+test('crystal champions and the glass whale use the same 6% Mega and 1.5% Ultra intervals',()=>{
  for(const boss of [null,whale]){
-  for(const draw of [.019999,.02]){
+  for(const draw of [.059999,.06,.074999,.075]){
    const {s}=setup();
    const f=RPG.roll(s,gate,waters,profiles,()=>.6,false,()=>draw,boss);
    assert.equal(f.boss,!!boss);
-   assert.equal(!!f.mega,draw<.02);
+   assert.equal(!!f.mega,draw<.06);
+   assert.equal(!!f.ultra,draw>=.06&&draw<.075);
    assert.equal(f.counterChance,boss?.5:.3);
   }
  }

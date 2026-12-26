@@ -58,14 +58,15 @@ function encounter(location, { boss = false, tail = 0.5, jig = 'j0', megaDraw = 
   return { state, hero, fish, ordinaryCalls, megaCalls };
 }
 
-test('every non-scripted point uses one unboosted 2 percent mega decision after its ordinary catch', () => {
+test('every non-scripted point uses one exclusive 6% Mega and 1.5% Ultra draw after its ordinary catch', () => {
   assert.equal(locations.length, 13);
-  assert.equal(RPG.megaChance, 0.02);
+  assert.equal(RPG.megaChance, 0.06);
+  assert.equal(RPG.ultraChance, 0.015);
   for (const location of locations) {
-    for (const [draw, expected] of [[0, true], [0.02 - 1e-12, true], [0.02, false], [0.02 + 1e-12, false], [0.999999, false]]) {
+    for (const [draw, grade] of [[0, 'mega'], [0.06 - 1e-12, 'mega'], [0.06, 'ultra'], [0.075 - 1e-12, 'ultra'], [0.075, 'normal'], [0.999999, 'normal']]) {
       const result = encounter(location, { megaDraw: draw });
-      assert.equal(result.fish.mega === true, expected, `${location}: ${draw}`);
-      if (!expected) assert.equal(result.megaCalls, 1, 'a failed encounter roll has no extra size or rush rolls');
+      assert.deepEqual([!!result.fish.mega, !!result.fish.ultra], [grade === 'mega', grade === 'ultra'], `${location}: ${draw}`);
+      if (grade === 'normal') assert.equal(result.megaCalls, 1, 'a failed encounter roll has no extra size or rush rolls');
     }
   }
 });

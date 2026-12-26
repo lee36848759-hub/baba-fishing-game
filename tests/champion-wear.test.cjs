@@ -51,7 +51,7 @@ test('casting costs one, the fight charges both pieces even on loss, and landing
 test('paired catch uses final length plus the existing random rod damage on landing fallback',()=>{
  const {s,c,f}=trip('dreamIsland',.04,{jig:'lureJig'});
  assert.ok(f.doubleHit&&f.secondFish.champion);
- const extra=Math.ceil((f.cm+f.secondFish.cm)/100);
+ const extra=Math.min(10,Math.ceil((f.cm+f.secondFish.cm)/100));
  assert.deepEqual([f.rodDamage,f.reelDamage],[10+extra,extra]);
  RPG.land(s,f);
  assert.deepEqual(condition(c),[89-extra,99-extra]);
@@ -95,7 +95,7 @@ test('a destroyed rod does not cancel pending reel damage',()=>{
 
 test('Dark Trial charges actual champion waves on failure or early departure, preserving old tickets',()=>{
  for(const end of [1,DarkTrial.ticks,null]){
-  const {s,c,f}=trip('darkSea');
+  const {s,c,f}=trip('darkSea',1/2**32);
   assert.ok(f.dark.championWear);
   if(end===null)delete f.dark.championWear;
   const g=DarkTrial.create(f.dark);
@@ -114,7 +114,7 @@ test('Dark Trial charges actual champion waves on failure or early departure, pr
 });
 
 test('successful Dark Trial replay bills each wave once, including lure pairs',()=>{
- const {s,c,f}=trip('darkSea',.5,{rod:'deepSeaRod',reel:'rainbowReel',jig:'lureJig'});
+ const {s,c,f}=trip('darkSea',9/2**32,{rod:'deepSeaRod',reel:'rainbowReel',jig:'lureJig'});
  const g=DarkTrial.create(f.dark),trace=[];
  let total=0,wave=0;
  while(g.t<DarkTrial.ticks){

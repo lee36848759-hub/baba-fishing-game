@@ -106,7 +106,7 @@ function fixture({coins=1000000,level=1,bread=0,pets,gear,draw=.5}={}){
 const progress=(f,id,state=f.profile())=>f.RPG.petProgress(f.RPG.current(state),id);
 test('last charge credits both hooks and book XP to the original pet once across switches and retries',async()=>{
  const gear={jig:'lureJig',book:4,slots:['a6',null,null,null]};
- const f=fixture({level:105,draw:.06,gear,pets:{active:'pair',owned:{pair:1,bokgil:20},food:0}});
+ const f=fixture({level:105,draw:.08,gear,pets:{active:'pair',owned:{pair:1,bokgil:20},food:0}});
  const playId=uuid(),before=f.profile().crew[hero].xp;
  const {catch:ticket}=await f.start({playId});
  assert.equal(ticket.doubleHit,true);
@@ -330,7 +330,7 @@ test('start and save retries, depletion, last-charge effect, sleep, auto-feed, a
 });
 for(const location of ['fishing','darkSea']){
  test('복길이 raises the MAX cap on the final charge and replay, sleeps until fed on '+location,async()=>{
-  const f=fixture({level:105,pets:{active:'bokgil',owned:{...expected(all),bokgil:1},food:0}});
+  const f=fixture({level:105,draw:location==='darkSea'?1/2**32:.5,pets:{active:'bokgil',owned:{...expected(all),bokgil:1},food:0}});
   function checkMax(expectedCap,fish){
    const {cap,chance}=f.RPG.powerHookMax(f.RPG.current(f.profile()),fish);
    assert.equal(cap,expectedCap);

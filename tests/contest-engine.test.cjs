@@ -21,6 +21,19 @@ function play(config,checkpoint=false){
  }
  return g;
 }
+test('both Cup modes triple the rare grade intervals for new seats and keep old grades on replay',()=>{
+ // Bingo draws from a shuffled pool, so it consumes one fewer random number before the grade.
+ for(const [mode,megaSeed,ultraSeed] of [['count',2,60],['bingo',1,1148]]){
+  for(const [seed,grade] of [[megaSeed,'mega'],[ultraSeed,'ultra']]){
+   const cfg=E.make(mode,seed,0);
+   const fresh=E.create(cfg).fish,old=E.create({...cfg,rules:19,cupRules:6}).fish;
+   assert.equal(fresh.name,old.name);
+   assert.equal(fresh[grade],true);
+   assert.ok(!old.mega&&!old.ultra);
+   assert.equal(!!old.champion,grade==='mega');
+  }
+ }
+});
 test('the four seats share exactly 25 possible species, with separate shuffled boards and independent progress',()=>{
  for(const seed of [0,7,0xffffffff]){
   const configs=[0,1,2,3].map(seat=>E.make('bingo',seed,seat));
@@ -162,7 +175,7 @@ test('a fast Cup reel has time to respond to a warning, but cannot skip all rush
   const angler=fastAngler();
   angler.reel='forge7_'+angler.reel;
   const config=E.make(mode,7,0,angler);
-  assert.equal(config.cupRules,6);
+  assert.equal(config.cupRules,7);
   const old=clone(config);delete old.cupRules;
   const current=E.create(config),prior=E.create(old);
   assert.equal(current.speed,prior.speed);

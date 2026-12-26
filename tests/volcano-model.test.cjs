@@ -51,7 +51,7 @@ test('Lv.175 opens 60 Mega-or-better catches and one solo Ultra boss with no pri
 test('a double has two independent grades but only one material roll and one hammer attempt',()=>{
  const {s,c,cast}=setup();
  c.jig='lureJig';
- for(const [grade,ultra] of [[0,false],[.019999,false],[.02,true],[.024999,true],[.025,false],[.999,false]]){
+ for(const [grade,ultra] of [[0,false],[.059999,false],[.06,true],[.074999,true],[.075,false],[.999,false]]){
   const f=cast(.02,grade);
   assert.ok(f.doubleHit&&!f.boss&&!f.secondFish.boss);
   for(const item of RPG.landedFish(f)){

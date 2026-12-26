@@ -36,7 +36,7 @@ function play(ticket,stopAt=Infinity,forfeit=false){
  return {g,trace};
 }
 
-for(const [location,trial,seed] of [['oceanLight',T,.375],['darkSea',DarkTrial,.122]]){
+for(const [location,trial,seed] of [['oceanLight',T,.044],['darkSea',DarkTrial,.122]]){
  test(location+' locks the Bungman price on every fish without changing bonus coins, XP or rankings',()=>{
   const gear={jig:'lureJig',pants:'blackShorts',slots:['metalNecklace','a4',null,null]};
   const ordinary=cast(gear,seed,location);
@@ -86,9 +86,20 @@ test('all 40 Ocean species spawn at Champion, Mega or Ultra grade, with no norma
  }
  assert.equal(names.size,40);
  assert.deepEqual(names,new Set(waters.oceanLight));
- for(const [grade,rate] of Object.entries({champion:.94,mega:.05,ultra:.01})){
+ for(const [grade,rate] of Object.entries({champion:.82,mega:.15,ultra:.03})){
   assert.equal(T[grade+'Chance'],rate);
   assert.ok(Math.abs(counts[grade]/4096-rate)<.005);
+ }
+});
+
+test('Ocean keeps already issued tickets on the old grade intervals',()=>{
+ const {ticket}=cast();
+ for(const [seed,grade] of [[2,'mega'],[58,'ultra']]){
+  const cfg={...ticket.dark,seed};
+  const current=T.create(cfg).fish,previous=T.create({...cfg,rules:19}).fish;
+  assert.equal(previous.name,current.name);
+  assert.equal(previous.champion,true);
+  assert.equal(current[grade],true);
  }
 });
 
@@ -185,7 +196,7 @@ test('four fish or a forfeit after five earn nothing and cannot bank a weight re
 
 test('each fish rolls the compass at 0.075% with discovery frozen at launch',()=>{
  for(const [jig,threshold] of [['scholarJig',.00075],['rainbowJig',.00075*1.5]]){
-  const {state,c,ticket}=cast({jig});
+  const {state,c,ticket}=cast({jig},.002);
   const {trace}=play(ticket,5);
   c.jig=null;
   for(const draw of [threshold-.000001,threshold]){

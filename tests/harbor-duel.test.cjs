@@ -57,10 +57,10 @@ test('only Robinson trades one second of rush for recovery, preserving skill tim
  }
 });
 test('rush grades and strict race target checks, at most one prize per race',()=>{
- for(const grade of [0,.019,.022,.025,.5,.999]){
+ for(const grade of [0,.059999,.06,.074999,.075,.5,.999]){
   const ticket=draw(profile(),.4,grade),second=ticket.secondFish;
-  assert.equal(!!ticket.ultra,grade>=.02&&grade<.025);
-  assert.equal(!!ticket.mega,grade<.02);
+  assert.equal(!!ticket.ultra,grade>=.06&&grade<.075);
+  assert.equal(!!ticket.mega,grade<.06);
   assert.equal(!!second.ultra,!!ticket.ultra);
   assert.ok(RPG.harborQualified(ticket,1)&&RPG.harborQualified(second,2));
   assert.ok(!RPG.harborQualified({champion:true},2));
@@ -73,8 +73,8 @@ test('rush grades and strict race target checks, at most one prize per race',()=
  }
 });
 test('all six race grade pairs earn both duel rewards once and still record just two fish',()=>{
- for(const [first,xp1] of [[.5,2],[.01,5],[.022,10]]){
-  for(const [second,xp2] of [[.01,5],[.022,10]]){
+ for(const [first,xp1] of [[.5,2],[.01,5],[.065,10]]){
+  for(const [second,xp2] of [[.01,5],[.065,10]]){
    const s=profile(),c=RPG.current(s),before=c.xp;
    const f=draw(s,.5,first);
    f.secondFish=draw(profile(),.5,second).secondFish;

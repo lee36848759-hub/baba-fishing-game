@@ -82,7 +82,7 @@ test('duplicate joins coalesce, a queued leave waits for the running poll, and t
  const joined=c.callbacks.join(options);assert.equal(joined,c.callbacks.join(options));
  assert.deepEqual(c.calls.map(x=>x.payload),[{op:'resume'}]);
  await c.answer(null);
- assert.deepEqual(c.calls[1].payload,{op:'join',...options,batch:1,cupRules:6});
+ assert.deepEqual(c.calls[1].payload,{op:'join',...options,batch:1,cupRules:7});
  const waiting=match({state:'waiting',mode:'bingo',config:null,start:null,end:null});
  await c.answer(waiting);await joined;
  assert.equal(c.storage.size,0);
@@ -118,7 +118,7 @@ test('creating a full room still waits for a host start and never persists a pas
  const options={mode:'count',title:'바바컵 첫 대전',password:'우리방'};
  const created=c.callbacks.create(options);
  assert.equal(c.callbacks.create(options),created);
- assert.deepEqual(c.calls.at(-1).payload,{op:'create',...options,batch:1,cupRules:6});
+ assert.deepEqual(c.calls.at(-1).payload,{op:'create',...options,batch:1,cupRules:7});
  await c.answer(lobby(1));await created;
  await assert.rejects(c.callbacks.start(),/4명/);
  assert.equal(c.calls.length,2);

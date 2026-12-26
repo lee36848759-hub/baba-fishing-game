@@ -42,10 +42,10 @@ function run(gear,seed,limit=Infinity,abandon=false){
 }
 
 for(const [label,gear,seed,from,to,critical] of [
- ['ordinary catch',{...shop,shirt:'whiteTee',stats:[34,40,0,22]},.375,5,6,false],
- ['paired landing to six',lure,.121,4,6,false],
- ['paired landing past six',lure,.303,5,7,false],
- ['critical auto-reel completion',strike,.375,5,6,true],
+ ['ordinary catch',{...shop,shirt:'whiteTee',stats:[34,40,0,22]},.36,5,6,false],
+ ['paired landing to six',lure,.287,4,6,false],
+ ['paired landing past six',lure,.4,5,7,false],
+ ['critical auto-reel completion',strike,.006,5,6,true],
  ['captain set with soul drain',captain,.36,5,6,false]
 ]){
  test('first six-fish time is frozen and replayed at the actual landing — '+label,()=>{
@@ -73,7 +73,7 @@ for(const [label,gear,seed,from,to,critical] of [
 
 test('losing, abandoning after six, or completing a v1 run produces no leaderboard time',()=>{
  for(const [gear,limit,abandoned,completed] of [[shop,5,false,false],[shop,6,true,false],[legacy,7,false,true]]){
-  const {g,state,trace}=run(gear,.375,limit,abandoned);
+  const {g,state,trace}=run(gear,.36,limit,abandoned);
   assert.equal(g.caught.length,limit);
   if(abandoned)assert.ok(g.t===g.sixTicks&&g.t<T.ticks);
   const res=T.settle(state,'play',trace,abandoned,()=>.99,abandoned?g.t:undefined);

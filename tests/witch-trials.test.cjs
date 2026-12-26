@@ -28,7 +28,7 @@ function clearTurn(g){
 test('a witch pair triggers only above 100%, once per fish before the electric reel, in every timed course',()=>{
  for(const mode of ['dark','ocean','count','bingo']){
   const {T,config}=ticket(mode,electric),g=T.create(config);
-  assert.equal(config.rules,19);
+  assert.equal(config.rules,20);
   clearTurn(g);
   const justBelow=100-5.3*g.fight.tension/T.rate;
   g.tension=justBelow;

@@ -2831,7 +2831,7 @@ const RPG = (() => {
   return null;
  }
  const pointLengthLimits={fishing:60,rocks:100,deep:100};
- const megaChance=.02,ultraChance=.005;
+ const megaChance=.06,ultraChance=.015;
  const ghostMegaChance=megaChance*5,ghostUltraChance=ultraChance*5;
  // Native and summoned bosses use the same 0.6% per-piece base.
  const rareBossGearChance=.008*equipmentFactor;

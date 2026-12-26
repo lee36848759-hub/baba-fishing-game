@@ -19,7 +19,9 @@ const OceanTrial=(()=>{
   g.initial=g.distance=40+Math.round(8*r()+15*Math.log1p(g.fish.cm/220));
  }
  const engine=createFishingTrial({duration:90,course:{location,species:oceanSpecies,target:5,
-  championChance:.94,ultraChance:.01,rushMultiplier:1.3,mass,prepareFight,wave}});
+  // Ocean has no normal grade. Champions take the rest of the roll.
+  grades:{mega:.15,champion:.82,ultra:.03},previousGrades:{mega:.05,champion:.94,ultra:.01},
+  rushMultiplier:1.3,mass,prepareFight,wave}});
  function weight(fish){
   return fish.reduce((sum,f)=>sum+Math.round(f.kg*100),0)/100;
  }

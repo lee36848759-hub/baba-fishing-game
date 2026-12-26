@@ -320,7 +320,10 @@ test('server rolls obsidian before the smith unlocks, ignores claimed loot and c
   const {call,commits}=fixture(175,draw,{},misses);
   const entry=await call('start',{location,boss:'화산왕 이그니온',ultra:true});
   assert.equal(entry.catch.loc,location);
-  assert.ok(entry.catch.mega&&!entry.catch.boss&&!entry.catch.ultra);
+  // The .06 hammer boundary also starts the new Ultra interval.
+  assert.ok(!entry.catch.boss);
+  assert.equal(!!entry.catch.mega,draw!==.06);
+  assert.equal(!!entry.catch.ultra,draw===.06);
   assert.equal(entry.rpg.smithHammerMisses,misses);
   const landed=await call('saveCatch',{location,fireFairyRescued:true,kingdomDrops:['smithHammer','obsidian','ignionScale'],smithHammerMisses:59});
   const retry=await call('saveCatch',{location});

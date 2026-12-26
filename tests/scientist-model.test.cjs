@@ -60,9 +60,9 @@ test('Lv.160 unlocks ordinary fishing and solo Mobidon without another island ga
  assert.equal(cast(.01).boss,false);
 });
 
-test('both ordinary hooks are Mega or the regular 0.5% Ultra, with shared wear, journal and XP',()=>{
+test('both ordinary hooks are Mega or the regular 1.5% Ultra, with shared wear, journal and XP',()=>{
  const {s,c,cast}=setup();
- for(const [grade,ultra] of [[0,false],[.01999,false],[.02,true],[.02499,true],[.025,false],[.999,false]]){
+ for(const [grade,ultra] of [[0,false],[.05999,false],[.06,true],[.07499,true],[.075,false],[.999,false]]){
   const f=cast(.5,grade);
   assert.equal(!!f.ultra,ultra);
   assert.equal(!!f.mega,!ultra);

@@ -67,7 +67,7 @@ test('orb bosses use the island counter but retain native size, rush and fixed o
 });
 
 test('essence follows the highest grade and the guaranteed clothing fragment settles only on landing',()=>{
- for(const [grade,draw,essence] of [[.025,.60,1],[.025,.10,2],[.019999,.60,3],[.02,.599999,5],[.024999,.999999,5]]){
+ for(const [grade,draw,essence] of [[.075,.60,1],[.075,.10,2],[.059999,.60,3],[.06,.599999,5],[.074999,.999999,5]]){
   const {state,c,cast}=setup();
   const f=cast('대왕뱀장어',fixed(draw),fixed(grade));
   assert.equal(RPG.witchFragmentChance,1);

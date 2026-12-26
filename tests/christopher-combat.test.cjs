@@ -78,12 +78,12 @@ test('Dark Trial replays the equipped ring from the ticket, including stun expir
  }
  const stunTrace=[[0,1],[22,2],[59,1],[91,2],[128,1],[160,4]];
  const killTrace=[[0,1],[20,2],[61,1],[96,2],[132,1],[160,4]];
- const stunned=replay(302,stunTrace),critical=replay(29,killTrace);
+ const stunned=replay(1822,stunTrace),critical=replay(29,killTrace);
  assert.equal(stunned(161).hitUntil,160+5*T.rate);
  assert.equal(T.stage(stunned(259)),'stun');
  assert.notEqual(T.stage(stunned(260)),'stun');
  assert.equal(T.stage(critical(161)),'critical');
  assert.equal(critical(260).caught.length,1);
- assert.equal(replay(302,stunTrace,false)(161).hitUntil,0);
+ assert.equal(replay(1822,stunTrace,false)(161).hitUntil,0);
  assert.equal(replay(29,killTrace,false)(161).critical,null);
 });

@@ -30,7 +30,7 @@ function checkBoss(c,f){
 }
 
 test('natural and scheduled black seahorses always use Mega combat, including on an Ultra draw',()=>{
- for(const forced of [null,boss])for(const grade of [0,.022,.999]){
+ for(const forced of [null,boss])for(const grade of [0,.065,.999]){
   const {c,f}=cast({first:forced ? .5 : .00999,forced,grade});
   checkBoss(c,f);
   assert.equal(RPG.megaRush(f,3).warning,'first');
@@ -44,8 +44,8 @@ test('the black seahorse on the second lure hook is Mega without changing the fi
  checkBoss(c,f.secondFish);
 });
 
-test('Black Sea boss threshold and non-boss grade intervals remain unchanged',()=>{
- for(const [grade,expected] of [[.01999,'mega'],[.02,'ultra'],[.025,'normal']]){
+test('Black Sea keeps the boss threshold and triples non-boss Mega and Ultra chances',()=>{
+ for(const [grade,expected] of [[.05999,'mega'],[.06,'ultra'],[.07499,'ultra'],[.075,'normal']]){
   const {f}=cast({first:.01,grade});
   assert.ok(!f.boss);
   assert.equal(f.mega?'mega':f.ultra?'ultra':'normal',expected);

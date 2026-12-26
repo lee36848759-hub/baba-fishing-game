@@ -11,7 +11,7 @@ const {RPG:R,DarkTrial:T,waters,profiles}=runInNewContext(files.map(path=>
  readFileSync(join(__dirname,'../rpg',path+'.js'),'utf8')).join('\n')+'\n;({RPG,DarkTrial,waters,profiles})',{Date:Midnight});
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,a+' ≠ '+b);
 const knight='knightv2_46_18_195_37_29';
-function start(gear={},name='nami',master=false,draw=.375){
+function start(gear={},name='nami',master=false,draw=.155){
  const state=R.fresh();
  R.command(state,'create',name);
  const c=R.current(state);
@@ -87,7 +87,7 @@ test('large fish use the ordinary master, bread, food, map, jig and accessory ra
  let large=0,ordinary=0;
  for(let i=0;i<2000;i++){
   const {fish}=T.create({...config,seed:i*3010403>>>0});
-  if(!fish.mega&&!fish.champion){ordinary++;if(fish.large)large++}
+  if(!fish.ultra&&!fish.mega&&!fish.champion){ordinary++;if(fish.large)large++}
  }
  assert.ok(Math.abs(large/ordinary-config.largeChance)<.02);
 });
@@ -105,7 +105,7 @@ test('sale price, direct coins and brown shorts are fixed at entry; a failed run
   assert.equal(c.xp,xp+result.xp);
   assert.equal(c.book,n===6?5:4);
   const restored=pants==='brownShorts'&&n===6;
-  const extraWear=n===6?3:2;
+  const extraWear=n===6?2:3;
   assert.equal(result.championWear,extraWear);
   assert.equal(c.condition.rod,49-extraWear+(restored?n:0));
   assert.equal(c.condition.reel,Math.min(100,97-extraWear+(restored?n:0)));
@@ -119,7 +119,7 @@ test('sale price, direct coins and brown shorts are fixed at entry; a failed run
 });
 
 test('an opening lure pair stays out of the ordinary second_fish column and both fish land in the timed batch',()=>{
- const run=start({rod:'rodS9High',reel:'reelS9High',jig:'lureJig',slots:['a6',null,null,null],pants:'brownShorts',condition:{rod:65,reel:80}},'nami',false,.122);
+ const run=start({rod:'rodS9High',reel:'reelS9High',jig:'lureJig',slots:['a6',null,null,null],pants:'brownShorts',condition:{rod:65,reel:80}},'nami',false,.044);
  const first=T.create(run.config).fish;
  assert.ok(first.doubleHit&&first.secondFish);
  assert.ok(!('secondFish' in run.state.trips.play));
@@ -128,30 +128,34 @@ test('an opening lure pair stays out of the ordinary second_fish column and both
  assert.equal(result.xp,Math.max(...result.catches.map(R.catchXp)));
  assert.equal(result.bookXp,0);
  assert.equal(run.c.book,1);
- assert.equal(run.c.condition.rod,70);
- assert.equal(run.c.condition.reel,85);
+ assert.equal(result.championWear,2);
+ assert.equal(run.c.condition.rod,68);
+ assert.equal(run.c.condition.reel,83);
  assert.deepEqual(Array.from(run.c.fish.slice(0,2),f=>f.name),[first.name,first.secondFish.name]);
  assert.ok(result.catches.every(f=>!f.doubleHit&&!f.secondFish));
 });
 
-test('one roll per attacker and per lure partner yields mutually exclusive champion and mega catches',()=>{
+test('one roll per attacker and per lure partner yields mutually exclusive champion, Mega and Ultra catches',()=>{
  const {config}=start({jig:'lureJig',slots:['a4',null,null,null]});
  assert.equal(config.rules,T.rules);
  assert.equal(T.championChance,.30);
- assert.equal(T.megaChance,.05);
- let champions=0,megas=0,total=0,pairs=0,mixed=0;
+ assert.equal(T.megaChance,.15);
+ assert.equal(T.ultraChance,.0375);
+ let champions=0,megas=0,ultras=0,total=0,pairs=0,mixed=0;
  for(let i=0;i<4000;i++){
   const {fish}=T.create({...config,seed:(Math.imul(i,0x9e3779b1)+123456789)>>>0});
   if(fish.doubleHit){
    pairs++;
-   if(fish.mega!==fish.secondFish.mega||fish.champion!==fish.secondFish.champion)mixed++;
+   if(R.catchXp(fish)!==R.catchXp(fish.secondFish))mixed++;
   }
   for(const f of R.landedFish(fish)){
    total++;
    if(f.champion)champions++;
    if(f.mega)megas++;
-   assert.ok(!(f.champion&&f.mega));
-   if(f.champion||f.mega)assert.ok(f.large);
+   if(f.ultra)ultras++;
+   assert.ok([f.champion,f.mega,f.ultra].filter(Boolean).length<=1);
+   if(f.champion||f.mega||f.ultra)assert.ok(f.large);
+   if(f.ultra)assert.ok(f.cm>=profiles[f.name][1]*5);
    if(f.mega)assert.ok(f.cm>=profiles[f.name][1]*3);
    assert.equal(f.price,R.fishPrice(f,1.15));
    assert.equal(f.score,Math.round(f.kg*100)+f.cm*10);
@@ -159,7 +163,8 @@ test('one roll per attacker and per lure partner yields mutually exclusive champ
  }
  assert.ok(pairs>300&&mixed>100);
  assert.ok(Math.abs(champions/total-.30)<.02);
- assert.ok(Math.abs(megas/total-.05)<.01);
+ assert.ok(Math.abs(megas/total-.15)<.01);
+ assert.ok(Math.abs(ultras/total-.0375)<.01);
 });
 
 test('rush power affects both line payout and tension while a pending v2 ticket keeps its old pacing',()=>{
@@ -187,7 +192,7 @@ test('rush power affects both line payout and tension while a pending v2 ticket 
 
 test('one best catch sets XP, including ties and a higher grade on the second hook',()=>{
  const gear={rod:'deepSeaRod',reel:'rainbowReel',wing:'harmony',jig:'lureJig'};
- for(const [seed,expected] of [[.017,1],[.002,2],[.328,5],[.281,10]]){
+ for(const [seed,expected] of [[.017,1],[.002,2],[.328,5],[.187,10]]){
   const run=start(gear,'nami',false,seed),before=run.c.xp;
   const first=T.create(run.config).fish;
   const result=finish(run,6);
@@ -197,7 +202,7 @@ test('one best catch sets XP, including ties and a higher grade on the second ho
   assert.equal(run.c.xp-before,expected);
   if(seed===.002)assert.equal(R.catchXp(result.catches[0]),1); // Top score, lower XP.
   if(seed===.328)assert.equal(result.catches.filter(f=>f.mega).length,2);
-  if(seed===.281){
+  if(seed===.187){
    assert.ok(first.doubleHit&&first.secondFish.ultra);
    assert.equal(result.catches.filter(f=>f.ultra).length,1);
   }
@@ -206,7 +211,7 @@ test('one best catch sets XP, including ties and a higher grade on the second ho
 
 test('a successful run adds book XP once to the best catch without changing grade-specific prices',()=>{
  const gear={rod:'deepSeaRod',reel:'rainbowReel',wing:'harmony',slots:['a6','a4',null,null]};
- const run=start({...gear,book:4},'nami',false,.001);
+ const run=start({...gear,book:4});
  const before=run.c.xp;
  const result=finish(run,6);
  assert.equal(result.xp,Math.max(...result.catches.map(R.catchXp))+1);

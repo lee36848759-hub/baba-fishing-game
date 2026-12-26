@@ -28,11 +28,11 @@ for(const [name,engine,oldCount,oldDistance] of [
  ['count',ContestEngine,10,21.66764007147226],
  ['bingo',ContestEngine,8,21.47056849286656]
 ]){
- test(name+' preserves rules 15 and applies the new wind curve once under rules 16–19',()=>{
+ test(name+' preserves rules 15 and applies the new wind curve once under rules 16–20',()=>{
   const issued=engine.entry?engine.entry(robin(),()=>.5).dark:engine.make(name,123,0,robin());
-  assert.equal(issued.rules,19);
+  assert.equal(issued.rules,20);
   close(issued.hook,5+3.3*RPG.stats(issued.angler,issued.context).hook);
-  for(const rules of [15,16,17,18,19]){
+  for(const rules of [15,16,17,18,19,20]){
    const config={...issued,rules},g=engine.create(config);
    const encounter={...config.context,...g.fish};
    const wind=RPG.stats(config.angler,encounter,100).wind;

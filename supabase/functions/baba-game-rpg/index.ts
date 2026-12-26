@@ -2832,7 +2832,7 @@ const RPG = (() => {
   return null;
  }
  const pointLengthLimits={fishing:60,rocks:100,deep:100};
- const megaChance=.02,ultraChance=.005;
+ const megaChance=.06,ultraChance=.015;
  const ghostMegaChance=megaChance*5,ghostUltraChance=ultraChance*5;
  // Native and summoned bosses use the same 0.6% per-piece base.
  const rareBossGearChance=.008*equipmentFactor;
@@ -4189,8 +4189,10 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
  // no reel condition and use full reel performance throughout the run.
  // Rules 18 trigger soul absorption from the fight state instead of bit 3.
  // Rules 19 apply grade-specific instant landing limits to new fights.
- const rules=19,championChance=course?.championChance??.30,megaChance=.05;
- const ultraChance=course?.ultraChance??RPG.ultraChance*2.5,rushMultiplier=course?.rushMultiplier??1.5;
+ // Rules 20 triple Mega and Ultra rates. Keep the old intervals for issued tickets.
+ const rules=20,rushMultiplier=course?.rushMultiplier??1.5;
+ const grades=course?.grades??{mega:RPG.megaChance*2.5,champion:.30,ultra:RPG.ultraChance*2.5};
+ const previousGrades=course?.previousGrades??{mega:.05,champion:.30,ultra:.0125};
  const rate=20, ticks=rate*duration, target=course?.target??6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
   g.seed=(Math.imul(1664525,g.seed)+1013904223)>>>0;
@@ -4343,15 +4345,16 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const fish={name,kg,cm,large:large||trophy,trophy,score:Math.round(kg*100)+cm*10};
   if(cfg.rules>=3){
    // One exclusive roll per fish, including the second fish on a lure.
+   const {mega,champion,ultra}=cfg.rules>=20?grades:previousGrades;
    const grade=r();
-   if(grade<megaChance)RPG.sizeMega(fish,profiles[name],1,r);
-   else if(grade<megaChance+championChance){
+   if(grade<mega)RPG.sizeMega(fish,profiles[name],1,r);
+   else if(grade<mega+champion){
     const factor=1+r()*.5;
     fish.champion=fish.large=true;
     fish.cm=Math.round(cm*factor);
     fish.kg=Math.round(kg*factor**3*100)/100;
     fish.score=Math.round(fish.kg*100)+fish.cm*10;
-   }else if(cfg.rules>=11&&grade<megaChance+championChance+ultraChance)RPG.sizeUltra(fish,profiles[name],1,r);
+   }else if(cfg.rules>=11&&grade<mega+champion+ultra)RPG.sizeUltra(fish,profiles[name],1,r);
   }
   const price=RPG.fishPrice(fish,cfg.price);
   // Both timed courses replay the cast-time event, including paired catches.
@@ -4764,6 +4767,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const pad=n=>String(n).padStart(2,'0');
   return pad(Math.floor(hundredths/6000))+':'+pad(Math.floor(hundredths/100)%60)+'.'+pad(hundredths%100);
  }
+ const {champion:championChance,mega:megaChance,ultra:ultraChance}=grades;
  return {rules,rewardXp,championChance,megaChance,ultraChance,rushMultiplier,rate,duration,ticks,target,cooldown,legacyCooldown,sixTime,entry,create,stage,step,soulReady,validButtons,replay,settleWear,settle,scaleCount,get loot(){return RPG.darkLoot}};
 }
 const DarkTrial=createFishingTrial();
@@ -5523,7 +5527,9 @@ const OceanTrial=(()=>{
   g.initial=g.distance=40+Math.round(8*r()+15*Math.log1p(g.fish.cm/220));
  }
  const engine=createFishingTrial({duration:90,course:{location,species:oceanSpecies,target:5,
-  championChance:.94,ultraChance:.01,rushMultiplier:1.3,mass,prepareFight,wave}});
+  // Ocean has no normal grade. Champions take the rest of the roll.
+  grades:{mega:.15,champion:.82,ultra:.03},previousGrades:{mega:.05,champion:.94,ultra:.01},
+  rushMultiplier:1.3,mass,prepareFight,wave}});
  function weight(fish){
   return fish.reduce((sum,f)=>sum+Math.round(f.kg*100),0)/100;
  }

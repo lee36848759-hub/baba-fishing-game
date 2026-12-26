@@ -70,7 +70,7 @@ test('page wires up the dialog and defers spending until confirmation',()=>{
  const c=client();
  assert.match(c.parts.p.textContent,/2분 동안 6마리 이상.*평균 20초에 1마리/);
  assert.match(c.parts.p.textContent,/경험치가 가장 높은 한 마리만 인정합니다\.\n일반 1점 · 챔피언 2점 · 메가급 5점 · 울트라급 10점/);
- assert.match(c.parts.p.textContent,/챔피언 30% · 메가급 5% · 울트라급 1\.25%\n돌진력 1\.5배/);
+ assert.match(c.parts.p.textContent,/챔피언 30% · 메가급 15% · 울트라급 3\.75%\n돌진력 1\.5배/);
  assert.match(c.parts.p.textContent,/잊혀진 낚시도서.*출조 성공 시 1마리만 누적.*일반 낚시.*5마리마다 추가 경험치/);
  assert.match(c.parts.p.textContent,/5마리 이하.*보상/);
  assert.match(c.parts.p.textContent,/6~7마리 1개/);
@@ -413,7 +413,7 @@ for(const book of [false,true])test('active time, pause, keyboard, touch and a r
  assert.equal(rows.length,c.result().count);
  for(const [i,fish] of c.result().catches.entries()){
   const [img,label]=rows[i].children;
-  const grade=fish.mega?'메가급':fish.champion?'챔피언':'';
+  const grade=fish.ultra?'울트라급':fish.mega?'메가급':fish.champion?'챔피언':'';
   assert.equal(label.dataset.grade,grade);
   assert.equal(label.textContent,(grade?grade+' · ':'')+fish.name.replace(/피라냐$/,'돌돔'));
   assert.match(img.src,/rpg\/dark\/fish\/\d{3}\.webp/);

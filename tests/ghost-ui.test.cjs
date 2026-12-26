@@ -18,13 +18,15 @@ function location(){
 }
 const menu=section('const locationNames=', 'const officialRecordsKey=');
 test('point 17 follows Poseidon and only opens from level 100',async()=>{
- let level=99,warning='',notice='';
+ let notice='';
+ const RPG=vm.runInNewContext(read('rpg/model.js')+';RPG');
+ const hero={hero:'nami',xp:RPG.xpForLevel(99)};
  const nodes={location:location(),spotName:{},spotBoss:{}};
  const ctx=vm.createContext({
   $:key=>nodes[key]??={classList:{add(){}}},currentLocation:'fishing',canvas:{setAttribute(){}},
-  BABA:{shopState:()=>({}),hero:()=>({hero:'nami'})},setStatusText:(node,text)=>{node.textContent=text},
-  phase:'menu',needsLogin:false,startNavigation:0,boardScroller:{scrollTop:0},RPG:{crystalGateLock:()=>'',level:()=>level,ghostMegaChance:.10},
-  notice:text=>notice=text,showStartProblem:(_,text)=>warning=text,
+  BABA:{shopState:()=>({}),hero:()=>hero},setStatusText:(node,text)=>{node.textContent=text},
+  phase:'menu',needsLogin:false,startNavigation:0,boardScroller:{scrollTop:0},RPG,
+  notice:text=>notice=text,
   FightRig:{prepareGear(){}},gearArt(){},anglerSprites(){},victorySprite(){},saving:false,pendingCast:null,
   quotaRemaining:1,pendingSaves:new Set(),renderSave(){},document:{body:{dataset:{}}},syncHarborMusic(){}
  });
@@ -32,11 +34,14 @@ test('point 17 follows Poseidon and only opens from level 100',async()=>{
  assert.equal(nodes.location.options[15].value,'poseidonSea');
  assert.match(nodes.location.options[16].textContent,/^17\. 유령섬 .*Lv\.100$/);
  assert.equal(nodes.spotName.textContent,'17. 유령섬');
- assert.match(nodes.spotBoss.textContent,/일반어 40종.*유령어 40종.*50%.*돌진력 3배.*메가급 10(?:\.0)?%.*해적선장.*메가급/);
+ assert.match(nodes.spotBoss.textContent,/둘러보기.*Lv\.100/);
  await ctx.start();
- assert.match(warning,/Lv\.100/);assert.equal(ctx.phase,'menu');
- level=100;
+ assert.match(notice,/Lv\.100/);assert.equal(ctx.browsingPoint,true);
+ assert.equal(nodes.cast.textContent,'📖 항해일지');
+ ctx.phase='menu';hero.xp=RPG.xpForLevel(100);
  await ctx.start();
+ assert.equal(ctx.browsingPoint,false);
+ assert.match(nodes.spotBoss.textContent,/일반어 40종.*유령어 40종.*50%.*돌진력 3배.*메가급 30%.*울트라급 7\.5%.*해적선장.*메가급/);
  assert.equal(ctx.phase,'ready');assert.equal(ctx.currentLocation,point);assert.match(notice,/난파선/);
 });
 

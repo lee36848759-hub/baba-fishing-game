@@ -53,13 +53,13 @@ test('strike doubles the equipment sum before capping, with a separate counter c
 // Fixed seeds give an ordinary fish, Ultra, Mega and champion respectively.
 for(const [mode,T,seed,base,boosted] of [
  ['dark',DarkTrial,.375,.70,.85],['ocean',OceanTrial,.375,.30,.45],
- ['count',ContestEngine,42,.40,.55],['bingo',ContestEngine,1,.60,.75]
+ ['count',ContestEngine,42,.40,.55],['bingo',ContestEngine,171,.60,.75]
 ]){
  test(mode+' applies grade caps to new tickets and replays rules 18 with the original caps',()=>{
   for(const wing of [null,'strike']){
    const c=angler(wing);
    const cfg=T.entry?T.entry(c,()=>seed).dark:T.make(mode,seed,0,c);
-   assert.equal(cfg.rules,19);
+   assert.equal(cfg.rules,20);
    const old={...cfg,rules:18};
    if(T===ContestEngine)old.cupRules=5;
    const current=T.create(cfg),legacy=T.create(old);

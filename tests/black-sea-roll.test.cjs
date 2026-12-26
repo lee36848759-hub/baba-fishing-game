@@ -112,7 +112,8 @@ test('40 returning champions and all 12 original bosses can be landed in order',
 });
 
 test('each road fight independently rolls mega at the common threshold and awards XP only on landing', () => {
-  assert.equal(RPG.megaChance,.02);
+  assert.equal(RPG.megaChance,.06);
+  assert.equal(RPG.ultraChance,.015);
   for(const firstMega of [false,true])for(const bossMega of [false,true]){
     const {state,hero,roll}=trip(85);
     const xp=hero.xp;

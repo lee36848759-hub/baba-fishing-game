@@ -51,7 +51,7 @@ function fixture(level=97,gear={}){
       return {data};
     }
   };
-  const call=(action,extra={},random=()=>.375)=>execute(db,{action,playId:id,location:'darkSea',expectedHero:'nami',
+  const call=(action,extra={},random=()=>.36)=>execute(db,{action,playId:id,location:'darkSea',expectedHero:'nami',
     xpCurveVersion:RPG.xpCurveVersion,darkRules:T.rules,...extra},random);
   return {state:()=>state,hero:()=>RPG.current(state),call,writes};
 }
@@ -124,7 +124,7 @@ for(const [limit,abandoned] of [[4,false],[5,false],[6,true],[6,false]]){
   test(`darkSea ${limit} fish, ${abandoned?'abandon':'timeout'} — all-or-nothing settlement and safe retry`,async()=>{
     const {call,state,hero,writes}=fixture(97,{...shop97,pants:'blackShorts',
       pets:{active:'tan',owned:{tan:1,daol:20},food:0}});
-    const first=await call('start');
+    const first=await call('start',{},()=>.007);
     assert.equal(first.catch.dark.angler.tripPetLevel,1);
     assert.equal(RPG.readyPet(hero()),null);
     hero().pets.active='daol';
@@ -171,7 +171,7 @@ test('darkSea settles the Santa set only on success, using the equipped pair at 
     const {call,hero,writes}=fixture(97,{...shop97,rod:'deepSeaRod',reel:'rainbowReel',
       shirt:'santaShirt',pants:'santaPants',
       bag:{santaShirt:1,santaPants:1}});
-    const first=await call('start');
+    const first=await call('start',{},()=>.007);
     const {g,trace}=play(first.catch.dark,limit);
     assert.equal(g.caught.length,limit);
     hero().pants=null;
@@ -383,6 +383,19 @@ test('an abandoned run cannot claim scales or trigger a draw even after reaching
   assert.equal(hero().bag.moonScale,undefined);
 });
 
+test('Dark Sea replays each cast at its issued Mega and Ultra rates on both client and server',()=>{
+  const current=T.entry(fixture(97,shop97).hero(),()=>.375).dark;
+  assert.equal(current.rules,20);
+  for(const [seed,oldXp,newXp] of [[2,2,5],[5,10,2],[60,1,10]]){
+    for(const [rules,xp] of [[19,oldXp],[20,newXp]]){
+      const config={...current,rules,seed};
+      assert.equal(RPG.catchXp(T.create(config).fish),xp);
+      const {g,trace}=play(config);
+      assert.deepEqual(structuredClone(replay(config,trace)),structuredClone(g));
+    }
+  }
+});
+
 test('a stale client cannot spend a trip on a new ruleset',async()=>{
   const {call,writes,state}=fixture(),before=structuredClone(state());
   for(let darkRules=1;darkRules<T.rules;darkRules++){
@@ -436,7 +449,7 @@ test('the last stamina point freezes a level-200 pet on the ticket without addin
 });
 
 test('rules 8 and newer halve wing bonuses and replay issued tickets with the original wing rates',()=>{
-  assert.equal(T.megaChance,.05);
+  assert.equal(T.megaChance,.15);
   const ticket=wing=>T.entry(fixture(100,{wing,rod:'deepSeaRod',reel:'rainbowReel'}).hero(),()=>.375).dark;
   const base=ticket(null),plain=T.create(base);
   assert.equal(ticket('strength').maxHealth,Math.round(base.maxHealth*1.25));
