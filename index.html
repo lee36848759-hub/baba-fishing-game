@@ -710,7 +710,9 @@ body img[data-outfit*="/soul-"]{filter:drop-shadow(0 0 2px #fff7d9) drop-shadow(
 body img[data-outfit$="/santa"]{filter:drop-shadow(0 0 2px #ffddd1) drop-shadow(0 0 6px #ff1826) drop-shadow(0 0 11px #cd0023)}
 body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0 5px #ff0b0b) drop-shadow(0 0 10px #e50019)}
 </style><link rel="stylesheet" href="rpg/admin/test-gear.css?v=1"><link rel="stylesheet" href="rpg/volcano/forge.css?v=ember-4"><link rel="stylesheet" href="rpg/scientist/lab.css?v=deck-2"><link rel="stylesheet" href="rpg/witch/house.css?v=seri-1"><link rel="stylesheet" href="rpg/kuwa/village.css?v=pier-flock-1"><link rel="stylesheet" href="rpg/kuwa/birds.css?v=130-1"><link rel="stylesheet" href="rpg/glacier/tailor.css?v=ice-art-1"><link rel="stylesheet" href="rpg/castle/court.css?v=queen-gate-1"><link rel="stylesheet" href="rpg/island/lab.css?v=rod-axis-1"><link rel="stylesheet" href="rpg/admin/character.css?v=3.19.1"><link rel="stylesheet" href="rpg/admin/equipment.css?v=rod-axis-1"><link rel="stylesheet" href="rpg/port/sources.css?v=point-effects-1"><link rel="stylesheet" href="rpg/wings/locker.css?v=wing-balance-1"><style>
-#cabinWings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+/* Both layers inherit the same character transform, including changes between paints. */
+#cabinWings{position:absolute;left:-50%;bottom:0;width:200%;height:125%;pointer-events:none;display:none}
+#cabinHero{z-index:1}
 #rpgPanel[data-section="bag"] #cabinWings:not([hidden]){display:block;z-index:0}
 @media(max-width:680px) and (orientation:portrait){
  #rpgPanel[data-section="bag"] .roomActor.hasWings{left:54%;width:74%}
@@ -856,7 +858,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
     <img class="papaGuestBody" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
     <img class="papaGuestHand" src="rpg/scenes/papa-guest.webp" width="640" height="800" alt="" loading="lazy" decoding="async">
   </div>
-</div><canvas hidden id="cabinWings" aria-hidden="true"></canvas><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><img id="cabinHero" alt=""></div></div><button type="button" id="cabinMailbox" aria-haspopup="dialog" aria-controls="babaMailbox" aria-label="우편함">
+</div><canvas id="cabinTackle"></canvas><div class="roomActor" hidden><canvas hidden id="cabinWings" aria-hidden="true"></canvas><img id="cabinHero" alt=""></div></div><button type="button" id="cabinMailbox" aria-haspopup="dialog" aria-controls="babaMailbox" aria-label="우편함">
  <span id="cabinMailBadge" hidden aria-hidden="true"><svg viewBox="0 0 36 28" aria-hidden="true"><rect x="2" y="5" width="29" height="21" rx="4" fill="#fff3c2" stroke="#874522" stroke-width="2"/><path d="m4 24 12-10 13 10" fill="#ffca62" stroke="#b8772c" stroke-width="1.5"/><path d="m3 7 13.5 10L30 7" fill="#fff9e7" stroke="#af6421" stroke-width="2"/><circle cx="29" cy="7" r="6" fill="#e72e21" stroke="#fffada" stroke-width="2"/></svg></span>
  <svg viewBox="0 0 98 93" aria-hidden="true" focusable="false">
   <defs>
@@ -1864,6 +1866,12 @@ const BABA = (() => {
  }
  $('rpgPanel').dataset.hero=c?.hero||'';
  if(section==='bag'&&c){
+  const wingLayer=$('cabinWings');
+  const wingKey=c.hero+'/'+(RPG.activeWing(c)||'');
+  if(wingLayer.dataset.mount!==wingKey){
+   wingLayer.hidden=true;
+   wingLayer.dataset.mount=wingKey;
+  }
   actor.parentElement.dataset.hero=c.hero;
   setHeroImage(actor,c,'rpg/front/'+c.hero+'.webp?v=grip2',true);
  }
@@ -2617,7 +2625,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,bagBusy:()=>busy,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyFairy,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,testPlay,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=soul-auto-1"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=soul-auto-1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=science160-1"></script><script src="rpg/raid/contest.js?v=soul-auto-1"></script><script src="rpg/wings/art.js?v=angel-wardrobe-2"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=mirror-wear-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=mirror-wear-1"></script><script src="rpg/port/sources.js?v=quartz-equal-1"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=mirror-wear-1"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=queen-mirror-1"></script><script src="windmill/fish-art.js?v=kuwa-130-1"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=soul-auto-1"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=soul-auto-1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=science160-1"></script><script src="rpg/raid/contest.js?v=soul-auto-1"></script><script src="rpg/wings/art.js?v=spine-026"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=mirror-wear-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=mirror-wear-1"></script><script src="rpg/port/sources.js?v=quartz-equal-1"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=mirror-wear-1"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=queen-mirror-1"></script><script src="windmill/fish-art.js?v=kuwa-130-1"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={lostSouls:'잃어버린 영혼',homecoming:'집으로',nasrSea:'빈 나스르의 부탁',knightCanal:'타락한 기사들의 쉼터',tradeHarbor:'거대 무역항',volcanoIsland:'화산섬의 비밀',scientistIsland:'과학자들의 섬',witchIsland:'마녀의 섬',oceanLight:'대양을 가르는 빛',kuwaIsland:'쿠와섬의 비밀',glacierRoad:'빙하의 길',crystalCastle:'크리스탈성 정문',crystalGate:'크리스탈성 입구',ghostIsland:'유령섬',poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'로봇섬',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -6409,7 +6417,7 @@ function anglerPose(){
  const hop=(start,duration)=>Math.sin(Math.PI*Math.max(0,Math.min(1,(resultAge-start)/duration)));
  const lift=victory?height*(.07*hop(.24,.56)+.035*hop(.91,.40)):0;
  const feet=face?[[.32,.995],[.65,.995]]:original?[[hero==='robin'?.12:.20,.995],[.80,.995]]:metrics.feet;
- return {hero,img,sourceWidth,frame:cel,width,height,bodyHeight,baseline,x,ground,lift,feet,victory,front:face,original,inStrip,finished:result,
+ return {hero,img,sourceWidth,frame:cel,width,height,bodyHeight,baseline,x,ground,lift,wingCenter:center,feet,victory,front:face,original,inStrip,finished:result,
   hx:width*(gx-.5),hy:height*(gy-baseline),casting};
 }
 function paintAngler(image,p){
@@ -6611,7 +6619,9 @@ function drawStage(){
     hero.x=Math.max(hero.width*.5,stage.angler);
     hero.lift=0;
    }
-   hero.wing=WingArt.position(BABA.hero(),hero,Math.min(w*.70,hero.x*(shoreView.captain?1.55:1.84),(w-hero.x)*1.84));
+   // The planted foot changes the origin, not the available wingspan.
+   const wingCenter=stage?hero.x:hero.wingCenter;
+   hero.wing=WingArt.position(BABA.hero(),hero,Math.min(w*.70,wingCenter*(shoreView.captain?1.55:1.84),(w-wingCenter)*1.84));
    castShadow(hero);drawFigure(hero);
    if(typeof MasterUI!=='undefined')MasterUI.draw(ctx,BABA.hero(),hero,time,calmMotion.matches);
    if(document.body.hasAttribute('data-fire-fairy')){
