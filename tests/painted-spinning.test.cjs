@@ -117,14 +117,30 @@ test('pending decodes keep both legacy grips until the selected pair is ready',(
  }
 });
 
+test('witch and Ignion sets keep the same painted hands without fetching costume sleeves',()=>{
+ const {FightRig,images,fishingGear}=game();
+ for(const hero of Object.keys(outfits)){
+  const c={hero,rod:'rodS0',reel:'reelS0'};
+  const renderHands=parts=>{
+   const gear=fishingGear({...c,...parts},'fishing');
+   FightRig.prepareGear(gear,hero);
+   assert.equal(gear.sleeves,undefined);
+   const frame=render(FightRig,gear,hero);
+   checkPair(frame,sheet(outfits[hero]),'fishing');
+   return frame.arms.map(arm=>arm.img.paint);
+  };
+  const plain=renderHands({});
+  assert.deepEqual(renderHands({hat:'witchHat',shirt:'witchCloak'}),plain);
+  assert.deepEqual(renderHands({hat:'ignionHat',shirt:'ignionShirt',pants:'ignionPants',boots:'ignionBoots'}),plain);
+ }
+ assert.ok(![...images.keys()].some(src=>src.includes('/sleeves/')));
+});
+
 test('a late sleeve texture updates the held gear without loading snow or replacing bare hands',()=>{
  const {FightRig,pending,images,fishingGear}=game();
  const angel={hat:'soulHat',shirt:'soulShirt',pants:'soulPants',boots:'soulBoots'};
  for(const [hero,name,equipment] of [
   ['nami','ivory',angel],['sanji','guardian',angel],
-  ['usopp','witch',{hat:'witchHat',shirt:'witchCloak'}],
-  ['chopper','ignion',{hat:'ignionHat',shirt:'ignionShirt',pants:'ignionPants',boots:'ignionBoots'}],
-  ['zoro','witch',{hat:'witchHat',shirt:'witchCloak'}],
   ['sanji','santa',{shirt:'santaShirt',pants:'santaPants'}]
  ]){
   const src='rpg/hands/sleeves/'+name+'.webp',scene='fishing';

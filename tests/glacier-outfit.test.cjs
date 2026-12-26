@@ -84,38 +84,32 @@ test('switching presets or characters while a white portrait loads discards the 
  assert.equal(img.src,'nami-snow');
 });
 
-test('the two witch pieces dye every hero on every shore without activating the snow palette',()=>{
- const {hero,assets,draw,RPG,GlacierTailor:T,v}=stage();
+test('the witch pair adds purple light without changing any pose or painting either hand',()=>{
+ const {hero,draw,RPG,GlacierTailor:T,v}=stage();
+ const glow=[];
+ T.aurora=(ctx,p,time,reduced,witch,santa)=>glow.push([witch,santa]);
  for(const id of Object.keys(RPG.heroes)){
   Object.assign(hero,{hero:id,hat:'witchHat',shirt:'witchCloak'});
-  v.currentLocation='witchIsland';
-  const back=draw('ready').paint;
-  assert.equal(typeof back,'function');
-  assert.equal(back,T.witch.coat[id]);
-  assert.notEqual(back,T.coat[id]);
-  v.currentLocation='fishing';
-  assert.equal(draw('menu').paint,back);
-  const cast=draw('waiting').paint;
-  assert.equal(typeof cast,'function');
-  assert.notEqual(cast,back);
-  for(const age of [0,.26,.53,.9])assert.equal(draw('waiting',age).paint,cast);
-  assert.equal(draw('bite',9).paint,cast);
-  assert.equal(draw('outcome',0,true,true).paint,T.witch.front[id]);
-  assert.equal(draw('outcome',0,true,false).paint,back);
-  assert.equal(draw('fight').paint,undefined);
-  assets[id].complete=false;
-  draw('menu').img.complete=false;
-  const poster=draw('bite');
-  assert.equal(poster.paint,T.witch.dyeFor(poster));
-  assert.notEqual(poster.paint,cast);
-  hero.hat='snowHat';
-  assert.equal(draw('ready').paint,undefined);
-  hero.hat='witchHat';hero.shirt='snowShirt';
-  assert.equal(draw('ready').paint,undefined);
+  assert.ok(RPG.witchSet(hero));
+  assert.equal(T.fightSleeves(hero),undefined);
+  for(const scene of ['witchIsland','fishing']){
+   v.currentLocation=scene;
+   for(const args of [['ready'],['waiting',0],['waiting',.26],['waiting',.53],['waiting',.9],
+     ['bite',9],['outcome',0,true,true],['outcome',0,true,false]]){
+    assert.equal(draw(...args).paint,undefined);
+    assert.deepEqual(glow.pop(),[true,false]);
+   }
+  }
+  for(const slot of ['hat','shirt']){
+   const prev=hero[slot];hero[slot]=null;
+   assert.equal(draw('ready').paint,undefined);
+   assert.equal(glow.length,0);
+   hero[slot]=prev;
+  }
  }
 });
 
-test('portraits distinguish snow, violet and undyed faces despite out-of-order loads',async()=>{
+test('stale snow portraits cannot cover the base clothes when the witch pair is equipped',async()=>{
  const pending=[],img={dataset:{}};
  const set=vm.runInNewContext([read('rpg/model.js'),part('function setHeroImage(','function renderContents('),'setHeroImage'].join('\n'),{
   GlacierTailor:{styleFor:vm.runInNewContext(read('rpg/model.js')+'\n'+read('rpg/glacier/tailor.js')+'\nGlacierTailor.styleFor'),portrait:(id,src,face,plum)=>new Promise(resolve=>pending.push({plum,resolve}))}
@@ -124,78 +118,44 @@ test('portraits distinguish snow, violet and undyed faces despite out-of-order l
  set(img,c,'base',true);
  Object.assign(c,{hat:'witchHat',shirt:'witchCloak'});
  set(img,c,'base',true);
- assert.deepEqual(pending.map(p=>p.plum),['snow','witch']);
- pending[1].resolve('violet');pending[0].resolve('white');await Promise.resolve();
- assert.equal(img.src,'violet');
+ assert.deepEqual(pending.map(p=>p.plum),['snow']);
+ pending[0].resolve('white');await Promise.resolve();
+ assert.equal(img.src,'base');
  c.shirt=null;set(img,c,'base',true);
  assert.equal(img.src,'base');
 });
 
-test('the same cloth wraps both arms in the locker, each casting cell, and first-person combat',async()=>{
- const images=new Map(),waiting=new Set(),draws=[];
- const art={
-  image(src){
-   if(!images.has(src)){
-    const bytes=fs.readFileSync(path.join(__dirname,'..',src));
-    images.set(src,{src,naturalWidth:bytes.readUIntLE(24,3)+1,naturalHeight:bytes.readUIntLE(27,3)+1});
+test('every ordinary hat and every aura-only set retains the default portrait, body and hands',async()=>{
+ const {RPG,t,set}=vm.runInNewContext([
+  read('rpg/model.js'),read('rpg/glacier/tailor.js'),part('function setHeroImage(','function renderContents('),
+  '({RPG,t:GlacierTailor,set:setHeroImage})'
+ ].join('\n'),{BabaArt:{helmPortrait:()=>assert.fail('helm requested')}});
+ t.portrait=()=>assert.fail('unrequested costume');
+ const plain=[
+  ...['snowHat','soulHat','witchHat','ignionHat','captainHat','overlordHelm_20_15_70_10_1_20',
+   'forge7_overlordHelm_40_35_130_20_3_40'].map(hat=>({hat})),
+  {hat:'witchHat',shirt:'witchCloak'},
+  {hat:'ignionHat',shirt:'ignionShirt',pants:'ignionPants',boots:'ignionBoots'},
+  {hat:'captainHat',shirt:'captainJacket',boots:'captainBoots'},
+  {shirt:'poseidonShirt',pants:'poseidonPants',slots:['poseidonManica']}
+ ];
+ for(const hero of Object.keys(RPG.heroes)){
+  for(const parts of plain){
+   const c={hero,...parts};
+   assert.equal(t.styleFor(c),null);
+   assert.equal(t.bodyFor(t.styleFor(c)),undefined);
+   assert.equal(t.fightSleeves(c),undefined);
+   for(const face of [true,false]){
+    const actor={dataset:{}};
+    set(actor,c,'base',face);
+    await Promise.resolve();
+    assert.equal(actor.src,'base');
    }
-   return images.get(src);
-  },
-  ready:img=>!waiting.has(img.src)
- };
- const idle=()=>{};
- const pen={canvas:{width:100,height:200},save:idle,restore:idle,clip:idle,rect:idle,translate:idle,
-  transform:idle,clearRect:idle,rotate:idle,scale:idle,beginPath:idle,lineTo:idle,arc:idle,closePath:idle,
-  // Skip the palette read. The independent sleeve overlay uses actual WebP dimensions.
-  getImageData(){throw Error('mock palette')},
-  drawImage(img,...args){
-   if(!img.src)return;
-   assert.ok(args.every(Number.isFinite));
-   const [x,y,w,h]=args;
-   assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=img.naturalWidth&&y+h<=img.naturalHeight);
-   draws.push(img.src);
-  }
- };
- const {RPG,t}=vm.runInNewContext([
-  read('rpg/model.js'),read('rpg/glacier/tailor.js'),read('rpg/souls/outfit.js'),
-  read('rpg/glacier/outfit.js'),'({RPG,t:GlacierTailor})'
- ].join('\n'),{BabaArt:art,Path2D:class{},document:{createElement:()=>({getContext:()=>({drawImage:idle})})}});
- for(const [style,parts] of Object.entries({
-  witch:{hat:'witchHat',shirt:'witchCloak'},
-  ignion:{hat:'ignionHat',shirt:'ignionShirt',pants:'ignionPants',boots:'ignionBoots'}
- })){
-  const src='rpg/hands/sleeves/'+style+'.webp';
-  for(const hero of Object.keys(RPG.heroes)){
-   const c={hero,...parts},s=t.styleFor(c);
-   assert.equal(s,style);
-   const body=t.bodyFor(s),hands=t.fightSleeves(c);
-   assert.equal(body.sleeves[hero],hands);
-   for(const slot of Object.keys(parts)){
-    const partial={...c,[slot]:null};
-    assert.equal(t.styleFor(partial),null);
-    assert.equal(t.fightSleeves(partial),undefined);
-   }
-   for(const pose of [{front:true},{original:true},{inStrip:true},{}]){
-    const p={hero,...pose};
-    waiting.add(src);
-    const pending=body.dyeFor(p);
-    assert.equal(hands.painted,undefined);
-    waiting.delete(src);
-    const coat=body.dyeFor(p);
-    assert.notEqual(coat,pending);
-    assert.equal(coat,body.dyeFor(p));
-    draws.length=0;coat(pen);
-    assert.ok(draws.length>=(p.inStrip?8:2));
-    assert.ok(draws.every(url=>url===src));
-   }
-   draws.length=0;
-   pen.canvas={width:941,height:1670};hands.painted(pen);
-   assert.ok(draws.length>0&&draws.every(url=>url===src));
   }
  }
 });
 
-test('the helm leaves the base body in place with the Poseidon aura and ignores stale results',async()=>{
+test('overlord helm never draws over the character or the cast shadow',async()=>{
  const scope={BabaArt:{helmPortrait:async(_,body)=>'helm/'+body}};
  const set=vm.runInNewContext([
   read('rpg/model.js'),read('rpg/glacier/tailor.js'),
@@ -205,8 +165,14 @@ test('the helm leaves the base body in place with the Poseidon aura and ignores 
  const actor={dataset:{}},c={hero:'sanji',hat:'overlordHelm_20_15_70_10_1_20',
   shirt:'poseidonShirt',pants:'poseidonPants',slots:['poseidonManica']};
  set(actor,c,'base',true);
- await new Promise(setImmediate);assert.equal(actor.src,'helm/base');
+ await new Promise(setImmediate);assert.equal(actor.src,'base');
  set(actor,c,'base',false);
- set(actor,{hero:c.hero},'original',false);
- await new Promise(setImmediate);assert.equal(actor.src,'original');
+ await new Promise(setImmediate);assert.equal(actor.src,'base');
+ const draws=[];
+ const paint=vm.runInNewContext(part('function paintAngler(','function castShadow(')+'\npaintAngler',{
+  ctx:{drawImage:img=>draws.push(img)},BABA:{hero:()=>c},BabaArt:{drawHelm:()=>assert.fail('helm drawn')}
+ });
+ const p={img:{naturalHeight:400},frame:0,sourceWidth:200,width:100,height:200,baseline:1};
+ paint('body',p);paint('shadow',p,true);
+ assert.deepEqual(draws,['body','shadow']);
 });

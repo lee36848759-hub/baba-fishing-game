@@ -30,25 +30,22 @@ function stage(){
   v.drawFigure({hero:c.hero,x:120,ground:280,lift:0,baseline:1,width:100,height:210,img:{},...p});
   return paint[0];
  }
- return {c,v,draw,RPG,WingArt,ignion:GlacierTailor.ignion,glows};
+ return {c,v,draw,RPG,WingArt,GlacierTailor,glows};
 }
-test('four Ignion pieces select the same wardrobe for standby, cast, landing and first-person grips',()=>{
- const {c,v,draw,RPG,ignion}=stage();
+test('Ignion keeps its red glow without changing the standby, casting, landing or first-person outfit',()=>{
+ const {c,v,draw,RPG,GlacierTailor,glows}=stage();
  for(const hero of Object.keys(RPG.heroes)){
-  c.hero=hero;v.phase='ready';
-  assert.equal(draw({original:true}),ignion.coat[hero]);
-  v.phase='waiting';
-  for(let frame=0;frame<4;frame++){
-   const cell={inStrip:true,frame,sourceWidth:170};
-   assert.equal(draw(cell),ignion.dyeFor({...cell,hero}));
+  c.hero=hero;
+  assert.equal(RPG.ignionSet(c),true);
+  assert.equal(GlacierTailor.styleFor(c),null);
+  for(const [phase,pose] of [['ready',{original:true}],['waiting',{}],
+    ...[0,1,2,3].map(frame=>['waiting',{inStrip:true,frame,sourceWidth:170}]),
+    ['outcome',{front:true,victory:true}]]){
+   v.phase=phase;
+   assert.equal(draw(pose),undefined);
+   assert.equal(glows.length,1);
   }
-  assert.equal(draw({}),ignion.dyeFor({hero}));
-  v.phase='outcome';
-  assert.equal(draw({front:true,victory:true}),ignion.front[hero]);
-  const sleeves=v.gearArt().sleeves;
-  assert.equal(sleeves,ignion.sleeves[hero]);
-  assert.ok(!sleeves.snow);
-  for(const key of ['grip','staff','painted','support'])assert.equal(typeof sleeves[key],'function');
+  assert.equal(v.gearArt().sleeves,undefined);
  }
 });
 test('the red contour covers both the sprite and the feather tips, and turns off with any missing piece',()=>{
@@ -75,35 +72,22 @@ test('the red contour covers both the sprite and the feather tips, and turns off
   c[slot]=gear[slot];
  }
 });
-test('Ignion replaces only the two forearms below the palms with its own scales',()=>{
- const {v}=stage(),regions=[],clears=[],drawn=[];
- v.gearArt().sleeves.painted({
-  canvas:{width:941,height:1670},save(){},restore(){},beginPath(){},clip(){},transform(){},
-  rect(x,y,w,h){regions.push([x,y,w,h])},
-  clearRect(x,y,w){clears.push([x,y,w])},
-  drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh){
-   assert.equal(img.src,'rpg/hands/sleeves/ignion.webp');
-   assert.ok(sw>0&&sh>0&&dw>0&&dh>0);
-   drawn.push(regions.length);
-  }
- });
- assert.deepEqual(regions,[[0,0,470,1670],[470,0,471,1670]]);
- assert.deepEqual(clears.map(([x,,w])=>[x,w]),[[0,470],[470,471]]);
- assert.ok(clears.every(([,y])=>y>=300&&y<420),'palms must survive, original cuffs must not');
- assert.deepEqual([...new Set(drawn)],[1,2]);
-});
-test('the locker and crew pictures discard stale Ignion portraits after an outfit change',async()=>{
- const pending=[],img={dataset:{}},c={hero:'nami',...gear};
- const set=vm.runInNewContext([read('rpg/model.js'),section('function setHeroImage(','function renderContents('),'setHeroImage'].join('\n'),{
-  GlacierTailor:{styleFor:vm.runInNewContext(read('rpg/model.js')+'\n'+read('rpg/glacier/tailor.js')+'\nGlacierTailor.styleFor'),portrait:(id,src,face,style)=>new Promise(resolve=>pending.push({face,style,resolve}))}
- });
- set(img,c,'base',true);set(img,c,'base',false);
- assert.deepEqual(pending.map(p=>[p.face,p.style]),[[true,'ignion'],[false,'ignion']]);
- pending[1].resolve('red-back');await Promise.resolve();
- assert.equal(img.src,'red-back');
- c.boots=null;set(img,c,'base',false);
- pending[0].resolve('red-face');await Promise.resolve();
- assert.equal(img.src,'base');
+test('locker and crew pictures toggle the Ignion aura even when the outfit is unchanged',()=>{
+ const img={dataset:{}},c={hero:'nami',...gear};
+ const set=vm.runInNewContext([read('rpg/model.js'),read('rpg/glacier/tailor.js'),
+  section('function setHeroImage(','function renderContents('),
+  "GlacierTailor.portrait=()=>{throw Error('unexpected outfit')};setHeroImage"
+ ].join('\n'));
+ for(const front of [true,false]){
+  set(img,c,'base',front);
+  assert.equal(img.src,'base');
+  assert.equal(img.dataset.aura,'ignion');
+  const prev=img.dataset.outfit;
+  set(img,{...c,boots:null},'base',front);
+  assert.equal(img.dataset.outfit,prev);
+  assert.notEqual(img.dataset.aura,'ignion');
+  assert.equal(img.src,'base');
+ }
 });
 
 test('the first saved rescue joins the treasure queue one time even on a retried receipt, independently of clothing',async()=>{
