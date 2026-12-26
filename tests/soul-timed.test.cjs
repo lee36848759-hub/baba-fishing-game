@@ -28,7 +28,7 @@ for(const [mode,T,count,seed,distance,pulses] of [
 ]){
  test(mode+' retries failed absorption at 70% health after five ticks, once per fight',()=>{
   const cfg=ticket(mode,T),g=T.create(cfg);
-  assert.equal(cfg.rules,18);
+  assert.equal(cfg.rules,19);
   assert.equal(T.soulReady(g),false);
   const cutoff=g.maxHealth*7/10;
   g.health=cutoff+.01;

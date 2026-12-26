@@ -14,7 +14,7 @@ const RPG = (() => {
  // Wings belong to one hero, never to the shared inventory or market.
  const wingLevel=100,maxLevel=200;
  const wings={
-  strike:{name:'일격의 날개',color:'검은색',effect:'파워후킹 MAX 적중 시 기존 즉사 확률 +100% (2배, 최대 100%)'},
+  strike:{name:'일격의 날개',color:'검은색',effect:'MAX 적중 시 장비 즉사 확률 2배 · 등급별 즉사 상한 +15%p (일반 85%~울트라 45%)'},
   harmony:{name:'조화의 날개',color:'흰색',effect:'릴링 +25%'},
   strength:{name:'강함의 날개',color:'녹색',effect:'최대 체력 +25%'},
   wisdom:{name:'지혜의 날개',color:'보라색',effect:'보물 발견 확률 +50% (1.5배)'}
@@ -281,8 +281,26 @@ const RPG = (() => {
  }
  const scaledValue=(value,rate)=>Math.round(value*rate*1e9)/1e9;
  const forgeEffectLimits=Object.freeze({instantLand:5,emergencyRecovery:10});
+ // MAX is rolled separately. Only the instant landing roll uses these
+ // ceilings. Keep the same ordering for the locker and both combat engines.
+ const instantLandGrades=Object.freeze([
+  ['일반',{},70],['챔피언',{champion:true},60],['보스',{boss:true},50],
+  ['메가',{mega:true},40],['울트라',{ultra:true},30]
+ ].map(([label,fish,percent])=>Object.freeze({
+  label,fish:Object.freeze(fish),base:percent/100,strike:(percent+15)/100
+ })));
+ function instantLandGrade(fish){
+  return fish?.ultra?4:fish?.mega?3:fish?.boss?2:fish?.champion?1:0;
+ }
+ function instantLandCap(c,fish,strike=activeWing(c)==='strike'){
+  // A timed match keeps the odds recorded by its original rules version.
+  if(fish?.legacyInstantLand)return strike?1:.85;
+  let grade=instantLandGrade(fish);
+  if(fish?.doubleHit)grade=Math.max(grade,instantLandGrade(fish.secondFish));
+  return instantLandGrades[grade][strike?'strike':'base'];
+ }
  const combatLimits=Object.freeze({
-  instantLandChance:.85,strikeInstantLandChance:1,maxHookStunChance:.95,holdStunChance:.9,
+  instantLandChance:instantLandGrades[0].base,strikeInstantLandChance:instantLandGrades[0].strike,maxHookStunChance:.95,holdStunChance:.9,
   reelMissFloor:.01,medicineMissReduction:.9,afterglowCombinedRecovery:2.4,
   reelRecoveryMultiplier:1.8,rodLimitMultiplier:1.6,periodicHealPerSecond:4,eclipseReduction:.45,
   windThreshold:3,windLimit:5,predatorWindLimit:6,minWindPayout:.30
@@ -766,7 +784,7 @@ const RPG = (() => {
  goods.soulEssence={name:'영혼의 정수',type:'part',art:'soulEssence',level:1,price:0,bound:true,effect:'마녀의 섬 보스를 잡으면 등급에 따라 1~5개 획득 · 세리의 공방 제작 재료'};
  goods.witchFragment={name:'마녀의 의류 조각',type:'part',art:'witchFragment',level:1,price:0,bound:true,effect:'마녀의 섬 보스 사냥 성공 시 '+witchFragmentChance*100+'% 확률로 1개 획득 · 세리의 공방 의류 제작 재료'};
  goods.seriOrb={...witchItem,name:'세리의 구슬',art:'seriOrb',type:'acc',singleEquipKind:'seriOrb'};
- const witchBonus='마녀의 모자와 망토 동시 착용 시 보랏빛 의상 · 파워후킹 MAX 확률 상한 +2%p · 시간 역행 · 장력 100% 초과 시 30%로 되돌리고 물고기 2초 정지 (파이팅당 1회, 전동릴과 별도) · 거래 불가';
+ const witchBonus='마녀의 모자와 망토 동시 착용 시 보랏빛 오로라 · 파워후킹 MAX 확률 상한 +2%p · 시간 역행 · 장력 100% 초과 시 30%로 되돌리고 물고기 2초 정지 (파이팅당 1회, 전동릴과 별도) · 거래 불가';
  goods.witchHat={...witchItem,name:'마녀의 모자',art:'witchHat',type:'hat',maxBoost:70,reflectGuard:.10,
   effect:'에픽 의류 · 최대 체력 +20% · 파워후킹 MAX 확률 +70% · MAX 회수 거리 +20% · 카운터 무효 확률 10% · '+witchBonus};
  goods.witchCloak={...witchItem,name:'마녀의 망토',art:'witchCloak',type:'shirt',
@@ -1473,7 +1491,7 @@ const RPG = (() => {
    christopherStunChance:christopher?scaledValue(christopher.stunChance,christopher.enhancementRate||1):0,
    christopherStunSeconds:christopher?.stunSeconds||0,
    rodStunChance:(r?.stunChance||0)*rodRate,
-   instantLandChance:Math.min(strike?combatLimits.strikeInstantLandChance:combatLimits.instantLandChance,instantLand*(strike?(fish?.legacyWingRates?3:2):1)/100),
+   instantLandChance:Math.min(instantLandCap(c,fish,strike),instantLand*(strike?(fish?.legacyWingRates?3:2):1)/100),
    powerHookStunChance:Math.min(combatLimits.maxHookStunChance,(rubyStun+10*copies(c,'bladeNecklace')+stunBonusPoints*activeItem(c,'strawHat'))/100),
    powerStunSeconds:basicStunSeconds,
    holdStunChance:Math.min(combatLimits.holdStunChance,stunBonusPoints*activeItem(c,'threeBelt')/100),
@@ -3706,7 +3724,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {hasSantaSet,santaSetEffect,landingCoinBonus,autoSoulReady,soulGear,soulRules,soulSet,soulForm,soulSetEffect,isMaster,hasPolarSeal,canSummon,homeBosses,nasrBounty,hasNasrNecklace,queenMirror,rolledGear,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,counterGuardCapPercent,counterSummary,blocksCounter,harborRaceSeconds,harborDuelXp,harborBeltChance,witchFragmentChance,machineHeartChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,oceanCompassChance,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,reelPerformance,wearMultiplier,scaledWear,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {hasSantaSet,santaSetEffect,landingCoinBonus,autoSoulReady,soulGear,soulRules,soulSet,soulForm,soulSetEffect,isMaster,hasPolarSeal,canSummon,homeBosses,nasrBounty,hasNasrNecklace,queenMirror,rolledGear,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,counterGuardCapPercent,counterSummary,blocksCounter,harborRaceSeconds,harborDuelXp,harborBeltChance,witchFragmentChance,machineHeartChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,oceanCompassChance,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,instantLandGrades,instantLandCap,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,reelPerformance,wearMultiplier,scaledWear,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -4170,7 +4188,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
  // Rules 17 snapshot reel condition and wear reduction. Earlier tickets have
  // no reel condition and use full reel performance throughout the run.
  // Rules 18 trigger soul absorption from the fight state instead of bit 3.
- const rules=18,championChance=course?.championChance??.30,megaChance=.05;
+ // Rules 19 apply grade-specific instant landing limits to new fights.
+ const rules=19,championChance=course?.championChance??.30,megaChance=.05;
  const ultraChance=course?.ultraChance??RPG.ultraChance*2.5,rushMultiplier=course?.rushMultiplier??1.5;
  const rate=20, ticks=rate*duration, target=course?.target??6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
@@ -4221,7 +4240,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    if(cfg.championWear)g.championWear=(g.championWear||0)+RPG.championWear(fish);
    // Health and discovery are already frozen on the ticket. Rebuild the
    // other two wing bonuses with the rules in force when it was issued.
-   const encounter={...cfg.context,...fish,legacyWingRates:cfg.rules<8,legacyReeling:!(cfg.rules>=16)};
+   const encounter={...cfg.context,...fish,legacyWingRates:cfg.rules<8,legacyInstantLand:!(cfg.rules>=19),legacyReeling:!(cfg.rules>=16)};
    g.fight=RPG.fightStats(c,encounter);
    g.afterMiss=RPG.fightStats(c,encounter,true).reelMiss;
    const wind=RPG.stats(c,encounter).wind;
@@ -6061,7 +6080,7 @@ async function verifiedMember(token: unknown, kind: 'launch' | 'session', key: C
 // Browser prediction and server replay use exactly the same controls and clock.
 // A contest never spends a trip, applies wear or calls the solo reward path.
 const ContestEngine=(()=>{
- const {rate,validButtons}=DarkTrial,cupRules=5;
+ const {rate,validButtons}=DarkTrial,cupRules=6;
  const cells=Array.from({length:5},(_,i)=>i);
  const lines=[
   ...cells.map(row=>cells.map(col=>row*5+col)),

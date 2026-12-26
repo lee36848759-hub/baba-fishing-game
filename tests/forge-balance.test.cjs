@@ -49,18 +49,18 @@ test('stacked medicine, belts, and hats respect their battle caps at every forge
  assert.equal(RPG.fightStats(hero).reelMiss,.01);
 });
 
-test('only the active strike wing can turn stacked MAX landing effects into a certainty',()=>{
+test('only the active strike wing raises the default MAX landing cap from 70% to 85%',()=>{
  const {hero}=crew('nami');
  hero.rod=options(fusionRod);
  hero.reel=options('rainbowReel');
  hero.jig='scholarJig';
- assert.equal(RPG.fightStats(hero).instantLandChance,.85);
+ assert.equal(RPG.fightStats(hero).instantLandChance,.70);
  hero.wing='harmony';
- assert.equal(RPG.fightStats(hero).instantLandChance,.85);
+ assert.equal(RPG.fightStats(hero).instantLandChance,.70);
  hero.wing='strike';
- assert.equal(RPG.fightStats(hero).instantLandChance,1);
- hero.xp=RPG.xpForLevel(99);
  assert.equal(RPG.fightStats(hero).instantLandChance,.85);
+ hero.xp=RPG.xpForLevel(99);
+ assert.equal(RPG.fightStats(hero).instantLandChance,.70);
 });
 
 test('the strongest charged afterglow is capped only when both bonuses activate',()=>{

@@ -136,7 +136,12 @@ test('inventory displays base, effective probability and ceiling per grade, with
   assert.deepEqual(grid.children.map(x=>x.children[2].value),['상한 40%','상한 35%','상한 30%','상한 25%']);
   assert.match(panel.children.find(x=>x.value?.includes('조건부 장비')).value,/대어·챔피언 17.6%.*울트라급 보스 17.1%/);
   assert.match(panel.children.find(x=>x.value?.includes('후킹 1P당')).value,/현재 10P로 \+0\.1%p/);
-  assert.match(panel.children.find(x=>x.cls==='maxChanceExtras').value,/30%.*3초 스턴 90%/);
+  assert.match(panel.children.find(x=>x.cls==='maxChanceExtras').value,/3초 스턴 90%/);
+  const odds=p=>p.children.find(x=>x.cls==='instantOdds').children[2].children.map(row=>row.children.map(td=>td.value));
+  assert.deepEqual(odds(panel),[['일반','30%','70%'],['챔피언','30%','60%'],['보스','30%','50%'],['메가','30%','40%'],['울트라','30%','30%']]);
+  const strike={...gear,stats:[10,0,0,0],xp:RPG.xpForLevel(115),wing:'strike'};
+  assert.deepEqual(odds(build(strike,RPG.fightStats(strike),node)),[
+   ['일반','60%','85%'],['챔피언','60%','75%'],['보스','60%','65%'],['메가','55%','55%'],['울트라','45%','45%']]);
   const active=build({...gear,pets:{active:'tan',owned:{tan:1},food:0}},fight,node);
   const cells=active.children.find(x=>x.cls==='maxChanceGrid').children;
   assert.match(active.children.find(x=>x.value?.includes('김탄')).value,/상한 \+1%p/);

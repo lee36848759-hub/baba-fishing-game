@@ -294,3 +294,22 @@ test('weapons and cracks render on both sides, stay fixed and clear after three 
   }
  }
 });
+
+test('MAX against a Mega boss uses its lower cap before the existing counter and guard rolls',async()=>{
+ for(const [wing,cap] of [[null,.40],['strike',.55]]){
+  for(const roll of [cap-1e-8,cap]){
+   const hero={hero:'nami',xp:30000,stats:[40,40,20,10],slots:['queenMirror_13_27',null,null,null],
+    wing,rod:'fusionRod_2400_70_150_60_60',reel:'rainbowReel',jig:'scholarJig',condition:{rod:100,reel:100}};
+   const {live:v,rolls}=await fight('라울',{hero});
+   v.assignedCatch.healthKit.maxReady=true;v.charge=7;
+   const start=v.dist;
+   // At the boundary the roll must fail, so no counter can cancel the effect.
+   rolls.push(roll,.2,.01);
+   v.usePower();
+   assert.equal(v.assignedCatch.guardedEffect,roll<cap?'death':undefined);
+   assert.equal(v.assignedCatch.instantLandSource,undefined);
+   assert.ok(v.dist<start);
+   assert.equal(v.phase,'fight');
+  }
+ }
+});

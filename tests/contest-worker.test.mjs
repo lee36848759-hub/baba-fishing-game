@@ -211,7 +211,7 @@ test('sync is read-only, scores and checkpoints are private until settlement',as
 test('reject legacy join and invalid full controls, including controls after a shortened cutoff',async()=>{
  const {row,join,send,submit,submissions}=client('bingo',0);
  for(const batch of [undefined,'1',true,0])await assert.rejects(send({op:'join',id:roomId,mode:'bingo',batch,cupRules:B.cupRules}),/새로고침/);
- for(const cupRules of [undefined,1,2,3,4,'5',6])await assert.rejects(send({op:'join',id:roomId,mode:'bingo',batch:1,cupRules}),/새로고침/);
+ for(const cupRules of [undefined,1,2,3,4,5,'6',7])await assert.rejects(send({op:'join',id:roomId,mode:'bingo',batch:1,cupRules}),/새로고침/);
  await join();
  row.end=row.now=row.start+50;
  for(const trace of [undefined,null,{},[null],[[0]],[[0,1,2]],[[0,1],[0,4]],[[2,1],[1,0]],
@@ -226,8 +226,8 @@ test('only legacy seats with the necklace can submit bit 3, including after a sh
   const {row,join,submit,submissions,player,state}=client(mode,3);
   if(soul){player.bag.soulNecklace=1;RPG.command(state,'equip','soulNecklace',0)}
   await join();
-  assert.equal(row.kit.rules,18);
-  assert.equal(row.kit.cupRules,5);
+  assert.equal(row.kit.rules,19);
+  assert.equal(row.kit.cupRules,6);
   if(legacy){row.kit.rules=17;row.kit.cupRules=4}
   row.end=row.now=row.start+50;
   const trace=[];

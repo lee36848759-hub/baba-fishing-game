@@ -102,11 +102,16 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
   preview.replaceChildren();
   if(job)preview.append(card(job.id,false));
   if(job&&(job.id==='strike'||equipped==='strike')){
-   const c=BABA.hero(),chance=hero=>Number((RPG.fightStats(hero).instantLandChance*100).toFixed(2));
-   const before=chance(c),after=chance({...c,wing:job.id});
-   const text=before?'현재 장비의 MAX 즉사 확률 '+before+'% → '+after+'%':
-    '현재 장비의 즉사 확률은 0%예요. MAX 즉사 효과가 있는 장비를 착용해야 확률이 올라요.';
-   preview.append(make('small','wingRate',text));
+   const c=BABA.hero(),next={...c,wing:job.id};
+   if(!RPG.fightStats(c).instantLandChance){
+    preview.append(make('small','wingRate','현재 장비의 즉사 확률은 0%예요. MAX 즉사 효과가 있는 장비를 착용해야 확률이 올라요.'));
+   }else{
+    preview.append(make('small','wingRate','MAX 적중 시 즉사 확률 · 현재 → 변경 후'));
+    for(const {label,fish} of RPG.instantLandGrades){
+     const chance=hero=>Number((RPG.fightStats(hero,fish).instantLandChance*100).toFixed(2))+'%';
+     preview.append(make('small','wingRate',label+' '+chance(c)+' → '+chance(next)));
+    }
+   }
   }
   dialog.scrollTop=0;
  }

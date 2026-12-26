@@ -105,7 +105,7 @@ test('epic rolls keep their grade and scale from their initial options, includin
  hero.rod='forge7_lab_'+rod;hero.reel='forge7_'+reel;
  near(RPG.rodLimit(hero),4320);near(RPG.powerHookMax(hero).bonus,270);
  near(RPG.bossChance(hero,'scylla'),.019);
- near(RPG.fightStats(hero).instantLandChance,.77);
+ near(RPG.goods[hero.rod].instantKill,77);near(RPG.fightStats(hero).instantLandChance,.70);
 });
 
 test('special gear keeps set and one-shot effects while increasing scaled combat bonuses',()=>{
@@ -186,7 +186,7 @@ test('instant landing caps each forged source before summing and applying the st
  hero.slots=['forge7_keeperFang'];
  near(RPG.fightStats(hero).instantLandChance,(.17+.15)*2);
  hero.jig='scholarJig';
- assert.equal(RPG.fightStats(hero).instantLandChance,1);
+ assert.equal(RPG.fightStats(hero).instantLandChance,.85);
 });
 
 test('emergency healing limits forging bonuses without capping periodic healing or removing research benefits',()=>{

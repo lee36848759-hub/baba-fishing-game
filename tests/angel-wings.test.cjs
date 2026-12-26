@@ -309,7 +309,7 @@ test('level adjustment suspends the effect without clearing or replacing the per
  assert.throws(()=>choose(state,'strike'),/이미/);
 });
 
-test('strike doubles the combined MAX landing rate, capped at 100%, without creating a MAX roll',()=>{
+test('strike doubles the combined MAX landing rate, capped at 85% for ordinary fish, without creating a MAX roll',()=>{
  const {state,c}=account();
  c.slots[0]='guardianRing30';
  const max=RPG.powerHookMax(c).chance;
@@ -321,7 +321,7 @@ test('strike doubles the combined MAX landing rate, capped at 100%, without crea
  c.slots[1]='keeperFang';
  assert.equal(RPG.fightStats(c).instantLandChance,.8);
  c.rod='deepSeaRod';
- assert.equal(RPG.fightStats(c).instantLandChance,1);
+ assert.equal(RPG.fightStats(c).instantLandChance,.85);
  c.slots=[];c.jig='j0';c.rod=null;
  assert.equal(RPG.fightStats(c).instantLandChance,0);
 });

@@ -582,6 +582,13 @@ body[data-phase="fight"] #info{max-width:calc(100vw - 132px)}
 .maxChanceCell.ultraGrade>strong{color:#f7d9ff}
 .maxChanceCell.ultraGrade>small{color:#decfee}
 #rpgRows .cabinMaxPanel .petCapNote{display:block;font-weight:750;color:#96ebce;margin-top:7px;word-break:keep-all}
+.instantOdds{width:100%;margin-top:10px;border-collapse:collapse;table-layout:fixed;font-size:12px;font-variant-numeric:tabular-nums;color:#e4f2ef}
+.instantOdds caption{text-align:left;color:#ffe2a2;font-size:14px;font-weight:800;padding:4px 0}
+.instantOdds :is(th,td){padding:4px 6px;text-align:right;border-bottom:1px solid #41626b}
+.instantOdds tr>:first-child{text-align:left}
+.instantOdds thead,.instantOdds td:last-child{color:#bdd3d8}
+.instantOdds tbody td:nth-child(2){color:#ffdf77;font-weight:800}
+.instantOdds tbody tr:nth-child(odd){background:#071f2a77}
 .maxChanceExtras{font-size:12px;color:#ffe9ba;border-top:1px solid #45616a;padding-top:6px;margin-top:7px}
 @media(max-width:420px){.maxChanceCell{grid-template-columns:1fr;padding:5px 6px}.maxChanceCell>span{font-size:11px}.maxChanceCell>strong{font-size:14px}}
 
@@ -884,7 +891,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=full-sets-1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=soul-auto-1"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=soul-auto-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=instant-caps-1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=instant-caps-1"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=soul-auto-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -2263,12 +2270,24 @@ const BABA = (() => {
   if(conditional.length)panel.append(element('small','abilityNote','조건부 장비 적용 · '+conditional.join(' · ')));
   const points=c.stats?.[0]??0;
   const {growthBonus}=RPG.powerHookMax(c);
-  panel.append(element('small','abilityNote','대어·챔피언은 일반과 기본 확률 및 상한이 같습니다. 메가급·울트라급 보스는 해당 등급을 따릅니다.'),
+  panel.append(element('small','abilityNote','대어·챔피언의 MAX 기본 확률과 상한은 일반과 같습니다. 메가·울트라 보스는 해당 등급을 따릅니다.'),
    element('small','abilityNote','후킹 1P당 MAX 확률 +'+percent(RPG.hookMaxChancePerPoint)+'p · 현재 '+points+'P로 +'+percent(growthBonus)+'p (상한 적용 전)'),
    element('small','abilityNote','일반 파이팅 파워후킹 회수 거리 +'+percent(RPG.powerHookGrowth(c)-1)+' · 후킹 1P당 +'+percent(RPG.hookRecoveryPerPoint)+' (MAX 포함)'),
    element('small','abilityNote','등급별 기본 확률에 장비 증가율을 적용한 뒤 성장 보너스를 더합니다.'));
-  const instantLandCap=RPG.activeWing(c)==='strike'?RPG.combatLimits.strikeInstantLandChance:RPG.combatLimits.instantLandChance;
-  const effects=['즉사·랜딩 '+percent(fight.instantLandChance)+' (상한 '+percent(instantLandCap)+')','기본 '+fight.powerStunSeconds+'초 스턴 '+percent(fight.powerHookStunChance)];
+  const odds=element('table','instantOdds'),head=element('thead',''),titles=element('tr',''),body=element('tbody','');
+  odds.append(element('caption','','MAX 적중 시 즉사·랜딩'));
+  for(const title of ['어종 등급','현재 확률','상한'])titles.append(element('th','',title));
+  head.append(titles);
+  for(const {label,fish} of RPG.instantLandGrades){
+   const row=element('tr',''),cap=RPG.instantLandCap(c,fish);
+   // The inventory snapshot uses the highest (ordinary) ceiling.
+   const chance=Math.min(fight.instantLandChance,cap);
+   row.append(element('th','',label),element('td','',percent(chance)),element('td','',percent(cap)));
+   body.append(row);
+  }
+  odds.append(head,body);
+  panel.append(odds,element('small','abilityNote','카운터 판정 전 확률입니다. 등급이 겹치거나 쌍걸이일 때는 낮은 상한을 적용합니다.'));
+  const effects=['기본 '+fight.powerStunSeconds+'초 스턴 '+percent(fight.powerHookStunChance)];
   const rod=RPG.goods[c.rod];
   if(RPG.baseId(c.rod)==='afterglowRod'){
    const {doubleChance,doubleRecovery,chargedRecovery,combinedRecovery}=RPG.rodAfterglow(c);
@@ -2625,7 +2644,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,bagBusy:()=>busy,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyFairy,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,testPlay,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=soul-auto-1"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=soul-auto-1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=science160-1"></script><script src="rpg/raid/contest.js?v=soul-auto-1"></script><script src="rpg/wings/art.js?v=spine-026"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=mirror-wear-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=mirror-wear-1"></script><script src="rpg/port/sources.js?v=quartz-equal-1"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=mirror-wear-1"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=queen-mirror-1"></script><script src="windmill/fish-art.js?v=kuwa-130-1"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=instant-caps-1"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=soul-auto-1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=science160-1"></script><script src="rpg/raid/contest.js?v=soul-auto-1"></script><script src="rpg/wings/art.js?v=spine-026"></script><script src="rpg/wings/locker.js?v=instant-caps-1"></script><script src="rpg/admin/equipment.js?v=mirror-wear-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=mirror-wear-1"></script><script src="rpg/port/sources.js?v=quartz-equal-1"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=mirror-wear-1"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=queen-mirror-1"></script><script src="windmill/fish-art.js?v=kuwa-130-1"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={lostSouls:'잃어버린 영혼',homecoming:'집으로',nasrSea:'빈 나스르의 부탁',knightCanal:'타락한 기사들의 쉼터',tradeHarbor:'거대 무역항',volcanoIsland:'화산섬의 비밀',scientistIsland:'과학자들의 섬',witchIsland:'마녀의 섬',oceanLight:'대양을 가르는 빛',kuwaIsland:'쿠와섬의 비밀',glacierRoad:'빙하의 길',crystalCastle:'크리스탈성 정문',crystalGate:'크리스탈성 입구',ghostIsland:'유령섬',poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'로봇섬',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.

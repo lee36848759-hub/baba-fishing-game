@@ -22,7 +22,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
  // Rules 17 snapshot reel condition and wear reduction. Earlier tickets have
  // no reel condition and use full reel performance throughout the run.
  // Rules 18 trigger soul absorption from the fight state instead of bit 3.
- const rules=18,championChance=course?.championChance??.30,megaChance=.05;
+ // Rules 19 apply grade-specific instant landing limits to new fights.
+ const rules=19,championChance=course?.championChance??.30,megaChance=.05;
  const ultraChance=course?.ultraChance??RPG.ultraChance*2.5,rushMultiplier=course?.rushMultiplier??1.5;
  const rate=20, ticks=rate*duration, target=course?.target??6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
@@ -73,7 +74,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    if(cfg.championWear)g.championWear=(g.championWear||0)+RPG.championWear(fish);
    // Health and discovery are already frozen on the ticket. Rebuild the
    // other two wing bonuses with the rules in force when it was issued.
-   const encounter={...cfg.context,...fish,legacyWingRates:cfg.rules<8,legacyReeling:!(cfg.rules>=16)};
+   const encounter={...cfg.context,...fish,legacyWingRates:cfg.rules<8,legacyInstantLand:!(cfg.rules>=19),legacyReeling:!(cfg.rules>=16)};
    g.fight=RPG.fightStats(c,encounter);
    g.afterMiss=RPG.fightStats(c,encounter,true).reelMiss;
    const wind=RPG.stats(c,encounter).wind;
