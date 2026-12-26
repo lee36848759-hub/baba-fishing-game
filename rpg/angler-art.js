@@ -248,11 +248,14 @@ const BabaArt = (() => {
   usopp:   [[.45,.194,.106],[.446,.208,.073],[.50,.226,.11],[.415,.252,.132,.61],[.422,.23,.11,.60],[.406,.269,.14]],
   chopper: [[.524,.542,.483],[.492,.59,.54],[.48,.537,.455],[.484,.541,.463],[.475,.512,.445],[.44,.53,.464]]
  };
+ function headSocket(p){
+  return helmSockets[p.hero]?.[p.front?1:p.original?0:2+p.frame];
+ }
  function wearHelm(ctx,p,body,helmet,portrait=false){
   const {width:w,height:h,hero,front}=p;
   const small=hero==='chopper';
   const cell=front?1:p.original?0:2+p.frame;
-  const [u,v,cut,hand=1]=helmSockets[hero][cell];
+  const [u,v,cut,hand=1]=headSocket(p);
   ctx.save();ctx.translate(-w/2,-h*p.baseline);
   ctx.save();
   // Preserve the casting arm outside the old hat brim.
@@ -444,5 +447,5 @@ const BabaArt = (() => {
    {"foot":[0.5925,0.0287],"tilt":-0.0,"outlet":[0.325,0.385],"axle":[0.794,0.69],"neutral":[0.6845,1.1639]}
   ]}
  };
- return {image,ready,prime,material,tackleColor,silhouette,drawHelm,helmPortrait,lights,poses,reels};
+ return {image,ready,prime,material,tackleColor,silhouette,headSocket,drawHelm,helmPortrait,lights,poses,reels};
 })();

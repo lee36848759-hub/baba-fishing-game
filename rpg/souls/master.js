@@ -6,6 +6,9 @@ const MasterUI=(()=>{
  const noticed=new Set();
  const style=document.createElement('style');
  style.textContent=`
+ @media(min-width:681px),(orientation:landscape){
+  #rpgPanel[data-section="bag"] .roomActor.withMasterSeal{max-height:calc((97% - 40px) / var(--crew-height,1))}
+ }
  .masterTitle{font:bold 15px Georgia,serif;color:#ffdf82;text-shadow:0 1px 3px #170803,0 0 8px #ffb82f87;-webkit-text-stroke:.3px #582c0a}
  #rpgRows .masterSlot,#menu .modal .guidance{color:#fce6b2;border:1px solid #dab275;border-radius:10px;
   background:radial-gradient(ellipse at top left,#23516c,#12233d 76%);box-shadow:inset 0 0 0 2px #100b0855;
@@ -91,23 +94,62 @@ const MasterUI=(()=>{
   }
   ctx.closePath();ctx.fill();
  }
+ // Layer the engraved M into the original seal once. Fade the entire mark
+ // together at draw time, so the intersecting strokes stay translucent.
+ let medallion;
+ function masterSeal(){
+  if(medallion)return medallion;
+  const art=BABA.assets.polarSeal;
+  if(!art?.complete||!art.naturalWidth)return null;
+  const icon=document.createElement('canvas');
+  icon.width=icon.height=420;
+  const pen=icon.getContext('2d');
+  pen.drawImage(art,0,0,420,420);
+  // Deepen the blue enamel under the lettering, keeping the compass tips.
+  const shade=pen.createRadialGradient(213,216,48,213,216,127);
+  shade.addColorStop(0,'#021436ef');shade.addColorStop(.68,'#071c46c9');shade.addColorStop(1,'#06274a00');
+  pen.fillStyle=shade;pen.fillRect(0,0,420,420);
+  const m=new Path2D('M112 141H173L214 228L255 141H316V155L300 160V270L316 275V290H245V275L260 270V190L217 288H204L159 190V270L174 275V290H112V275L128 270V160L112 155Z');
+  pen.lineJoin='round';pen.strokeStyle='#05112c';pen.lineWidth=22;pen.stroke(m);
+  pen.strokeStyle='#864208';pen.lineWidth=9;pen.stroke(m);
+  const gold=pen.createLinearGradient(0,141,0,290);
+  gold.addColorStop(0,'#fffad8');gold.addColorStop(.36,'#ffd464');
+  gold.addColorStop(.57,'#fff6c1');gold.addColorStop(1,'#efa32b');
+  pen.fillStyle=gold;pen.fill(m);
+  pen.strokeStyle='#fff8c8';pen.lineWidth=4;pen.stroke(m);
+  medallion=icon;
+  return icon;
+ }
  function draw(ctx,c,p,time,reduced){
   check(c);if(!qualified)return;
-  const size=Math.min(32,Math.max(17,p.bodyHeight*.128)),t=reduced?0:time;
-  const x=p.x,y=Math.max(size*1.1,p.ground-p.lift-p.bodyHeight-size*.36);
+  const [u=.5,chin=0]=BabaArt.headSocket(p)||[];
+  let extent=p.bodyHeight;
+  if(p.height&&chin&&RPG.goods[c.hat]?.art==='overlordHelm'){
+   const rise=p.hero==='chopper'?.69:.266;
+   extent=Math.max(extent,p.height*(p.baseline-chin+rise));
+  }
+  const top=p.ground-p.lift-extent,t=reduced?0:time;
+  const size=Math.min(60,Math.max(36,p.bodyHeight*.235),Math.max(18,top-4));
+  const x=p.x+(u-.5)*(p.width||0),y=Math.max(1,top-size-Math.max(2,size*.055));
+  const icon=masterSeal(),alpha=ctx.globalAlpha;
   ctx.save();
-  ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.font='bold '+size+'px Georgia,serif';
-  ctx.lineJoin='round';ctx.strokeStyle='#2b180c';ctx.lineWidth=Math.max(2,size*.16);
-  ctx.strokeText('M',x,y);
-  const g=ctx.createLinearGradient(x-size*.24,y-size,x+size*.24,y);
-  g.addColorStop(0,'#fff0b6');g.addColorStop(.44+.24*Math.sin(2*t),'#fffce2');g.addColorStop(.78,'#f9ba2f');g.addColorStop(1,'#ffd770');
-  ctx.fillStyle=g;ctx.shadowColor='#f6b634';ctx.shadowBlur=6;ctx.fillText('M',x,y);
+  ctx.globalAlpha=alpha*.76;
+  ctx.shadowColor='#ffe69eaf';ctx.shadowBlur=4;
+  if(icon){
+   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   ctx.drawImage(icon,x-size*.51,y,size,size);
+  }else if(BABA.assets.polarSeal?.complete){
+   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+size*.52+'px Georgia,serif';
+   ctx.strokeStyle='#261936';ctx.lineWidth=2;ctx.strokeText('M',x,y+size*.53);
+   ctx.fillStyle='#ffdf82';ctx.fillText('M',x,y+size*.53);
+  }
   if(sealed){
-   ctx.fillStyle='#fff2ac';star(ctx,x+size*.75,y-size*.75,size*(.22+.06*Math.cos(t*3)));
+   ctx.shadowOffsetY=0;ctx.shadowColor='#f6b634';ctx.shadowBlur=6;ctx.fillStyle='#fff2ac';
+   if(icon)star(ctx,x+size*.31,y+size*.29,size*(.095+.025*Math.cos(t*3)));
    for(let i=0;i<12;i++){
     const a=(i*.618+t*.22)%1;
-    ctx.globalAlpha=.86*Math.sin(a*Math.PI);
-    star(ctx,x+(i%2?1:-1)*p.bodyHeight*(.19+.09*Math.sin(i*14+t)),p.ground-p.lift-p.bodyHeight*a,size*(.05+.08*a));
+    ctx.globalAlpha=alpha*.86*Math.sin(a*Math.PI);
+    star(ctx,p.x+(i%2?1:-1)*p.bodyHeight*(.19+.09*Math.sin(i*14+t)),p.ground-p.lift-p.bodyHeight*a,size*(.025+.04*a));
    }
   }
   ctx.restore();
