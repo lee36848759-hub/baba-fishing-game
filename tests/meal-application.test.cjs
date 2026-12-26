@@ -87,8 +87,8 @@ test('only applied flatfish and herring affect the catch size and treasure rolls
   assert.equal(trip(sizeDraws).large, true);
   trade('pauseMeal', 'flatfish');
   assert.equal(trip(sizeDraws).large, false);
-  // Same treasure draw falls on opposite sides of the first accessory cutoff.
-  const lootDraws = [0.9, 0.5, 0.9, 0.5, 0.0022];
+  // The draw lies between the plain (0.15%) and herring (0.18%) cutoffs.
+  const lootDraws = [0.9, 0.5, 0.9, 0.5, 0.00165];
   trade('meal', 'herring');
   trade('chooseMeal', 'herring');
   assert.equal(trip(lootDraws).drop, 'a0');

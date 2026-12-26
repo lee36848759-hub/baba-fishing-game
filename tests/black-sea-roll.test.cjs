@@ -173,7 +173,7 @@ test('road bosses keep native loot tables but apply the level 85 reduction only 
   const loot = f => [f.drop, f.extraDrop, f.kingdomDrops, f.papaPass, f.coinBag, f.announce];
   for (const [index, name] of bosses.entries()) {
     const source = blackRoadSources[name];
-    for (const draw of [0, .0003, .003, .016, .03, .049, .07, .099, .101, .2, .31, .49, .51, .55, .8]) {
+    for (const draw of [0, .0003, .003, .016, .03, .04124, .04126, .049, .07, .08249, .08251, .099, .101, .2, .234374, .234376, .31, .49, .51, .55, .8]) {
       const { fish } = trip(85).roll('blackRoad', [0, select(index, bosses.length)], draw);
       const native = [0, 0.5];
       if (source === 'scylla') native.push(name === waters.scylla[1] ? 0 : 0.9);
@@ -184,14 +184,24 @@ test('road bosses keep native loot tables but apply the level 85 reduction only 
       if(source==='egghead'||source==='lighthouse'){
         const robot=source==='egghead',bossRate=robot?.3125:.1,point=robot?1:1.1;
         const bossItem=robot?'metalNecklace':'afterglowRod';
-        const ordinary=(1-bossRate)*point*3,find=1.25;
+        const gearFactor=.75,ordinary=(1-bossRate)*point*3*gearFactor,find=1.25;
         const lowAccessories=.0082*find;
         const highAccessories=(robot?0:.0008)*find;
         const empty=1-lowAccessories-highAccessories;
-        const start=bossRate*point+ordinary*(lowAccessories+highAccessories/2+empty*.0012*find);
+        const bossEnd=bossRate*point*gearFactor;
+        const start=bossEnd+ordinary*(lowAccessories+highAccessories/2+empty*.0012*find);
         const scrap=ordinary*empty*(.06-.0012)*find;
         const perJig=ordinary*empty*(1-.06*find)*.001*find;
-        if(draw<bossRate*point)expected.drop=bossItem;
+        if(draw<bossEnd)expected.drop=bossItem;
+        else if(draw<start){
+          const common=[['a0',.002],['a1',.0005],['a2',.0005],
+            ...['a3','a4','a5','a6','worldMap','threeBelt','medicineCase','ancientBook',
+              'crewDiary','chefKnife','strawHat','biscuitPouch','nectar'].map(id=>[id,.0004]),
+            ...(robot?[]:[['ambrosia'+(30+Math.floor(draw*21)),.0002],['hebeBlessing',.0002]]),
+            ['ancientrod0',empty*.0006],['ancientreel0',empty*.0006]];
+          let ticket=(draw-bossEnd)/(ordinary*find);
+          expected.drop=common.find(([,weight])=>(ticket-=weight)<0)[0];
+        }
         else if(draw>=start&&draw<start+scrap)expected.drop=draw<start+scrap/2?'rustRod':'rustReel';
         else if(draw>=start+scrap){
           const jig=Math.floor((draw-start-scrap)/perJig);
@@ -199,14 +209,14 @@ test('road bosses keep native loot tables but apply the level 85 reduction only 
         }
         if(robot&&draw>=.012)expected.extraDrop=null;
       }
-      const limits={blackKnightRod:.000495,blackKnightReel:.000495,blackKnightSpearTip:.000495,
-        secretScroll:.11,ancientRoyalCrown:.055,bladeNecklace:.055};
-      if(source==='egghead')for(const id of ['blackKnightRod','blackKnightReel'])limits[id]=.00045;
+      const limits={blackKnightRod:.00037125,blackKnightReel:.00037125,blackKnightSpearTip:.00037125,
+        secretScroll:.11,ancientRoyalCrown:.04125,bladeNecklace:.04125};
+      if(source==='egghead')for(const id of ['blackKnightRod','blackKnightReel'])limits[id]=.0003375;
       if(['egghead','kingdom','lighthouse'].includes(source)&&expected.kingdomDrops)
         expected.kingdomDrops=expected.kingdomDrops.filter(id=>draw<(limits[id]??1));
-      // Native royal relics mask the ordinary slot up to .11. On the road they
-      // stop at .055, so check the ordinary draw with the native relic rolls off.
-      if(source==='kingdom'&&draw>=.055&&draw<.11)
+      // Native royal relics mask the ordinary slot up to .0825. On the road they
+      // stop at .04125, so check the ordinary draw with the native relic rolls off.
+      if(source==='kingdom'&&draw>=.04125&&draw<.0825)
         expected.drop=trip(85).roll(source,[0,.5,.5,.5,.5,draw]).fish.drop;
       // Independent treasures use the selected point even for fish from Lv.1.
       if(expected.kingdomDrops)expected.kingdomDrops=expected.kingdomDrops.filter(id=>!RPG.cursedGear.includes(id)&&id!=='christopherRing');
@@ -245,7 +255,7 @@ test('45 armored fish start at large size and can upgrade to champion, plus a se
   }
 });
 
-test('black seahorse rolls each accessory at 10% but awards only one when both succeed', () => {
+test('black seahorse rolls each accessory at 7.5% but awards only one when both succeed', () => {
   function drops(choices, ring = false, tie = .9) {
     const setup = hero => { if (ring) hero.slots[0] = 'guardianRing30'; };
     const { calls } = trip(90, setup).roll('blackSea', [0]);
@@ -265,12 +275,12 @@ test('black seahorse rolls each accessory at 10% but awards only one when both s
     return [...fish.kingdomDrops];
   }
   const rewards=(...relics)=>['sapphireGem','sapphireGem',...relics,'forgeStone'];
-  assert.deepEqual(drops([.1, .1]), rewards());
-  assert.deepEqual(drops([.099999, 0, .1]), rewards('guardianRing30'));
-  assert.deepEqual(drops([.1, .099999, 0]), rewards('knightBelt5'));
+  assert.deepEqual(drops([.075001, .075001]), rewards());
+  assert.deepEqual(drops([.074999, 0, .075001]), rewards('guardianRing30'));
+  assert.deepEqual(drops([.075001, .074999, 0]), rewards('knightBelt5'));
   assert.deepEqual(drops([.01, .999999, .01, .999999], false, .499999), rewards('guardianRing60'));
   assert.deepEqual(drops([.01, .999999, .01, .999999], false, .5), rewards('knightBelt10'));
-  assert.deepEqual(drops([.129999, 0, .9], true), rewards('guardianRing30'));
-  assert.deepEqual(drops([.9, .129999, 0], true), rewards('knightBelt5'));
-  assert.deepEqual(drops([.130001, .130001], true), rewards());
+  assert.deepEqual(drops([.097499, 0, .9], true), rewards('guardianRing30'));
+  assert.deepEqual(drops([.9, .097499, 0], true), rewards('knightBelt5'));
+  assert.deepEqual(drops([.097501, .097501], true), rewards());
 });

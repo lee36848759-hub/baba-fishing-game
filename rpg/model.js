@@ -52,6 +52,12 @@ const RPG = (() => {
  // Preserve the earlier Lv.100+ bonus at the native point, including summons.
  // Double boss drops once more at every level, outside capped retention.
  const itemRate=(chance,factor=2)=>Math.min(1,chance*factor);
+ // Apply the balance adjustment once per equipment roll, after the previous
+ // rate caps. Quest items, crafting parts, encounter odds and passes are separate.
+ const equipmentFactor=.75,materialFactor=1.5;
+ const gearRate=(chance,factor=2)=>itemRate(chance,factor)*equipmentFactor;
+ const materialRate=chance=>itemRate(chance,materialFactor);
+ const materialCount=draw=>draw<.5?3:2;
  const nativeBossRate=(loc,rate,boss)=>boss&&pointLevels[loc]>=100?itemRate(rate):rate;
  const bossDropFactor=boss=>boss?2:1;
  const bossItemChance=(loc,rate,boss=true)=>itemRate(nativeBossRate(loc,rate,boss),bossDropFactor(boss));
@@ -76,8 +82,8 @@ const RPG = (() => {
  const timedTrial=loc=>loc==='darkSea'||loc==='oceanLight';
  const cursedGear=Object.freeze(['cursedRod','cursedReel','cursedRing']);
  const cursedPoint=loc=>loc!=='nasrSea'&&pointLevels[loc]>=10;
- const cursedRate=itemRate(.0003);
- const christopherRate=itemRate(.0003);
+ const cursedRate=gearRate(.0003);
+ const christopherRate=gearRate(.0003);
  const independentDropChance=(rate,loc,bonus)=>rate*cappedTreasureBonus(bonus)*pointDropBonus(loc)*(loc==='dreamIsland'?2:1);
  function christopherRingChance(loc,bonus=1){
   if(!pointLevels[loc]||loc==='nasrSea')return 0;
@@ -104,12 +110,16 @@ const RPG = (() => {
  };
  function rollGemDrops(loc,rand=Math.random,factor=2){
   const rule=Object.hasOwn(gemDropRules,loc)?gemDropRules[loc]:null;
-  if(!rule||rand()>=itemRate(rule.chance*pointDropBonus(loc),factor))return [];
-  // Independent draws allow either two different gems or two of the same gem.
-  return Array.from({length:2},()=>rule.pool[Math.floor(rand()*rule.pool.length)]);
+  if(!rule)return [];
+  const chance=materialRate(itemRate(rule.chance*pointDropBonus(loc),factor));
+  const draw=rand();
+  if(draw>=chance)return [];
+  // The two halves of the successful interval are equally likely even at 100%.
+  // Each piece uses the same regional pool, including tranium on the island.
+  return Array.from({length:materialCount(draw/chance)},()=>rule.pool[Math.floor(rand()*rule.pool.length)]);
  }
- // The island can draw two tranium pieces and no gem. Count only discoveries
- // with at least one gem. Points without a gem table use the first gem point.
+ // Forge stones use the original two-draw discovery baseline. Increasing the
+ // size of gem bundles must not compound their separate rate adjustment.
  function forgeStoneChance(loc){
   if(loc==='nasrSea')return 0;
   const source=Object.hasOwn(gemDropRules,loc)?loc:'kingdom';
@@ -117,7 +127,7 @@ const RPG = (() => {
   const nonGem=pool.filter(id=>!Object.hasOwn(gemNames,id)).length/pool.length;
   const discovery=Math.min(1,chance*pointDropBonus(source))*(1-nonGem**2);
   // Use the old discovery rate; scaling it upstream would compound the bonus.
-  return itemRate(Math.round((discovery+.03)*1e9)/1e9);
+  return materialRate(itemRate(Math.round((discovery+.03)*1e9)/1e9));
  }
  const knightForgeCost=5000;
  const kingdomRecipe={rustReel:1,secretScroll:1,diamondGem:5,emeraldGem:5,rubyGem:5,tungstenGem:5};
@@ -365,14 +375,14 @@ const RPG = (() => {
    fields:['canalLimit','canalRush','canalDrag','guard','shedSeconds'],
    ranges:[[20,40],[15,35],[15,35],[10,20],[2,5]],
    describe:g=>'로드 버티기 한도 +'+g.canalLimit+'% · 돌진 중 장력 증가량 −'+g.canalRush+'% · 드랙 거리 증가량 −'+g.canalDrag+'% · 카운터 무효 확률 '+g.guard+'% · 탈피 · 파이팅당 1회 스턴·속박 해제 후 '+g.shedSeconds+'초간 면역'},
-  pearlNecklace:{name:'진주목걸이',type:'acc',dropChance:itemRate(.0015),
+  pearlNecklace:{name:'진주목걸이',type:'acc',dropChance:gearRate(.0015),
    fields:['canalHealth','canalHeal','find','blessing'],ranges:[[20,40],[10,20],[30,70],[30,50]],
    describe:g=>'최대 체력 +'+g.canalHealth+'% · 10초마다 체력 '+g.canalHeal+' 회복 · 보물 발견 +'+g.find+'% · 진주의 축복 · 체력 30% 이하에서 최대 체력의 '+g.blessing+'% 회복 (파이팅당 1회)'},
-  ancientKnightRing:{name:'고대기사의 반지',type:'acc',dropChance:itemRate(.001),
+  ancientKnightRing:{name:'고대기사의 반지',type:'acc',dropChance:gearRate(.001),
    fields:['canalHook','maxBoost','canalMaxRecovery','guard','strike'],
    ranges:[[15,35],[70,130],[20,40],[10,20],[5,15]],
    describe:g=>'후킹 +'+g.canalHook+'%p · 파워후킹 MAX 확률 +'+g.maxBoost+'% · MAX 회수 거리 +'+g.canalMaxRecovery+'% · 카운터 무효 확률 '+g.guard+'% · 기사의 일격 · MAX 적중 시 '+g.strike+'% 확률로 회수 거리 2배'},
-  overlordHelm:{name:'패왕의 투구',type:'hat',dropChance:itemRate(.0005),
+  overlordHelm:{name:'패왕의 투구',type:'hat',dropChance:gearRate(.0005),
    fields:['canalHealth','canalWind','maxBoost','guard','maxCap','firstRush'],
    ranges:[[20,40],[15,35],[70,130],[10,20],[1,3],[20,40]],
    describe:g=>'최대 체력 +'+g.canalHealth+'% · 릴링 +'+g.canalWind+'% · 파워후킹 MAX 확률 +'+g.maxBoost+'% · 카운터 무효 확률 '+g.guard+'% · MAX 확률 상한 +'+g.maxCap+'%p · 패왕의 위압 · 첫 돌진력 −'+g.firstRush+'%'}
@@ -640,7 +650,7 @@ const RPG = (() => {
  goods.tranium={name:'트라니륨',type:'part',level:1,price:0,effect:'후손들의 섬 일반 낚시에서만 획득 · 왕국의 집성 로드·릴과 학자의 텅스텐 지그 제작 시 장비당 20개 · 모비돈의 심장 릴 제작 시 '+mobidonRecipe.tranium+'개 · 상점 구매·판매 불가'};
  for(const [id,name] of Object.entries({whiteQuartz:'백수정',blackQuartz:'흑수정',amethyst:'자수정',roseQuartz:'장미수정'})){
   goods[id]={name,type:'part',art:id,level:1,price:0,
-   effect:'크리스탈성 뿔고래 낚시로 획득 · 크리스탈 연구실 제작 재료 · 로드 '+crystalRecipes.crystalRod[id]+'개 / 릴 '+crystalRecipes.crystalReel[id]+'개 · 상점 구매·판매 불가'};
+   effect:'크리스탈성 뿔고래 한 마리당 수정 4종 중 무작위로 총 2~3개 · 크리스탈 연구실 제작 재료 · 로드 '+crystalRecipes.crystalRod[id]+'개 / 릴 '+crystalRecipes.crystalReel[id]+'개 · 상점 구매·판매 불가'};
  }
  function registerGuardAccessory(id,name,stats){
   const [min,max]=castleGuardRanges[id];
@@ -687,7 +697,7 @@ const RPG = (() => {
  goods.ignionHat.maxBoost=75;
  const soulGear=Object.freeze(['soulHat','soulShirt','soulPants','soulBoots']);
  const soulSetEffect='4종 착용 시 천사 의상 적용 · 백금빛 오로라 · 파워후킹 MAX 확률 +100% · MAX 상한 +4%p';
- const soulRules=Object.freeze({rosaryChance:itemRate(.01),pieceChance:itemRate(.001)});
+ const soulRules=Object.freeze({rosaryChance:itemRate(.01),pieceChance:gearRate(.001)});
  const soulSet=c=>c?.hat==='soulHat'&&c.shirt==='soulShirt'&&c.pants==='soulPants'&&c.boots==='soulBoots';
  const soulForm=c=>soulSet(c)?(c.hero==='nami'||c.hero==='robin'?'ivory':'guardian'):null;
  for(const [id,type,name,effect] of [
@@ -783,9 +793,9 @@ const RPG = (() => {
  const hasSoulNecklace=c=>!!c?.slots?.some(id=>baseId(id)==='soulNecklace');
  const poseidonGear=Object.freeze(['poseidonShirt','poseidonPants','poseidonManica']);
  // The set has its own additional reduction. Common rewards never use this rate.
- const poseidonGearChance=itemRate(.003*pointTreasureRate('poseidonSea')*.5);
+ const poseidonGearChance=gearRate(.003*pointTreasureRate('poseidonSea')*.5);
  const darkRate=pointTreasureRate('darkSea');
- const darkLoot=Object.freeze({eclipseRing:itemRate(.01*darkRate),predatorNecklace:itemRate(.01*darkRate),fullMoonJig:itemRate(.005*darkRate)});
+ const darkLoot=Object.freeze({eclipseRing:gearRate(.01*darkRate),predatorNecklace:gearRate(.01*darkRate),fullMoonJig:gearRate(.005*darkRate)});
  const poseidonBlessing='해신의 가호 · 체력이 처음 30% 이하가 되면 최대 체력의 50% 즉시 회복 · 파이팅당 1회 (3연전 전체 1회)';
  const poseidonSetCount=c=>Number(hasShirt(c,'poseidonShirt'))+Number(c?.pants==='poseidonPants')+Number(!!c?.slots?.some(id=>baseId(id)==='poseidonManica'));
  const poseidonSet=c=>poseidonSetCount(c)===3;
@@ -2776,17 +2786,17 @@ const RPG = (() => {
     for(let i=exclusiveCount;i<weights.length;i++)weights[i][1]*=scale;
    }
   }
-  // Already full slots preserve their original normalization.
+  // Scale the final shared treasure table without renormalizing the removed
+  // weight back into another item, even when the original slot was full.
   let ticket=rand()*Math.max(1,total);
-  for(const [id,weight] of weights){ticket-=weight;if(ticket<0)return id;}
+  for(const [id,weight] of weights){ticket-=weight*equipmentFactor;if(ticket<0)return id;}
   return null;
  }
  const pointLengthLimits={fishing:60,rocks:100,deep:100};
  const megaChance=.02,ultraChance=.005;
  const ghostMegaChance=megaChance*5,ghostUltraChance=ultraChance*5;
- // Rare boss-only pieces now start at the 0.8% minimum,
- // including summoned bosses. Discovery applies once to the final base.
- const rareBossGearChance=.008;
+ // Native and summoned bosses use the same 0.6% per-piece base.
+ const rareBossGearChance=.008*equipmentFactor;
  const rareBossRoll=bonus=>rareBossGearChance*cappedTreasureBonus(bonus);
  const captainGearChance=rareBossGearChance,crystalGearChance=rareBossGearChance;
  function rushGrade(f,suffix=''){
@@ -2808,7 +2818,8 @@ const RPG = (() => {
   if(draw<2*chance)return rollGuardAccessory('museNecklace',rand);
   if(atCastle&&draw<3*chance)return rollGear(queenMirror,rand);
  }
- // Raw materials are not treasure. Each landed whale rolls independently.
+ // Roll each crystal separately so all four colours can be found more often.
+ const crystalFromRoll=draw=>draw<.4?'whiteQuartz':draw<.6?'blackQuartz':draw<.8?'amethyst':'roseQuartz';
  function rollCastleDrop(item,bonus,rand,factor=2){
   const pick=rand();
   if(item.boss){
@@ -2816,8 +2827,9 @@ const RPG = (() => {
    const kind=item.name==='라울'?'raulRing':'museNecklace';
    return rollGuardAccessory(kind,rand);
   }
-  const draw=pick/factor;
-  return draw<.2?'whiteQuartz':draw<.3?'blackQuartz':draw<.4?'amethyst':draw<.5?'roseQuartz':null;
+  const chance=materialRate(.5*factor);
+  if(pick>=chance)return null;
+  return crystalFromRoll(pick/chance);
  }
  function rollGuardAccessory(kind,rand){
   const [low,high]=castleGuardRanges[kind];
@@ -2981,7 +2993,7 @@ const RPG = (() => {
  }
  // Each race has one qualifying target. A single ticket holds the pair so
  // neither people nor practice rounds ever appear in the fish journal.
- const harborBeltChance=itemRate(bossItemChance('tradeHarbor',.05));
+ const harborBeltChance=gearRate(bossItemChance('tradeHarbor',.05));
  const harborRaceSeconds=Object.freeze({1:20,2:40});
  // Use the normal and champion-boss rates without creating extra fish.
  const harborDuelXp=Object.freeze({sailor:catchXp({boss:false,champion:false}),robinson:catchXp({boss:true,champion:true})});
@@ -3276,11 +3288,11 @@ const RPG = (() => {
   const lowLevelGear=equipTypes.includes(item.type)&&item.level<50;
   return keepChance*(treasure&&item.type!=='scrap'&&!lowLevelGear?treasureRate:1);
  }
- const oceanCompassChance=itemRate(.0005);
+ const oceanCompassChance=gearRate(.0005);
  // The timed trial freezes discovery at entry and draws independently per verified fish.
  function rollOceanLoot(config,rand=Math.random){
   const loc='oceanLight',id=commonAccessory(loc,rand()/cappedTreasureBonus(config.find??1));
-  return id&&rand()<itemRate(keepRate(id,.5*pointDropBonus(loc),pointTreasureRate(loc)))?[id]:[];
+  return id&&rand()<gearRate(keepRate(id,.5*pointDropBonus(loc),pointTreasureRate(loc)))?[id]:[];
  }
  function rollEncounter(c,loc,pools,profiles,rand,master,megaRand,road=null,forcedBoss=null,arena=road?.raid?'blackRoad':loc,bungman=false,home=false){
   const lv=level(c),pool=pools[loc],witch=arena==='witchIsland';
@@ -3361,7 +3373,10 @@ const RPG = (() => {
   const keep=(id,item=first)=>keepRate(id,nativeBossRate(loc,keepChance,item.boss),treasureRate);
   const factorFor=item=>nativeFactor*bossDropFactor(item.boss);
   const commonFactorFor=item=>factorFor(item)*bossCommonFactor(item.boss);
-  const award=(item,id,chance,factor=factorFor(item))=>rand()<itemRate(chance*keep(id,item),factor);
+  const award=(item,id,chance,factor=factorFor(item))=>{
+   const rate=goods[id]?.type==='part'?itemRate:gearRate;
+   return rand()<rate(chance*keep(id,item),factor);
+  };
   const awardCommon=(item,id,chance)=>award(item,id,chance,commonFactorFor(item));
   const lighthouseChance=cappedBossLootChance(.10*apparelFind);
   let override;
@@ -3441,7 +3456,7 @@ const RPG = (() => {
      if(rand()<gear.dropChance*bonus)(item.kingdomDrops??=[]).push(rollCanalItem(gear.art,rand));
     }
    }
-   if(kuwa&&rand()<itemRate(.0005*bonus))(item.kingdomDrops??=[]).push('kuwaTreasure');
+   if(kuwa&&rand()<gearRate(.0005*bonus))(item.kingdomDrops??=[]).push('kuwaTreasure');
    if(glacier&&item.boss)(item.kingdomDrops??=[]).push(...rollGlacierDrops(item,bonus,rand));
    // One independent roll on the catch ticket, unaffected by treasure boosts.
    if(loc==='scientistIsland'&&item.boss&&rand()<machineHeartChance)(item.kingdomDrops??=[]).push('machineHeart');
@@ -3452,7 +3467,12 @@ const RPG = (() => {
    if(castle){
     if(guards&&item===secondFish)continue;
     const piece=guards?rollCourtReward(bonus,rand,!home&&arena==='crystalCastle'):rollCastleDrop(item,bonus,rand,nativeFactor);
-    if(piece)(item.kingdomDrops??=[]).push(piece);
+    if(piece){
+     const drops=item.kingdomDrops??=[];
+     drops.push(piece);
+     const count=guards?1:materialCount(rand());
+     for(let i=1;i<count;i++)drops.push(crystalFromRoll(rand()));
+    }
    }else if(crystal&&item.boss){
     const piece=rollCrystalGear(bonus,rand);
     if(piece)(item.kingdomDrops??=[]).push(piece);
@@ -3460,7 +3480,7 @@ const RPG = (() => {
    if(blackSea&&item.boss){
     // These relics bypass retention, so scale their independent chances here.
     // Fix the option in the stock key before saving the catch for any retry.
-    const chance=itemRate(cappedBossLootChance(.05*bonus)*treasureRate,factorFor(item));
+    const chance=gearRate(cappedBossLootChance(.05*bonus)*treasureRate,factorFor(item));
     for(const [kind,{min,max}] of Object.entries(blackSeaRelics)){
      if(rand()<chance)item.kingdomDrops.push(kind+(min+Math.floor(rand()*(max-min+1))));
     }

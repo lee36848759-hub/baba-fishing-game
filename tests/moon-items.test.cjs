@@ -125,7 +125,7 @@ test('full moon jig increases the chance of unrecorded species from 20% to 30% o
   }
 });
 test('full moon jig scales the ordinary treasure candidate threshold by 1.5 exactly once',()=>{
-  for(const [jig,threshold] of [['j0',.002],['fullMoonJig',.003]]){
+  for(const [jig,threshold] of [['j0',.0015],['fullMoonJig',.00225]]){
     const {state,c}=player();
     c.jig=jig;
     for(const delta of [-1e-10,1e-10]){

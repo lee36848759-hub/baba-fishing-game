@@ -13,7 +13,7 @@ test('the same boss drop rules run in the browser, solo game and contest',()=>{
  }
 });
 
-test('first point preserves encounter and ordinary rates while raising boss common loot by 50%, including Santa',()=>{
+test('first point preserves encounters and cuts normal and boss gear rates by 25%, including Santa',()=>{
  const {RPG,waters,profiles}=runInNewContext(model+'\n'+read('rpg/fish.js')+'\n;({RPG,waters,profiles})');
  for(const santa of [false,true]){
   const state=RPG.fresh();
@@ -25,7 +25,7 @@ test('first point preserves encounter and ordinary rates while raising boss comm
   }
   const encounter=.00134; // Lv.1 with no boss-finding gear
   for(const boss of [false,true]){
-   const threshold=(boss?.0075:.002)*(santa?3:1);
+   const threshold=(boss?.0075:.002)*.75*(santa?3:1);
    for(const delta of [-1e-10,1e-10]){
     // Only the boss rolls for champion status at Lv.1.
     const draws=[encounter+(boss?-1e-10:1e-10),.5,.5,.5,...(boss?[.5]:[]),threshold+delta];

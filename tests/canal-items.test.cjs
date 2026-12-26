@@ -59,14 +59,14 @@ test('canal gear rolls independent fields, validates every saved option and surv
 
 test('ordinary canal hooks have three independent final chances, including both fish of a double hit',()=>{
  const {s,c}=setup();
- for(const [value,count] of [[.003,0],[.002999,1],[.002,1],[.001999,2],[.001,2],[.000999,3]]){
+ for(const [value,count] of [[.003*.75,0],[.002249,1],[.0015,1],[.001499,2],[.00075,2],[.000749,3]]){
   const ticket=draw(s,value);
   assert.ok(!ticket.boss);
   assert.deepEqual(canalLoot(ticket),min.slice(1,1+count));
   assert.ok(!ticket.kingdomDrops?.includes('serpentLeather'));
  }
  c.slots[0]=max[1];
- assert.deepEqual(canalLoot(draw(s,.0032)),min.slice(1,3));
+ assert.deepEqual(canalLoot(draw(s,.0024)),min.slice(1,3));
  c.slots[0]=null;
  c.jig='lureJig';c.bag.lureJig=1;
  const ticket=draw(s,0);

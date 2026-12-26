@@ -116,7 +116,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
  add(['queenMirror'],['crystalCastle'],{boss:'라울·뮤즈',native:false,
   extra:'크리스탈성에서 두 기사를 모두 잡으면 획득 가능 · 착용 Lv.'+RPG.queenMirror.level});
  for(const id of RPG.crystalMaterials){
-  add([id],['crystalCastle'],{native:false,extra:'뿔고래 한 마리당 수정 4종 중 1개 확정',
+  add([id],['crystalCastle'],{native:false,extra:'뿔고래 한 마리당 수정 4종 중 무작위로 총 2~3개 확정',
    use:'크리스탈 연구실 제작 재료 · 로드 '+RPG.crystalRecipes.crystalRod[id]+'개 / 릴 '+RPG.crystalRecipes.crystalReel[id]+'개'});
  }
  for(const [id,recipe] of Object.entries(RPG.crystalRecipes)){
@@ -169,7 +169,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
   add([id],['poseidonSea'],{extra:'첫 번째부터 세 번째까지 백옥빛 물고기를 낚을 때마다 획득 가능 · 착용 Lv.'+RPG.goods[id].level});
  }
  add(['fusionRod','fusionReel','scholarJig'],['descendantsSea'],{craft:'후손들의 섬 연구소 제작',
-  extra:'Lv.95부터 연구소에서만 제작 · 보석 6종 각 20개와 50,000코인 필요 · 트라니륨은 후손들의 섬에서 획득'});
+  extra:'Lv.95부터 연구소에서만 제작 · 보석 5종과 트라니륨 각 20개, 50,000코인 필요 · 트라니륨은 후손들의 섬에서 획득'});
 
  add(['rustRod','rustReel'],ordinary);
  add(Object.values(RPG.recipes).flat(),['egghead']);
@@ -180,11 +180,11 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
   const use=[RPG.kingdomRecipe[id]?'왕국기사의 릴·로드 조립':'왕국기사의 로드 조립','집성 장비·텅스텐 지그 제작 시 각 '+RPG.fusionRecipe[id]+'개'];
   if(RPG.mobidonRecipe[id])use.push('모비돈의 심장 릴 제작 시 '+RPG.mobidonRecipe[id]+'개');
   add([id],[...(id==='sapphireGem'?gate:kingdom),'ghostIsland'],{short:id==='sapphireGem'?fromGate:fromKingdom,
-   extra:'유령섬에서는 유령어의 보석주머니에서 획득 · '+alley,use:use.join(' · ')});
+   extra:'낚시로 발견 시 종류를 합해 2~3개 · 유령어의 보석주머니는 보석 3개 확정 · '+alley,use:use.join(' · ')});
  }
- add(['tranium'],['descendantsSea'],{extra:'일반 낚시로 획득 · 상점 구매·판매 불가',
+ add(['tranium'],['descendantsSea'],{extra:'낚시로 재료 발견 시 보석 5종과 트라니륨 중 무작위로 총 2~3개 · 상점 구매·판매 불가',
   use:'집성 장비·텅스텐 지그 제작 시 각 '+RPG.fusionRecipe.tranium+'개 · 모비돈의 심장 릴 제작 시 '+RPG.mobidonRecipe.tranium+'개'});
- add(['forgeStone'],dropPoints,{extra:timed+' · Mr.대장간 매입가 개당 '+RPG.forgeStoneSellPrice+'코인',use:'장비 강화 시 목표 강화 단계당 1개'});
+ add(['forgeStone'],dropPoints,{extra:'발견할 때마다 1개 · '+timed+' · Mr.대장간 매입가 개당 '+RPG.forgeStoneSellPrice+'코인',use:'장비 강화 시 목표 강화 단계당 1개'});
 
  function lookup(itemId){
   const id=RPG.canonicalAncient(RPG.baseId(itemId));

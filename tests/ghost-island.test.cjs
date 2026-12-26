@@ -46,7 +46,7 @@ test('mega threshold is five times the normal rate, a captain is always mega and
   assert.equal(roll(shoal(ticket),.099999).mega,true);
   assert.ok(!roll(shoal(ticket),.10).mega);
  }
- assert.equal(R.captainGearChance,.008);
+ assert.equal(R.captainGearChance,.006);
  for(const [i,id] of R.captainGear.entries()){
   const draw=(i+.5)*R.captainGearChance;
   assert.equal(R.rollCaptainGear(1,()=>draw),id);
@@ -55,9 +55,9 @@ test('mega threshold is five times the normal rate, a captain is always mega and
   assert.equal(captain.name,'해적선장');assert.ok(!captain.gemPouch);
   assert.deepEqual([...captain.kingdomDrops].filter(id=>R.captainGear.includes(id)),[id]);
  }
- assert.equal(R.rollCaptainGear(1,()=>.032),undefined);
- assert.equal(R.rollCaptainGear(2,()=>.0639999),'soulNecklace');
- assert.equal(R.rollCaptainGear(2,()=>.064),undefined);
+ assert.equal(R.rollCaptainGear(1,()=>.024),undefined);
+ assert.equal(R.rollCaptainGear(2,()=>.0479999),'soulNecklace');
+ assert.equal(R.rollCaptainGear(2,()=>.048),undefined);
 });
 
 test('a 1,000 kg ghost pays 200 coins and three gems with replacement, with no sale or price bonus',()=>{
@@ -116,13 +116,13 @@ function mixedPair(firstBoss){
  const {c,roll,s}=expedition();
  c.jig='lureJig';
  const pair=rand=>roll(rand,.5,firstBoss?'해적선장':null);
- const draw=i=>firstBoss?.05:(i===0?.99:.00045);
+ const draw=i=>firstBoss?.0375:(i===0?.99:.00045);
  let size=0;
  pair(()=>draw(size++));
  function cast(captain,curse,ring){
   // Captain equipment, cursed gear x2, ghost gems x3, Christopher's
   // ring x2 and forge stones x2. A single winning rare needs no tie draw.
-  const tail=[captain,...curse,.5,.5,.5,...ring,.80,.80];
+  const tail=[captain,...curse,.5,.5,.5,...ring,.90,.90];
   const prefix=size-tail.length;
   let at=0;
   const f=pair(()=>{
@@ -152,7 +152,7 @@ function mixedPair(firstBoss){
 }
 
 test('Lv.100 bonus odds follow the actual hook in a mixed pair, one rare roll at a time',()=>{
- for(const firstBoss of [false,true])for(const [pick,ordinary] of [[.0009,'cursedReel'],[.0015,'cursedRing'],[.00359999,null]]){
+ for(const firstBoss of [false,true])for(const [pick,ordinary] of [[.000675,'cursedReel'],[.001125,'cursedRing'],[.00269999,null]]){
   for(const hook of [0,1])for(const curse of [false,true]){
    const rare=[.99,.99],miss=[.99,.99];
    rare[hook]=pick;
@@ -174,29 +174,29 @@ test('a captain exclusive displaces all other equipment on either hook but prese
  }
 });
 
-test('the captain gains 50% on common rewards and caps the pass at one without changing discovery limits',()=>{
+test('the captain retains the boss bonus on reduced common gear and keeps the pass and discovery caps',()=>{
  const {roll}=expedition();
  for(const pick of [.959999,.96,1-Number.EPSILON]){
   assert.equal(roll(()=>pick,.5,'해적선장').papaPass,true);
  }
- // 0.2% base × 1.25 boss discovery × full retention × 2 global × 2 boss × 1.5.
- for(const [ticket,id] of [[.015-1e-12,'a0'],[.015+1e-12,'a1']]){
+ // 0.2% base × 1.25 boss discovery × full retention × 2 global × 2 boss × 1.5 × 0.75.
+ for(const [ticket,id] of [[.01125-1e-12,'a0'],[.01125+1e-12,'a1']]){
   const rolls=[.9,.9,.9,ticket];
   assert.equal(roll(()=>rolls.shift()??.9,.5,'해적선장').drop,id);
  }
  for(const bonus of [15,30]){
-  const end=.008*15*4;
+  const end=.006*15*4;
   assert.equal(R.rollCaptainGear(bonus,()=>end-1e-9),'soulNecklace');
   assert.equal(R.rollCaptainGear(bonus,()=>end),undefined);
  }
 });
 
-test('Santa triples each 0.8% captain piece once and leaves the encounter chance unchanged',()=>{
+test('Santa triples each 0.6% captain piece once and leaves the encounter chance unchanged',()=>{
  for(const parts of [[],['santaShirt'],['santaPants'],['santaShirt','santaPants']]){
   const {c,s,roll}=expedition();
   for(const id of parts){c.bag[id]=1;R.command(s,'equip',id)}
   assert.equal(R.bossChance(c,island),.01);
-  const rate=parts.length===2?.024:.008;
+  const rate=.006*(parts.length===2?3:1);
   for(const [i,id] of R.captainGear.entries()){
    for(const delta of [-1e-10,1e-10]){
     const f=roll(()=>(i+1)*rate+delta,.99,'해적선장');

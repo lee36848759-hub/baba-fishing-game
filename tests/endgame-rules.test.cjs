@@ -88,7 +88,7 @@ test('only the first successful personal rosary landing pays, and Michael needs 
 test('each hook rolls one bound piece, only all four change the appearance, and they outperform Captain gear',()=>{
  const {s,c,cast}=setup(195);
  c.jig='lureJig';
- assert.equal(RPG.soulRules.pieceChance,.002);
+ assert.equal(RPG.soulRules.pieceChance,.0015);
  for(const [i,id] of RPG.soulGear.entries()){
   const f=cast(sky,(i+.5)*RPG.soulRules.pieceChance);
   for(const fish of RPG.landedFish(f)){
@@ -97,7 +97,7 @@ test('each hook rolls one bound piece, only all four change the appearance, and 
   RPG.land(s,f);assert.equal(c.bag[id],2);
   assert.equal(RPG.requestKey(id),null);assert.equal(RPG.grantItemKey(id,1),null);
  }
- assert.ok(!cast(sky,.008).kingdomDrops?.some(id=>RPG.soulGear.includes(id)));
+ assert.ok(!cast(sky,.006).kingdomDrops?.some(id=>RPG.soulGear.includes(id)));
  delete c.wing;c.jig='j0';c.condition={rod:100,reel:100};
  const base=RPG.rodLimit(c),health=RPG.stats(c).maxHealth;
  const captain={...c};
@@ -144,7 +144,7 @@ test('Homecoming uses each native school, preserves its point journal and settle
   assert.equal(c.xp-before,RPG.catchXp(f));
  }
  c.jig='lureJig';
- const pair=visit(cast,sky,.005);
+ const pair=visit(cast,sky,.00375);
  assert.ok(pair.doubleHit&&pair.ultra&&pair.secondFish.ultra&&!pair.angelRosary);
  RPG.land(s,pair);
  assert.equal(c.bag.soulPants,2);
@@ -152,7 +152,7 @@ test('Homecoming uses each native school, preserves its point journal and settle
  assert.ok(c.bag.moonScale);
  // Opening Ocean pair with a ring draw between ordinary and boss odds.
  const rolls=[.99,.5,.18];
- const ocean=cast(home,()=>rolls.shift()??.0008,null,null,{homecoming:waters.homecoming,oceanLight:waters.oceanLight});
+ const ocean=cast(home,()=>rolls.shift()??.0006,null,null,{homecoming:waters.homecoming,oceanLight:waters.oceanLight});
  assert.ok(ocean.doubleHit);
  for(const item of RPG.landedFish(ocean)){
   assert.equal(item.boss,false);
@@ -187,7 +187,7 @@ test('all native bosses including the guard pair can be drawn naturally and keep
   const f=cast(home,draw,waters.volcanoIsland[0]);
   assert.equal(f.kingdomDrops.filter(id=>id==='smithHammer').length,+(draw<.24));
  }
- for(const [draw,id] of [[.00799999,'captainHat'],[.008,'captainJacket'],[.03199999,'soulNecklace'],[.032,null]]){
+ for(const [draw,id] of [[.00599999,'captainHat'],[.006,'captainJacket'],[.02399999,'soulNecklace'],[.024,null]]){
   const f=cast(home,draw,waters.ghostIsland[0]);
   assert.equal(f.homeSource,'ghostIsland');
   assert.deepEqual([...(f.kingdomDrops||[])].filter(k=>RPG.captainGear.includes(k)),id?[id]:[]);
@@ -195,7 +195,7 @@ test('all native bosses including the guard pair can be drawn naturally and keep
  assert.ok(!cast(home,.03).boss);
 });
 
-test('the 0.8% exclusive floor precedes Santa in native waters, Witch Island and Homecoming',()=>{
+test('the 0.6% exclusive base rate precedes Santa in native waters, Witch Island and Homecoming',()=>{
  // The castle pair shares one draw, regardless of which guard appears first.
  const court=['raulRing','museNecklace','queenMirror'];
  for(const [source,boss,catalog] of [
@@ -209,7 +209,7 @@ test('the 0.8% exclusive floor precedes Santa in native waters, Witch Island and
   const {s,c,cast}=setup();
   c.soulQuest='claimed';s.crystalGateUnlocked=true;
   if(santa)for(const id of ['santaShirt','santaPants']){c.bag[id]=1;RPG.command(s,'equip',id)}
-  const rate=santa?.024:.008;
+  const rate=.006*(santa?3:1);
   const items=source==='crystalCastle'&&point!==source?court.slice(0,2):catalog;
   for(const [i,id] of items.entries())for(const delta of [-1e-10,1e-10]){
    const f=cast(point,(i+1)*rate+delta,boss);

@@ -41,7 +41,7 @@ test('a +37% reel improves all five private treasure draws, not the number of sc
   near(run.config.cursedFind,run.config.find);
   run.c.reel=null;
   const stone=R.forgeStoneChance('darkSea');
-  const draws=[.0136,.0136,.0068,.0024,.0008,stone-1e-7,stone,stone,stone,stone,stone];
+  const draws=[.0102,.0102,.0051,.0018,.0006,stone-1e-7,stone,stone,stone,stone,stone];
   const result=finish(run,6,()=>{assert.ok(draws.length);return draws.shift()});
   assert.equal(draws.length,0);
   assert.deepEqual([...result.darkDrops],reel?['eclipseRing','predatorNecklace','fullMoonJig','cursedRing','christopherRing']:[]);

@@ -97,7 +97,7 @@ test('forge and lab enhance only positive bonuses, with the penalty shown in the
 });
 test('per-piece weights start at the rocks and respect the selected point and discovery bonuses',()=>{
  const rate=R.cursedRate;
- assert.equal(rate,.0006);
+ assert.equal(rate,.00045);
  for(const loc of Object.keys(waters)){
   assert.equal(R.cursedPoint(loc),loc!=='fishing',loc);
   if(loc==='fishing'){

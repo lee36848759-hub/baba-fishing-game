@@ -29,13 +29,13 @@ test('the shared Christopher ring icon is a transparent WebP',()=>{
  assert.equal(icon.toString('ascii',8,16),'WEBPVP8X');
  assert.ok(icon[20]&0x10,'WebP alpha channel');
 });
-test('the 0.06% ring roll coexists with ordinary rewards and is settled once per fight',()=>{
+test('the 0.045% ring roll coexists with ordinary rewards and is settled once per fight',()=>{
  assert.ok(waters.fishing&&waters.darkSea&&waters.ghostIsland&&waters.crystalGate);
- assert.equal(R.christopherRate,.0006);
+ assert.equal(R.christopherRate,.00045);
  for(const loc of Object.keys(waters)){
   const factor=loc==='dreamIsland'?2.2:['kingdom','lighthouse','sunkenGate','blackSea','descendantsSea'].includes(loc)?1.1:1;
   for(const bonus of [1,2,16]){
-   const expected=.0006*factor*Math.min(15,bonus);
+   const expected=.00045*factor*Math.min(15,bonus);
    assert.ok(Math.abs(R.christopherRingChance(loc,bonus)-expected)<1e-12,loc);
   }
   if(loc==='darkSea')continue;
@@ -67,7 +67,7 @@ test('each hook rolls separately at the ordinary or boosted boss boundary, befor
   const {s,c}=player(50);c.jig='lureJig';
   const cast=rand=>R.roll(s,'fishing',waters,profiles,rand,false,()=>.99);
   // A boss draw above the ring threshold keeps the control free of ties.
-  const opening=boss?.004:.02,threshold=boss?.0018:.0006;
+  const opening=boss?.004:.02,threshold=boss?.00135:.00045;
   let draws=0;cast(()=>{draws++;return opening});
   const queue=Array(draws-4).fill(opening).concat([threshold-a*1e-9,threshold-b*1e-9,.99,.99]);
   // The only extra draw breaks a tie between two successful boss hooks.

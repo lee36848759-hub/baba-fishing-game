@@ -124,7 +124,7 @@ test('both Santa pieces triple discovery once for common loot, lighthouse bosses
   // With the full set the combined weight exceeds one, so all weights scale together.
   const find=1.25*multiplier;
   const total=2.2*(1-(1-.10*multiplier)*(1-.009*find)*(1-.06*find)*(1-.003*find));
-  for(const [loc,item,base] of [['fishing','a0',.002],['lighthouse','afterglowRod',.22/Math.max(1,total)],['egghead','rodPart1',.012]]){
+  for(const [loc,item,base] of [['fishing','a0',.0015],['lighthouse','afterglowRod',.165/Math.max(1,total)],['egghead','rodPart1',.012]]){
    for(const delta of [-1e-8,1e-8]){
     const pick=base*multiplier+delta;
     const draws=[loc==='lighthouse'?0:.99,.5,.5,.5,.5,...(loc==='egghead'?[.9,pick,0]:[pick])];

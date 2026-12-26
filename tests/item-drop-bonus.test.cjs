@@ -14,6 +14,7 @@ const normalHighPoints = ['kingdom', 'lighthouse', 'sunkenGate'];
 const highPoints = [...normalHighPoints, 'dreamIsland'];
 const lowPoints = ['fishing', 'rocks', 'deep', 'windmill', 'mystery', 'scylla', 'egghead'];
 const EPSILON = 1e-12;
+const equipmentFactor = .75; // Applied once to the final pre-update gear odds.
 
 function roll(location, { boss = false, rewardDraws = [], fallback = 0, randomAt, configure } = {}) {
   const state = RPG.fresh();
@@ -61,7 +62,7 @@ function firstDrop(loc,pick,configure) {
   return roll(loc,{rewardDraws:[pick],configure}).fish.drop;
 }
 
-test('each common slot doubles its old final weights, including the fallback gear and jigs', () => {
+test('each common slot retains 75% of its final weight, including fallback gear and jigs', () => {
   for (const loc of [...normalHighPoints,'blackSea','descendantsSea']) {
     const high=!['kingdom','lighthouse'].includes(loc);
     const items=[['a0',.002],['a1',.0005],['a2',.0005],
@@ -76,42 +77,42 @@ test('each common slot doubles its old final weights, including the fallback gea
     for(const [id,weight] of items){
       const half=high&&['ambrosia30','hebeBlessing','heraclesRing'].includes(id);
       const start=end;
-      end+=weight*1.1*(half?.5:1);
+      end+=weight*1.1*(half?.5:1)*equipmentFactor;
       for(const p of [start+EPSILON,end-EPSILON])assert.equal(firstDrop(loc,p),id,loc+' '+id);
     }
     assert.equal(firstDrop(loc,end+EPSILON),null);
   }
 });
 
-test('level 50 still starts the high-point reduction after doubling',()=>{
+test('level 50 still starts the high-point reduction after gear rebalancing',()=>{
   const rod=RPG.goods.blackKnightRod;
   assert.equal(rod.level,50);
   try {
-    for(const [level,cutoff] of [[49,.00033],[50,.000165]]){
+    for(const [level,cutoff] of [[49,.0002475],[50,.00012375]]){
       rod.level=level;
       for(const draw of [cutoff-EPSILON,cutoff+EPSILON]){
         const fish=roll('sunkenGate',{fallback:draw}).fish;
         assert.equal(fish.kingdomDrops.includes('blackKnightRod'),draw<cutoff);
-        assert.equal(fish.kingdomDrops.includes('blackKnightReel'),draw<.000165);
+        assert.equal(fish.kingdomDrops.includes('blackKnightReel'),draw<.00012375);
       }
     }
   } finally {rod.level=50}
 });
 
-test('low points now award the full 0.2% common first slot', () => {
+test('low points award a 0.15% common first slot', () => {
   for(const loc of lowPoints){
-    assert.equal(firstDrop(loc,.002-EPSILON),'a0',loc);
-    assert.equal(firstDrop(loc,.002+EPSILON),'a1',loc);
+    assert.equal(firstDrop(loc,.0015-EPSILON),'a0',loc);
+    assert.equal(firstDrop(loc,.0015+EPSILON),'a1',loc);
   }
 });
 
-test('boss loot doubles after the native retention and high-point reduction',()=>{
+test('boss gear is reduced after native retention while scroll chances stay unchanged',()=>{
   // After the kingdom trio come cursed gear, ring and stone. At the gate,
   // the eye is followed by the rod scroll, gem pair and those three draws.
   for(const [location,id,threshold,fromEnd] of [
-    ['kingdom','secretScroll',.22,6],['kingdom','bladeNecklace',.11,5],
-    ['kingdom','ancientRoyalCrown',.11,4],['lighthouse','afterglowRod',.22],
-    ['sunkenGate','whaleEye',.033,8],
+    ['kingdom','secretScroll',.22,6],['kingdom','bladeNecklace',.0825,5],
+    ['kingdom','ancientRoyalCrown',.0825,4],['lighthouse','afterglowRod',.165],
+    ['sunkenGate','whaleEye',.02475,8],
   ])for(const draw of [threshold-EPSILON,threshold+EPSILON]){
     const options={boss:true,fallback:.99};
     const fish=fromEnd?isolatedDraw(location,options,fromEnd,draw):
@@ -122,20 +123,20 @@ test('boss loot doubles after the native retention and high-point reduction',()=
 
 test('a second-hook lighthouse boss keeps its rod odds and replaces only the successful shared equipment',()=>{
   // Each hook then rolls three weapons, a gem pair, cursed gear, a ring and a stone.
-  for(const draw of [.22-EPSILON,.22+EPSILON]){
-    const fish=isolatedDraw('lighthouse',mixedPair(.003),1+2*(3+3+3),draw);
+  for(const draw of [.165-EPSILON,.165+EPSILON]){
+    const fish=isolatedDraw('lighthouse',mixedPair(.003*equipmentFactor),1+2*(3+3+3),draw);
     assert.ok(fish.doubleHit&&!fish.boss&&fish.secondFish.boss);
-    assert.equal(fish.drop,draw<.22?null:'a2');
-    assert.equal(fish.announce,draw>=.22);
-    assert.equal(fish.extraDrop,draw<.22?'afterglowRod':null);
-    assert.deepEqual(equipment(fish),[draw<.22?'afterglowRod':'a2']);
+    assert.equal(fish.drop,draw<.165?null:'a2');
+    assert.equal(fish.announce,draw>=.165);
+    assert.equal(fish.extraDrop,draw<.165?'afterglowRod':null);
+    assert.deepEqual(equipment(fish),[draw<.165?'afterglowRod':'a2']);
   }
 });
 
-test('robot boss doubles the necklace and the independent parts roll',()=>{
-  for(const draw of [.625-EPSILON,.625+EPSILON]){
+test('robot boss necklace receives the gear reduction while parts keep their original roll',()=>{
+  for(const draw of [.46875-EPSILON,.46875+EPSILON]){
     const {fish}=roll('egghead',{boss:true,rewardDraws:[draw,.024-EPSILON,0],fallback:.99});
-    assert.equal(fish.drop,draw<.625?'metalNecklace':'a0');
+    assert.equal(fish.drop,draw<.46875?'metalNecklace':'a0');
     assert.equal(fish.extraDrop,'rodPart1');
   }
   const {fish}=roll('egghead',{boss:true,rewardDraws:[0,.024+EPSILON]});
@@ -154,8 +155,9 @@ test('a 50% common increase preserves the lighthouse rod even when the slot fill
     const pick=draw=>roll('lighthouse',{boss:true,configure,rewardDraws:[draw],fallback:.99}).fish.drop;
     const replace=.1*apparel,retained=2.2;
     const common=retained*(1-replace)*(1-(1-.009*find)*(1-.06*find)*(1-.003*find));
-    const rod=retained*replace/Math.max(1,retained*replace+common);
-    const room=Math.min(common*1.5,1-rod);
+    const originalRod=retained*replace/Math.max(1,retained*replace+common);
+    const rod=originalRod*equipmentFactor;
+    const room=Math.min(common*1.5,1-originalRod)*equipmentFactor;
     const scale=retained*(1-replace)*find*room/common;
     for(const [end,left,right] of [
       [rod,'afterglowRod','a0'],[rod+.002*scale,'a0','a1'],
@@ -165,7 +167,7 @@ test('a 50% common increase preserves the lighthouse rod even when the slot fill
       assert.equal(pick(end+EPSILON),right);
     }
     assert.equal(pick(rod+room-EPSILON),'poseidonShard');
-    if(rod+room<1-EPSILON)assert.equal(pick(rod+room+EPSILON),null);
+    assert.equal(pick(rod+room+EPSILON),null);
   }
 });
 
@@ -206,7 +208,7 @@ test('a kingdom boss chooses one exclusive over common gear and still awards eve
     RPG.land(state,fish);
     const bag=RPG.current(state).bag;
     for(const id of ids)assert.equal(bag[id],id===winner?1:undefined);
-    assert.equal(bag.diamondGem,2);
+    assert.equal(bag.diamondGem,3);
     assert.equal(bag.forgeStone,1);
     assert.equal(bag.secretScroll,1);
   }
@@ -248,8 +250,8 @@ test('landing older double catches reconciles each boss separately in the bag an
 
 test('each weapon uses its point-specific final rate once', () => {
   const groups = [
-    ...normalHighPoints.map(location => [location, location==='sunkenGate'?.000165:.00033, ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip']]),
-    ['dreamIsland', 0.00033, ['deepSeaRod', 'rainbowReel', 'blackKnightSpearTip']],
+    ...normalHighPoints.map(location => [location, location==='sunkenGate'?.00012375:.0002475, ['blackKnightRod', 'blackKnightReel', 'blackKnightSpearTip']]),
+    ['dreamIsland', 0.0002475, ['deepSeaRod', 'rainbowReel', 'blackKnightSpearTip']],
   ];
   for (const [location, chance, ids] of groups) for (const [draw, expected] of [[chance - EPSILON, true], [chance + EPSILON, false]]) {
     const { fish } = roll(location, { fallback: draw });
@@ -257,8 +259,8 @@ test('each weapon uses its point-specific final rate once', () => {
   }
 });
 
-test('Dream Island guardian relics share a 13.2 percent final roll', () => {
-  for (const [draw, expectedCount] of [[0.132 - EPSILON, 1], [0.132 + EPSILON, 0]]) {
+test('Dream Island guardian relics share a 9.9 percent final roll', () => {
+  for (const [draw, expectedCount] of [[0.099 - EPSILON, 1], [0.099 + EPSILON, 0]]) {
     const { fish } = roll('dreamIsland', { boss: true, fallback: draw });
     assert.equal(fish.kingdomDrops.filter(id => ['keeperFang', 'keeperScale'].includes(id)).length, expectedCount);
   }
@@ -266,8 +268,8 @@ test('Dream Island guardian relics share a 13.2 percent final roll', () => {
 
 test('the shared spear tip gets the boss bonus while Dream-only weapons retain their rates',()=>{
   // Three weapons, three gem draws, then cursed gear, ring and stone.
-  for(const [id,threshold,fromEnd] of [['deepSeaRod',.00066,9],['rainbowReel',.00066,8],['blackKnightSpearTip',.00099,7]]){
-    for(const draw of [.00066-EPSILON,.00066+EPSILON,.00099-EPSILON,.00099+EPSILON]){
+  for(const [id,threshold,fromEnd] of [['deepSeaRod',.000495,9],['rainbowReel',.000495,8],['blackKnightSpearTip',.0007425,7]]){
+    for(const draw of [.000495-EPSILON,.000495+EPSILON,.0007425-EPSILON,.0007425+EPSILON]){
       const fish=isolatedDraw('dreamIsland',{boss:true,fallback:.99},fromEnd,draw);
       assert.deepEqual(equipment(fish),draw<threshold?[id]:[],id);
     }
@@ -315,7 +317,7 @@ function rewardIntervals(pick) {
   return result;
 }
 
-test('Dream Island doubles every prior final weight, including fallback jigs and high-level gear', () => {
+test('Dream Island scales each prior final weight, including fallback jigs and high-level gear', () => {
   // These independently calculated acceptance values include the old 0.74%
   // primary table, 0.12% ancient / 6% scrap cutoff, and four 0.1% fallback jigs.
   const expected = new Map([
@@ -331,9 +333,9 @@ test('Dream Island doubles every prior final weight, including fallback jigs and
   let unclaimed=1;
   for(const [id,chance] of expected){
     if(!id)continue;
-    const doubled=chance*(['ambrosia30','hebeBlessing','heraclesRing','rainbowJig'].includes(id)?1:2);
-    unclaimed-=doubled;
-    expected.set(id,doubled);
+    const adjusted=chance*(['ambrosia30','hebeBlessing','heraclesRing','rainbowJig'].includes(id)?1:2)*equipmentFactor;
+    unclaimed-=adjusted;
+    expected.set(id,adjusted);
   }
   expected.set(null,unclaimed);
   const actual = rewardIntervals(draw=>firstDrop('dreamIsland',draw));
@@ -344,7 +346,7 @@ test('Dream Island doubles every prior final weight, including fallback jigs and
   }
 });
 
-test('a saturated treasure slot preserves relative weights and awards exactly one item',()=>{
+test('a saturated treasure slot preserves relative weights while leaving 25% empty',()=>{
   const configure=c=>{
     c.wing='wisdom';
     c.slots=['keeperScale','ambrosia50','metalNecklace','a2'];
@@ -352,13 +354,13 @@ test('a saturated treasure slot preserves relative weights and awards exactly on
     c.reel='forge7_fusionReel_250_70_50_60_60';
   };
   const intervals=rewardIntervals(draw=>firstDrop('dreamIsland',draw,configure));
-  assert.ok(!intervals.has(null));
   const chance=id=>intervals.get(id).chance;
+  assert.ok(Math.abs(chance(null)-.25)<1e-10);
   assert.ok(Math.abs(chance('a0')/chance('a1')-4)<1e-8);
   assert.ok(Math.abs(chance('rustRod')-chance('rustReel'))<1e-8);
 });
 
-test('high discovery guarantees exactly one guardian relic and preserves the guaranteed horn', () => {
+test('high discovery caps the guardian relic roll at 75% and preserves the guaranteed horn', () => {
   function configure(hero) {
     hero.wing = 'wisdom';
     hero.rod = 'forge7_fusionRod_2400_70_150_60_60';
@@ -366,11 +368,14 @@ test('high discovery guarantees exactly one guardian relic and preserves the gua
     hero.jig = 'rainbowJig';
     hero.slots = ['forge7_keeperScale', 'forge7_ambrosia50', 'forge7_metalNecklace', 'forge7_a2'];
   }
-  // After the relic choice come rod, reel, spear, the gem pair and three independent rolls.
-  const choiceIndex=roll('dreamIsland',{boss:true,configure,fallback:.99}).calls-10;
+  // After the relic roll come rod, reel, spear, the gem pair and three independent rolls.
+  const options={boss:true,configure,fallback:.99};
+  const relicIndex=roll('dreamIsland',options).calls-10;
+  const miss=isolatedDraw('dreamIsland',options,10,.75+EPSILON);
+  assert.ok(!miss.kingdomDrops.some(id=>['keeperFang','keeperScale'].includes(id)));
   for (const [draw, expected] of [[.5 - EPSILON, 'keeperFang'], [.5 + EPSILON, 'keeperScale']]) {
     const {fish}=roll('dreamIsland',{boss:true,configure,randomAt:(i,opening)=>
-      i===choiceIndex?draw:opening[i]??1-EPSILON});
+      i===relicIndex?.75-EPSILON:i===relicIndex+1?draw:opening[i]??1-EPSILON});
     assert.deepEqual([...fish.kingdomDrops].filter(id => ['keeperFang', 'keeperScale'].includes(id)), [expected]);
   }
   const {fish} = roll('sunkenGate', {boss: true, fallback: .99, configure});
@@ -383,12 +388,12 @@ test('health treasures follow point gates and retain the rolled ambrosia option 
     ids.forEach((id,i)=>{
       const high=['kingdom','lighthouse','sunkenGate'].includes(point);
       const base=point==='sunkenGate'&&i>=2?.0082+(.5*(i-2)+.25)*.0004:.0076+.0004*i;
-      const {fish}=roll(point,{rewardDraws:[base*(high?1.1:1),0]});
+      const {fish}=roll(point,{rewardDraws:[base*(high?1.1:1)*equipmentFactor,0]});
       if(i<eligible)assert.equal(fish.drop,id,point);
       else assert.ok(!ids.includes(fish.drop),point);
     });
   }
-  const {state,fish}=roll('kingdom',{rewardDraws:[.0084*1.1,0]});
+  const {state,fish}=roll('kingdom',{rewardDraws:[.0084*1.1*equipmentFactor,0]});
   RPG.land(state,fish);const hero=RPG.current(state);
   assert.equal(hero.bag.ambrosia30,1);RPG.command(state,'equip','ambrosia30',0);
   assert.equal(RPG.goods[hero.slots[0]].find,30);
@@ -458,7 +463,7 @@ test('all 21 ambrosia options are individually rolled and retained on landing, e
   }
   for (let i = 0; i < 1000 && seen.size < 21; i++) {
     const {state, fish} = roll('kingdom', {
-      rewardDraws: [.0084*1.1], randomAt: (i, opening) => opening[i] ?? next(),
+      rewardDraws: [.0084*1.1*equipmentFactor], randomAt: (i, opening) => opening[i] ?? next(),
     });
     if (!fish.drop) continue;
     const id = fish.drop;
@@ -506,9 +511,9 @@ test('only the boss hook receives the extra 50% on shared weapons on a mixed dou
   // Both hooks roll weapons and gems, the boss adds eye and scroll, and
   // each hook then rolls cursed gear, a ring and a stone.
   const ids=['blackKnightRod','blackKnightReel','blackKnightSpearTip'];
-  for(const [hook,threshold,start] of [[0,.000165,20],[1,.000495,14]]){
+  for(const [hook,threshold,start] of [[0,.00012375,20],[1,.00037125,14]]){
     for(const [offset,id] of ids.entries()){
-      for(const draw of [.000165-EPSILON,.000165+EPSILON,.000495-EPSILON,.000495+EPSILON]){
+      for(const draw of [.00012375-EPSILON,.00012375+EPSILON,.00037125-EPSILON,.00037125+EPSILON]){
         const fish=isolatedDraw('sunkenGate',mixedPair(),start-offset,draw);
         assert.ok(fish.doubleHit&&!fish.boss&&fish.secondFish.boss);
         assert.equal(RPG.landedFish(fish)[hook].kingdomDrops.includes(id),draw<threshold,id);
@@ -526,7 +531,7 @@ test('a mixed gate pair shares one equipment award across both hooks and keeps b
   RPG.land(state,fish);
   const bag=RPG.current(state).bag;
   assert.equal(bag.whaleEye,1);
-  assert.equal(bag.diamondGem,4);
+  assert.equal(bag.diamondGem,6);
   assert.equal(bag.forgeStone,2);
   assert.equal(bag.whiteHorn,1);
   assert.equal(bag.rodScroll,1);

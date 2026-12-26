@@ -82,7 +82,8 @@ test('landing Ocean Light fish credits inventory and leaves grade, book and pet 
 test('the timed common accessory draw keeps the entire candidate interval and caps discovery at 15x',()=>{
  const draw=(find,...rolls)=>Array.from(RPG.rollOceanLoot({find},()=>rolls.shift()));
  assert.deepEqual(draw(1,.00199,.50),['a0']);
- assert.deepEqual(draw(1,.002-1e-12,1-Number.EPSILON),['a0']);
+ assert.deepEqual(draw(1,.002-1e-12,.75-Number.EPSILON),['a0']);
+ assert.deepEqual(draw(1,.002-1e-12,.75),[]);
  assert.deepEqual(draw(1,.002,0),['a1']);
  assert.deepEqual(draw(1,.0047,0),['worldMap']);
  assert.deepEqual(draw(1,.8,0),[]);

@@ -54,47 +54,59 @@ test('neither fish in a double hit can become a boss, even on zero draws', () =>
     assert.equal(fish.boss, false);
     assert.equal(fish.champion, true);
     assert.equal(fish.name, waters[island][0]);
-    assert.equal(fish.kingdomDrops.filter(id => gems.includes(id)).length, 2);
+    assert.equal(fish.kingdomDrops.filter(id => gems.includes(id)).length, 3);
   }
 });
 
 test('tranium drops only on the island, at three times the weight of each existing gem', () => {
-  // Doubling the former 51.5328% discovery guarantees a pair, including at the highest draw.
   const highest = 1 - Number.EPSILON;
   assert.deepEqual([...RPG.rollGemDrops(island, () => highest)], ['tranium', 'tranium']);
-  // Enumerate both independent eight-way draws, including repeated gems.
-  const counts = {};
-  for (const [i,first] of pool.entries()) for (const [j,second] of pool.entries()) {
-    const draws = [highest, (i + .5) / 8, (j + .5) / 8];
-    const result = [...RPG.rollGemDrops(island, () => draws.shift())];
-    assert.deepEqual(result,[first,second]);
-    for (const id of result) counts[id] = (counts[id] || 0) + 1;
+  // Enumerate both possible bundle sizes, preserving all eight ticket weights on every draw.
+  for (const [discovery,size] of [[.5,2],[.5 - 1e-12,3]]) {
+    const counts = {};
+    for (let n = 0; n < pool.length ** size; n++) {
+      const indices = Array.from({length:size}, (_,i) => Math.floor(n / pool.length ** i) % pool.length);
+      const draws = [discovery, ...indices.map(i => (i + .5) / pool.length)];
+      const result = [...RPG.rollGemDrops(island, () => draws.shift())];
+      assert.deepEqual(result,indices.map(i => pool[i]));
+      assert.equal(draws.length,0);
+      for (const id of result) counts[id] = (counts[id] || 0) + 1;
+    }
+    for (const id of gems) assert.equal(counts.tranium, 3 * counts[id]);
   }
-  for (const id of gems) assert.equal(counts.tranium, 3 * counts[id]);
   for (const loc of Object.keys(waters)) if (loc !== island) {
     for (let i = 0; i < 40; i++) {
-      const draws = [0, i / 40, 1 - Number.EPSILON];
-      assert.ok(!RPG.rollGemDrops(loc, () => draws.shift()).includes('tranium'), loc);
+      const draws = [0, i / 40, 1 - Number.EPSILON, i / 40];
+      const result = [...RPG.rollGemDrops(loc, () => draws.shift())];
+      assert.ok(result.every(id => gems.includes(id)), loc);
     }
   }
 });
 
-test('ordinary catches persist a pair of tranium only on landing, with no treasure reroll', () => {
-  const { state, hero, roll } = angler();
-  let n = 0;
-  const calibration = angler().roll(() => { n++; return .25; });
-  assert.deepEqual([...calibration.kingdomDrops], ['rubyGem','rubyGem','forgeStone']);
-  const sequence = Array(n).fill(.25);
-  // Change only the two gem draws, keeping the series, ring and stone draws unchanged.
-  sequence.splice(-5, 2, .7, .99);
-  const fish = roll(() => sequence.shift() ?? .99);
-  assert.equal(fish.boss, false);
-  assert.deepEqual([...fish.kingdomDrops], ['tranium','tranium','forgeStone']);
-  assert.equal(hero.bag.tranium, undefined);
-  assert.equal(hero.bag.forgeStone, undefined);
-  RPG.land(state, fish);
-  assert.equal(hero.bag.tranium, 2);
-  assert.equal(hero.bag.forgeStone, 1);
+test('ordinary catches persist two or three tranium pieces only on landing, with no treasure reroll', () => {
+  for (const size of [2,3]) {
+    const { state, hero, roll } = angler();
+    const sample = size === 3 ? .25 : .55;
+    let n = 0;
+    const calibration = angler().roll(() => { n++; return sample; });
+    const expected = [...Array(size).fill('tranium'), 'forgeStone'];
+    assert.deepEqual([...calibration.kingdomDrops], [...Array(size).fill(size === 3 ? 'rubyGem' : 'sapphireGem'), 'forgeStone']);
+    const sequence = Array(n).fill(sample);
+    // The item draws precede the independent curse, ring and stone rolls.
+    sequence.splice(-3 - size, size, ...Array(size).fill(.99));
+    const fish = roll(() => {
+      assert.ok(sequence.length, 'no extra draws for tranium');
+      return sequence.shift();
+    });
+    assert.equal(sequence.length,0);
+    assert.equal(fish.boss, false);
+    assert.deepEqual([...fish.kingdomDrops], expected);
+    assert.equal(hero.bag.tranium, undefined);
+    assert.equal(hero.bag.forgeStone, undefined);
+    RPG.land(state, structuredClone(fish), () => assert.fail('unexpected landing roll'));
+    assert.equal(hero.bag.tranium, size);
+    assert.equal(hero.bag.forgeStone, 1);
+  }
 });
 
 test('tranium is a player-tradable assembly part, unavailable to all NPC purchase and sale commands', () => {

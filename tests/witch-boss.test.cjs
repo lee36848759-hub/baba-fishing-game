@@ -127,30 +127,30 @@ test('orb gear is no longer discarded after its native loot roll',()=>{
  }
 });
 
-test('the orb keeps the 0.8% captain rate and prioritizes the exclusive over a ring',()=>{
+test('the orb keeps the 0.6% captain rate and prioritizes the exclusive over a ring',()=>{
  const {cast}=setup();
  for(const point of [loc,'ghostIsland']){
-  const rate=.008;
+  const rate=.006;
   const drops=draw=>cast('해적선장',fixed(draw),fixed(.5),point).kingdomDrops||[];
   const pieces=draw=>[...drops(draw)].filter(id=>RPG.captainGear.includes(id));
   assert.deepEqual(pieces(rate-1e-9),['captainHat']);
   assert.deepEqual(pieces(rate),['captainJacket']);
   assert.deepEqual(pieces(4*rate),[]);
-  assert.ok(!drops(.0036-1e-10).includes('christopherRing'));
+  assert.ok(!drops(.0027-1e-10).includes('christopherRing'));
   // No captain or curse roll here. Target just the ring before the stone.
   let count=0;cast('해적선장',()=>{count++;return .9},fixed(.5),point);
   for(const delta of [-1e-10,1e-10]){
    let i=0;
-   const ticket=cast('해적선장',()=>++i===count-1?.0036+delta:.9,fixed(.5),point);
+   const ticket=cast('해적선장',()=>++i===count-1?.0027+delta:.9,fixed(.5),point);
    assert.equal(!!ticket.kingdomDrops?.includes('christopherRing'),delta<0);
   }
  }
 });
 
-test('the orb and native glass whale both give each item a 0.8% base rate',()=>{
+test('the orb and native glass whale both give each item a 0.6% base rate',()=>{
  const {cast}=setup();
  for(const point of [loc,'crystalGate']){
-  const rate=.008;
+  const rate=.006;
   const pieces=draw=>[...(cast('유리 고래',fixed(draw),fixed(.5),point).kingdomDrops||[])]
    .filter(id=>RPG.crystalGear.includes(id.split('_')[0]));
   assert.deepEqual(pieces(rate-1e-9),['crystalTiara_5']);

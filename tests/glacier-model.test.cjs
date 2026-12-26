@@ -51,7 +51,7 @@ test('two equally likely Ultra bosses have distinct attacks and separate materia
   ['흰긴수염고래','whaleBaleen','whaleWing',1.5,14]
  ]){
   for(const boost of [1,9,15,30]){
-   const cutoff=.008*Math.min(15,boost);
+   const cutoff=.006*Math.min(15,boost);
    const roll=x=>[...RPG.rollGlacierDrops({boss:true,name},boost,()=>x)];
    assert.deepEqual(roll(cutoff),[part]);
    assert.deepEqual(roll(cutoff-1e-8),[part,acc]);

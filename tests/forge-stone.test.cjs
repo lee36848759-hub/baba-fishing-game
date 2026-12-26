@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 const read=p=>require('node:fs').readFileSync(__dirname+'/../'+p,'utf8');
 const {RPG,waters,profiles,PoseidonChain}=vm.runInNewContext(
  ['model','fish','dark/species','dark/engine','poseidon/species','poseidon/chain'].map(p=>read('rpg/'+p+'.js')).join('\n')+';({RPG,waters,profiles,PoseidonChain})');
-const rates={kingdom:.588,lighthouse:.588,sunkenGate:.70416,dreamIsland:1,blackSea:.70416,descendantsSea:.94572};
+const previousRates={kingdom:.588,lighthouse:.588,sunkenGate:.70416,dreamIsland:1,blackSea:.70416,descendantsSea:.94572};
 const stones=f=>(f.kingdomDrops||[]).filter(k=>k==='forgeStone').length;
 function cast(loc,finish=[],jig='j0',opening=0){
  const s=RPG.fresh();RPG.command(s,'create','nami');const c=RPG.current(s);
@@ -18,10 +18,10 @@ function cast(loc,finish=[],jig='j0',opening=0){
  assert.equal(c.bag.forgeStone,undefined);
  return {s,c,f};
 }
-test('forge stone chances double after adding the three percentage points and cap at 100%',()=>{
+test('forge stone rates rise 50% once from the pre-update rates and cap at 100%',()=>{
  for(const loc of Object.keys(waters)){
   if(loc==='blackRoad')continue;
-  const threshold=rates[loc]??.588;
+  const threshold=Math.min(1,(previousRates[loc]??.588)*1.5);
   assert.equal(RPG.forgeStoneChance(loc),threshold,loc);
   if(loc==='darkSea')continue;
   for(const n of threshold===1?[1]:[0,1]){
@@ -33,7 +33,7 @@ test('forge stone chances double after adding the three percentage points and ca
   }
  }
 });
-test('doubling the boss chance guarantees exactly one stone per hook',()=>{
+test('boss scaling still guarantees exactly one stone per hook',()=>{
  for(const loc of ['fishing','rocks','deep','windmill','mystery','scylla','egghead','kingdom','lighthouse','sunkenGate','dreamIsland','blackSea']){
   const {s,c,f}=cast(loc,[1-Number.EPSILON,1-Number.EPSILON],'lureJig');
   assert.ok(f.doubleHit&&f.boss&&f.secondFish.boss,loc);
@@ -41,7 +41,7 @@ test('doubling the boss chance guarantees exactly one stone per hook',()=>{
   RPG.land(s,f);assert.equal(c.bag.forgeStone,2,loc);
  }
 });
-test('a stone can drop on either or both fish without replacing either gem pair',()=>{
+test('a stone can drop on either or both fish without replacing either three-gem reward',()=>{
  for(const values of [[0,.99],[.99,0],[0,0],[.99,.99]]){
   const {s,c,f}=cast('kingdom',values,'lureJig',.02);
   assert.equal(f.doubleHit,true);
@@ -50,7 +50,7 @@ test('a stone can drop on either or both fish without replacing either gem pair'
   for(let i=0;i<2;i++)assert.equal(stones(pair[i]),Number(values[i]===0));
   RPG.land(s,f);
   assert.equal(c.bag.forgeStone??0,values.filter(x=>!x).length);
-  assert.equal(c.bag.diamondGem,4);
+  assert.equal(c.bag.diamondGem,6);
  }
  assert.equal(RPG.newsItem('forgeStone'),false);
 });

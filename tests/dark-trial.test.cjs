@@ -318,10 +318,10 @@ test('gear thresholds are applied independently, including the full moon bonus, 
     assert.equal(rolls.length,0);assert.equal(res.moonScales,1);
     return [...res.darkDrops];
   };
-  assert.deepEqual(await run('j0',[.01,.009999,.005]),['predatorNecklace']);
-  assert.deepEqual(await run('j0',[.009999,.01,.004999]),['eclipseRing','fullMoonJig']);
-  assert.deepEqual(await run('fullMoonJig',[.014999,.015,.007499]),['eclipseRing','fullMoonJig']);
-  assert.deepEqual(await run('fullMoonJig',[.015,.014999,.0075]),['predatorNecklace']);
+  assert.deepEqual(await run('j0',[.0075,.007499,.00375]),['predatorNecklace']);
+  assert.deepEqual(await run('j0',[.007499,.0075,.003749]),['eclipseRing','fullMoonJig']);
+  assert.deepEqual(await run('fullMoonJig',[.011249,.01125,.005624]),['eclipseRing','fullMoonJig']);
+  assert.deepEqual(await run('fullMoonJig',[.01125,.011249,.005625]),['predatorNecklace']);
 });
 
 test('ring and necklace affect dark fights only on the matching input and at the 30% boundary',async()=>{

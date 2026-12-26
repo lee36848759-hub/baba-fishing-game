@@ -163,7 +163,9 @@ test('actual edge code enforces sequential checkpoints, one ticket, one pair of 
    return {data};
   }
  };
- for(const [i,p] of [.40,.39999].entries()){
+ const beltRate=.40*.75;
+ assert.equal(M.harborBeltChance,beltRate);
+ for(const [i,p] of [beltRate,beltRate-1e-8].entries()){
   const before=M.current(s).xp;
   const playId=crypto.randomUUID();
   const call=(action,extra={})=>execute(db,{action,location,expectedHero:'nami',xpCurveVersion:M.xpCurveVersion,playId,...extra},fixed(action==='saveCatch'?p:.5));

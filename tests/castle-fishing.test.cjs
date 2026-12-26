@@ -33,7 +33,7 @@ test('whale drop cutoffs and independent per-guard treasure probability use the 
   }
   assert.deepEqual(counts,{whiteQuartz:4000,blackQuartz:2000,amethyst:2000,roseQuartz:2000});
   for(const [name,id] of [['라울','raulRing'],['뮤즈','museNecklace']]){
-   const n=Math.min(15,bonus)*.008;
+   const n=Math.min(15,bonus)*.006;
    const draws=[n-1e-8,0]; // Roll the item and its counter stat separately.
    assert.equal(RPG.rollCastleDrop({boss:true,name},bonus,()=>draws.shift()),id+'_5');
    assert.equal(draws.length,0);
@@ -41,12 +41,31 @@ test('whale drop cutoffs and independent per-guard treasure probability use the 
   }
  }
 });
-test('double whales give two crystals, guard pairs never mix with whales and grant one exclusive at most',()=>{
+test('each whale saves two independent crystals with a 50% chance of a third',()=>{
+ let total=0;
+ setup().fish(()=>{total++;return .9});
+ for(const [pick,id] of [[.2,'whiteQuartz'],[.5,'blackQuartz'],[.7,'amethyst'],[.9,'roseQuartz']]){
+  for(const [extra,count] of [[.5-1e-10,3],[.5,2]]){
+   const {s,c,fish}=setup();
+   // The control whale rolls two crystals, then curse, ring and forge stone.
+   const prefix=total-6;
+   const tail=[pick,extra,.7,...(count===3?[.9]:[]),.99,.99,.99];
+   let index=0;
+   const f=fish(()=>index++<prefix?.9:tail.shift());
+   assert.equal(tail.length,0);
+   const expected=[id,'amethyst','roseQuartz'].slice(0,count);
+   assert.deepEqual([...f.kingdomDrops],expected);
+   RPG.land(s,JSON.parse(JSON.stringify(f)));
+   for(const key of new Set(expected))assert.equal(c.bag[key],expected.filter(item=>item===key).length);
+  }
+ }
+});
+test('double whales can give six crystals, guard pairs never mix with whales and grant one exclusive at most',()=>{
  const {s,c,fish}=setup();c.jig='lureJig';
  const f=fish(()=>0);
  assert.equal(f.doubleHit,true);
- for(const item of RPG.landedFish(f))assert.ok(!item.boss&&item.kingdomDrops.includes('whiteQuartz'));
- RPG.land(s,f);assert.equal(c.bag.whiteQuartz,2);assert.ok(!s.crystalCastleUnlocked);
+ for(const item of RPG.landedFish(f))assert.ok(!item.boss&&item.kingdomDrops.filter(id=>id==='whiteQuartz').length===3);
+ RPG.land(s,f);assert.equal(c.bag.whiteQuartz,6);assert.ok(!s.crystalCastleUnlocked);
  for(const position of [0,.999]){
   const rolls=[0,.55,position];const g=fish(()=>rolls.shift()??.00001);
   assert.equal(g.name,position===0?'뮤즈':'라울');
@@ -65,10 +84,10 @@ test('shared server rules and catalog include the client code and quest flag',()
  assert.ok(server.includes('crystalCastleUnlocked:state.crystalCastleUnlocked===true'));
 });
 
-test('one mutually exclusive court draw, exactly 0.8% per piece before discovery, either guard first',()=>{
+test('one mutually exclusive court draw, exactly 0.6% per piece before discovery, either guard first',()=>{
  for(const first of ['라울','뮤즈'])for(const santa of [false,true]){
   const fresh=()=>{const data=setup();if(santa){data.c.shirt='santaShirt';data.c.pants='santaPants'}return data};
-  const rate=.008*(santa?3:1);
+  const rate=.006*(santa?3:1);
   const rewards=['raulRing','museNecklace','queenMirror'];
   for(const [i,kind] of rewards.entries())for(const edge of [i*rate,(i+1)*rate-1e-10]){
    const {s,c,fish}=fresh(),f=fish(()=>edge,first);

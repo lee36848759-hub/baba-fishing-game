@@ -358,45 +358,46 @@ function roll(wing,loc,draws,fallback=.9){
 test('wisdom boosts ordinary and boss discovery by 50% on their final item rolls',()=>{
  const ordinary=[.99,.5,.5,.5,.5],boss=[0,.5,.5,.5,.5];
  const common=(wing,pick)=>roll(wing,'fishing',[...ordinary,pick]).fish.drop;
- assert.equal(common(null,.00199),'a0');
- assert.equal(common(null,.00299),'a2');
- assert.equal(common('wisdom',.00299),'a0');
- assert.equal(common('wisdom',.003),'a1');
+ assert.equal(common(null,.001499),'a0');
+ assert.equal(common(null,.002249),'a2');
+ assert.equal(common('wisdom',.002249),'a0');
+ assert.equal(common('wisdom',.002251),'a1');
  const light=(wing,draw)=>roll(wing,'lighthouse',[...boss,draw]).fish.drop;
- assert.equal(light(null,.21999),'afterglowRod');
- assert.notEqual(light(null,.22001),'afterglowRod');
- assert.equal(light('wisdom',.32999),'afterglowRod');
- assert.notEqual(light('wisdom',.33001),'afterglowRod');
+ assert.equal(light(null,.16499),'afterglowRod');
+ assert.notEqual(light(null,.16501),'afterglowRod');
+ assert.equal(light('wisdom',.24749),'afterglowRod');
+ assert.notEqual(light('wisdom',.24751),'afterglowRod');
  const parts=(wing,draw)=>roll(wing,'egghead',[...ordinary,.9,draw,0]).fish.drop;
  assert.equal(parts(null,.01799),null);
  assert.equal(parts('wisdom',.01799),'rodPart1');
  assert.equal(parts('wisdom',.01801),null);
  const {draws}=roll(null,'blackSea',[0]);
  // After the two relic rolls, cursed gear, Christopher’s ring and the forge stone each draw once.
- // At Lv.90, .14999 misses the base 10% but falls within wisdom's 15%.
+ // At Lv.90, .11249 misses the base 7.5% but falls within wisdom's 11.25%.
  const relics=[0,...Array(draws-6).fill(.9)];
  const guaranteed=['sapphireGem','sapphireGem','forgeStone'];
- assert.deepEqual([...roll(null,'blackSea',[...relics,.14999,.14999]).fish.kingdomDrops],guaranteed);
+ assert.deepEqual([...roll(null,'blackSea',[...relics,.11249,.11249]).fish.kingdomDrops],guaranteed);
  // Isolate each chance so the single boss reward cannot mask a successful roll.
- for(const [draws,id] of [[[.14999,0,.9],'guardianRing30'],[[.9,.14999,0],'knightBelt5']]){
+ for(const [draws,id] of [[[.11249,0,.9],'guardianRing30'],[[.9,.11249,0],'knightBelt5']]){
   assert.deepEqual([...roll('wisdom','blackSea',[...relics,...draws]).fish.kingdomDrops],
    ['sapphireGem','sapphireGem',id,'forgeStone']);
  }
- assert.deepEqual([...roll('wisdom','blackSea',[...relics,.15001,.15001]).fish.kingdomDrops],guaranteed);
+ assert.deepEqual([...roll('wisdom','blackSea',[...relics,.11251,.11251]).fish.kingdomDrops],guaranteed);
 });
 
 test('wisdom applies to kingdom treasures and dream loot but leaves gems and passes alone',()=>{
  for(const loc of ['kingdom','dreamIsland']){
-  const before=roll(null,loc,[.99],.0004).fish;
-  const after=roll('wisdom',loc,[.99],.0004).fish;
   const key=loc==='kingdom'?'blackKnightRod':'deepSeaRod';
-  assert.ok(!before.kingdomDrops.includes(key));
-  assert.ok(after.kingdomDrops.includes(key));
-  assert.ok(!roll('wisdom',loc,[.99],.0005).fish.kingdomDrops.includes(key));
+  for(const [wing,chance] of [[null,.0002475],['wisdom',.00037125]]){
+   assert.ok(roll(wing,loc,[.99],chance-1e-10).fish.kingdomDrops.includes(key));
+   assert.ok(!roll(wing,loc,[.99],chance+1e-10).fish.kingdomDrops.includes(key));
+  }
  }
  for(const wing of [null,'wisdom']){
-  const fish=roll(wing,'kingdom',[.99],.3).fish;
-  assert.equal(fish.papaPass,false);
-  assert.deepEqual([...fish.kingdomDrops],['emeraldGem','emeraldGem','forgeStone']);
+  for(const [draw,count,pass] of [[.26,3,true],[.3,3,false],[.4,2,false]]){
+   const fish=roll(wing,'kingdom',[.99],draw).fish;
+   assert.equal(fish.papaPass,pass);
+   assert.deepEqual([...fish.kingdomDrops],[...Array(count).fill('emeraldGem'),'forgeStone']);
+  }
  }
 });

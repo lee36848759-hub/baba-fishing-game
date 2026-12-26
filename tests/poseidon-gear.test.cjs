@@ -11,6 +11,7 @@ const {RPG,waters,profiles,PoseidonChain,DarkTrial}=runInNewContext(
     .map(name=>read('rpg/'+name+'.js')).join('\n')+'\n;({RPG,waters,profiles,PoseidonChain,DarkTrial})');
 const shirt='poseidonShirt',pants='poseidonPants',arm='poseidonManica',lab='lab_'+arm;
 const gear=[shirt,pants,arm],near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-9,actual+' ≠ '+expected);
+const pieceRate=.0015*.75;
 function player(level=99){
   const state=RPG.fresh(),cmd=(...args)=>RPG.command(state,...args);
   cmd('create','nami');
@@ -21,7 +22,7 @@ function player(level=99){
 
 test('all three fixed Poseidon treasures and the enhanced manica require Lv.99',()=>{
   assert.deepEqual([...RPG.poseidonGear],gear);
-  assert.equal(RPG.poseidonGearChance,.0015);
+  assert.equal(RPG.poseidonGearChance,pieceRate);
   const {cmd,c,state}=player(98);
   for(const [id,type] of [[shirt,'shirt'],[pants,'pants'],[arm,'acc'],[lab,'acc']]){
     const g=RPG.goods[id];
@@ -164,15 +165,15 @@ function cast(state,draws){
   return [f,f.nextFight,f.nextFight.nextFight];
 }
 
-test('each stage has three disjoint 0.15% windows, scaled once by both treasure and find bonuses',()=>{
+test('each stage has three disjoint 0.1125% windows, scaled once by both treasure and find bonuses',()=>{
   for(const boosted of [false,true]){
     const factor=boosted?1.5*1.2:1;
-    for(const delta of [1e-8,.0015-1e-8,.0015+1e-8]){
+    for(const delta of [1e-8,pieceRate-1e-8,pieceRate+1e-8]){
       const {state,c}=player();
       if(boosted){c.jig='fullMoonJig';c.meal={id:'herring',left:1}}
-      const chain=cast(state,gear.map((_,i)=>(i*.0015+delta)*factor));
+      const chain=cast(state,gear.map((_,i)=>(i*pieceRate+delta)*factor));
       chain.forEach((f,i)=>{
-        const expected=gear[i+Number(delta>.0015)];
+        const expected=gear[i+Number(delta>pieceRate)];
         assert.equal(f.drop,expected||'a0');
         assert.equal(f.extraDrop??null,expected?'a0':null);
         assert.ok(gear.every(id=>!c.bag[id]),'unlanded catches cannot add stock');
@@ -181,7 +182,7 @@ test('each stage has three disjoint 0.15% windows, scaled once by both treasure 
   }
 });
 
-test('mega champions remain eligible and extreme find bonuses cap each piece at 2.25 percent',()=>{
+test('mega champions remain eligible and extreme find bonuses cap each piece at 1.6875 percent',()=>{
   const {state}=player();
   const mega=RPG.roll(state,'poseidonSea',waters,profiles,()=>.0005,false,()=>.001);
   for(const f of [mega,mega.nextFight,mega.nextFight.nextFight]){
@@ -195,9 +196,10 @@ test('mega champions remain eligible and extreme find bonuses cap each piece at 
   try{
     jig.find=20000;
     actor.c.jig='fullMoonJig';
-    const chain=cast(actor.state,[.0225-1e-8,.0225+1e-8,.045+1e-8]);
+    const cap=15*pieceRate;
+    const chain=cast(actor.state,[cap-1e-8,cap+1e-8,2*cap+1e-8]);
     assert.deepEqual(chain.map(f=>f.drop),gear);
-    const boundaries=cast(actor.state,[.045-1e-8,.0675-1e-8,.0675+1e-8]);
+    const boundaries=cast(actor.state,[2*cap-1e-8,3*cap-1e-8,3*cap+1e-8]);
     assert.deepEqual(boundaries.map(f=>f.drop),[pants,arm,'a0']);
   }finally{jig.find=find}
 });
@@ -214,7 +216,7 @@ test('Poseidon treasures never replace a reward at another point',()=>{
 test('each saved stage credits both items exactly once, including after receipt replay',()=>{
   const {state}=player();
   let id=crypto.randomUUID();
-  state.trips[id]=cast(state,[.001,.002,.004])[0];
+  state.trips[id]=cast(state,[.001,.002,.003])[0];
   state.trips[id].overload=true;
   const aborted=JSON.stringify(state);
   let stored=aborted;
@@ -240,7 +242,7 @@ test('each saved stage credits both items exactly once, including after receipt 
   }
 });
 
-test('the crossing and Poseidon double the final low-level treasure and scrap intervals',()=>{
+test('the crossing and Poseidon reduce final low-level treasure and scrap intervals by 25%',()=>{
   for(const point of ['blackRoad','poseidonSea']){
     // The crossing opens on a fishing-point champion. Both tables include the same accessories.
     function first(draw){
@@ -251,10 +253,10 @@ test('the crossing and Poseidon double the final low-level treasure and scrap in
       return RPG.roll(state,point,waters,profiles,()=>draws.shift()??.9,false,()=>.9).drop;
     }
     // Original conditional weights were 0.12% ancient and the remaining 5.88% scrap.
-    // Doubling cancels the prior 50% retention, and scrap still splits evenly.
-    const empty=1-.0078,ancientEnd=.0078+empty*.0012,scrapEnd=.0078+empty*.06;
+    // Scale the final intervals after retention, keeping the scrap split even.
+    const empty=1-.0078,ancientEnd=(.0078+empty*.0012)*.75,scrapEnd=(.0078+empty*.06)*.75;
     for(const [cutoff,before,after] of [
-      [.002,'a0','a1'],
+      [.0015,'a0','a1'],
       [ancientEnd,'ancientreel0','rustRod'],
       [(ancientEnd+scrapEnd)/2,'rustRod','rustReel'],
       [scrapEnd,'rustReel',null]
