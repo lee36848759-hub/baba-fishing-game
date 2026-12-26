@@ -765,7 +765,7 @@ const RPG = (() => {
  goods.soulEssence={name:'영혼의 정수',type:'part',art:'soulEssence',level:1,price:0,bound:true,effect:'마녀의 섬 보스를 잡으면 등급에 따라 1~5개 획득 · 세리의 공방 제작 재료'};
  goods.witchFragment={name:'마녀의 의류 조각',type:'part',art:'witchFragment',level:1,price:0,bound:true,effect:'마녀의 섬 보스 사냥 성공 시 '+witchFragmentChance*100+'% 확률로 1개 획득 · 세리의 공방 의류 제작 재료'};
  goods.seriOrb={...witchItem,name:'세리의 구슬',art:'seriOrb',type:'acc',singleEquipKind:'seriOrb'};
- const witchBonus='마녀의 모자와 망토 동시 착용 시 보랏빛 의상 · 파워후킹 MAX 확률 상한 +2%p · 시간 역행 · 장력 100% 초과 시 30%로 되돌리고 물고기 2초 정지 (파이팅당 1회, 전동릴과 별도) · 거래 불가';
+ const witchBonus='마녀의 모자와 망토 동시 착용 시 보랏빛 오로라 · 파워후킹 MAX 확률 상한 +2%p · 시간 역행 · 장력 100% 초과 시 30%로 되돌리고 물고기 2초 정지 (파이팅당 1회, 전동릴과 별도) · 거래 불가';
  goods.witchHat={...witchItem,name:'마녀의 모자',art:'witchHat',type:'hat',maxBoost:70,reflectGuard:.10,
   effect:'에픽 의류 · 최대 체력 +20% · 파워후킹 MAX 확률 +70% · MAX 회수 거리 +20% · 카운터 무효 확률 10% · '+witchBonus};
  goods.witchCloak={...witchItem,name:'마녀의 망토',art:'witchCloak',type:'shirt',

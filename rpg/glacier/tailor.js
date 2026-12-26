@@ -385,29 +385,23 @@ const GlacierTailor=(()=>{
  };
  const soulSleeves={ivory:fittedSleeves('ivory',.58).pairs,guardian};
  const santaSleeves=fittedSleeves('santa',.68).pairs;
- // Locker, casting, landing and the two first-person arms share one
- // decision. Set bonuses and combat statistics stay in the game model.
+ // Only a complete costume replaces the body, headwear or fishing sleeves.
+ // Set auras and bonuses are evaluated independently of the costume.
  function styleFor(c){
   if(!c)return null;
   if(RPG.hasSantaSet?.(c))return 'santa';
   if(RPG.soulForm?.(c))return 'souls';
-  if(RPG.ignionSet?.(c))return 'ignion';
-  if(RPG.witchSet(c))return 'witch';
-  if(RPG.snowCount(c)===4)return 'snow';
-  // Captain and Poseidon grant an aura only. Neither changes the clothes.
-  return null;
+  return RPG.snowCount(c)===4?'snow':null;
  }
  function bodyFor(style){
   if(style==='santa')return SantaOutfit;
   if(style==='souls')return SoulOutfit;
   if(style==='snow')return typeof SnowOutfit!=='undefined'?SnowOutfit:snow;
-  return dyed[style];
  }
  function fightSleeves(c){
   const style=styleFor(c);
   if(!style)return;
-  const set=style==='santa'?santaSleeves:style==='souls'?soulSleeves[RPG.soulForm(c)]:
-   style==='snow'?sleeves:dyed[style].sleeves;
+  const set=style==='santa'?santaSleeves:style==='souls'?soulSleeves[RPG.soulForm(c)]:sleeves;
   const pair=set?.[c.hero];
   pair?.prepare?.();
   return pair;

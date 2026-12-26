@@ -708,7 +708,7 @@ body:is([data-phase="ready"],[data-phase="waiting"],[data-phase="bite"]) #hint{d
 }
 body img[data-outfit*="/soul-"]{filter:drop-shadow(0 0 2px #fff7d9) drop-shadow(0 0 5px #e1eeff) drop-shadow(0 0 9px #a7cbf6)}
 body img[data-outfit$="/santa"]{filter:drop-shadow(0 0 2px #ffddd1) drop-shadow(0 0 6px #ff1826) drop-shadow(0 0 11px #cd0023)}
-body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0 5px #ff0b0b) drop-shadow(0 0 10px #e50019)}
+body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0 5px #ff0b0b) drop-shadow(0 0 10px #e50019)}
 </style><link rel="stylesheet" href="rpg/admin/test-gear.css?v=1"><link rel="stylesheet" href="rpg/volcano/forge.css?v=ember-4"><link rel="stylesheet" href="rpg/scientist/lab.css?v=deck-2"><link rel="stylesheet" href="rpg/witch/house.css?v=seri-1"><link rel="stylesheet" href="rpg/kuwa/village.css?v=pier-flock-1"><link rel="stylesheet" href="rpg/kuwa/birds.css?v=130-1"><link rel="stylesheet" href="rpg/glacier/tailor.css?v=ice-art-1"><link rel="stylesheet" href="rpg/castle/court.css?v=queen-gate-1"><link rel="stylesheet" href="rpg/island/lab.css?v=rod-axis-1"><link rel="stylesheet" href="rpg/admin/character.css?v=3.19.1"><link rel="stylesheet" href="rpg/admin/equipment.css?v=rod-axis-1"><link rel="stylesheet" href="rpg/port/sources.css?v=point-effects-1"><link rel="stylesheet" href="rpg/wings/locker.css?v=wing-balance-1"><style>
 #cabinWings{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
 #rpgPanel[data-section="bag"] #cabinWings:not([hidden]){display:block;z-index:0}
@@ -882,7 +882,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=soul-auto-1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=soul-auto-1"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=soul-auto-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=full-sets-1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=soul-auto-1"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=soul-auto-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -923,7 +923,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
 <script src="rpg/glacier/fish-art.js?v=ice-art-1"></script>
 <script src="rpg/glacier/scene.js?v=direct-frost-3"></script>
 <script src="rpg/glacier/combat.js?v=first-ice-2"></script>
-<script src="rpg/glacier/tailor.js?v=wardrobe-match-2"></script>
+<script src="rpg/glacier/tailor.js?v=full-sets-1"></script>
 <script src="rpg/castle/whales.js?v=111"></script>
 <script src="rpg/castle/battle.js?v=soul-auto-1"></script>
 <script src="rpg/castle/weapon.js?v=1"></script>
@@ -1830,16 +1830,14 @@ const BABA = (() => {
  // current portrait. Include both the character and full-set status.
  function setHeroImage(img,c,source,face){
   const style=GlacierTailor.styleFor(c);
-  const helm=style!=='santa'&&RPG.goods[c.hat]?.art==='overlordHelm';
   const look=style==='souls'?'soul-'+RPG.soulForm(c):style||'base';
-  const key=c.hero+(face?'/front/':'/back/')+look+(helm?'/helm':'');
+  const key=c.hero+(face?'/front/':'/back/')+look;
+  img.dataset.aura=RPG.ignionSet?.(c)?'ignion':'';
   if(img.dataset.outfit===key)return;
   img.dataset.outfit=key;
   img.src=source;
-  if(!style&&!helm)return;
-  const hero=c.hero;
-  let render=style?GlacierTailor.portrait(hero,source,face,style):Promise.resolve(source);
-  if(helm)render=render.then(body=>BabaArt.helmPortrait(hero,body,face));
+  if(!style)return;
+  const render=GlacierTailor.portrait(c.hero,source,face,style);
   render.then(url=>{if(img.dataset.outfit===key)img.src=url});
  }
  function renderContents(){
@@ -2470,7 +2468,7 @@ const BABA = (() => {
    if(RPG.soulSet?.(c))panel.append(element('small','abilityNote','천사의 의류 4/4 · '+(RPG.soulForm(c)==='ivory'?'아이보리 드레스':'아이보리 전사 갑옷과 망토')+' · '+RPG.soulSetEffect));
    if(RPG.ignionSet?.(c))panel.append(element('small','abilityNote','이그니온 4/4 · 붉은 오로라와 불의 요정 · '+RPG.ignionSetEffect));
    else if(state.fireFairyRescued)panel.append(element('small','abilityNote','이그니온 의복 4종을 모두 착용하면 불의 요정이 보입니다.'));
-   if(RPG.witchSet(c))panel.append(element('small','abilityNote','마녀의 모자 · 망토 2/2 · 보랏빛 의상 · MAX 상한 +2%p · 시간 역행 1회'));
+   if(RPG.witchSet(c))panel.append(element('small','abilityNote','마녀의 모자 · 망토 2/2 · 보랏빛 오로라 · MAX 상한 +2%p · 시간 역행 1회'));
    if(snowPieces){
     const benefits=['설원 방한복 '+snowPieces+'/4'];
     if(snowPieces>=2)benefits.push('체력 소모 −10%');
@@ -6414,8 +6412,7 @@ function anglerPose(){
  return {hero,img,sourceWidth,frame:cel,width,height,bodyHeight,baseline,x,ground,lift,feet,victory,front:face,original,inStrip,finished:result,
   hx:width*(gx-.5),hy:height*(gy-baseline),casting};
 }
-function paintAngler(image,p,shadow=false){
- if(!RPG.hasSantaSet?.(BABA.hero())&&BabaArt.drawHelm(ctx,p,image,BABA.hero(),currentLocation,shadow))return;
+function paintAngler(image,p){
  ctx.drawImage(image,p.frame*p.sourceWidth,0,p.sourceWidth,p.img.naturalHeight,-p.width/2,-p.height*p.baseline,p.width,p.height);
 }
 function castShadow(p){
@@ -6429,7 +6426,7 @@ function castShadow(p){
  const shadow=BabaArt.silhouette(p.img,body);
  if(shadow){
   ctx.save();ctx.translate(p.x+light.dx*p.lift,p.ground+light.dy*p.lift);
-  ctx.transform(1,0,-light.dx,-light.dy,0,0);WingArt.draw(ctx,p.wing,currentLocation,'shadow');paintAngler(shadow,p,true);ctx.restore();
+  ctx.transform(1,0,-light.dx,-light.dy,0,0);WingArt.draw(ctx,p.wing,currentLocation,'shadow');paintAngler(shadow,p);ctx.restore();
  }
  for(const [u,v] of (outfit?.heelContacts?.(p)??p.feet)){
   const air=p.lift+p.height*(p.baseline-v);
@@ -6560,9 +6557,10 @@ function drawFigure(p){
  const style=matching&&GlacierTailor.styleFor(angler);
  const outfit=GlacierTailor.bodyFor(style),souls=style==='souls';
  const body=BabaArt.material(p.img,currentLocation,outfit&&!souls ? .44 : 1,outfit?.dyeFor(p));
- if(style==='snow'||style==='witch'||style==='santa')
-  GlacierTailor.aurora(ctx,p,time,calmMotion.matches,style==='witch',style==='santa');
- const aura=!matching?null:souls?PlatinumAura:(style==='ignion'||RPG.captainSet(angler))?CaptainAura:RPG.poseidonSet(angler)?PoseidonAura:null;
+ const witch=matching&&RPG.witchSet(angler),santa=style==='santa';
+ if(style==='snow'||witch||santa)
+  GlacierTailor.aurora(ctx,p,time,calmMotion.matches,witch,santa);
+ const aura=!matching?null:souls?PlatinumAura:(RPG.ignionSet?.(angler)||RPG.captainSet(angler))?CaptainAura:RPG.poseidonSet(angler)?PoseidonAura:null;
  WingArt.draw(ctx,p.wing,currentLocation,'back',aura,time,calmMotion.matches);
  if(aura){
   aura.draw(ctx,0,-p.height*p.baseline,p.width,p.height,time,calmMotion.matches,1,body,p.frame,p.sourceWidth);
@@ -7584,7 +7582,7 @@ document.getElementById('confirmExit').addEventListener('click',()=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=mirror-wear-1"></script>
+</script><script src="rpg/gate/logbook.js?v=full-sets-1"></script>
 <dialog id="pointPicker" aria-labelledby="pointTitle">
  <div class="pointBoard">
   <div class="pointTop">
