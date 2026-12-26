@@ -64,7 +64,7 @@ function client({syncFightReelSounds,paint={},contact}={}){
    paintFirstPerson:(_c,_w,_h,_t,_p,gear,angler,at,end)=>{rig=gear;contact?.(at,end)}});
  }
  reload();
- return {T,RPG,parts,events,saved,calls,sounds,reload,document,open:spot=>instance.open(spot),
+ return {T,RPG,hero,parts,events,saved,calls,sounds,reload,document,open:spot=>instance.open(spot),
   play:()=>game,mode:()=>dialog.dataset.state,rig:()=>rig,scene:()=>scene,receipt:()=>receipt,
   step(ms){now+=ms;frame(now)},fail(){fail=true},
   key(k,down){events[down?'keydown':'keyup']({code:bindings[k],preventDefault(){}})}};
@@ -148,6 +148,20 @@ test('one dialog can switch between dark and ocean, with two live wave windows a
  assert.equal(c.receipt().completed,false);assert.equal(c.receipt().xp,0);
  assert.match(p.p.textContent,/기록과 보상이 없습니다/);
  p.go.onclick();c.open();assert.ok(!p.pause.hidden);assert.equal(p.stats.hidden,true);
+});
+
+test('ocean receipt shows the actual mirror-reduced charge on each piece after an early quit',async()=>{
+ const c=client(),p=c.parts,hero=c.hero();
+ hero.slots[0]='queenMirror_10_30';
+ hero.jig='lureJig';
+ hero.bag[hero.slots[0]]=1;
+ hero.condition={rod:1.1,reel:95};
+ c.open('oceanLight');await p.go.onclick();
+ c.step(50);p.quit.onclick();p.back.onclick();await flush();
+ assert.equal(c.receipt().championWear,3);
+ assert.equal(c.receipt().rodWear,.4);
+ assert.equal(c.receipt().reelWear,2.1);
+ assert.match(p.p.textContent,/로드 −0\.4 · 릴 −2\.1/);
 });
 
 test('successful timed catch uses server-confirmed total, top-two XP and a new monthly record',async()=>{

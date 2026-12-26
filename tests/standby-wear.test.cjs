@@ -31,6 +31,12 @@ test('starter condition defaults to full and warns independently for each piece 
   hero.condition = {rod:21,reel:20};
   expectWear(state,'rod','21/100','low');
   expectWear(state,'reel','20/100','low');
+  hero.condition = {rod:50,reel:49.7};
+  expectWear(state,'rod','50/100');
+  expectWear(state,'reel','49.7/100','low');
+  hero.condition = {rod:49.3,reel:50};
+  expectWear(state,'rod','49.3/100','low');
+  expectWear(state,'reel','50/100');
   hero.condition = {rod:1,reel:0};
   expectWear(state,'rod','1/100','low');
   expectWear(state,'reel','0/100','broken');
@@ -119,7 +125,8 @@ test('the main lobby and casting display follow the same active hero and hide wh
       const b={};
       parts[key]={dataset:{},style:{setProperty(k,v){this[k]=v}},querySelector:s=>s==='b'?b:null,b};
     }
-    const performance={dataset:{},b:{},small:{},querySelector(key){return this[key]}};
+    assert.match(markup,/릴 성능 <b class="reelPerformance">/);
+    const performance={dataset:{},b:{},small:{},'.reelPerformance':{dataset:{}},querySelector(key){return this[key]}};
     return {parts,performance,querySelector:s=>s==='.rodPerformance'?performance:parts[s.match(/"(.*?)"/)[1]]};
   }
   assert.ok(html.indexOf('id="babaQuota"')<html.indexOf('id="menuWear"'));
@@ -139,6 +146,7 @@ test('the main lobby and casting display follow the same active hero and hide wh
   for(const display of [nodes.menuWear,nodes.readyWear]){
     assert.equal(display.hidden,false);
     assert.equal(display.performance.b.textContent,'68%');
+    assert.equal(display.performance['.reelPerformance'].textContent,'사용 불가');
     assert.equal(display.parts.rod.b.textContent,'18/100');
     assert.equal(display.parts.rod.dataset.tone,'low');
     assert.equal(display.parts.rod.style['--remaining'],'18%');
@@ -146,11 +154,21 @@ test('the main lobby and casting display follow the same active hero and hide wh
     assert.equal(display.parts.reel.b.textContent,'0/100');
   }
   assert.match(nodes.repairHint.textContent,/릴 내구도가 0/);
+  c.condition={rod:49.3,reel:46.5};
+  update();
+  for(const display of [nodes.menuWear,nodes.readyWear]){
+    assert.equal(display.performance.b.textContent,'99.3%');
+    assert.equal(display.performance['.reelPerformance'].textContent,'96.5%');
+    assert.equal(display.performance['.reelPerformance'].dataset.tone,'low');
+    assert.equal(display.parts.reel.style['--remaining'],'46.5%');
+    assert.equal(display.parts.reel.b.textContent,'46.5/100');
+  }
   c.condition={rod:0,reel:12};
   update();
   assert.match(nodes.repairHint.textContent,/로드 내구도가 0/);
   for(const display of [nodes.menuWear,nodes.readyWear]){
     assert.equal(display.performance.b.textContent,'사용 불가');
+    assert.equal(display.performance['.reelPerformance'].textContent,'62%');
     assert.match(display.parts.rod.title,/수리 필요/);
   }
   RPG.command(state,'create','sanji');
@@ -182,4 +200,18 @@ test('the main lobby and casting display follow the same active hero and hide wh
   update();
   assert.equal(nodes['data-fire-fairy'],false);
   assert.ok(nodes.menuWear.hidden&&nodes.readyWear.hidden&&nodes.repairHint.hidden);
+});
+
+test('fight wear notice shows only actual losses in tenths, including extra rod damage',()=>{
+  const html=readFileSync(join(__dirname,'..','index.html'),'utf8');
+  const code=html.slice(html.indexOf('function fightWearNotice('),html.indexOf('let megaWarning='));
+  const hero={condition:{rod:20,reel:20}},BABA={hero:()=>hero};
+  const notice=runInNewContext(code+'\nfightWearNotice',{RPG,BABA});
+  assert.equal(notice({rodDamage:0.7}),'로드 내구도가 0.7 추가 감소했습니다.');
+  const fish={cm:210,champion:true,rodDamage:4.9,reelDamage:2.1};
+  assert.match(notice(fish),/로드·릴 각각 −2\.1\n로드 추가 파손 −2\.8$/);
+  hero.condition={rod:1.4,reel:.7};
+  assert.match(notice(fish),/로드 −1\.4 · 릴 −0\.7$/);
+  hero.condition={rod:.3,reel:10};
+  assert.match(notice(fish),/로드 −0\.3 · 릴 −2\.1$/);
 });

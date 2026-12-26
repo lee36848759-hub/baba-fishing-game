@@ -104,7 +104,8 @@ function forgeAccessoryStats(id){
    change('돌진 장력 증가량',fight.rushTension);break;
   case 'crystalTiara':chance('카운터 무효 확률',item.reflectGuard);break;
   case 'queenMirror':
-   add('최대 체력',item.mirrorHealth);chance('카운터 무효 확률',item.reflectGuard);break;
+   add('최대 체력',item.mirrorHealth);chance('카운터 무효 확률',item.reflectGuard);
+   rows.push(['로드·릴 내구도 손실',Math.round(item.mirrorWearReduction*100)+'% 감소 (고정)']);break;
   case 'raulRing':
    limit();add('최대 체력',15*rate);add('후킹',10*rate,'%p');chance('카운터 무효 확률',item.reflectGuard);break;
   case 'museNecklace':
@@ -803,7 +804,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
   return table;
  }
  function forgeLocation(t){
-  return t.where+(t.condition==null?'':' · 내구도 '+t.condition)+(RPG.tradeLocked(state(),t.id)?' · 잠금':'');
+  return t.where+(t.condition==null?'':' · 내구도 '+RPG.scaledWear(t.condition))+(RPG.tradeLocked(state(),t.id)?' · 잠금':'');
  }
  function chooseForge(type='all'){
   forgePanel('장비 강화','choose');
@@ -931,6 +932,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
  function renderWorkshop(){
   const c=hero();
   if(workTab==='repair'){
+   controls.append(make('p','로드와 릴은 각각 내구도 50 미만부터 1이 줄 때마다 성능이 1%p씩 감소합니다. 내구도가 0이면 수리하거나 교체해야 다시 낚시할 수 있습니다.'));
    controls.append(make('p','기본 장비는 무료입니다. 로드와 릴은 내구도 0에서 100까지 수리할 때 장비 기준가의 '+RPG.repairPercent+'%를 받습니다. 일부 손상은 손상률에 따라 계산합니다.'));
    controls.append(make('p','1~6강은 단계당 4%, 7강은 총 50%가 추가됩니다. 연구소 강화 시 수리비가 20% 더 오릅니다. 1코인 미만은 올림합니다.'));
    const rows=RPG.repairRows(state());
@@ -939,7 +941,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
     const holder=RPG.heroes[row.hero]?.[0]||'보관함';
     const extra=row.cost-RPG.repairCost(RPG.baseId(row.id),row.durability);
     const price=RPG.goods[row.id]?.price;
-    const detail=holder+' · 내구도 '+Math.max(0,row.durability)+' / 100'+(price?' · 기준가 '+formatCoins(price):'')+(extra>0?' · 강화 추가비 '+formatCoins(extra)+' 포함':'');
+    const detail=holder+' · 내구도 '+RPG.scaledWear(Math.max(0,row.durability))+' / 100'+(price?' · 기준가 '+formatCoins(price):'')+(extra>0?' · 강화 추가비 '+formatCoins(extra)+' 포함':'');
     const b=button((row.cost?formatCoins(row.cost):'무료')+' 수리',()=>submitShop('rpg',{op:'repair',id:row.id,slot:row.slot,repairCost:row.cost},'내구도를 100으로 복구했습니다.'));
     b.disabled=c.coins<row.cost;
     itemRow(row.id,gearName(row.id),detail,b);
@@ -1154,7 +1156,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
     if(item.reflectGuard)info.push('카운터 무효 확률 '+Math.round(item.reflectGuard*100)+'%');
     const damaged=Array.isArray(row.durability)?row.durability:[];
     const full=row.qty-damaged.length;
-    info.push('내구도 '+[...(full?['100 × '+full]:[]),...damaged].join(', '));
+    info.push('내구도 '+[...(full?['100 × '+full]:[]),...damaged.map(hp=>RPG.scaledWear(hp))].join(', '));
    }
    itemRow(row.item,gearName(row.item)+' × '+row.qty,info.join(' · '),b,description);
   }

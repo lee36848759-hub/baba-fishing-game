@@ -8,7 +8,7 @@ const HarborDuel=(()=>{
  function round(ticket,stage){
   const {secondFish,harbor,...first}=ticket;
   const shared={loc:location,hero:first.hero,doubleHit:false,castRod:first.castRod,castReel:first.castReel,
-   castRodCondition:first.castRodCondition,pet:first.pet,petLevel:first.petLevel,meal:first.meal,
+   castRodCondition:first.castRodCondition,castReelCondition:first.castReelCondition,pet:first.pet,petLevel:first.petLevel,meal:first.meal,
    powerBread:first.powerBread,luckyBread:first.luckyBread,harborStage:stage};
   if(stage<=2)return {...(stage===1?first:secondFish),...shared};
   const captain=stage===4;

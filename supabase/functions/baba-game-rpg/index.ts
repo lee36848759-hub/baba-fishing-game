@@ -394,9 +394,9 @@ const RPG = (() => {
  }
  // Store the two original percentages in the stock key. The 50% guard is fixed.
  const queenMirror={
-  art:'queenMirror',name:'여왕의 거울',level:115,type:'acc',reflectGuard:.50,
+  art:'queenMirror',name:'여왕의 거울',level:115,type:'acc',reflectGuard:.50,mirrorWearReduction:.30,
   fields:['mirrorHealth','find'],ranges:[[10,30],[10,30]],
-  describe:g=>'카운터 무효 확률 50% (고정) · '+guardOutcome+' · 최대 체력 +'+g.mirrorHealth+'% · 보물 발견 +'+g.find+'%'
+  describe:g=>'카운터 무효 확률 50% (고정) · '+guardOutcome+' · 로드·릴 내구도 손실 30% 감소 (고정) · 최대 체력 +'+g.mirrorHealth+'% · 보물 발견 +'+g.find+'%'
  };
  queenMirror.options=queenMirror.describe({mirrorHealth:'10~30',find:'10~30'})+' · 두 수치는 획득 시 각각 결정 · 캐릭터당 1개 착용';
  const rolledGear=Object.freeze({...canalItems,queenMirror});
@@ -416,7 +416,10 @@ const RPG = (() => {
   if(!def||digits.length!==def.fields.length)return;
   const g={rolledKind:kind,art:kind,name:def.name,type:def.type,level:def.level,price:treasurePrice(def.level),
    epic:true,treasure:true,buybackOnly:true,enhancementRate:rate};
-  if(def===queenMirror)g.reflectGuard=def.reflectGuard;else g.canalKind=kind;
+  if(def===queenMirror){
+   g.reflectGuard=def.reflectGuard;
+   g.mirrorWearReduction=def.mirrorWearReduction;
+  }else g.canalKind=kind;
   if(g.type==='acc')g.singleEquipKind=kind;
   for(let i=0;i<digits.length;i++){
    const n=Number(digits[i]),[lo,hi]=def.ranges[i],field=def.fields[i];
@@ -1202,7 +1205,7 @@ const RPG = (() => {
   const large=!!(fish.large||fish.champion||fish.trophy||mega||ultra);
   const set=blackSeaSet(c);
   const rod=(set?100:c.rod==='afterglowRod'?100:(goods[c.rod]?.maxBoost||0))*rodPerformance(c);
-  const reel=goods[c.reel]?.maxBoost||0;
+  const reel=(goods[c.reel]?.maxBoost||0)*reelPerformance(c);
   const charms=goods.ruby.maxBoost*copies(c,'ruby')+50*copies(c,'bladeNecklace')+20*copies(c,'keeperFang')+20*copies(c,'heraclesRing')
    +cursedRingStat(c,'maxBoost')+(relic(c,'guardianRing')?.maxBoost||0)+(relic(c,'knightBelt')?.maxBoost||0)
    +(relic(c,'crystalTiara')?.maxBoost||0)+(relic(c,'orcaTooth')?.maxBoost||0)+(relic(c,'ancientKnightRing')?.maxBoost||0);
@@ -1270,7 +1273,7 @@ const RPG = (() => {
   if(loc==='blackRoad'||loc==='witchIsland')return 1;
   const base=(loc==='knightCanal'||loc==='nasrSea'||loc==='homecoming')?.03:loc==='scylla'?.01:Math.min(.01,.001+level(c)*.00034);
   const matching=c.slots.reduce((n,id)=>n+(goods[id]?.owner===c.hero?labRate(id):0),0);
-  const chance=base*(1+.5*copies(c,'keeperFang'))*(1+.5*uniqueRate(c,'whaleEye'))*(1+(goods[c.reel]?.boss||0)/100)*(1+.5*matching)*(1+.5*copies(c,'ruby')+.3*copies(c,'a1'))*(c.jig==='jBoss'?1.3:1);
+  const chance=base*(1+.5*copies(c,'keeperFang'))*(1+.5*uniqueRate(c,'whaleEye'))*(1+(goods[c.reel]?.boss||0)*reelPerformance(c)/100)*(1+.5*matching)*(1+.5*copies(c,'ruby')+.3*copies(c,'a1'))*(c.jig==='jBoss'?1.3:1);
   return Math.min(chance*(c.hat==='snowHat'?1.5:1),economyLimits.bossChance);
  }
  const breadEffectTrips=5;
@@ -1394,12 +1397,12 @@ const RPG = (() => {
   return Math.min(combatLimits.eclipseReduction,scaledValue(.30,rate));
  }
  function reelTurnRecovery(c,reel,speed=traits[c.hero][4]){
-  return speed*(goods[baseId(c.reel)]?.wind!=null?reel.value/180:labRate(c.reel))*(1+(benefit(c,'salt')+benefit(c,'gearBun'))*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1)*loafRate(c,'flyingBun')*(1+.20*relicRate(c,'whaleWing'))*(1+.20*uniqueRate(c,'oceanCompass'))*(witchCloakActive(c)?1.15:1);
+  return speed*reelPerformance(c)*(goods[baseId(c.reel)]?.wind!=null?reel.value/180:labRate(c.reel))*(1+(benefit(c,'salt')+benefit(c,'gearBun'))*.01)*(c.jig==='j2'?1.08:c.jig==='j3'?1.04:1)*loafRate(c,'flyingBun')*(1+.20*relicRate(c,'whaleWing'))*(1+.20*uniqueRate(c,'oceanCompass'))*(witchCloakActive(c)?1.15:1);
  }
  function rawReelingPower(c,reel,multiplier,energy,fish){
   const predator=uniqueRate(c,'predatorNecklace');
   const reelBonus=isElectric(c)?50*labRate(c.reel):(reel?.wind??(reel?reel.rank*2+reel.value/12:0));
-  return multiplier*(heroes[c.hero][2]+c.stats[1]+reelBonus)/100*(1+.2*relicRate(c,'knightBelt'))*(1+.2*uniqueRate(c,'ancientRoyalCrown'))*(1+(goods[c.jig]?.wind||0)/100)*(activeWing(c)==='harmony'?(fish?.legacyWingRates?1.5:1.25):1)
+  return multiplier*(heroes[c.hero][2]+c.stats[1]+reelBonus*reelPerformance(c))/100*(1+.2*relicRate(c,'knightBelt'))*(1+.2*uniqueRate(c,'ancientRoyalCrown'))*(1+(goods[c.jig]?.wind||0)/100)*(activeWing(c)==='harmony'?(fish?.legacyWingRates?1.5:1.25):1)
    *(c?.hat==='captainHat'?1.2:c?.hat==='soulHat'?1.3:1)*(c.boots==='soulBoots'?1.1:1)*(hasPolarSeal(c)?1.3:1)*(1+(goods[c.hat]?.canalWind||0)/100)*(c.boots==='snowBoots'?1.15:c.boots==='ignionBoots'?1.2:1)*predatorWind(predator)*(energy<=30?predatorFinish(predator):1)*loafRate(c,'peachDanish','dreamChiffon')*(1+.15*relicRate(c,'museNecklace'))*(1+.25*uniqueRate(c,'oceanCompass'));
  }
  function forgedReelingPower(c,reel,multiplier,energy,fish){
@@ -1428,9 +1431,9 @@ const RPG = (() => {
  const reelingDragFactor=wind=>Math.max(combatLimits.minWindPayout,1/wind);
  function fightStats(c,fish,afterRush=false,energy=100){
   const r=goods[c.rod],e=goods[c.reel],lv=level(c),[wind,hook,range,payout,speed,drag]=traits[c.hero];
-  const rodRate=rodPerformance(c);
-  const quality=(r?.rank||0)*rodRate+(e?.rank||0),reel=e?.rank||0;
-  const trait=[r,e].reduce((sum,g,i)=>sum+(g?(g.trait??(g.rank%2?1:-1))*(.025+.004*g.rank)*(i===0?rodRate:1):0),0);
+  const rodRate=rodPerformance(c),reelRate=reelPerformance(c);
+  const reel=e?.rank||0,quality=(r?.rank||0)*rodRate+reel*reelRate;
+  const trait=[r,e].reduce((sum,g,i)=>sum+(g?(g.trait??(g.rank%2?1:-1))*(.025+.004*g.rank)*(i===0?rodRate:reelRate):0),0);
   const load=hitStrengthMultiplier(fish?.doubleHit)*Math.min(2,Math.log1p((fish?.kg||0)/12)*.55+(fish?.cm||0)/260+(fish?.boss?.22:0));
   const manica=uniqueRate(c,'poseidonManica');
   const hookLength=(hasShirt(c,'blackTee')?1.1:1)*(1+.2*manica)*loafRate(c,'galeCroissant');
@@ -1452,9 +1455,9 @@ const RPG = (() => {
   const eclipse=1-eclipseReduction(uniqueRate(c,'eclipseRing')),predator=uniqueRate(c,'predatorNecklace');
   const strike=activeWing(c)==='strike';
   const {stunChance:broochStunChance,deathChance:broochDeathChance}=crystalStats(c);
-  const instantLand=(hasShirt(c,'captainJacket')?20:hasShirt(c,'soulShirt')?25:0)+(r?.instantKill||(c.rod==='deepSeaRod'?20:0))*rodRate+(e?.instantKill||(c.reel==='rainbowReel'?10:0))+(goods[c.jig]?.instantKill||0)+fangInstant+spearInstant+(guardian?accessoryInstantLand(10,guardian):0)+scaledValue(100,broochDeathChance)+christopherInstant;
+  const instantLand=(hasShirt(c,'captainJacket')?20:hasShirt(c,'soulShirt')?25:0)+(r?.instantKill||(c.rod==='deepSeaRod'?20:0))*rodRate+(e?.instantKill||(c.reel==='rainbowReel'?10:0))*reelRate+(goods[c.jig]?.instantKill||0)+fangInstant+spearInstant+(guardian?accessoryInstantLand(10,guardian):0)+scaledValue(100,broochDeathChance)+christopherInstant;
   const medicineReduction=Math.min(combatLimits.medicineMissReduction,.20*activeItem(c,'medicineCase'));
-  const reelMiss=cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20*labRate(c.reel):e?.miss?e.miss/100:reel*.014)+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-medicineReduction)*(c.jig==='j4'?.8:1)*(1-.20*predator)*(c?.hat==='soulHat'?.7:c?.hat==='captainHat'||c?.hat==='snowHat'?.8:1);
+  const reelMiss=cap(.34+.15*load-lv*.0045-c.stats[1]*.006-(electric?.20*labRate(c.reel):e?.miss?e.miss/100:reel*.014)*reelRate+wind-benefit(c,'braid')*.01-(afterRush?(c.hero==='robin'?.20:0)+benefit(c,'croissant')*.01:0))*(1-medicineReduction)*(c.jig==='j4'?.8:1)*(1-.20*predator)*(c?.hat==='soulHat'?.7:c?.hat==='captainHat'||c?.hat==='snowHat'?.8:1);
   return {rushTension:eclipse*(1-.20*relicRate(c,'whaleWing'))*(1-.20*uniqueRate(c,'oceanCompass'))*(1-(r?.rushGuard||0)*rodRate)*(1-(serpent?.canalRush||0)/100),dragDistance:eclipse*(1-(serpent?.canalDrag||0)/100)*(c.pants==='soulPants'?.7:c.pants==='poseidonPants'||c.pants==='ignionPants'?.8:c.pants==='snowPants'?.75:1)*loafRate(c,'pistonPretzel','ivoryHorn'),rushBlockSeconds:goods[c.jig]?.rushBlockSeconds||0,
    predatorWind:predatorWind(predator),predatorFinish:predatorFinish(predator),load,trait,guardianRing,beltStunSeconds:belt?.stunSeconds||0,beltStunChance:beltStunChance*relicRate(c,'knightBelt'),
    spearStunChance:spearBaseChance*spear/100,spearStunSeconds:spear?spearStunSeconds:0,broochStunChance,broochDeathChance,
@@ -1785,11 +1788,14 @@ const RPG = (() => {
  }
  function legacyDisplayXp(xp,version){return convertXp(xp,levelXp,thresholdsForVersion(version))}
  const equipped=(c,id)=>wornIds(c).includes(id);
- // At 50 durability a rod still performs at 100%. Each point below costs
- // one percentage point of rod effects, including upgrades, down to 50%.
+ // Full performance down to 50, then lose one percentage point per point
+ // of durability. Missing condition on an older ticket means full performance.
+ const tacklePerformance=hp=>(50+Math.max(0,Math.min(50,hp??100)))/100;
  function rodPerformance(c){
-  if(baseId(c.rod)==='staffUpper')return 1;
-  return (50+Math.max(0,Math.min(50,c.condition?.rod??100)))/100;
+  return baseId(c.rod)==='staffUpper'?1:tacklePerformance(c.condition?.rod);
+ }
+ function reelPerformance(c){
+  return baseId(c.reel)==='staffLower'?1:tacklePerformance(c.condition?.reel);
  }
  function rodAfterglow(c){
   return afterglowBonuses(labRate(c.rod)*rodPerformance(c));
@@ -1904,9 +1910,9 @@ const RPG = (() => {
  }
  function repairCost(id,value){
   const item=goods[id];
-  // Extra damage during a fight can put durability below zero.
-  const damage=100-Math.max(0,Math.min(100,value));
-  const baseFee=Math.ceil((item?.price||0)*repairBasisPoints*damage/(10000*100));
+  // Integer tenths avoid an extra coin when fractional damage is rounded up.
+  const damageTenths=Math.round((100-Math.max(0,Math.min(100,value)))*10);
+  const baseFee=Math.ceil((item?.price||0)*repairBasisPoints*damageTenths/(10000*100*10));
   if(!baseFee||!item.baseId)return baseFee;
   // Apply the combined forge and lab rate to the original whole-coin fee.
   // Integer basis points avoid a stray coin from floating-point rounding.
@@ -1936,11 +1942,14 @@ const RPG = (() => {
   return length(f)+(f?.doubleHit?length(f.secondFish):0);
  }
  function championWear(f){return Math.min(10,Math.ceil(championLength(f)/100))}
- function remainingDurability(type,hp,damage){
-  const remaining=(hp??100)-damage;
-  return type==='rod'?Math.max(0,remaining):remaining;
+ // Store tenths so a one-point cast really costs 0.7 with the mirror.
+ // Freeze costs before issuing each ticket. Settlement never rechecks gear.
+ const wearMultiplier=c=>1-(relic(c,'queenMirror')?.mirrorWearReduction||0);
+ const scaledWear=(amount,multiplier=1)=>Math.round(amount*multiplier*10)/10;
+ function remainingDurability(hp,damage){
+  return Math.max(0,scaledWear((hp??100)-damage));
  }
- function applyFightWear(s,f){
+ function applyFightWear(s,f,charged=null){
   if(!f||f.wearApplied||(!f.rodDamage&&!f.reelDamage))return 0;
   const c=s.crew[f.hero];
   let rodWear=0;
@@ -1957,8 +1966,10 @@ const RPG = (() => {
     key=0;
    }
    const before=condition[key]??100;
-   condition[key]=remainingDurability(type,before,damage);
-   if(type==='rod')rodWear=Math.max(0,before-condition[key]);
+   condition[key]=remainingDurability(before,damage);
+   const loss=scaledWear(Math.max(0,before-condition[key]));
+   if(charged)charged[type]=loss;
+   if(type==='rod')rodWear=loss;
   }
   f.wearApplied=true;
   return rodWear;
@@ -3203,10 +3214,16 @@ const RPG = (() => {
   for(let f=result;f;f=f.nextFight)limitBossLoot(f,rand);
   // Charge once only after all encounters roll successfully. The final
   // stamina point also powers the cast, including every stage or paired fish.
-  const companionLevel=pet?petLevel(c,pet):null;
+  const companionLevel=pet?petLevel(c,pet):null,wearRate=wearMultiplier(c);
   for(let f=result;f;f=f.nextFight){
-   // Timed trials already snapshot the angler's durability before casting.
-   if(!timedTrial(loc))f.castRodCondition=Math.max(0,c.condition?.rod??100);
+   // Timed trials snapshot both pieces separately and settle their replayed
+   // damage at the end. Other encounters already include any pair caps.
+   if(!timedTrial(loc)){
+    f.castRodCondition=Math.max(0,c.condition?.rod??100);
+    f.castReelCondition=Math.max(0,c.condition?.reel??100);
+    f.rodDamage=scaledWear(f.rodDamage,wearRate);
+    f.reelDamage=scaledWear(f.reelDamage,wearRate);
+   }
    for(const item of landedFish(f)){
     item.pet=pet;
     if(pet)item.petLevel=companionLevel;
@@ -3215,7 +3232,7 @@ const RPG = (() => {
   if(summon)c.summonDay=summonDate(now);
   spendPetStamina(c,pet);
   c.condition??={};
-  for(const type of wearTypes)c.condition[type]=remainingDurability(type,c.condition[type],1);
+  for(const type of wearTypes)c.condition[type]=remainingDurability(c.condition[type],scaledWear(1,wearRate));
   if(result.powerBread||result.luckyBread){
    const special=result.powerBread?'power':'luck',trips=buffTrips(c,special);
    if(trips>1)c.buffs[special]=trips-1;
@@ -3241,7 +3258,7 @@ const RPG = (() => {
   // The lighthouse rod and robot parts use only apparel and wings.
   // Include the complete Santa outfit once, before the usual discovery caps.
   const apparelFind=wingFind*bootFind*(hasSantaSet(c)?3:1);
-  const kingdomFind=(hasPolarSeal(c)?2:1)*apparelFind*guardianFind*crystalFind*(1+ambrosiaFind/100)*(1+.5*copies(c,'keeperScale'))*(1+.5*uniqueRate(c,'whaleEye'))*(1+(goods[c.rod]?.find||0)*rodPerformance(c)/100)*(1+.15*copies(c,'bladeNecklace'))*(1+(goods[c.reel]?.find||0)/100)*cursedRingFind*(1+(relic(c,'pearlNecklace')?.find||0)/100);
+  const kingdomFind=(hasPolarSeal(c)?2:1)*apparelFind*guardianFind*crystalFind*(1+ambrosiaFind/100)*(1+.5*copies(c,'keeperScale'))*(1+.5*uniqueRate(c,'whaleEye'))*(1+(goods[c.rod]?.find||0)*rodPerformance(c)/100)*(1+.15*copies(c,'bladeNecklace'))*(1+(goods[c.reel]?.find||0)*reelPerformance(c)/100)*cursedRingFind*(1+(relic(c,'pearlNecklace')?.find||0)/100);
   return {jigFind,wingFind,kingdomFind,cursedRingFind,bootFind,apparelFind};
  }
  // Calculate these before consuming the last meal/bread charge. The timed
@@ -3631,13 +3648,13 @@ const RPG = (() => {
    c.condition??={};
    for(const [type,id] of [['rod',f.castRod],['reel',f.castReel]]){
     if(f[type+'Destroyed'])continue;
-    if(c[type]===id)c.condition[type]=Math.min(100,(c.condition[type]??100)+quantity);
+    if(c[type]===id)c.condition[type]=Math.min(100,scaledWear((c.condition[type]??100)+quantity));
     else if(!id){
      c.starterCondition??={};
-     c.starterCondition[type]=Math.min(100,(c.starterCondition[type]??100)+quantity);
+     c.starterCondition[type]=Math.min(100,scaledWear((c.starterCondition[type]??100)+quantity));
     }else if(stock.wornStock?.[id]?.length){
      const wear=stock.wornStock[id];
-     wear[0]=Math.min(100,wear[0]+quantity);
+     wear[0]=Math.min(100,scaledWear(wear[0]+quantity));
      if(wear[0]===100)wear.shift();
     }
    }
@@ -3680,7 +3697,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {hasSantaSet,santaSetEffect,landingCoinBonus,soulGear,soulRules,soulSet,soulForm,soulSetEffect,isMaster,hasPolarSeal,canSummon,homeBosses,nasrBounty,hasNasrNecklace,queenMirror,rolledGear,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,counterGuardCapPercent,counterSummary,blocksCounter,harborRaceSeconds,harborDuelXp,harborBeltChance,witchFragmentChance,machineHeartChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,oceanCompassChance,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {hasSantaSet,santaSetEffect,landingCoinBonus,soulGear,soulRules,soulSet,soulForm,soulSetEffect,isMaster,hasPolarSeal,canSummon,homeBosses,nasrBounty,hasNasrNecklace,queenMirror,rolledGear,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,counterGuardCapPercent,counterSummary,blocksCounter,harborRaceSeconds,harborDuelXp,harborBeltChance,witchFragmentChance,machineHeartChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,oceanCompassChance,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,reelPerformance,wearMultiplier,scaledWear,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -4141,7 +4158,9 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
  // Rules 14 lower Mega and Ultra base MAX chances. Replay older tickets at their issued rates.
  // Rules 15 enable witch gear stats and the once-per-fight tension reset.
  // Rules 16 soften stacked reeling bonuses and cap the drag reduction from reeling.
- const rules=16,championChance=course?.championChance??.30,megaChance=.05;
+ // Rules 17 snapshot reel condition and wear reduction. Earlier tickets have
+ // no reel condition and use full reel performance throughout the run.
+ const rules=17,championChance=course?.championChance??.30,megaChance=.05;
  const ultraChance=course?.ultraChance??RPG.ultraChance*2.5,rushMultiplier=course?.rushMultiplier??1.5;
  const rate=20, ticks=rate*duration, target=course?.target??6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
@@ -4316,7 +4335,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   // expiring when the cast is charged may change a server replay.
   const {hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing}=c;
   const angler={...(RPG.hasPolarSeal(c)?{journalComplete:true}:{}),hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing,stats:[...c.stats],slots:[...c.slots],
-   condition:{rod:Math.max(0,c.condition?.rod??100)},breadEffects:{...c.breadEffects}};
+   condition:{rod:Math.max(0,c.condition?.rod??100),reel:Math.max(0,c.condition?.reel??100)},
+   breadEffects:{...c.breadEffects}};
   // Serialize this combat-only copy on the same scale old tabs read.
   // Dark Sea, Ocean and both Cup modes must predict the same replay.
   angler.trialXpVersion=8;
@@ -4327,6 +4347,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const context={loc,meal,powerBread:!!bonuses.powerBread};
   const stats=RPG.stats(angler,context),fight=RPG.fightStats(angler,context);
   const config={v:2,rules,target,seed:Math.floor(rand()*4294967296)>>>0,angler,context,championWear:!RPG.isStaff(c),
+   wearMultiplier:RPG.wearMultiplier(c),
    cooldown:RPG.powerHookCooldown(angler)*rate,limit:RPG.rodLimit(angler),maxHealth:stats.maxHealth,
    electric:RPG.isElectric(angler),lucky:!!bonuses.luckyBread,
    price:bonuses.price??1,bungman:!!bonuses.bungman,metal:bonuses.metal??0,shorts:pants==='blackShorts',
@@ -4644,13 +4665,21 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   // Lure pairs are already separate catches. The score used for records can rank them differently.
   return caught.reduce((best,fish)=>Math.max(best,RPG.catchXp(fish)),0);
  }
+ function settleWear(state,ticket,championWear){
+  if(!championWear)return {};
+  // The Ocean receipt stores the integer wave total. Scale it only once,
+  // then report what each piece actually lost, including at zero durability.
+  const damage=RPG.scaledWear(championWear,ticket.dark.wearMultiplier??1),charged={};
+  const rodWear=RPG.applyFightWear(state,{...ticket,rodDamage:damage,reelDamage:damage},charged);
+  return {championWear,rodWear,reelWear:charged.reel??0};
+ }
  function settle(state,id,trace,abandoned,roll=Math.random,endTick){
   const ticket=state.trips?.[id];
   if(!ticket||ticket.loc!=='darkSea'||!state.crew[ticket.hero])throw Error('INVALID_OR_EXPIRED_PLAY');
   // Only a forfeit can use a shortened trace. Older forfeits did not save one.
   const run=abandoned&&!ticket.dark.championWear?{}:replay(ticket.dark,trace,abandoned?(endTick??0):ticks);
   const caught=abandoned?[]:run.caught,{sixTicks,championWear=0}=run;
-  const rodWear=championWear&&RPG.applyFightWear(state,{...ticket,rodDamage:championWear,reelDamage:championWear});
+  const wear=settleWear(state,ticket,championWear);
   const required=ticket.dark.v===1?5:target;
   const count=caught.length,completed=!abandoned&&count>=required;
   const moonScales=completed?scaleCount(count,required):0,darkDrops=[];
@@ -4686,7 +4715,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    if(forgeStones)bag.forgeStone=(bag.forgeStone||0)+forgeStones;
   }
   delete state.trips[id];
-  return {completed,count,target:required,...(championWear?{championWear,rodWear}:{}),...(completed&&ticket.dark.v===2?{sixTicks}:{}),
+  return {completed,count,target:required,...wear,...(completed&&ticket.dark.v===2?{sixTicks}:{}),
    catches:completed?caught.sort((a,b)=>b.score-a.score):[],xp,bookXp,abandoned,moonScales,darkDrops,forgeStones};
  }
  function sixTime(value){
@@ -4695,7 +4724,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const pad=n=>String(n).padStart(2,'0');
   return pad(Math.floor(hundredths/6000))+':'+pad(Math.floor(hundredths/100)%60)+'.'+pad(hundredths%100);
  }
- return {rules,rewardXp,championChance,megaChance,ultraChance,rushMultiplier,rate,duration,ticks,target,cooldown,legacyCooldown,sixTime,entry,create,stage,step,soulReady,replay,settle,scaleCount,get loot(){return RPG.darkLoot}};
+ return {rules,rewardXp,championChance,megaChance,ultraChance,rushMultiplier,rate,duration,ticks,target,cooldown,legacyCooldown,sixTime,entry,create,stage,step,soulReady,replay,settleWear,settle,scaleCount,get loot(){return RPG.darkLoot}};
 }
 const DarkTrial=createFishingTrial();
 // END DARK SEA RULES
@@ -5475,8 +5504,7 @@ const OceanTrial=(()=>{
   // A forfeit pays wear up to its final input. Only a full replay can pay rewards.
   const run=engine.replay(cfg,trace,abandoned?(endTick??0):engine.ticks);
   const caught=abandoned?[]:run.caught,count=caught.length,completed=count>=engine.target;
-  const championWear=run.championWear||0;
-  const rodWear=championWear&&RPG.applyFightWear(state,{...ticket,rodDamage:championWear,reelDamage:championWear});
+  const wear=engine.settleWear(state,ticket,run.championWear);
   // Book progress follows the two catches that earn base XP, irrespective of total weight.
   const crew=state.crew[ticket.hero],bookXp=completed?RPG.fishingBookXp(crew,ticket.book,2):0;
   const xp=completed?rewardXp(caught)+bookXp:0,darkDrops=[];
@@ -5499,7 +5527,7 @@ const OceanTrial=(()=>{
   }
   delete state.trips[id];
   return {completed,count,target:engine.target,totalWeight:completed?weight(caught):0,
-   ...(championWear?{championWear,rodWear}:{}),catches:completed?caught.sort((a,b)=>b.score-a.score):[],
+   ...wear,catches:completed?caught.sort((a,b)=>b.score-a.score):[],
    xp,bookXp,abandoned,moonScales:0,darkDrops,kingdomDrops:darkDrops,forgeStones};
  }
  const {rules,championChance,megaChance,ultraChance,rushMultiplier,duration,ticks,target,

@@ -122,7 +122,7 @@ test('Dark Trial preserves rule-11 direct pet boosts and uses frozen pet levels 
  const {c}=trip();
  c.pets={active:'kkul',owned:{kkul:20},food:0,xp:{kkul:RPG.xpForLevel(200)}};
  const {angler,rules}=DarkTrial.entry(c,()=>.5).dark;
- assert.equal(rules,16);
+ assert.equal(rules,17);
  c.pets.active=null;
  const legacy=RPG.powerHookMax(angler,{},11),current=RPG.powerHookMax(angler,{},rules);
  near(legacy.cap,.40);

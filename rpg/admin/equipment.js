@@ -27,7 +27,7 @@ function renderAdminEquipment(container, data, {RPG, BABA} = {}) {
   const item = id => typeof id !== 'string' ? null : Object.hasOwn(starters, id) ? starters[id] :
     Object.hasOwn(RPG.goods, id) ? RPG.goods[id] : null;
   const amount = n => n.toLocaleString('ko-KR') + '개';
-  const condition = hp => Number.isFinite(hp) ? Math.max(0, Math.min(100, hp)) : 100;
+  const condition = hp => Number.isFinite(hp) ? RPG.scaledWear(Math.max(0, Math.min(100, hp))) : 100;
   const countBy = values => {
     const counts = new Map();
     for (const v of values) counts.set(v, (counts.get(v) || 0) + 1);
@@ -85,11 +85,15 @@ function renderAdminEquipment(container, data, {RPG, BABA} = {}) {
       const line = el('span', 'ae-condition', '내구도 ' + hp + '/100');
       const bar = el('span', 'ae-bar');
       bar.setAttribute('aria-hidden', 'true');
-      const fill = el('span', hp <= 20 ? 'ae-low' : '');
+      const fill = el('span', hp < 50 ? 'ae-low' : '');
       fill.style.width = hp + '%';
       bar.append(fill);
       line.append(bar);
       info.append(line);
+      if (hp < 50) {
+        const rate = type === 'rod' ? RPG.rodPerformance(equipped) : RPG.reelPerformance(equipped);
+        info.append(el('span', 'ae-worn', hp ? '성능 ' + Number((rate * 100).toFixed(1)) + '%' : '수리 필요'));
+      }
     }
     if (stock) {
       info.append(el('span', 'ae-count', '보유 ' + amount(stock.qty) + (material(type) ? '' : ' · 미장착 ' + amount(stock.free))));

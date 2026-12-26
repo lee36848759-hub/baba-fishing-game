@@ -257,10 +257,10 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
    }
    const goal=result.target??pending.target??5,previous=pending.best??best;
    save(null);confirmed=result;
-   const {count,catches,xp,bookXp=0,completed,championWear,rodWear=championWear}=result;
+   const {count,catches,xp,bookXp=0,completed,championWear,rodWear=championWear,reelWear=championWear}=result;
    const xpText='경험치 +'+xp+(bookXp?' (기본 +'+(xp-bookXp)+' · 도서 +'+bookXp+')':'');
-   const wear=rodWear===championWear?'로드와 릴 내구도 각각 −'+championWear:
-    (rodWear?'로드 −'+rodWear:'로드 추가 감소 없음')+' · 릴 −'+championWear;
+   const wear=rodWear===reelWear?'로드와 릴 내구도 각각 −'+rodWear:
+    (rodWear?'로드 −'+rodWear:'로드 추가 감소 없음')+' · '+(reelWear?'릴 −'+reelWear:'릴 추가 감소 없음');
    const sixth=!ocean&&T.sixTime(result.sixTicks);
    tone(completed?'landHigh':'lost');
    if(ocean){
@@ -269,13 +269,13 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
     screen('result',title+' · '+(abandoned?'출조 포기':count+'마리 / 목표 '+goal+'마리'),
      completed?(updated?'이달 신기록!':'도전 완료'):abandoned?'출조 종료':'도전 실패',
      (completed?'총무게 '+kg(result.totalWeight)+'\n'+xpText+' · 상점에서 '+count+'마리를 정산하세요.':abandoned?'출조를 포기했습니다. 이번 기록과 보상은 저장되지 않습니다.':goal+'마리 미만으로 기록과 보상이 없습니다.')+
-     '\n이달 최고 기록 '+record()+(championWear?'\n챔피언 파이팅 · '+wear:''),
+     '\n이달 최고 기록 '+record()+(rodWear||reelWear?'\n챔피언 파이팅 · '+wear:''),
      '메인으로',close,null);
    }else screen('result','암흑의 공포 · '+(abandoned?'출조 포기':count+'마리 / 목표 '+goal+'마리'),
     completed?'도전 완료':'도전 실패',
     (completed?(sixth?'6마리 달성 시간 '+sixth+'\n':'')+xpText+' · 미정산 물고기 '+count+'마리\n상점에서 물고기를 정산할 수 있습니다.':
      (abandoned?'출조를 포기했습니다.':goal+'마리 이상 잡아야 완료됩니다.')+'\n물고기와 보상, 도감 기록을 얻지 못했습니다.')+
-     (championWear?'\n챔피언 파이팅 · '+wear:''),
+     (rodWear||reelWear?'\n챔피언 파이팅 · '+wear:''),
     '메인으로',close,null);
    if(completed){
     // Only the confirmed receipt supplies the rewards. A reconnect can

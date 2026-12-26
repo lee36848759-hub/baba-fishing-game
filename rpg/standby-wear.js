@@ -7,14 +7,15 @@ const StandbyWear=(()=>{
    return {text:'미장착',tone:'missing',value:0};
   if(RPG.baseId(id)===(rod?'staffUpper':'staffLower'))
    return {text:'무제한',tone:'unlimited',value:100};
-  const value=Math.max(0,Math.min(100,c.condition?.[type]??100));
-  return {text:value+'/100',tone:value===0?'broken':value<=(rod?49:20)?'low':'normal',value};
+  const value=RPG.scaledWear(Math.max(0,Math.min(100,c.condition?.[type]??100)));
+  return {text:value+'/100',tone:value===0?'broken':value<50?'low':'normal',value};
  }
  function render(c){
   const pair=c&&Object.keys(parts).map(type=>({type,...read(c,type)}));
   const equipped=c&&RPG.tackleReady(c);
   const broken=equipped&&pair[0].tone==='broken';
-  const performance=broken?'사용 불가':equipped?Math.round(RPG.rodPerformance(c)*100)+'%':'—';
+  const performance=(part,rate)=>!equipped?'—':part.tone==='broken'?'사용 불가':Number((rate(c)*100).toFixed(1))+'%';
+  const rod=c&&performance(pair[0],RPG.rodPerformance),reel=c&&performance(pair[1],RPG.reelPerformance);
   const limit=broken?'수리 필요':equipped?'버티기 '+RPG.rodLimit(c).toLocaleString('ko-KR',{maximumFractionDigits:1}):'세트 장비 필요';
   for(const id of ['menuWear','readyWear']){
    const panel=document.getElementById(id);
@@ -22,7 +23,10 @@ const StandbyWear=(()=>{
    if(!c)continue;
    const info=panel.querySelector('.rodPerformance');
    info.dataset.tone=pair[0].tone;
-   info.querySelector('b').textContent=performance;
+   info.querySelector('b').textContent=rod;
+   const reelInfo=info.querySelector('.reelPerformance');
+   reelInfo.dataset.tone=pair[1].tone;
+   reelInfo.textContent=reel;
    info.querySelector('small').textContent=limit;
    for(const {type,text,tone,value} of pair){
     const cell=panel.querySelector('[data-part="'+type+'"]');

@@ -2,7 +2,7 @@
 // Browser prediction and server replay use exactly the same controls and clock.
 // A contest never spends a trip, applies wear or calls the solo reward path.
 const ContestEngine=(()=>{
- const rate=DarkTrial.rate,cupRules=3;
+ const rate=DarkTrial.rate,cupRules=4;
  const cells=Array.from({length:5},(_,i)=>i);
  const lines=[
   ...cells.map(row=>cells.map(col=>row*5+col)),
@@ -46,7 +46,7 @@ const ContestEngine=(()=>{
   const player=angler??standard();
   const config=DarkTrial.entry(player,()=>0,{price:RPG.fishSaleRate(player)}).dark;
   // Omit journal discoveries, rewards and unrelated personal state.
-  for(const key of ['unseen','discovery','unseenWeight','find','cursedFind','recoverWear','target'])delete config[key];
+  for(const key of ['unseen','discovery','unseenWeight','find','cursedFind','recoverWear','wearMultiplier','target'])delete config[key];
   config.championWear=false;
   config.cupRules=cupRules;config.mode=mode;config.rate=rate;config.board=[];
   config.ticks=mode==='bingo'?bingo.ticks:DarkTrial.ticks;

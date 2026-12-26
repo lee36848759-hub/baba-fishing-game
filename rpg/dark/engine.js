@@ -19,7 +19,9 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
  // Rules 14 lower Mega and Ultra base MAX chances. Replay older tickets at their issued rates.
  // Rules 15 enable witch gear stats and the once-per-fight tension reset.
  // Rules 16 soften stacked reeling bonuses and cap the drag reduction from reeling.
- const rules=16,championChance=course?.championChance??.30,megaChance=.05;
+ // Rules 17 snapshot reel condition and wear reduction. Earlier tickets have
+ // no reel condition and use full reel performance throughout the run.
+ const rules=17,championChance=course?.championChance??.30,megaChance=.05;
  const ultraChance=course?.ultraChance??RPG.ultraChance*2.5,rushMultiplier=course?.rushMultiplier??1.5;
  const rate=20, ticks=rate*duration, target=course?.target??6, cooldown=8*rate, legacyCooldown=110;
  function random(g){
@@ -194,7 +196,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   // expiring when the cast is charged may change a server replay.
   const {hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing}=c;
   const angler={...(RPG.hasPolarSeal(c)?{journalComplete:true}:{}),hero,xp,rod,reel,jig,hat,shirt,pants,boots,wing,stats:[...c.stats],slots:[...c.slots],
-   condition:{rod:Math.max(0,c.condition?.rod??100)},breadEffects:{...c.breadEffects}};
+   condition:{rod:Math.max(0,c.condition?.rod??100),reel:Math.max(0,c.condition?.reel??100)},
+   breadEffects:{...c.breadEffects}};
   // Serialize this combat-only copy on the same scale old tabs read.
   // Dark Sea, Ocean and both Cup modes must predict the same replay.
   angler.trialXpVersion=8;
@@ -205,6 +208,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const context={loc,meal,powerBread:!!bonuses.powerBread};
   const stats=RPG.stats(angler,context),fight=RPG.fightStats(angler,context);
   const config={v:2,rules,target,seed:Math.floor(rand()*4294967296)>>>0,angler,context,championWear:!RPG.isStaff(c),
+   wearMultiplier:RPG.wearMultiplier(c),
    cooldown:RPG.powerHookCooldown(angler)*rate,limit:RPG.rodLimit(angler),maxHealth:stats.maxHealth,
    electric:RPG.isElectric(angler),lucky:!!bonuses.luckyBread,
    price:bonuses.price??1,bungman:!!bonuses.bungman,metal:bonuses.metal??0,shorts:pants==='blackShorts',
@@ -522,13 +526,21 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   // Lure pairs are already separate catches. The score used for records can rank them differently.
   return caught.reduce((best,fish)=>Math.max(best,RPG.catchXp(fish)),0);
  }
+ function settleWear(state,ticket,championWear){
+  if(!championWear)return {};
+  // The Ocean receipt stores the integer wave total. Scale it only once,
+  // then report what each piece actually lost, including at zero durability.
+  const damage=RPG.scaledWear(championWear,ticket.dark.wearMultiplier??1),charged={};
+  const rodWear=RPG.applyFightWear(state,{...ticket,rodDamage:damage,reelDamage:damage},charged);
+  return {championWear,rodWear,reelWear:charged.reel??0};
+ }
  function settle(state,id,trace,abandoned,roll=Math.random,endTick){
   const ticket=state.trips?.[id];
   if(!ticket||ticket.loc!=='darkSea'||!state.crew[ticket.hero])throw Error('INVALID_OR_EXPIRED_PLAY');
   // Only a forfeit can use a shortened trace. Older forfeits did not save one.
   const run=abandoned&&!ticket.dark.championWear?{}:replay(ticket.dark,trace,abandoned?(endTick??0):ticks);
   const caught=abandoned?[]:run.caught,{sixTicks,championWear=0}=run;
-  const rodWear=championWear&&RPG.applyFightWear(state,{...ticket,rodDamage:championWear,reelDamage:championWear});
+  const wear=settleWear(state,ticket,championWear);
   const required=ticket.dark.v===1?5:target;
   const count=caught.length,completed=!abandoned&&count>=required;
   const moonScales=completed?scaleCount(count,required):0,darkDrops=[];
@@ -564,7 +576,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    if(forgeStones)bag.forgeStone=(bag.forgeStone||0)+forgeStones;
   }
   delete state.trips[id];
-  return {completed,count,target:required,...(championWear?{championWear,rodWear}:{}),...(completed&&ticket.dark.v===2?{sixTicks}:{}),
+  return {completed,count,target:required,...wear,...(completed&&ticket.dark.v===2?{sixTicks}:{}),
    catches:completed?caught.sort((a,b)=>b.score-a.score):[],xp,bookXp,abandoned,moonScales,darkDrops,forgeStones};
  }
  function sixTime(value){
@@ -573,6 +585,6 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   const pad=n=>String(n).padStart(2,'0');
   return pad(Math.floor(hundredths/6000))+':'+pad(Math.floor(hundredths/100)%60)+'.'+pad(hundredths%100);
  }
- return {rules,rewardXp,championChance,megaChance,ultraChance,rushMultiplier,rate,duration,ticks,target,cooldown,legacyCooldown,sixTime,entry,create,stage,step,soulReady,replay,settle,scaleCount,get loot(){return RPG.darkLoot}};
+ return {rules,rewardXp,championChance,megaChance,ultraChance,rushMultiplier,rate,duration,ticks,target,cooldown,legacyCooldown,sixTime,entry,create,stage,step,soulReady,replay,settleWear,settle,scaleCount,get loot(){return RPG.darkLoot}};
 }
 const DarkTrial=createFishingTrial();

@@ -40,8 +40,7 @@ const OceanTrial=(()=>{
   // A forfeit pays wear up to its final input. Only a full replay can pay rewards.
   const run=engine.replay(cfg,trace,abandoned?(endTick??0):engine.ticks);
   const caught=abandoned?[]:run.caught,count=caught.length,completed=count>=engine.target;
-  const championWear=run.championWear||0;
-  const rodWear=championWear&&RPG.applyFightWear(state,{...ticket,rodDamage:championWear,reelDamage:championWear});
+  const wear=engine.settleWear(state,ticket,run.championWear);
   // Book progress follows the two catches that earn base XP, irrespective of total weight.
   const crew=state.crew[ticket.hero],bookXp=completed?RPG.fishingBookXp(crew,ticket.book,2):0;
   const xp=completed?rewardXp(caught)+bookXp:0,darkDrops=[];
@@ -64,7 +63,7 @@ const OceanTrial=(()=>{
   }
   delete state.trips[id];
   return {completed,count,target:engine.target,totalWeight:completed?weight(caught):0,
-   ...(championWear?{championWear,rodWear}:{}),catches:completed?caught.sort((a,b)=>b.score-a.score):[],
+   ...wear,catches:completed?caught.sort((a,b)=>b.score-a.score):[],
    xp,bookXp,abandoned,moonScales:0,darkDrops,kingdomDrops:darkDrops,forgeStones};
  }
  const {rules,championChance,megaChance,ultraChance,rushMultiplier,duration,ticks,target,
