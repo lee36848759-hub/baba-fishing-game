@@ -771,7 +771,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
 <h3>테스트 캐릭터</h3>
 <label for="adminTestHero">시작 캐릭터</label>
 <select id="adminTestHero" autocomplete="off"></select>
-<small>모든 캐릭터 Lv.200 · 에픽 S급 크리스탈 로드와 릴 7강<br>전체 장비 선택 · 도감 전체 공개 · 1억 코인 고정<br>장비 1번은 카운터 방어, 2번은 파워후킹 속공에 맞췄습니다.</small>
+<small>모든 캐릭터 Lv.200 · 에픽 S급 크리스탈 로드와 릴 7강<br>전체 장비 선택 · 도감 전체 공개 · 1억 코인 고정<br>장비 1번은 카운터 무효, 2번은 파워후킹 속공에 맞췄습니다.</small>
 <button class="grantAction" type="button" id="adminTestStart">테스트 시작</button>
 <small id="adminTestHint" role="status">테스트 대기 화면에서 캐릭터, 보스전, 착용 장비를 바꿀 수 있습니다. 테스트 출조와 조과는 회원 기록과 분리됩니다. 종료하거나 새로고침하면 원래 캐릭터로 돌아갑니다.</small>
 </section><section id="adminNotice"></section><section><details id="memberRoster"><summary>게임 회원 명단 <span id="rosterCount"></span></summary><label>닉네임 검색<input type="search" id="rosterSearch" placeholder="닉네임 입력"></label><div id="rosterList"></div></details></section><section><h3>회원별 관리</h3><label>회원 검색<input id="grantSearch" type="search" placeholder="닉네임 입력"></label><label>대상 회원<select id="grantTarget"></select></label><label>캐릭터<select id="levelHero"></select></label><div class="ac-shortcuts"><button type="button" id="adminGearOpen" disabled>장비 현황</button><button type="button" id="adminJournalOpen" disabled>도감 관리</button></div><h3>계정 지급</h3><div class="amounts"><label>오늘 추가 출조 횟수<input id="grantTrips" type="number" min="0" step="1" placeholder="0"></label><label>지급 코인<input id="grantCoins" type="number" min="0" step="1" placeholder="0"></label></div><label>아이템 검색<input id="grantItemSearch" type="search" placeholder="아이템 이름 또는 종류" autocomplete="off"></label><label>지급할 아이템<select id="grantItem"><option value="">선택 안 함</option></select></label><div id="grantItemOptions" hidden><div class="grantStock"><label id="grantForgeField" hidden>강화 단계<select id="grantForgeLevel" disabled></select></label><label>지급 수량<input id="grantQuantity" type="number" min="1" max="2147483647" step="1" inputmode="numeric" value="1" required></label></div><small id="grantForgePreview" aria-live="polite"></small><button id="grantNewsToggle" type="button" aria-pressed="false" aria-controls="grantMessageField">보물소식 알림 꺼짐</button><label id="grantMessageField" hidden>보물소식 멘트 (선택)<input id="grantNewsMessage" type="text" maxlength="200" placeholder="비워 두면 기본 획득 문구로 표시"></label></div><small>추가 출조는 다음 리셋까지 사용할 수 있습니다. 스태미나는 별도로 소모됩니다.</small><button id="grantSubmit" class="grantAction" type="button">선택 회원에게 지급</button><small id="grantStatus" role="status"></small><fieldset id="bossSettings" disabled><legend>회원별 보스 출현</legend>
@@ -881,7 +881,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=queen-mirror-1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=wear-lock-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=santa-2026-1"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=pc-input-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=picker-close-2"></script><script src="rpg/model.js?v=counter-sum-1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=wear-lock-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=santa-2026-1"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=pc-input-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -904,10 +904,10 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
 <script src="rpg/nasr/species.js?v=1"></script>
 <script src="rpg/nasr/fish-art.js?v=1"></script>
 <script src="rpg/nasr/scene.js?v=deck-2"></script>
-<script src="rpg/nasr/combat.js?v=rush-2"></script>
+<script src="rpg/nasr/combat.js?v=counter-sum-1"></script>
 <script src="rpg/nasr/prince.js?v=1"></script>
 <script src="rpg/harbor/scene.js?v=captain-size-1"></script>
-<script src="rpg/harbor/duel.js?v=robinson-rush-2"></script>
+<script src="rpg/harbor/duel.js?v=counter-sum-1"></script>
 <script src="rpg/harbor/captain.js?v=gift-art-2"></script>
 <script src="rpg/volcano/forge.js?v=boss-loot-100-1"></script>
 <script src="rpg/volcano/scene.js?v=lava-1"></script>
@@ -933,7 +933,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
 <script src="rpg/points/coast.js?v=deep-horizon-2"></script>
 <script src="rpg/points/rocks.js?v=sea-breeze-1"></script>
 <script src="rpg/crystal/whale.js?v=refraction-1"></script>
-<script src="rpg/crystal/combat.js?v=boss-counter-1"></script><script src="rpg/ghost/captain.js?v=seri-1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=polaris-1"></script><script src="rpg/poseidon/play.js?v=submerged-1"></script><script src="rpg/spool-line.js?v=kuwa-130-1"></script><script src="rpg/angler-art.js?v=rear-heels-1"></script><script src="rpg/sail/foredeck.js?v=bungman-all-1"></script><script src="rpg/pets/standby.js?v=angel-wardrobe-2"></script><script src="rpg/grip-art.js?v=original-fit-1"></script><script src="rpg/fight-rig.js?v=ember-3"></script><script src="rpg/boss-skills.js?v=1"></script>
+<script src="rpg/crystal/combat.js?v=counter-sum-1"></script><script src="rpg/ghost/captain.js?v=seri-1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=polaris-1"></script><script src="rpg/poseidon/play.js?v=submerged-1"></script><script src="rpg/spool-line.js?v=kuwa-130-1"></script><script src="rpg/angler-art.js?v=rear-heels-1"></script><script src="rpg/sail/foredeck.js?v=bungman-all-1"></script><script src="rpg/pets/standby.js?v=angel-wardrobe-2"></script><script src="rpg/grip-art.js?v=original-fit-1"></script><script src="rpg/fight-rig.js?v=ember-3"></script><script src="rpg/boss-skills.js?v=1"></script>
 <script src="rpg/souls/species.js?v=1"></script>
 <script src="rpg/souls/scene.js?v=1"></script>
 <script src="rpg/souls/outfit.js?v=shared-poses-1"></script>
@@ -2281,7 +2281,7 @@ const BABA = (() => {
   panel.append(element('div','maxChanceExtras','MAX 적중 시 · '+effects.join(' · ')),
    element('small','abilityNote','실제 회수량이 있을 때 즉사를 먼저 판정합니다. 장비별 스턴은 별도로 판정하며, 기본 스턴은 마지막에 판정합니다.'));
   const {reflectGuard}=RPG.crystalStats(c);
-  if(reflectGuard)panel.append(element('small','abilityNote','장비 합산 카운터 무효 확률 '+percent(reflectGuard)+' · 무효 시 스턴·즉사와 반사가 모두 취소됩니다.'));
+  if(reflectGuard)panel.append(element('small','abilityNote','카운터 무효 확률 '+percent(reflectGuard)+' (착용 장비 합산, 최대 100%) · 무효 시 내 스턴·즉사와 상대의 반사가 모두 취소됩니다.'));
   return panel;
  }
  function tradeLockButton(id,title,dialog){
@@ -2615,7 +2615,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,bagBusy:()=>busy,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyFairy,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,testPlay,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=rewind-1"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=pc-input-1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=science160-1"></script><script src="rpg/raid/contest.js?v=pc-input-1"></script><script src="rpg/wings/art.js?v=angel-wardrobe-2"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=electric-pair-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=queen-mirror-1"></script><script src="rpg/port/sources.js?v=queen-mirror-1"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=queen-mirror-1"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=queen-mirror-1"></script><script src="windmill/fish-art.js?v=kuwa-130-1"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=rewind-1"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=pc-input-1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=science160-1"></script><script src="rpg/raid/contest.js?v=pc-input-1"></script><script src="rpg/wings/art.js?v=angel-wardrobe-2"></script><script src="rpg/wings/locker.js?v=wing-balance-1"></script><script src="rpg/admin/equipment.js?v=electric-pair-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=queen-mirror-1"></script><script src="rpg/port/sources.js?v=queen-mirror-1"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=counter-sum-1"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=queen-mirror-1"></script><script src="windmill/fish-art.js?v=kuwa-130-1"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={lostSouls:'잃어버린 영혼',homecoming:'집으로',nasrSea:'빈 나스르의 부탁',knightCanal:'타락한 기사들의 쉼터',tradeHarbor:'거대 무역항',volcanoIsland:'화산섬의 비밀',scientistIsland:'과학자들의 섬',witchIsland:'마녀의 섬',oceanLight:'대양을 가르는 빛',kuwaIsland:'쿠와섬의 비밀',glacierRoad:'빙하의 길',crystalCastle:'크리스탈성 정문',crystalGate:'크리스탈성 입구',ghostIsland:'유령섬',poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'로봇섬',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -3065,10 +3065,10 @@ epicFields.hidden=true;
 $('grantItem').closest('label').after(epicFields);
 const epicStatLabels={
  queenMirror:['최대 체력 증가 (%)','보물 발견 증가 (%)'],
- serpentBelt:['버티기 한도 증가 (%)','돌진 장력 증가량 감소 (%)','드랙 거리 증가량 감소 (%)','카운터 무효 (%)','탈피 면역 (초)'],
+ serpentBelt:['버티기 한도 증가 (%)','돌진 장력 증가량 감소 (%)','드랙 거리 증가량 감소 (%)','카운터 무효 확률 (%)','탈피 면역 (초)'],
  pearlNecklace:['최대 체력 증가 (%)','10초마다 체력 회복','보물 발견 증가 (%)','진주의 축복 회복량 (%)'],
- ancientKnightRing:['후킹 (%p)','파워후킹 MAX 확률 증가 (%)','MAX 회수 거리 증가 (%)','카운터 무효 (%)','기사의 일격 확률 (%)'],
- overlordHelm:['최대 체력 증가 (%)','릴링 증가 (%)','파워후킹 MAX 확률 증가 (%)','카운터 무효 (%)','MAX 상한 증가 (%p)','첫 돌진력 감소 (%)'],
+ ancientKnightRing:['후킹 (%p)','파워후킹 MAX 확률 증가 (%)','MAX 회수 거리 증가 (%)','카운터 무효 확률 (%)','기사의 일격 확률 (%)'],
+ overlordHelm:['최대 체력 증가 (%)','릴링 증가 (%)','파워후킹 MAX 확률 증가 (%)','카운터 무효 확률 (%)','MAX 상한 증가 (%p)','첫 돌진력 감소 (%)'],
  fusionRod:['버티기 한도','후킹 (%p)','파워후킹 MAX 증가 (%)','보물 발견 증가 (%)','MAX 적중 시 즉사 확률 (%)'],
  fusionReel:['릴 회수량 (cm/회전)','릴링 증가 (%p)','릴링 미스 감소 (%p)','보물 발견 증가 (%)','보스 등장 증가 (%)'],
  royalrod:['버티기 한도','후킹 (%p)','파워후킹 MAX 증가 (%)','보물 발견 증가 (%)','스턴 지속시간 (초)'],knight:['릴링 증가 (%p)','릴링 미스 감소 (%p)','릴 회수량 (cm/회전)','보물 발견 증가 (%)','보스 등장 증가 (%)']};
@@ -3860,10 +3860,10 @@ function harborBreak(){
  report.save();
  report.open=()=>{
   if(harborDialog.open||document.hidden)return;
-  const next=stage+1,guard=RPG.crystalStats(BABA.hero()).reflectGuard;
+  const next=stage+1;
   const detail=next===2?run.ticket.secondFish.sailorTime+'초가 되기 전에 메가급 또는 울트라급 한 마리를 낚으세요.':
    next===3?'줄을 서로 연결했습니다. 50%에서 시작해 100%가 되면 상대가, 0%가 되면 내가 바다에 빠집니다.':
-   '로빈슨은 내 스턴을 '+(100*RPG.counterChance('tradeHarbor',true))+'% 확률로 반사합니다.\n로빈슨이 당길 때 스턴 '+HarborDuel.rules.stun*100+'% · 데스 '+HarborDuel.rules.death*100+'%\n내 카운터 무효 '+Number((guard*100).toFixed(2))+'% · 드랙으로는 피할 수 없습니다.';
+   '로빈슨의 스턴 '+RPG.counterSummary('tradeHarbor',true,BABA.hero())+'\n로빈슨이 당길 때 스턴 '+HarborDuel.rules.stun*100+'% · 데스 '+HarborDuel.rules.death*100+'%\n두 기술도 카운터 무효 확률로 막습니다. 드랙으로는 피할 수 없습니다.';
   report.detail=detail;
   const summary=stage<3?stage+'차전 승리 · '+landedCatch.name+' '+landedCatch.cm+'cm':'3차전 승리 · 마지막 승부';
   const words=next===2?'“이번엔 메가급 이상으로 겨뤄 보자!”':next===3?'“내 낚싯줄과 네 줄을 묶자. 먼저 물에 빠지는 쪽이 지는 거야!”':'“제법이구나! 이제 나를 바다에 빠뜨려 봐라!”';
@@ -4442,9 +4442,8 @@ function serpentAttack(f,charge){
   tone('warning');vibrate([100,70,130]);
   return false;
  }
- const guard=RPG.crystalStats(castAngler).reflectGuard;
- if(guard>0&&Math.random()<guard){
-  f.guardedUntil=time+1.5;f.guardedEffect='death';
+ if(RPG.blocksCounter(castAngler,Math.random)){
+  f.guardedUntil=time+1.5;f.guardedEffect='serpentDeath';
   tone('hook');return false;
  }
  if(nasrGrace(f))return false;
@@ -4454,7 +4453,7 @@ function serpentAttack(f,charge){
  finish(false);return true;
 }
 function counterSkill(effect,seconds){
- const result=CrystalCombat.counter(assignedCatch,BABA.hero());
+ const result=CrystalCombat.counter(assignedCatch,castAngler);
  if(!result)return false;
  if(result==='guard'){
   // Both sides lose the status effect. The ordinary hook recovery stands.
@@ -5320,10 +5319,10 @@ function updateSpot(){
     setStatusText($('spotBoss'),detail);
   }else if(currentLocation==='crystalCastle'){
     const lock=RPG.crystalGateLock(BABA.shopState(),currentLocation);
-    setStatusText($('spotBoss'),lock?'🔒 '+lock:'뿔고래 30종 · 전부 챔피언 이상 · 카운터 50% · 메가급 문지기 라울과 뮤즈'+(BABA.shopState().crystalCastleUnlocked?' · 여왕을 눌러 연구실 입장':' · 뿔고래를 낚은 뒤부터 문지기 출현'));
+    setStatusText($('spotBoss'),lock?'🔒 '+lock:'뿔고래 30종 · 전부 챔피언 이상 · 카운터 확률 '+RPG.counterChance(currentLocation,false)*100+'% · 메가급 문지기 라울과 뮤즈'+(BABA.shopState().crystalCastleUnlocked?' · 여왕을 눌러 연구실 입장':' · 뿔고래를 낚은 뒤부터 문지기 출현'));
   }else if(currentLocation==='crystalGate'){
     const gate=BABA.shopState().crystalGateUnlocked?'성문 열림':'성문 닫힘 · 유리 고래를 낚으면 개방';
-    setStatusText($('spotBoss'),'투명한 어종 60종 · 챔피언 이상 · 메가급 '+(RPG.megaChance*100)+'% · 울트라급 '+(RPG.ultraChance*100)+'% · 스턴·즉사 반사 30% (유리 고래 50%) · '+gate);
+    setStatusText($('spotBoss'),'투명한 어종 60종 · 챔피언 이상 · 메가급 '+(RPG.megaChance*100)+'% · 울트라급 '+(RPG.ultraChance*100)+'% · 카운터 확률 '+RPG.counterChance(currentLocation,false)*100+'% (유리 고래 '+RPG.counterChance(currentLocation,true)*100+'%) · '+gate);
   }else if(currentLocation==='ghostIsland'){
     setStatusText($('spotBoss'),'일반어 40종 · 유령어 40종 · 각각 50% · 유령어 돌진력 3배 · 메가급 '+(RPG.ghostMegaChance*100)+'% · 울트라급 '+(RPG.ghostUltraChance*100)+'% · 보스 해적선장은 항상 메가급');
   }else if(currentLocation==='poseidonSea'){
@@ -5341,8 +5340,8 @@ function updateSpot(){
      ' · 일반 어종 메가급 '+(RPG.megaChance*100)+'% · 울트라급 '+(RPG.ultraChance*100)+'%'+
      ' · 검은 갑옷 45종 · 전 어종 대어 이상 · 물고기 체력 +20% · 흑기사 로드와 릴 동시 착용 시 기본 능력치 +30%'+(RPG.blackSeaSet(c)?' (적용 중)':''));
   }else setStatusText($('spotBoss'),'희귀 보스 · '+fishDisplayName(bosses[currentLocation])+' · '+(100*(c?RPG.bossChance(c,currentLocation):['scylla','egghead','kingdom','lighthouse','sunkenGate','dreamIsland'].includes(currentLocation)?.01:.00134)).toFixed(2)+'%'+(RPG.pointLengthLimits[currentLocation]?' · 일반어 최대 '+RPG.pointLengthLimits[currentLocation]+'cm (메가·울트라급 제외)':'')+' · 메가급 '+(RPG.megaChance*100)+'% · 울트라급 '+(RPG.ultraChance*100)+'%'+(currentLocation==='dreamIsland'?' · 심해 · 전 어종 챔피언 · 전용 장비와 보석 5종 · 도서 적용':'')+(currentLocation==='mystery'?' · 길이 2.09배 · 챔질 후 200m':''));
-  if(['glacierRoad','witchIsland','scientistIsland','volcanoIsland','tradeHarbor','knightCanal','nasrSea'].includes(currentLocation)){
-   const target=currentLocation==='tradeHarbor'?'로빈슨 스턴 반사':'보스 스턴·즉사 반사';
+  if(['glacierRoad','witchIsland','scientistIsland','volcanoIsland','tradeHarbor','knightCanal','nasrSea','homecoming'].includes(currentLocation)){
+   const target=currentLocation==='tradeHarbor'?'로빈슨 스턴 카운터 확률':'보스 카운터 확률';
    setStatusText($('spotBoss'),$('spotBoss').textContent+' · '+target+' '+RPG.counterChance(currentLocation,true)*100+'%');
   }
   $('spotName').textContent=locationNames[currentLocation];
@@ -7583,7 +7582,7 @@ document.getElementById('confirmExit').addEventListener('click',()=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=queen-mirror-1"></script>
+</script><script src="rpg/gate/logbook.js?v=counter-sum-1"></script>
 <dialog id="pointPicker" aria-labelledby="pointTitle">
  <div class="pointBoard">
   <div class="pointTop">

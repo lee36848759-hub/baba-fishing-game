@@ -21,7 +21,7 @@ test('the castle guide shows the mirror once at its true source with both option
  assert.equal(entry.group,'acc');
  assert.equal(entry.level,115);
  assert.match(entry.detail,/라울.*뮤즈.*모두/);
- assert.match(entry.effect,/카운터 무효.*50%/);
+ assert.match(entry.effect,/카운터 무효 확률 50%/);
  assert.equal(entry.effect.match(/10~30%/g)?.length,2);
  assert.equal(lookup('queenMirror_10_30'),entry);
  assert.equal(lookup('forge7_lab_queenMirror_30_10'),entry);

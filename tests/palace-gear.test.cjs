@@ -114,21 +114,21 @@ test('all four require Lv.111 and guard accessories cannot stack with another ve
  for(const id of gear)assert.equal(c.bag[id],1);
 });
 
-test('five-field legacy tackle retains 15%, other guards combine independently without enhancement multipliers',()=>{
+test('five-field legacy tackle retains 15%, other guards add together without enhancement multipliers',()=>{
  const {c}=setup();
  for(const prefix of ['','forge1_','lab_','forge7_lab_']){
   const [rod,reel,ring,necklace]=gear.map(k=>prefix+k);
   c.slots=[null,null,null,null];c.rod=rod;c.reel=null;
   near(RPG.crystalStats(c).reflectGuard,.15);
-  c.reel=reel;near(RPG.crystalStats(c).reflectGuard,.2775);
+  c.reel=reel;near(RPG.crystalStats(c).reflectGuard,.30);
   c.slots[0]=ring;c.slots[1]=necklace;
-  near(RPG.crystalStats(c).reflectGuard,.414775);
+  near(RPG.crystalStats(c).reflectGuard,.50);
   c.slots[2]='crystalTiara';
-  near(.5*(1-RPG.crystalStats(c).reflectGuard),.26335125);
+  near(.5*(1-RPG.crystalStats(c).reflectGuard),.20);
   c.slots[2]='forge7_lab_crystalTiara';
-  near(RPG.crystalStats(c).reflectGuard,1-.85**2*.90**3);
-  for(const id of [rod,reel])assert.match(RPG.goods[id].effect,/카운터 무효 15%/);
-  for(const id of [ring,necklace])assert.match(RPG.accessoryEffect(id),/카운터 무효 10%/);
+  near(RPG.crystalStats(c).reflectGuard,.60);
+  for(const id of [rod,reel])assert.match(RPG.goods[id].effect,/카운터 무효 확률 15%/);
+  for(const id of [ring,necklace])assert.match(RPG.accessoryEffect(id),/카운터 무효 확률 10%/);
   for(const id of [rod,reel,ring,necklace,prefix+'crystalTiara'])
    assert.match(RPG.goods[id].effect,/무효 시 반사와 원래 스턴·즉사 모두 취소/);
  }
@@ -153,7 +153,7 @@ test('all eleven guard rolls survive forging, research, market listing and reloa
    for(const prefix of ['','forge7_','lab_','forge7_lab_']){
     const k=prefix+id;
     assert.equal(RPG.goods[k].reflectGuard,n/100);
-    assert.ok(RPG.goods[k].effect.includes('카운터 무효 '+n+'%'));
+    assert.ok(RPG.goods[k].effect.includes('카운터 무효 확률 '+n+'%'));
    }
    assert.equal(RPG.grantItemKey(id),id);
    assert.equal(RPG.tradeLocked(s,id),false);
@@ -164,7 +164,7 @@ test('all eleven guard rolls survive forging, research, market listing and reloa
   const restored=JSON.parse(JSON.stringify(s));RPG.poolInventory(restored);
   const hero=RPG.current(restored);
   assert.deepEqual([hero.rod,hero.reel,...hero.slots.slice(0,3)],items);
-  near(RPG.crystalStats(hero).reflectGuard,1-(1-n/100)**5);
+  near(RPG.crystalStats(hero).reflectGuard,5*n/100);
   for(const family of ['raulRing','museNecklace','crystalTiara']){
    const other=family+(n===15?'_5':'_15');
    hero.bag[other]=1;

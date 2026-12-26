@@ -31,8 +31,7 @@ const HarborDuel=(()=>{
   if(!name)return null;
   // Roll once against the same equipped, capped guard as the crystal encounters.
   // Line tension, reeling and drag never change whether the cast lands.
-  const guard=RPG.crystalStats(hero).reflectGuard;
-  return {name,blocked:guard>0&&random()<guard};
+  return {name,blocked:RPG.blocksCounter(hero,random)};
  }
  function brace(f,rush,holding,dt){
   if(!holding){f.braced=0;return false}

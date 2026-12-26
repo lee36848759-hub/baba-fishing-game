@@ -311,7 +311,7 @@ async function requestForm(t){
  assert.equal(mirror.type,'acc');
  assert.equal(mirror.level,115);
  assert.equal(t.RPG.marketCategory(mirror.id),'acc');
- assert.match(mirror.description,/카운터 무효.*50%/);
+ assert.match(mirror.description,/카운터 무효 확률 50%/);
  for(const id of ['queenMirror_10_10','queenMirror_13_27','queenMirror_30_30']){
   assert.equal(t.RPG.requestKey(id),mirror.id);
   assert.notEqual(t.RPG.requestKey('forge1_'+id),mirror.id);
@@ -322,7 +322,7 @@ async function requestForm(t){
   for(let n=5;n<=15;n++){
    const id=n===10?kind:kind+'_'+n;
    assert.equal(t.RPG.requestKey(id),id);
-   assert.ok(variants.find(g=>g.id===id).name.includes('무효 '+n+'%'));
+   assert.ok(variants.find(g=>g.id===id).name.includes('카운터 무효 확률 '+n+'%'));
   }
  }
  const currentRow=(match)=>t.rows().find(r=>match.test(r.textContent));
@@ -360,6 +360,7 @@ async function requestForm(t){
  t.write(searchAccessories,'크리스탈 브로치');assert.equal(opts().length,51);
  t.write(searchAccessories,'크리스탈 티아라');assert.equal(opts().length,11);
  t.write(searchAccessories,'티아라 무효 5%');assert.equal(opts().length,1);
+ t.write(searchAccessories,'티아라 카운터 무효 확률 5%');assert.equal(opts().length,1);
  t.write(searchAccessories,'수호반지');assert.equal(opts().length,42);
  t.write(searchAccessories,'라울의 수호 반지');assert.equal(opts().length,11);
  t.write(searchAccessories,'뮤즈의 공명 목걸이');assert.equal(opts().length,11);
@@ -373,7 +374,7 @@ async function requestForm(t){
  assert.ok(!opts().some(o=>o.textContent.includes('선장의 모자')));
  t.write(filter,'에픽 로드 S등급');assert.equal(opts().length,4);
  t.write(filter,'크리스탈 로드 S등급');assert.equal(opts().length,1);t.click(opts()[0]);
- assert.match(t.controls.querySelector('.marketPreview').textContent,/카운터 무효 5~15%/);
+ assert.match(t.controls.querySelector('.marketPreview').textContent,/카운터 무효 확률 5~15%/);
  t.write(filter,'집성 로드 S등급');assert.equal(opts().length,1);assert.match(opts()[0].textContent,/왕국의 집성 로드/);
  t.write(filter,'왕국기사의 로드 S등급');assert.equal(opts().length,1);t.click(opts()[0]);t.write(coin,10000);
  const epic=t.click(submit());assert.match(t.$('tradeNote').textContent,/내구도 100/);assert.match(t.$('tradeNote').textContent,/세부 옵션/);await t.accept(epic);
@@ -530,8 +531,8 @@ async function epicLabels(){
  await t.enter();checkBoard();
  const buy=t.click(t.rows()[0].querySelector('button'));assertLabel(t.$('tradeName'));await t.accept(buy,true);
  const rod=t.rows().find(row=>row.textContent.includes('크리스탈 로드 [S등급]'));
- assert.match(rod.querySelector('small').textContent,/카운터 무효 15%/);
- const inspect=t.click(rod.querySelector('button'));assert.match(t.$('tradeNote').textContent,/카운터 무효 15%/);await t.accept(inspect,true);
+ assert.match(rod.querySelector('small').textContent,/카운터 무효 확률 15%/);
+ const inspect=t.click(rod.querySelector('button'));assert.match(t.$('tradeNote').textContent,/카운터 무효 확률 15%/);await t.accept(inspect,true);
  const simple=t.click(t.rows().at(-1).querySelector('button'));assert.equal(labels(t.dlg).length,0);await t.accept(simple,true);
  await t.click('구매 요청');await tick();checkBoard();
  t.click('구매 요청 등록');
@@ -588,7 +589,7 @@ async function epicForgeReceipts(){
   assert.ok(dialog.open);
   assert.equal(dialog.querySelector('img').src,g.art+'.webp');
   assert.ok(t.$('catchTreasureName').textContent.includes(g.name));
-  assert.ok(t.$('catchTreasureEffect').textContent.includes('카운터 무효 '+Math.round(g.reflectGuard*100)+'%'));
+  assert.ok(t.$('catchTreasureEffect').textContent.includes('카운터 무효 확률 '+Math.round(g.reflectGuard*100)+'%'));
   confirm();
  }
  for(const kind of Object.keys(t.RPG.crystalRecipes)){

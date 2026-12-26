@@ -15,11 +15,11 @@ function hero(){
 }
 const suit={hat:'witchHat',shirt:'witchCloak'};
 
-test('the witch hat scales MAX odds and distance, health and independent counter protection',()=>{
+test('the witch hat scales MAX odds and distance, health and additive counter protection',()=>{
  const c=hero(),hat={...c,hat:suit.hat};
  assert.equal(RPG.stats(hat).maxHealth,Math.round(1.2*RPG.stats(c).maxHealth));
  assert.equal(RPG.crystalStats(hat).reflectGuard,.10);
- assert.equal(RPG.crystalStats({...hat,slots:['crystalTiara_15']}).reflectGuard,.235);
+ assert.equal(RPG.crystalStats({...hat,slots:['crystalTiara_15']}).reflectGuard,.25);
  const other={...hat,slots:['orcaTooth','keeperFang','keeperScale']};
  near(RPG.fightStats(other).keeperMaxRecovery,1.35*1.30*1.20);
  const plain=RPG.fightStats(c),boosted=RPG.fightStats(hat);

@@ -62,7 +62,7 @@ test('real combat applies reflected stun with drag held and a death reflection e
  const {hero,cast}=setup();
  const html=read('index.html'),source=html.slice(html.indexOf('function controlsLocked(){'),html.indexOf('function drawCriticalStamp('));
  const idle=()=>{};
- const context=vm.createContext({RPG,BABA:{hero:()=>hero},assignedCatch:cast('volcanoIsland',waters.volcanoIsland[0]),phase:'fight',
+ const context=vm.createContext({RPG,BABA:{hero:()=>hero},castAngler:hero,assignedCatch:cast('volcanoIsland',waters.volcanoIsland[0]),phase:'fight',
   time:12,fightAge:7,holdingDrag:true,holdingReel:false,missSignal:{},powerPressUntil:0,stunStampUntil:0,maxHookUntil:0,doubleMaxUntil:0,
   Math:Object.assign(Object.create(Math),{random:sequence(.2,.2,.3,.049)}),vibrate:idle,stopReelSounds:idle,
   resultReason:'',finish(won){context.won=won;context.phase='outcome'}});

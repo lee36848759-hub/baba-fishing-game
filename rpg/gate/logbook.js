@@ -178,7 +178,7 @@
     "“들었지? 저 녀석이 움직일 때마다 문이 흔들려.”",
     "우리는 닫힌 성문 앞에 닻을 내렸다. 지그가 물속으로 사라지자마자 낚싯대 끝이 뱃전 아래로 곤두박질쳤다. 두 손으로 로드를 움켜쥐었다. 첫 파이팅이 시작됐다."
    ],
-   hint: "Lv.105부터 낚시할 수 있습니다. 투명한 어종 60종은 모두 챔피언 이상입니다. 스턴이나 즉사가 발동하면 일반 어종은 30%, 유리 고래는 50% 확률로 되돌려 줍니다. chaos!가 뜨면 스턴은 같은 시간 동안 조작 불가, 즉사는 미션 실패입니다. 유리 고래가 수면에서 반짝이면 3초 동안 시야가 어두워집니다. 이때도 릴과 드랙은 작동합니다."
+   hint: "Lv.105부터 낚시할 수 있습니다. 투명한 어종 60종은 모두 챔피언 이상입니다. 상대가 카운터로 내 스턴을 반사하면 같은 시간 동안 조작할 수 없고, 즉사를 반사하면 미션에 실패합니다. 유리 고래가 수면에서 반짝이면 3초 동안 시야가 어두워집니다. 이때도 릴과 드랙은 작동합니다."
   },
   crystalCastle: {
    title: "크리스탈성 정문, 물속으로 뛰어든 기사들",
@@ -189,7 +189,7 @@
     "투명한 고래를 처음 끌어 올리자 수정이 부딪히는 듯한 맑은 소리가 울렸다. 그 소리에 두 기사가 동시에 고개를 돌렸다.",
     "다음 출조 때부터는 문지기들의 눈치를 살피게 됐다. 두 자리 중 한 곳이 비면, 물속에서 우리를 기다리는 건 고래만이 아닐 테니까."
    ],
-   hint: "Lv.105 포인트에서 유리 고래를 낚아 성문을 열면 Lv.111부터 정문에서 낚시할 수 있습니다. 투명한 뿔고래 30종은 모두 챔피언 이상입니다. 한 마리라도 잡으면 이후 출조에서 문지기를 만날 수 있습니다. 고래와 기사 모두 스턴·즉사에 50% 확률로 카운터를 시도합니다."
+   hint: "Lv.105 포인트에서 유리 고래를 낚아 성문을 열면 Lv.111부터 정문에서 낚시할 수 있습니다. 투명한 뿔고래 30종은 모두 챔피언 이상입니다. 한 마리라도 잡으면 이후 출조에서 문지기를 만날 수 있습니다. 뿔고래와 두 문지기 모두 내 스턴·즉사를 카운터로 반사할 수 있습니다."
   },
   kuwaIsland: {
    title: "쿠와섬의 비밀, 이장님의 새총",art:'rpg/kuwa/island.webp',
@@ -399,7 +399,7 @@
    <summary>유리 고래의 보물 · Lv.100 장신구</summary>
    <p>유리 고래를 낚으면 티아라와 브로치 중 하나를 얻을 수 있습니다.</p>
    <p>티아라의 카운터 무효 확률은 획득할 때 5~15% 중 하나로 정해지며 강화해도 유지됩니다. 브로치의 보물 발견 수치도 획득할 때 정해집니다.</p>
-   <p>카운터 무효가 발동하면 스턴·즉사 효과와 반사가 모두 사라집니다.</p>
+   <p>카운터 무효 확률은 착용한 장비의 수치를 모두 더해 최대 100%까지 적용됩니다. 카운터 무효가 발동하면 내 스턴·즉사와 상대의 반사가 함께 취소됩니다.</p>
    <div class="gearList"></div>
   </details>
   <details class="castleRewards" hidden>
@@ -411,7 +411,8 @@
    <p>뿔고래를 낚으면 한 마리마다 백수정, 흑수정, 자수정, 장미수정 중 하나를 받습니다. 쌍걸이로 두 마리를 낚으면 수정도 두 개를 받습니다.</p>
    <p>문지기 둘을 잡은 뒤 대기 화면에서 여왕을 누르세요. 수정 네 종류와 100,000코인으로 로드 또는 릴을 제작할 수 있습니다.</p>
    <p>반지와 목걸이를 얻거나 로드와 릴을 만들면 장비마다 카운터 무효 확률이 5~15% 중 하나로 정해집니다. 등급이나 강화 단계에 따라 달라지지 않습니다.</p>
-   <p>카운터 무효가 발동하면 스턴·즉사 효과와 반사가 모두 사라집니다. 장비마다 독립적으로 판정합니다. 티아라를 포함한 다섯 장비가 모두 15%라면 카운터를 막을 확률은 약 55.63%입니다. 여기에 여왕의 거울을 더하면 약 77.81%가 됩니다.</p>
+   <p>카운터 무효 확률은 착용 장비의 수치를 더합니다. 장비 5개가 각각 15%라면 합계는 75%입니다. 여왕의 거울을 더하면 상한인 100%가 적용되어 반사를 모두 막습니다.</p>
+   <p>카운터 무효가 발동하면 내 스턴·즉사와 상대의 반사가 함께 취소됩니다. 상대가 카운터를 쓰지 않으면 내 스턴·즉사는 그대로 적용됩니다.</p>
    <div class="gearList"></div>
   </details>
   <details class="glacierRewards" hidden>
@@ -454,6 +455,8 @@
   </details>
   <form method="dialog" class="glacierDepart"><button value="sail">빙하의 길로 출항</button></form>
   <details class="commonControls"><summary>공통 낚시 조작</summary>
+   <p>상대의 카운터 확률은 내 스턴·즉사를 반사하려는 확률입니다. 내 카운터 무효 확률은 착용 장비의 수치를 합산하며 최대 100%입니다.</p>
+   <p>실제 반사 확률 = 상대의 카운터 확률 × (100% − 내 카운터 무효 확률). 상대가 50%이고 내가 80%라면 실제 반사 확률은 10%입니다. 내가 100%라면 반사되지 않습니다.</p>
    <p>보스를 잡으면 한 번의 랜딩에서 장비는 최대 한 개만 얻을 수 있습니다. 전용 장비가 우선이며, 보석과 제작 재료는 별도로 받습니다.</p>
    <p>파워후킹이 적중하면 등급별 기본 확률로 MAX가 발동합니다. 일반·대어·챔피언 ${RPG.hookMaxBase.normal*100}%, 보스 ${RPG.hookMaxBase.boss*100}%, 메가급 ${RPG.hookMaxBase.mega*100}%, 울트라급 ${RPG.hookMaxBase.ultra*100}%입니다. 장비와 성장 보너스를 더한 뒤 적용하는 기본 상한은 각각 40%, 35%, 30%, 25%입니다. 메가급과 울트라급은 보스여도 해당 등급을 따릅니다. 동반 펫은 레벨에 따라 모든 등급의 상한을 1레벨 +1%p부터 200레벨 +5%p까지 올립니다. 이그니온 의류 4종을 모두 입으면 펫과 별도로 상한이 3%p 오릅니다. 장비와 성장 보너스로 기본 상한을 넘을 때 이 효과를 받습니다.</p>
    <p>일반 포인트에서는 메가급이 2%, 울트라급이 0.5% 확률로 등장합니다. 울트라급은 한 차례 돌진한 뒤 잠시 멈췄다가 3초간 다시 돌진합니다. 기본 경험치는 10이며 같은 무게의 일반어보다 판매가가 3배입니다. 보스는 4배를 유지합니다. 특수 포인트의 별도 보상 규칙은 그대로 적용됩니다.</p><p>입질에 맞춰 챔질하세요. 돌진할 때는 드랙을 풀어 장력을 낮추세요. 릴링 능력치가 높을수록 한 번에 더 많이 감고, 돌진 중 드랙을 풀었을 때 물고기가 가져가는 줄도 줄어듭니다. 물고기와 내 체력은 매 파이팅에서 100%로 시작합니다. 돌진 중에는 양쪽 모두 체력을 더 많이 소모합니다. 릴링보다 파워후킹 한 번의 체력 소모가 조금 더 큽니다. 체력 회복 장비는 실제 파이팅 시간 동안 작동합니다. 물고기가 0%가 되면 지쳐서 돌진이 약해지고 릴로 끌어오기 쉬워집니다. 내 체력이 50% 이하로 내려가면 릴링과 파워후킹의 회수 거리가 25% 줄어듭니다. 보관함에서 체력에 성장 포인트를 배분하면 1P당 기본 최대 체력이 ${RPG.healthPerPoint} HP 늘어납니다. 장력이 100%에 닿으면 줄이 끊어집니다. 장비 내구도는 동아Inc.에서 수리할 수 있습니다.</p></details>
@@ -844,9 +847,15 @@
    const cost=RPG.mobidonCraftCost.toLocaleString('ko-KR')+'코인';
    hint.textContent+=' 대기 화면에서 박사의 연구실을 여세요. '+RPG.epicEquipment.mobidonReel.name+' 제작에는 '+materials+'와 '+cost+'이 필요합니다.';
   }
-  if(['glacierRoad','witchIsland','scientistIsland','volcanoIsland','tradeHarbor','knightCanal','nasrSea'].includes(key)){
-   const who=key==='tradeHarbor'?'로빈슨은 내 스턴을':key==='witchIsland'?'소환된 보스 19종은 모두 내 스턴과 즉사를':'보스는 내 스턴과 즉사를';
-   hint.textContent+='\n'+who+' '+RPG.counterChance(key,true)*100+'% 확률로 반사합니다. 장비의 카운터 무효가 발동하면 원래 효과와 반사가 함께 취소됩니다.';
+  if(key==='crystalGate'){
+   hint.textContent+='\n일반 어종 '+RPG.counterSummary(key,false,BABA.hero())+'\n유리 고래 '+RPG.counterSummary(key,true,BABA.hero());
+  }else if(key==='crystalCastle'){
+   hint.textContent+='\n뿔고래와 문지기 '+RPG.counterSummary(key,true,BABA.hero());
+  }else if(['glacierRoad','witchIsland','scientistIsland','volcanoIsland','tradeHarbor','knightCanal','nasrSea','homecoming'].includes(key)){
+   const who=key==='tradeHarbor'?'로빈슨 스턴':key==='witchIsland'?'소환된 보스':'보스';
+   hint.textContent+='\n'+who+' '+RPG.counterSummary(key,true,BABA.hero());
+   hint.textContent+=key==='tradeHarbor'?'\n카운터 무효가 발동하면 내 스턴과 상대의 반사가 함께 취소됩니다.':
+    '\n카운터 무효가 발동하면 내 스턴·즉사와 상대의 반사가 함께 취소됩니다.';
   }
   if(key==='nasrSea'){
    const quest=BABA.hero()?.nasrQuest;
@@ -854,14 +863,14 @@
    if(quest==='claimed')entry.append(paragraph('“이 목걸이가 자네를 지켜 주길.” 약속한 현상금과 함께 내민 그의 손에 녹색 보석이 반짝였다.'));
    hint.textContent+='\n자하크는 14초간 돌진한 뒤 잠시 멈췄다가 7초간 다시 돌진합니다. 두 돌진 모두 처음 0.5초 동안 점차 강해집니다. 전조가 보이면 드랙을 준비하세요.';
    hint.textContent+='\n돌진할 때마다 한 가지 기술만 사용합니다. 먹물 분사(20%)는 4초간 시야를 가리고 촉수 속박(15%)은 5초간 릴 회수를 70% 줄이고 장력 증가량을 30% 높입니다. 선체 강타(10%)는 최대 체력의 20%를 깎습니다.';
-   hint.textContent+='\n체력 50% 이하에서는 한 번만 심해로 잠항해 6초간 돌진력이 2배가 됩니다. 30% 이하에서는 침몰(8%)에 주의하세요. 장비로 막지 못하면 곧바로 패배합니다.';
+   hint.textContent+='\n체력 50% 이하에서는 한 번만 심해로 잠항해 6초간 돌진력이 2배가 됩니다. 30% 이하에서는 침몰(8%)에 주의하세요. 침몰은 카운터 무효 확률로 막을 수 있습니다. 막지 못하면 곧바로 패배합니다.';
    hint.textContent+=quest==='claimed'?'\n의뢰 완료 · 현상금과 목걸이를 받았습니다.':quest==='pending'?'\n항구로 돌아가 빈 나스르의 선물을 받으세요.':'\n첫 토벌 보상 · 2,000만 코인과 귀속 목걸이 알라의 보살핌';
   }
   if(key==='knightCanal'){
    const unlocked=BABA.shopState().canalUnlocked===true;
    if(unlocked)entry.append(...page.ending.map(paragraph));
    hint.textContent+=unlocked?'\n해협으로 이어지는 수문이 열렸습니다.':'\n거대 바다뱀을 처음 낚으면 조드가 수문을 열어 줍니다. 통행료는 받지 않습니다.';
-   hint.textContent+='\n바다뱀은 14초간 돌진한 뒤 잠시 쉬고 다시 7초간 돌진합니다. 돌진할 때마다 6% 확률로 데스, 15% 확률로 속박을 사용합니다.';
+   hint.textContent+='\n바다뱀은 14초간 돌진한 뒤 잠시 쉬고 다시 7초간 돌진합니다. 돌진할 때마다 6% 확률로 데스, 15% 확률로 속박을 사용합니다. 데스는 카운터 무효 확률로 막을 수 있습니다.';
    hint.textContent+='\n속박에 걸리면 5초간 릴 회수 거리가 절반으로 줄고 장력 증가량이 30% 늘어납니다. 드랙과 파워후킹을 활용하세요.';
    const needed=RPG.canalRecipe.serpentLeather,owned=BABA.hero()?.bag?.serpentLeather||0;
    hint.textContent+='\n거대 바다뱀을 낚을 때마다 가죽조각 1개를 얻습니다. 조드를 눌러 바다뱀의 가죽벨트를 제작하세요. 한 번 만들 때마다 가죽조각 '+needed+'개와 '+RPG.canalCraftCost.toLocaleString('ko-KR')+'코인이 필요합니다.';
@@ -871,7 +880,7 @@
    const {death,stun,seconds}=HarborDuel.rules;
    const {sailor,robinson}=RPG.harborDuelXp;
    hint.textContent+='\n네 경기를 모두 이기면 물고기 두 마리의 경험치에 3차전 선원 승리 +'+sailor+', 로빈슨 승리 +'+robinson+'이 더해집니다. 낚시도서에는 두 마리만 누적됩니다.';
-   hint.textContent+='\n선장이 줄을 당길 때마다 스턴('+seconds+'초) '+Math.round(stun*100)+'%, 데스(즉시 패배) '+Math.round(death*100)+'%입니다. 드랙으로 피할 수 없으며 장비의 카운터 무효가 발동하면 막을 수 있습니다.';
+   hint.textContent+='\n선장이 줄을 당길 때마다 스턴('+seconds+'초) '+Math.round(stun*100)+'%, 데스(즉시 패배) '+Math.round(death*100)+'%입니다. 드랙으로 피할 수 없으며 두 기술 모두 카운터 무효 확률로 막을 수 있습니다.';
    if(BABA.shopState()?.harborGiftPending)hint.textContent+='\n선장이 기다리고 있습니다. 거대 무역항의 갑판 위에서 로빈슨을 눌러 선물을 받으세요.';
    if(RPG.canFinishJourney(BABA.hero())){
     entry.append(...page.ending.map(paragraph));

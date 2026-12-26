@@ -72,7 +72,7 @@ test('every entry has a use or a base effect, with ranges for items rolled on ac
  assert.match(lookup('keeperScale').effect,/회수 거리 \+30%/);
  assert.match(lookup('guardianRing').effect,/\+30~60%/);
  assert.match(lookup('ambrosia').effect,/\+30~50%/);
- assert.match(lookup('crystalTiara').effect,/카운터 무효 5~15%/);
+ assert.match(lookup('crystalTiara').effect,/카운터 무효 확률 5~15%/);
  assert.match(lookup('knightReel').effect,/160~200cm/);
  assert.match(lookup('ancientrod0').effect,/버티기 한도/);
  assert.match(lookup('staffUpper').effect,/파손 면역/);
@@ -101,7 +101,7 @@ test('the guide keeps acquisition conditions and item effects but no drop rates 
  }
  assert.match(description('captainBoots'),/해적선장.*보물 발견 확률 \+100%/);
  assert.match(description('cursedRod'),/최대 체력 −10%/);
- assert.match(description('museNecklace'),/뮤즈.*두 기사.*카운터 무효/);
+ assert.match(description('museNecklace'),/뮤즈.*두 기사.*카운터 무효 확률/);
  assert.match(description('orcaTooth'),/범고래.*Lv\.123.*파워후킹 MAX 확률 \+80%/);
  assert.match(description('whaleWing'),/흰긴수염고래.*릴링 회수량 \+20%/);
  assert.match(description('whaleLeather'),/범고래.*1개.*방한복/);
@@ -186,7 +186,7 @@ test('only the personal quest gift is listed at Nasr, with the prince and the sh
  const necklace=catalog.lookup('nasrNecklace');
  assert.equal(necklace.source,'28번 포인트');
  assert.match(necklace.detail,/심해의 폭군 자하크.*빈 나스르.*2,000만 코인.*캐릭터당 한 번/);
- assert.match(necklace.effect,/상시 적용.*카운터마다 15%.*통틀어 파이팅당 1회.*귀속.*강화 불가/);
+ assert.match(necklace.effect,/상시 적용.*카운터 무효 확률 15%.*통틀어 파이팅당 1회.*귀속.*강화 불가/);
  assert.deepEqual([...catalog.entries.values()].filter(e=>e.numbers.includes(28)).map(e=>e.id),['nasrNecklace']);
  assert.match(read('rpg/port/shops.js'),/빈 나스르의 부탁을 제외한 모든 포인트.*강화석/);
 });

@@ -200,7 +200,7 @@ test('forging and research preserve the counter and 12% rush guard, while MAX in
  const key=RPG.command(s,'enhanceLab',c.rod,'rod'),g=RPG.goods[key];
  assert.equal(key,'forge7_lab_'+id);assert.equal(c.rod,key);
  assert.equal(g.grade,'B');assert.equal(g.reflectGuard,.10);assert.equal(g.instantKill,59);
- assert.match(g.effect,/즉사 59%.*카운터 무효 10%.*흑요석의 인내.*−12%/);
+ assert.match(g.effect,/즉사 59%.*카운터 무효 확률 10%.*흑요석의 인내.*−12%/);
  assert.equal(RPG.fightStats(c).instantLandChance,.59);assert.equal(RPG.fightStats(c).rushTension,.88);
  c.slots[0]='whaleWing';c.condition={rod:25,reel:100};
  assert.ok(Math.abs(RPG.fightStats(c).rushTension-.8*.91)<1e-9);

@@ -249,7 +249,7 @@ test('max rolls, +7 forged gear, one lab upgrade and two complete interchangeabl
  assert.equal(RPG.goods[c.reel].reflectGuard,undefined);
  assert.equal(c.jig,'scholarJig');assert.ok(RPG.captainSet(c));assert.equal(c.pants,'poseidonPants');
  assert.equal(RPG.activePreset(c),1);
- assert.ok(Math.abs(RPG.crystalStats(c).reflectGuard-(1-.85**4))<1e-8);
+ assert.equal(RPG.crystalStats(c).reflectGuard,.60);
  for(const [key,kind] of [[c.rod,'obsidianRod'],[c.reel,'mobidonReel']]){
   assert.equal(RPG.goods[key].grade,'S');
   assert.equal(RPG.baseId(key),[kind,...RPG.epicEquipment[kind].ranges.map(range=>range[1])].join('_'));

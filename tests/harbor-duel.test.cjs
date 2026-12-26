@@ -119,7 +119,7 @@ test('only the captain can cast; each pull rolls once, then guard uses actual eq
  }
  c.hat='witchHat';
  const p=RPG.crystalStats(c).reflectGuard;
- assert.ok(p>.05&&p<.15);
+ assert.equal(p,.15);
  assert.ok(D.skill(foe,rush++,c,chain(.08,p-.0001)).blocked);
  assert.ok(!D.skill(foe,rush++,c,chain(.03,p)).blocked);
 });

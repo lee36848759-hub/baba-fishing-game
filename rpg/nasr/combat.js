@@ -24,8 +24,7 @@ const NasrCombat=(()=>{
   if(roll<.35)return 'bind';
   if(roll<.45){f.slamUntil=age+1.4;return 'slam';}
   if(energy<=30&&roll<.53){
-   const guard=RPG.crystalStats(hero).reflectGuard;
-   if(guard>0&&rand()<guard){f.sinkGuardUntil=age+1.5;return 'guard';}
+   if(RPG.blocksCounter(hero,rand)){f.sinkGuardUntil=age+1.5;return 'guard';}
    return 'sink';
   }
   return null;

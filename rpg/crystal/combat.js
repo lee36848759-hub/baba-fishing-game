@@ -6,10 +6,9 @@ const CrystalCombat=(()=>{
   // One roll for a pair. Recompute for old tickets and live tug opponents.
   const chance=Math.max(...RPG.landedFish(fish).map(item=>RPG.counterChance(fish.loc,item.boss)));
   if(!chance||rand()>=chance)return null;
-  const {reflectGuard}=RPG.crystalStats(hero);
-  return reflectGuard>0&&rand()<reflectGuard?'guard':'reflect';
+  return RPG.blocksCounter(hero,rand)?'guard':'reflect';
  }
- const failure='chaos! · 즉사가 반사되어 미션에 실패했습니다.';
+ const failure='카운터 · 즉사가 반사되어 미션에 실패했습니다.';
  let layer,title,detail,ctx,pixels,lastFrame=-1;
  function prepare(){
   layer=document.createElement('div');
@@ -43,9 +42,10 @@ const CrystalCombat=(()=>{
   if(layer.hidden)layer.hidden=false;
   if(layer.dataset.mode!==mode){
    layer.dataset.mode=mode;
-   title.textContent=mode==='guard'?'카운터 무효':'chaos!';
+   title.textContent=mode==='guard'?'카운터 무효':'카운터';
   }
-  const label=mode==='guard'?(guardedEffect==='death'?'즉사와':'스턴과')+' 반사 모두 취소':mode==='death'?'즉사 반사 · 미션 실패':'스턴 반사 · 조작 불가 '+seconds+'초';
+  const label=mode==='guard'?(guardedEffect==='serpentDeath'?'데스 방어!':(guardedEffect==='death'?'즉사와':'스턴과')+' 반사 모두 취소'):
+   mode==='death'?'즉사 반사 · 미션 실패':'스턴 반사 · 조작 불가 '+seconds+'초';
   if(detail.textContent!==label)detail.textContent=label;
   if(mode!=='guard')staticFrame(reduced?0:Math.floor(time*12));
  }

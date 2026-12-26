@@ -81,7 +81,7 @@ test('each charge rolls once for 6% death, 15% coil and 79% plain rush, with no 
  assert.deepEqual(totals,{death:6,coil:15,plain:79});
  const guarded=battle({hat:item('overlordHelm')},[.059,0]);
  guarded.holdingDrag=true;guarded.attack(0);
- assert.equal(guarded.assignedCatch.guardedEffect,'death');
+ assert.equal(guarded.assignedCatch.guardedEffect,'serpentDeath');
  assert.ok(guarded.holdingDrag&&!guarded.lost&&!guarded.controlsLocked());
 });
 

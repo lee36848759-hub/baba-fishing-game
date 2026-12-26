@@ -1151,7 +1151,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
    if(!row.mine&&hero().coins<row.price)info.push('코인 부족');
    if(['rod','reel'].includes(item?.type)){
     if(item.type==='reel')info.push('회수량 '+item.value+'cm/회전');
-    if(item.reflectGuard)info.push('카운터 무효 '+Math.round(item.reflectGuard*100)+'%');
+    if(item.reflectGuard)info.push('카운터 무효 확률 '+Math.round(item.reflectGuard*100)+'%');
     const damaged=Array.isArray(row.durability)?row.durability:[];
     const full=row.qty-damaged.length;
     info.push('내구도 '+[...(full?['100 × '+full]:[]),...damaged].join(', '));
@@ -1165,7 +1165,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
  function requestDetails(g){
   if(!g)return '물품 정보를 확인할 수 없습니다.';
   const kind=g.id.startsWith('want_')&&RPG.goods[g.artId]?.art;
-  const guard=RPG.castleGuardRanges[kind]?'카운터 무효 '+RPG.castleGuardRanges[kind].join('~')+'% · 세부 확률 지정 불가':'';
+  const guard=RPG.castleGuardRanges[kind]?'카운터 무효 확률 '+RPG.castleGuardRanges[kind].join('~')+'% · 세부 확률 지정 불가':'';
   return [marketType(g),g.description||gearEffect(g.id),guard,fullWear(g)?'내구도 100인 장비만 거래 가능':''].filter(Boolean).join(' · ');
  }
  function renderRequestRow(row,g){

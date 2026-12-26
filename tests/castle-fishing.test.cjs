@@ -87,7 +87,7 @@ test('one mutually exclusive court draw, exactly 0.8% per piece before discovery
  }
 });
 
-test('the mirror stores both rolls, enforces level and one slot, and guards independently at a fixed 50%',()=>{
+test('the mirror stores both rolls, enforces level and one slot, and adds a fixed 50% counter guard',()=>{
  const {s,c}=setup(114);
  for(let h=10;h<=30;h++)for(let d=10;d<=30;d++){
   const id='queenMirror_'+h+'_'+d,item=RPG.goods[id];
@@ -114,7 +114,7 @@ test('the mirror stores both rolls, enforces level and one slot, and guards inde
  assert.equal(RPG.treasureFactors(c).kingdomFind,1.18);
  assert.equal(RPG.crystalStats(c).reflectGuard,.5);
  c.slots[1]='crystalTiara_15';
- assert.equal(RPG.crystalStats(c).reflectGuard,.575);
+ assert.equal(RPG.crystalStats(c).reflectGuard,.65);
  c.xp=RPG.xpForLevel(114);RPG.poolInventory(s);
  assert.equal(c.slots[0],null);
  assert.equal(c.bag[max],1);

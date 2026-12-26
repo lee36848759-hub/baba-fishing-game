@@ -155,9 +155,9 @@ const RPG = (() => {
  // Preserve catalog keys already held, traded or in the mail. The 10% variant
  // shares the original stock key; other variants have their own rolled key.
  const castleAccessoryKey=(kind,n)=>n===10?kind:kind+'_'+n;
- const castleGuardPreview='카운터 무효 '+guardRange.join('~')+'% (획득 시 결정)';
+ const castleGuardPreview='카운터 무효 확률 '+guardRange.join('~')+'% (획득 시 결정)';
  const guardOutcome='무효 시 반사와 원래 스턴·즉사 모두 취소';
- const guardEffect=g=>(g?.reflectGuard!=null?'카운터 무효 '+Math.round(g.reflectGuard*100)+'%':castleGuardPreview)+' · '+guardOutcome;
+ const guardEffect=g=>(g?.reflectGuard!=null?'카운터 무효 확률 '+Math.round(g.reflectGuard*100)+'%':castleGuardPreview)+' · '+guardOutcome;
  const rodRanges=[[1800,2200],[35,55],[30,100],[30,50],[5,10]];
  const legacyRodRanges=[...rodRanges.slice(0,3),[10,30],[3,6]];
  const rodStunChance=.5;
@@ -365,18 +365,18 @@ const RPG = (() => {
   serpentBelt:{name:'바다뱀의 가죽벨트',type:'acc',
    fields:['canalLimit','canalRush','canalDrag','guard','shedSeconds'],
    ranges:[[20,40],[15,35],[15,35],[10,20],[2,5]],
-   describe:g=>'로드 버티기 한도 +'+g.canalLimit+'% · 돌진 중 장력 증가량 −'+g.canalRush+'% · 드랙 거리 증가량 −'+g.canalDrag+'% · 카운터 무효 '+g.guard+'% · 탈피 · 파이팅당 1회 스턴·속박 해제 후 '+g.shedSeconds+'초간 면역'},
+   describe:g=>'로드 버티기 한도 +'+g.canalLimit+'% · 돌진 중 장력 증가량 −'+g.canalRush+'% · 드랙 거리 증가량 −'+g.canalDrag+'% · 카운터 무효 확률 '+g.guard+'% · 탈피 · 파이팅당 1회 스턴·속박 해제 후 '+g.shedSeconds+'초간 면역'},
   pearlNecklace:{name:'진주목걸이',type:'acc',dropChance:itemRate(.0015),
    fields:['canalHealth','canalHeal','find','blessing'],ranges:[[20,40],[10,20],[30,70],[30,50]],
    describe:g=>'최대 체력 +'+g.canalHealth+'% · 10초마다 체력 '+g.canalHeal+' 회복 · 보물 발견 +'+g.find+'% · 진주의 축복 · 체력 30% 이하에서 최대 체력의 '+g.blessing+'% 회복 (파이팅당 1회)'},
   ancientKnightRing:{name:'고대기사의 반지',type:'acc',dropChance:itemRate(.001),
    fields:['canalHook','maxBoost','canalMaxRecovery','guard','strike'],
    ranges:[[15,35],[70,130],[20,40],[10,20],[5,15]],
-   describe:g=>'후킹 +'+g.canalHook+'%p · 파워후킹 MAX 확률 +'+g.maxBoost+'% · MAX 회수 거리 +'+g.canalMaxRecovery+'% · 카운터 무효 '+g.guard+'% · 기사의 일격 · MAX 적중 시 '+g.strike+'% 확률로 회수 거리 2배'},
+   describe:g=>'후킹 +'+g.canalHook+'%p · 파워후킹 MAX 확률 +'+g.maxBoost+'% · MAX 회수 거리 +'+g.canalMaxRecovery+'% · 카운터 무효 확률 '+g.guard+'% · 기사의 일격 · MAX 적중 시 '+g.strike+'% 확률로 회수 거리 2배'},
   overlordHelm:{name:'패왕의 투구',type:'hat',dropChance:itemRate(.0005),
    fields:['canalHealth','canalWind','maxBoost','guard','maxCap','firstRush'],
    ranges:[[20,40],[15,35],[70,130],[10,20],[1,3],[20,40]],
-   describe:g=>'최대 체력 +'+g.canalHealth+'% · 릴링 +'+g.canalWind+'% · 파워후킹 MAX 확률 +'+g.maxBoost+'% · 카운터 무효 '+g.guard+'% · MAX 확률 상한 +'+g.maxCap+'%p · 패왕의 위압 · 첫 돌진력 −'+g.firstRush+'%'}
+   describe:g=>'최대 체력 +'+g.canalHealth+'% · 릴링 +'+g.canalWind+'% · 파워후킹 MAX 확률 +'+g.maxBoost+'% · 카운터 무효 확률 '+g.guard+'% · MAX 확률 상한 +'+g.maxCap+'%p · 패왕의 위압 · 첫 돌진력 −'+g.firstRush+'%'}
  };
  for(const [kind,def] of Object.entries(canalItems)){
   def.art=kind;def.level=pointLevels.knightCanal;
@@ -386,7 +386,7 @@ const RPG = (() => {
  const queenMirror={
   art:'queenMirror',name:'여왕의 거울',level:115,type:'acc',reflectGuard:.50,
   fields:['mirrorHealth','find'],ranges:[[10,30],[10,30]],
-  describe:g=>'카운터 무효 50% (고정) · '+guardOutcome+' · 최대 체력 +'+g.mirrorHealth+'% · 보물 발견 +'+g.find+'%'
+  describe:g=>'카운터 무효 확률 50% (고정) · '+guardOutcome+' · 최대 체력 +'+g.mirrorHealth+'% · 보물 발견 +'+g.find+'%'
  };
  queenMirror.options=queenMirror.describe({mirrorHealth:'10~30',find:'10~30'})+' · 두 수치는 획득 시 각각 결정 · 캐릭터당 1개 착용';
  const rolledGear=Object.freeze({...canalItems,queenMirror});
@@ -647,7 +647,7 @@ const RPG = (() => {
   const [min,max]=castleGuardRanges[id];
   for(let guard=min;guard<=max;guard++){
    const key=castleAccessoryKey(id,guard);
-   goods[key]={name:name+' (무효 '+guard+'%)',art:id,type:'acc',treasure:true,...stats,
+   goods[key]={name:name+' (카운터 무효 확률 '+guard+'%)',art:id,type:'acc',treasure:true,...stats,
     singleEquipKind:id,reflectGuard:guard/100};
   }
   goods[id].previewName=name;
@@ -722,7 +722,7 @@ const RPG = (() => {
  const hasNasrNecklace=c=>!!c?.slots?.includes('nasrNecklace');
  goods.nasrNecklace={name:'알라의 보살핌',art:'nasrNecklace',type:'acc',level:pointLevels.nasrSea,
   treasure:true,epic:true,bound:true,buybackOnly:true,fixedOptions:true,singleEquipKind:'nasrNecklace',reflectGuard:.15,
-  effect:'착용 중 상시 적용 · 최대 체력 +30% · 파워후킹 MAX 회수 거리 +30% · 카운터마다 15% 확률로 무효화 · MAX 확률 상한 +2%p · 신의 가호는 데스·즉사 반사·침몰을 통틀어 파이팅당 1회 발동합니다. 다른 장비로 막지 못한 첫 위협을 막고 최대 체력의 30%를 회복합니다. · 캐릭터 귀속 · 거래·우편·판매·삭제·강화 불가'};
+  effect:'착용 중 상시 적용 · 최대 체력 +30% · 파워후킹 MAX 회수 거리 +30% · 카운터 무효 확률 15% · MAX 확률 상한 +2%p · 신의 가호는 데스·즉사 반사·침몰을 통틀어 파이팅당 1회 발동합니다. 카운터 무효로 막지 못한 첫 위협을 막고 최대 체력의 30%를 회복합니다. · 캐릭터 귀속 · 거래·우편·판매·삭제·강화 불가'};
  const journeyItems=Object.freeze(['robinsonMap','robinsonCompass']);
  const canFinishJourney=c=>journeyItems.every(id=>Number.isSafeInteger(c?.bag?.[id])&&c.bag[id]>0);
  for(const id of journeyItems){
@@ -755,7 +755,7 @@ const RPG = (() => {
  goods.seriOrb={...witchItem,name:'세리의 구슬',art:'seriOrb',type:'acc',singleEquipKind:'seriOrb'};
  const witchBonus='마녀의 모자와 망토 동시 착용 시 보랏빛 의상 · 파워후킹 MAX 확률 상한 +2%p · 시간 역행 · 장력 100% 초과 시 30%로 되돌리고 물고기 2초 정지 (파이팅당 1회, 전동릴과 별도) · 거래 불가';
  goods.witchHat={...witchItem,name:'마녀의 모자',art:'witchHat',type:'hat',maxBoost:70,reflectGuard:.10,
-  effect:'에픽 의류 · 최대 체력 +20% · 파워후킹 MAX 확률 +70% · MAX 회수 거리 +20% · 카운터 무효 10% · '+witchBonus};
+  effect:'에픽 의류 · 최대 체력 +20% · 파워후킹 MAX 확률 +70% · MAX 회수 거리 +20% · 카운터 무효 확률 10% · '+witchBonus};
  goods.witchCloak={...witchItem,name:'마녀의 망토',art:'witchCloak',type:'shirt',
   effect:'에픽 의류 · 로드 버티기 한도 +25% · 릴링 회수량 +15% · '+witchBonus};
  goods.oceanCompass={name:'대양의 나침반',art:'oceanCompass',type:'acc',level:pointLevels.oceanLight,treasure:true,epic:true,buybackOnly:true,singleEquipKind:'oceanCompass'};
@@ -909,18 +909,41 @@ const RPG = (() => {
    firstRush:(goods[c.hat]?.firstRush||0)/100
   };
  }
+ // Add the original whole percentage points, including forged and researched gear.
+ // Integer arithmetic keeps a displayed 100% exact. Count each accessory family once.
+ function counterGuard(c){
+  const hat=witchHatActive(c)||goods[c.hat]?.canalKind?c.hat:null;
+  let points=0;
+  const seen=new Set();
+  for(const id of [c.rod,c.reel,hat,...c.slots]){
+   const item=id&&goods[id];
+   if(!item?.reflectGuard)continue;
+   if(item.singleEquipKind){
+    if(seen.has(item.singleEquipKind))continue;
+    seen.add(item.singleEquipKind);
+   }
+   points+=Math.round(item.reflectGuard*100);
+  }
+  return Math.min(100,points)/100;
+ }
+ // Only check the guard after a counter or a blockable boss skill has triggered.
+ function blocksCounter(c,rand=Math.random){
+  const guard=counterGuard(c);
+  return guard===1||guard>0&&rand()<guard;
+ }
+ function counterSummary(loc,boss,c){
+  const base=counterChance(loc,boss);
+  const chance='카운터 확률 '+Math.round(base*100)+'%';
+  // The logbook can be opened before the selected character's equipment loads.
+  if(!Array.isArray(c?.slots))return chance;
+  const guard=counterGuard(c);
+  return chance+' · 내 카운터 무효 확률 '+Math.round(guard*100)+'% · 실제 반사 확률 '+scaledValue(base*100,1-guard)+'%';
+ }
  // Raw probabilities before the wing multiplier and the shared instant-land ceiling.
  function crystalStats(c){
   const brooch=relic(c,'crystalBrooch');
-  // Resolve independent guards together. The original roll survives upgrades.
-  let unblocked=witchHatActive(c)?1-goods.witchHat.reflectGuard:1;
-  const helm=goods[c.hat];
-  for(const item of [goods[c.rod],goods[c.reel],...guardAccessories.map(kind=>relic(c,kind)),
-   relic(c,'queenMirror'),relic(c,'serpentBelt'),relic(c,'ancientKnightRing'),relic(c,'nasrNecklace'),helm?.canalKind&&helm]){
-   if(item?.reflectGuard)unblocked*=1-item.reflectGuard;
-  }
   return {
-   reflectGuard:Math.min(.90,scaledValue(1-unblocked,1)),
+   reflectGuard:counterGuard(c),
    stunChance:brooch?scaledValue(.10,brooch.enhancementRate||1):0,
    deathChance:brooch?scaledValue(accessoryInstantLand(10,brooch),.01):0
   };
@@ -3321,7 +3344,7 @@ const RPG = (() => {
    const cm=Math.max(1,Math.round(length*scale)),exp=Math.log(heavy/light)/Math.log(hi/lo);
    let kg=Math.max(.01,Math.round(light*(length/lo)**exp*scale**2.4*100)/100);
 
-   const reflect=counterChance(arena,boss);
+   const reflect=counterChance(home?'homecoming':arena,boss);
    return priceCatch({name,kg,cm,boss,large:large||trophy||champion,champion,trophy,giantBoss,
     ...(haunted?{ghost,rushPower:ghost?3:1}:{}),
     ...(glacier?{rushPower:!boss?1.4:name==='범고래'?1.6:1.5}:{}),
@@ -3637,7 +3660,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {hasSantaSet,santaSetEffect,landingCoinBonus,soulGear,soulRules,soulSet,soulForm,soulSetEffect,isMaster,hasPolarSeal,canSummon,homeBosses,nasrBounty,hasNasrNecklace,queenMirror,rolledGear,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,harborRaceSeconds,harborDuelXp,harborBeltChance,witchFragmentChance,machineHeartChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,oceanCompassChance,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {hasSantaSet,santaSetEffect,landingCoinBonus,soulGear,soulRules,soulSet,soulForm,soulSetEffect,isMaster,hasPolarSeal,canSummon,homeBosses,nasrBounty,hasNasrNecklace,queenMirror,rolledGear,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,counterSummary,blocksCounter,harborRaceSeconds,harborDuelXp,harborBeltChance,witchFragmentChance,machineHeartChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,oceanCompassChance,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function

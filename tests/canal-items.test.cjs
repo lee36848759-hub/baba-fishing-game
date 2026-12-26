@@ -161,7 +161,7 @@ test('stat totals, counter guards, discovery, health kit and active effects use 
  assert.deepEqual({...kit},{shedSeconds:5,blessing:.50,strike:.15,firstRush:.40});
  assert.deepEqual(RPG.healthEquipment(c).canal,kit);
  assert.equal(RPG.healthEquipment(c).heal10,20);
- near(RPG.crystalStats(c).reflectGuard,1-.8**3);
+ near(RPG.crystalStats(c).reflectGuard,.60);
  near(RPG.encounterBonuses(c).bonus,1.7);
  near(RPG.rodLimit(c),limit*1.4);
  const worn=RPG.stats(c),fight=RPG.fightStats(c);
@@ -173,7 +173,7 @@ test('stat totals, counter guards, discovery, health kit and active effects use 
  const improved=equip(max.map(id=>'forge7_lab_'+id));
  assert.deepEqual({...improved},{shedSeconds:5,blessing:.70,strike:.27,firstRush:.72});
  assert.equal(RPG.powerHookMax(c,{ultra:true}).cap,power.cap);
- near(RPG.crystalStats(c).reflectGuard,1-.8**3);
+ near(RPG.crystalStats(c).reflectGuard,.60);
  assert.equal(RPG.healthEquipment(c).heal10,36);
 });
 
