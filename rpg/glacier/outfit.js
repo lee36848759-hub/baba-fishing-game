@@ -366,6 +366,50 @@ function winterOutfit(santa=false){
    'M98 92L101 76H140V96L119 98L111 92Z'
   ]
  };
+ // Use the very same cuff texture as the reel and staff. These landmarks
+ // follow the hand through standby, all four casting frames and landing.
+ function matchArms(ctx,hero,view,count,cloth){
+  const [width,h]=GlacierTailor.patterns[view][hero],height=view==='cast'?360:h;
+  const {width:w,height:sh}=ctx.canvas,cell=w/count;
+  const saved=document.createElement('canvas');
+  saved.width=w;saved.height=sh;
+  saved.getContext('2d').drawImage(ctx.canvas,0,0);
+  const sw=cloth.naturalWidth,sourceHeight=cloth.naturalHeight;
+  function segment(x,y,toX,toY,size,upper){
+   const length=Math.hypot(toX-x,toY-y);
+   const r=size*.5;
+   ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(x-toX,toY-y));
+   // A rounded joint overlaps the other panel. Keep the embroidery at
+   // the wrist even when the forearm points almost directly at the camera.
+   ctx.beginPath();ctx.arc(0,0,r*.93,Math.PI,Math.PI*2);
+   if(upper)ctx.arc(0,length,r,0,Math.PI);
+   else{ctx.lineTo(r*.84,length);ctx.lineTo(-r*.84,length)}
+   ctx.closePath();ctx.clip();
+   const span=size*(upper?1.19:1.49),start=upper?.53:.01,end=upper?.95:.62;
+   ctx.drawImage(cloth,0,sourceHeight*start,sw,sourceHeight*(end-start),
+    -span/2,-r,span,length+r*(upper?2:1.02));
+   ctx.restore();
+  }
+  for(let j=0;j<count;j++){
+   const i=view==='front'?0:view==='back'?1:2+j;
+   ctx.save();ctx.translate(j*cell,0);ctx.scale(cell/width,sh/height);
+   ctx.beginPath();ctx.rect(0,0,width,height);ctx.clip();
+   const seams=armSeams[hero][i];
+   for(let n=seams.length-1;n>=0;n--){
+    const [x,y,u,v,wx,wy,size]=seams[n];
+    // The far arm emerges from behind the torso in the rear poses.
+    ctx.save();
+    if(i&&n)ctx.globalCompositeOperation='destination-over';
+    segment(u,v,x,y,size,true);
+    if(n&&i>=3)ctx.globalCompositeOperation='source-over';
+    segment(wx,wy,u,v,size,false);
+    ctx.restore();
+   }
+   ctx.clip(new Path2D(armGrips[hero]?.[i]||SoulOutfit.handPath(hero,i)));
+   ctx.drawImage(saved,j*cell,0,cell,sh,0,0,width,height);
+   ctx.restore();
+  }
+ }
  function winterArms(ctx,hero,i,restore,stage){
   const seams=armSeams[hero][i];
   if(stage==='hands'){
@@ -583,6 +627,6 @@ function winterOutfit(santa=false){
   return painters.get(key);
  }
  function heelContacts(p){return complete&&coatFits[p.hero]?winterFeet(p):p.feet}
- return {ready,dyeFor,heelContacts};
+ return {ready,dyeFor,heelContacts,matchArms};
 }
 const SnowOutfit=winterOutfit(),SantaOutfit=winterOutfit(true);

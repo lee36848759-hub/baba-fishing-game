@@ -19,7 +19,7 @@ function fixture(){
   BabaArt:{ready:()=>true,material:i=>i,silhouette:i=>i},landedCatch:null,resultWon:false,
   paintAngler(){log.push(['body'])},drawRod(){log.push(['rod'])},CaptainAura:aura('red'),PoseidonAura:aura('green')};
  const code=html.slice(html.indexOf('function drawFigure('),html.indexOf('function drawStage('));
- const {WingArt,drawFigure}=runInNewContext(read('rpg/wings/art.js')+code+';({WingArt,drawFigure})',scope);
+ const {WingArt,drawFigure}=runInNewContext(read('rpg/glacier/tailor.js')+'\n'+read('rpg/wings/art.js')+code+';({WingArt,drawFigure})',scope);
  return {c,art:WingArt,drawFigure,ctx,log,scope};
 }
 

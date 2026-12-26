@@ -100,46 +100,6 @@ const GripArt = (() => {
   luffy:[409,119,430,123],robin:[388,102,399,102],sanji:[391,106,430,120],
   zoro:[397,110,407,114],nami:[411,104,419,104],usopp:[378,100,368,126]
  };
- // Two shaped leather guards at the wrist, with a brass leaf and edging.
- // Bake the small overlay once. It stays clear of the snow suit's fur cuff.
- let guard;
- function wristGuard(){
-  if(guard)return guard;
-  const tile=document.createElement('canvas');tile.width=304;tile.height=306;
-  const c=tile.getContext('2d');c.translate(152,40);
-  function shade(colors){
-   const g=c.createLinearGradient(-130,0,130,0);
-   colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g;
-  }
-  function panel(d,color,edge='#2f1b21',width=3){
-   const p=new Path2D(d);c.fillStyle=color;c.fill(p);
-   c.strokeStyle=edge;c.lineWidth=width;c.stroke(p);
-  }
-  const hide=shade(['#29181b','#66392a','#a4663e','#693b25','#351e20','#231419']);
-  const cuff=shade(['#301e24','#663929','#764026','#422421','#26151a','#140e14']);
-  const gold=shade(['#6d4026','#f6b457','#fff1b3','#da8d30','#935021','#3c2320']);
-  panel('M-115 14 Q0 -30 115 14 L132 201 Q0 149 -132 201Z',hide);
-  panel('M-117 38 Q0 -6 117 38 L124 147 Q0 96 -124 147Z',cuff);
-  for(const [dy,r] of [[0,121],[147,137]]){
-   c.save();c.translate(0,dy);c.scale(r/120,1);
-   panel('M-119 5 Q0 -44 119 5 L121 31 Q0 -14 -121 31Z',hide);
-   panel('M-119 10 Q0 -39 119 10 L119 16 Q0 -33 -119 16Z',gold,'#4a2a20',1);
-   panel('M-120 27 Q0 -19 120 27 L120 36 Q0 -10 -120 36Z',gold,'#4a2a20',2);
-   c.restore();
-  }
-  c.fillStyle='#f7c274';
-  for(const x of [-96,-72,-48,-24,0,24,48,72,96]){
-   for(const y of [24,112]){c.beginPath();c.arc(x,y+x*x*.0015,2.5,0,7);c.fill()}
-  }
-  c.save();c.translate(-8,66);
-  for(let i=0;i<5;i++){
-   c.rotate(Math.PI*.4);
-   panel('M0 2 Q-23 -18 0 -39 Q19 -16 0 2Z','#efa63d','#733a14',2);
-   panel('M0 0 Q-14 -17 0 -33 L-3 -16Z','#fff2b7','#da8735',1);
-  }
-  c.restore();
-  guard=tile;return guard;
- }
  function sleeveJoint(ctx,art,column,hero,kind,view,elbowX,split,drift,end,cuff){
   const right=kind==='spin';
   const [ry,rr,ly,lr]=cuffs[hero];
@@ -172,12 +132,6 @@ const GripArt = (() => {
   ctx.transform(1,0,drift*(h-tail+y-53)/53,(h-tail+y)/53,0,0);
   ctx.drawImage(art,column,tail,cellWidth,53,-x,0,cellWidth,53);ctx.restore();
   ctx.restore();
-  if(!view.sleeves){
-   ctx.save();ctx.translate(x,y);
-   ctx.rotate(turn*.8);
-   ctx.drawImage(wristGuard(),-r*1.45,-r*.55,r*2.9,r*2.92);
-   ctx.restore();
-  }
  }
  function draw(ctx,hero,kind,at,size,rotation,flip,view,rightBait=false,behindRod=false){
   const {scene,sleeves}=view;
@@ -190,7 +144,8 @@ const GripArt = (() => {
   const joint=view.spinView&&ctx.canvas?.width&&ctx.canvas.height&&cuffs[hero]&&(spin||kind==='knob'||kind==='knobLeft');
   const separate=joint&&!(spin&&sleeves?.leftOnly)&&sleeves?.support;
   const dye=sleeves?.leftOnly?(joint?sleeves.bareGrip:rightBait?sleeves.motorGrip:sleeves.grip):
-   separate?undefined:sleeves?.grip;
+   separate?undefined:sleeves?.grip??(scene!=='cabin'?
+    celPainters[hero==='nami'&&rightBait?'namiMotor':hero]:undefined);
   const art=BabaArt.material(src,scene,.90,dye,'hands'),column=plainPalm?0:columns[kind]*cellWidth;
   if(spin){
    if(!behindRod){
@@ -313,12 +268,104 @@ const GripArt = (() => {
  // inside the knob. Both are in source pixels, independent of reel size.
  const handScale={luffy:.316,zoro:.317,sanji:.310,nami:.290,robin:.295,usopp:.310,chopper:.286};
  let spinSheet,spinStyle;
+ // The lightweight atlas appears during decode. Continue each exposed
+ // forearm below the wrist, along the same angle as the painted arm.
+ function extendCell(ctx,column,y,drift){
+  const x=column*512;
+  ctx.save();ctx.beginPath();ctx.rect(x,y,512,640-y);ctx.clip();
+  ctx.clearRect(x,y,512,640-y);
+  ctx.transform(1,0,drift,1,x,y);
+  ctx.drawImage(ctx.canvas,x,y-3,512,3,0,0,512,640-y);
+  ctx.restore();
+ }
+ const celPainters={
+  nami(ctx){extendCell(ctx,0,424,-.20)},
+  namiMotor(ctx){extendCell(ctx,2,465,.26)},
+  sanji(ctx){extendCell(ctx,0,463,-.12);extendCell(ctx,1,441,.03);extendCell(ctx,2,467,.30)},
+  robin(ctx){extendCell(ctx,0,554,-.09);extendCell(ctx,1,554,.04);extendCell(ctx,2,554,.29)},
+  zoro(ctx){extendCell(ctx,0,493,-.08);extendCell(ctx,1,500,.02);extendCell(ctx,2,548,.30)},
+  usopp(ctx){
+   // The atlas already has unwrapped versions of the last two cells.
+   if(ctx.canvas.width!==3072)return;
+   extendCell(ctx,1,450,-.03);
+   for(const [from,to] of [[2,4],[0,5]]){
+    ctx.clearRect(to*512,0,512,640);
+    ctx.drawImage(ctx.canvas,from*512,0,512,640,to*512,0,512,640);
+   }
+  }
+ };
+ // The original single-piece staff portraits share a 960 × 1280 frame.
+ // Clip below the knuckles and outside the staff shaft and pommel.
+ let staffSkin;
+ function staffPatch(cut,tint){
+  return ctx=>{
+   ctx.save();ctx.scale(ctx.canvas.width/960,ctx.canvas.height/1280);
+   ctx.clip(new Path2D(cut));ctx.clearRect(0,0,960,1280);
+   ctx.drawImage(staffSkin,0,0,960,1280);
+   ctx.globalCompositeOperation='source-atop';ctx.fillStyle=tint;ctx.fillRect(0,0,960,1280);
+   ctx.restore();
+  };
+ }
+ const staffLeft='M0 720L330 680L478 772L300 1280H0Z ';
+ const staffRight='M695 1013L816 931H960V1280H775L800 1198L811 1165L771 1095Z';
+ const staffPainters={
+  nami:staffPatch(staffRight,'#ffeff04a'),
+  robin:staffPatch(staffLeft+staffRight,'#ffeef353'),
+  sanji:staffPatch(staffLeft+staffRight,'#fff0da32'),
+  zoro:staffPatch(staffLeft+staffRight,'#b4491a16'),
+  usopp:staffPatch('M0 699L365 647L499 730L370 1280H0Z','#97400b38')
+ };
+ function staffDye(hero,sleeves){
+  const paint=sleeves?.staff;
+  if(paint||!staffPainters[hero])return paint;
+  staffSkin??=BabaArt.image('rpg/hands/staff/luffy.webp');
+  return BabaArt.ready(staffSkin)?staffPainters[hero]:null;
+ }
+ // Costume details are baked into the original wrist paintings. Keep the
+ // angler's fingers and grip, joining exposed skin below the hand once,
+ // before lighting. The rod and crank split at source x=470.
+ function barePainter(donor,patches){
+  let source;
+  function paint(ctx){
+   for(const [x,w,y,blend,sx,sy,dx,mirror] of patches){
+    const h=ctx.canvas.height-y;
+    ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+    ctx.clearRect(x,y+blend,w,h-blend);
+    const fade=ctx.createLinearGradient(0,y,0,y+blend);
+    fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000');
+    ctx.globalCompositeOperation='destination-out';ctx.fillStyle=fade;
+    ctx.fillRect(x,y,w,blend);
+    ctx.globalCompositeOperation='destination-over';
+    if(mirror)ctx.scale(-1,1);
+    ctx.drawImage(source,sx,sy,470,source.naturalHeight-sy,dx,y,470,h);
+    ctx.restore();
+   }
+  }
+  return ()=>{
+   source??=BabaArt.image('rpg/hands/painted/'+donor+'.webp');
+   return BabaArt.ready(source)?paint:undefined;
+  };
+ }
+ const barePainters={
+  // Nami's bracelet belongs on the left wrist only. Robin's top is short-sleeved.
+  nami:barePainter('nami',[[470,471,332,40,470,475,461]]),
+  robin:barePainter('nami',[[0,470,337,48,0,475,8],[470,471,332,48,470,475,461]]),
+  // Remove fabric baked into the character illustrations, keeping the grip.
+  sanji:barePainter('luffy',[[0,470,335,56,0,335,5],[470,471,335,56,470,335,463]]),
+  usopp:barePainter('usopp',[[0,470,272,30,470,327,-455,true]]),
+  zoro:barePainter('luffy',[[0,470,600,121,0,600,7],[470,471,600,121,470,600,462]])
+ };
  // Keep the composite callback stable for the idle pass, the first frame
  // and both fixed grips. Each outfit has its own stable painter.
  const dressedGrips=new WeakMap();
  function spinPainter(hero,sleeves){
-  const clear=hero==='chopper'?hoofGrip:humanGrip,dye=sleeves?.painted;
-  if(!dye)return clear;
+  const clear=hero==='chopper'?hoofGrip:humanGrip;
+  // Only a visible costume supplies sleeves. While an outfit is loading,
+  // use the same bare forearms as an incomplete or unequipped set.
+  if(sleeves?.snow)return clear;
+  const bare=barePainters[hero];
+  const dye=sleeves?.painted||bare?.();
+  if(!dye)return bare?null:clear;
   if(!dressedGrips.has(dye))dressedGrips.set(dye,ctx=>{clear(ctx);dye(ctx)});
   return dressedGrips.get(dye);
  }
@@ -330,7 +377,10 @@ const GripArt = (() => {
    spinStyle=style;
    spinSheet=BabaArt.image('rpg/hands/painted/'+style+'.webp');
   }
-  if(scene)BabaArt.prime?.(spinSheet,scene,.9,spinPainter(id,sleeves),'hands');
+  if(scene){
+   const paint=spinPainter(id,sleeves);
+   if(paint)BabaArt.prime?.(spinSheet,scene,.9,paint,'hands');
+  }
   return spinSheet;
  }
  // Only expose the shaft between the fingers and at the top of the
@@ -351,7 +401,9 @@ const GripArt = (() => {
   const src=prepareSpin(hero,gear.sleeves);
   if(!BabaArt.ready(src))return null;
   const scale=handScale[hero]||handScale.luffy;
-  const art=BabaArt.material(src,gear.scene,.9,spinPainter(hero,gear.sleeves),'hands');
+  const paint=spinPainter(hero,gear.sleeves);
+  if(!paint)return null;
+  const art=BabaArt.material(src,gear.scene,.9,paint,'hands');
   return {art,scale,hoof:hero==='chopper'};
  }
  function spinningRod(ctx,pair){
@@ -429,7 +481,7 @@ const GripArt = (() => {
   const snow=!!sleeves?.snow;
   const palm=makePalm(BabaArt.material(support,scene,.90,undefined,'hands'),staff,outfit.hoof,hero,snow);
   const pair={...outfit,hero,palm,staff,snow,scene,cuff:sleeves?.support};
-  if(!staff&&(sleeves?.leftOnly||hero==='usopp'&&!snow&&!pair.cuff))pair.knob=bareKnob(pair.art,pair.scale);
+  if(!staff&&(sleeves?.leftOnly||hero==='nami'&&!snow&&!pair.cuff))pair.knob=bareKnob(pair.art,pair.scale);
   return heldPose=pair;
  }
  function sleeve(ctx,pair){
@@ -442,7 +494,7 @@ const GripArt = (() => {
   }
   ctx.translate(hoof?(staff&&!snow?-210:-203):snow?-195:-185,snow?(hoof?-461:-304):hoof?-354:-329);
   const edge=snow?(hoof?'M0 504Q194 323 456 512':'M0 373Q28 312 105 280Q202 238 298 282Q392 313 440 414'):
-   pair.hero==='usopp'?'M0 442L91 393Q96 337 146 321Q185 306 226 321Q262 332 277 368L328 440H440':hoof?'M0 431Q109 428 132 324Q198 312 263 325Q285 379 314 438H440':'M0 324Q133 242 248 310Q250 395 290 416H440';
+   hoof?'M0 431Q109 428 132 324Q198 312 263 325Q285 379 314 438H440':'M0 324Q133 242 248 310Q250 395 290 416H440';
   ctx.clip(new Path2D(edge+'V1680H0Z'));
   ctx.drawImage(art,0,0,470,art.height,0,0,470,art.height);ctx.restore();
  }
@@ -453,7 +505,7 @@ const GripArt = (() => {
   if(staff)ctx.translate(-389,-282);
   else if(hoof)ctx.translate(-350,-198);
   else ctx.translate(-405,-81);
-  const cuff=pair.cuff||pair.snow||pair.hero==='usopp';
+  const cuff=pair.cuff||pair.snow;
   if(!cuff)sleeve(ctx,pair);
   ctx.drawImage(palm,0,0);
   if(cuff)sleeve(ctx,pair);
@@ -462,7 +514,7 @@ const GripArt = (() => {
  function motorSupport(ctx,pair,at){
   support(ctx,pair,at);
  }
- // The striped band belongs only on the left wrist. Combine the mirrored
+ // The bracelet or ivory cuff stays on the left wrist. Combine the mirrored
  // knob grip with the original bare right forearm once, before animation.
  function bareKnob(art,scale){
   const p=surface(470,art.height);
@@ -486,5 +538,5 @@ const GripArt = (() => {
   const size=.666/.316;ctx.scale(size,size);
   spinningRod(ctx,pair);ctx.restore();
  }
- return {prepareHeld,held,motorSupport,motorKnob,staffPalms,prepare,rod,cabinRod,palm,knob,hoof,prepareSpin,spinning,spinningRod,spinningCrank};
+ return {prepareHeld,held,motorSupport,motorKnob,staffPalms,staffDye,prepare,rod,cabinRod,palm,knob,hoof,prepareSpin,spinning,spinningRod,spinningCrank};
 })();

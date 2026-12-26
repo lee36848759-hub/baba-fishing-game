@@ -9,7 +9,7 @@ function section(from,to){
  assert.ok(start>=0&&end>start);
  return html.slice(start,end);
 }
-const src=['model','fish','dark/species','dark/engine','raid/contest-engine','angler-art','grip-art','fight-rig','raid/cup-camera']
+const src=['model','fish','dark/species','dark/engine','raid/contest-engine','angler-art','glacier/tailor','grip-art','fight-rig','raid/cup-camera']
  .map(name=>read('rpg/'+name+'.js')).concat(
  section('function spring(','let rushIndex'),
  section('const afterglowBeacon=','function powerCooldown('),
@@ -33,6 +33,7 @@ function camera(clock,reduced=false){
  // Retain the source across the rig's cached, tinted canvas textures.
  function offscreen(){
   const surface={},pen=Object.create(context);
+  pen.canvas=surface;
   pen.drawImage=(img,...args)=>{surface.src??=img.src;check(...args)};
   surface.getContext=()=>pen;
   return surface;
@@ -60,6 +61,25 @@ for(const mode of ['bingo','count'])test(mode+' draws the Cup arena and equipped
   assert.ok(pictures.some(src=>src.includes('reelS9')),hero);
   assert.equal(canvas.width,780);
   assert.equal(canvas.height,1100);
+ }
+});
+test('Cup draws both wrists from the match outfit and replaces them on a new match with the same tackle',()=>{
+ const {draw,E,canvas,pictures}=camera();
+ const angler={...E.make('count',11,0).angler,hero:'usopp',hat:'snowHat',shirt:'snowShirt',pants:'snowPants',boots:'snowBoots'};
+ for(const mode of ['count','bingo']){
+  const snow=E.make(mode,11,0,angler);
+  angler.hat=null;
+  const plain=E.make(mode,11,0,angler);
+  angler.hat='snowHat';
+  for(const [snapshot,sheet] of [[snow,'snow-usopp'],[plain,'usopp']]){
+   const game=E.create(snapshot),before=JSON.stringify(game);
+   pictures.length=0;
+   draw(canvas,game);
+   const grips=pictures.filter(src=>src.startsWith('rpg/hands/painted/'));
+   assert.ok(grips.length>=2);
+   assert.ok(grips.every(src=>src==='rpg/hands/painted/'+sheet+'.webp'));
+   assert.equal(JSON.stringify(game),before);
+  }
  }
 });
 test('the Cup camera draws near 60 fps across refresh rates while retaining reduced motion',()=>{

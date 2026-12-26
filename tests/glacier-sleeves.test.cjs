@@ -111,18 +111,51 @@ test('both hands and the staff use the suit layer without dyeing the tackle',()=
   getTransform:()=>({a:1,b:0,c:0,d:1,e:0,f:0}),
   createLinearGradient:()=>({addColorStop(){}})
  },{get:(obj,key)=>obj[key]??(()=>{})});
- const rig=vm.runInNewContext([read('rpg/grip-art.js'),read('rpg/fight-rig.js'),'FightRig'].join('\n'),
+ const {rig,art}=vm.runInNewContext([read('rpg/grip-art.js'),read('rpg/fight-rig.js'),'({rig:FightRig,art:GripArt})'].join('\n'),
   {BabaArt,Path2D:class{},window:{matchMedia:()=>({matches:true})}});
  for(const hero of Object.keys(RPG.heroes)){
-  for(const sleeves of [GlacierTailor.sleeves[hero],GlacierTailor.witch.sleeves[hero],undefined]){
+  for(const sleeves of [GlacierTailor.sleeves[hero],GlacierTailor.witch.sleeves[hero],GlacierTailor.soulSleeves.guardian[hero],undefined]){
+   const bare=!sleeves?.grip&&['nami','robin','sanji','usopp','zoro'].includes(hero);
    paints.length=0;
    rig.paint(ctx,{scene,sleeves,rod:'electricRod',reel:'electricReel',bait:true},hero,[180,150],0);
    const hands=paints.filter(p=>p.src.startsWith('rpg/hands/'));
    assert.ok(hands.length>=2);
-   assert.ok(hands.every(p=>p.light===scene&&p.paint===sleeves?.grip));
+   assert.ok(hands.every(p=>p.light===scene&&(bare?typeof p.paint==='function':p.paint===sleeves?.grip)));
    assert.ok(paints.filter(p=>!hands.includes(p)).every(p=>!p.paint));
    assert.ok(rig.illustratedStaff(ctx,hero,390,807,{x:190,y:320},{},scene,false,null,sleeves));
-   assert.equal(paints.at(-1).paint,sleeves?.staff);
+   assert.equal(paints.at(-1).paint,bare?art.staffDye(hero,sleeves):sleeves?.staff);
+   if(bare)assert.equal(typeof paints.at(-1).paint,'function');
+  }
+ }
+});
+
+test('unchanged clothes keep both arms bare even with a helmet, set aura or partial equipment',()=>{
+ const plain=[
+  {},{shirt:'blackHoodie'},{hat:'overlordHelm_20_15_70_10_1_20'},
+  {hat:'captainHat',shirt:'captainJacket',boots:'captainBoots'},
+  {shirt:'poseidonShirt',pants:'poseidonPants',slots:['forge7_poseidonManica']}
+ ];
+ for(const hero of Object.keys(RPG.heroes)){
+  for(const [rod,reel] of [['rodS0','reelS0'],['electricRod','electricReel'],['staffUpper','staffLower']]){
+   const c={hero,rod,reel};
+   for(const outfit of plain){
+    const player={...c,...outfit};
+    assert.equal(GlacierTailor.styleFor(player),null);
+    assert.equal(view.fishingGear(player,scene).sleeves,undefined);
+   }
+   for(const parts of [
+    suit,{hat:'witchHat',shirt:'witchCloak'},{shirt:'santaShirt',pants:'santaPants'},
+    {hat:'soulHat',shirt:'soulShirt',pants:'soulPants',boots:'soulBoots'},
+    {hat:'ignionHat',shirt:'ignionShirt',pants:'ignionPants',boots:'ignionBoots'}
+   ]){
+    const player={...c,...parts};
+    for(const slot of Object.keys(parts)){
+     assert.ok(view.fishingGear(player,scene).sleeves);
+     const partial={...player,[slot]:null};
+     assert.equal(GlacierTailor.styleFor(partial),null);
+     assert.equal(view.fishingGear(partial,scene).sleeves,undefined);
+    }
+   }
   }
  }
 });

@@ -69,7 +69,7 @@ test('all seven heroes keep the full outfit through cast, bite, both outcomes an
 test('switching presets or characters while a white portrait loads discards the stale result',async()=>{
  const pending=[],img={dataset:{}};
  const set=vm.runInNewContext([read('rpg/model.js'),part('function setHeroImage(','function renderContents('),'setHeroImage'].join('\n'),{
-  GlacierTailor:{portrait:(id,src,face)=>new Promise(resolve=>pending.push({id,src,face,resolve}))}
+  GlacierTailor:{styleFor:vm.runInNewContext(read('rpg/model.js')+'\n'+read('rpg/glacier/tailor.js')+'\nGlacierTailor.styleFor'),portrait:(id,src,face)=>new Promise(resolve=>pending.push({id,src,face,resolve}))}
  });
  const c={hero:'luffy',...gear};
  set(img,c,'base',true);set(img,c,'base',true);assert.equal(pending.length,1);
@@ -118,15 +118,95 @@ test('the two witch pieces dye every hero on every shore without activating the 
 test('portraits distinguish snow, violet and undyed faces despite out-of-order loads',async()=>{
  const pending=[],img={dataset:{}};
  const set=vm.runInNewContext([read('rpg/model.js'),part('function setHeroImage(','function renderContents('),'setHeroImage'].join('\n'),{
-  GlacierTailor:{portrait:(id,src,face,plum)=>new Promise(resolve=>pending.push({plum,resolve}))}
+  GlacierTailor:{styleFor:vm.runInNewContext(read('rpg/model.js')+'\n'+read('rpg/glacier/tailor.js')+'\nGlacierTailor.styleFor'),portrait:(id,src,face,plum)=>new Promise(resolve=>pending.push({plum,resolve}))}
  });
  const c={hero:'nami',...gear};
  set(img,c,'base',true);
  Object.assign(c,{hat:'witchHat',shirt:'witchCloak'});
  set(img,c,'base',true);
- assert.deepEqual(pending.map(p=>p.plum),[false,true]);
+ assert.deepEqual(pending.map(p=>p.plum),['snow','witch']);
  pending[1].resolve('violet');pending[0].resolve('white');await Promise.resolve();
  assert.equal(img.src,'violet');
  c.shirt=null;set(img,c,'base',true);
  assert.equal(img.src,'base');
+});
+
+test('the same cloth wraps both arms in the locker, each casting cell, and first-person combat',async()=>{
+ const images=new Map(),waiting=new Set(),draws=[];
+ const art={
+  image(src){
+   if(!images.has(src)){
+    const bytes=fs.readFileSync(path.join(__dirname,'..',src));
+    images.set(src,{src,naturalWidth:bytes.readUIntLE(24,3)+1,naturalHeight:bytes.readUIntLE(27,3)+1});
+   }
+   return images.get(src);
+  },
+  ready:img=>!waiting.has(img.src)
+ };
+ const idle=()=>{};
+ const pen={canvas:{width:100,height:200},save:idle,restore:idle,clip:idle,rect:idle,translate:idle,
+  transform:idle,clearRect:idle,rotate:idle,scale:idle,beginPath:idle,lineTo:idle,arc:idle,closePath:idle,
+  // Skip the palette read. The independent sleeve overlay uses actual WebP dimensions.
+  getImageData(){throw Error('mock palette')},
+  drawImage(img,...args){
+   if(!img.src)return;
+   assert.ok(args.every(Number.isFinite));
+   const [x,y,w,h]=args;
+   assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=img.naturalWidth&&y+h<=img.naturalHeight);
+   draws.push(img.src);
+  }
+ };
+ const {RPG,t}=vm.runInNewContext([
+  read('rpg/model.js'),read('rpg/glacier/tailor.js'),read('rpg/souls/outfit.js'),
+  read('rpg/glacier/outfit.js'),'({RPG,t:GlacierTailor})'
+ ].join('\n'),{BabaArt:art,Path2D:class{},document:{createElement:()=>({getContext:()=>({drawImage:idle})})}});
+ for(const [style,parts] of Object.entries({
+  witch:{hat:'witchHat',shirt:'witchCloak'},
+  ignion:{hat:'ignionHat',shirt:'ignionShirt',pants:'ignionPants',boots:'ignionBoots'}
+ })){
+  const src='rpg/hands/sleeves/'+style+'.webp';
+  for(const hero of Object.keys(RPG.heroes)){
+   const c={hero,...parts},s=t.styleFor(c);
+   assert.equal(s,style);
+   const body=t.bodyFor(s),hands=t.fightSleeves(c);
+   assert.equal(body.sleeves[hero],hands);
+   for(const slot of Object.keys(parts)){
+    const partial={...c,[slot]:null};
+    assert.equal(t.styleFor(partial),null);
+    assert.equal(t.fightSleeves(partial),undefined);
+   }
+   for(const pose of [{front:true},{original:true},{inStrip:true},{}]){
+    const p={hero,...pose};
+    waiting.add(src);
+    const pending=body.dyeFor(p);
+    assert.equal(hands.painted,undefined);
+    waiting.delete(src);
+    const coat=body.dyeFor(p);
+    assert.notEqual(coat,pending);
+    assert.equal(coat,body.dyeFor(p));
+    draws.length=0;coat(pen);
+    assert.ok(draws.length>=(p.inStrip?8:2));
+    assert.ok(draws.every(url=>url===src));
+   }
+   draws.length=0;
+   pen.canvas={width:941,height:1670};hands.painted(pen);
+   assert.ok(draws.length>0&&draws.every(url=>url===src));
+  }
+ }
+});
+
+test('the helm leaves the base body in place with the Poseidon aura and ignores stale results',async()=>{
+ const scope={BabaArt:{helmPortrait:async(_,body)=>'helm/'+body}};
+ const set=vm.runInNewContext([
+  read('rpg/model.js'),read('rpg/glacier/tailor.js'),
+  part('function setHeroImage(','function renderContents('),
+  "GlacierTailor.portrait=async(hero,src,face,style)=>style+'/'+hero;setHeroImage"
+ ].join('\n'),scope);
+ const actor={dataset:{}},c={hero:'sanji',hat:'overlordHelm_20_15_70_10_1_20',
+  shirt:'poseidonShirt',pants:'poseidonPants',slots:['poseidonManica']};
+ set(actor,c,'base',true);
+ await new Promise(setImmediate);assert.equal(actor.src,'helm/base');
+ set(actor,c,'base',false);
+ set(actor,{hero:c.hero},'original',false);
+ await new Promise(setImmediate);assert.equal(actor.src,'original');
 });

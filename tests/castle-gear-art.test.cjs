@@ -32,7 +32,7 @@ test('crank, gear and wound spool move together with fixed foot on the crystal r
  const reel=images['rpg/castle/crystalReel.webp'];
  const surface=canvas.createCanvas(800,660),ctx=surface.getContext('2d');
  const hand=[];
- const {rig,gear}=vm.runInNewContext(read('rpg/fight-rig.js')+
+ const {rig,gear}=vm.runInNewContext(read('rpg/glacier/tailor.js')+'\n'+read('rpg/fight-rig.js')+
   html.slice(html.indexOf('let equippedView;'),html.indexOf('function drawFigure('))+
   '\n;({rig:FightRig,gear:fishingGear({rod:RPG.rollEpic("crystalRod",()=>.5),reel:RPG.rollEpic("crystalReel",()=>.5)},"crystalCastle")})',{
    RPG,window:{matchMedia:()=>({matches:false})},

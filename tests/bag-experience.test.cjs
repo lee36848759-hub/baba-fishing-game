@@ -6,6 +6,7 @@ const { runInNewContext } = require('node:vm');
 const read = file => readFileSync(join(__dirname, '..', file), 'utf8');
 const html = read('index.html');
 const RPG = runInNewContext(read('rpg/model.js') + '\nRPG');
+const GlacierTailor = runInNewContext(read('rpg/glacier/tailor.js') + '\nGlacierTailor', {RPG});
 const xp = RPG.xpForLevel;
 
 function element(tag) {
@@ -61,7 +62,7 @@ test('the bag header follows the active hero across tabs without duplicating the
   $('cabinHero').parentElement = element('div');
   const ctx = {
     document, RPG, state, $, hero: () => RPG.current(state), labels: {},
-    assets: {}, breadArt: {}, breadDisplayName: id => id, setEpicItemText() {}, busy: false, testPlay: null,
+    GlacierTailor, assets: {}, breadArt: {}, breadDisplayName: id => id, setEpicItemText() {}, busy: false, testPlay: null,
     BABA: {canSwitchPreset: () => true, wingLocker: {eligible: () => false}},
     section: 'bag', category: 'status', scheduleTackle() {}, renderShelves() {},
   };
@@ -114,7 +115,7 @@ test('the locker and crew rows follow each hero’s worn snow set across preset 
     Image: class { dataset = {}; }, assets: {luffy:{src:'rear-luffy'},nami:{src:'rear-nami'}},
     setEpicItemText() {}, busy: false, testPlay: null, picker: false, crewOrigin: 'bag',
     BABA: {canSwitchPreset: () => true, wingLocker: {eligible: () => false}},
-    GlacierTailor: {portrait: async (hero, src, face) => hero + (face ? '-front-white' : '-back-white')},
+    GlacierTailor: {...GlacierTailor, portrait: async (hero, src, face) => hero + (face ? '-front-white' : '-back-white')},
     section: 'bag', category: 'status', scheduleTackle() {}, renderShelves() {},
   };
   const render = runInNewContext(html.slice(html.indexOf('const button=(text,fn'),

@@ -7,7 +7,7 @@ const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 const RPG=vm.runInNewContext(read('rpg/model.js')+'\nRPG');
 const html=read('index.html');
 const slice=(start,end)=>html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)));
-const rig=read('rpg/fight-rig.js')+'\n'+slice('let equippedView;','function drawFigure(')+'\n({FightRig,gearArt})';
+const rig=read('rpg/glacier/tailor.js')+'\n'+read('rpg/fight-rig.js')+'\n'+slice('let equippedView;','function drawFigure(')+'\n({FightRig,gearArt})';
 const epics=Object.keys(RPG.epicEquipment).map(kind=>RPG.rollEpic(kind,()=>.99));
 
 test('every forged bag item keeps the matching original artwork, including S grade and research',()=>{

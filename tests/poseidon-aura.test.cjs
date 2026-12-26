@@ -90,8 +90,8 @@ test('first-person and unavailable sprite masks use a soft glow with cached wisp
 test('only the visible angler wearing all three pieces glows underneath the body in every stage pose',()=>{
  const RPG=runInNewContext(read('rpg/model.js')+'\nRPG');
  const draw=html.slice(html.indexOf('function drawFigure('),html.indexOf('function drawStage('));
- const c={hero:'one',shirt:'poseidonShirt',pants:'poseidonPants',slots:['poseidonManica']};
- const p={hero:'one',x:160,ground:510,lift:17,baseline:.91,width:152,height:340,sourceWidth:160,frame:2,img:{}};
+ const c={hero:'luffy',shirt:'poseidonShirt',pants:'poseidonPants',slots:['poseidonManica']};
+ const p={hero:c.hero,x:160,ground:510,lift:17,baseline:.91,width:152,height:340,sourceWidth:160,frame:2,img:{}};
  const events=[],scope={
   RPG,BABA:{hero:()=>c},ctx:{save(){},restore(){},translate(x,y){events.push([x,y])}},
   time:1.8,calmMotion:{matches:true},currentLocation:'fishing',
@@ -101,7 +101,7 @@ test('only the visible angler wearing all three pieces glows underneath the body
   drawRod(){events.push('rod')},BabaArt:{material:img=>img},paintAngler(){events.push('body')},
   resultWon:false,landedCatch:null
  };
- const render=runInNewContext(draw+'\ndrawFigure',scope);
+ const render=runInNewContext(read('rpg/glacier/tailor.js')+'\n'+draw+'\ndrawFigure',scope);
  for(const phase of ['menu','ready','waiting','bite','outcome','victory']){
   events.length=0;
   scope.phase=phase;p.victory=scope.resultWon=phase==='victory';p.finished=p.victory||phase==='outcome';
@@ -152,14 +152,15 @@ test('Captain red and Poseidon green keep separate contours and particles on the
 
 test('captain set lights the spinning and electric wrists and the illustrated staff only while complete',()=>{
  const RPG=runInNewContext(read('rpg/model.js')+';RPG');
- const c={hat:'captainHat',shirt:'captainJacket',boots:'captainBoots'};
+ const c={hero:'luffy',hat:'captainHat',shirt:'captainJacket',boots:'captainBoots'};
  const gear={},highlights=[];
  const ctx={save(){},translate(){},scale(){},rotate(){}};
- const scope={RPG,ctx,BABA:{hero:()=>c},gearArt:()=>gear,motion:{},fishContact:()=>({x:0,y:0}),
+ const scope={RPG,ctx,BABA:{hero:()=>c},castAngler:c,currentLocation:'fishing',criticalReel:null,assignedCatch:null,
+  fishingGear:()=>gear,motion:{},fishContact:()=>({x:0,y:0}),
   criticalLineEnd:p=>p,w:390,h:844,time:1,calmMotion:{matches:false},
-  FightRig:{illustratedStaff:()=>true},CaptainAura:{draw(ctx,...args){highlights.push(args)}}};
+  FightRig:{seat:[305,486],illustratedStaff:()=>true},CaptainAura:{draw(ctx,...args){highlights.push(args)}}};
  const code=html.slice(html.indexOf('function drawFight('),html.indexOf("  ctx.lineCap='round'",html.indexOf('function drawFight(')));
- const render=runInNewContext(code+'}};drawFight',scope);
+ const render=runInNewContext(read('rpg/glacier/tailor.js')+'\n'+code+'}};drawFight',scope);
  for(const [rod,bait,alpha] of [['rodS1',false,.56],['electricRod',true,.56],['staffUpper',false,.54]]){
   Object.assign(gear,{rod,bait});highlights.length=0;
   render();assert.equal(highlights.length,1);

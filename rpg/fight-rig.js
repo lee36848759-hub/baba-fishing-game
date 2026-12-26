@@ -160,6 +160,7 @@ const FightRig = (() => {
   if(gear.rod==='staffUpper'){
    const plate=staffPlate();
    BabaArt.prime?.(plate,gear.scene,.90,undefined,'tackle');
+   GripArt.staffDye?.(hero,gear.sleeves);
    staffArt(hero);BabaArt.image('rpg/rig/staff-views.webp');return;
   }
   if(!gear.bait)GripArt.prepareSpin(hero,gear.sleeves,gear.scene);
@@ -740,7 +741,9 @@ const FightRig = (() => {
   if(!art){
    const portrait=staffArt(hero);
    if(!BabaArt.ready(portrait))return false;
-   art=equipmentImage(portrait,scene,.90,sleeves?.staff);
+   const paint=GripArt.staffDye(hero,sleeves);
+   if(paint===null)return false;
+   art=equipmentImage(portrait,scene,.90,paint);
   }
   const left=w<h?(w-width)*.5:w*.57-width*.5;
   const pivotX=left+width*.76,pivotY=h+height*.016;

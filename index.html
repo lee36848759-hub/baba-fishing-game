@@ -923,7 +923,7 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
 <script src="rpg/glacier/fish-art.js?v=ice-art-1"></script>
 <script src="rpg/glacier/scene.js?v=direct-frost-3"></script>
 <script src="rpg/glacier/combat.js?v=first-ice-2"></script>
-<script src="rpg/glacier/tailor.js?v=santa-2026-1"></script>
+<script src="rpg/glacier/tailor.js?v=wardrobe-match-2"></script>
 <script src="rpg/castle/whales.js?v=111"></script>
 <script src="rpg/castle/battle.js?v=soul-auto-1"></script>
 <script src="rpg/castle/weapon.js?v=1"></script>
@@ -934,11 +934,11 @@ body img[data-outfit$="/ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow
 <script src="rpg/points/coast.js?v=deep-horizon-2"></script>
 <script src="rpg/points/rocks.js?v=sea-breeze-1"></script>
 <script src="rpg/crystal/whale.js?v=refraction-1"></script>
-<script src="rpg/crystal/combat.js?v=counter-sum-1"></script><script src="rpg/ghost/captain.js?v=seri-1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=polaris-1"></script><script src="rpg/poseidon/play.js?v=submerged-1"></script><script src="rpg/spool-line.js?v=kuwa-130-1"></script><script src="rpg/angler-art.js?v=rear-heels-1"></script><script src="rpg/sail/foredeck.js?v=bungman-all-1"></script><script src="rpg/pets/standby.js?v=angel-wardrobe-2"></script><script src="rpg/grip-art.js?v=original-fit-1"></script><script src="rpg/fight-rig.js?v=ember-3"></script><script src="rpg/boss-skills.js?v=1"></script>
+<script src="rpg/crystal/combat.js?v=counter-sum-1"></script><script src="rpg/ghost/captain.js?v=seri-1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=polaris-1"></script><script src="rpg/poseidon/play.js?v=submerged-1"></script><script src="rpg/spool-line.js?v=kuwa-130-1"></script><script src="rpg/angler-art.js?v=rear-heels-1"></script><script src="rpg/sail/foredeck.js?v=bungman-all-1"></script><script src="rpg/pets/standby.js?v=angel-wardrobe-2"></script><script src="rpg/grip-art.js?v=wardrobe-match-2"></script><script src="rpg/fight-rig.js?v=wardrobe-match-2"></script><script src="rpg/boss-skills.js?v=1"></script>
 <script src="rpg/souls/species.js?v=1"></script>
 <script src="rpg/souls/scene.js?v=1"></script>
 <script src="rpg/souls/outfit.js?v=shared-poses-1"></script>
-<script src="rpg/glacier/outfit.js?v=santa-2026-1"></script>
+<script src="rpg/glacier/outfit.js?v=wardrobe-match-2"></script>
 <script src="rpg/souls/master.js?v=1"></script>
 <script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/'+Math.max(remaining,formatTripQuota.limit||20)+'회';}
@@ -1829,18 +1829,18 @@ const BABA = (() => {
  // A late decode from the previous equipment preset must not repaint the
  // current portrait. Include both the character and full-set status.
  function setHeroImage(img,c,source,face){
-  const form=RPG.soulForm?.(c);
-  const santa=RPG.hasSantaSet?.(c);
-  const helm=!santa&&RPG.goods[c.hat]?.art==='overlordHelm';
-  const snow=RPG.snowCount(c)===4,witch=RPG.witchSet(c),ignion=RPG.ignionSet?.(c);
-  const key=c.hero+(face?'/front':'/back')+(santa?'/santa':form?'/soul-'+form:helm?'/helm':ignion?'/ignion':snow?'/snow':witch?'/witch':'/base');
+  const style=GlacierTailor.styleFor(c);
+  const helm=style!=='santa'&&RPG.goods[c.hat]?.art==='overlordHelm';
+  const look=style==='souls'?'soul-'+RPG.soulForm(c):style||'base';
+  const key=c.hero+(face?'/front/':'/back/')+look+(helm?'/helm':'');
   if(img.dataset.outfit===key)return;
   img.dataset.outfit=key;
-  if(helm){BabaArt.helmPortrait(c.hero,source,face).then(url=>{if(img.dataset.outfit===key)img.src=url});return}
-  if(!santa&&!form&&!snow&&!witch&&!ignion){img.src=source;return}
-  GlacierTailor.portrait(c.hero,source,face,santa?'santa':form?'souls':ignion?'ignion':witch).then(url=>{
-   if(img.dataset.outfit===key)img.src=url;
-  });
+  img.src=source;
+  if(!style&&!helm)return;
+  const hero=c.hero;
+  let render=style?GlacierTailor.portrait(hero,source,face,style):Promise.resolve(source);
+  if(helm)render=render.then(body=>BabaArt.helmPortrait(hero,body,face));
+  render.then(url=>{if(img.dataset.outfit===key)img.src=url});
  }
  function renderContents(){
  if(!document.getElementById('cabinAbilityCSS')){const style=document.createElement('style');style.id='cabinAbilityCSS';style.textContent=".cabinAbilityPanel{background:linear-gradient(145deg,#133842,#0a252e);border:1px solid #c7a66c;border-radius:12px;padding:9px;color:#f5ead0;text-align:left;margin:6px 0}.cabinAbilityPanel>summary{cursor:pointer;font-weight:bold;padding:4px 0}.cabinAbilityHead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}.cabinAbilityHead strong{margin-left:auto;background:#3a245d;border:1px solid #bc8ae2;border-radius:7px;padding:4px 8px;color:#ffe28c}.cabinAbilityPanel button{padding:5px 8px!important;min-width:0!important;border-radius:6px!important;font-size:12px!important;box-shadow:none!important;background:#d4e9ef!important;color:#15343f!important}.cabinAbilityTable{display:grid;grid-template-columns:1.3fr repeat(3,minmax(0,1fr)) 1.2fr;align-items:stretch;font-size:clamp(10px,1vw,13px);border:1px solid #51717a;border-radius:7px;overflow:hidden}.cabinAbilityTable>span,.cabinAbilityTable>b{padding:5px 2px;border-bottom:1px solid #45616a;text-align:center;min-width:0;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center}.abilityLabel{background:#244650}.abilityGear{color:#8be68e}.abilityBread{color:#efabef}.abilityTotal{color:#ffdf77}.abilityControl{gap:3px}.abilityNote{display:block;margin-top:6px;font-size:11px;color:#c9dfe5}.cabinBreadGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:5px;font-size:12px;margin-top:6px;color:#efabef}.cabinBreadGrid span{padding:5px;background:#ffffff08;border-radius:4px}@media(max-width:600px){.cabinAbilityPanel{padding:5px}.cabinAbilityTable{font-size:10px}.cabinAbilityPanel button{padding:4px!important;font-size:10px!important}}";document.head.append(style);}
@@ -6423,17 +6423,15 @@ function castShadow(p){
  ctx.save();clipPier();ctx.globalCompositeOperation='multiply';ctx.globalAlpha=light.opacity;
  const angler=BABA.hero();
  const matching=phase!=='fight'&&angler?.hero===p.hero;
- const dressed=matching&&RPG.soulSet?.(angler);
- const snow=matching&&!dressed&&RPG.snowCount?.(angler)===4&&typeof SnowOutfit!=='undefined';
- const santa=matching&&RPG.hasSantaSet?.(angler);
- const outfit=dressed?SoulOutfit:santa?SantaOutfit:snow?SnowOutfit:null;
- const body=outfit?BabaArt.material(p.img,currentLocation,snow||santa ? .44 : 1,outfit.dyeFor(p)):p.img;
+ const style=matching&&GlacierTailor.styleFor(angler);
+ const outfit=GlacierTailor.bodyFor(style);
+ const body=outfit?BabaArt.material(p.img,currentLocation,style==='souls'?1:.44,outfit.dyeFor(p)):p.img;
  const shadow=BabaArt.silhouette(p.img,body);
  if(shadow){
   ctx.save();ctx.translate(p.x+light.dx*p.lift,p.ground+light.dy*p.lift);
   ctx.transform(1,0,-light.dx,-light.dy,0,0);WingArt.draw(ctx,p.wing,currentLocation,'shadow');paintAngler(shadow,p,true);ctx.restore();
  }
- for(const [u,v] of (outfit?outfit.heelContacts(p):p.feet)){
+ for(const [u,v] of (outfit?.heelContacts?.(p)??p.feet)){
   const air=p.lift+p.height*(p.baseline-v);
   const contact=Math.max(.08,1-air/(p.height*.082));
   ctx.globalAlpha=contact*.90;
@@ -6559,19 +6557,15 @@ function drawFigure(p){
  ctx.save();ctx.translate(p.x,p.ground-p.lift);
  const angler=BABA.hero();
  const matching=angler?.hero===p.hero&&phase!=='fight';
- const souls=matching&&RPG.soulSet?.(angler);
- const witch=matching&&RPG.witchSet(angler);
- const ignion=matching&&RPG.ignionSet?.(angler);
- const santa=matching&&RPG.hasSantaSet?.(angler);
- const outfit=santa?SantaOutfit:souls?SoulOutfit:ignion?GlacierTailor.ignion:witch?GlacierTailor.witch:matching&&RPG.snowCount(angler)===4?
-  (typeof SnowOutfit!=='undefined'?SnowOutfit:GlacierTailor):null;
- // Keep the hero's usual scene lighting outside the angel garments.
+ const style=matching&&GlacierTailor.styleFor(angler);
+ const outfit=GlacierTailor.bodyFor(style),souls=style==='souls';
  const body=BabaArt.material(p.img,currentLocation,outfit&&!souls ? .44 : 1,outfit?.dyeFor(p));
- if(outfit&&!ignion&&!souls)GlacierTailor.aurora(ctx,p,time,calmMotion.matches,witch,santa);
- const aura=angler?.hero!==p.hero?null:souls?PlatinumAura:(RPG.ignionSet?.(angler)||RPG.captainSet(angler))?CaptainAura:RPG.poseidonSet(angler)?PoseidonAura:null;
+ if(style==='snow'||style==='witch'||style==='santa')
+  GlacierTailor.aurora(ctx,p,time,calmMotion.matches,style==='witch',style==='santa');
+ const aura=!matching?null:souls?PlatinumAura:(style==='ignion'||RPG.captainSet(angler))?CaptainAura:RPG.poseidonSet(angler)?PoseidonAura:null;
  WingArt.draw(ctx,p.wing,currentLocation,'back',aura,time,calmMotion.matches);
  if(aura){
-  aura.draw(ctx,0,-p.height*p.baseline,p.width,p.height,time,calmMotion.matches,1,souls?body:p.img,p.frame,p.sourceWidth);
+  aura.draw(ctx,0,-p.height*p.baseline,p.width,p.height,time,calmMotion.matches,1,body,p.frame,p.sourceWidth);
  }
  if(!p.finished||!resultWon)drawRod(p,p.hx,p.hy,!p.finished);
  paintAngler(body,p);

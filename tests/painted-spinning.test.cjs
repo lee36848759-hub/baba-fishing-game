@@ -124,8 +124,8 @@ test('a late sleeve texture updates the held gear without loading snow or replac
   ['nami','ivory',angel],['sanji','guardian',angel],
   ['usopp','witch',{hat:'witchHat',shirt:'witchCloak'}],
   ['chopper','ignion',{hat:'ignionHat',shirt:'ignionShirt',pants:'ignionPants',boots:'ignionBoots'}],
-  ['zoro','captain',{hat:'captainHat',shirt:'captainJacket',boots:'captainBoots'}],
-  ['sanji','poseidon',{shirt:'poseidonShirt',pants:'poseidonPants',slots:['poseidonManica']}]
+  ['zoro','witch',{hat:'witchHat',shirt:'witchCloak'}],
+  ['sanji','santa',{shirt:'santaShirt',pants:'santaPants'}]
  ]){
   const src='rpg/hands/sleeves/'+name+'.webp',scene='fishing';
   const player={hero,rod:'rodS0',reel:'reelS0'};

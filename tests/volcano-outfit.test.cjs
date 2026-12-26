@@ -95,7 +95,7 @@ test('Ignion replaces only the two forearms below the palms with its own scales'
 test('the locker and crew pictures discard stale Ignion portraits after an outfit change',async()=>{
  const pending=[],img={dataset:{}},c={hero:'nami',...gear};
  const set=vm.runInNewContext([read('rpg/model.js'),section('function setHeroImage(','function renderContents('),'setHeroImage'].join('\n'),{
-  GlacierTailor:{portrait:(id,src,face,style)=>new Promise(resolve=>pending.push({face,style,resolve}))}
+  GlacierTailor:{styleFor:vm.runInNewContext(read('rpg/model.js')+'\n'+read('rpg/glacier/tailor.js')+'\nGlacierTailor.styleFor'),portrait:(id,src,face,style)=>new Promise(resolve=>pending.push({face,style,resolve}))}
  });
  set(img,c,'base',true);set(img,c,'base',false);
  assert.deepEqual(pending.map(p=>[p.face,p.style]),[[true,'ignion'],[false,'ignion']]);

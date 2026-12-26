@@ -250,19 +250,16 @@ test('first-person sleeves layer each form over the hero’s own hands, and the 
    assert.deepEqual(clears,clips);
    assert.deepEqual([...new Set(draws)],[1,2]);
   }else{
-   // A short sleeve never adds a gauntlet. Zoro's rolled cuff is only dyed.
+   // The guardian leaves forearms bare in both portraits and fighting.
    assert.equal(gear.sleeves.prepare,undefined);
    assert.equal(gear.sleeves.support,undefined);
-   const roll=hero==='zoro';
-   for(const key of ['grip','painted','staff'])assert.equal(typeof gear.sleeves[key],roll?'function':'undefined');
-   assert.equal(GripArt.spinning(hero,gear).art.src,sheet);
-   assert.equal(paint.at(-1).dye===bare,!roll);
-   if(roll){
-    const skin=[235,173,104,255],data=Uint8ClampedArray.from([...skin,31,103,59,193]);
-    gear.sleeves.painted({canvas:{width:2,height:2},getImageData:()=>({data}),putImageData(){}});
-    assert.deepEqual([...data.slice(0,4)],skin);
-    assert.ok(data[4]>data[5]&&data[5]>data[6]);assert.equal(data[7],193);
+   if(hero==='zoro'||hero==='usopp'){
+    v.loading='rpg/hands/painted/'+(hero==='zoro'?'luffy':'usopp')+'.webp';
+    assert.equal(GripArt.spinning(hero,gear),null,'stay on the cel until both arms are ready');
+    v.loading=null;
    }
+   assert.equal(GripArt.spinning(hero,gear).art.src,sheet);
+   assert.equal(paint.at(-1).dye,bare);
   }
   const cabin=()=>WingArt.cabin({getContext:()=>v.ctx},c,{...image('rpg/front/'+hero+'.webp'),complete:true},
    {left:50,right:200,bottom:350,width:150,height:300},{left:0,top:0,width:500,height:400,bottom:400},
@@ -276,10 +273,35 @@ test('first-person sleeves layer each form over the hero’s own hands, and the 
  }
 });
 
+test('bare forearms retain the original grip, with the base bracelet on the left only',async()=>{
+ const {GripArt,paint}=await stage();
+ for(const [hero,donor,sides] of [
+  ['nami','nami',[470]],['robin','nami',[0,470]],['usopp','usopp',[0]],
+  ['zoro','luffy',[0,470]],['sanji','luffy',[0,470]]
+ ]){
+  const gear={scene:'fishing'};
+  const original=GripArt.spinning(hero,gear),repaint=paint.at(-1).dye;
+  assert.equal(original.art.src,'rpg/hands/painted/'+hero+'.webp');
+  GripArt.spinning(hero,gear);
+  assert.equal(paint.at(-1).dye,repaint);
+  const clips=[],sources=[],idle=()=>{};
+  repaint({
+   canvas:{width:941,height:1670},
+   save:idle,restore:idle,fill:idle,beginPath:idle,clip:idle,scale:idle,fillRect:idle,
+   createLinearGradient:()=>({addColorStop:idle}),
+   rect(x,y){assert.ok(y>250);clips.push(x)},
+   clearRect(x,y){assert.ok(y>250);assert.equal(x,clips.at(-1))},
+   drawImage(img,x,y){assert.ok(y>300);sources.push(img.src)}
+  });
+  assert.deepEqual(clips,sides);
+  assert.deepEqual(sources,sides.map(()=>'rpg/hands/painted/'+donor+'.webp'));
+ }
+});
+
 test('crew and locker dress the original portrait and ignore stale renders after removing a piece',async()=>{
  const pending=[];
  const set=vm.runInNewContext(section('function setHeroImage(','function renderContents(')+'\nsetHeroImage',{
-  RPG,GlacierTailor:{portrait:(hero,src,face,style)=>new Promise(resolve=>pending.push({hero,src,face,style,resolve}))}
+  RPG,GlacierTailor:{styleFor:vm.runInNewContext(read('rpg/glacier/tailor.js')+'\nGlacierTailor.styleFor',{RPG}),portrait:(hero,src,face,style)=>new Promise(resolve=>pending.push({hero,src,face,style,resolve}))}
  });
  for(const hero of Object.keys(RPG.heroes)){
   const s=createAdminTestProfile(RPG,hero);trial(s,'soulSet');

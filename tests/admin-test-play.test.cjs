@@ -10,7 +10,7 @@ function part(a,b){
  return page.slice(start,end);
 }
 const engine=new vm.Script([
- ...['model','admin/test-play','fish','fish-labels','dark/species','dark/engine','poseidon/species',
+ ...['model','glacier/tailor','admin/test-play','fish','fish-labels','dark/species','dark/engine','poseidon/species',
      'poseidon/chain','ghost/species','crystal/species','castle/species','glacier/species','kuwa/species','kuwa/flight','kuwa/hunt','kuwa/fish-art','ocean/species','ocean/trial','ocean/fish-art','witch/species',
      'scientist/species','scientist/heartbeat','scientist/lab','volcano/species','harbor/species','harbor/duel','canal/species','nasr/species','souls/species'].map(name=>read('rpg/'+name+'.js')),
  part('function formatTripQuota(', '</script>'),
@@ -627,6 +627,7 @@ test('the trial locker offers all heroes immediately and syncs with the lobby on
  assert.ok(await refreshQuota());
  BABA.api=gameApi;
  ctx.Image=class{constructor(){this.dataset={}}};
+ ctx.BabaArt={image:src=>({src}),ready:()=>true};
  const node=()=>({children:[],classList:{toggle(){}},append(...items){this.children.push(...items)},
    replaceChildren(...items){this.children=items}});
  ctx.document.createElement=node;

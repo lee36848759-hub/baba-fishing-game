@@ -82,6 +82,20 @@ const GlacierTailor=(()=>{
   const v=level/255,heat=Math.min(1,level/152),gold=v**9;
   return {amount,r:17+238*heat*(1.42-.42*heat),g:3+45*v*v+166*gold,b:14+12*v+60*gold};
  });
+ // Small patches of the far shoulder, underarm or jacket still visible
+ // beside the near sleeve. Red mask pixels shade skin only, keeping the
+ // original contours, hair, shoulder straps and hands in front.
+ const lining={
+  luffy:[null,null,'M24 74H67V140H24Z','M18 89H65V140H18Z M105 103L151 126L127 139Z','M15 80H53V139H15Z','M12 82H46V147H12Z'],
+  usopp:[null,'M152 93H206V144H152Z','M20 95H73V158H20Z M107 100H136V151H107Z','M30 105H65V157H30Z M90 108L133 118V155H90Z','M23 90H66V148H23Z M94 87H131V124H94Z','M25 100H68V160H25Z M95 106H127V134H95Z'],
+  nami:[null,null,'M87 109H110V153H87Z','M78 98H104V148H78Z','M75 84H118V125H75Z','M74 93H104V132H74Z'],
+  chopper:[
+   'M78 158Q116 176 152 158L160 216Q119 225 74 215Z',
+   'M112 133L142 132L148 200L94 218L99 173Z',
+   'M58 185H171V249H58Z','M91 180H176V249H91Z',
+   'M127 169H185V245H127Z','M122 182H175V252H122Z'
+  ]
+ };
  function fabric(hero,view,width,height,paths,palette){
   return ctx=>{
    const w=ctx.canvas.width,h=ctx.canvas.height;
@@ -90,8 +104,14 @@ const GlacierTailor=(()=>{
    const area=document.createElement('canvas');area.width=w;area.height=h;
    const mask=area.getContext('2d');
    mask.scale(w/(width*paths.length),h/height);
-   for(const path of paths){
+   for(const [index,path] of paths.entries()){
+    mask.fillStyle='#0f0';
     mask.fill(new Path2D(path),view==='back'?'nonzero':'evenodd');
+    const inset=lining[hero]?.[view==='front'?0:view==='back'?1:2+index];
+    if(inset&&palette!==snowPalette){
+     mask.globalCompositeOperation='lighter';mask.fillStyle='#f00';
+     mask.fill(new Path2D(inset));mask.globalCompositeOperation='source-over';
+    }
     mask.translate(width,0);
    }
    const alpha=mask.getImageData(0,0,w,h).data,p=data.data;
@@ -102,7 +122,9 @@ const GlacierTailor=(()=>{
     if(!p[i+3]||!alpha[i+3])continue;
     const r=p[i],g=p[i+1],b=p[i+2],y=i/pixelCount;
     // Keep the bare skin at moving cuffs separate from gold cloth and soles.
-    if(view!=='front'){
+    const panel=alpha[i]>127&&r>g*1.1&&g>b*1.05&&r>115&&b>r*.29;
+    if(!panel&&!alpha[i+1])continue;
+    if(!panel&&view!=='front'){
      const skin=r>g*1.11&&g>b*1.07&&r>158&&g>96&&b>54;
      if(hero==='luffy'&&skin&&((y>.64&&g-b<70&&b>g*.54)||(cast&&y>.2&&y<.39&&b>g*.52&&g-b<74)))continue;
      if(hero==='nami'&&skin&&((y>.55&&r>185&&b>74)||y<.4))continue;
@@ -112,8 +134,8 @@ const GlacierTailor=(()=>{
      if(hero==='zoro'&&skin&&y<.47)continue;
     }
     // Preserve brass fastenings on the torso without retaining yellow hats.
-    if(crimson&&y>.19&&y<.82&&r>137&&g>r*.6&&g<r*.91&&b<g*.58)continue;
-    const level=((.36*r+.45*g+.19*b)*tone+.5)|0;
+    if(!panel&&crimson&&y>.19&&y<.82&&r>137&&g>r*.6&&g<r*.91&&b<g*.58)continue;
+    const level=((.36*r+.45*g+.19*b)*(panel?.52:tone)+.5)|0;
     const dye=palette[level>255?255:level],a=alpha[i+3]*dye.amount;
     const fibre=((((i>>2)*2654435761)>>>24)/255-.5)*9;
     p[i]=r+(dye.r+fibre-r)*a;
@@ -124,19 +146,33 @@ const GlacierTailor=(()=>{
   };
  }
  // Stable callbacks let BabaArt reuse the painted atlas for every frame.
- function wardrobe(palette){
+ function wardrobe(palette,trim){
   const painters=(data,view)=>Object.fromEntries(Object.entries(data).map(([id,[w,h,path]])=>[id,fabric(id,view,w,h,[path],palette)]));
   const coat=painters(cuts,'back'),front=painters(frontCuts,'front'),strip={},poster={};
   for(const [id,[w,...paths]] of Object.entries(castCuts)){
    strip[id]=fabric(id,'cast',w,360,paths,palette);
    poster[id]=fabric(id,'cast',w,360,[paths[0]],palette);
   }
+  const dressed=new Map();
   function dyeFor(p){
-   return (p.front?front:p.original?coat:p.inStrip?strip:poster)[p.hero];
+   const base=(p.front?front:p.original?coat:p.inStrip?strip:poster)[p.hero];
+   if(!base||!trim||typeof SnowOutfit==='undefined')return base;
+   const cloth=trim.image();
+   // Change painters exactly once when the matching cuff has decoded.
+   if(!BabaArt.ready(cloth))return base;
+   if(!dressed.has(base)){
+    const {hero,front,original,inStrip}=p;
+    const view=front?'front':original?'back':'cast';
+    dressed.set(base,ctx=>{
+     base(ctx);
+     SnowOutfit.matchArms(ctx,hero,view,inStrip?4:1,cloth);
+    });
+   }
+   return dressed.get(base);
   }
-  return {coat,front,dyeFor};
+  return {coat,front,dyeFor,ready:trim?.ready,sleeves:trim?.pairs};
  }
- const snow=wardrobe(snowPalette),witch=wardrobe(witchPalette),ignion=wardrobe(ignionPalette);
+ const snow=wardrobe(snowPalette);
  // Wrist centre, height, half-width and horizontal travel per pixel down the
  // forearm. Hand atlases have 512 × 640 cells. Never paint the rear palm.
  const wrists={
@@ -255,7 +291,7 @@ const GlacierTailor=(()=>{
    const lit=BabaArt.material(image,scene,.9,undefined,'hands');
    ctx.translate(0,hoof?-52:-47);fit(ctx,lit,leftOnly?175:hoof?201:198,length);
   }
-  return Object.fromEntries(Object.keys(wrists).map(hero=>{
+  const pairs=Object.fromEntries(Object.keys(wrists).map(hero=>{
    const hoof=hero==='chopper';
    // In the small fallback atlas the electric reel swaps the crank and palm.
    // Extend the last exposed skin above Robin's original purple cuff.
@@ -329,46 +365,49 @@ const GlacierTailor=(()=>{
     get support(){return ready()?support:undefined}
    }];
   }));
+  return {
+   pairs,
+   image(){prepare();return image},
+   async ready(){
+    prepare();
+    if(!ready())await image.decode().catch(()=>{});
+    return BabaArt.ready(image);
+   }
+  };
  }
- witch.sleeves=fittedSleeves('witch',.60);
- ignion.sleeves=fittedSleeves('ignion',.60);
- // Recolour only the green folds below Zoro's elbows, before scene
- // lighting. Restrict the staff pass to the two sides of the painted shaft.
- function ivoryRoll(ctx,top,left=0,right=1){
-  const {width,height}=ctx.canvas,x=Math.floor(width*left),y=Math.floor(height*top);
-  let pixels;
-  try{pixels=ctx.getImageData(x,y,Math.ceil(width*right)-x,height-y)}catch{return}
-  if(!pixels?.data)return;
-  const d=pixels.data;
-  for(let j=0;j<d.length;j+=4){
-   const g=d[j+1];
-   if(!d[j+3]||g+(g>125?8:0)<d[j]||g<=d[j+2])continue;
-   const fold=Math.min(1,g/55),shine=Math.min(1,Math.max(0,(g-55)/85));
-   d[j]=34+191*fold+30*shine;
-   d[j+1]=20+179*fold+51*shine;
-   d[j+2]=17+137*fold+80*shine;
-  }
-  ctx.putImageData(pixels,x,y);
- }
- // Keep stable gear objects even for bare arms. The cel renderer only
- // adds its default wrist guard when no outfit is selected.
+ const witch=wardrobe(witchPalette,fittedSleeves('witch',.60));
+ const ignion=wardrobe(ignionPalette,fittedSleeves('ignion',.60));
+ const dyed={witch,ignion};
+ // Match SoulOutfit's frontArms and rearArms. Only Sanji wears bracers.
  const guardian={
-  luffy:{},usopp:{},chopper:{},
-  zoro:{
-   painted:ctx=>ivoryRoll(ctx,.48),
-   grip:ctx=>ivoryRoll(ctx,.82),
-   staff(ctx){ivoryRoll(ctx,.7,0,.38);ivoryRoll(ctx,.8,.83)}
-  },
-  sanji:fittedSleeves('guardian',.63).sanji
+  luffy:{},chopper:{},usopp:{},zoro:{},
+  sanji:fittedSleeves('guardian',.63).pairs.sanji
  };
- const soulSleeves={ivory:fittedSleeves('ivory',.58),guardian};
- const santaSleeves=fittedSleeves('santa',.68);
- const captain=fittedSleeves('captain',.60),poseidon=fittedSleeves('poseidon',.59);
+ const soulSleeves={ivory:fittedSleeves('ivory',.58).pairs,guardian};
+ const santaSleeves=fittedSleeves('santa',.68).pairs;
+ // Locker, casting, landing and the two first-person arms share one
+ // decision. Set bonuses and combat statistics stay in the game model.
+ function styleFor(c){
+  if(!c)return null;
+  if(RPG.hasSantaSet?.(c))return 'santa';
+  if(RPG.soulForm?.(c))return 'souls';
+  if(RPG.ignionSet?.(c))return 'ignion';
+  if(RPG.witchSet(c))return 'witch';
+  if(RPG.snowCount(c)===4)return 'snow';
+  // Captain and Poseidon grant an aura only. Neither changes the clothes.
+  return null;
+ }
+ function bodyFor(style){
+  if(style==='santa')return SantaOutfit;
+  if(style==='souls')return SoulOutfit;
+  if(style==='snow')return typeof SnowOutfit!=='undefined'?SnowOutfit:snow;
+  return dyed[style];
+ }
  function fightSleeves(c){
-  if(!c)return;
-  const form=RPG.soulForm?.(c);
-  const set=RPG.hasSantaSet?.(c)?santaSleeves:form?soulSleeves[form]:RPG.ignionSet?.(c)?ignion.sleeves:RPG.witchSet(c)?witch.sleeves:
-   RPG.snowCount(c)===4?sleeves:RPG.captainSet(c)?captain:RPG.poseidonSet(c)?poseidon:null;
+  const style=styleFor(c);
+  if(!style)return;
+  const set=style==='santa'?santaSleeves:style==='souls'?soulSleeves[RPG.soulForm(c)]:
+   style==='snow'?sleeves:dyed[style].sleeves;
   const pair=set?.[c.hero];
   pair?.prepare?.();
   return pair;
@@ -376,9 +415,9 @@ const GlacierTailor=(()=>{
  // The locker needs an actual image so wings, grips and shadows can use
  // its natural dimensions. Never replace or tint the shared base asset.
  const portraits=new Map();
- async function portrait(hero,src,face,style=false){
-  const outfit=style==='santa'?SantaOutfit:style==='souls'?SoulOutfit:style==='ignion'?ignion:style?witch:
-   typeof SnowOutfit!=='undefined'?SnowOutfit:snow;
+ async function portrait(hero,src,face,style){
+  const outfit=bodyFor(style);
+  if(!outfit)return src;
   if(outfit.ready)await outfit.ready();
   const paint=outfit.dyeFor({hero,front:face,original:true});
   if(!paint)return src;
@@ -588,5 +627,5 @@ const GlacierTailor=(()=>{
   $('location').addEventListener('change',sync);
   sync();return sync;
  }
- return {icon,setup,aurora,patterns:{front:frontCuts,back:cuts,cast:castCuts},coat:snow.coat,dyeFor:snow.dyeFor,portrait,sleeves,witch,ignion,soulSleeves,fightSleeves};
+ return {icon,setup,aurora,patterns:{front:frontCuts,back:cuts,cast:castCuts},coat:snow.coat,dyeFor:snow.dyeFor,portrait,styleFor,bodyFor,sleeves,witch,ignion,soulSleeves,fightSleeves};
 })();
