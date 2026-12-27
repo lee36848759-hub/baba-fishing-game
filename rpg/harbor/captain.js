@@ -47,26 +47,41 @@ function setupHarborCaptain({BABA,RPG,api,available,refresh}){
   button.style.height=rect.size+'px';
   button.style.width=rect.size*.78+'px';
  }
- function show(mode){
-  const gifts=mode==='gifts',intro=mode==='first';
+ function show(mode,preview=false,reason=''){
+  const gifts=mode==='gifts',intro=mode==='first',lost=mode==='lost',saving=mode==='saving';
   // Load the same art as the bag while the captain speaks.
   if(intro)for(const img of dialog.querySelectorAll('img[data-gift]:not([src])')){
    img.src=BABA.shopImage(img.dataset.gift);
   }
   dialog.dataset.step=mode;
+  dialog.toggleAttribute('data-preview',preview);
   el('.captainArt').hidden=gifts;
   el('.captainPair').hidden=!gifts;
-  el('small').textContent=gifts?'거대 무역항  ·  최초 승리 보상':'거대 무역항의 주인';
+  el('small').textContent=(preview?'관리자 테스트':'거대 무역항')+'  ·  '+
+    (gifts?'최초 승리 보상':lost?'로빈슨 승리':intro||saving?'최종전 승리':'선장과의 대화');
   el('h2').textContent=gifts?'로빈슨 선장의 선물':'미스터 로빈슨';
-  el('#captainSpeech').textContent=intro?
+  el('#captainSpeech').textContent=lost?'“하하, 이번엔 내가 이겼군! 몸을 좀 녹이고 다시 도전해 보게.”':
+   saving?'“내가 졌군! 약속대로 고향으로 가는 길을 알려 주지.”':intro?
    '“하하, 내가 졌군! 약속대로 집에 가는 길을 알려 주지.\n\n아마 너희 고향은 이쪽일 거야. 이 나침반과 지도를 보면서 이쪽으로 쭉 가면 돼.”':
    gifts?'“자, 이걸 받게. 무사히 고향에 닿기를 바라네!”':'“오 대단한데!”';
-  note.textContent=gifts?'지도와 나침반을 보관함에 넣었습니다.\n착용하지 않아도 영구 보관됩니다.':'';
-  later.hidden=!intro;
-  next.textContent=intro?'선물 받기':'확인';
+  note.textContent=lost?reason:saving?'승리 기록을 저장하고 있습니다. 저장이 끝나면 갑판에서도 선물을 받을 수 있습니다.':
+   preview?'선물 미리보기입니다. 보관함에 추가되지 않습니다.':
+   gifts?'지도와 나침반을 보관함에 넣었습니다.\n착용하지 않아도 영구 보관됩니다.':'';
+  later.hidden=!intro||preview;
+  next.textContent=intro?(preview?'선물 미리보기':'선물 받기'):'확인';
   if(!dialog.open)dialog.showModal();
   dialog.scrollTop=0;
   next.focus({preventScroll:true});
+ }
+ // Preview the story even on owner profiles that already hold both gifts.
+ // A normal win must wait for the landing receipt before offering a claim.
+ function afterDuel(won,preview,reason){
+  if(dialog.open||busy||!available())return;
+  show(!won?'lost':preview?'first':status()||'saving',preview,reason);
+ }
+ function saved(){
+  refresh();
+  if(dialog.open&&dialog.dataset.step==='saving'&&status())show(status());
  }
  button.onclick=()=>{
   if(dialog.open||busy||!available())return;
@@ -74,10 +89,12 @@ function setupHarborCaptain({BABA,RPG,api,available,refresh}){
   if(state)show(state);
  };
  dialog.oncancel=e=>{if(busy)e.preventDefault()};
+ dialog.addEventListener('close',()=>BABA.showNextTreasure());
  later.onclick=()=>{if(!busy)dialog.close()};
  next.onclick=async()=>{
   if(busy)return;
   if(dialog.dataset.step!=='first'){dialog.close();return}
+  if(dialog.hasAttribute('data-preview')){show('gifts',true);return}
   if(status()==='already'){show('already');return}
   busy=true;later.disabled=next.disabled=true;
   next.textContent='받는 중…';note.textContent='';
@@ -97,5 +114,5 @@ function setupHarborCaptain({BABA,RPG,api,available,refresh}){
    if(dialog.open)next.focus({preventScroll:true});
   }
  };
- return {sync,refresh};
+ return {sync,refresh,saved,afterDuel};
 }

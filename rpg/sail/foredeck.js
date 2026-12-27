@@ -76,15 +76,18 @@ const SailingShip=(()=>{
   }
   return {horizon,sx,sy,iw,ih,fit:w/sw,skyScale:horizon/(seam-sy),castY:horizon+(h*.694-horizon)*.67};
  }
- function layout(w,h,fight){
+ function layout(w,h,fight,point,frame=h){
   // In the 1672 x 941 sprite, row 389 is the brass tip. The timber
   // starts at row 554 at the stem and below row 681 at the sides.
-  const tip=h*(fight?.881:.677),height=(h-tip+h*.012)*941/(941-389);
+  const canal=point==='knightCanal'&&!fight;
+  const tip=canal?h-frame*.368:h*(fight?.881:.677);
+  // Crop spare floorboards on wide screens rather than flattening the rail.
+  const height=Math.max((h-tip+frame*.012)*941/(941-389),canal?Math.min(frame*.89,w*.50):0);
   const width=w*(fight?1.46:1.024);
-  return {x:(w-width)*.5,y:tip-height*389/941,width,height,tip,ground:h*.91};
+  return {x:(w-width)*.5,y:tip-height*389/941,width,height,tip,ground:canal?tip+.73*(h-tip):h*.91};
  }
- function bow(c,w,h,point,fight=false){
-  const box=layout(w,h,fight);
+ function bow(c,w,h,point,fight=false,frame=h){
+  const box=layout(w,h,fight,point,frame);
   const {x,y,width,height,tip}=box;
   // Rime belongs to the ship, independent of combat time and clothing.
   const icy=point==='glacierRoad';

@@ -4,10 +4,11 @@ const CanalScene=(()=>{
  'use strict';
  const {sin,cos,min,max,PI}=Math;
  const iw=1254,ih=1254,cut=737,clamp=n=>max(0,min(1,n));
- let quay,gate,openedAt=null,wasOpen;
+ let quay,gate,sky,openedAt=null,wasOpen;
  function preload(){
   quay??=BabaArt.image('rpg/canal/canal.webp');
   gate??=BabaArt.image('rpg/canal/gate.webp');
+  sky??=BabaArt.image('rpg/kuwa/sky.webp');
   return quay;
  }
  const ready=()=>BabaArt.ready(preload())&&BabaArt.ready(gate);
@@ -117,20 +118,59 @@ const CanalScene=(()=>{
   }
   c.restore();
  }
+ // Expose more sky above the castle on a tall display. Keep the two towers,
+ // the knights and the grille on the same grid instead of stretching them.
+ let silhouette;
+ function skyline(c,top,extended){
+  // The middle of the Kuwa sky is empty of the island, trees and slingshot.
+  const high=min(-1,top-2),span=194-high;
+  const blue=c.createLinearGradient(0,high,0,194);
+  blue.addColorStop(0,'#0872d0');blue.addColorStop(1,'#92d5ff');
+  c.fillStyle=blue;c.fillRect(0,high,iw,span);
+  if(BabaArt.ready(sky)){
+   const rows=min(555,span*sky.naturalWidth/iw);
+   // In the extra headroom, crop the sky rather than elongating the clouds.
+   const cols=extended?min(sky.naturalWidth,iw*rows/span):sky.naturalWidth;
+   c.drawImage(sky,0,885-rows,cols,rows,0,high,iw,span);
+  }
+  // Clip in source pixels so the ramparts and all three flags move
+  // together with the gate. Build the path only on the first frame.
+  silhouette??=new Path2D(`
+   M0 0 H103 L108 3 136 16 151 9 151 0 H192 L192 18 222 49 222 64 241 58 259 80 260 102 285 122
+   L280 78 271 69 271 34 286 23 289 36 298 33 297 16 316 11 317 29 324 27 324 9 350 6
+   L351 26 361 27 362 11 384 16 384 32 393 34 394 22 408 31 408 40 414 45 408 74 401 85
+   L400 144 405 141 406 133 416 130 416 140 422 139 422 129 436 127 437 138 446 138
+   L447 127 460 130 460 142 467 143 468 134 476 140 476 151 481 153 481 190 497 190
+   L498 167 502 166 501 89 500 86 504 77 507 87 506 93
+   Q535 94 551 105 L574 117 586 136 571 128 583 148 605 161 580 151 565 133 551 131
+   Q530 124 506 132 L506 166 534 167 537 171 537 191 554 191 555 165 593 166 595 190
+   L616 190 617 166 654 167 655 182 676 185 676 166 713 168 714 191 735 191 735 167
+   L774 169 774 191 794 191 795 168 834 169 834 191 852 191 854 167 877 167 876 94
+   L874 90 879 79 882 91 881 98 Q909 99 931 115 L952 131 926 126 903 132 881 132
+   L881 167 893 168 895 191 911 191 911 168 948 168 952 186 952 123 944 110 944 79
+   L953 74 953 70 965 65 965 77 973 75 974 59 993 56 993 73 1007 72 1007 34 1010 23
+   L1013 32 Q1038 34 1060 60 L1013 49 1013 56 1028 56 1028 74 1036 75 1036 62
+   L1055 69 1055 86 1063 87 1063 74 1072 78 1072 51 1095 27 1114 29 1114 20 1133 0
+   H1254 V740 H0 Z`);
+  c.clip(silhouette);
+ }
  function draw(c,w,h,time,options={}){
-  const {phase='menu',fight=phase==='fight',reduced=false,unlocked=false}=options;
+  const {phase='menu',fight=phase==='fight',reduced=false,unlocked=false,menuHeight=h}=options;
   const t=reduced?0:time;
-  const aspect=w/h,edge=max(5,min(84,158*(.95-aspect)));
+  // The shoreline, bow and planks retain the menu camera's dimensions.
+  // More vertical space reveals sky above the castle, never extra water.
+  const frame=phase==='menu'||fight?h:min(h,menuHeight);
+  const aspect=w/frame,edge=max(5,min(64,130*(.95-aspect)));
   const sw=iw-2*edge,sx=edge+3.5*sin(t*.32);
-  // Keep the two side quays in frame even on a narrow tablet. On wide
-  // screens crop the upper sky first, never the arch or the knights.
-  const seam=h*min(fight?.485:.542,max(.325,cut*w/(sw*h)));
-  const sy=min(177,max(0,cut-seam*sw/w*1.12));
-  const fit=w/sw,skyScale=seam/(cut-sy);
-  const view={sx,sy,iw,ih,fit,skyScale,horizon:(569-sy)*skyScale,castX:w*.517,castY:h*.664};
+  const wide=clamp((aspect-1.25)/.65);
+  const fit=w/sw,skyScale=min(fit,frame*(fight?.00113:.00156));
+  const horizon=h-frame+frame*(fight?.335:.397-.042*wide);
+  const sy=569-horizon/skyScale,seam=horizon+(cut-569)*skyScale;
+  const view={sx,sy,iw,ih,fit,skyScale,horizon,castX:w*(frame<h?.70:.558),castY:h-frame+frame*.59};
   c.save();
   if(BabaArt.ready(preload())){
    c.save();c.scale(fit,skyScale);c.translate(-sx,-sy);
+   if(sy<190)skyline(c,sy,frame<h);
    c.drawImage(quay,0,0,iw,cut+3,0,0,iw,cut+3);
    passage(c,t,unlocked,reduced);
    light(c,t);
@@ -138,7 +178,7 @@ const CanalScene=(()=>{
    // On tall tablets let the caustics reach the bow before the bottom
    // of the screen. Only the water concealed by the deck stretches.
    const depth=h-seam;
-   const sea=min(depth,max((fight?.94:.80)*h-seam,fit*(ih-cut)*1.35));
+   const sea=min(depth,max(depth-(fight?.03:.14)*frame,fit*(ih-cut)*1.35));
    c.drawImage(quay,sx,cut,sw,ih-cut,0,seam,w,sea);
    if(sea<depth)c.drawImage(quay,sx,ih-2,sw,2,0,seam+sea-1,w,depth-sea+1);
    if(!reduced)current(c,w,h,seam,(382-sx)*fit,(1021-sx)*fit,(720-sy)*skyScale,t);
@@ -148,10 +188,17 @@ const CanalScene=(()=>{
    wash.addColorStop(.41,'#2eaccb');wash.addColorStop(1,'#075f7a');
    c.fillStyle=wash;c.fillRect(0,0,w,h);
   }
-  view.deckY=SailingShip.bow(c,w,h,'knightCanal',fight).ground;
-  const feet=view.deckY-h*.009,size=min(w*.48,h*.50);
-  view.stanceX=w*.30;view.anglerHeight=min(w*.405,h*.424);
-  view.zod={x:w*.76,feet,top:feet-size,size};
+  const deck=SailingShip.bow(c,w,h,'knightCanal',fight,frame);
+  view.bow=deck;
+  view.deckY=deck.ground;
+  if(phase==='menu'){
+   // Zod only shares the deck at the menu. The tap target uses his paint box.
+   const feet=deck.ground-h*.012,size=min(w*.50,h*.51);
+   view.stanceX=w*.30;view.anglerHeight=min(w*.535,h*.492);
+   view.zod={x:w*.76,feet,top:feet-size,size};
+  }else{
+   view.anglerHeight=min(w*.645,h*(.54-.075*clamp((w/h-1.25)/.65)));
+  }
   c.restore();
   return view;
  }

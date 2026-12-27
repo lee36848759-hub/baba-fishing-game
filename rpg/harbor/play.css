@@ -25,6 +25,19 @@
 #harborGauge[data-tug] i{display:none}
 #harborCast:not([hidden]){position:fixed;z-index:6;top:38%;left:50%;transform:translateX(-50%);font-weight:900;color:#ffe2a8;background:linear-gradient(90deg,transparent,#321319ea 15% 85%,transparent);text-align:center;min-width:min(92vw,360px);padding:9px 20px;font-size:clamp(17px,4vw,23px);pointer-events:none;text-shadow:0 1px 2px #000}
 #harborCast[data-guard]{background:linear-gradient(90deg,transparent,#063940ec 15% 85%,transparent);color:#aaf8ed}
+#harborCast[data-final]:not([hidden]){
+ box-sizing:border-box;top:39%;padding:13px 15px;color:#ffe6af;letter-spacing:.025em;
+ text-shadow:0 2px 4px #180c04;line-height:1.36;
+ border-block:1px solid;border-image:linear-gradient(90deg,transparent,#f1bd6d 24%,#fff3bc,#f1bd6d 76%,transparent) 1;
+}
+@media(prefers-reduced-motion:no-preference){
+ #harborCast[data-final]:not([hidden]){animation:harborVerdict .26s ease-out}
+ #captainVisit[open] .captainArt img{animation:captainGreet .5s ease-out}
+ #captainVisit[open] .captainPair figure{animation:captainGreet .35s ease-out backwards}
+ #captainVisit[open] .captainPair figure+figure{animation-delay:.12s}
+}
+@keyframes harborVerdict{from{opacity:0;transform:translate(-50%,8px)}}
+@keyframes captainGreet{from{opacity:0;transform:translateY(12px)}}
 body[data-harbor-tug] #progressBar{background:linear-gradient(90deg,#fd9b60,#ffe4aa,#58e3cf)!important}
 body[data-harbor-tug] #progressBar::after{content:"";position:absolute;right:0;top:0;width:2px;height:100%;background:white}
 @media(max-height:510px){#harborRound .quay{height:74px}#harborRound section{padding:10px 14px}#harborRound p{font-size:13px}#harborRound footer{margin-top:8px}#harborGauge{font-size:10px}}

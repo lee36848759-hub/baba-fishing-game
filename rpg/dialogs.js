@@ -169,7 +169,7 @@ window.BabaDialog=(()=>{
   (input.type==='number'||(input.type==='text'&&input.inputMode==='numeric'))&&
   !input.readOnly&&!input.matches(':disabled');
  const fmt=n=>n.toLocaleString('ko-KR');
- function keypad(input,first='',picker=null){
+ function keypad(input,first='',picker=null,growth=null){
   if(document.querySelector('.babaDialog')||!input.isConnected||input.matches(':disabled')||input.readOnly)return;
   prepare(input);
   editing=input;
@@ -178,22 +178,27 @@ window.BabaDialog=(()=>{
   const choice=()=>picker?.choices.find(o=>o.value===draft&&o.closest('select')===input&&
    !o.hidden&&!o.parentElement.hidden&&!o.matches(':disabled'));
   if(picker)trigger.setAttribute('aria-expanded','true');
-  const {dialog}=panel(picker?.title||input.getAttribute('aria-label')||label||'숫자 입력','bdPad');
+  const {dialog}=panel(growth?.title||picker?.title||input.getAttribute('aria-label')||label||'숫자 입력','bdPad');
   const display=el('output','bdValue'),hint=el('small','bdLimit'),keys=el('div','bdKeys');
   const actions=el('div','bdActions');
-  const ok=button('bdPrimary','확인',accept);
-  const low=picker?Math.min(...picker.choices.map(o=>+o.value)):Number(input.min||0);
-  const high=picker?Math.max(...picker.choices.map(o=>+o.value)):input.max?Number(input.max):input.id==='mailCoins'?Math.min(2147483647,typeof BABA==='undefined'?2147483647:BABA.hero()?.coins??0):Number.MAX_SAFE_INTEGER;
+  const ok=button('bdPrimary',growth?'배분하기':'확인',accept);
+  const low=growth?1:picker?Math.min(...picker.choices.map(o=>+o.value)):Number(input.min||0);
+  const high=growth?growth.available:picker?Math.max(...picker.choices.map(o=>+o.value)):input.max?Number(input.max):input.id==='mailCoins'?Math.min(2147483647,typeof BABA==='undefined'?2147483647:BABA.hero()?.coins??0):Number.MAX_SAFE_INTEGER;
   const capped=high!==Number.MAX_SAFE_INTEGER;
   const range=high<low?'입력할 수 있는 수량이나 금액이 없습니다.':capped?fmt(low)+' ~ '+fmt(high):fmt(low)+' 이상';
   const valid=()=>draft!==''&&Number.isSafeInteger(+draft)&&+draft>=low&&+draft<=high&&(!picker||!!choice());
-  let draft=first||input.value,replace=!first;
+  let draft=growth?'':first||input.value,replace=!first;
   function refresh(){
    display.textContent=draft?fmt(+draft):'–';
    display.dataset.replace=String(replace&&!!draft);
    ok.disabled=!valid();
    hint.dataset.error=String(!!draft&&ok.disabled);
    hint.textContent=ok.disabled&&draft&&high>=low?'범위를 확인하세요 · '+range:range;
+   if(growth){
+    hint.textContent=ok.disabled
+     ?(draft?'배분 가능 ':'추가할 포인트 ')+range+' P'
+     :'배분 누계 +'+fmt(growth.allocated+Number(draft))+' P · 남은 '+fmt(high-Number(draft))+' P';
+   }
   }
   function edit(key){
    if(key==='전체 삭제')draft='';
@@ -235,6 +240,12 @@ window.BabaDialog=(()=>{
   show(dialog,trigger,accepted=>{
    if(picker)trigger.setAttribute('aria-expanded','false');
    editing=null;
+   if(growth){
+    // The locker can re-render during status polling. Its callback
+    // verifies the live hero and balance rather than a stale DOM button.
+    if(accepted&&valid())growth.apply(Number(draft));
+    return;
+   }
    if(document.activeElement!==input)restore(input);
    if(!accepted||!input.isConnected||input.matches(':disabled')||input.readOnly||
       !valid()||+draft<Number(input.min||0)||(input.max&&+draft>Number(input.max))||
@@ -271,5 +282,9 @@ window.BabaDialog=(()=>{
    e.preventDefault();e.stopPropagation();keypad(e.target,e.key.length===1?e.key.trim():'');
   }
  },true);
- return {picker,confirm:message,notice:(title,text)=>message(title,text)};
+ // Use a button as the opener. No editable field ever receives focus on Android.
+ function growth(trigger,label,available,allocated,apply){
+  keypad(trigger,'',null,{title:label+' 포인트 배분',available,allocated,apply});
+ }
+ return {picker,growth,confirm:message,notice:(title,text)=>message(title,text)};
 })();

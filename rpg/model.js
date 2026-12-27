@@ -2632,6 +2632,15 @@ const RPG = (() => {
   if(op==='settle'){c.coins+=c.fish.reduce((a,f)=>a+f.price,0);c.fish=[];return}
   if(op==='reset'){c.stats=[0,0,0,0];return}
   if(op==='stat'&&growthSlots.includes(slot)&&spentGrowth(c)<level(c)-1){c.stats[slot]=(c.stats[slot]??0)+1;return}
+  if(op==='statBatch'){
+   const {index,amount}=slot??{};
+   if(id!==null||!Number.isSafeInteger(index)||!growthSlots.includes(index))fail('배분할 능력치를 확인해 주세요.');
+   const remaining=level(c)-1-spentGrowth(c);
+   if(!Number.isSafeInteger(amount)||amount<1||!Number.isSafeInteger(remaining)||amount>remaining)
+    fail('남은 성장 포인트 안에서 1 이상의 정수를 입력해 주세요.');
+   c.stats[index]=(c.stats[index]??0)+amount;
+   return;
+  }
   if(op==='grams'&&[-1,0,1].includes(slot)){c.grams=slot;return}
   if(op==='clear'&&[0,1,2,3].includes(slot)){c.slots[slot]=null;return}
   if(op==='staffOn'||op==='electricOn'){

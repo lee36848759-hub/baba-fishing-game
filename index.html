@@ -726,8 +726,22 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
  #rpgPanel[data-section="bag"] .roomActor.hasWings[data-hero="chopper"]{left:50%;width:68%}
 }
 #rpgTabs #wingBagOpen{background:#f8d388;color:#3b2609}
+#rpgRows .cabinAbilityPanel:has(.cabinAbilityTable){container-type:inline-size}
+#rpgRows .cabinAbilityTable>.abilityName:has(.abilityInput){flex-direction:column;gap:4px}
+#rpgRows .cabinAbilityTable button.abilityInput{background:linear-gradient(#ffe49b,#e8b65a)!important;color:#3f270c!important;min-height:30px;padding:4px 10px!important;font-size:12px!important;white-space:nowrap}
+#rpgRows .cabinAbilityTable button:disabled{opacity:.5}
+@container (max-width:292px){
+ #rpgRows .cabinAbilityTable>.abilityName:has(.abilityInput){flex-direction:row;justify-content:space-between;padding:3px 5px 3px 7px;font-size:12px}
+}
+@container (max-width: 292px){
+ #rpgRows .cabinAbilityTable{grid-template-columns:minmax(max-content,1fr) minmax(max-content,1.3fr) minmax(max-content,1fr) minmax(max-content,.72fr);font-size:10px;overflow-x:auto}
+ #rpgRows .cabinAbilityTable>*{padding:4px 1px;white-space:nowrap;font-variant-numeric:tabular-nums}
+ #rpgRows .cabinAbilityTable>.abilityLabel:first-child{display:none}
+ #rpgRows .cabinAbilityTable>.abilityName{grid-column:1/-1;justify-content:flex-start;padding-left:6px;background:#1a3a42;color:#f9da94;font-weight:700}
+ #rpgRows .cabinAbilityTable>.abilityControl{flex-direction:column;gap:2px}
+}
 </style><link rel="stylesheet" href="rpg/raid/contest.css?v=soul-auto-1"><link rel="stylesheet" href="rpg/ocean/rank.css?v=monthly-play-1"><link rel="stylesheet" href="rpg/dark/play.css?v=soul-auto-1"><link rel="stylesheet" href="rpg/poseidon/play.css?v=wing-aura-1"><link rel="stylesheet" href="rpg/points/picker.css?v=monthly-play-1"><link rel="stylesheet" href="rpg/mail/entry.css?v=1"><link rel="stylesheet" href="rpg/mail/panel.css?v=delete-1"><link rel="stylesheet" href="rpg/admin/notice.css?v=1"><link rel="stylesheet" href="rpg/dialogs.css?v=keypad-34"><link rel="stylesheet" href="rpg/crystal/combat.css?v=1">
-<link rel="stylesheet" href="rpg/harbor/play.css?v=canal-188-1">
+<link rel="stylesheet" href="rpg/harbor/play.css?v=verdict-1">
 <link rel="stylesheet" href="rpg/nasr/prince.css?v=1">
 <script src="rpg/point-badges.js?v=1"></script>
 <script src="rpg/set-spirits.js?v=1"></script></head><body data-phase="menu"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
@@ -892,7 +906,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=keypad-34"></script><script src="rpg/model.js?v=one-title-1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=mega-instant-21"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=soul-auto-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=stats-046"></script><script src="rpg/model.js?v=stats-046"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=mega-instant-21"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=soul-auto-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -910,7 +924,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
 <script src="rpg/volcano/species.js?v=lava-1"></script>
 <script src="rpg/harbor/species.js?v=1"></script>
 <script src="rpg/canal/species.js?v=1"></script>
-<script src="rpg/canal/scene.js?v=1"></script>
+<script src="rpg/canal/scene.js?v=perspective-3"></script>
 <script src="rpg/canal/zod.js?v=1"></script>
 <script src="rpg/nasr/species.js?v=1"></script>
 <script src="rpg/nasr/fish-art.js?v=1"></script>
@@ -919,7 +933,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
 <script src="rpg/nasr/prince.js?v=1"></script>
 <script src="rpg/harbor/scene.js?v=captain-size-1"></script>
 <script src="rpg/harbor/duel.js?v=mirror-wear-1"></script>
-<script src="rpg/harbor/captain.js?v=gift-art-2"></script>
+<script src="rpg/harbor/captain.js?v=verdict-1"></script>
 <script src="rpg/volcano/forge.js?v=boss-loot-100-1"></script>
 <script src="rpg/volcano/scene.js?v=lava-1"></script>
 <script src="rpg/witch/species.js?v=seri-1"></script>
@@ -944,7 +958,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
 <script src="rpg/points/coast.js?v=deep-horizon-2"></script>
 <script src="rpg/points/rocks.js?v=sea-breeze-1"></script>
 <script src="rpg/crystal/whale.js?v=refraction-1"></script>
-<script src="rpg/crystal/combat.js?v=counter-sum-1"></script><script src="rpg/ghost/captain.js?v=seri-1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=polaris-1"></script><script src="rpg/poseidon/play.js?v=submerged-1"></script><script src="rpg/spool-line.js?v=kuwa-130-1"></script><script src="rpg/angler-art.js?v=polar-m-1"></script><script src="rpg/sail/foredeck.js?v=bungman-all-1"></script><script src="rpg/pets/standby.js?v=angel-wardrobe-2"></script><script src="rpg/grip-art.js?v=wardrobe-match-2"></script><script src="rpg/fight-rig.js?v=wardrobe-match-2"></script><script src="rpg/boss-skills.js?v=1"></script>
+<script src="rpg/crystal/combat.js?v=counter-sum-1"></script><script src="rpg/ghost/captain.js?v=seri-1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=polaris-1"></script><script src="rpg/poseidon/play.js?v=submerged-1"></script><script src="rpg/spool-line.js?v=kuwa-130-1"></script><script src="rpg/angler-art.js?v=polar-m-1"></script><script src="rpg/sail/foredeck.js?v=canal-3"></script><script src="rpg/pets/standby.js?v=angel-wardrobe-2"></script><script src="rpg/grip-art.js?v=wardrobe-match-2"></script><script src="rpg/fight-rig.js?v=wardrobe-match-2"></script><script src="rpg/boss-skills.js?v=1"></script>
 <script src="rpg/souls/species.js?v=1"></script>
 <script src="rpg/souls/scene.js?v=1"></script>
 <script src="rpg/souls/outfit.js?v=shared-poses-1"></script>
@@ -1471,6 +1485,12 @@ const BABA = (() => {
     out.forge=RPG.command(s,p.op,p.id,p.slot);
     s.lastForge={requestId:p.requestId,result:out.forge};
    }
+  }else if(action==='rpg'&&p.op==='statBatch'){
+   if(!p.requestId||p.expectedHero!==s.active)throw Error('캐릭터를 다시 확인해 주세요.');
+   if(!s.growthReceipts?.includes(p.requestId)){
+    RPG.command(s,p.op,p.id,p.slot);
+    s.growthReceipts=[...(s.growthReceipts||[]).slice(-15),p.requestId];
+   }
   }else if(action==='rpg'&&['buyPetFood','buyPet','equipPet','unequipPet'].includes(p.op)){
    if(!p.requestId||p.expectedHero!==s.active)throw Error('캐릭터를 다시 확인해 주세요.');
    if(!s.petReceipts?.includes(p.requestId)){
@@ -1769,7 +1789,7 @@ const BABA = (() => {
   $('rpgMsg').textContent=where+'번 장비로 전환 중…';
   render();
  }
- const petHero=petOp?hero()?.hero:null;
+ const petHero=(petOp||op==='statBatch')?hero()?.hero:null;
  if(petOp||bulkBread){
   if((op==='equipPet'||op==='unequipPet')&&!BABA.canSwitchPreset())throw Error('출조 중에는 펫을 바꿀 수 없습니다.');
   $('rpgBack').disabled=true;
@@ -1781,7 +1801,7 @@ const BABA = (() => {
  }
  const confirmed=await confirmShopAction(op,id,where);if(!confirmed)return;
  const order={op,id,slot:where,requestId:crypto.randomUUID()};
- if(petOp)order.expectedHero=petHero;
+ if(petOp||op==='statBatch')order.expectedHero=petHero;
  if(op==='sell'||op==='papaSell'){
   order.slot=confirmed;
   order.unitPrice=RPG.salePrice(RPG.goods[id]);
@@ -1798,6 +1818,7 @@ const BABA = (() => {
   ?confirmed.total+'마리 적립 완료'+(confirmed.ready?' · 빵 '+confirmed.ready+'종을 받을 수 있어요.':'')
   :op==='claimBreadAll'
   ?'영구빵 '+confirmed.total+'개를 보관함에 넣었어요.'
+  :op==='statBatch'?({0:'후킹',1:'릴링',3:'최대 체력'}[where.index]+' +'+where.amount+' P 배분 완료')
   :op==='eatBread'
   ?(event?breadDisplayName(event[0])+' 사용 · 영구 적용: '+event[3]:bread[0]+' 사용 · 출조 5회 · '+bread[2])
   :switching?where+'번 착용 중 · 변경 시 자동 저장':petOp?PetUI.message(op,id,where)
@@ -2174,7 +2195,7 @@ const BABA = (() => {
  }
  const treasureDialog=$('catchTreasure'),treasureQueue=[];
  function showNextTreasure(){
-  if(treasureDialog.open||!treasureQueue.length)return;
+  if(treasureDialog.open||!treasureQueue.length||$('captainVisit')?.open)return;
   const {id,crafted,labUpgrade,rescue=false}=treasureQueue.shift();
   treasureDialog.toggleAttribute('data-rescue',rescue);
   treasureDialog.querySelector('button').textContent=rescue?'함께 떠나자!':'확인';
@@ -2499,7 +2520,21 @@ const BABA = (() => {
    const fields=[['후킹',base.hook,stats.hook,0],['릴링',base.wind,stats.wind,1],['최대 체력',base.maxHealth,stats.maxHealth,3],['돌진 중 줄 방출량',baseFight.line,fight.line,null],['릴링 미스 확률',baseFight.reelMiss,fight.reelMiss,null],['파워후킹 미스 확률',baseFight.hookMiss,fight.hookMiss,null]];
    for(const label of ['능력치','캐릭터','장비','합계','배분'])table.append(element('b','abilityLabel',label));
    for(const [label,a,d,i] of fields){
-    table.append(element('span','abilityName',label),element('span','',i===3?a:pct(a)),element('span','abilityGear',i===3?String(d-a):delta(d-a)),element('b','abilityTotal',i===3?d+' HP':pct(d)));
+    const nameCell=element('span','abilityName',label);
+    if(i!==null){
+     const input=button('입력',()=>BabaDialog.growth(input,label,points,c.stats[i]??0,amount=>{
+      if(busy||section!=='bag'||category!=='status'||$('rpgPanel').hidden)return;
+      const live=hero();
+      if(live?.hero!==c.hero||RPG.level(live)-1-RPG.spentGrowth(live)!==points||
+         (live.stats[i]??0)!==(c.stats[i]??0)){
+       $('rpgMsg').textContent='능력치가 바뀌었어요. 다시 입력해 주세요.';return;
+      }
+      act('statBatch',null,{index:i,amount});
+     }),busy||points<1,'abilityInput');
+     input.setAttribute('aria-label',label+' 포인트 입력');
+     nameCell.append(input);
+    }
+    table.append(nameCell,element('span','',i===3?a:pct(a)),element('span','abilityGear',i===3?String(d-a):delta(d-a)),element('b','abilityTotal',i===3?d+' HP':pct(d)));
     const cell=element('span','abilityControl');
     if(i!==null){cell.append(element('small','','+'+(c.stats[i]??0)),button('+1',()=>act('stat',null,i),busy||points<1));}else cell.textContent='—';
     table.append(cell);
@@ -2775,7 +2810,7 @@ async function gameApi(action,extra={}){
   if(action==='rpg'&&['switchPreset','equipWing','unequipWing','equipMasterTitle','unequipMasterTitle','equipMonthlyTitle','unequipMonthlyTitle','equipPointBadge','unequipPointBadge'].includes(extra.op)&&!BABA.canSwitchPreset())
     throw Error('출조 중에는 장비 설정을 바꿀 수 없습니다.');
   try{
-    const result=await BABA.request(action,extra,async()=>postGame({...extra,titleHudVersion:1,xpCurveVersion:RPG.xpCurveVersion,expectedHero:(action==='port'||(action==='market'&&extra.op==='auctionBid')||(action==='rpg'&&['forge','sellForgeStone','buyPet','buyPetFood','equipPet','unequipPet','kuwaStart','kuwaFinish','kuwaExchange','witchCraft','scientistCraft','volcanoCraft','canalCraft','claimNasr'].includes(extra.op)))?extra.expectedHero:BABA.hero()?.hero??null,action,sessionToken:await getSession()}));
+    const result=await BABA.request(action,extra,async()=>postGame({...extra,titleHudVersion:1,xpCurveVersion:RPG.xpCurveVersion,expectedHero:(action==='port'||(action==='market'&&extra.op==='auctionBid')||(action==='rpg'&&['forge','sellForgeStone','statBatch','buyPet','buyPetFood','equipPet','unequipPet','kuwaStart','kuwaFinish','kuwaExchange','witchCraft','scientistCraft','volcanoCraft','canalCraft','claimNasr'].includes(extra.op)))?extra.expectedHero:BABA.hero()?.hero??null,action,sessionToken:await getSession()}));
     if(result.dailyLimit!=null)formatTripQuota.limit=Number(result.dailyLimit);
     const orbChanged=action==='rpg'&&hadOrb!==!!BABA.hero()?.slots?.includes('seriOrb');
     if(orbChanged&&result.dailyLimit==null&&!['select','create'].includes(extra.op)){
@@ -3644,13 +3679,13 @@ async function flushSaves(){
         if(wasLocked&&result.rpg?.blackRoadUnlocked===true)openedRoad=true;
         if(landedCatch?.playId===id){
           if('landedDrop' in result)landedCatch.drop=result.landedDrop;
-          if(landedCatch.loc==='tradeHarbor'&&Number.isSafeInteger(result.harborXp)){
-           landedCatch.harbor.xp=result.harborXp;
-           const total=$('modalDesc').querySelector('[data-harbor-xp]');
-           if(phase==='menu'&&total){
-            total.textContent='총 경험치 +'+result.harborXp;
-            BABA.harborCaptain?.refresh();
+          if(landedCatch.loc==='tradeHarbor'){
+           if(Number.isSafeInteger(result.harborXp)){
+            landedCatch.harbor.xp=result.harborXp;
+            const total=$('modalDesc').querySelector('[data-harbor-xp]');
+            if(phase==='menu'&&total)total.textContent='총 경험치 +'+result.harborXp;
            }
+           if(phase==='menu')BABA.harborCaptain?.saved();
           }
           if(((landedCatch.homeSource||landedCatch.loc)==='volcanoIsland'||landedCatch.angelRosary)&&Array.isArray(result.kingdomDrops)){
            const hammer=landedCatch.angelRosary?'angelRosary':'smithHammer',earned=result.kingdomDrops.includes(hammer);
@@ -3935,7 +3970,15 @@ function harborDisplay(){
   hudText('distanceLabel',tug?'승부':'거리');hudText('targetLabel',tug?'상대':'대상어');hudText('hpLabel',tug?'상대 체력':'물고기 체력');
   hudText('progressLabel',tug?'줄다리기  ·  입수 ↔ 승리':'랜딩');
  }
- const show=!!run&&time<run.bannerUntil&&phase!=='menu'&&!fishingPaused;
+ const final=run?.stage===4&&phase==='outcome'&&resultAge>=.38;
+ if(cast.hasAttribute('data-final')!==final){
+  cast.toggleAttribute('data-final',final);
+  if(final){
+   cast.toggleAttribute('data-guard',resultWon);
+   cast.textContent=resultWon?'최종전 승리!  ·  로빈슨 제압':resultReason.includes('데스')?'로빈슨의 데스!  ·  패배':'최종전 패배  ·  로빈슨 승리';
+  }
+ }
+ const show=!!run&&(final||time<run.bannerUntil)&&phase!=='menu'&&!fishingPaused;
  if(cast.hidden===show)cast.hidden=!show;
  if(!active)return;
  gauge.toggleAttribute('data-tug',tug);
@@ -3978,12 +4021,7 @@ function finish(win,lossCue='lost'){
    if(win&&harborRun.stage<4){harborBreak();return;}
    if(win&&!harborRun.preview)assignedCatch=harborRun.ticket;
    if(!win&&harborRun.stage>=3&&!resultReason?.includes('데스'))resultReason=HarborDuel.titles[harborRun.stage]+'에게 끌려 바다에 빠졌습니다.';
-   if(harborRun.preview){
-    if(win&&BABA.testPlay)gameApi('rpg',{op:'testHarborWin',requestId:crypto.randomUUID()})
-      .catch(err=>notice(err.message,3));
-    stopReelSounds();holdingReel=holdingDrag=false;phase='outcome';resultAge=0;resultWon=win;
-    assignedCatch=landedCatch=activePlayId=null;return;
-   }
+   fightInput.clear();
   }
   if(win&&assignedCatch?.knights){
     if(assignedCatch.knights.stage===1){hookSecondKnight();return;}
@@ -4000,6 +4038,12 @@ function finish(win,lossCue='lost'){
   stopReelSounds();
   vibrate(0);vibrate(win?[90,70,90,70,240]:380);phase='outcome';resultAge=0;resultWon=win;charge=0;holdingDrag=false;holdingReel=false;
   document.body.dataset.result='yes';
+  if(harborRun?.preview){
+   // Keep the duel feedback, but never settle a test as a real catch.
+   assignedCatch=landedCatch=activePlayId=null;
+   if(win){tone('land');tone('landHigh',.17)}else tone(lossCue);
+   return;
+  }
   if(!win&&assignedCatch?.roadPlayId)resultReason+=' 첫 번째 챔피언의 조과와 보상은 그대로 남습니다.';
   const playId=activePlayId;if(win)assignedCatch.playId=playId;landedCatch=win?assignedCatch:null;activePlayId=null;assignedCatch=null;
   if(landedCatch?.loc==='crystalCastle'&&landedCatch.boss)BABA.syncCrystalCourt?.beginLanding();
@@ -4033,9 +4077,6 @@ function gemResult(item){
 }
 function openResult(){
   if(harborRun?.intermission){harborRun.intermission.open?.();return;}
-  if(harborRun?.preview){
-   harborRun=null;showMenu(resultWon?'로빈슨 제압!':'로빈슨 승리',resultWon?'관리자 줄다리기 테스트 완료':resultReason);return;
-  }
   if(resultWon&&landedCatch?.loc==='poseidonSea'&&templeRun){templeContinue();return;}
   if(resultWon&&landedCatch?.loc==='blackRoad'&&!landedCatch.boss)showRoadStage();
   else showFinalResult();
@@ -4045,9 +4086,13 @@ function harborResultMessage(){
   return BABA.shopState().harborGiftPending?'갑판 위 로빈슨을 눌러 선물을 받으세요.':'승리 기록을 저장하고 있습니다.';
 }
 function showFinalResult(){
+  // showMenu clears harborRun. Only the fourth round belongs to Robinson.
+  const captain=harborRun?.stage===4,preview=!!harborRun?.preview;
   const drop=resultWon&&landedCatch?.drop;
   const dropLine=drop?'<br>보물 발견 · <span data-result-drop></span>':'';
-  if(resultWon&&landedCatch){
+  if(preview){
+    showMenu(resultWon?'로빈슨을 이겼습니다!':'로빈슨 승리',resultWon?'관리자 테스트 · 보상 미리보기':resultReason);
+  }else if(resultWon&&landedCatch){
     const catches=RPG.landedFish(landedCatch),pair=catches.length===2;
     const caughtGrade=RPG.rushGrade(landedCatch);
     const knightPair=pair&&(landedCatch.witchSource||landedCatch.loc)==='crystalCastle'&&landedCatch.boss;
@@ -4083,13 +4128,19 @@ function showFinalResult(){
       if(sprite?.naturalWidth)drawWhenReady();else sprite?.addEventListener('load',drawWhenReady,{once:true});
     });
     boardScroller.scrollTop=0;
+  }else if(captain){
+    showMenu('로빈슨 승리',resultReason);
   }else if(resultReason===GlacierCombat.failure){
     showMenu('빙하의 길 · 시간 초과',resultReason);
   }else showMenu(resultReason===CrystalCombat.failure?'미션 실패':'다음을 노려봐요!',resultReason);
   if(drop)setEpicItemText($('modalDesc').querySelector('[data-result-drop]'),RPG.goods[drop].name,drop);
   if(resultWon&&landedCatch?.instantLandSource)$('modalDesc').insertAdjacentHTML('afterbegin','<strong>'+landedCatch.instantLandSource+' · Critical hit! (MAX 즉사)</strong><br>');
-  BABA.showNextTreasure();
   $('start').textContent='다시 출조';renderSave();
+  if(captain){
+   boardScroller.scrollTop=0;
+   BABA.harborCaptain.afterDuel(resultWon,preview,resultReason);
+  }
+  BABA.showNextTreasure();
 }
 
 let currentLocation='fishing',gateOpen=false,openingPlay=null,openingStart=0;
@@ -4593,61 +4644,129 @@ function drawCriticalStamp({elapsed,duration}){
 }
 // Cache the curved flank once. Its scales and belly plates follow the same
 // arc, leaving the center, line and drag controls clear as the coils close.
-let serpentFlank;
-function paintSerpentFlank(){
- const image=document.createElement('canvas');
- image.width=370;image.height=1080;
- const g=image.getContext('2d');
- g.translate(-180,540);g.lineJoin='round';
- function arc(radius,width,ink){
-  g.strokeStyle=ink;g.lineWidth=width;
-  g.beginPath();g.arc(0,0,radius,-1.46,1.46);g.stroke();
+// Unroll a section of the canal boss's painted flank once. A short overlap
+// hides the repeat; the crown, eye and fangs stay on a rigid neck joint.
+let coilSkin;
+function serpentSkin(){
+ if(coilSkin)return coilSkin;
+ const art=getCatchImage('거대 바다뱀','knightCanal');
+ if(!art?.naturalWidth)return null;
+ const sheet=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+ const period=164,tile=sheet(period*4,208),head=sheet(375,275);
+ const g=tile.getContext('2d'),face=head.getContext('2d');
+ for(let j=0;j<period+40;j++){
+  const x=350+j*.93,y=276-.0030*(x-436)**2;
+  g.save();g.beginPath();g.rect(j%period,0,1,208);g.clip();
+  g.translate(j%period,135);g.rotate(-Math.atan(-.0032*(x-436)));
+  if(j>=period)g.globalAlpha=1-(j-period)/40;
+  g.drawImage(art,-x,-y);g.restore();
  }
- arc(425,139,'#121831');
- arc(425,131,'#253c51');
- // Gilt ridges interleaved with smaller dark spines.
- for(let i=-12;i<=12;i++){
-  g.save();g.rotate(i*.111);
-  const tip=i%2?509:531;
-  g.beginPath();g.moveTo(470,-59);g.quadraticCurveTo(473,-28,tip,29);
-  g.quadraticCurveTo(496,16,467,42);g.closePath();
-  g.fillStyle='#202d48';g.fill();g.lineWidth=5;g.strokeStyle='#1b1a32';g.stroke();
-  g.beginPath();g.moveTo(477,-32);g.lineTo(tip-3,27);g.lineTo(490,9);
-  g.strokeStyle='#d8a854';g.lineWidth=3;g.stroke();g.restore();
- }
- arc(377,31,'#8d613d');
- for(let i=-16;i<=16;i++){
-  g.save();g.rotate(i*.083);
-  const light=g.createLinearGradient(359,-3,390,11);
-  light.addColorStop(0,'#755445');light.addColorStop(.54,'#fad995');light.addColorStop(1,'#ae7442');
-  g.beginPath();g.ellipse(376,0,15,19,-.33,0,Math.PI*2);
-  g.fillStyle=light;g.fill();g.strokeStyle='#38263a';g.lineWidth=2;g.stroke();g.restore();
- }
- for(let i=16;i>=-16;i--)for(let j=0;j<5;j++){
-  g.save();g.rotate((i+(j%2)*.5)*.083);g.translate(396+j*20,0);
-  const shine=g.createLinearGradient(0,-14,7,30);
-  const bright=j===1||j===2;
-  shine.addColorStop(0,'#10182f');shine.addColorStop(.69,bright?'#287f81':'#1b475c');
-  shine.addColorStop(1,bright?'#85d7c9':'#498c90');
-  g.beginPath();g.moveTo(0,-24);g.bezierCurveTo(20,-14,18,9,0,30);
-  g.bezierCurveTo(-20,9,-18,-13,0,-24);g.closePath();
-  g.fillStyle=shine;g.fill();g.lineWidth=2.6;g.strokeStyle='#101e36';g.stroke();
-  g.beginPath();g.moveTo(0,27);g.quadraticCurveTo(11,13,12,3);
-  g.lineWidth=2;g.strokeStyle=(i+j)%3?'#91c6ad':'#e7bd75';g.stroke();g.restore();
- }
- return image;
+ // Keep the dorsal fin and the underbelly edge clean across repeats.
+ g.clearRect(0,0,period,14);g.clearRect(0,0,56,33);
+ g.clearRect(0,190,period,18);
+ g.fillStyle='#412e24';g.fillRect(0,188,period,2);
+ g.drawImage(tile,0,0,period,208,period,0,period,208);
+ g.drawImage(tile,0,0,period*2,208,period*2,0,period*2,208);
+ face.drawImage(art,-545,0);
+ const fade=face.createLinearGradient(8,145,56,114);
+ fade.addColorStop(0,'transparent');fade.addColorStop(1,'white');
+ face.globalCompositeOperation='destination-in';face.fillStyle=fade;face.fillRect(0,0,375,275);
+ const collar=face.createLinearGradient(0,182,0,203);
+ face.globalCompositeOperation='destination-out';collar.addColorStop(0,'transparent');collar.addColorStop(1,'white');
+ face.fillStyle=collar;face.fillRect(0,0,131,275);
+ return coilSkin={tile,head,period};
 }
-function drawSerpentCoil(ctx,w,h,left,still){
- serpentFlank??=paintSerpentFlank();
- const reach=Math.min(w*.21,h*.17),close=still?1:Math.min(1,(5-left)*3,left*3);
- for(const side of [-1,1]){
-  const pulse=still?0:Math.sin(left*4+side);
-  ctx.save();
-  ctx.translate(side<0?0:w,h*(.56+side*.06)+reach*pulse*.1);
-  ctx.scale(-side*reach/320,-side*reach/280);
-  ctx.drawImage(serpentFlank,-365+close*(320+pulse*14),-540);
+// Project one continuous coil around the grip. Draw the far turn before
+// the rod and hands, the near turns afterwards, under the same camera.
+function drawSerpentCoil(ctx,w,h,left,still,behind=false){
+ const skin=serpentSkin();
+ if(!skin||left<=0)return;
+ const ease=n=>{const x=Math.min(1,Math.max(0,n));return x*x*(3-2*x)};
+ const age=still?2.4:Math.max(0,5-left),release=still?0:ease(1-left/.63);
+ const beat=still?0:Math.sin(5.4*age-.5);
+ const tight=ease((age-.65)/.83)*(1-release);
+ const size=Math.min(w,h*.53),cx=w*.51,cy=h*.584;
+ const breadth=(.53-.145*tight-.021*beat+.09*release)*size;
+ const rise=Math.min(h*.176,size*.393)*(1.04-.11*tight+.04*beat);
+ const end=still?3:3*(1-(1-Math.min(1,age/1.46))**1.45);
+ const start=still?0:3*release;
+ const alpha=still?1:ease(age/.13)*ease(left/.26);
+ // Cubic spine from the low foreground to the right wrist, back through
+ // the water, then over the left wrist with the head facing the line.
+ const wobble=still?0:Math.sin(age*3.6)*.045;
+ const curves=[
+  [[-1.98,.40],[-.9,.96],[1,1.53],[1,.49]],
+  [[1,.49],[1,-.20],[-1,.40],[-1,-.45]],
+  [[-1,-.45],[-1,-1.12],[-.67,-1.04+wobble],[-.33+wobble,-.95+wobble]]
+ ];
+ function point(t){
+  const seg=Math.min(2,Math.floor(t)),q=t-seg,r=1-q,[a,b,c,d]=curves[seg];
+  const coord=i=>r*r*r*a[i]+3*r*r*q*b[i]+3*r*q*q*c[i]+q*q*q*d[i];
+  const slope=i=>r*r*(b[i]-a[i])+2*r*q*(c[i]-b[i])+q*q*(d[i]-c[i]);
+  const x=cx+breadth*coord(0),y=cy+rise*coord(1);
+  const angle=Math.atan2(rise*slope(1),breadth*slope(0));
+  const depth=Math.cos((t-.49)*Math.PI)*.5+.5;
+  const tail=release?(.12+.88*ease((t-start)*3.4)):1;
+  const neck=ease((t-end+.25)/.20);
+  const taper=.00061+.00036*depth;
+  const scale=size*(taper+neck*(.00086-taper))*tail*(.96+.06*tight+.022*beat);
+  return {x,y,angle,scale};
+ }
+ if(start>=end)return;
+ ctx.save();ctx.globalAlpha*=alpha;
+ // A moving seam of sea foam at the two bends, with weighted falling spray.
+ function splash(t,sign){
+  if(end<t||start>t)return;
+  const p=point(t),radius=size*.118;
+  ctx.save();ctx.translate(p.x,p.y);ctx.scale(sign*radius,radius);
+  const wash=ctx.createRadialGradient(0,0,.2,0,0,1.85);
+  wash.addColorStop(0,'#0c5967b8');wash.addColorStop(.55,'#68fff2a1');wash.addColorStop(1,'#3dede000');
+  ctx.fillStyle=wash;ctx.fillRect(-2,-2,4,4);
+  for(let k=0;k<17;k++){
+   const f=still?k/17:(age*1.24+k*.618)%1;
+   const x=(k%3===1?-1:1)*(.44+f*(.63+(k%5)*.36)),y=.56-f*(1.25+k%7*.65)+3*f*f;
+   ctx.globalAlpha=alpha*(1-f*f);
+   ctx.beginPath();ctx.ellipse(x,y,.018+.017*(k%3),.037+.108*(1-f),.48-1.3*f,0,Math.PI*2);
+   ctx.fillStyle=k%3?'#e6fffdfa':'#73e8ebd6';ctx.fill();
+  }
+  ctx.globalAlpha=alpha*.6;ctx.lineCap='round';
+  for(let k=0;k<4;k++){
+   const f=still?k*.25:(age*1.36+k*.25)%1;
+   ctx.strokeStyle=k%2?'#e2fff9':'#65f5f7';ctx.lineWidth=.009+.028*(1-f);
+   ctx.beginPath();ctx.ellipse(0,.08,.58+f*.62,.98+f*.55,-.08,-.92+f,1.23-f*.34);ctx.stroke();
+  }
   ctx.restore();
  }
+ if(behind){splash(1,1);splash(2,-1)}
+ // Sample the painted skin in distance units, so the pattern follows
+ // the tightening curve without stretching across the entire screen.
+ let u=skin.period*(180-age*.31);
+ const n=42;
+ for(let j=Math.floor(end*n),q=point(end);j>=Math.floor(start*n);j--){
+  const t=Math.max(j/n,start),p=point(t);
+  const dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy);
+  const scale=(p.scale+q.scale)*.5;
+  const span=Math.min(skin.period,len/scale);
+  u-=span;
+  if(len>.01&&behind===(j>=30&&j<2*n)){
+   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(dy,dx));
+   const bend=Math.abs(Math.sin(q.angle-p.angle));
+   const pad=Math.min(scale*60,.7+66*bend*scale);
+   ctx.drawImage(skin.tile,skin.period+u%skin.period-pad/scale,0,span+2*pad/scale,208,-pad,-135*scale,len+2*pad,208*scale);
+   ctx.restore();
+  }
+  q=p;
+ }
+ if(behind===(end>=30/n&&end<2)){
+  const p=point(end),s=size*.00092*(1+.035*beat);
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle-.005+wobble);
+  ctx.scale(s,s);ctx.drawImage(skin.head,-126,-145);
+  const eye=ctx.createRadialGradient(170,-28,1,170,-28,24);
+  eye.addColorStop(0,'#fff7c598');eye.addColorStop(.36,'#ffbc4575');eye.addColorStop(1,'#ff731600');
+  ctx.fillStyle=eye;ctx.fillRect(144,-54,52,52);
+  ctx.restore();
+ }
+ ctx.restore();
 }
 function drawStunStamp(){
  const remaining=stunStampUntil-time;
@@ -5868,6 +5987,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLineSou
 window.addEventListener('pagehide',stopLineSounds);
 function splash(x,y,n=12){for(let i=0;i<n;i++)splashes.push({x,y,vx:(Math.random()-.5)*160,vy:-Math.random()*125-20,life:.5+Math.random()*.55,r:1+Math.random()*3})}
 let renderScale=1,frameSamples=0,heavyFrames=0,lightTime=0,fightHeight=0;
+let menuFrame=null,canalMenuHeight=0;
 function syncResolution(){
  const native=Math.min(devicePixelRatio||1,3,Math.sqrt(4500000/(w*h)));
  // Only the scene changes resolution. The HUD stays at full display density.
@@ -5881,6 +6001,12 @@ function resize(){
  const width=Math.max(1,canvas.clientWidth),height=Math.max(1,canvas.clientHeight);
  // Casting leaves room for the action panel. Combat uses the whole viewport.
  fightHeight=window.innerHeight||height;
+ if(document.body.dataset.phase==='menu')menuFrame={width,height,viewport:fightHeight};
+ const sameMenu=menuFrame?.width===width&&menuFrame.viewport===fightHeight;
+ // Use the measured standby canvas. Reconstruct the stacked layout only
+ // when the device changed orientation or screen size during this outing.
+ canalMenuHeight=sameMenu?menuFrame.height:
+  width<790&&(fightHeight>500||fightHeight>=width)?Math.round(.49*fightHeight):height;
  w=width;h=height;syncResolution();
 }
 function frameBudget(cost,interval){
@@ -6467,6 +6593,12 @@ function castShadow(p){
  const outfit=GlacierTailor.bodyFor(style);
  const body=outfit?BabaArt.material(p.img,currentLocation,style==='souls'?1:.44,outfit.dyeFor(p)):p.img;
  const shadow=BabaArt.silhouette(p.img,body);
+ if(currentLocation==='knightCanal'){
+  const radius=p.height*.23;
+  ctx.globalAlpha=.53*Math.max(0,1-p.lift/(p.height*.075));
+  ctx.drawImage(contactPatch,p.x-radius,p.ground-radius*.145,2*radius,radius*.34);
+  ctx.globalAlpha=light.opacity;
+ }
  if(shadow){
   ctx.save();ctx.translate(p.x+light.dx*p.lift,p.ground+light.dy*p.lift);
   ctx.transform(1,0,-light.dx,-light.dy,0,0);WingArt.draw(ctx,p.wing,currentLocation,'shadow');paintAngler(shadow,p);ctx.restore();
@@ -6798,7 +6930,7 @@ function sceneryBackground(){
    return;
   }
   if(currentLocation==='knightCanal'){
-   shoreView=CanalScene.draw(ctx,w,h,time,{phase,fight:phase==='fight',reduced:calmMotion.matches,unlocked:BABA.shopState()?.canalUnlocked===true});
+   shoreView=CanalScene.draw(ctx,w,h,time,{phase,menuHeight:canalMenuHeight,fight:phase==='fight',reduced:calmMotion.matches,unlocked:BABA.shopState()?.canalUnlocked===true});
    horizonY=shoreView.horizon;crewWaterY=shoreView.castY;crewWaterDepth=h*.24;
    if(phase==='menu')BABA.canalZod?.paint(ctx,shoreView.zod);
    return;
@@ -7037,7 +7169,10 @@ function draw(){
     if(glassFrame?.rising)GlassWhale.surface(ctx,w,h,glassFrame,getCatchImage('유리 고래','crystalGate'),calmMotion.matches);
     if(whaleFrame)WhiteHorn.surface(ctx,w,h,fishContact(),whaleFrame,calmMotion.matches);
     if(fightPoint==='nasrSea'&&assignedCatch?.zahhak&&!criticalReel)NasrCombat.surface(ctx,w,h,shoreView,assignedCatch,fightAge,calmMotion.matches);
+    const coilLeft=!criticalReel&&assignedCatch?.coilUntil-fightAge;
+    if(coilLeft>0)drawSerpentCoil(ctx,w,h,coilLeft,calmMotion.matches,true);
     drawFight(shockAge);
+    if(coilLeft>0)drawSerpentCoil(ctx,w,h,coilLeft,calmMotion.matches);
     if(fightPoint==='ghostIsland'&&assignedCatch?.boss&&!criticalReel){
       CaptainFog.draw(ctx,w,h,fightAge,runningFish,calmMotion.matches);
     }
@@ -7077,8 +7212,6 @@ function draw(){
   if(glassFrame?.dark)GlassWhale.eclipse(ctx,w,h,glassFrame,controlsLocked());
   if(firstPerson&&!criticalReel&&assignedCatch?.zahhak){
    NasrCombat.overlay(ctx,w,h,shoreView,assignedCatch,fightAge,calmMotion.matches);
-  }else if(firstPerson&&!criticalReel&&fightAge<assignedCatch?.coilUntil){
-   drawSerpentCoil(ctx,w,h,assignedCatch.coilUntil-fightAge,calmMotion.matches);
   }
   if(currentLocation==='nasrSea'&&phase==='outcome'&&!resultWon&&resultReason===NasrCombat.failure)NasrCombat.sink(ctx,w,h,resultAge,calmMotion.matches);
   if(firstPerson&&!criticalReel&&assignedCatch?.knights?.weapon){
