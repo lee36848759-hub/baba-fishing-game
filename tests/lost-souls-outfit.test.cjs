@@ -560,7 +560,7 @@ test('Santa needs only shirt and pants for the red aurora, casting body, shadows
  const shadow=vm.runInContext(section('function castShadow(','// Normalized sea-surface')+'\ncastShadow',v);
  v.clipPier=()=>{};v.contactPatch={};
  const auras=[],shadows=[];
- T.aurora=(ctx,p,t,reduced,witch,santa)=>auras.push([witch,santa]);
+ T.aurora=(ctx,p,t,reduced,witch,santa,front)=>auras.push([witch,santa,front]);
  BabaArt.silhouette=(img,body)=>{shadows.push(body)};
  const material=BabaArt.material;
  BabaArt.material=(img,scene,strength,dye)=>{material(img,scene,strength,dye);return dye||img};
@@ -580,7 +580,7 @@ test('Santa needs only shirt and pants for the red aurora, casting body, shadows
    assert.ok(S.heelContacts(p).length);
    paint.length=0;shadow(p);v.drawFigure(p);
    assert.equal(shadows.pop(),dye);assert.equal(paint.at(-1).dye,dye);
-   assert.deepEqual(auras.pop(),[false,true]);
+   assert.deepEqual(auras.splice(0),[[false,true,false],[false,true,true]]);
    for(const slot of ['shirt','pants']){
     const id=v.c[slot];v.c[slot]=null;
     assert.equal(T.fightSleeves(v.c),undefined);

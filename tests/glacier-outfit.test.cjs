@@ -84,10 +84,43 @@ test('switching presets or characters while a white portrait loads discards the 
  assert.equal(img.src,'nami-snow');
 });
 
+test('one ring emits knee-high stardust on both sides of the legs and freezes with reduced motion',()=>{
+ const idle=()=>{},tiles=[];
+ const brush={translate:idle,scale:idle,fillRect:idle,save:idle,restore:idle,beginPath:idle,moveTo:idle,
+  bezierCurveTo:idle,fill:idle,createRadialGradient:()=>({addColorStop:idle})};
+ const document={createElement(){const tile={getContext:()=>brush};tiles.push(tile);return tile}};
+ const {aurora}=vm.runInNewContext(read('rpg/glacier/tailor.js')+'\nGlacierTailor',{document});
+ function draw(time,still=false,witch=false,santa=false){
+  const state=[],pass=[],rings=[],colors=[];
+  let front=false;
+  const ctx={globalAlpha:.75,save(){state.push(this.globalAlpha)},restore(){this.globalAlpha=state.pop()},
+   scale:idle,beginPath:idle,ellipse(...args){assert.equal(front,false);rings.push(args)},
+   stroke(){colors.push(this.strokeStyle)},
+   drawImage(tile,x,y,w,h){pass.push({front,x:x+w/2,y:y+h/2,alpha:this.globalAlpha})}};
+  for(front of [false,true]){
+   aurora(ctx,{width:80,height:200},time,still,witch,santa,front);
+   assert.equal(ctx.globalAlpha,.75);
+  }
+  assert.equal(rings.length,1);assert.equal(rings[0][2],.278);
+  assert.ok(pass.some(p=>p.front));
+  assert.ok(pass.every(p=>p.alpha<=.75&&p.y>-.40&&p.y<.05));
+  assert.ok(pass.some(p=>p.y<-.28&&p.alpha>.1));
+  return {pass,colors};
+ }
+ const still=draw(.5,true);
+ assert.deepEqual(draw(2,true),still);
+ assert.notDeepEqual(draw(2).pass,draw(3).pass);
+ assert.equal(tiles.length,3);
+ assert.equal(still.colors.at(-1),'#efffff');
+ assert.equal(draw(1,true,true).colors.at(-1),'#fff4fe');
+ assert.equal(draw(1,true,false,true).colors.at(-1),'#fff5df');
+});
+
 test('the witch pair adds purple light without changing any pose or painting either hand',()=>{
  const {hero,draw,RPG,GlacierTailor:T,v}=stage();
  const glow=[];
- T.aurora=(ctx,p,time,reduced,witch,santa)=>glow.push([witch,santa]);
+ v.paintAngler=()=>glow.push('body');
+ T.aurora=(ctx,p,time,reduced,witch,santa,front)=>glow.push([witch,santa,front]);
  for(const id of Object.keys(RPG.heroes)){
   Object.assign(hero,{hero:id,hat:'witchHat',shirt:'witchCloak'});
   assert.ok(RPG.witchSet(hero));
@@ -97,13 +130,13 @@ test('the witch pair adds purple light without changing any pose or painting eit
    for(const args of [['ready'],['waiting',0],['waiting',.26],['waiting',.53],['waiting',.9],
      ['bite',9],['outcome',0,true,true],['outcome',0,true,false]]){
     assert.equal(draw(...args).paint,undefined);
-    assert.deepEqual(glow.pop(),[true,false]);
+    assert.deepEqual(glow.splice(0),[[true,false,false],'body',[true,false,true]]);
    }
   }
   for(const slot of ['hat','shirt']){
    const prev=hero[slot];hero[slot]=null;
    assert.equal(draw('ready').paint,undefined);
-   assert.equal(glow.length,0);
+   assert.deepEqual(glow.splice(0),['body']);
    hero[slot]=prev;
   }
  }

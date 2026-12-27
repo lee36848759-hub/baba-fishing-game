@@ -932,7 +932,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
 <script src="rpg/glacier/fish-art.js?v=ice-art-1"></script>
 <script src="rpg/glacier/scene.js?v=direct-frost-3"></script>
 <script src="rpg/glacier/combat.js?v=first-ice-2"></script>
-<script src="rpg/glacier/tailor.js?v=full-sets-1"></script>
+<script src="rpg/glacier/tailor.js?v=set-stardust-1"></script>
 <script src="rpg/castle/whales.js?v=111"></script>
 <script src="rpg/castle/battle.js?v=soul-auto-1"></script>
 <script src="rpg/castle/weapon.js?v=1"></script>
@@ -6590,8 +6590,8 @@ function drawFigure(p){
  const outfit=GlacierTailor.bodyFor(style),souls=style==='souls';
  const body=BabaArt.material(p.img,currentLocation,outfit&&!souls ? .44 : 1,outfit?.dyeFor(p));
  const witch=matching&&RPG.witchSet(angler),santa=style==='santa';
- if(style==='snow'||witch||santa)
-  GlacierTailor.aurora(ctx,p,time,calmMotion.matches,witch,santa);
+ const ring=style==='snow'||witch||santa;
+ if(ring)GlacierTailor.aurora(ctx,p,time,calmMotion.matches,witch,santa,false);
  const aura=!matching?null:souls?PlatinumAura:(RPG.ignionSet?.(angler)||RPG.captainSet(angler))?CaptainAura:RPG.poseidonSet(angler)?PoseidonAura:null;
  WingArt.draw(ctx,p.wing,currentLocation,'back',aura,time,calmMotion.matches);
  if(aura){
@@ -6600,6 +6600,7 @@ function drawFigure(p){
  if(!p.finished||!resultWon)drawRod(p,p.hx,p.hy,!p.finished);
  paintAngler(body,p);
  WingArt.draw(ctx,p.wing,currentLocation,'mantle');
+ if(ring)GlacierTailor.aurora(ctx,p,time,calmMotion.matches,witch,santa,true);
  const hooked=p.victory&&(landedCatch?.witchSource||landedCatch?.loc)==='ghostIsland'?GhostCaptain.onLine(landedCatch):landedCatch;
  if(p.victory&&hooked&&!hooked.zahhak&&!((hooked.witchSource||hooked.loc)==='crystalCastle'&&hooked.boss)&&(!hooked.coinBag||hooked.doubleHit)){
   const jawLine=!!hooked.homeSource||hooked.loc==='lostSouls'||hooked.loc==='nasrSea'||hooked.loc==='scientistIsland'||hooked.loc==='knightCanal'||hooked.loc==='volcanoIsland';
