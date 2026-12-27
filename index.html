@@ -729,7 +729,8 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
 </style><link rel="stylesheet" href="rpg/raid/contest.css?v=soul-auto-1"><link rel="stylesheet" href="rpg/ocean/rank.css?v=monthly-play-1"><link rel="stylesheet" href="rpg/dark/play.css?v=soul-auto-1"><link rel="stylesheet" href="rpg/poseidon/play.css?v=wing-aura-1"><link rel="stylesheet" href="rpg/points/picker.css?v=monthly-play-1"><link rel="stylesheet" href="rpg/mail/entry.css?v=1"><link rel="stylesheet" href="rpg/mail/panel.css?v=delete-1"><link rel="stylesheet" href="rpg/admin/notice.css?v=1"><link rel="stylesheet" href="rpg/dialogs.css?v=keypad-34"><link rel="stylesheet" href="rpg/crystal/combat.css?v=1">
 <link rel="stylesheet" href="rpg/harbor/play.css?v=canal-188-1">
 <link rel="stylesheet" href="rpg/nasr/prince.css?v=1">
-<script src="rpg/point-badges.js?v=1"></script></head><body data-phase="menu"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
+<script src="rpg/point-badges.js?v=1"></script>
+<script src="rpg/set-spirits.js?v=1"></script></head><body data-phase="menu"><div id="templeStage" hidden role="status"><strong id="templeTitle"></strong><small id="templeInfo"></small><button id="templeRetry" hidden>저장 재시도</button><button id="templeBack" hidden>메인으로</button></div><div id="templeVoice" hidden aria-live="polite"><small id="templeSpeaker"></small><strong id="templeWords"></strong></div><dialog id="roadStage" aria-labelledby="roadTitle">
 <small>흑해로 가는 길　·　1 / 2</small>
 <h2 id="roadTitle">챔피언 대어 랜딩 성공!</h2>
 <img id="roadFish" alt="">
@@ -948,7 +949,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
 <script src="rpg/souls/scene.js?v=1"></script>
 <script src="rpg/souls/outfit.js?v=shared-poses-1"></script>
 <script src="rpg/glacier/outfit.js?v=wardrobe-match-2"></script>
-<script src="rpg/souls/master.js?v=medals-2"></script>
+<script src="rpg/souls/master.js?v=spirits-1"></script>
 <script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/'+Math.max(remaining,formatTripQuota.limit||20)+'회';}
 
@@ -1190,149 +1191,156 @@ const BABA = (() => {
   if(tackle.height!==height)tackle.height=height;
   const ctx=tackle.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,area.width,area.height);
   portrait.style.clipPath='';
-  WingArt.cabin($('cabinWings'),c,portrait,frame,area,$('rpgTitle').closest('.modal').getBoundingClientRect(),dpr,scheduleTackle);
+  const panel=$('rpgTitle').closest('.modal').getBoundingClientRect();
+  WingArt.cabin($('cabinWings'),c,portrait,frame,area,panel,dpr,scheduleTackle);
   if(!c||!portrait.complete||!portrait.naturalWidth)return;
   const scale=Math.min(frame.width/portrait.naturalWidth,frame.height/portrait.naturalHeight);
   const small=c.hero==='chopper';
   const w=portrait.naturalWidth*scale,h=portrait.naturalHeight*scale;
+  const spirit=PointBadges.setFor(c);
+  const center=frame.left-area.left+frame.width/2;
+  const edge=panel.top>=area.bottom-12||panel.left-area.left<=center?area.width:Math.min(area.width,panel.left-area.left);
   if(typeof MasterUI!=='undefined')MasterUI.draw(ctx,c,{x:frame.left-area.left+frame.width/2,ground:frame.bottom-area.top,lift:0,bodyHeight:h,width:w,front:true,hero:c.hero},performance.now()/1000,FightRig.reducedMotion.matches);
-  const shimmer=RPG.activeMonthlyTitle(c)&&!FightRig.reducedMotion.matches;
+  const shimmer=(spirit||RPG.activeMonthlyTitle(c))&&!FightRig.reducedMotion.matches;
   if(shimmer&&!RPG.tackleReady(c))tacklePulseTimer=setTimeout(scheduleTackle,64);
-  if(!RPG.tackleReady(c))return;
-  const [gx,gy]=cabinGrip[c.hero];
-  const x=frame.left-area.left+(frame.width-w)/2+w*gx,y=frame.bottom-area.top-h+h*gy;
-  const rod=FightRig.rodFinish(RPG.goods[c.rod],assets),reel=RPG.goods[c.reel],bait=RPG.isElectric(c);
-  const panel=$('rpgTitle').closest('.modal').getBoundingClientRect();
-  const edge=panel.top>=area.bottom-12?area.width:panel.left-area.left;
-  // Keep the blank aligned with the curled fingers even when the bag changes layout.
-  const desired=h*.76*(rod?.length||.93);
-  const tipRise=Math.max(1,Math.min(desired,y-12));
-  const rodId=RPG.baseId(c.rod),reelId=RPG.baseId(c.reel);
-  const rodImage=FightRig.royalRodImage(rod?.art);
-  const rightSpace=edge-x-Math.max(10,h*.027);
-  // In a narrow cabin the outward diagonal crosses the stats panel. Aim above the free shoulder.
-  const inward=!!rodImage&&rightSpace<tipRise*.47;
-  const tipRun=inward?-Math.min(tipRise*.52,Math.max(0,x-12)):Math.min(tipRise*(rodImage ? .68 : .42),rightSpace);
-  const angle=Math.atan2(-tipRise,tipRun),cos=Math.cos(angle),sin=Math.sin(angle);
-  const len=Math.hypot(tipRise,tipRun);
-  const forgeRod=rod?.forgeLevel===7,forgeReel=reel?.forgeLevel===7;
-  const sGradeRod=!forgeRod&&rod?.grade==='S',obsidian=rod?.art==='obsidianRod';
-  if((shimmer||obsidian||sGradeRod||reel?.grade==='S'||forgeRod||forgeReel)&&!FightRig.reducedMotion.matches)tacklePulseTimer=setTimeout(scheduleTackle,obsidian?38:64);
-  if(rodId==='staffUpper'&&assets.staff.naturalWidth){
-   FightRig.staff(ctx,assets.staff,x,y,angle,len,0,'windmill',forgeRod||forgeReel,null,null,Math.max(2,h*.007)*(rod?.diameter||.95));return;
-  }
-  const tipX=x+len*cos,tipY=y+len*sin;
-  function line(x1,y1,x2,y2,color,width){
-   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
-  }
-  const grip=!bait&&!small&&GripArt.prepare(c.hero);
-  const layered=grip&&BabaArt.ready(grip);
-  // Remove the old knuckle above the wrist, while keeping the sleeve below.
-  // The portrait and its cutout in the rod glow must follow the same edge.
-  const handEdge=layered&&[[-.042,-.046],[-.042,-.006],[-.025,.006],[-.025,.046]];
-  if(grip&&!layered){
-   if(!grip.complete)grip.addEventListener('load',scheduleTackle,{once:true});
-   else if(grip.naturalWidth&&grip.decode)grip.decode().then(scheduleTackle,()=>{});
-  }
-  if(obsidian||sGradeRod||forgeRod){
-   ctx.save();ctx.translate(x,y);ctx.rotate(angle);
-   if(sGradeRod||forgeRod)FightRig.rodAura(ctx,{x:-h*(rodImage ? .11 : .13),y:0},[{x:len,y:0}],h*.031,forgeRod);
-   if(obsidian)FightRig.rodFlames(ctx,{x:-h*.11,y:0},[{x:len,y:0}],Math.max(3,h*.031));
-   ctx.restore();
-   // The forearm belongs to the portrait beneath this canvas. Keep the
-   // light behind it so that the new hand and the wrist share a skin tone.
-   ctx.save();
+  if(RPG.tackleReady(c))paintRod();
+  if(spirit)SetSpirits.draw(ctx,spirit,{x:center,ground:frame.bottom-area.top,bodyHeight:h,
+   hero:c.hero,wing:RPG.activeWing(c),cabin:true},edge,performance.now()/1000,FightRig.reducedMotion.matches);
+
+  function paintRod(){
+   const [gx,gy]=cabinGrip[c.hero];
+   const x=frame.left-area.left+(frame.width-w)/2+w*gx,y=frame.bottom-area.top-h+h*gy;
+   const rod=FightRig.rodFinish(RPG.goods[c.rod],assets),reel=RPG.goods[c.reel],bait=RPG.isElectric(c);
+   // Keep the blank aligned with the curled fingers even when the bag changes layout.
+   const desired=h*.76*(rod?.length||.93);
+   const tipRise=Math.max(1,Math.min(desired,y-12));
+   const rodId=RPG.baseId(c.rod),reelId=RPG.baseId(c.reel);
+   const rodImage=FightRig.royalRodImage(rod?.art);
+   const rightSpace=edge-x-Math.max(10,h*.027);
+   // In a narrow cabin the outward diagonal crosses the stats panel. Aim above the free shoulder.
+   const inward=!!rodImage&&rightSpace<tipRise*.47;
+   const tipRun=inward?-Math.min(tipRise*.52,Math.max(0,x-12)):Math.min(tipRise*(rodImage ? .68 : .42),rightSpace);
+   const angle=Math.atan2(-tipRise,tipRun),cos=Math.cos(angle),sin=Math.sin(angle);
+   const len=Math.hypot(tipRise,tipRun);
+   const forgeRod=rod?.forgeLevel===7,forgeReel=reel?.forgeLevel===7;
+   const sGradeRod=!forgeRod&&rod?.grade==='S',obsidian=rod?.art==='obsidianRod';
+   if((shimmer||obsidian||sGradeRod||reel?.grade==='S'||forgeRod||forgeReel)&&!FightRig.reducedMotion.matches)tacklePulseTimer=setTimeout(scheduleTackle,obsidian?38:64);
+   if(rodId==='staffUpper'&&assets.staff.naturalWidth){
+    FightRig.staff(ctx,assets.staff,x,y,angle,len,0,'windmill',forgeRod||forgeReel,null,null,Math.max(2,h*.007)*(rod?.diameter||.95));return;
+   }
+   const tipX=x+len*cos,tipY=y+len*sin;
+   function line(x1,y1,x2,y2,color,width){
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
+   }
+   const grip=!bait&&!small&&GripArt.prepare(c.hero);
+   const layered=grip&&BabaArt.ready(grip);
+   // Remove the old knuckle above the wrist, while keeping the sleeve below.
+   // The portrait and its cutout in the rod glow must follow the same edge.
+   const handEdge=layered&&[[-.042,-.046],[-.042,-.006],[-.025,.006],[-.025,.046]];
+   if(grip&&!layered){
+    if(!grip.complete)grip.addEventListener('load',scheduleTackle,{once:true});
+    else if(grip.naturalWidth&&grip.decode)grip.decode().then(scheduleTackle,()=>{});
+   }
+   if(obsidian||sGradeRod||forgeRod){
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+    if(sGradeRod||forgeRod)FightRig.rodAura(ctx,{x:-h*(rodImage ? .11 : .13),y:0},[{x:len,y:0}],h*.031,forgeRod);
+    if(obsidian)FightRig.rodFlames(ctx,{x:-h*.11,y:0},[{x:len,y:0}],Math.max(3,h*.031));
+    ctx.restore();
+    // The forearm belongs to the portrait beneath this canvas. Keep the
+    // light behind it so that the new hand and the wrist share a skin tone.
+    ctx.save();
+    if(layered){
+     // Exclude the hidden fist from the glow mask as well as the portrait.
+     ctx.beginPath();ctx.rect(0,0,area.width,area.height);
+     ctx.moveTo(area.width,y+h*handEdge[0][1]);
+     for(const [u,v] of handEdge)ctx.lineTo(x+h*u,y+h*v);
+     ctx.lineTo(area.width,y+h*handEdge[3][1]);ctx.closePath();
+     ctx.clip('evenodd');
+    }
+    ctx.globalCompositeOperation='destination-out';
+    ctx.drawImage(portrait,x-w*gx,y-h*gy,w,h);ctx.restore();
+   }
    if(layered){
-    // Exclude the hidden fist from the glow mask as well as the portrait.
-    ctx.beginPath();ctx.rect(0,0,area.width,area.height);
-    ctx.moveTo(area.width,y+h*handEdge[0][1]);
-    for(const [u,v] of handEdge)ctx.lineTo(x+h*u,y+h*v);
-    ctx.lineTo(area.width,y+h*handEdge[3][1]);ctx.closePath();
-    ctx.clip('evenodd');
+    const cx=(frame.width-w)/2+w*gx,cy=frame.height-h+h*gy;
+    const edge=handEdge.map(([u,v])=>`${cx+h*u}px ${cy+h*v}px`).join(',');
+    portrait.style.clipPath=`polygon(0 0,100% 0,100% ${cy+h*handEdge[0][1]}px,${edge},100% ${cy+h*handEdge[3][1]}px,100% 100%,0 100%)`;
+    GripArt.cabinRod(ctx,c.hero,x,y,angle,h,true);
    }
-   ctx.globalCompositeOperation='destination-out';
-   ctx.drawImage(portrait,x-w*gx,y-h*gy,w,h);ctx.restore();
-  }
-  if(layered){
-   const cx=(frame.width-w)/2+w*gx,cy=frame.height-h+h*gy;
-   const edge=handEdge.map(([u,v])=>`${cx+h*u}px ${cy+h*v}px`).join(',');
-   portrait.style.clipPath=`polygon(0 0,100% 0,100% ${cy+h*handEdge[0][1]}px,${edge},100% ${cy+h*handEdge[3][1]}px,100% 100%,0 100%)`;
-   GripArt.cabinRod(ctx,c.hero,x,y,angle,h,true);
-  }
-  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.lineCap='round';
-  const thickness=Math.max(2,h*.007)*(rod?.diameter||.95),blank=rodId==='deepSeaRod'?FightRig.rainbowBlank(ctx,0,0,len,0):rod?.blank||'#9d6f3b',trim=rod?.trim||'#e0b574';
-  const royal=FightRig.royalFieldArt({rodImage,scene:'windmill'});
-  if(!royal){
-   if(rodId==='deepSeaRod'){ctx.shadowColor='#bbbcff';ctx.shadowBlur=7;}
-   line(-h*.13,0,len*.51,0,blank,thickness);
-   line(len*.50,0,len*.84,-1,blank,thickness*.70);line(len*.83,-1,len,-1,blank,thickness*.43);
-   ctx.shadowBlur=0;
-  }
-  const gripWidth=Math.max(2.8,h*.013),seat=h*(bait?.020:.004);
-  if(royal)FightRig.royalStage(ctx,royal,0,0,len,0,h*.11,Math.max(3,h*.031),0,0,inward?-1:1);
-  else{
-   line(-h*.13,0,seat+h*.034,0,rod?'#282b2a':'#805531',gripWidth);
-   line(-h*.127,-gripWidth*.19,h*.082,-gripWidth*.19,rod?'#555652':'#bc8c52',gripWidth*.30);
-   line(-h*.132,0,-h*.124,0,'#382b20',gripWidth*1.10);
-  }
-  const cabinetGear={rod:rodId,collar:rod?.collar,reel:reelId,artKey:reelId?.startsWith('ancientreel')?'reelS9':reel?.art||reelId||'toyS',bait,scene:'windmill',trim,reelGlow:FightRig.reelGlow(reel)};
-  const img=assets[reelId]||assets[cabinetGear.artKey]||assets.toyS;
-  for(const image of [img,FightRig.prepareAngles(cabinetGear.artKey),rodImage||BabaArt.image('rpg/rig/rod-seats.webp')]){
-   if(image&&!image.complete)image.addEventListener('load',scheduleTackle,{once:true});
-   else if(image?.naturalWidth&&image.decode&&!BabaArt.ready(image))image.decode().then(scheduleTackle,()=>{});
-  }
-  if(!royal)FightRig.stageGrip(ctx,cabinetGear,0,0,0,h,0);
-  const side=bait?-1:1;
-  if(!royal)for(const ratio of [.26,.48,.66,.82,.97]){
-   const r=Math.max(1,h*.007*(1-ratio*.65));
-   ctx.beginPath();ctx.ellipse(len*ratio,side*r,r*.65,r,0,0,Math.PI*2);ctx.strokeStyle=trim;ctx.lineWidth=1;ctx.stroke()
-  }
-  let thumbRest;
-  if(img?.naturalWidth){
-   const size=h*(small?.077:bait?.095:.084);
-   // Start the spinning stem inside the curled fingers, close to their outer edge.
-   const mountY=bait?-gripWidth*(rodImage ? .65 : .44):h*(small ? .033 : layered ? .012 : .022);
-   ctx.save();if(inward)ctx.scale(1,-1);
-   thumbRest=FightRig.cabinReel(ctx,{...cabinetGear,img},seat,mountY,size);
-   ctx.restore();
-  }
-  // Lock the reel foot to the same seat as the rod. The portrait in front
-  // naturally masks the section of handle inside the hand.
-  const halfFoot=h*.019;
-  if(!royal){
-   if(bait)line(seat-halfFoot,side*gripWidth*.39,seat+halfFoot,side*gripWidth*.39,'#454647',gripWidth*.55);
-   for(const collar of [seat-halfFoot,seat+halfFoot]){
-    line(collar,-gripWidth*.48,collar,gripWidth*.58,rod?trim:'#bbab84',Math.max(1.2,h*.0036));
+   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.lineCap='round';
+   const thickness=Math.max(2,h*.007)*(rod?.diameter||.95),blank=rodId==='deepSeaRod'?FightRig.rainbowBlank(ctx,0,0,len,0):rod?.blank||'#9d6f3b',trim=rod?.trim||'#e0b574';
+   const royal=FightRig.royalFieldArt({rodImage,scene:'windmill'});
+   if(!royal){
+    if(rodId==='deepSeaRod'){ctx.shadowColor='#bbbcff';ctx.shadowBlur=7;}
+    line(-h*.13,0,len*.51,0,blank,thickness);
+    line(len*.50,0,len*.84,-1,blank,thickness*.70);line(len*.83,-1,len,-1,blank,thickness*.43);
+    ctx.shadowBlur=0;
    }
-  }
-  ctx.restore();
-  const jig=assets[c.jig],drop=h*.17,jh=Math.max(13,h*({j0:.052,j1:.058,j2:.083,j3:.067,j4:.044}[c.jig]||.052));
-  line(tipX,tipY-1,tipX-1,tipY+drop,'rgba(238,238,210,.90)',1);
-  if(jig?.naturalWidth){const jw=jh*jig.naturalWidth/jig.naturalHeight;ctx.drawImage(jig,tipX-1-jw*.72,tipY+drop,jw,jh)}
-  if(layered){
-   GripArt.cabinRod(ctx,c.hero,x,y,angle,h,false);
-   return;
-  }
-  // Restore the original curled fingers over the seat, in portrait coordinates.
-  // Each outline is relative to the grip, in units of 6% of the portrait height.
-  const hand=h*.06;
-  ctx.save();ctx.translate(x,y);ctx.scale(hand,hand);
-  ctx.beginPath();
-  if(small){
-   ctx.moveTo(-.57,-.13);ctx.bezierCurveTo(-.51,-.92,.55,-.99,.71,-.34);
-   ctx.bezierCurveTo(.95,.31,.57,.85,-.17,.74);ctx.quadraticCurveTo(-.61,.60,-.57,-.13);
-  }else{
-   ctx.moveTo(-.47,-.14);ctx.quadraticCurveTo(-.44,-.72,-.12,-.70);
-   ctx.bezierCurveTo(.08,-.82,.54,-.68,.59,-.43);
-   ctx.quadraticCurveTo(.67,.13,.46,.43);ctx.quadraticCurveTo(.18,.73,-.26,.58);
-   ctx.quadraticCurveTo(-.46,.40,-.47,-.14);
-  }
-  ctx.closePath();ctx.clip();ctx.drawImage(portrait,-w*gx/hand,-h*gy/hand,w/hand,h/hand);
-  ctx.restore();
-  if(thumbRest&&!small){
-   ctx.save();ctx.translate(x,y);ctx.rotate(angle);
-   FightRig.drawThumb(ctx,c.hero,[gripWidth*.48,-gripWidth*.10],thumbRest,gripWidth*.99);
+   const gripWidth=Math.max(2.8,h*.013),seat=h*(bait?.020:.004);
+   if(royal)FightRig.royalStage(ctx,royal,0,0,len,0,h*.11,Math.max(3,h*.031),0,0,inward?-1:1);
+   else{
+    line(-h*.13,0,seat+h*.034,0,rod?'#282b2a':'#805531',gripWidth);
+    line(-h*.127,-gripWidth*.19,h*.082,-gripWidth*.19,rod?'#555652':'#bc8c52',gripWidth*.30);
+    line(-h*.132,0,-h*.124,0,'#382b20',gripWidth*1.10);
+   }
+   const cabinetGear={rod:rodId,collar:rod?.collar,reel:reelId,artKey:reelId?.startsWith('ancientreel')?'reelS9':reel?.art||reelId||'toyS',bait,scene:'windmill',trim,reelGlow:FightRig.reelGlow(reel)};
+   const img=assets[reelId]||assets[cabinetGear.artKey]||assets.toyS;
+   for(const image of [img,FightRig.prepareAngles(cabinetGear.artKey),rodImage||BabaArt.image('rpg/rig/rod-seats.webp')]){
+    if(image&&!image.complete)image.addEventListener('load',scheduleTackle,{once:true});
+    else if(image?.naturalWidth&&image.decode&&!BabaArt.ready(image))image.decode().then(scheduleTackle,()=>{});
+   }
+   if(!royal)FightRig.stageGrip(ctx,cabinetGear,0,0,0,h,0);
+   const side=bait?-1:1;
+   if(!royal)for(const ratio of [.26,.48,.66,.82,.97]){
+    const r=Math.max(1,h*.007*(1-ratio*.65));
+    ctx.beginPath();ctx.ellipse(len*ratio,side*r,r*.65,r,0,0,Math.PI*2);ctx.strokeStyle=trim;ctx.lineWidth=1;ctx.stroke()
+   }
+   let thumbRest;
+   if(img?.naturalWidth){
+    const size=h*(small?.077:bait?.095:.084);
+    // Start the spinning stem inside the curled fingers, close to their outer edge.
+    const mountY=bait?-gripWidth*(rodImage ? .65 : .44):h*(small ? .033 : layered ? .012 : .022);
+    ctx.save();if(inward)ctx.scale(1,-1);
+    thumbRest=FightRig.cabinReel(ctx,{...cabinetGear,img},seat,mountY,size);
+    ctx.restore();
+   }
+   // Lock the reel foot to the same seat as the rod. The portrait in front
+   // naturally masks the section of handle inside the hand.
+   const halfFoot=h*.019;
+   if(!royal){
+    if(bait)line(seat-halfFoot,side*gripWidth*.39,seat+halfFoot,side*gripWidth*.39,'#454647',gripWidth*.55);
+    for(const collar of [seat-halfFoot,seat+halfFoot]){
+     line(collar,-gripWidth*.48,collar,gripWidth*.58,rod?trim:'#bbab84',Math.max(1.2,h*.0036));
+    }
+   }
    ctx.restore();
+   const jig=assets[c.jig],drop=h*.17,jh=Math.max(13,h*({j0:.052,j1:.058,j2:.083,j3:.067,j4:.044}[c.jig]||.052));
+   line(tipX,tipY-1,tipX-1,tipY+drop,'rgba(238,238,210,.90)',1);
+   if(jig?.naturalWidth){const jw=jh*jig.naturalWidth/jig.naturalHeight;ctx.drawImage(jig,tipX-1-jw*.72,tipY+drop,jw,jh)}
+   if(layered){
+    GripArt.cabinRod(ctx,c.hero,x,y,angle,h,false);
+    return;
+   }
+   // Restore the original curled fingers over the seat, in portrait coordinates.
+   // Each outline is relative to the grip, in units of 6% of the portrait height.
+   const hand=h*.06;
+   ctx.save();ctx.translate(x,y);ctx.scale(hand,hand);
+   ctx.beginPath();
+   if(small){
+    ctx.moveTo(-.57,-.13);ctx.bezierCurveTo(-.51,-.92,.55,-.99,.71,-.34);
+    ctx.bezierCurveTo(.95,.31,.57,.85,-.17,.74);ctx.quadraticCurveTo(-.61,.60,-.57,-.13);
+   }else{
+    ctx.moveTo(-.47,-.14);ctx.quadraticCurveTo(-.44,-.72,-.12,-.70);
+    ctx.bezierCurveTo(.08,-.82,.54,-.68,.59,-.43);
+    ctx.quadraticCurveTo(.67,.13,.46,.43);ctx.quadraticCurveTo(.18,.73,-.26,.58);
+    ctx.quadraticCurveTo(-.46,.40,-.47,-.14);
+   }
+   ctx.closePath();ctx.clip();ctx.drawImage(portrait,-w*gx/hand,-h*gy/hand,w/hand,h/hand);
+   ctx.restore();
+   if(thumbRest&&!small){
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+    FightRig.drawThumb(ctx,c.hero,[gripWidth*.48,-gripWidth*.10],thumbRest,gripWidth*.99);
+    ctx.restore();
+   }
   }
  }
  FightRig.reducedMotion.addEventListener('change',scheduleTackle);
@@ -1341,6 +1349,7 @@ const BABA = (() => {
  setupRodIcons(rodIconAngle);
 
  PointBadges.atlas.addEventListener('load',scheduleTackle,{once:true});
+ SetSpirits.sheet.addEventListener('load',scheduleTackle,{once:true});
  const cabinObserver=new ResizeObserver(scheduleTackle);cabinObserver.observe(room);cabinObserver.observe(portrait);
  function medals(c){return Object.keys(waters).filter(k=>waters[k].every(n=>c.seen?.[k+'/'+n])).concat(RPG.isMaster(c)?['master']:[])}
  const monthAt=at=>Number.isFinite(at)?new Date(at+9*3600000).toISOString().slice(0,7):'';
@@ -1883,7 +1892,7 @@ const BABA = (() => {
    wingLayer.dataset.mount=wingKey;
   }
   actor.parentElement.dataset.hero=c.hero;
-  actor.parentElement.classList.toggle('withMasterSeal',RPG.hasMasterTitle(c)||!!RPG.activeMonthlyTitle(c)||!!c.pointBadge||!!PointBadges.setFor(c));
+  actor.parentElement.classList.toggle('withMasterSeal',RPG.hasMasterTitle(c)||!!RPG.activeMonthlyTitle(c)||!!c.pointBadge);
   setHeroImage(actor,c,'rpg/front/'+c.hero+'.webp?v=grip2',true);
  }
  scheduleTackle();box.replaceChildren();tabs.replaceChildren();box.classList.toggle('displayCase',section==='bag'&&!!c);box.classList.toggle('heroPicker',section==='crew'&&(!c||picker||!!testPlay));
@@ -2497,9 +2506,11 @@ const BABA = (() => {
    }
    panel.append(table,element('small','abilityNote','캐릭터 수치에 영구빵 효과 포함 · 체력 1P당 기본 최대 체력 +'+RPG.healthPerPoint+' HP · 장비 특화 '+delta(fight.trait)+' · 미스/줄 방출은 낮을수록 유리'));
    const snowPieces=RPG.snowCount(c);
+   const spirit=PointBadges.setFor(c);
+   if(spirit)panel.append(element('small','abilityNote','동행 정령 · '+SetSpirits.names[spirit]));
    if(RPG.soulSet?.(c))panel.append(element('small','abilityNote','천사의 의류 4/4 · '+(RPG.soulForm(c)==='ivory'?'아이보리 드레스':'아이보리 전사 갑옷과 망토')+' · '+RPG.soulSetEffect));
-   if(RPG.ignionSet?.(c))panel.append(element('small','abilityNote','이그니온 4/4 · 붉은 오로라와 불의 요정 배지 · '+RPG.ignionSetEffect));
-   else if(state.fireFairyRescued)panel.append(element('small','abilityNote','이그니온 의복 4종을 모두 착용하면 머리 위에 불의 요정 배지가 표시됩니다.'));
+   if(RPG.ignionSet?.(c))panel.append(element('small','abilityNote','이그니온 4/4 · 붉은 오로라와 불의 정령 · '+RPG.ignionSetEffect));
+   else if(state.fireFairyRescued)panel.append(element('small','abilityNote','이그니온 의복 4종을 모두 착용하면 캐릭터 오른쪽에 불의 정령이 나타납니다.'));
    if(RPG.witchSet(c))panel.append(element('small','abilityNote','마녀의 모자 · 망토 2/2 · 보랏빛 오로라 · MAX 상한 +2%p · 시간 역행 1회'));
    if(snowPieces){
     const benefits=['설원 방한복 '+snowPieces+'/4'];
@@ -6649,6 +6660,7 @@ function drawStage(){
    hero.wing=WingArt.position(BABA.hero(),hero,Math.min(w*.70,wingCenter*(shoreView.captain?1.55:1.84),(w-wingCenter)*1.84));
    castShadow(hero);drawFigure(hero);
    if(typeof MasterUI!=='undefined')MasterUI.draw(ctx,BABA.hero(),hero,time,calmMotion.matches);
+   if(phase!=='fight')SetSpirits.draw(ctx,PointBadges.setFor(BABA.hero()),hero,w,time,calmMotion.matches);
    if(phase==='menu'||(phase==='outcome'&&resultWon)){
     StandbyPets.draw(ctx,BABA.hero(),hero,w,h,currentLocation,currentLocation==='glacierRoad'||bungmanSpot===currentLocation,time,calmMotion.matches,contactPatch);
    }

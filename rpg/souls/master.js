@@ -231,8 +231,8 @@ const MasterUI=(()=>{
   ctx.shadowBlur=0;
  }
  // One 22px slot per mark regardless of character, costume or Roman numeral.
- function headRow(ctx,center,top,master,title,point,set,time){
-  const size=22,step=size+3,n=+!!master + +!!title + +!!point + +!!set;
+ function headRow(ctx,center,top,master,title,point,time){
+  const size=22,step=size+3,n=+!!master + +!!title + +!!point;
   const half=(Math.max(1,n)*step-3)/2;
   const screen=ctx.canvas?ctx.canvas.width/Math.abs(ctx.getTransform().a||1):Infinity;
   const x=Math.max(half+2,Math.min(screen-half-2,center))-half+size/2;
@@ -251,17 +251,15 @@ const MasterUI=(()=>{
    drawRank(ctx,title,at,cy,18,size,time);
    ctx.restore();at+=step;
   }
-  if(point){PointBadges.paint(ctx,point,at,cy,size);at+=step}
-  if(set)PointBadges.paint(ctx,set,at,cy,size);
+  if(point)PointBadges.paint(ctx,point,at,cy,size);
   return {x,y,size};
  }
  function draw(ctx,c,p,time,reduced){
   check(c);
   const rank=RPG.activeMonthlyTitle?.(c)||0;
-  const set=typeof PointBadges!=='undefined'&&document.body?.dataset.phase!=='fight'?PointBadges.setFor(c):'';
   const point=typeof PointBadges!=='undefined'&&c?.pointBadge&&
    (!c.journalBadges||c.journalBadges.includes(c.pointBadge))?c.pointBadge:'';
-  if(!showMaster&&!rank&&!sealed&&!set&&!point)return;
+  if(!showMaster&&!rank&&!sealed&&!point)return;
   const [u=.5,chin=0]=BabaArt.headSocket(p)||[];
   let extent=p.bodyHeight;
   if(p.height&&chin&&RPG.goods[c.hat]?.art==='overlordHelm'){
@@ -270,7 +268,7 @@ const MasterUI=(()=>{
   }
   const top=p.ground-p.lift-extent,t=reduced?0:time;
   const center=p.x+(u-.5)*(p.width||0);
-  const {x,y,size}=headRow(ctx,center,top,showMaster,rank,point,set,t);
+  const {x,y,size}=headRow(ctx,center,top,showMaster,rank,point,t);
   if(!showMaster&&!sealed)return;
   const icon=showMaster&&masterSeal(),alpha=ctx.globalAlpha;
   ctx.save();
