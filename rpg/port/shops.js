@@ -214,7 +214,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
  const mealPrice=100,mealDrafts=new Map();
  const mealArt=id=>'rpg/port/'+id+'.svg?v=1';
  let lotteryCount=null,lotteryDay='';
- let diceCount=null,diceDay='',diceStatusRequest=0;
+ let diceCount=null,diceDay='',statusRequest=0;
  const diceFaces=['⚀','⚁','⚂','⚃','⚄','⚅'];
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
  let results=[],ranks=[],card=0;
@@ -237,12 +237,23 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
    board.replaceChildren(...(data.news||[]).map(n=>make('div',n.nickname+' · '+(n.game==='dice'?'홀짝':'복권')+' '+Number(n.amount).toLocaleString()+'코인')));
   }catch{if(view==='casino')board.textContent='소식을 불러오지 못했어요.'}
  }
- async function loadLottery(){
-  try{const data=await api('lotteryStatus');if(view==='lottery'){lotteryCount=data.lotteryCount;lotteryDay=data.lotteryDay;render()}}
-  catch(e){if(view==='lottery')status.textContent=e.message}
+ async function loadLottery(request){
+  try{
+   const data=await api('lotteryStatus');
+   if(view!=='lottery'||request!==statusRequest)return;
+   lotteryCount=data.lotteryCount;lotteryDay=data.lotteryDay;render();
+  }catch(e){if(view==='lottery'&&request===statusRequest)status.textContent=e.message}
+ }
+ function ticketText(){
+  return '1회 70코인 · '+(remainingTickets===null?'하루 최대 '+RPG.dailyTicketLimit+'회':'오늘 구매 가능 '+remainingTickets+' / '+RPG.dailyTicketLimit+'회');
+ }
+ function diceRemaining(){
+  const used=diceDay===today()?diceCount:null;
+  return used==null?'주사위 · 하루 10판':'오늘 남은 주사위 '+(10-used)+' / 10판';
  }
  async function open(next){
   if(busy)return;clearInterval(newsTimer);stopAuction();view=next;count=1;status.textContent='';
+  const request=++statusRequest;
   if(!dialog.open)dialog.showModal();
   dialog.dataset.view=next;token.classList.remove('diceRolling');token.removeAttribute('aria-label');token.textContent=next==='lottery'?'777 즉석복권':'';token.hidden=next!=='lottery';
   picture.alt=next==='forge'?'망치와 담배를 든 대장간 주인이 외친다. “내래 고도의기술을 보여주갓어!”':'';
@@ -256,20 +267,50 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
   dialog.querySelector('h2').textContent=names[next];
   board.hidden=next!=='casino';board.replaceChildren();
   if(next==='casino'){news();newsTimer=setInterval(news,30000)}
-  if(next==='lottery'){let saved;try{saved=JSON.parse(session().getItem(cardsKey()))}catch{}results=saved?.results||[];ranks=saved?.ranks||[];card=saved?.card||0}
+  if(next==='lottery'){
+   lotteryDay='';
+   let saved;try{saved=JSON.parse(session().getItem(cardsKey()))}catch{}
+   results=saved?.results||[];ranks=saved?.ranks||[];card=saved?.card||0;
+  }
   render();
   if(next==='market'&&!local)await loadBoard(0);
-  if(next==='lottery'){await loadLottery();if(view==='lottery')newsTimer=setInterval(()=>{if(lotteryDay!==today()&&!busy)loadLottery()},30000)}
-  if(next==='dice'){const request=++diceStatusRequest;try{const data=await api('diceStatus');if(view==='dice'&&request===diceStatusRequest&&!busy){diceCount=data.diceCount;diceDay=data.diceDay;render()}}catch(e){if(view==='dice'&&request===diceStatusRequest&&!busy)status.textContent=e.message}}
-  if(next==='alley'){try{const data=await api('status');if(view==='alley'){remainingTickets=ticketsLeft(data);render()}}catch(e){if(view==='alley')status.textContent=e.message}}
+  if(next==='lottery'){
+   await loadLottery(request);
+   if(view==='lottery'&&request===statusRequest)
+    newsTimer=setInterval(()=>{if(lotteryDay!==today()&&!busy)loadLottery(request)},30000);
+  }
+  if(next==='dice'){
+   try{
+    const data=await api('diceStatus');
+    if(view!=='dice'||request!==statusRequest||busy)return;
+    diceCount=data.diceCount;diceDay=data.diceDay;
+    // A late initial status must not detach the bet field under an open pad.
+    const counter=controls.querySelector('.diceRemaining');
+    if(counter)counter.textContent=diceRemaining();
+   }catch(e){if(view==='dice'&&request===statusRequest&&!busy)status.textContent=e.message}
+  }
+  if(next==='alley'){
+   try{
+    const data=await api('status');
+    if(view!=='alley'||request!==statusRequest)return;
+    remainingTickets=ticketsLeft(data);
+    // Insert the ticket controls without replacing the other sale inputs.
+    const quota=controls.querySelector('.ticketQuota');
+    if(!quota)return;
+    quota.textContent=ticketText();
+    if(remainingTickets>0)amount(remainingTickets,70,'tickets',quota);
+   }catch(e){if(view==='alley'&&request===statusRequest)status.textContent=e.message}
+  }
  }
- function amount(max,price,op){
+ function amount(max,price,op,after=null){
   const label=make('label',op==='tickets'?'구매할 출조 횟수':'구매할 복권 수량');
   const select=make('select');for(let i=1;i<=max;i++)select.add(new Option(i+(op==='tickets'?'회':'장'),i));
   select.value=String(count=Math.min(count,max));label.append(select);
   const buy=button('',()=>trade(op,'',count),'shopBuy');
   function sync(){count=Number(select.value);buy.textContent=count*price+'코인 구매';buy.disabled=!count}
-  select.onchange=sync;sync();controls.append(label,buy)
+  select.onchange=sync;sync();
+  if(after){after.after(label,buy);BabaDialog.picker(select)}
+  else controls.append(label,buy);
  }
  function quantityInput(title,max){
   const label=make('label',title),input=make('input');
@@ -341,7 +382,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
   if(view==='donga'||view==='market'){renderExpansion();return}
   if(view==='casino'){controls.append(button('🎲 주사위 홀짝',()=>open('dice')),button('🎟 즉석복권',()=>open('lottery')))}
   if(view==='alley'){
-   controls.append(make('p','1회 70코인 · '+(remainingTickets===null?'하루 최대 '+RPG.dailyTicketLimit+'회':'오늘 구매 가능 '+remainingTickets+' / '+RPG.dailyTicketLimit+'회')));
+   controls.append(make('p',ticketText(),'ticketQuota'));
    if(remainingTickets>0)amount(remainingTickets,70,'tickets');
    if(hero()){
     if(readPending()){controls.append(button('이전 거래 결과 확인',()=>submitShop(null)));return;}
@@ -402,8 +443,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
    const a=make('a','네이버에서 해달비 보기 ↗');a.href='https://naver.me/IFgdYq5R';a.target='_blank';a.rel='noopener noreferrer';controls.append(a)
   }
   if(view==='dice'){
-   const used=diceDay===today()?diceCount:null;
-   controls.append(make('p',used==null?'주사위 · 하루 10판':'오늘 남은 주사위 '+(10-used)+' / 10판'));
+   controls.append(make('p',diceRemaining(),'diceRemaining'));
    const pair=make('div','','pair diceChoices');
    const choices=[['odd','홀 · 1 3 5'],['even','짝 · 2 4 6']];
    function syncChoice(){choices.forEach(([id,title],i)=>{
@@ -459,7 +499,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
   let diceTimer,rollDelay=Promise.resolve();
   const rolling=p.op==='dice'&&view==='dice';
   if(rolling){
-   ++diceStatusRequest;status.textContent='주사위를 굴리는 중…';
+   ++statusRequest;status.textContent='주사위를 굴리는 중…';
    token.hidden=false;token.textContent=diceFaces[0];token.setAttribute('aria-label','주사위를 굴리는 중');
    token.classList.add('diceRolling');
    let frame=0;
@@ -1015,7 +1055,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
    for(const control of controls.querySelectorAll('.auctionBidControl'))control.disabled=true;
   }
   if(auctionRequest||document.getElementById('tradeConfirm').open)return;
-  if(seconds&&document.activeElement?.classList.contains('auctionAmount'))return;
+  if(seconds&&(document.activeElement?.classList.contains('auctionAmount')||document.querySelector('.bdPad[open]')))return;
   if(Date.now()>=auctionRefreshAt||(!seconds&&!auction?.expired)){
    if(auction)auction.expired=!seconds;
    loadAuction(true);
@@ -1036,7 +1076,16 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
    const changed=!auction||before?.id!==after?.id||before?.price!==after?.price||
     before?.mine!==after?.mine||auction.coins!==hero()?.coins||auction.endsAt!==data.endsAt;
    saveAuction(data);status.textContent='';
-   if(!quiet||changed)render();
+   if(!quiet||changed){
+    // Keep the live deadline. For the same lot commit the keypad draft
+    // before rebuilding the bid form with the latest minimum.
+    const pad=document.querySelector('.bdPad');
+    if(pad&&before?.id===after?.id&&!after?.mine&&auctionSeconds()){
+     pad.addEventListener('close',()=>{
+      if(ticket===boardRequest&&onAuction())render();
+     },{once:true});
+    }else render();
+   }
   }catch(e){
    if(ticket!==boardRequest||!onAuction())return;
    status.textContent=e.message;auctionRefreshAt=Date.now()+10000;

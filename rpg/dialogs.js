@@ -28,7 +28,8 @@ window.BabaDialog=(()=>{
   dialog.addEventListener('close',()=>{
    owner?.removeEventListener('close',cancel);
    dialog.remove();
-   if(trigger?.isConnected&&(!owner||owner.open))trigger.focus({preventScroll:true});
+   // Restore a button, never the editable number field that opened the pad.
+   if(trigger?.isConnected&&(!owner||owner.open)&&!isPadField(trigger))trigger.focus({preventScroll:true});
    done(dialog.returnValue==='accept'&&(!owner||owner.open));
   },{once:true});
   dialog.showModal();
@@ -66,10 +67,9 @@ window.BabaDialog=(()=>{
    return;
   }
   if(numeric)list.classList.add('bdNumbers');
-  if(options.length>(numeric?24:8)){
+  if(!numeric&&options.length>8){
    search.type='search';search.autocomplete='off';
-   if(numeric)search.inputMode='numeric';
-   search.placeholder=numeric?'숫자 검색':items?'아이템 이름 검색':'목록 검색';
+   search.placeholder=items?'아이템 이름 검색':'목록 검색';
    search.setAttribute('aria-label',search.placeholder);dialog.append(search);
   }
   dialog.append(list);
@@ -170,9 +170,13 @@ window.BabaDialog=(()=>{
   !input.readOnly&&!input.matches(':disabled');
  const fmt=n=>n.toLocaleString('ko-KR');
  function keypad(input,first='',picker=null,growth=null){
-  if(document.querySelector('.babaDialog')||!input.isConnected||input.matches(':disabled')||input.readOnly)return;
+  if(document.querySelector('.babaDialog')||!input.isConnected||input.matches(':disabled')||(input.readOnly&&!muted.has(input)))return;
   prepare(input);
   editing=input;
+  // showModal remembers the active element. Clear a previously focused
+  // editor first, so the browser cannot reopen the IME on close or Escape.
+  const active=document.activeElement;
+  if(active instanceof HTMLInputElement||active instanceof HTMLTextAreaElement)active.blur();
   const trigger=picker?.trigger||input;
   const label=input.labels?.[0]?.firstChild?.textContent.trim();
   const choice=()=>picker?.choices.find(o=>o.value===draft&&o.closest('select')===input&&
@@ -246,7 +250,8 @@ window.BabaDialog=(()=>{
     if(accepted&&valid())growth.apply(Number(draft));
     return;
    }
-   if(document.activeElement!==input)restore(input);
+   if(muted.has(input)&&document.activeElement===input)input.blur();
+   restore(input);
    if(!accepted||!input.isConnected||input.matches(':disabled')||input.readOnly||
       !valid()||+draft<Number(input.min||0)||(input.max&&+draft>Number(input.max))||
       input.value===draft)return;
@@ -255,29 +260,54 @@ window.BabaDialog=(()=>{
    input.dispatchEvent(new Event('change',{bubbles:true}));
   });
  }
- // Suppress the native keyboard before focus, without intercepting a scroll.
- const muted=new WeakMap();
+ // Preserve the original input (valueAsNumber, validity, form handlers).
+ // Android keyboards can ignore inputmode=none on an editable number input.
+ const muted=new WeakMap(),presses=new Map();
  let editing=null;
+ const isPadField=input=>muted.has(input)||integerField(input);
+ function padTarget(node){
+  if(isPadField(node))return node;
+  if(!(node instanceof Element)||node.closest('button,a,select,input,textarea'))return null;
+  const field=node.closest('label')?.control;
+  return isPadField(field)?field:null;
+ }
  function prepare(input){
   if(!integerField(input)||muted.has(input))return;
-  muted.set(input,input.getAttribute('inputmode'));input.inputMode='none';
+  muted.set(input,input.getAttribute('inputmode'));
+  input.readOnly=true;input.inputMode='none';
  }
  function restore(input){
   if(!muted.has(input))return;
   const mode=muted.get(input);muted.delete(input);
+  input.readOnly=false;
   if(mode===null)input.removeAttribute('inputmode');else input.inputMode=mode;
  }
- document.addEventListener('pointerdown',e=>prepare(e.target),true);
- document.addEventListener('pointercancel',e=>restore(e.target),true);
- document.addEventListener('focusin',e=>prepare(e.target),true);
+ // Leave touch scrolling alone, including a swipe that ends outside the label.
+ document.addEventListener('pointerdown',e=>{
+  const input=padTarget(e.target);
+  if(!input)return;
+  prepare(input);presses.set(e.pointerId,input);
+ },true);
+ function endPress(e){
+  const input=presses.get(e.pointerId);
+  if(!input)return;
+  presses.delete(e.pointerId);
+  if(input!==editing&&input!==document.activeElement)restore(input);
+ }
+ document.addEventListener('pointercancel',endPress,true);
+ document.addEventListener('pointerup',endPress,true);
+ document.addEventListener('mousedown',e=>{
+  if(padTarget(e.target))e.preventDefault();
+ },true);
+ document.addEventListener('focus',e=>prepare(e.target),true);
  document.addEventListener('focusout',e=>{if(e.target!==editing)restore(e.target)},true);
  document.addEventListener('click',e=>{
-  const input=e.target;
-  if(!muted.has(input)&&!integerField(input))return;
+  const input=padTarget(e.target);
+  if(!input)return;
   e.preventDefault();keypad(input);
  },true);
  document.addEventListener('keydown',e=>{
-  if((muted.has(e.target)||integerField(e.target))&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&
+  if(isPadField(e.target)&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&
      (/^\d$/.test(e.key)||['Enter',' '].includes(e.key))){
    e.preventDefault();e.stopPropagation();keypad(e.target,e.key.length===1?e.key.trim():'');
   }
