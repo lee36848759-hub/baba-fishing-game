@@ -4674,47 +4674,56 @@ function serpentSkin(){
  const collar=face.createLinearGradient(0,182,0,203);
  face.globalCompositeOperation='destination-out';collar.addColorStop(0,'transparent');collar.addColorStop(1,'white');
  face.fillStyle=collar;face.fillRect(0,0,131,275);
- return coilSkin={tile,head,period};
+ // Water filters the light on the turns behind the reel.
+ const far=sheet(tile.width,tile.height),water=far.getContext('2d');
+ water.drawImage(tile,0,0);water.globalCompositeOperation='source-atop';
+ water.fillStyle='rgba(0,57,75,.28)';water.fillRect(0,0,far.width,far.height);
+ return coilSkin={tile,far,head,period};
 }
-// Project one continuous coil around the grip. Draw the far turn before
-// the rod and hands, the near turns afterwards, under the same camera.
-function drawSerpentCoil(ctx,w,h,left,still,behind=false){
- const skin=serpentSkin();
- if(!skin||left<=0)return;
+// The body alternates between the wrists and the water. Each pair of
+// half-turns adds a complete wrap. Timing follows the fight clock only.
+function coilPose(w,h,left,still){
  const ease=n=>{const x=Math.min(1,Math.max(0,n));return x*x*(3-2*x)};
- const age=still?2.4:Math.max(0,5-left),release=still?0:ease(1-left/.63);
- const beat=still?0:Math.sin(5.4*age-.5);
- const tight=ease((age-.65)/.83)*(1-release);
- const size=Math.min(w,h*.53),cx=w*.51,cy=h*.584;
- const breadth=(.53-.145*tight-.021*beat+.09*release)*size;
- const rise=Math.min(h*.176,size*.393)*(1.04-.11*tight+.04*beat);
- const end=still?3:3*(1-(1-Math.min(1,age/1.46))**1.45);
- const start=still?0:3*release;
- const alpha=still?1:ease(age/.13)*ease(left/.26);
- // Cubic spine from the low foreground to the right wrist, back through
- // the water, then over the left wrist with the head facing the line.
- const wobble=still?0:Math.sin(age*3.6)*.045;
- const curves=[
-  [[-1.98,.40],[-.9,.96],[1,1.53],[1,.49]],
-  [[1,.49],[1,-.20],[-1,.40],[-1,-.45]],
-  [[-1,-.45],[-1,-1.12],[-.67,-1.04+wobble],[-.33+wobble,-.95+wobble]]
+ const age=still?3.7:Math.max(0,5-left);
+ const release=still?0:ease(1-left/.56);
+ const tight=(.33*ease((age-.4)/2.1)+.67*ease((age-1.55)/2.9))*(1-release);
+ const size=Math.min(w,h*.53),cx=w*.51,cy=h*.588;
+ const breadth=(.52-.209*tight+.08*release)*size;
+ const rise=Math.min(h*.178,size*.385)*(1.06-.108*tight+.055*release);
+ const end=age<2.2?age*4/2.2:5-(1-Math.min(1,(age-2.2)/.94))**2;
+ const start=5*release,alpha=still?1:ease(age/.13)*ease(left/.26);
+ const beat=still?0:Math.sin(age*4.8),wobble=still?0:Math.sin(age*3.4)*.028;
+ const lower=1.04,upper=.94-.085*tight;
+ const lift=.17*tight;
+ const turns=[
+  [[-2.04,.49],[-1.03,1.22-lift],[lower,1.45-lift],[lower,.72-lift*.35]],
+  [[lower,.72-lift*.35],[lower,.18-lift*.2],[-1,.78],[-1,.24]],
+  [[-1,.24],[-1,-.44],[upper,.53],[upper,-.15]],
+  [[upper,-.15],[upper,-.68],[-upper,-.28],[-upper,-.70]],
+  [[-upper,-.70],[-upper,-1.15],[-.57,-1.08+wobble],[-.29+wobble,-.992+wobble]]
  ];
  function point(t){
-  const seg=Math.min(2,Math.floor(t)),q=t-seg,r=1-q,[a,b,c,d]=curves[seg];
+  const seg=Math.min(4,Math.floor(t)),q=t-seg,r=1-q,[a,b,c,d]=turns[seg];
   const coord=i=>r*r*r*a[i]+3*r*r*q*b[i]+3*r*q*q*c[i]+q*q*q*d[i];
   const slope=i=>r*r*(b[i]-a[i])+2*r*q*(c[i]-b[i])+q*q*(d[i]-c[i]);
   const x=cx+breadth*coord(0),y=cy+rise*coord(1);
   const angle=Math.atan2(rise*slope(1),breadth*slope(0));
-  const depth=Math.cos((t-.49)*Math.PI)*.5+.5;
-  const tail=release?(.12+.88*ease((t-start)*3.4)):1;
-  const neck=ease((t-end+.25)/.20);
-  const taper=.00061+.00036*depth;
-  const scale=size*(taper+neck*(.00086-taper))*tail*(.96+.06*tight+.022*beat);
+  const depth=.5+.5*Math.sin(t*Math.PI);
+  const tail=release?(.1+.9*ease((t-start)*2.9)):1;
+  const neck=ease((t-end+.27)/.23);
+  const wave=still?0:.025*Math.sin(age*6.2-t*3.1);
+  const taper=(.00050+.00029*depth)*(1.02-.029*t)*(.93+.15*tight+wave);
+  const scale=size*(taper+neck*(.00078-taper))*tail;
   return {x,y,angle,scale};
  }
+ return {age,start,end,size,alpha,beat,wobble,point};
+}
+function drawSerpentCoil(ctx,w,h,left,still,behind=false){
+ const skin=serpentSkin();
+ if(!skin||left<=0)return;
+ const {age,start,end,size,alpha,beat,wobble,point}=coilPose(w,h,left,still);
  if(start>=end)return;
  ctx.save();ctx.globalAlpha*=alpha;
- // A moving seam of sea foam at the two bends, with weighted falling spray.
  function splash(t,sign){
   if(end<t||start>t)return;
   const p=point(t),radius=size*.118;
@@ -4737,29 +4746,35 @@ function drawSerpentCoil(ctx,w,h,left,still,behind=false){
   }
   ctx.restore();
  }
- if(behind){splash(1,1);splash(2,-1)}
- // Sample the painted skin in distance units, so the pattern follows
- // the tightening curve without stretching across the entire screen.
- let u=skin.period*(180-age*.31);
- const n=42;
+ if(behind){splash(1,1);splash(2,-1);splash(3,1);splash(4,-1)}
+ // March from the neck toward the tail in skin coordinates. Keep the
+ // offsets continuous across all four bends and both drawing passes.
+ // Blend the turn through the gap between hand and reel, avoiding
+ // a hard edge through the rod glow when the player moves the grip.
+ const ramp=x=>Math.min(1,Math.max(0,x/.16));
+ const front=t=>ramp(.73-t)+ramp(t-1.91)*ramp(3.08-t)+ramp(t-3.92);
+ let u=skin.period*(270-age*.29);
+ const n=34;
  for(let j=Math.floor(end*n),q=point(end);j>=Math.floor(start*n);j--){
   const t=Math.max(j/n,start),p=point(t);
   const dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy);
   const scale=(p.scale+q.scale)*.5;
   const span=Math.min(skin.period,len/scale);
   u-=span;
-  if(len>.01&&behind===(j>=30&&j<2*n)){
-   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(dy,dx));
+  const visible=front(t);
+  if(len>.01&&(behind?visible<1:visible>0)){
+   ctx.save();if(!behind)ctx.globalAlpha*=visible;
+   ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(dy,dx));
    const bend=Math.abs(Math.sin(q.angle-p.angle));
    const pad=Math.min(scale*60,.7+66*bend*scale);
-   ctx.drawImage(skin.tile,skin.period+u%skin.period-pad/scale,0,span+2*pad/scale,208,-pad,-135*scale,len+2*pad,208*scale);
+   ctx.drawImage(behind?skin.far:skin.tile,skin.period+u%skin.period-pad/scale,0,span+2*pad/scale,208,-pad,-135*scale,len+2*pad,208*scale);
    ctx.restore();
   }
   q=p;
  }
- if(behind===(end>=30/n&&end<2)){
-  const p=point(end),s=size*.00092*(1+.035*beat);
-  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle-.005+wobble);
+ if(behind===(front(end)<.5)){
+  const p=point(end),s=size*.00084*(1+.028*beat);
+  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle-.015+wobble);
   ctx.scale(s,s);ctx.drawImage(skin.head,-126,-145);
   const eye=ctx.createRadialGradient(170,-28,1,170,-28,24);
   eye.addColorStop(0,'#fff7c598');eye.addColorStop(.36,'#ffbc4575');eye.addColorStop(1,'#ff731600');
