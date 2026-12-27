@@ -19,8 +19,14 @@ const RPG = (() => {
   strength:{name:'강함의 날개',color:'녹색',effect:'최대 체력 +25%'},
   wisdom:{name:'지혜의 날개',color:'보라색',effect:'보물 발견 확률 +50% (1.5배)'}
  };
+ // Keep the raw wing slot empty while the wing is off. Existing timed-run
+ // snapshots only copy that slot and must not restore a disabled bonus.
+ function ownedWing(c){
+  const id=c?.wing??c?.storedWing;
+  return typeof id==='string'&&Object.hasOwn(wings,id)?id:null;
+ }
  function activeWing(c){
-  return c?.xp>=heroThresholds(c)[wingLevel]&&typeof c.wing==='string'&&Object.hasOwn(wings,c.wing)?c.wing:null;
+  return c?.wing&&c.xp>=heroThresholds(c)[wingLevel]?ownedWing(c):null;
  }
  // Older characters retain their wing until they confirm one free exchange.
  const wingChoiceVersion=2;
@@ -737,6 +743,13 @@ const RPG = (() => {
  // Online play uses the full account journal, including discoveries made by
  // other crew. For offline play require every exact location/species key.
  const journalPoints=Object.keys(pointLevels).filter(key=>key!=='homecoming');
+ function earnedPointBadges(c){
+  if(!c)return [];
+  if(Array.isArray(c.journalBadges))return journalPoints.filter(id=>c.journalBadges.includes(id));
+  // Offline characters use their own exact discoveries.
+  if(typeof waters==='undefined'||!c.seen)return [];
+  return journalPoints.filter(id=>waters[id]?.length&&waters[id].every(name=>c.seen[id+'/'+name]===true));
+ }
  function isMaster(c){
   if(!(c?.xp>=heroThresholds(c)[maxLevel]))return false;
   if(typeof c.journalComplete==='boolean')return c.journalComplete;
@@ -746,6 +759,13 @@ const RPG = (() => {
  // Qualification grants one auto-equipped seal. A free slot survives ordinary
  // gear changes and never consumes one of the four accessory slots.
  const hasPolarSeal=c=>isMaster(c)&&c.masterSlot!=='off';
+ // Title visibility is cosmetic. It does not change the seal or its bonuses.
+ const hasMasterTitle=c=>isMaster(c)&&c.masterTitleOff!==true;
+ function monthlyTitlePlace(c){
+  const place=c?.monthlyTitlePlace;
+  return Number.isInteger(place)&&place>=1&&place<=5?place:0;
+ }
+ const activeMonthlyTitle=c=>c?.monthlyTitleOff===true?0:monthlyTitlePlace(c);
  const summonDate=now=>new Date(now+9*3600000).toISOString().slice(0,10);
  const canSummon=(c,now=Date.now())=>hasPolarSeal(c)&&c.summonDay!==summonDate(now);
  const nasrBounty=20000000;
@@ -2228,6 +2248,36 @@ const RPG = (() => {
   }
   if(op==='select'&&Object.hasOwn(s.crew,id)){s.active=id;poolInventory(s);return}
   if(!c)fail('먼저 캐릭터를 만들어 주세요.');
+  if(op==='equipWing'||op==='unequipWing'){
+   if(id!==c.hero)fail('캐릭터를 다시 확인해 주세요.');
+   if(level(c)<wingLevel)fail('날개는 Lv.100부터 장착할 수 있습니다.');
+   const wing=ownedWing(c);
+   if(!wing)fail('먼저 날개를 선택해 주세요.');
+   if(op==='equipWing'){c.wing=wing;delete c.storedWing}
+   else{c.storedWing=wing;c.wing=null}
+   return;
+  }
+  if(op==='equipPointBadge'||op==='unequipPointBadge'){
+   if(id!==c.hero)fail('캐릭터를 다시 확인해 주세요.');
+   if(op==='unequipPointBadge')delete c.pointBadge;
+   else{
+    if(!earnedPointBadges(c).includes(slot))fail('해당 포인트의 도감을 완성해야 합니다.');
+    c.pointBadge=slot;
+   }
+   return;
+  }
+  if(op==='equipMasterTitle'||op==='unequipMasterTitle'){
+   if(id!==c.hero)fail('캐릭터를 다시 확인해 주세요.');
+   if(!isMaster(c))fail('Lv.200 달성과 전체 어종도감 완성이 필요합니다.');
+   c.masterTitleOff=op==='unequipMasterTitle';
+   return;
+  }
+  if(op==='equipMonthlyTitle'||op==='unequipMonthlyTitle'){
+   if(id!==c.hero)fail('캐릭터를 다시 확인해 주세요.');
+   if(!monthlyTitlePlace(c))fail('지난달 전체 대물왕 1~5위만 사용할 수 있습니다.');
+   c.monthlyTitleOff=op==='unequipMonthlyTitle';
+   return;
+  }
   if(op==='returnRosary'||op==='equipSeal'||op==='unequipSeal'){
    if(id!=null&&id!==c.hero)fail('캐릭터를 다시 확인해 주세요.');
    if(op==='returnRosary'){
@@ -2281,7 +2331,7 @@ const RPG = (() => {
    if(op==='reselectWing'){
     if(!canReselectWing(c))fail('날개 재선택 기회가 없습니다.');
     if(c.wing===id)fail('현재 장착한 날개입니다. 다른 날개를 선택해 주세요.');
-   }else if(c.wing!=null)fail('이 캐릭터는 이미 날개를 선택했습니다.');
+   }else if(c.wing!=null||c.storedWing!=null)fail('이 캐릭터는 이미 날개를 선택했습니다.');
    if(typeof id!=='string'||!Object.hasOwn(wings,id))fail('선택할 날개를 확인해 주세요.');
    c.wing=id;c.wingChoiceVersion=wingChoiceVersion;return;
   }
@@ -3016,7 +3066,7 @@ const RPG = (() => {
   if(!c||level(c)<min)return 'Lv.'+min+'부터 낚시할 수 있습니다.';
   if(loc==='lostSouls'){
    if(c.nasrQuest!=='claimed')return '자하크를 낚고 빈 나스르의 선물을 받아 주세요.';
-   if(!activeWing(c))return '먼저 보관함에서 날개를 선택해 주세요.';
+   if(!activeWing(c))return ownedWing(c)?'먼저 보관함에서 날개를 장착해 주세요.':'먼저 보관함에서 날개를 선택해 주세요.';
   }
   if(loc==='homecoming'&&c.soulQuest!=='claimed')return '천사의 묵주를 미카엘에게 돌려주고 집으로 돌아오세요.';
   return '';
@@ -3724,7 +3774,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {hasSantaSet,santaSetEffect,landingCoinBonus,autoSoulReady,soulGear,soulRules,soulSet,soulForm,soulSetEffect,isMaster,hasPolarSeal,canSummon,homeBosses,nasrBounty,hasNasrNecklace,queenMirror,rolledGear,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,counterGuardCapPercent,counterSummary,blocksCounter,harborRaceSeconds,harborDuelXp,harborBeltChance,witchFragmentChance,machineHeartChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,oceanCompassChance,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,activeWing,canReselectWing,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,instantLandGrades,instantLandCap,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,reelPerformance,wearMultiplier,scaledWear,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {earnedPointBadges,hasSantaSet,santaSetEffect,landingCoinBonus,autoSoulReady,soulGear,soulRules,soulSet,soulForm,soulSetEffect,isMaster,hasPolarSeal,canSummon,homeBosses,nasrBounty,hasNasrNecklace,queenMirror,rolledGear,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,counterGuardCapPercent,counterSummary,blocksCounter,harborRaceSeconds,harborDuelXp,harborBeltChance,witchFragmentChance,machineHeartChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,oceanCompassChance,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,ownedWing,activeWing,canReselectWing,hasMasterTitle,monthlyTitlePlace,activeMonthlyTitle,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,instantLandGrades,instantLandCap,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,reelPerformance,wearMultiplier,scaledWear,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function
@@ -6227,6 +6277,26 @@ async function handleMail(db,member,input,read,view){
   return invalid('보관함이 변경되었습니다. 다시 시도해 주세요.',409);
 }
 
+// Cache only the authenticated account's settled rank. A new KST month
+// invalidates the entry immediately, even on a long-lived Edge isolate.
+const previousRankCache=new Map();
+async function previousRankTitle(db,memberId,month){
+  const source=new Date(Date.parse(month+'-01T00:00:00Z')-86400000).toISOString().slice(0,7);
+  const cached=previousRankCache.get(memberId);
+  if(cached?.month===source&&cached.until>Date.now())return cached;
+  try{
+    const {data,error}=await db.rpc('baba_previous_rank_title',{p_member_id:memberId});
+    if(!error&&data?.month===source&&Number.isInteger(data.place)&&data.place>=0&&data.place<=5){
+      // Zero can precede the 00:01 settlement. Refresh it sooner than an award.
+      const title={month:source,place:data.place,until:Date.now()+(data.place?300000:30000)};
+      if(previousRankCache.size>=512)previousRankCache.delete(previousRankCache.keys().next().value);
+      previousRankCache.set(memberId,title);
+      return title;
+    }
+  }catch{/* A cosmetic lookup must not interrupt fishing or settlement. */}
+  return {month:source,place:0};
+}
+
 Deno.serve(async req => {
   if(req.headers.get('upgrade')?.toLowerCase()==='websocket')return response({error:'RAID_ENDPOINT_MOVED'},410);
   if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
@@ -6502,22 +6572,37 @@ Deno.serve(async req => {
     if(['status','port','market','mail','rpg','start','saveCatch','darkFinish','oceanFinish'].includes(action)){
       // Resolve pre-update journal entries once per request. A manual journal
       // grant is not a landing. The next normal commit persists the result.
-      let previousLanding;
+      let previousLanding,titleLookup;
+      const titleCommand=action==='rpg'&&['equipMonthlyTitle','unequipMonthlyTitle'].includes(input.op);
       const read=async()=>{
-        const {data,error}=await db.rpc('baba_rpg_read',{m:member.id});
+        const [{data,error},title]=await Promise.all([
+          db.rpc('baba_rpg_read',{m:member.id}),
+          input.titleHudVersion===1||titleCommand
+            ?(titleLookup??=previousRankTitle(db,member.id,month)):null
+        ]);
         if(error)throw error;
         const state=data.state||RPG.fresh();RPG.poolInventory(state);
         // The account journal includes other crew members and legitimate journal
         // grants. Re-read it after settlement so the last catch unlocks immediately.
         const crew=Object.values(state.crew);
-        let complete=false;
-        if(crew.some(c=>RPG.level(c)>=RPG.maxLevel)){
+        let complete=false,earned=new Set();
+        const badgesRequested=input.titleHudVersion===1||input.op==='equipPointBadge';
+        if((badgesRequested&&crew.length)||crew.some(c=>RPG.level(c)>=RPG.maxLevel)){
           const rows=await db.from('baba_masters').select('location').eq('member_id',member.id);
           if(rows.error)throw rows.error;
-          const earned=new Set(rows.data.map(row=>row.location));
+          earned=new Set(rows.data.map(row=>row.location));
           complete=Object.keys(waters).every(key=>earned.has(key));
         }
-        for(const c of crew)c.journalComplete=complete;
+        for(const c of crew){
+          c.journalComplete=complete;
+          if(badgesRequested)Object.defineProperty(c,'journalBadges',{value:[...earned],enumerable:false,configurable:true});
+          // The award is read-only and account-wide. Only the character's
+          // visibility preference is included in the JSON sent to commit.
+          if(title)Object.defineProperties(c,{
+            monthlyTitlePlace:{value:title.place,enumerable:false,configurable:true},
+            monthlyTitleMonth:{value:title.month,enumerable:false,configurable:true}
+          });
+        }
         if(state.blackRoadUnlocked==null&&RPG.hasDreamKeeperEntry(state)){
           previousLanding??=await db.from('baba_landed_fish').select('id').eq('member_id',member.id)
             .eq('location','dreamIsland').eq('species',RPG.dreamKeeper).limit(1).maybeSingle();
@@ -6529,9 +6614,11 @@ Deno.serve(async req => {
       const view=({state,revision,giftOpen})=>{
         // Match each open tab's XP scale without changing the saved totals.
         const displayXp=xp=>RPG.legacyDisplayXp(xp,input.xpCurveVersion);
-        const crew=input.xpCurveVersion>=RPG.xpCurveVersion?state.crew:
-          Object.fromEntries(Object.entries(state.crew).map(([id,c])=>{
-            const hero={...c,xp:displayXp(c.xp)};
+        const crew=Object.fromEntries(Object.entries(state.crew).map(([id,c])=>{
+            const title=c.monthlyTitleMonth?{monthlyTitlePlace:c.monthlyTitlePlace,monthlyTitleMonth:c.monthlyTitleMonth}:{};
+            if(c.journalBadges)title.journalBadges=c.journalBadges;
+            if(input.xpCurveVersion>=RPG.xpCurveVersion)return [id,c.monthlyTitleMonth||c.journalBadges?{...c,...title}:c];
+            const hero={...c,...title,xp:displayXp(c.xp)};
             if(c.pets?.xp){
               const xp=Object.fromEntries(Object.entries(c.pets.xp).map(([pet,total])=>[pet,displayXp(total)]));
               hero.pets={...c.pets,xp};

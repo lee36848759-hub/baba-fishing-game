@@ -58,6 +58,13 @@ window.BabaDialog=(()=>{
   const list=el('div','bdList'),search=el('input','bdSearch');
   const options=[...select.options].filter(o=>!o.hidden&&!o.parentElement.hidden);
   const numeric=options.every(o=>/^\d+(회|장)?$/.test(o.label));
+  // Quantity selectors (tickets, lottery and rolled gear) keep their original
+  // options as the authority, including disabled choices and non-contiguous values.
+  if(numeric&&options.length&&options.every(o=>o.value===String(parseInt(o.label,10)))){
+   const choices=options.filter(o=>!o.matches(':disabled'));
+   if(choices.length)keypad(select,'',{trigger,title,choices});
+   return;
+  }
   if(numeric)list.classList.add('bdNumbers');
   if(options.length>(numeric?24:8)){
    search.type='search';search.autocomplete='off';
@@ -156,5 +163,113 @@ window.BabaDialog=(()=>{
   }
   sync();
  }
+ // Dynamic shop, mail and gear panels all use the same integer editor.
+ // Keep drafts local. Only the existing field's own handlers update totals.
+ const integerField=input=>input instanceof HTMLInputElement&&
+  (input.type==='number'||(input.type==='text'&&input.inputMode==='numeric'))&&
+  !input.readOnly&&!input.matches(':disabled');
+ const fmt=n=>n.toLocaleString('ko-KR');
+ function keypad(input,first='',picker=null){
+  if(document.querySelector('.babaDialog')||!input.isConnected||input.matches(':disabled')||input.readOnly)return;
+  prepare(input);
+  editing=input;
+  const trigger=picker?.trigger||input;
+  const label=input.labels?.[0]?.firstChild?.textContent.trim();
+  const choice=()=>picker?.choices.find(o=>o.value===draft&&o.closest('select')===input&&
+   !o.hidden&&!o.parentElement.hidden&&!o.matches(':disabled'));
+  if(picker)trigger.setAttribute('aria-expanded','true');
+  const {dialog}=panel(picker?.title||input.getAttribute('aria-label')||label||'숫자 입력','bdPad');
+  const display=el('output','bdValue'),hint=el('small','bdLimit'),keys=el('div','bdKeys');
+  const actions=el('div','bdActions');
+  const ok=button('bdPrimary','확인',accept);
+  const low=picker?Math.min(...picker.choices.map(o=>+o.value)):Number(input.min||0);
+  const high=picker?Math.max(...picker.choices.map(o=>+o.value)):input.max?Number(input.max):input.id==='mailCoins'?Math.min(2147483647,typeof BABA==='undefined'?2147483647:BABA.hero()?.coins??0):Number.MAX_SAFE_INTEGER;
+  const capped=high!==Number.MAX_SAFE_INTEGER;
+  const range=high<low?'입력할 수 있는 수량이나 금액이 없습니다.':capped?fmt(low)+' ~ '+fmt(high):fmt(low)+' 이상';
+  const valid=()=>draft!==''&&Number.isSafeInteger(+draft)&&+draft>=low&&+draft<=high&&(!picker||!!choice());
+  let draft=first||input.value,replace=!first;
+  function refresh(){
+   display.textContent=draft?fmt(+draft):'–';
+   display.dataset.replace=String(replace&&!!draft);
+   ok.disabled=!valid();
+   hint.dataset.error=String(!!draft&&ok.disabled);
+   hint.textContent=ok.disabled&&draft&&high>=low?'범위를 확인하세요 · '+range:range;
+  }
+  function edit(key){
+   if(key==='전체 삭제')draft='';
+   else if(key==='지우기')draft=draft.slice(0,-1);
+   else if(key==='최대')draft=String(high);
+   else{
+    const next=((replace?'':draft)+key).replace(/^0+(?=\d)/,'');
+    if(next.length>16||!Number.isSafeInteger(+next)){hint.textContent='입력할 수 있는 자릿수를 넘었습니다.';return}
+    draft=next;
+   }
+   replace=false;refresh();
+  }
+  function accept(){if(valid())dialog.close('accept')}
+  for(const key of ['1','2','3','4','5','6','7','8','9','전체 삭제','0','지우기']){
+   keys.append(button(key.length>1?'bdEdit':'bdDigit',key,()=>edit(key)));
+  }
+  const readout=el('div','bdReadout');readout.append(display);
+  if(capped&&high>=low)readout.append(button('bdMax','최대',()=>edit('최대')));
+  actions.append(button('bdCancel','취소',()=>dialog.close()),ok);
+  dialog.append(readout,hint,keys,actions);
+  display.tabIndex=-1;display.autofocus=true;
+  dialog.addEventListener('keydown',e=>{
+   if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return;
+   if(/^\d$/.test(e.key))edit(e.key);
+   else if(e.key==='Backspace')edit('지우기');
+   else if(e.key==='Delete')edit('전체 삭제');
+   else if(e.key==='Enter'&&(e.target===display||e.target===dialog))accept();
+   else return;
+   e.preventDefault();
+   if(dialog.open)display.focus({preventScroll:true});
+  });
+  dialog.addEventListener('paste',e=>{
+   e.preventDefault();
+   const s=e.clipboardData.getData('text').trim().replace(/,/g,'');
+   if(/^\d+$/.test(s))edit(s);
+  });
+  dialog.addEventListener('cancel',e=>{e.preventDefault();dialog.close()});
+  refresh();
+  show(dialog,trigger,accepted=>{
+   if(picker)trigger.setAttribute('aria-expanded','false');
+   editing=null;
+   if(document.activeElement!==input)restore(input);
+   if(!accepted||!input.isConnected||input.matches(':disabled')||input.readOnly||
+      !valid()||+draft<Number(input.min||0)||(input.max&&+draft>Number(input.max))||
+      input.value===draft)return;
+   if(picker)input.selectedIndex=choice().index;else input.value=draft;
+   input.dispatchEvent(new Event('input',{bubbles:true}));
+   input.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+ }
+ // Suppress the native keyboard before focus, without intercepting a scroll.
+ const muted=new WeakMap();
+ let editing=null;
+ function prepare(input){
+  if(!integerField(input)||muted.has(input))return;
+  muted.set(input,input.getAttribute('inputmode'));input.inputMode='none';
+ }
+ function restore(input){
+  if(!muted.has(input))return;
+  const mode=muted.get(input);muted.delete(input);
+  if(mode===null)input.removeAttribute('inputmode');else input.inputMode=mode;
+ }
+ document.addEventListener('pointerdown',e=>prepare(e.target),true);
+ document.addEventListener('pointercancel',e=>restore(e.target),true);
+ document.addEventListener('focusin',e=>prepare(e.target),true);
+ document.addEventListener('focusout',e=>{if(e.target!==editing)restore(e.target)},true);
+ document.addEventListener('click',e=>{
+  const input=e.target;
+  if(!muted.has(input)&&!integerField(input))return;
+  e.preventDefault();keypad(input);
+ },true);
+ document.addEventListener('keydown',e=>{
+  if((muted.has(e.target)||integerField(e.target))&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&
+     (/^\d$/.test(e.key)||['Enter',' '].includes(e.key))){
+   e.preventDefault();e.stopPropagation();keypad(e.target,e.key.length===1?e.key.trim():'');
+  }
+ },true);
  return {picker,confirm:message,notice:(title,text)=>message(title,text)};
 })();

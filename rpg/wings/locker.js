@@ -6,32 +6,39 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
   if(text)node.textContent=text;
   return node;
  };
- const eligible=c=>!!c&&RPG.level(c)>=RPG.wingLevel&&(!c.wing||RPG.canReselectWing(c));
+ const eligible=c=>!!c&&RPG.level(c)>=RPG.wingLevel&&(!RPG.ownedWing(c)||RPG.canReselectWing(c));
  function picture(id){
   const img=make('img','wingPicture');
   img.alt='';img.draggable=false;img.src=art.url(id);
   return img;
  }
- function mount(box,c){
+ function mount(box,c,act,blocked){
   const section=make('section');
   section.id='wingSlot';section.setAttribute('aria-label','천사의 날개 장착칸');
-  const wing=RPG.wings[c.wing],active=RPG.activeWing(c),unlocked=eligible(c);
+  const owned=RPG.ownedWing(c),wing=RPG.wings[owned],active=RPG.activeWing(c),unlocked=eligible(c);
   const copy=make('div','wingSlotInfo');
   if(wing){
-   section.dataset.equipped=c.wing;
-   section.dataset.wing=c.wing;
-   section.append(picture(c.wing));
+   if(active)section.dataset.equipped=active;
+   section.dataset.wing=owned;
+   section.append(picture(owned));
    copy.append(make('b','',wing.name),
-    make('small','',active?wing.effect:'Lv.100부터 효과가 적용돼요.'),
-    make('small','wingBound',unlocked?'무료 재선택 1회 · 거래 불가':(active?'영구 장착':'캐릭터 귀속')+' · 교환·거래 불가'));
+    make('small','',active?wing.effect:'보관 중 · 장착하면 외형과 효과가 적용돼요.'),
+    make('small','wingBound',unlocked?'무료 재선택 1회 · 거래 불가':(active?'장착 중':'캐릭터 귀속')+' · 교환·거래 불가'));
   }else{
    section.append(picture('harmony'));
-   copy.append(make('b','','천사의 날개'),make('small','',unlocked?'4종 중 하나를 영구 장착':'Lv.100에 4종 중 하나 선택'));
+   copy.append(make('b','','천사의 날개'),make('small','',unlocked?'4종 중 하나 선택 · 자유롭게 탈착':'Lv.100에 4종 중 하나 선택'));
   }
   section.append(copy);
+  if(wing&&RPG.level(c)>=RPG.wingLevel){
+   const toggle=make('button','',active?'해제':'장착');
+   toggle.type='button';toggle.id='wingToggle';toggle.disabled=blocked;
+   toggle.setAttribute('aria-label',wing.name+' '+toggle.textContent);
+   toggle.onclick=()=>act(active?'unequipWing':'equipWing');
+   section.append(toggle);
+  }
   if(unlocked){
    const open=make('button','',wing?'날개 재선택':'날개 선택');
-   open.id='wingChooseOpen';open.type='button';
+   open.id='wingChooseOpen';open.disabled=blocked;open.type='button';
    open.setAttribute('aria-haspopup','dialog');open.setAttribute('aria-controls','wingPicker');
    open.onclick=()=>prompt(c);
    section.append(open);
@@ -51,7 +58,7 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
   <div class="wingActions">
    <button type="button" id="wingLater">나중에 선택</button>
    <button type="button" id="wingBack" hidden>다시 고르기</button>
-   <button type="button" id="wingConfirm" hidden>영구 장착 확정</button>
+   <button type="button" id="wingConfirm" hidden>선택 확정</button>
   </div>`;
  document.body.append(dialog);
  const find=id=>dialog.querySelector('#'+id);
@@ -91,11 +98,11 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
    if(job)rule.replaceChildren('무료 재선택 기회를 사용합니다. ',make('strong','','확정 후에는 다시 바꿀 수 없어요.'));
    else rule.replaceChildren(make('strong','','무료 재선택 1회'), ' · 나중에 보관함에서도 바꿀 수 있어요.');
   }else{
-   title.textContent=job?'이 날개를 영구 장착할까요?':'천사의 날개 선택';
-   rule.replaceChildren('캐릭터당 한 번만 선택할 수 있어요. ',make('strong','','변경·교환·거래 불가'));
+   title.textContent=job?'이 날개로 선택할까요?':'천사의 날개 선택';
+   rule.replaceChildren('선택한 날개는 자유롭게 장착하거나 해제할 수 있어요. ',make('strong','','선택 후 종류 변경·교환·거래 불가'));
   }
   later.textContent=equipped?'현재 날개 유지':'나중에 선택';
-  confirm.textContent=equipped?'교체 확정':'영구 장착 확정';
+  confirm.textContent=equipped?'교체 확정':'선택 확정';
   status.textContent='';
   choices.hidden=later.hidden=!!job;
   back.hidden=confirm.hidden=preview.hidden=!job;

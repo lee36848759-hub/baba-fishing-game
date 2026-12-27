@@ -2,7 +2,8 @@
 // Only the welcome message is remembered on this device.
 const MasterUI=(()=>{
  'use strict';
- let selector,picker,visit,chosenBy,announced='',cached=null,qualified=false,sealed=false;
+ let selector,picker,visit,chosenBy,announced='',cached=null,qualified=false,sealed=false,showMaster=false;
+ const numerals=['','I','II','III','IV','V'];
  const noticed=new Set();
  const style=document.createElement('style');
  style.textContent=`
@@ -16,6 +17,41 @@ const MasterUI=(()=>{
  #rpgRows .masterSlot>div{display:flex;align-items:center;gap:10px}
  #rpgRows .masterSlot img{width:52px;height:52px;object-fit:contain;filter:drop-shadow(0 1px 5px #68baff99)}
  #rpgRows .masterSlot button{margin-left:auto;min-height:39px;width:auto;flex:none;padding:6px 12px;color:#ffecbd;background:#143557;border:1px solid #cdac6b;border-radius:7px}
+
+ #rpgRows .titleSlots .earnedMarks summary{cursor:pointer;min-height:44px;line-height:24px;padding:10px 0;color:#ffe5a1;font-weight:700}
+ #rpgRows .titleSlots .earnedMarks>div{display:grid;gap:6px;max-height:min(42dvh,310px);overflow:auto;touch-action:pan-y}
+ #rpgRows .titleSlots .earnedMarks button{display:grid;width:100%;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:6px;text-align:left;font-size:13px;padding:6px}
+ #rpgRows .titleSlots .earnedMarks button[aria-pressed=true]{background:#25575a;border-color:#ffc877}
+ #rpgRows .titleSlots>div{min-height:44px;gap:8px;justify-content:space-between}
+ #rpgRows .titleSlots>div+div{padding-top:9px;margin-top:9px;border-top:1px solid #dbbc7c66}
+ #rpgRows .titleSlots .masterTitle{font-size:19px}
+ #rpgRows .titleSlots button{min-height:44px;padding-inline:13px}
+ #rpgRows .titleSlots button:disabled{opacity:.62}
+ #rpgRows .titleSlots .royalRank {
+  display:inline-block;white-space:nowrap;font-weight:900;
+  color:#ffdd6b;text-shadow:none;filter:drop-shadow(0 1px 1px #351502)
+}
+#rpgRows .titleSlots .royalRank>span {font:bold 1.28em/1.1 Georgia,"Times New Roman",serif;letter-spacing:.025em}
+@supports (background-clip:text) or (-webkit-background-clip:text) {
+  #rpgRows .titleSlots .royalRank {
+    background-image:linear-gradient(110deg,transparent 40%,#fffdeb 50%,transparent 60%),
+      linear-gradient(#fffbd4 10%,#ffe885 32%,#ffc033 56%,#ffeb86 72%,#e9a028 95%);
+    background-size:300% 100%,100% 100%;background-position:100% 0,0 0;
+    -webkit-background-clip:text;background-clip:text;color:transparent
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    #rpgRows .titleSlots .royalRank {animation:babaRoyalLustre 2.8s ease-in-out infinite}
+    @keyframes babaRoyalLustre {
+      0% {background-position:100% 0,0 0}
+      50%,100% {background-position:0 0,0 0}
+    }
+  }
+}
+ @media(max-width:360px){
+  #rpgRows .masterSlot:not(.titleSlots)>div{gap:5px}
+  #rpgRows .masterSlot:not(.titleSlots) img{width:34px;height:34px}
+  #rpgRows .masterSlot>div>div{min-width:0;overflow-wrap:anywhere}
+ }
  #menu .modal .guidance[hidden]{display:none!important}
  #menu .modal .guidance select{display:block;width:100%;color:#fff6de;padding:7px 8px;min-height:39px;margin:4px 0;background:#101c32;border:1px solid #a28f68;border-radius:6px;font-size:15px}
  #menu .modal .guidance small,#rpgRows .masterSlot small{display:block;color:#dcedff;font-size:13px}
@@ -50,12 +86,66 @@ const MasterUI=(()=>{
   try{if(!BABA.testPlay)localStorage.setItem(key,'1')}catch{}
  }
  function mount(box,c,act,busy){
+  const master=RPG.isMaster(c),place=RPG.monthlyTitlePlace(c);
+  const earned=typeof PointBadges==='undefined'?[]:RPG.earnedPointBadges(c);
+  if(!master&&!place&&!earned.length)return;
+  const titles=document.createElement('section');
+  titles.className='masterSlot titleSlots';
+  titles.setAttribute('aria-label','호칭');
+  function add(name,caption,kind,on){
+   const row=document.createElement('div'),info=document.createElement('div');
+   const line=document.createElement('b'),detail=document.createElement('small');
+   const label=on?'해제':'장착';
+   if(kind==='MonthlyTitle'){
+    line.className='royalRank';
+    const number=document.createElement('span');
+    number.textContent=numerals[place];
+    line.append('대물왕 ',number);
+   }else{
+    const icon=document.createElement('span');
+    icon.className='masterTitle';icon.textContent='M';
+    line.append(icon,' 마스터');
+   }
+   detail.textContent=caption+' · '+(on?'장착 중':'보관 중');
+   info.append(line,detail);
+   const b=document.createElement('button');
+   b.type='button';b.textContent=label;b.disabled=busy;
+   b.setAttribute('aria-label',name+' 호칭 '+label);
+   b.onclick=()=>act((on?'unequip':'equip')+kind);
+   row.append(info,b);titles.append(row);
+  }
+  if(master)add('마스터','영구 호칭','MasterTitle',RPG.hasMasterTitle(c));
+  if(place)add('대물왕 '+place+'위','월간 호칭','MonthlyTitle',!!RPG.activeMonthlyTitle(c));
+  if(earned.length){
+   const picker=document.createElement('details'),caption=document.createElement('summary');
+   picker.className='earnedMarks';
+   const field=document.createElement('div'),names=new Map(Array.from(document.getElementById('location')?.options||[],o=>[o.value,o.label]));
+   const worn=earned.includes(c.pointBadge)&&c.pointBadge;
+   if(worn)caption.append(PointBadges.mark(worn,names.get(worn)||worn),' ');
+   caption.append('포인트 배지 · '+earned.length+'개');
+   if(worn)caption.append(' · 장착 중');
+   picker.append(caption,field);
+   for(const id of PointBadges.ids.filter(k=>earned.includes(k))){
+    const button=document.createElement('button'),label=names.get(id)||id,active=id===worn;
+    button.type='button';button.disabled=busy;
+    button.setAttribute('aria-pressed',String(active));
+    button.setAttribute('aria-label',label+' 배지 '+(active?'해제':'장착'));
+    button.append(PointBadges.mark(id,label),document.createTextNode(label),document.createElement('b'));
+    button.lastChild.textContent=active?'해제':'장착';
+    button.onclick=()=>act(active?'unequipPointBadge':'equipPointBadge',id);
+    field.append(button);
+   }
+   titles.append(picker);
+  }
+  box.append(titles);
+  if(!master)return;
   const row=document.createElement('section'),on=RPG.hasPolarSeal(c);
   row.className='masterSlot';
   row.innerHTML=`<div><img src="rpg/souls/polarSeal.webp" alt=""><div><small>마스터 전용 슬롯 · ${on?'장착 중':'보관 중'}</small><b>북극성의 증표</b></div>
    <button type="button">${on?'해제':'장착'}</button></div><small></small>`;
   row.lastChild.textContent=RPG.goods.polarSeal.effect;
   const b=row.querySelector('button');b.disabled=busy;
+  b.setAttribute('aria-label','북극성의 증표 '+(on?'해제':'장착'));
   b.onclick=()=>act(on?'unequipSeal':'equipSeal');
   box.append(row);
  }
@@ -73,6 +163,7 @@ const MasterUI=(()=>{
   if(cached!==c){
    cached=c;
    qualified=RPG.isMaster(c);sealed=qualified&&RPG.hasPolarSeal(c);
+   showMaster=qualified&&(RPG.hasMasterTitle?.(c)??true);
   }
  }
  function sync(spot,visible,member){
@@ -120,8 +211,57 @@ const MasterUI=(()=>{
   medallion=icon;
   return icon;
  }
+ // Use the scene clock so pausing or reducing motion also holds the glint.
+ function drawRank(ctx,rank,x,y,width,h,time){
+  const phase=(time%2.8)/2.8;
+  const sweep=Math.min(1,phase*2);
+  const shine=x+(width+h)*(sweep-.5);
+  const gold=ctx.createLinearGradient(shine-h*.5,y-h*.15,shine+h*.5,y+h*.15);
+  gold.addColorStop(0,'#ffbf34');gold.addColorStop(.30,'#ffdb53');
+  gold.addColorStop(.50,'#ffffe9');gold.addColorStop(.70,'#ffe985');gold.addColorStop(1,'#ffd24a');
+  ctx.fillStyle=gold;
+  ctx.shadowColor='#ffb62a94';ctx.shadowBlur=3;
+  ctx.fillText(numerals[rank],x,y+1,width);
+  // A brief star on the rim after the reflection crosses the numeral.
+  const glint=Math.sin(Math.PI*Math.min(1,Math.max(0,(phase-.30)/.27)));
+  if(glint>.01){
+   ctx.fillStyle='#ffffd5';ctx.shadowColor='#ffd154';ctx.shadowBlur=3;
+   star(ctx,x+width*.42,y-h*.42,glint*h*.14);
+  }
+  ctx.shadowBlur=0;
+ }
+ // One 22px slot per mark regardless of character, costume or Roman numeral.
+ function headRow(ctx,center,top,master,title,point,set,time){
+  const size=22,step=size+3,n=+!!master + +!!title + +!!point + +!!set;
+  const half=(Math.max(1,n)*step-3)/2;
+  const screen=ctx.canvas?ctx.canvas.width/Math.abs(ctx.getTransform().a||1):Infinity;
+  const x=Math.max(half+2,Math.min(screen-half-2,center))-half+size/2;
+  const y=Math.max(2,Math.round(top-size-5)),cy=y+size/2;
+  let at=x+(master?step:0);
+  if(title){
+   ctx.save();
+   const fill=ctx.createLinearGradient(0,y,0,y+size);
+   fill.addColorStop(0,'#204568');fill.addColorStop(1,'#08162c');
+   ctx.beginPath();
+   for(const [dx,dy] of [[-7,-10],[7,-10],[10,-7],[10,7],[7,10],[-7,10],[-10,7],[-10,-7]])ctx.lineTo(at+dx,cy+dy);
+   ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+   ctx.strokeStyle='#13111c';ctx.lineWidth=2;ctx.stroke();
+   ctx.strokeStyle='#ffcf61';ctx.lineWidth=1;ctx.stroke();
+   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 14px Georgia,"Times New Roman",serif';
+   drawRank(ctx,title,at,cy,18,size,time);
+   ctx.restore();at+=step;
+  }
+  if(point){PointBadges.paint(ctx,point,at,cy,size);at+=step}
+  if(set)PointBadges.paint(ctx,set,at,cy,size);
+  return {x,y,size};
+ }
  function draw(ctx,c,p,time,reduced){
-  check(c);if(!qualified)return;
+  check(c);
+  const rank=RPG.activeMonthlyTitle?.(c)||0;
+  const set=typeof PointBadges!=='undefined'&&document.body?.dataset.phase!=='fight'?PointBadges.setFor(c):'';
+  const point=typeof PointBadges!=='undefined'&&c?.pointBadge&&
+   (!c.journalBadges||c.journalBadges.includes(c.pointBadge))?c.pointBadge:'';
+  if(!showMaster&&!rank&&!sealed&&!set&&!point)return;
   const [u=.5,chin=0]=BabaArt.headSocket(p)||[];
   let extent=p.bodyHeight;
   if(p.height&&chin&&RPG.goods[c.hat]?.art==='overlordHelm'){
@@ -129,16 +269,17 @@ const MasterUI=(()=>{
    extent=Math.max(extent,p.height*(p.baseline-chin+rise));
   }
   const top=p.ground-p.lift-extent,t=reduced?0:time;
-  const size=Math.min(60,Math.max(36,p.bodyHeight*.235),Math.max(18,top-4));
-  const x=p.x+(u-.5)*(p.width||0),y=Math.max(1,top-size-Math.max(2,size*.055));
-  const icon=masterSeal(),alpha=ctx.globalAlpha;
+  const center=p.x+(u-.5)*(p.width||0);
+  const {x,y,size}=headRow(ctx,center,top,showMaster,rank,point,set,t);
+  if(!showMaster&&!sealed)return;
+  const icon=showMaster&&masterSeal(),alpha=ctx.globalAlpha;
   ctx.save();
   ctx.globalAlpha=alpha*.76;
   ctx.shadowColor='#ffe69eaf';ctx.shadowBlur=4;
   if(icon){
    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
    ctx.drawImage(icon,x-size*.51,y,size,size);
-  }else if(BABA.assets.polarSeal?.complete){
+  }else if(showMaster&&BABA.assets.polarSeal?.complete){
    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+size*.52+'px Georgia,serif';
    ctx.strokeStyle='#261936';ctx.lineWidth=2;ctx.strokeText('M',x,y+size*.53);
    ctx.fillStyle='#ffdf82';ctx.fillText('M',x,y+size*.53);

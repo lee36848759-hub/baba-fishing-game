@@ -79,3 +79,41 @@ dialog.babaDialog::backdrop,#tradeConfirm[open]::backdrop,#saleNotice[open]::bac
  dialog.babaDialog[open],#tradeConfirm[open]{padding:10px 13px;gap:7px;max-height:96dvh}
  .babaDialog .bdSearch{min-height:36px}
 }
+
+/* A compact brass-edged keypad over the active shop or inventory. */
+body dialog.babaDialog.bdPad[open]{
+ width:min(92vw,338px);gap:9px;padding:16px;border:1px solid #cca76b;
+ background:radial-gradient(ellipse at 50% 0,#224861,#10293b 66%,#0a1e2b);
+ box-shadow:inset 0 0 0 3px #08192b,inset 0 0 0 4px #bda16752,0 12px 35px #0008;
+ color:#f8ecd0;box-sizing:border-box
+}
+.bdPad .bdHead h2{font:750 17px/1.35 system-ui,sans-serif;color:#ffe6ae;letter-spacing:0}
+.bdPad .bdReadout,.bdPad .bdKeys{display:grid;gap:7px}
+.bdPad .bdReadout{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.bdPad .bdValue{display:block;min-width:0;grid-column:1;text-align:right;padding:8px 10px;
+ font:750 clamp(17px,5.5vw,22px)/1.4 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+ color:#fff9d7;border-radius:8px;background:#051527;border:1px solid #617b8e;overflow-wrap:anywhere}
+.bdPad .bdValue[data-replace=true]{color:#a2f4e3}
+.bdPad .bdLimit{font:550 13px/1.35 system-ui,sans-serif;color:#b8dce7;text-align:right;margin-top:-4px}
+.bdPad .bdLimit[data-error=true]{color:#ffb19e}
+.bdPad .bdKeys{grid-template-columns:repeat(3,minmax(0,1fr))}
+body .babaDialog.bdPad button{
+ margin:0;padding:4px 5px;min-height:46px;min-width:0;width:auto;touch-action:manipulation;
+ font:750 15px/1.2 system-ui,sans-serif;color:#ffecc9;text-shadow:0 1px 2px #160900;
+ background:linear-gradient(#2b5067,#193447);border:1px solid #7293a4;border-radius:8px;
+ box-shadow:inset 0 1px #ffedbd28,0 2px 1px #020c1699
+}
+body .babaDialog.bdPad .bdDigit{font-size:21px;color:#fff5dc;border-color:#b4894e;
+ background:linear-gradient(#79452185,#321406aa),var(--grain,none) center/cover #75411d}
+body .babaDialog.bdPad :is(.bdMax,.bdEdit){font-size:13px}
+body .babaDialog.bdPad .bdMax{padding-inline:11px}
+body .babaDialog.bdPad .bdPrimary{color:#38200b;background:linear-gradient(#ffeda5,#edb34d);border-color:#f9dc8b;text-shadow:none}
+body .babaDialog.bdPad button:disabled{opacity:.5}
+body .babaDialog.bdPad button:enabled:active{transform:translateY(1px);filter:brightness(1.25)}
+@media(max-height:440px) and (min-width:510px){
+ body dialog.babaDialog.bdPad[open]{width:min(94vw,550px);display:grid;grid-template-columns:minmax(0,1fr) 47%;
+  grid-template-rows:auto auto 1fr auto;column-gap:15px}
+ .bdPad .bdKeys{grid-column:2;grid-row:1/5}
+ .bdPad .bdReadout,.bdPad .bdHead,.bdPad .bdLimit,.bdPad .bdActions{grid-column:1}
+ .bdPad .bdValue{font-size:17px}
+}

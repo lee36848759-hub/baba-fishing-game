@@ -370,7 +370,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
    }
    const owned=hero()?.papaPasses||0,passLocked=RPG.tradeLocked(state(),'papaPass');
    controls.append(make('p','피싱파파 사용권 매입 · 장당 50코인 · 보유 '+owned+'장'));
-   const input=quantityInput('판매할 사용권 수량',owned);
+   const input=quantityInput('판매할 사용권 수량',owned);input.disabled=owned<1||passLocked;
    const sell=button('',()=>trade('sellPass','',Number(input.value)));
    function syncSale(){const n=Number(input.value);sell.disabled=passLocked||!Number.isSafeInteger(n)||n<1||n>owned;sell.textContent=passLocked?'🔒 거래 잠금':sell.disabled?'사용권 판매':n+'장 판매 · '+(n*50).toLocaleString()+'코인 받기'}
    input.oninput=syncSale;syncSale();controls.append(sell)
@@ -412,7 +412,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
    })}
    for(const [id,title] of choices)pair.append(button(title,()=>{if(!busy){odd=id;syncChoice()}}));
    syncChoice();
-   const label=make('label','베팅 금액'),input=make('input');input.type='number';input.inputMode='numeric';input.min=1;input.step=1;input.value=bet;label.append(input);
+   const label=make('label','베팅 금액'),input=make('input');input.type='number';input.inputMode='numeric';input.min=1;input.step=1;input.max=String(hero().coins);input.value=bet;label.append(input);
    const hint=make('p');function sync(){bet=Number(input.value);hint.textContent='적중 시 총 '+(Number.isSafeInteger(bet*2)&&bet>0?(bet*2).toLocaleString():'0')+'코인'}
    input.oninput=sync;sync();controls.append(pair,label,hint,button('주사위 굴리기',()=>trade('dice',odd,bet),'gold'))
   }
@@ -1214,7 +1214,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
   const hint=make('small','','marketHint'),results=make('div','','marketResults'),preview=make('div','','marketPreview');
   hint.setAttribute('role','status');controls.append(hint,results,preview);
   const qty=numberField('구매 희망 수량');qty.value='1';
-  const price=numberField('구매 희망 금액 (전체 수량 · 코인)');
+  const price=numberField('구매 희망 금액 (전체 수량 · 코인)');price.max=String(hero().coins);
   const quote=make('small','','marketHint');quote.setAttribute('role','status');
   const note='등록 시 희망 금액 전액을 보관합니다. 판매자가 전체 수량을 판매하면 자동 거래되며, 거래 전 취소하면 전액 돌려받습니다.';
   controls.append(quote,make('p',note,'marketNote'));

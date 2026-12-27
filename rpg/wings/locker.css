@@ -23,16 +23,16 @@
 #wingSlot b{display:block;color:var(--wing-shine);font-size:15px}
 #rpgRows #wingSlot small{display:block;font-size:12px;color:#dae9ee;margin-top:2px}
 #rpgRows #wingSlot .wingBound{color:#f8d28b;font-size:11px}
-#rpgPanel #rpgRows #wingChooseOpen,#wingPicker button{
+#rpgPanel #rpgRows :is(#wingChooseOpen,#wingToggle),#wingPicker button{
  box-shadow:none;transform:none;padding:9px 12px;border-radius:9px;min-height:42px;
  color:#faeed8;background:#22444d;border:1px solid #52717a;cursor:pointer;
  font:700 14px/1.4 system-ui,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
  word-break:keep-all;overflow-wrap:anywhere
 }
-#rpgPanel #rpgRows #wingChooseOpen,#wingPicker #wingConfirm{
+#rpgPanel #rpgRows :is(#wingChooseOpen,#wingToggle),#wingPicker #wingConfirm{
  background:linear-gradient(#ffe2a4,#eab96f);color:#332415;border-color:#ffdf9f
 }
-#rpgPanel #rpgRows #wingChooseOpen{flex:1 0 84px;padding:8px;min-height:38px}
+#rpgPanel #rpgRows :is(#wingChooseOpen,#wingToggle){flex:1 0 84px;padding:8px;min-height:38px}
 #wingPicker{
  box-sizing:border-box;margin:auto;padding:clamp(12px,3.5vw,24px);
  width:min(95vw,584px);max-width:95vw;max-height:95vh;max-height:95dvh;
@@ -81,16 +81,16 @@
 #wingPicker .wingActions{display:flex;justify-content:center;gap:8px;margin-top:14px}
 #wingPicker .wingActions button{min-width:0;flex:1 1 0;padding:9px 4px}
 #wingPicker #wingLater{max-width:220px}
-#wingPicker button:not(:disabled):active,#rpgPanel #rpgRows #wingChooseOpen:active{filter:brightness(1.2)}
+#wingPicker button:not(:disabled):active,#rpgPanel #rpgRows :is(#wingChooseOpen,#wingToggle):active{filter:brightness(1.2)}
 #wingPicker button:disabled{opacity:.62;cursor:wait}
 #wingChoices .wingCard:disabled{opacity:1;cursor:default;border-color:#ffdb91}
 #wingChoices .wingCurrent{
  position:absolute;top:5px;left:5px;padding:2px 6px;border-radius:6px;
  color:#32200b;background:#ffdb91;font:700 11px/1.35 system-ui,sans-serif
 }
-#wingPicker button:focus-visible,#rpgPanel #rpgRows #wingChooseOpen:focus-visible{outline:2px solid #fff2b3;outline-offset:2px}
+#wingPicker button:focus-visible,#rpgPanel #rpgRows :is(#wingChooseOpen,#wingToggle):focus-visible{outline:2px solid #fff2b3;outline-offset:2px}
 @media(hover:hover){
- #wingPicker button:not(:disabled):hover,#rpgPanel #rpgRows #wingChooseOpen:hover{border-color:#ffe6a8;filter:brightness(1.13)}
+ #wingPicker button:not(:disabled):hover,#rpgPanel #rpgRows :is(#wingChooseOpen,#wingToggle):hover{border-color:#ffe6a8;filter:brightness(1.13)}
 }
 @media(max-width:480px){
  #wingSlot[data-equipped]{display:grid;grid-template-columns:58px 1fr;gap:4px 7px}
@@ -120,3 +120,7 @@
  #wingPicker #wingPreview .wingPicture{height:min(29dvh,115px)}
  #wingPicker .wingActions{margin:8px auto 0;max-width:480px}
 }
+
+#rpgPanel #rpgRows #wingToggle{flex:0 0 auto;min-height:44px;padding-inline:13px}
+#rpgPanel #rpgRows #wingSlot[data-equipped] #wingToggle{color:#ffedc7;background:#143557;border-color:#cdac6b}
+#rpgPanel #rpgRows #wingSlot button:disabled{opacity:.55;cursor:default}
