@@ -290,19 +290,25 @@ const RPG = (() => {
  // ceilings. Keep the same ordering for the locker and both combat engines.
  const instantLandGrades=Object.freeze([
   ['일반',{},70],['챔피언',{champion:true},60],['보스',{boss:true},50],
-  ['메가',{mega:true},40],['울트라',{ultra:true},30]
+  ['메가',{mega:true},60],['울트라',{ultra:true},30]
  ].map(([label,fish,percent])=>Object.freeze({
   label,fish:Object.freeze(fish),base:percent/100,strike:(percent+15)/100
  })));
  function instantLandGrade(fish){
-  return fish?.ultra?4:fish?.mega?3:fish?.boss?2:fish?.champion?1:0;
+  // Use the highest grade, including Mega bosses and paired catches.
+  const rank=item=>item?.ultra?4:item?.mega?3:item?.boss?2:item?.champion?1:0;
+  return fish?.doubleHit?Math.max(rank(fish),rank(fish.secondFish)):rank(fish);
  }
- function instantLandCap(c,fish,strike=activeWing(c)==='strike'){
-  // A timed match keeps the odds recorded by its original rules version.
+ function instantLandCap(c,fish,strike=activeWing(c)==='strike',grade=instantLandGrade(fish)){
   if(fish?.legacyInstantLand)return strike?1:.85;
-  let grade=instantLandGrade(fish);
-  if(fish?.doubleHit)grade=Math.max(grade,instantLandGrade(fish.secondFish));
+  if(grade===3&&fish?.legacyMegaInstant)return strike?.55:.40;
   return instantLandGrades[grade][strike?'strike':'base'];
+ }
+ function instantLandRate(c,fish,points,strike){
+  const grade=instantLandGrade(fish);
+  const mega=grade===3&&!fish?.legacyInstantLand&&!fish?.legacyMegaInstant;
+  const wing=strike?(fish?.legacyWingRates?3:2):1;
+  return Math.min(instantLandCap(c,fish,strike,grade),points*wing*(mega?1.5:1)/100);
  }
  const combatLimits=Object.freeze({
   instantLandChance:instantLandGrades[0].base,strikeInstantLandChance:instantLandGrades[0].strike,maxHookStunChance:.95,holdStunChance:.9,
@@ -1510,7 +1516,7 @@ const RPG = (() => {
    christopherStunChance:christopher?scaledValue(christopher.stunChance,christopher.enhancementRate||1):0,
    christopherStunSeconds:christopher?.stunSeconds||0,
    rodStunChance:(r?.stunChance||0)*rodRate,
-   instantLandChance:Math.min(instantLandCap(c,fish,strike),instantLand*(strike?(fish?.legacyWingRates?3:2):1)/100),
+   instantLandChance:instantLandRate(c,fish,instantLand,strike),
    powerHookStunChance:Math.min(combatLimits.maxHookStunChance,(rubyStun+10*copies(c,'bladeNecklace')+stunBonusPoints*activeItem(c,'strawHat'))/100),
    powerStunSeconds:basicStunSeconds,
    holdStunChance:Math.min(combatLimits.holdStunChance,stunBonusPoints*activeItem(c,'threeBelt')/100),

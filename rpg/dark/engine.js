@@ -24,7 +24,9 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
  // Rules 18 trigger soul absorption from the fight state instead of bit 3.
  // Rules 19 apply grade-specific instant landing limits to new fights.
  // Rules 20 triple Mega and Ultra rates. Keep the old intervals for issued tickets.
- const rules=20,rushMultiplier=course?.rushMultiplier??1.5;
+ // Rules 21 increase Mega instant landing only. Earlier tickets retain
+ // their own equipment rates and caps, without consuming extra draws.
+ const rules=21,rushMultiplier=course?.rushMultiplier??1.5;
  const grades=course?.grades??{mega:RPG.megaChance*2.5,champion:.30,ultra:RPG.ultraChance*2.5};
  const previousGrades=course?.previousGrades??{mega:.05,champion:.30,ultra:.0125};
  const rate=20, ticks=rate*duration, target=course?.target??6, cooldown=8*rate, legacyCooldown=110;
@@ -76,7 +78,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    if(cfg.championWear)g.championWear=(g.championWear||0)+RPG.championWear(fish);
    // Health and discovery are already frozen on the ticket. Rebuild the
    // other two wing bonuses with the rules in force when it was issued.
-   const encounter={...cfg.context,...fish,legacyWingRates:cfg.rules<8,legacyInstantLand:!(cfg.rules>=19),legacyReeling:!(cfg.rules>=16)};
+   const encounter={...cfg.context,...fish,legacyWingRates:cfg.rules<8,
+    legacyInstantLand:!(cfg.rules>=19),legacyMegaInstant:!(cfg.rules>=21),legacyReeling:!(cfg.rules>=16)};
    g.fight=RPG.fightStats(c,encounter);
    g.afterMiss=RPG.fightStats(c,encounter,true).reelMiss;
    const wind=RPG.stats(c,encounter).wind;

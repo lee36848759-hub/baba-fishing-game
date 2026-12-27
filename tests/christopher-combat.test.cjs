@@ -5,8 +5,8 @@ const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
 const vm=require('node:vm');
 const read=file=>readFileSync(join(__dirname,'..',file),'utf8');
-const {RPG,DarkTrial:T}=vm.runInNewContext(
- ['model','fish','dark/species','dark/engine'].map(id=>read('rpg/'+id+'.js')).join('\n')+'\n;({RPG,DarkTrial})');
+const {RPG,DarkTrial:T,CrystalCombat}=vm.runInNewContext(
+ ['model','fish','dark/species','dark/engine','crystal/combat'].map(id=>read('rpg/'+id+'.js')).join('\n')+'\n;({RPG,DarkTrial,CrystalCombat})');
 const html=read('index.html');
 const power=new vm.Script(html.slice(html.indexOf('function controlsLocked('),html.indexOf('function drawCriticalStamp('))+
  html.slice(html.indexOf('let criticalReel=null;'),html.indexOf('function sizeLabel('))+'\nusePower()');
@@ -21,12 +21,12 @@ function angler(equip=true){
 
 // Drive the real hook tier, damage, stun and auto-reel logic. At Lv.1 the
 // first two random draws determine a hit or miss and the basic 0–15 tier.
-function hook(draws,{equip=true,dist=100}={}){
+function hook(draws,{equip=true,dist=100,mega=false}={}){
  const c=angler(equip);
  const live=vm.createContext({
-  RPG,castAngler:c,BABA:{hero:()=>c},Math:Object.assign(Object.create(Math),{random:()=>draws.shift()??.99}),
+  RPG,CrystalCombat,castAngler:c,BABA:{hero:()=>c},Math:Object.assign(Object.create(Math),{random:()=>draws.shift()??.99}),
   phase:'fight',fishingPaused:false,charge:10,powerCooldown:()=>8,time:8,fightAge:8,
-  assignedCatch:{loc:'fishing'},dist,hookedDistance:100,energy:100,fishEndurance:1,
+  assignedCatch:{loc:'fishing',mega},dist,hookedDistance:100,energy:100,fishEndurance:1,
   playerHealth:100,playerMaxHealth:100,stunEnd:0,tension:60,runningFish:true,
   $:()=>({classList:{contains:()=>false}}),fishContact:()=>({x:0,y:0}),
   document:{body:{setAttribute(){},removeAttribute(){}}},missSignal:{},calmMotion:{matches:true},
@@ -86,4 +86,10 @@ test('Dark Trial replays the equipped ring from the ticket, including stun expir
  assert.equal(critical(260).caught.length,1);
  assert.equal(replay(1822,stunTrace,false)(161).hitUntil,0);
  assert.equal(replay(29,killTrace,false)(161).critical,null);
+});
+
+test('Mega MAX lands below the ring’s boosted 7.5% boundary and still misses at the boundary',()=>{
+ assert.equal(hook([.99,.99,.074999,.99,.99],{mega:true}).queued.length,1);
+ assert.equal(hook([.99,.99,.075,.99,.99],{mega:true}).queued.length,0);
+ assert.equal(hook([.99,.99,.074999,.99,.99]).queued.length,0);
 });
