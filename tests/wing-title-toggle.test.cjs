@@ -65,35 +65,62 @@ test('level gate, flight requirement and a legacy exchange survive storage',()=>
  assert.equal(RPG.activeWing(c),'wisdom');
  assert.equal(RPG.canReselectWing(c),false);
 });
-test('the master title, the monthly title, and the polar seal are independent',()=>{
+test('one head slot keeps the last chosen title, without changing awards or seal stats',()=>{
  const {s,c}=profile(200);
  assert.throws(()=>RPG.command(s,'equipMasterTitle',c.hero));
  assert.throws(()=>RPG.command(s,'equipMonthlyTitle',c.hero,1));
  c.journalComplete=true;
+ c.journalBadges=['fishing','ghostIsland'];
  for(const invalid of [0,6,1.2,'1',true,null])assert.equal(RPG.monthlyTitlePlace({monthlyTitlePlace:invalid}),0);
+ const stats=RPG.stats(c);
+ assert.equal(RPG.hasMasterTitle(c),true);
  for(let place=1;place<=5;place++){
   c.monthlyTitlePlace=place;
-  const stats=RPG.stats(c);
-  assert.equal(RPG.hasMasterTitle(c),true);
-  assert.equal(RPG.activeMonthlyTitle(c),place);
-  for(const op of ['unequipMasterTitle','unequipMonthlyTitle'])assert.throws(()=>RPG.command(s,op,'zoro'));
-  RPG.command(s,'unequipMasterTitle',c.hero);
+  for(const op of ['unequipMasterTitle','unequipMonthlyTitle','equipPointBadge'])assert.throws(()=>RPG.command(s,op,'zoro'));
+  RPG.command(s,'equipMonthlyTitle',c.hero);
   assert.equal(RPG.hasMasterTitle(c),false);
-  assert.equal(RPG.hasPolarSeal(c),true);
   assert.equal(RPG.activeMonthlyTitle(c),place);
+  assert.equal(c.pointBadge,undefined);
+  RPG.command(s,'equipPointBadge',c.hero,'fishing');
+  RPG.command(s,'equipPointBadge',c.hero,'ghostIsland');
+  RPG.command(s,'unequipPointBadge',c.hero,'fishing');
   RPG.command(s,'unequipMonthlyTitle',c.hero);
+  assert.equal(RPG.activeMonthlyTitle(c),0);
+  assert.equal(RPG.hasMasterTitle(c),false);
+  assert.equal(c.pointBadge,'ghostIsland');
+  assert.throws(()=>RPG.command(s,'equipPointBadge',c.hero,'rocks'));
+  assert.equal(c.pointBadge,'ghostIsland');
   RPG.command(s,'equipMasterTitle',c.hero);
   assert.equal(RPG.activeMonthlyTitle(c),0);
   assert.equal(RPG.monthlyTitlePlace(c),place);
   assert.equal(RPG.hasMasterTitle(c),true);
+  assert.equal(c.pointBadge,undefined);
+  assert.deepEqual([...RPG.earnedPointBadges(c)],['fishing','ghostIsland']);
+  assert.equal(RPG.hasPolarSeal(c),true);
   assert.deepEqual(RPG.stats(c),stats);
-  RPG.command(s,'equipMonthlyTitle',c.hero);
-  assert.equal(RPG.activeMonthlyTitle(c),place);
+  RPG.command(s,'unequipMasterTitle',c.hero);
+  assert.equal(RPG.headTitle(c),'');
  }
+ RPG.command(s,'equipMonthlyTitle',c.hero);
  RPG.command(s,'unequipSeal',c.hero);
  assert.equal(RPG.hasPolarSeal(c),false);
- assert.equal(RPG.hasMasterTitle(c),true);
+ assert.equal(RPG.hasMasterTitle(c),false);
  assert.equal(RPG.activeMonthlyTitle(c),5);
+ delete c.monthlyTitlePlace;
+ assert.equal(RPG.headTitle(c),'');
+});
+
+test('old overlapping titles resolve badge, then monthly, then master. Unequip stays empty',()=>{
+ const {s,c}=profile(200);
+ Object.assign(c,{pointBadge:'fishing',journalBadges:['fishing'],monthlyTitlePlace:1,journalComplete:true});
+ assert.equal(RPG.headTitle(c),'PointBadge');
+ assert.equal(RPG.headTitle({...c,journalBadges:[]}), 'MonthlyTitle');
+ assert.equal(RPG.headTitle({...c,pointBadge:undefined,monthlyTitlePlace:undefined}), 'MasterTitle');
+ RPG.command(s,'unequipPointBadge',c.hero,'fishing');
+ assert.equal(RPG.headTitle(c),'');
+ const copy=JSON.parse(JSON.stringify(s));RPG.poolInventory(copy);
+ assert.equal(RPG.headTitle(RPG.current(copy)),'');
+ assert.equal(RPG.hasPolarSeal(c),true);
 });
 
 test('authenticated rank is projected only, expires on KST rollover and ignores forged award fields',async()=>{
@@ -151,11 +178,18 @@ test('authenticated rank is projected only, expires on KST rollover and ignores 
  assert.doesNotMatch(record,/monthlyTitlePlace|monthlyTitleMonth/);
  const on=await command('equipMonthlyTitle');
  assert.equal(RPG.activeMonthlyTitle(on.zoro),3);
+ const marked=await command('equipPointBadge',200,'fishing');
+ assert.equal(RPG.headTitle(marked.zoro),'PointBadge');
+ assert.equal(RPG.activeMonthlyTitle(marked.zoro),0);
+ assert.equal(RPG.activeMonthlyTitle(marked.nami),3);
+ const ranked=await command('equipMonthlyTitle');
+ assert.equal(ranked.zoro.pointBadge,undefined);
+ assert.equal(RPG.headTitle(ranked.zoro),'MonthlyTitle');
  assert.equal(reads,1);
  now+=1000;
  await command('equipMonthlyTitle',400);
  assert.equal(reads,2);
- assert.equal(commits,2);
+ assert.equal(commits,4);
  await command('equipPointBadge',400,'rocks');
  await command('equipPointBadge',400,'homecoming');
  const worn=await command('equipPointBadge',200,'ghostIsland');

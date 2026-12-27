@@ -2,7 +2,7 @@
 // Only the welcome message is remembered on this device.
 const MasterUI=(()=>{
  'use strict';
- let selector,picker,visit,chosenBy,announced='',cached=null,qualified=false,sealed=false,showMaster=false;
+ let selector,picker,visit,chosenBy,announced='',cached=null,qualified=false,sealed=false;
  const numerals=['','I','II','III','IV','V'];
  const noticed=new Set();
  const style=document.createElement('style');
@@ -92,6 +92,10 @@ const MasterUI=(()=>{
   const titles=document.createElement('section');
   titles.className='masterSlot titleSlots';
   titles.setAttribute('aria-label','호칭');
+  const selected=RPG.headTitle(c,master);
+  const hint=document.createElement('small');
+  hint.textContent='칭호와 포인트 배지 중 하나만 장착할 수 있습니다.';
+  titles.append(hint);
   function add(name,caption,kind,on){
    const row=document.createElement('div'),info=document.createElement('div');
    const line=document.createElement('b'),detail=document.createElement('small');
@@ -114,13 +118,13 @@ const MasterUI=(()=>{
    b.onclick=()=>act((on?'unequip':'equip')+kind);
    row.append(info,b);titles.append(row);
   }
-  if(master)add('마스터','영구 호칭','MasterTitle',RPG.hasMasterTitle(c));
-  if(place)add('대물왕 '+place+'위','월간 호칭','MonthlyTitle',!!RPG.activeMonthlyTitle(c));
+  if(master)add('마스터','영구 호칭','MasterTitle',selected==='MasterTitle');
+  if(place)add('대물왕 '+place+'위','월간 호칭','MonthlyTitle',selected==='MonthlyTitle');
   if(earned.length){
    const picker=document.createElement('details'),caption=document.createElement('summary');
    picker.className='earnedMarks';
    const field=document.createElement('div'),names=new Map(Array.from(document.getElementById('location')?.options||[],o=>[o.value,o.label]));
-   const worn=earned.includes(c.pointBadge)&&c.pointBadge;
+   const worn=selected==='PointBadge'&&earned.includes(c.pointBadge)&&c.pointBadge;
    if(worn)caption.append(PointBadges.mark(worn,names.get(worn)||worn),' ');
    caption.append('포인트 배지 · '+earned.length+'개');
    if(worn)caption.append(' · 장착 중');
@@ -163,7 +167,6 @@ const MasterUI=(()=>{
   if(cached!==c){
    cached=c;
    qualified=RPG.isMaster(c);sealed=qualified&&RPG.hasPolarSeal(c);
-   showMaster=qualified&&(RPG.hasMasterTitle?.(c)??true);
   }
  }
  function sync(spot,visible,member){
@@ -230,35 +233,33 @@ const MasterUI=(()=>{
   }
   ctx.shadowBlur=0;
  }
- // One 22px slot per mark regardless of character, costume or Roman numeral.
- function headRow(ctx,center,top,master,title,point,time){
-  const size=22,step=size+3,n=+!!master + +!!title + +!!point;
-  const half=(Math.max(1,n)*step-3)/2;
+ // A single centered 22px slot is shared by titles and point badges.
+ function headMark(ctx,center,top,title,point,time){
+  const size=22,half=size/2;
   const screen=ctx.canvas?ctx.canvas.width/Math.abs(ctx.getTransform().a||1):Infinity;
-  const x=Math.max(half+2,Math.min(screen-half-2,center))-half+size/2;
+  const x=Math.max(half+2,Math.min(screen-half-2,center));
   const y=Math.max(2,Math.round(top-size-5)),cy=y+size/2;
-  let at=x+(master?step:0);
   if(title){
    ctx.save();
    const fill=ctx.createLinearGradient(0,y,0,y+size);
    fill.addColorStop(0,'#204568');fill.addColorStop(1,'#08162c');
    ctx.beginPath();
-   for(const [dx,dy] of [[-7,-10],[7,-10],[10,-7],[10,7],[7,10],[-7,10],[-10,7],[-10,-7]])ctx.lineTo(at+dx,cy+dy);
+   for(const [dx,dy] of [[-7,-10],[7,-10],[10,-7],[10,7],[7,10],[-7,10],[-10,7],[-10,-7]])ctx.lineTo(x+dx,cy+dy);
    ctx.closePath();ctx.fillStyle=fill;ctx.fill();
    ctx.strokeStyle='#13111c';ctx.lineWidth=2;ctx.stroke();
    ctx.strokeStyle='#ffcf61';ctx.lineWidth=1;ctx.stroke();
    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 14px Georgia,"Times New Roman",serif';
-   drawRank(ctx,title,at,cy,18,size,time);
-   ctx.restore();at+=step;
-  }
-  if(point)PointBadges.paint(ctx,point,at,cy,size);
+   drawRank(ctx,title,x,cy,18,size,time);
+   ctx.restore();
+  }else if(point)PointBadges.paint(ctx,point,x,cy,size);
   return {x,y,size};
  }
  function draw(ctx,c,p,time,reduced){
   check(c);
-  const rank=RPG.activeMonthlyTitle?.(c)||0;
-  const point=typeof PointBadges!=='undefined'&&c?.pointBadge&&
-   (!c.journalBadges||c.journalBadges.includes(c.pointBadge))?c.pointBadge:'';
+  const selected=RPG.headTitle(c,qualified);
+  const showMaster=selected==='MasterTitle';
+  const rank=selected==='MonthlyTitle'?RPG.monthlyTitlePlace(c):0;
+  const point=selected==='PointBadge'?c.pointBadge:'';
   if(!showMaster&&!rank&&!sealed&&!point)return;
   const [u=.5,chin=0]=BabaArt.headSocket(p)||[];
   let extent=p.bodyHeight;
@@ -268,7 +269,7 @@ const MasterUI=(()=>{
   }
   const top=p.ground-p.lift-extent,t=reduced?0:time;
   const center=p.x+(u-.5)*(p.width||0);
-  const {x,y,size}=headRow(ctx,center,top,showMaster,rank,point,t);
+  const {x,y,size}=headMark(ctx,center,top,rank,point,t);
   if(!showMaster&&!sealed)return;
   const icon=showMaster&&masterSeal(),alpha=ctx.globalAlpha;
   ctx.save();

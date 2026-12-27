@@ -12,8 +12,9 @@ function setup(){
  const nib={createLinearGradient:gradient,createRadialGradient:gradient,stroke(){},fill(){},fillRect(){},
    drawImage(source){assert.equal(source,art);this.loads=(this.loads||0)+1}};
  const document={head:{append(){}},createElement:()=>({getContext:()=>nib})};
- const RPG={isMaster:c=>!!c?.master,hasPolarSeal:c=>c.worn,goods:{overlordHelm:{art:'overlordHelm'}}};
- const env={document,BABA:{assets:{polarSeal:art}},RPG,Path2D:class{}};
+ const model=runInNewContext(read('rpg/model.js')+';RPG');
+ const RPG={headTitle:model.headTitle,monthlyTitlePlace:model.monthlyTitlePlace,isMaster:c=>!!c?.master,hasPolarSeal:c=>c.worn,goods:{overlordHelm:{art:'overlordHelm'}}};
+ const env={PointBadges:{paint:(g,id,x,y,w)=>g.fillText(id,x,y,w)},document,BABA:{assets:{polarSeal:art}},RPG,Path2D:class{}};
  const {MasterUI,BabaArt}=runInNewContext(read('rpg/angler-art.js')+'\n'+read('rpg/souls/master.js')+'\n;({MasterUI,BabaArt})',env);
  const ctx={globalAlpha:.7,save(){this.before=this.globalAlpha},restore(){this.globalAlpha=this.before},
   drawImage(icon,x,y,w,h){marks.push({icon,x,y,w,h,alpha:this.globalAlpha})},
@@ -48,4 +49,27 @@ test('the seal follows the head in standby, four cast frames and landing, includ
   }
  }
  assert.equal(marks.length,42);
+});
+
+test('one centered head mark survives in-place changes while seal sparks stay independent',()=>{
+ const {ctx,marks,draw,ready,stars,BabaArt}=setup();
+ const center=130+(BabaArt.headSocket({hero:'robin',front:true})[0]-.5)*160;
+ ready();
+ const log=[];
+ Object.assign(ctx,{createLinearGradient:()=>({addColorStop(){}}),stroke(){},fillText:(id,x)=>log.push([id,x])});
+ const c={master:true,worn:true,monthlyTitlePlace:3,pointBadge:'ghostIsland'};
+ const check=(expected,m)=>{
+  marks.length=log.length=stars.length=0;
+  draw(c);
+  assert.ok(stars.length>0);assert.equal(marks.length,m);
+  assert.equal(log.length,expected?1:0);
+  if(expected){assert.equal(log[0][0],expected);assert.ok(Math.abs(log[0][1]-center)<.1)}
+ };
+ check('ghostIsland',0);
+ delete c.pointBadge;
+ check('III',0);
+ c.monthlyTitleOff=true;
+ check('',1);
+ c.masterTitleOff=true;
+ check('',0);
 });

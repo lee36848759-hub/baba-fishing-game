@@ -765,12 +765,28 @@ const RPG = (() => {
  // gear changes and never consumes one of the four accessory slots.
  const hasPolarSeal=c=>isMaster(c)&&c.masterSlot!=='off';
  // Title visibility is cosmetic. It does not change the seal or its bonuses.
- const hasMasterTitle=c=>isMaster(c)&&c.masterTitleOff!==true;
  function monthlyTitlePlace(c){
   const place=c?.monthlyTitlePlace;
   return Number.isInteger(place)&&place>=1&&place<=5?place:0;
  }
- const activeMonthlyTitle=c=>c?.monthlyTitleOff===true?0:monthlyTitlePlace(c);
+ // One visible title per character. Older saves could have all three enabled.
+ // A point badge was always picked explicitly, unlike the two default titles.
+ function headTitle(c,qualified){
+  if(!c)return '';
+  if(c.pointBadge&&journalPoints.includes(c.pointBadge)&&
+     (!Array.isArray(c.journalBadges)||c.journalBadges.includes(c.pointBadge)))return 'PointBadge';
+  if(c.monthlyTitleOff!==true&&monthlyTitlePlace(c))return 'MonthlyTitle';
+  if(c.masterTitleOff!==true&&(qualified??isMaster(c)))return 'MasterTitle';
+  return '';
+ }
+ const hasMasterTitle=c=>headTitle(c)==='MasterTitle';
+ const activeMonthlyTitle=c=>headTitle(c,false)==='MonthlyTitle'?monthlyTitlePlace(c):0;
+ function selectHeadTitle(c,kind,point){
+  c.masterTitleOff=kind!=='MasterTitle';
+  c.monthlyTitleOff=kind!=='MonthlyTitle';
+  if(kind==='PointBadge')c.pointBadge=point;
+  else delete c.pointBadge;
+ }
  const summonDate=now=>new Date(now+9*3600000).toISOString().slice(0,10);
  const canSummon=(c,now=Date.now())=>hasPolarSeal(c)&&c.summonDay!==summonDate(now);
  const nasrBounty=20000000;
@@ -2262,25 +2278,17 @@ const RPG = (() => {
    else{c.storedWing=wing;c.wing=null}
    return;
   }
-  if(op==='equipPointBadge'||op==='unequipPointBadge'){
+  if(op==='equipPointBadge'||op==='unequipPointBadge'||op==='equipMasterTitle'||
+     op==='unequipMasterTitle'||op==='equipMonthlyTitle'||op==='unequipMonthlyTitle'){
    if(id!==c.hero)fail('캐릭터를 다시 확인해 주세요.');
-   if(op==='unequipPointBadge')delete c.pointBadge;
-   else{
-    if(!earnedPointBadges(c).includes(slot))fail('해당 포인트의 도감을 완성해야 합니다.');
-    c.pointBadge=slot;
-   }
-   return;
-  }
-  if(op==='equipMasterTitle'||op==='unequipMasterTitle'){
-   if(id!==c.hero)fail('캐릭터를 다시 확인해 주세요.');
-   if(!isMaster(c))fail('Lv.200 달성과 전체 어종도감 완성이 필요합니다.');
-   c.masterTitleOff=op==='unequipMasterTitle';
-   return;
-  }
-  if(op==='equipMonthlyTitle'||op==='unequipMonthlyTitle'){
-   if(id!==c.hero)fail('캐릭터를 다시 확인해 주세요.');
-   if(!monthlyTitlePlace(c))fail('지난달 전체 대물왕 1~5위만 사용할 수 있습니다.');
-   c.monthlyTitleOff=op==='unequipMonthlyTitle';
+   const off=op.startsWith('unequip'),kind=op.slice(off?7:5);
+   if(kind==='MasterTitle'&&!isMaster(c))fail('Lv.200 달성과 전체 어종도감 완성이 필요합니다.');
+   if(kind==='MonthlyTitle'&&!monthlyTitlePlace(c))fail('지난달 전체 대물왕 1~5위만 사용할 수 있습니다.');
+   if(kind==='PointBadge'&&!off&&!earnedPointBadges(c).includes(slot))fail('해당 포인트의 도감을 완성해야 합니다.');
+   // A delayed removal of an old title must not clear a newer choice.
+   if(!off)selectHeadTitle(c,kind,slot);
+   else if(headTitle(c)===kind&&(kind!=='PointBadge'||typeof slot!=='string'||slot===c.pointBadge))
+    selectHeadTitle(c,'');
    return;
   }
   if(op==='returnRosary'||op==='equipSeal'||op==='unequipSeal'){
@@ -3779,5 +3787,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {earnedPointBadges,hasSantaSet,santaSetEffect,landingCoinBonus,autoSoulReady,soulGear,soulRules,soulSet,soulForm,soulSetEffect,isMaster,hasPolarSeal,canSummon,homeBosses,nasrBounty,hasNasrNecklace,queenMirror,rolledGear,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,counterGuardCapPercent,counterSummary,blocksCounter,harborRaceSeconds,harborDuelXp,harborBeltChance,witchFragmentChance,machineHeartChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,oceanCompassChance,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,ownedWing,activeWing,canReselectWing,hasMasterTitle,monthlyTitlePlace,activeMonthlyTitle,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,instantLandGrades,instantLandCap,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,reelPerformance,wearMultiplier,scaledWear,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {headTitle,earnedPointBadges,hasSantaSet,santaSetEffect,landingCoinBonus,autoSoulReady,soulGear,soulRules,soulSet,soulForm,soulSetEffect,isMaster,hasPolarSeal,canSummon,homeBosses,nasrBounty,hasNasrNecklace,queenMirror,rolledGear,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,counterGuardCapPercent,counterSummary,blocksCounter,harborRaceSeconds,harborDuelXp,harborBeltChance,witchFragmentChance,machineHeartChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,oceanCompassChance,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,ownedWing,activeWing,canReselectWing,hasMasterTitle,monthlyTitlePlace,activeMonthlyTitle,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,instantLandGrades,instantLandCap,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,reelPerformance,wearMultiplier,scaledWear,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

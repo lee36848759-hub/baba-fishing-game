@@ -892,7 +892,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=keypad-34"></script><script src="rpg/model.js?v=mega-instant-21"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=mega-instant-21"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=soul-auto-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=keypad-34"></script><script src="rpg/model.js?v=one-title-1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=mega-instant-21"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=soul-auto-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -949,7 +949,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
 <script src="rpg/souls/scene.js?v=1"></script>
 <script src="rpg/souls/outfit.js?v=shared-poses-1"></script>
 <script src="rpg/glacier/outfit.js?v=wardrobe-match-2"></script>
-<script src="rpg/souls/master.js?v=spirits-1"></script>
+<script src="rpg/souls/master.js?v=one-title-1"></script>
 <script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/'+Math.max(remaining,formatTripQuota.limit||20)+'회';}
 
@@ -1892,7 +1892,7 @@ const BABA = (() => {
    wingLayer.dataset.mount=wingKey;
   }
   actor.parentElement.dataset.hero=c.hero;
-  actor.parentElement.classList.toggle('withMasterSeal',RPG.hasMasterTitle(c)||!!RPG.activeMonthlyTitle(c)||!!c.pointBadge);
+  actor.parentElement.classList.toggle('withMasterSeal',!!RPG.headTitle(c));
   setHeroImage(actor,c,'rpg/front/'+c.hero+'.webp?v=grip2',true);
  }
  scheduleTackle();box.replaceChildren();tabs.replaceChildren();box.classList.toggle('displayCase',section==='bag'&&!!c);box.classList.toggle('heroPicker',section==='crew'&&(!c||picker||!!testPlay));
@@ -2772,7 +2772,7 @@ async function gameApi(action,extra={}){
     throw Error('출조와 저장을 마친 뒤 캐릭터를 바꿔 주세요.');
   if(action==='rpg'&&extra.op==='testEquip'&&(!BABA.testPlay||!BABA.canSwitchPreset()||BABA.bagBusy()))
     throw Error('관리자 테스트 대기 화면에서 장비를 선택해 주세요.');
-  if(action==='rpg'&&['switchPreset','equipWing','unequipWing','equipMasterTitle','unequipMasterTitle','equipMonthlyTitle','unequipMonthlyTitle'].includes(extra.op)&&!BABA.canSwitchPreset())
+  if(action==='rpg'&&['switchPreset','equipWing','unequipWing','equipMasterTitle','unequipMasterTitle','equipMonthlyTitle','unequipMonthlyTitle','equipPointBadge','unequipPointBadge'].includes(extra.op)&&!BABA.canSwitchPreset())
     throw Error('출조 중에는 장비 설정을 바꿀 수 없습니다.');
   try{
     const result=await BABA.request(action,extra,async()=>postGame({...extra,titleHudVersion:1,xpCurveVersion:RPG.xpCurveVersion,expectedHero:(action==='port'||(action==='market'&&extra.op==='auctionBid')||(action==='rpg'&&['forge','sellForgeStone','buyPet','buyPetFood','equipPet','unequipPet','kuwaStart','kuwaFinish','kuwaExchange','witchCraft','scientistCraft','volcanoCraft','canalCraft','claimNasr'].includes(extra.op)))?extra.expectedHero:BABA.hero()?.hero??null,action,sessionToken:await getSession()}));
