@@ -3,6 +3,7 @@
 const NasrScene=(()=>{
  let sea,bow,octopus,cloth;
  function preload(){
+  if(typeof NasrCombat!=='undefined')NasrCombat.preload?.();
   sea??=BabaArt.image('rpg/nasr/sea.webp');
   bow??=BabaArt.image('rpg/nasr/bow.webp');
   octopus??=BabaArt.image('rpg/nasr/zahhak.webp');
