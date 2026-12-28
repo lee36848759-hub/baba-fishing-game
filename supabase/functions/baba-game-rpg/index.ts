@@ -6390,30 +6390,39 @@ function wallTickHP(dt){
 function wallStrength(){
   return playerHealth<=playerMaxHealth*.5?.75:1;
 }
+ let hp=10000,deathReady=0;
  const cache=new Map();
  function step(mask){
-  if(done||![0,1,2,4,5,6].includes(mask))throw Error('INVALID_CONTROL');
+  if(done||![0,1,2,4,5,6].includes(mask)||((mask&4)&&charge<cd))throw Error('INVALID_CONTROL');
   frame++;
   const age=frame-150,cycle=age%335,drag=!!(mask&2),wind=!!(mask&1);
-  let rush=false,tier=0;
+  let rush=false,tier=0,impact='',damage=0;
+  function hit(kind,power){
+   impact=kind;damage=Math.min(hp,Math.round(power));hp-=damage;
+  }
   if(age>0){
    const state=(cycle>=100&&cycle<170?1:0)+(energy===0?2:0);
    if(!cache.has(state))cache.set(state,[RPG.fightStats(c,assignedCatch,!!(state&1),energy),RPG.stats(c,assignedCatch,energy)]);
    const [f,b]=cache.get(state);
-   if((mask&4)&&charge>=cd){
+   if(mask&4){
     charge=0;wallSpendHP(1.25);
     const blessed=kit.maxReady;kit.maxReady=false;
-    if(blessed||rng()>=f.hookMiss){
+    if(blessed||rng()>=Math.min(.32,f.hookMiss)){
      tier=blessed?15:RPG.hookTier(c,false,rng,false,false,false,pet,undefined,assignedCatch.petLevel??1,false,1);
      wallFishHP(tier===15?2.75:2.5);
-     const factor=tier===15?Math.max(1,f.keeperMaxRecovery||1)*(rng()<(kit.canal?.strike||0)?2:1):1;
-     const amount=wallStrength()*RPG.rodHookRatio(c)*RPG.powerHookGrowth(c)*124*(f.hookMin+(f.hookMax-f.hookMin)*tier/15)*factor;
-     dist-=Math.min(Math.max(0,dist-2),amount);
-     if(tier===15&&rng()<f.powerHookStunChance)stun=age+Math.round(f.powerStunSeconds*50);
+     const max=tier===15;
+     const death=max&&age>=deathReady&&rng()<Math.min(.18,f.instantLandChance);
+     const shock=max&&!death&&rng()<f.powerHookStunChance;
+     const factor=max?Math.max(1,f.keeperMaxRecovery||1)*(rng()<(kit.canal?.strike||0)?2:1):1;
+     const force=RPG.rodHookRatio(c)*RPG.powerHookGrowth(c)*factor*(f.hookMin+(f.hookMax-f.hookMin)*tier/15)/(max?.09085:.062);
+     const scale=Math.min(1.3,Math.max(.8,Math.sqrt(force)))*(.6+.4*wallStrength());
+     if(death){hit('DEATH',Math.min(1800,1500*scale));deathReady=age+1000}
+     else if(shock){hit('스턴',900*scale);stun=age+Math.min(125,Math.max(75,Math.round(f.powerStunSeconds*50)))}
+     else hit(max?'MAX':'후킹',(max?700:250)*scale);
     }
    }
    charge=Math.min(cd,charge+.02);
-   if(cycle===50&&c.jig==='devilJig'&&age>335&&rng()<.10)stun=age+250;
+   if(!tier&&cycle===50&&c.jig==='devilJig'&&age>335&&age>=stun&&rng()<.10){hit('스턴',900);stun=age+100}
    rush=cycle>=50&&cycle<100&&age>=stun;
    wallSpendHP(((rush?2:.3)+(drag?.2:0))*.02);
    wallFishHP((rush?2.4:.3)*.02);
@@ -6424,43 +6433,44 @@ function wallStrength(){
    const d=rush?(drag?-24*f.drag:rate)+(wind?rate*.72:0):drag?-25*f.drag:(36+(5*p+4*wave)*strength-tension)*.45;
    tension=age<stun?0:Math.max(0,tension+d*.02*(!wind&&!drag&&d>0?f.holdTension:1));
    if(rush)dist+=pull*(drag?(.88+f.load*.14)*f.line*f.dragDistance:.20)*.02*.72;
-   if(wind&&frame>=next){
+   if(!damage&&wind&&frame>=next){
     next=frame+20;wallSpendHP(1);
-    if(rng()>=f.reelMiss){
-     dist-=b.wind*f.reel*wallStrength()*5.9/(.85+p*.39)*(energy===0?1.27:1)*(rush?.25:1)*(tension>83?.46:1);
+    if(rng()>=Math.min(.22,f.reelMiss)){
+     const speed=Math.min(1.65,b.wind*f.reel)*(.6+.4*wallStrength());
+     hit('릴링',36*speed*(energy===0?1.12:1)*(rush?.25:1)*(tension>83?.46:1));
      if(age>=stun)tension+=Math.max(1,2+p*1.65)*f.tension*(rush?f.rushTension*force:1);
      wallFishHP(2);
     }
    }
+   if(damage)dist=Math.max(2,dist-damage*.011);
    wallTickHP(.02);
    if(tension>=100&&!kit.rewindUsed&&RPG.witchSet(c)){kit.rewindUsed=true;tension=30;stun=age+100}
   }
   if(!Number.isFinite(dist+tension+playerHealth+energy+charge))throw Error('INVALID_STATS');
-  const won=dist<=0&&tension<100;
+  const won=hp===0&&tension<100&&dist<124;
   done=won||tension>=100||dist>=124||age>=9000;
-  return {frame,dist,tension,energy,playerHealth,charge,rush,tier,done,won,ms:age*20};
+  return {frame,hp,impact,damage,dist,tension,energy,playerHealth,charge,rush,tier,done,won,ms:age*20};
  }
  return step;
 }
 async function wallService(db,member,input){
  const {op,id,inputs,request}=input;
- const fields={board:[],begin:['request'],checkpoint:['id','inputs'],finish:['id','inputs'],cancel:['id']};
+ const fields={board:[],begin:['request','equipment'],checkpoint:['id','inputs'],finish:['id','inputs'],cancel:['id']};
  if(input.version!==5||!Object.hasOwn(fields,op)||Object.keys(input).some(k=>!['action','version','sessionToken','op',...fields[op]].includes(k)))throw Error('request');
  if(op!=='board'&&!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(op==='begin'?request:id))throw Error('id');
  const call=async (kind,p)=>{
-  const {data,error}=await db.rpc('baba_wall_v1',{m:member.id,op:kind,p});
+  const {data,error}=await db.rpc('baba_wall_v2',{m:member.id,op:kind,p});
   if(error)throw Error('state');
   return data;
  };
  if(op==='board'||op==='cancel')return call(op,{id});
  if(op==='begin'){
-  const ticket=await call(op,{request,nickname:member.nickname});
-  if(ticket.practice)return ticket;
-  try{
-   if(RPG.fishingLock(ticket.hero))throw Error('locked');
-   wallEngine(ticket.hero,ticket.seed);
-   return ticket;
-  }catch(e){await call('cancel',{id:ticket.id});throw e}
+  const {hero}=await call('prepare',{});
+  if(RPG.fishingLock(hero)||JSON.stringify(input.equipment)!==JSON.stringify(['hero','rod','reel','jig','xp'].map(k=>hero[k])))throw Error('gear');
+  wallEngine(hero,1)(0);
+  const ticket=await call(op,{request,nickname:member.nickname,hero});
+  if(ticket.practice)ticket.hero=hero;
+  return ticket;
  }
  if(!Array.isArray(inputs)||inputs.length<151||inputs.length>9150||inputs.some(i=>![0,1,2,4,5,6].includes(i)))throw Error('controls');
  const hex=inputs.map(i=>'0'+i).join('');
