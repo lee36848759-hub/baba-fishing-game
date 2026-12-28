@@ -5709,7 +5709,7 @@ const seaAudio=(()=>{
  return {cue,stop,landed,danger,sync,silence};
 })();
 
-// Each encounter has one non-looping entrance, including consecutive castle knights.
+// One looping track per active boss. Pause preserves the playhead.
 const bossMusic=(()=>{
  const files={
   "대왕뱀장어": "01_eel",
@@ -5740,60 +5740,109 @@ const bossMusic=(()=>{
   "거대 바다뱀": "24_sea-serpent",
   "심해의 폭군 자하크": "25_zahhak"
 };
- let current=null,buffer=null,loading=null;
+ // Active regions in seconds, measured from the original 25 OGG cues.
+ // Play the opening once, then wrap to the sample following the blended head.
+ const regions=[[0.0, 4.72], [0.11, 8.97], [0.06, 9.67], [0.0, 7.07], [0.01, 9.27], [0.0, 5.47], [0.0, 5.87], [0.0, 5.47], [0.06, 6.37], [0.0, 5.87], [0.06, 5.47], [0.01, 5.82], [0.11, 5.27], [0.06, 8.92], [0.0, 7.92], [0.01, 3.62], [0.01, 5.07], [0.0, 6.52], [0.11, 5.62], [1.01, 7.12], [0.0, 5.22], [0.06, 4.42], [0.11, 5.72], [0.0, 9.07], [0.16, 6.27]];
+ function seam(file,data){
+  const [first,last]=regions[Number(file.slice(0,2))-1],rate=data.sampleRate;
+  const start=Math.round(first*rate),end=Math.min(data.length,Math.round(last*rate));
+  const n=Math.round(.44*rate);
+  if(end-start<2*n)throw Error('Incomplete boss audio');
+  for(let c=0;c<data.numberOfChannels;c++){
+   const samples=data.getChannelData(c);
+   for(let i=0;i<n;i++){
+    const x=i/(n-1),mix=x*x*(3-2*x);
+    samples[end-n+i]=samples[end-n+i]*(1-mix)+samples[start+i]*mix;
+   }
+  }
+  return {data,start:start/rate,from:(start+n)/rate,end:end/rate};
+ }
+ let current=null,buffer=null,loading=null,precast=null,away=false,tail=null;
  function prepare(file){
-  if(buffer?.file===file)return Promise.resolve(buffer.data);
+  if(buffer?.file===file)return Promise.resolve(buffer.clip);
   if(loading?.file===file)return loading.promise;
-  const entry={file};
+  loading?.controller.abort();
+  const controller=new AbortController(),entry={file,controller};
   loading=entry;
-  entry.promise=fetch('rpg/boss-audio/'+file+'.ogg').then(r=>{
+  let timer;
+  const deadline=new Promise(resolve=>{
+   timer=setTimeout(()=>{controller.abort();resolve(null)},8000);
+  });
+  const read=async()=>{
+   const r=await fetch('rpg/boss-audio/'+file+'.ogg',{signal:controller.signal});
    if(!r.ok)throw Error('Boss cue unavailable');
-   return r.arrayBuffer();
-  }).then(bytes=>audio.decodeAudioData(bytes)).then(data=>{
-   if(loading===entry)buffer={file,data};
-   return data;
-  }).catch(()=>null).finally(()=>{if(loading===entry)loading=null});
+   const data=await audio.decodeAudioData(await r.arrayBuffer());
+   return controller.signal.aborted?null:seam(file,data);
+  };
+  entry.promise=Promise.race([read(),deadline]).catch(()=>null).then(clip=>{
+   clearTimeout(timer);
+   if(loading===entry){
+    if(clip)buffer={file,clip};
+    loading=null;
+   }
+   return clip;
+  });
   return entry.promise;
  }
- function stop(){
-  if(current?.node){
-   current.offset+=Math.max(0,audio.currentTime-current.start);
-   current.node.onended=null;
-   current.node.stop();current.node.disconnect();current.node=null;
+ const enabled=()=>soundOn&&!away&&!document.hidden&&!fishingPaused&&audio&&musicGain;
+ function cutTail(){
+  if(!tail)return;
+  tail.node.onended=null;tail.node.stop();tail.node.disconnect();tail.gain.disconnect();tail=null;
+ }
+ function stop(fade=false){
+  if(!fade)cutTail();
+  if(!current?.node)return;
+  const {node,gain,clip}=current,now=audio.currentTime;
+  const at=current.offset+Math.max(0,now-current.started);
+  current.offset=at<clip.end?at:clip.from+(at-clip.end)%(clip.end-clip.from);
+  current.node=current.gain=null;
+  if(fade&&audio.state==='running'){
+   cutTail();tail={node,gain};
+   gain.gain.cancelScheduledValues(now);
+   gain.gain.setValueAtTime(Math.min(1,(now-current.started)/.012),now);
+   gain.gain.linearRampToValueAtTime(0,now+.065);
+   node.onended=()=>{node.disconnect();gain.disconnect();if(tail?.node===node)tail=null};
+   node.stop(now+.066);
+  }else{
+   node.onended=null;node.stop();node.disconnect();gain.disconnect();
   }
  }
  function sync(){
   const f=assignedCatch;
   const file=f?.boss&&Object.hasOwn(files,f.name)&&files[f.name];
   const active=phase==='fight'&&file;
-  if(current&&(!active||current.f!==f||current.file!==file)){stop();current=null}
-  if(!soundOn||document.hidden||fishingPaused||!audio||!musicGain){stop();return}
+  if(current&&(!active||current.file!==file)){stop(!!enabled());current=null}
+  if(!enabled()){stop();return}
   if(!active){
-   if(file&&(phase==='waiting'||phase==='bite')&&buffer?.file!==file&&!loading&&precast!==f){
+   if(file&&(phase==='waiting'||phase==='bite')&&precast!==f){
     precast=f;prepare(file);
    }
    return;
   }
-  if(!current)current={f,file,offset:0};
+  if(!current)current={file,offset:null,retry:0,failures:0};
   const cue=current;
-  if(cue.node||cue.done||cue.pending)return;
+  if(cue.node||cue.pending||performance.now()<cue.retry)return;
   cue.pending=true;
-  prepare(file).then(data=>{
-   cue.pending=false;
-   if(current!==cue||phase!=='fight'||assignedCatch!==f||!soundOn||document.hidden||fishingPaused)return;
-   if(!data||cue.offset>=data.duration){cue.done=true;return}
-   const node=audio.createBufferSource();
-   node.buffer=data;node.connect(musicGain);
-   cue.node=node;cue.start=audio.currentTime;
-   node.onended=()=>{node.disconnect();cue.node=null;cue.done=true};
-   node.start(0,cue.offset);
-  });
+  prepare(file).then(clip=>{
+   if(current!==cue||!enabled()||phase!=='fight'||!assignedCatch?.boss||files[assignedCatch.name]!==file)return;
+   if(!clip)throw Error('Boss audio unavailable');
+   cutTail();
+   const node=audio.createBufferSource(),gain=audio.createGain(),now=audio.currentTime;
+   node.buffer=clip.data;node.loop=true;node.loopStart=clip.from;node.loopEnd=clip.end;
+   node.connect(gain);gain.connect(musicGain);
+   gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(1,now+.012);
+   cue.clip=clip;cue.offset??=clip.start;cue.started=now;
+   node.onended=()=>{node.disconnect();gain.disconnect();if(cue.node===node)cue.node=cue.gain=null};
+   try{node.start(0,cue.offset)}catch(e){node.disconnect();gain.disconnect();throw e}
+   cue.node=node;cue.gain=gain;cue.failures=0;
+  }).catch(()=>{
+   cue.retry=performance.now()+Math.min(15000,750*2**Math.min(5,cue.failures++));
+  }).finally(()=>{cue.pending=false});
  }
- let precast=null;
- window.addEventListener('pagehide',stop);
+ window.addEventListener('pagehide',()=>{away=true;stop()});
+ window.addEventListener('pageshow',()=>{away=false;sync()});
  return {sync};
-})();
-function syncHarborMusic(){
+})();function syncHarborMusic(){
  seaAudio.sync();
  if(typeof bossMusic!=='undefined')bossMusic.sync();
  if(!soundOn||phase!=='menu'||document.hidden){harborMusic.pause();return}
