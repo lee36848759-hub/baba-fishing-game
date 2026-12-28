@@ -6158,9 +6158,21 @@ const bossMusic=(()=>{
    timer=setTimeout(()=>{controller.abort();resolve(null)},8000);
   });
   const read=async()=>{
-   const r=await fetch(file===ultra?'rpg/audio/ultra-chase.ogg?v=55':'rpg/boss-audio/'+file+'.ogg',{signal:controller.signal});
-   if(!r.ok)throw Error('Boss cue unavailable');
-   const data=await audio.decodeAudioData(await r.arrayBuffer());
+   const decode=async path=>{
+    const r=await fetch(path,{signal:controller.signal});
+    if(!r.ok)throw Error('Boss cue unavailable');
+    return audio.decodeAudioData(await r.arrayBuffer());
+   };
+   const path='rpg/boss-audio/'+file;
+   let data;
+   if(file===ultra)data=await decode('rpg/audio/ultra-chase.ogg?v=55');
+   else{
+    try{data=await decode(path+'.ogg')}
+    catch(e){
+     if(controller.signal.aborted||e.name!=='EncodingError')throw e;
+     data=await decode(path+'.mp3');
+    }
+   }
    return controller.signal.aborted?null:seam(file,data);
   };
   entry.promise=Promise.race([read(),deadline]).catch(()=>null).then(clip=>{
