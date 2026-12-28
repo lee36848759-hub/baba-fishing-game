@@ -6323,6 +6323,162 @@ async function previousRankTitle(db,memberId,month){
   return {month:source,place:0};
 }
 
+// One deterministic wall fight. Inputs are sampled every 20 ms on both ends.
+function wallEngine(c,seed){
+ const pet=RPG.readyPet(c),bread=RPG.specialtyBread(c);
+ const assignedCatch={hero:c.hero,castRod:c.rod,castReel:c.reel,castRodCondition:c.condition?.rod??100,
+  castReelCondition:c.condition?.reel??100,meal:c.meal?.left>0?c.meal.id:null,pet,petLevel:pet?RPG.petLevel(c,pet):null,
+  powerBread:bread==='power'&&RPG.buffTrips(c,'power')>0,luckyBread:bread==='luck'&&RPG.buffTrips(c,'luck')>0,
+  name:'황금 물고기',loc:'tradeHarbor',tug:true,harborStage:3,kg:91,cm:182,healthKit:RPG.healthEquipment(c)};
+ const kit=assignedCatch.healthKit,playerMaxHealth=RPG.stats(c,assignedCatch).maxHealth,cd=RPG.powerHookCooldown(c);
+ let playerHealth=playerMaxHealth,energy=100,dist=62,tension=28,charge=0,next=0,frame=0,stun=0,done=false;
+ const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const notice=()=>{},fishEndurance=1;
+ const wallEnergyLoss=.42;
+function wallFishHP(amount){
+  energy=Math.max(0,energy-amount*wallEnergyLoss/fishEndurance);
+}
+const wallLoss=1.54;
+function wallSpendHP(effort,fixedLoss=0){
+  const before=playerHealth,kit=assignedCatch.healthKit;
+  playerHealth=Math.max(0,before-(effort*wallLoss+fixedLoss)*(kit?.snowSaver?.9:1));
+  if(kit?.snowRecovery&&before>playerMaxHealth*.5&&playerHealth<=playerMaxHealth*.5){
+    kit.snowRecovery=false;
+    playerHealth=Math.min(playerMaxHealth,playerHealth+playerMaxHealth*.3);
+    notice('설원 하의 · 최대 체력의 30% 회복',1.5);
+    return;
+  }
+  if(!kit)return;
+  if(kit.poseidonGuard&&before>playerMaxHealth*.3&&playerHealth<=playerMaxHealth*.3){
+    kit.poseidonGuard=false;
+    playerHealth=Math.min(playerMaxHealth,playerHealth+playerMaxHealth*.5);
+    notice('해신의 가호 · 최대 체력의 50% 회복',1.8);
+    return;
+  }
+  if(kit.canal?.blessing>0&&before>playerMaxHealth*.3&&playerHealth<=playerMaxHealth*.3){
+    const heal=kit.canal.blessing;
+    kit.canal.blessing=0;
+    playerHealth=Math.min(playerMaxHealth,playerHealth+playerMaxHealth*heal);
+    notice('진주의 축복 · 최대 체력의 '+Number((heal*100).toFixed(2))+'% 회복',1.5);
+    return;
+  }
+  if(kit.nectar&&before>playerMaxHealth*.5&&playerHealth<=playerMaxHealth*.5){
+    kit.nectar=false;
+    if(rng()<kit.nectarChance){
+      playerHealth=Math.min(playerMaxHealth,playerHealth+kit.nectarHeal/100*playerMaxHealth);
+      notice('넥타르 · 최대 체력의 '+kit.nectarHeal+'% 회복',1.2);
+    }
+  }
+  if(kit.hebeAttemptsLeft>0&&before>playerMaxHealth*.3&&playerHealth<=playerMaxHealth*.3){
+    kit.hebeAttemptsLeft--;
+    if(rng()<kit.hebeChance){
+      playerHealth=Math.min(playerMaxHealth,playerHealth+kit.hebeHeal/100*playerMaxHealth);
+      kit.maxReady=true;
+      notice('헤베의 축복 · 최대 체력의 '+kit.hebeHeal+'% 회복 · 다음 파워후킹 확정 MAX',1.5);
+    }
+  }
+}
+function wallTickHP(dt){
+  const kit=assignedCatch.healthKit;
+  if(!kit)return;
+  kit.elapsed+=dt;
+  let heal=0;
+  while(kit.elapsed+1e-8>=kit.next10){heal+=kit.heal10;kit.next10+=10;}
+  while(kit.elapsed+1e-8>=kit.next15){heal+=kit.heal15;kit.next15+=15;}
+  if(heal)playerHealth=Math.min(playerMaxHealth,playerHealth+heal);
+}
+function wallStrength(){
+  return playerHealth<=playerMaxHealth*.5?.75:1;
+}
+ const cache=new Map();
+ function step(mask){
+  if(done||![0,1,2,4,5,6].includes(mask))throw Error('INVALID_CONTROL');
+  frame++;
+  const age=frame-150,cycle=age%335,drag=!!(mask&2),wind=!!(mask&1);
+  let rush=false,tier=0;
+  if(age>0){
+   const state=(cycle>=100&&cycle<170?1:0)+(energy===0?2:0);
+   if(!cache.has(state))cache.set(state,[RPG.fightStats(c,assignedCatch,!!(state&1),energy),RPG.stats(c,assignedCatch,energy)]);
+   const [f,b]=cache.get(state);
+   if((mask&4)&&charge>=cd){
+    charge=0;wallSpendHP(1.25);
+    const blessed=kit.maxReady;kit.maxReady=false;
+    if(blessed||rng()>=f.hookMiss){
+     tier=blessed?15:RPG.hookTier(c,false,rng,false,false,false,pet,undefined,assignedCatch.petLevel??1,false,1);
+     wallFishHP(tier===15?2.75:2.5);
+     const factor=tier===15?Math.max(1,f.keeperMaxRecovery||1)*(rng()<(kit.canal?.strike||0)?2:1):1;
+     const amount=wallStrength()*RPG.rodHookRatio(c)*RPG.powerHookGrowth(c)*124*(f.hookMin+(f.hookMax-f.hookMin)*tier/15)*factor;
+     dist-=Math.min(Math.max(0,dist-2),amount);
+     if(tier===15&&rng()<f.powerHookStunChance)stun=age+Math.round(f.powerStunSeconds*50);
+    }
+   }
+   charge=Math.min(cd,charge+.02);
+   if(cycle===50&&c.jig==='devilJig'&&age>335&&rng()<.10)stun=age+250;
+   rush=cycle>=50&&cycle<100&&age>=stun;
+   wallSpendHP(((rush?2:.3)+(drag?.2:0))*.02);
+   wallFishHP((rush?2.4:.3)*.02);
+   const p=3.9*1.35+f.load*.95,wave=(Math.sin(frame*.02*2.6)+1)/2,strength=energy===0?.6:1;
+   const force=rush?.48*(age<100?1-(kit.canal?.firstRush||0):1):1;
+   const pull=(.45+wave*.6+.77)*p*strength*force;
+   const rate=(20+8*p)*f.rush*strength*f.rushTension*force;
+   const d=rush?(drag?-24*f.drag:rate)+(wind?rate*.72:0):drag?-25*f.drag:(36+(5*p+4*wave)*strength-tension)*.45;
+   tension=age<stun?0:Math.max(0,tension+d*.02*(!wind&&!drag&&d>0?f.holdTension:1));
+   if(rush)dist+=pull*(drag?(.88+f.load*.14)*f.line*f.dragDistance:.20)*.02*.72;
+   if(wind&&frame>=next){
+    next=frame+20;wallSpendHP(1);
+    if(rng()>=f.reelMiss){
+     dist-=b.wind*f.reel*wallStrength()*5.9/(.85+p*.39)*(energy===0?1.27:1)*(rush?.25:1)*(tension>83?.46:1);
+     if(age>=stun)tension+=Math.max(1,2+p*1.65)*f.tension*(rush?f.rushTension*force:1);
+     wallFishHP(2);
+    }
+   }
+   wallTickHP(.02);
+   if(tension>=100&&!kit.rewindUsed&&RPG.witchSet(c)){kit.rewindUsed=true;tension=30;stun=age+100}
+  }
+  if(!Number.isFinite(dist+tension+playerHealth+energy+charge))throw Error('INVALID_STATS');
+  const won=dist<=0&&tension<100;
+  done=won||tension>=100||dist>=124||age>=9000;
+  return {frame,dist,tension,energy,playerHealth,charge,rush,tier,done,won,ms:age*20};
+ }
+ return step;
+}
+async function wallService(db,member,input){
+ const {op,id,inputs,request}=input;
+ const fields={board:[],begin:['request'],checkpoint:['id','inputs'],finish:['id','inputs'],cancel:['id']};
+ if(input.version!==5||!Object.hasOwn(fields,op)||Object.keys(input).some(k=>!['action','version','sessionToken','op',...fields[op]].includes(k)))throw Error('request');
+ if(op!=='board'&&!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(op==='begin'?request:id))throw Error('id');
+ const call=async (kind,p)=>{
+  const {data,error}=await db.rpc('baba_wall_v1',{m:member.id,op:kind,p});
+  if(error)throw Error('state');
+  return data;
+ };
+ if(op==='board'||op==='cancel')return call(op,{id});
+ if(op==='begin'){
+  const ticket=await call(op,{request,nickname:member.nickname});
+  if(ticket.practice)return ticket;
+  try{
+   if(RPG.fishingLock(ticket.hero))throw Error('locked');
+   wallEngine(ticket.hero,ticket.seed);
+   return ticket;
+  }catch(e){await call('cancel',{id:ticket.id});throw e}
+ }
+ if(!Array.isArray(inputs)||inputs.length<151||inputs.length>9150||inputs.some(i=>![0,1,2,4,5,6].includes(i)))throw Error('controls');
+ const hex=inputs.map(i=>'0'+i).join('');
+ if(op==='checkpoint')return call(op,{id,hex});
+ const ticket=await call('claim',{id,hex});
+ if(ticket.ms)return ticket;
+ if(ticket.practice)throw Error('closed');
+ let success=false;
+ try{
+  const step=wallEngine(ticket.hero,ticket.seed);let state;
+  for(const i of inputs)state=step(i);
+  success=state.won;
+ }catch{}
+ const result=await call('resolve',{id,success});
+ if(!result.ms)throw Error('invalid');
+ return result;
+}
+
 Deno.serve(async req => {
   if(req.headers.get('upgrade')?.toLowerCase()==='websocket')return response({error:'RAID_ENDPOINT_MOVED'},410);
   if (req.method === 'OPTIONS') return new Response(null, {status: 204, headers: cors});
@@ -6359,6 +6515,10 @@ Deno.serve(async req => {
     const db = createClient(url, secret, {auth: {persistSession: false, autoRefreshToken: false}});
     const day = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
     const month = day.slice(0, 7);
+    if(action==='wall'){
+      try{return response({ok:true,...await wallService(db,member,input)})}
+      catch{return response({error:'도전 상태를 확인할 수 없습니다. 진행 중인 시도는 최대 210초 뒤 만료됩니다.'},409)}
+    }
     if(['adminTripSettings','adminTripTimes','adminTripAppointment'].includes(action)){
       if(action==='adminTripTimes'){
         const times=input.times;

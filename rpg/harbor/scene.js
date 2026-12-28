@@ -327,5 +327,5 @@ const HarborScene=(()=>{
   c.restore();
   return view;
  }
- return {preload,ready,draw};
+ return {preload,ready,draw,wallView:roadstead};
 })();
