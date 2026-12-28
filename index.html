@@ -963,6 +963,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
 <script src="rpg/souls/scene.js?v=1"></script>
 <script src="rpg/souls/outfit.js?v=shared-poses-1"></script>
 <script src="rpg/glacier/outfit.js?v=wardrobe-match-2"></script>
+<script src="rpg/quest-audio.js?v=harbor-1"></script>
 <script src="rpg/souls/master.js?v=one-title-1"></script>
 <script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/'+Math.max(remaining,formatTripQuota.limit||20)+'회';}
@@ -5545,7 +5546,7 @@ let audio=null,lastTick=0,splashes=[],bitePulse=0;try{
 const harborMusic=new Audio();
 harborMusic.loop=true;
 harborMusic.preload='none';
-harborMusic.src='rpg/audio/harbor-quintet.mp3';
+harborMusic.src='rpg/audio/harbor-quintet-remaster.mp3';
 const bgmSlider=$('bgmVolume'),bgmKey='baba.bgm.volume';
 let musicGain=null;
 try{
@@ -5593,6 +5594,9 @@ function syncHarborMusic(){
 }
 document.addEventListener('click',unlockBgm);
 document.addEventListener('keydown',unlockBgm);
+window.addEventListener('DOMContentLoaded',()=>window.installQuestAudio?.({
+ getAudio:()=>audio,getMusicGain:()=>musicGain,enabled:()=>soundOn&&!fishingPaused,bgmSlider
+}),{once:true});
 $('location').addEventListener('change',event=>{
  if(thunderVoice&&thunderVoice.location!==event.target.value)stopThunder();
  if(stormWater(event.target.value))unlockBgm();
