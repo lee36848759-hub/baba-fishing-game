@@ -5586,7 +5586,92 @@ bgmSlider.addEventListener('input',()=>{
  unlockBgm();
 });
 let musicPending=false;
+// Each encounter has one non-looping entrance, including consecutive castle knights.
+const bossMusic=(()=>{
+ const files={
+  "대왕뱀장어": "01_eel",
+  "대왕붕장어": "01_eel",
+  "대왕돌돔": "02_rock-bream",
+  "대왕돗돔": "03_giant-grouper",
+  "폭풍돛새치": "04_storm-sailfish",
+  "크라켄": "05_kraken",
+  "스킬라": "06_scylla",
+  "글라우코스": "07_glaucus",
+  "심연의 장갑상어": "08_armored-shark",
+  "왕좌의 백철갑상어": "09_white-shark",
+  "왕좌의 백상아리": "09_white-shark",
+  "등대지기 대왕곰치": "10_lighthouse-moray",
+  "성문지기 백각일각고래": "11_white-horn",
+  "몽환섬지기": "12_dream-guardian",
+  "검은 해마": "13_black-seahorse",
+  "포세이돈": "14_poseidon",
+  "해적선장": "15_ghost-captain",
+  "유리 고래": "16_glass-whale",
+  "라울": "17_raoul",
+  "뮤즈": "18_muse",
+  "범고래": "19_orca",
+  "흰긴수염고래": "20_blue-whale",
+  "포식왕 모비돈": "21_mobidon",
+  "화산왕 이그니온": "22_ignion",
+  "미스터 로빈슨": "23_robinson",
+  "거대 바다뱀": "24_sea-serpent",
+  "심해의 폭군 자하크": "25_zahhak"
+};
+ let current=null,buffer=null,loading=null;
+ function prepare(file){
+  if(buffer?.file===file)return Promise.resolve(buffer.data);
+  if(loading?.file===file)return loading.promise;
+  const entry={file};
+  loading=entry;
+  entry.promise=fetch('rpg/boss-audio/'+file+'.ogg').then(r=>{
+   if(!r.ok)throw Error('Boss cue unavailable');
+   return r.arrayBuffer();
+  }).then(bytes=>audio.decodeAudioData(bytes)).then(data=>{
+   if(loading===entry)buffer={file,data};
+   return data;
+  }).catch(()=>null).finally(()=>{if(loading===entry)loading=null});
+  return entry.promise;
+ }
+ function stop(){
+  if(current?.node){
+   current.offset+=Math.max(0,audio.currentTime-current.start);
+   current.node.onended=null;
+   current.node.stop();current.node.disconnect();current.node=null;
+  }
+ }
+ function sync(){
+  const f=assignedCatch;
+  const file=f?.boss&&Object.hasOwn(files,f.name)&&files[f.name];
+  const active=phase==='fight'&&file;
+  if(current&&(!active||current.f!==f||current.file!==file)){stop();current=null}
+  if(!soundOn||document.hidden||fishingPaused||!audio||!musicGain){stop();return}
+  if(!active){
+   if(file&&(phase==='waiting'||phase==='bite')&&buffer?.file!==file&&!loading&&precast!==f){
+    precast=f;prepare(file);
+   }
+   return;
+  }
+  if(!current)current={f,file,offset:0};
+  const cue=current;
+  if(cue.node||cue.done||cue.pending)return;
+  cue.pending=true;
+  prepare(file).then(data=>{
+   cue.pending=false;
+   if(current!==cue||phase!=='fight'||assignedCatch!==f||!soundOn||document.hidden||fishingPaused)return;
+   if(!data||cue.offset>=data.duration){cue.done=true;return}
+   const node=audio.createBufferSource();
+   node.buffer=data;node.connect(musicGain);
+   cue.node=node;cue.start=audio.currentTime;
+   node.onended=()=>{node.disconnect();cue.node=null;cue.done=true};
+   node.start(0,cue.offset);
+  });
+ }
+ let precast=null;
+ window.addEventListener('pagehide',stop);
+ return {sync};
+})();
 function syncHarborMusic(){
+ if(typeof bossMusic!=='undefined')bossMusic.sync();
  if(!soundOn||phase!=='menu'||document.hidden){harborMusic.pause();return}
  if(!harborMusic.paused||musicPending)return;
  musicPending=true;
@@ -7188,7 +7273,7 @@ function draw(){
     if(glassFrame?.rising)GlassWhale.surface(ctx,w,h,glassFrame,getCatchImage('유리 고래','crystalGate'),calmMotion.matches);
     if(whaleFrame)WhiteHorn.surface(ctx,w,h,fishContact(),whaleFrame,calmMotion.matches);
     if(fightPoint==='nasrSea'&&assignedCatch?.zahhak&&!criticalReel)NasrCombat.surface(ctx,w,h,shoreView,assignedCatch,fightAge,calmMotion.matches);
-    const coilLeft=!criticalReel&&assignedCatch?.coilUntil-fightAge;
+    const coilLeft=!criticalReel&&assignedCatch?.serpent&&!assignedCatch.zahhak&&assignedCatch.coilUntil-fightAge;
     if(coilLeft>0)drawSerpentCoil(ctx,w,h,coilLeft,calmMotion.matches,true);
     drawFight(shockAge);
     if(coilLeft>0)drawSerpentCoil(ctx,w,h,coilLeft,calmMotion.matches);
@@ -7249,7 +7334,7 @@ function canPauseFishing(reason='manual'){
 }
 function pauseFishing(reason='manual'){
  if(!canPauseFishing(reason)||fishingPaused)return;
- fishingPaused=true;fightInput.clear();stopLineSounds();
+ fishingPaused=true;if(typeof bossMusic!=='undefined')bossMusic.sync();fightInput.clear();stopLineSounds();
  holdingReel=false;holdingDrag=false;
  $('exitOverlay').classList.remove('open');
  document.body.dataset.paused='true';
@@ -7281,7 +7366,7 @@ function frame(t){const began=performance.now();if(document.hidden)pauseFishing(
  advanceTo(t);
  // Resizing clears the canvas. Repaint in the same frame.
  frameBudget(lastRenderCost,interval);
- draw();lastRenderCost=performance.now()-began;requestAnimationFrame(frame)
+ if(typeof bossMusic!=='undefined')bossMusic.sync();draw();lastRenderCost=performance.now()-began;requestAnimationFrame(frame)
 }
 let lastRenderTime,lastRenderCost=0;
 // Events and animation frames share one monotonic simulation clock. A
