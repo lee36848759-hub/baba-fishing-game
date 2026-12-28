@@ -1,6 +1,6 @@
 // The clock and controls run entirely on this device. The server replays the
 // changes in input at settlement, including all missed or broken lines.
-function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibrate,seaAudio,
+function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibrate,seaAudio,battleMusic,
  oceanBest=()=>0,fishingGear,animateRodMotion,paintFirstPerson,syncFightReelSounds,keyNames={},soundToggle,vibrationToggle}){
  const session=()=>storage??sessionStorage;
  const dlg=document.createElement('dialog');
@@ -753,5 +753,10 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
    if(game.t!==hudTick||held!==hudHold)paintHUD();
   }
  }
+ // The timed engine spawns an already-hooked fish. Never score the inter-fish wait.
+ battleMusic?.attach(()=>{
+  if(!dlg.open||!game||!['running','paused','confirm'].includes(mode))return null;
+  return {fish:game.wait||game.t>=T.ticks?null:game.fish,paused:mode!=='running'};
+ });
  return {open};
 }

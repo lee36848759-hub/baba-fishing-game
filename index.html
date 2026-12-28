@@ -906,7 +906,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=pad-focus-48"></script><script src="rpg/model.js?v=stats-046"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=mega-instant-21"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=sea52"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=pad-focus-48"></script><script src="rpg/model.js?v=stats-046"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=mega-instant-21"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=ultra55"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -5709,7 +5709,7 @@ const seaAudio=(()=>{
  return {cue,stop,landed,danger,sync,silence};
 })();
 
-// One looping track per active boss. Pause preserves the playhead.
+// One looping track per fight, with priority for the boss. Pause preserves the playhead.
 const bossMusic=(()=>{
  const files={
   "대왕뱀장어": "01_eel",
@@ -5743,7 +5743,29 @@ const bossMusic=(()=>{
  // Active regions in seconds, measured from the original 25 OGG cues.
  // Play the opening once, then wrap to the sample following the blended head.
  const regions=[[0.0, 4.72], [0.11, 8.97], [0.06, 9.67], [0.0, 7.07], [0.01, 9.27], [0.0, 5.47], [0.0, 5.87], [0.0, 5.47], [0.06, 6.37], [0.0, 5.87], [0.06, 5.47], [0.01, 5.82], [0.11, 5.27], [0.06, 8.92], [0.0, 7.92], [0.01, 3.62], [0.01, 5.07], [0.0, 6.52], [0.11, 5.62], [1.01, 7.12], [0.0, 5.22], [0.06, 4.42], [0.11, 5.72], [0.0, 9.07], [0.16, 6.27]];
+ const ultra='ultra-chase';
+ let readTrip=null,timedMusic=false;
+ function select(f){
+  if(!f)return null;
+  const second=f.doubleHit&&f.secondFish;
+  const boss=f.boss?f:second?.boss?second:null;
+  if(boss)return Object.hasOwn(files,boss.name)?files[boss.name]:null;
+  return f.ultra||second?.ultra?ultra:null;
+ }
  function seam(file,data){
+  if(file===ultra){
+   // Keep all 64 beats. Smooth only the edges, preserving the 24 s period.
+   if(Math.abs(data.duration-24)>.025)throw Error('Incomplete ultra audio');
+   const n=Math.round(.008*data.sampleRate);
+   for(let c=0;c<data.numberOfChannels;c++){
+    const samples=data.getChannelData(c);
+    for(let i=0;i<n;i++){
+     const mix=Math.sin(i*Math.PI/(2*n));
+     samples[i]*=mix;samples[samples.length-1-i]*=mix;
+    }
+   }
+   return {data,start:0,from:0,end:data.duration};
+  }
   const [first,last]=regions[Number(file.slice(0,2))-1],rate=data.sampleRate;
   const start=Math.round(first*rate),end=Math.min(data.length,Math.round(last*rate));
   const n=Math.round(.44*rate);
@@ -5769,7 +5791,7 @@ const bossMusic=(()=>{
    timer=setTimeout(()=>{controller.abort();resolve(null)},8000);
   });
   const read=async()=>{
-   const r=await fetch('rpg/boss-audio/'+file+'.ogg',{signal:controller.signal});
+   const r=await fetch(file===ultra?'rpg/audio/ultra-chase.ogg?v=55':'rpg/boss-audio/'+file+'.ogg',{signal:controller.signal});
    if(!r.ok)throw Error('Boss cue unavailable');
    const data=await audio.decodeAudioData(await r.arrayBuffer());
    return controller.signal.aborted?null:seam(file,data);
@@ -5799,7 +5821,7 @@ const bossMusic=(()=>{
   if(fade&&audio.state==='running'){
    cutTail();tail={node,gain};
    gain.gain.cancelScheduledValues(now);
-   gain.gain.setValueAtTime(Math.min(1,(now-current.started)/.012),now);
+   gain.gain.setValueAtTime(current.level*Math.min(1,(now-current.started)/.012),now);
    gain.gain.linearRampToValueAtTime(0,now+.065);
    node.onended=()=>{node.disconnect();gain.disconnect();if(tail?.node===node)tail=null};
    node.stop(now+.066);
@@ -5808,29 +5830,38 @@ const bossMusic=(()=>{
   }
  }
  function sync(){
-  const f=assignedCatch;
-  const file=f?.boss&&Object.hasOwn(files,f.name)&&files[f.name];
-  const active=phase==='fight'&&file;
-  if(current&&(!active||current.file!==file)){stop(!!enabled());current=null}
-  if(!enabled()){stop();return}
+  const trip=readTrip?.(),f=trip?trip.fish:assignedCatch;
+  const file=select(f),active=!!file&&(!!trip||phase==='fight');
+  const timed=!!trip&&active;
+  if(timed!==timedMusic){
+   timedMusic=timed;
+   if(timed)harborMusic.pause();
+   else queueMicrotask(syncHarborMusic);
+  }
+  if(current&&(!active||current.file!==file||current.timed!==timed||(timed&&current.f!==f))){
+   stop(!!enabled());current=null;
+  }
+  if(!enabled()||trip?.paused){stop();return}
   if(!active){
    if(file&&(phase==='waiting'||phase==='bite')&&precast!==f){
     precast=f;prepare(file);
    }
    return;
   }
-  if(!current)current={file,offset:null,retry:0,failures:0};
+  if(!current)current={file,timed,f,level:file===ultra ? .33 : 1,offset:null,retry:0,failures:0};
   const cue=current;
   if(cue.node||cue.pending||performance.now()<cue.retry)return;
   cue.pending=true;
   prepare(file).then(clip=>{
-   if(current!==cue||!enabled()||phase!=='fight'||!assignedCatch?.boss||files[assignedCatch.name]!==file)return;
+   const live=readTrip?.();
+   if(current!==cue||!enabled()||live?.paused||!!live!==cue.timed)return;
+   if(live?live.fish!==cue.f||select(live.fish)!==file:phase!=='fight'||select(assignedCatch)!==file)return;
    if(!clip)throw Error('Boss audio unavailable');
    cutTail();
    const node=audio.createBufferSource(),gain=audio.createGain(),now=audio.currentTime;
    node.buffer=clip.data;node.loop=true;node.loopStart=clip.from;node.loopEnd=clip.end;
    node.connect(gain);gain.connect(musicGain);
-   gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(1,now+.012);
+   gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(cue.level,now+.012);
    cue.clip=clip;cue.offset??=clip.start;cue.started=now;
    node.onended=()=>{node.disconnect();gain.disconnect();if(cue.node===node)cue.node=cue.gain=null};
    try{node.start(0,cue.offset)}catch(e){node.disconnect();gain.disconnect();throw e}
@@ -5841,11 +5872,12 @@ const bossMusic=(()=>{
  }
  window.addEventListener('pagehide',()=>{away=true;stop()});
  window.addEventListener('pageshow',()=>{away=false;sync()});
- return {sync};
-})();function syncHarborMusic(){
+ return {sync,attach:read=>{readTrip=read},inTrip:()=>timedMusic};
+})();
+function syncHarborMusic(){
  seaAudio.sync();
  if(typeof bossMusic!=='undefined')bossMusic.sync();
- if(!soundOn||phase!=='menu'||document.hidden){harborMusic.pause();return}
+ if(!soundOn||phase!=='menu'||document.hidden||bossMusic.inTrip()){harborMusic.pause();return}
  if(!harborMusic.paused||musicPending)return;
  musicPending=true;
  harborMusic.play().catch(()=>{}).finally(()=>{musicPending=false});
@@ -7540,7 +7572,7 @@ $('pauseGame').addEventListener('click',()=>pauseFishing());
 $('resumeFishing').addEventListener('click',resumeFishing);
 fishingPauseDialog.addEventListener('cancel',event=>event.preventDefault());
 // End fishing pause.
-function frame(t){const began=performance.now();if(typeof seaAudio!=='undefined')seaAudio.sync();if(document.hidden)pauseFishing('away');if(fishingPaused){last=t;requestAnimationFrame(frame);return}if(resumeFramePending){last=t;resumeFramePending=false;}if($('darkTrip')?.open){last=t;requestAnimationFrame(frame);return}if(phase==='menu'&&wingPending)offerWings();syncBungman();if($('soulStory')?.open||$('pointPicker')?.open||$('blackRaid')?.open||$('wingPicker')?.open||$('roadStage').open||$('islandLab')?.open||$('crystalCourt')?.open||$('snowWorkshop')?.open||$('kuwaVillage')?.open||$('kuwaBirds')?.open||$('tradeConfirm').open||$('catchTreasure').open||$('portShop').open){last=t;requestAnimationFrame(frame);return}
+function frame(t){const began=performance.now();if(typeof seaAudio!=='undefined')seaAudio.sync();if(document.hidden)pauseFishing('away');if(fishingPaused){last=t;requestAnimationFrame(frame);return}if(resumeFramePending){last=t;resumeFramePending=false;}if($('darkTrip')?.open){bossMusic.sync();last=t;requestAnimationFrame(frame);return}if(phase==='menu'&&wingPending)offerWings();syncBungman();if($('soulStory')?.open||$('pointPicker')?.open||$('blackRaid')?.open||$('wingPicker')?.open||$('roadStage').open||$('islandLab')?.open||$('crystalCourt')?.open||$('snowWorkshop')?.open||$('kuwaVillage')?.open||$('kuwaBirds')?.open||$('tradeConfirm').open||$('catchTreasure').open||$('portShop').open){last=t;requestAnimationFrame(frame);return}
  // Input events advance the simulation clock in between animation frames.
  const interval=t-(lastRenderTime??t);
  lastRenderTime=t;
@@ -7978,7 +8010,7 @@ function scheduleRankingMonth(){
 }
 scheduleRankingMonth();
 const darkPoint=setupDarkTrip({
- seaAudio,
+ seaAudio,battleMusic:bossMusic,
  oceanBest:oceanBoard.best,fishingGear,animateRodMotion,paintFirstPerson,syncFightReelSounds,
  keyNames,soundToggle,vibrationToggle:$('vibrationToggle'),
  storage:BABA.testPlay?.storage,
