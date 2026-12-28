@@ -6107,9 +6107,9 @@ const bossMusic=(()=>{
   "거대 바다뱀": "24_sea-serpent",
   "심해의 폭군 자하크": "25_zahhak"
 };
- // Active regions in seconds, measured from the original 25 OGG cues.
+ // Active regions in seconds, measured from the 25 extended boss cues.
  // Play the opening once, then wrap to the sample following the blended head.
- const regions=[[0.0, 4.72], [0.11, 8.97], [0.06, 9.67], [0.0, 7.07], [0.01, 9.27], [0.0, 5.47], [0.0, 5.87], [0.0, 5.47], [0.06, 6.37], [0.0, 5.87], [0.06, 5.47], [0.01, 5.82], [0.11, 5.27], [0.06, 8.92], [0.0, 7.92], [0.01, 3.62], [0.01, 5.07], [0.0, 6.52], [0.11, 5.62], [1.01, 7.12], [0.0, 5.22], [0.06, 4.42], [0.11, 5.72], [0.0, 9.07], [0.16, 6.27]];
+ const regions=[[0, 39.58], [0, 43.52], [0, 43.88], [0, 39.48], [0, 43.18], [0, 39.93], [0, 40.19], [0, 39.87], [0, 40.75], [0, 37.12], [0, 39.92], [0, 39.17], [0, 35.71], [0, 43.03], [0, 38.0], [0, 38.47], [0, 35.95], [0, 38.96], [0, 39.33], [0, 38.62], [0, 40.1], [0, 36.19], [0, 34.71], [0, 43.48], [0, 36.15]];
  const ultra='ultra-chase';
  let readTrip=null,timedMusic=false;
  function select(f){
@@ -6167,10 +6167,10 @@ const bossMusic=(()=>{
    let data;
    if(file===ultra)data=await decode('rpg/audio/ultra-chase.ogg?v=55');
    else{
-    try{data=await decode(path+'.ogg')}
+    try{data=await decode(path+'.ogg?v=57')}
     catch(e){
      if(controller.signal.aborted||e.name!=='EncodingError')throw e;
-     data=await decode(path+'.mp3');
+     data=await decode(path+'.mp3?v=57');
     }
    }
    return controller.signal.aborted?null:seam(file,data);
