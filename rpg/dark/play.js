@@ -1,6 +1,6 @@
 // The clock and controls run entirely on this device. The server replays the
 // changes in input at settlement, including all missed or broken lines.
-function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibrate,
+function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibrate,seaAudio,
  oceanBest=()=>0,fishingGear,animateRodMotion,paintFirstPerson,syncFightReelSounds,keyNames={},soundToggle,vibrationToggle}){
  const session=()=>storage??sessionStorage;
  const dlg=document.createElement('dialog');
@@ -357,7 +357,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
     if(ui.soul.hidden||pulse||!T.soulReady(game))return false;
     pulse=8;
    }
-   owner={id,pointerType,target,touch,tick:game.t,start:clock};held=control;
+   owner={id,pointerType,target,touch,tick:game.t,start:clock};held=control;if(control==='drag')seaAudio?.cue('drag');
   }else{
    // Sample a completed short hold once if it fell entirely between two
    // 50 ms ticks. A new active control or a hook always takes priority.
@@ -551,6 +551,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
  function paintHUD(){
   const g=game,stage=T.stage(g),count=g.caught.length,target=runTarget(),complete=count>=target;
   hudTick=g.t;hudHold=held;
+  if(mode==='running')seaAudio?.danger(g.fish,g.tension);
   if(stage!==prevStage){
    if(stage==='warning'){tone('warning');vibrate(70)}
    dlg.dataset.stage=stage;prevStage=stage;
@@ -605,7 +606,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
     autoSoul&&key==='soulMiss'&&g.soul.boost?'2차 실패 · MAX 50% 유지':message;
    feedback.dataset.effect=key;
    tell(feedback,key==='caught'&&g.fish.doubleHit?'쌍걸이 +2':key==='lost'||key==='caught'?fishDisplayName(name)+' '+label:label);
-   if(cue)tone(cue);
+   if(cue&&!(key==='caught'&&seaAudio?.landed(g.caught.slice(g.fish.doubleHit?-2:-1))))tone(cue);
    if(cue==='max')vibrate([65,40,90]);
    if(key==='caught')vibrate(42);
   }

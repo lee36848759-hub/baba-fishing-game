@@ -906,7 +906,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=pad-focus-48"></script><script src="rpg/model.js?v=stats-046"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=mega-instant-21"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=soul-auto-1"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=pad-focus-48"></script><script src="rpg/model.js?v=stats-046"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=mega-instant-21"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=sea52"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -2234,6 +2234,7 @@ const BABA = (() => {
    }));
   }else setEpicItemText(description,effect,id,false);
   treasureDialog.showModal();
+  if(!crafted&&['rod','reel','jig','hat','shirt','pants','boots','acc'].includes(g.type))document.dispatchEvent(new Event('sea-rare'));
  }
  function notifyFairy(defer=false){
   treasureQueue.push({rescue:true});
@@ -4052,7 +4053,7 @@ function finish(win,lossCue='lost'){
   if(win){victorySprite(BABA.hero()?.hero||'luffy');if(!pendingSaves.has(playId))queueCatch(playId);}
   renderSave();
   if(!win){tone(lossCue);return;}
-  tone('land');tone('landHigh',.17);
+  if(typeof seaAudio==='undefined'||!seaAudio.landed(RPG.landedFish(landedCatch))){tone('land');tone('landHigh',.17)}
   for(const item of RPG.landedFish(landedCatch)){
     const r={kg:item.kg,cm:item.cm};
     if(!records[item.name]||recordValue(records[item.name])<recordValue(r))records[item.name]=r;
@@ -5586,6 +5587,107 @@ bgmSlider.addEventListener('input',()=>{
  unlockBgm();
 });
 let musicPending=false;
+// Keep the seven small cues, but only the active sea's decoded ambience.
+const seaAudio=(()=>{
+ const places={
+  fishing:'coast',rocks:'surf',deep:'deep',windmill:'coast',mystery:'mist',scylla:'surf',
+  egghead:'machine',kingdom:'deep',lighthouse:'surf',sunkenGate:'deep',dreamIsland:'mist',
+  blackRoad:'rain',blackSea:'rain',descendantsSea:'coast',darkSea:'deep',poseidonSea:'surf',
+  ghostIsland:'mist',crystalGate:'mist',crystalCastle:'mist',glacierRoad:'ice',kuwaIsland:'coast',
+  oceanLight:'surf',witchIsland:'mist',scientistIsland:'machine',volcanoIsland:'lava',
+  tradeHarbor:'port',knightCanal:'port',nasrSea:'deep',lostSouls:'mist',homecoming:'coast'
+ };
+ const levels={drag:.36,max:.86,danger:.33,mega:.48,ultra:.54,rare:.72,forge:.85};
+ const gaps={drag:.32,max:.28,danger:3,mega:1,ultra:1,rare:1.25,forge:.25};
+ const buffers=new Map(),playing=new Map(),last=new Map();
+ let trip;
+ let water=null,bed=null,bedGain=null,request=null,loaded=null,warmed=false,mode=null;
+ let hazard=false,opponent=null;
+ const canPlay=()=>audio&&soundOn&&!document.hidden&&!fishingPaused;
+ async function read(key,signal){
+  const r=await fetch('rpg/sea-audio/'+key+'.ogg',{signal});
+  if(!r.ok)throw Error('Sound unavailable');
+  return audio.decodeAudioData(await r.arrayBuffer());
+ }
+ function warm(){
+  if(warmed||!canPlay())return;
+  warmed=true;
+  const queue=Object.keys(levels);
+  async function worker(){
+   while(queue.length){
+    const key=queue.shift();
+    try{buffers.set(key,await read(key))}catch{}
+   }
+  }
+  worker();worker();
+ }
+ function stop(key){
+  const old=playing.get(key);
+  if(old){old.stop();playing.delete(key)}
+ }
+ function cue(key){
+  if(!canPlay()||!buffers.has(key))return false;
+  const now=audio.currentTime;
+  if(now-(last.get(key)??-Infinity)<gaps[key])return true;
+  try{
+   stop(key);
+   const node=audio.createBufferSource(),level=audio.createGain();
+   node.buffer=buffers.get(key);level.gain.value=levels[key];
+   node.connect(level);level.connect(audio.destination);
+   node.onended=()=>{if(playing.get(key)===node)playing.delete(key);node.disconnect();level.disconnect()};
+   node.start();last.set(key,now);playing.set(key,node);return true;
+  }catch{return false}
+ }
+ function danger(f,value){
+  if(opponent!==f){opponent=f;hazard=false}
+  if(value<70)hazard=false;
+  if(!hazard&&value>=85&&value<100){hazard=true;cue('danger')}
+ }
+ function landed(items){
+  return items.some(x=>x?.ultra)?cue('ultra'):items.some(x=>x?.mega)&&cue('mega');
+ }
+ function clearBed(){
+  request?.abort();request=null;
+  if(bed){bed.stop();bed.disconnect();bedGain.disconnect();bed=bedGain=null}
+  water=null;mode=null;
+ }
+ function silence(){
+  clearBed();for(const key of playing.keys())stop(key);
+ }
+ function mix(){
+  const fight=trip?.open||phase==='fight'||phase==='bite';
+  if(!bed||mode===fight)return;
+  mode=fight;
+  bedGain.gain.setTargetAtTime(fight?.075:.25,audio.currentTime,.09);
+ }
+ function sync(){
+  const timed=trip?.open;
+  if(!canPlay()||(timed&&['paused','confirm'].includes(trip.dataset.state))){silence();return}
+  if(!musicGain)return;
+  warm();
+  const key=timed?(trip.dataset.state==='running'?places[trip.dataset.spot]:null):
+    (phase==='ready'||phase==='waiting'||phase==='bite'||phase==='fight'?places[currentLocation]:null);
+  if(!timed&&phase==='fight'&&assignedCatch)danger(assignedCatch,tension);
+  if(key===water){mix();return}
+  if(water)clearBed();
+  if(!key)return;
+  water=key;
+  const token=request=new AbortController();
+  const data=loaded?.key===key?Promise.resolve(loaded.buffer):read(key,token.signal);
+  data.then(buffer=>{
+   if(request!==token||!canPlay())return;
+   loaded={key,buffer};
+   bed=audio.createBufferSource();bed.loop=true;bed.buffer=buffer;
+   bedGain=audio.createGain();bedGain.gain.value=0;
+   bed.connect(bedGain);bedGain.connect(musicGain);mix();bed.start();
+  }).catch(()=>{});
+ }
+ queueMicrotask(()=>{trip=$('darkTrip');if(trip)new MutationObserver(sync).observe(trip,{attributes:true,attributeFilter:['open','data-state']})});
+ document.addEventListener('sea-rare',()=>cue('rare'));
+ window.addEventListener('pagehide',silence);
+ return {cue,stop,landed,danger,sync,silence};
+})();
+
 // Each encounter has one non-looping entrance, including consecutive castle knights.
 const bossMusic=(()=>{
  const files={
@@ -5671,6 +5773,7 @@ const bossMusic=(()=>{
  return {sync};
 })();
 function syncHarborMusic(){
+ seaAudio.sync();
  if(typeof bossMusic!=='undefined')bossMusic.sync();
  if(!soundOn||phase!=='menu'||document.hidden){harborMusic.pause();return}
  if(!harborMusic.paused||musicPending)return;
@@ -6038,6 +6141,7 @@ let forgeVoice=null;
 function forgeSound(cue){
  try{
   if(forgeVoice){forgeVoice.stop();forgeVoice=null}
+  if(typeof seaAudio!=='undefined'){seaAudio.stop('forge');if(cue==='success'&&seaAudio.cue('forge'))return}
   if(cue==='stop'||fishingPaused||!soundOn||document.hidden)return;
   audio??=new (window.AudioContext||window.webkitAudioContext)();
   if(audio.state==='suspended')audio.resume().catch(()=>{});
@@ -6058,6 +6162,7 @@ function tone(cue,delay=0){
   audio??=new (window.AudioContext||window.webkitAudioContext)();
   if(audio.state==='suspended')audio.resume().catch(()=>{});
   const isMax=cue==='max',glass=cue==='glass';
+  if(isMax&&typeof seaAudio!=='undefined'&&seaAudio.cue('max'))return;
   if(cue==='cast'){
    preloadReelSounds();
    // Build the long MAX sound during the wait for a bite, off the first hook's input path.
@@ -7334,7 +7439,7 @@ function canPauseFishing(reason='manual'){
 }
 function pauseFishing(reason='manual'){
  if(!canPauseFishing(reason)||fishingPaused)return;
- fishingPaused=true;if(typeof bossMusic!=='undefined')bossMusic.sync();fightInput.clear();stopLineSounds();
+ fishingPaused=true;if(typeof seaAudio!=='undefined')seaAudio.silence();if(typeof bossMusic!=='undefined')bossMusic.sync();fightInput.clear();stopLineSounds();
  holdingReel=false;holdingDrag=false;
  $('exitOverlay').classList.remove('open');
  document.body.dataset.paused='true';
@@ -7359,7 +7464,7 @@ $('pauseGame').addEventListener('click',()=>pauseFishing());
 $('resumeFishing').addEventListener('click',resumeFishing);
 fishingPauseDialog.addEventListener('cancel',event=>event.preventDefault());
 // End fishing pause.
-function frame(t){const began=performance.now();if(document.hidden)pauseFishing('away');if(fishingPaused){last=t;requestAnimationFrame(frame);return}if(resumeFramePending){last=t;resumeFramePending=false;}if($('darkTrip')?.open){last=t;requestAnimationFrame(frame);return}if(phase==='menu'&&wingPending)offerWings();syncBungman();if($('soulStory')?.open||$('pointPicker')?.open||$('blackRaid')?.open||$('wingPicker')?.open||$('roadStage').open||$('islandLab')?.open||$('crystalCourt')?.open||$('snowWorkshop')?.open||$('kuwaVillage')?.open||$('kuwaBirds')?.open||$('tradeConfirm').open||$('catchTreasure').open||$('portShop').open){last=t;requestAnimationFrame(frame);return}
+function frame(t){const began=performance.now();if(typeof seaAudio!=='undefined')seaAudio.sync();if(document.hidden)pauseFishing('away');if(fishingPaused){last=t;requestAnimationFrame(frame);return}if(resumeFramePending){last=t;resumeFramePending=false;}if($('darkTrip')?.open){last=t;requestAnimationFrame(frame);return}if(phase==='menu'&&wingPending)offerWings();syncBungman();if($('soulStory')?.open||$('pointPicker')?.open||$('blackRaid')?.open||$('wingPicker')?.open||$('roadStage').open||$('islandLab')?.open||$('crystalCourt')?.open||$('snowWorkshop')?.open||$('kuwaVillage')?.open||$('kuwaBirds')?.open||$('tradeConfirm').open||$('catchTreasure').open||$('portShop').open){last=t;requestAnimationFrame(frame);return}
  // Input events advance the simulation clock in between animation frames.
  const interval=t-(lastRenderTime??t);
  lastRenderTime=t;
@@ -7518,7 +7623,7 @@ function bindFightInput(advance){
   $(id).classList.add('inputPressed');
   if(id==='power')usePower();
   else if(id==='reel')holdingReel=true;
-  else if(id==='drag'){holdingDrag=true;vibrate(0,'rod');lastPulse=-Infinity}
+  else if(id==='drag'){holdingDrag=true;if(typeof seaAudio!=='undefined')seaAudio.cue('drag');vibrate(0,'rod');lastPulse=-Infinity}
   if(holdingReel||holdingDrag)syncPowerButton();
   return true;
  }
@@ -7797,6 +7902,7 @@ function scheduleRankingMonth(){
 }
 scheduleRankingMonth();
 const darkPoint=setupDarkTrip({
+ seaAudio,
  oceanBest:oceanBoard.best,fishingGear,animateRodMotion,paintFirstPerson,syncFightReelSounds,
  keyNames,soundToggle,vibrationToggle:$('vibrationToggle'),
  storage:BABA.testPlay?.storage,
