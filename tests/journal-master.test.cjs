@@ -272,7 +272,7 @@ test('journal shows the selected point’s verified master, ignores unknown fish
 test('standalone journal excludes false seen flags and keeps masters specific to each crew member', () => {
   let saved;
   const context = vm.createContext({ day: () => '2026-12-21', store: 'test', localStorage: { getItem: () => saved, setItem: (_, value) => { saved = value; } } });
-  vm.runInContext(species + '\n' + model + '\n' + section('function medals(c){', 'async function request(action,p,remote){') + '\n;globalThis.game = RPG;', context);
+  vm.runInContext(require('./period-context.cjs')+species + '\n' + model + '\n' + section('function medals(c){', 'async function request(action,p,remote){') + '\n;globalThis.game = RPG;', context);
   const game = context.game, state = game.fresh();
   for (const hero of ['luffy','zoro']) game.command(state, 'create', hero);
   const names = waters.kingdom;

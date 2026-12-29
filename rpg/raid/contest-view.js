@@ -67,15 +67,15 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
      <button type="button" data-ranking="bingo">빙고전<small>3줄 최단 시간</small></button>
      <button type="button" data-ranking="count">마릿수전<small>2분 최다 마릿수</small></button>
     </div>
-    <section class="cv-prizes" aria-label="바바컵 종목별 월간 상금">
+    <section class="cv-prizes" aria-label="바바컵 종목별 기간별 상금">
      <p><b data-cv="rankMonth"></b> · 종목별 상금 (코인)</p>
      <ol><li>1위 <b>100만</b></li><li>2위 <b>50만</b></li><li>3위 <b>30만</b></li><li>4위 <b>10만</b></li><li>5위 <b>5만</b></li></ol>
-     <small>경기 정산일 기준 · 매월 1일 한국시간 0시 갱신</small>
+     <small>경기 정산일 기준 · 2026년 12월 월간 · 1/1~3 첫 주 · 이후 월요일 0시 갱신(KST)</small>
     </section>
     <p data-cv="rankStatus" role="status"></p>
     <button type="button" data-cv="rankRetry" hidden>다시 시도</button>
     <div data-cv="rankBody" hidden>
-     <div class="cv-personal" aria-live="polite"><span>이달 내 기록</span><b data-cv="myRank"></b><strong data-cv="myScore"></strong></div>
+     <div class="cv-personal" aria-live="polite"><span>이번 기간 내 기록</span><b data-cv="myRank"></b><strong data-cv="myScore"></strong></div>
      <div class="cv-rank-caption"><h3>TOP 10</h3><span>회원별 최고 기록 · 동점은 선착순</span></div>
      <ol data-cv="rankList"></ol>
      <p data-cv="rankEmpty" class="cv-note" hidden></p>
@@ -228,15 +228,15 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
   window.clearTimeout?.(rankTimer);
   if(ui.rankPanel.hidden||!dlg.open)return;
   const now=new Date(Date.now()+9*3600000),month=now.getUTCMonth();
-  if(now.getUTCFullYear()*12+month!==rankMonth)return loadRecords();
-  const wait=Date.UTC(now.getUTCFullYear(),month+1,1)-now.getTime();
+  if(RankCycle.at(Date.now())!==rankMonth)return loadRecords();
+  const wait=RankCycle.next(rankMonth)-Date.now();
   rankTimer=window.setTimeout?.(watchMonth,Math.min(wait+250,2147483000));
  }
  async function loadRecords(){
   const id=++rankRequest;
   const now=new Date(Date.now()+9*3600000);
-  rankMonth=now.getUTCFullYear()*12+now.getUTCMonth();
-  text(ui.rankMonth,now.getUTCFullYear()+'년 '+(now.getUTCMonth()+1)+'월');
+  rankMonth=RankCycle.at(Date.now());
+  text(ui.rankMonth,RankCycle.label(rankMonth));
   watchMonth();
   records=null;ui.rankBody.hidden=true;ui.rankRetry.hidden=true;
   text(ui.rankStatus,'랭킹을 불러오고 있습니다.');
@@ -257,7 +257,7 @@ function createContestView({join,create:createRoom,start,chat,leave,close,contro
   matches?.place(null);
   ui.menu.hidden=ui.lobby.hidden=ui.rankOpen.hidden=true;
   ui.rankPanel.hidden=false;ui.scroll.scrollTop=0;
-  text(ui.title,'바바컵 월간 랭킹');text(ui.exit,'돌아가기');
+  text(ui.title,'바바컵 기간별 랭킹');text(ui.exit,'돌아가기');
   category=room?.mode||'bingo';
   showRecords(category);tabs[category].focus();
   loadRecords();

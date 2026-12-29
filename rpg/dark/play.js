@@ -35,7 +35,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
      <div class="ds-record" data-part="stats" hidden>
       <span>총무게 <b data-part="total"></b></span>
       <span>상위 2마리 경험치 <b data-part="xp"></b></span>
-      <span>이달 최고 <b data-part="best"></b></span>
+      <span>이번 기간 최고 <b data-part="best"></b></span>
      </div>
     </div>
     <div class="ds-tools">
@@ -133,7 +133,7 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
     '등급이 가장 높은 두 마리의 경험치를 받습니다. '+T.target+'마리 미만은 보상이 없습니다.\n'+
     '잊혀진 낚시도서를 착용하면 출조 성공 시 2마리만 누적됩니다. 일반 낚시와 합산해 5마리마다 추가 경험치를 받습니다.\n'+
     '30초와 60초에 빛의 물결이 8초간 일어납니다. 드랙으로 돌진을 막고 릴을 감으세요. 중간에 포기하면 기록과 보상이 없습니다.\n\n'+
-    (best?'이달 최고 기록  ·  '+record():'이달의 최고 기록에 도전하세요.'),startLabel(eventHere()),begin);
+    (best?'이번 기간 최고 기록  ·  '+record():'이번 기간의 최고 기록에 도전하세요.'),startLabel(eventHere()),begin);
    return;
   }
   screen('intro','LV. 97   /   소형 포식어 50종','암흑의 공포',
@@ -268,9 +268,9 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
     const updated=completed&&result.totalWeight>previous&&result.totalWeight>=result.oceanBest;
     best=result.oceanBest??best;
     screen('result',title+' · '+(abandoned?'출조 포기':count+'마리 / 목표 '+goal+'마리'),
-     completed?(updated?'이달 신기록!':'도전 완료'):abandoned?'출조 종료':'도전 실패',
+     completed?(updated?'이번 기간 신기록!':'도전 완료'):abandoned?'출조 종료':'도전 실패',
      (completed?'총무게 '+kg(result.totalWeight)+'\n'+xpText+' · 상점에서 '+count+'마리를 정산하세요.':abandoned?'출조를 포기했습니다. 이번 기록과 보상은 저장되지 않습니다.':goal+'마리 미만으로 기록과 보상이 없습니다.')+
-     '\n이달 최고 기록 '+record()+(rodWear||reelWear?'\n챔피언 파이팅 · '+wear:''),
+     '\n이번 기간 최고 기록 '+record()+(rodWear||reelWear?'\n챔피언 파이팅 · '+wear:''),
      '메인으로',close,null);
    }else screen('result','암흑의 공포 · '+(abandoned?'출조 포기':count+'마리 / 목표 '+goal+'마리'),
     completed?'도전 완료':'도전 실패',

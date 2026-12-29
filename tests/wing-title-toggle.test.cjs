@@ -146,7 +146,7 @@ test('authenticated rank is projected only, expires on KST rollover and ignores 
    if(name==='baba_previous_rank_title'){
     reads++;
     assert.equal(args.p_member_id,'member');
-    return {data:reads===1?{month:'2026-12',place:3}:{month:'2027-01',place:0}};
+    return {data:reads===1?{month:'2027-01-18',place:3}:{month:'2027-01-25',place:0}};
    }
    if(name==='baba_rpg_read')return {data:{state:JSON.parse(record),revision:commits}};
    assert.equal(name,'baba_rpg_commit');
@@ -171,7 +171,7 @@ test('authenticated rank is projected only, expires on KST rollover and ignores 
   return body.rpg?.crew;
  }
  const off=await command('unequipMonthlyTitle');
- assert.equal(off.zoro.monthlyTitleMonth,'2026-12');
+ assert.equal(off.zoro.monthlyTitleMonth,'2027-01-18');
  assert.equal(RPG.activeMonthlyTitle(off.zoro),0);
  assert.equal(RPG.activeMonthlyTitle(off.nami),3);
  assert.equal(JSON.parse(record).crew.zoro.monthlyTitleOff,true);

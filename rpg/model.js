@@ -2313,7 +2313,7 @@ const RPG = (() => {
    if(id!==c.hero)fail('캐릭터를 다시 확인해 주세요.');
    const off=op.startsWith('unequip'),kind=op.slice(off?7:5);
    if(kind==='MasterTitle'&&!isMaster(c))fail('Lv.200 달성과 전체 어종도감 완성이 필요합니다.');
-   if(kind==='MonthlyTitle'&&!monthlyTitlePlace(c))fail('지난달 전체 대물왕 1~5위만 사용할 수 있습니다.');
+   if(kind==='MonthlyTitle'&&!monthlyTitlePlace(c))fail('직전 기간 전체 대물왕 1~5위만 사용할 수 있습니다.');
    if(kind==='PointBadge'&&!off&&!earnedPointBadges(c).includes(slot))fail('해당 포인트의 도감을 완성해야 합니다.');
    // A delayed removal of an old title must not clear a newer choice.
    if(!off)selectHeadTitle(c,kind,slot);

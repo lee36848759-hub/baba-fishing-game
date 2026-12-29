@@ -37,23 +37,23 @@ function setupOceanRanking({api,member,month}){
   const [,heading,description,format]=events[event];
   title.textContent=heading;
   rule.textContent=description;
-  leaders.textContent='이번 달 기록을 불러오는 중…';
+  leaders.textContent='이번 기간 기록을 불러오는 중…';
   try{
-   const data=await api('miniRank',{event});
+   const data=await api('miniRank',{event,rankPeriods:1});
    if(seq!==version||owner!==key())return;
    if(data.month!==month()){
-    leaders.textContent='월간 기록을 갱신 중입니다. 잠시 후 새로고침해 주세요.';
+    leaders.textContent='기간별 기록을 갱신 중입니다. 잠시 후 새로고침해 주세요.';
     return;
    }
    if(event==='ocean')cached={key:owner,value:Number(data.best)||0};
    const mine=document.createElement('strong');
-   mine.textContent=data.month+' · '+(data.rank?'내 순위 '+data.rank+'위 · '+format(data.best):'내 기록 없음');
+   mine.textContent=RankCycle.label(data.month)+' · '+(data.rank?'내 순위 '+data.rank+'위 · '+format(data.best):'내 기록 없음');
    leaders.replaceChildren(mine);
    if(!data.rows.length){
-    const p=document.createElement('p');p.textContent='이달의 첫 기록에 도전하세요.';leaders.append(p);return;
+    const p=document.createElement('p');p.textContent='이번 기간의 첫 기록에 도전하세요.';leaders.append(p);return;
    }
    const list=document.createElement('ol');
-   list.setAttribute('aria-label',heading+' 월간 순위');
+   list.setAttribute('aria-label',heading+' 기간별 순위');
    for(const row of data.rows){
     const li=document.createElement('li');
     if(row.mine){li.className='myOceanRank';li.setAttribute('aria-current','true')}
@@ -68,7 +68,7 @@ function setupOceanRanking({api,member,month}){
    leaders.append(list);
   }catch(e){if(seq===version&&owner===key())leaders.textContent='랭킹 조회 실패 · '+e.message}
  }
- chooser.setAttribute('role','group');chooser.setAttribute('aria-label','월간 종목별 랭킹');
+ chooser.setAttribute('role','group');chooser.setAttribute('aria-label','종목별 랭킹');
  const buttons=[];
  for(const [event,[label,heading]] of Object.entries(events)){
   const button=document.createElement('button');
@@ -83,7 +83,7 @@ function setupOceanRanking({api,member,month}){
   chooser.append(button);buttons.push(button);
  }
  const note=document.createElement('small');
- note.textContent='매월 1일 한국시간 0시 갱신';
+ note.textContent='2026년 12월 월간 · 1/1~3 첫 주 · 이후 월요일 0시 갱신(KST)';
  chooser.after(note);
  tabs.forEach((tab,i)=>tab.addEventListener('click',()=>{
   tabs.forEach((btn,j)=>btn.setAttribute('aria-pressed',String(j===i)));

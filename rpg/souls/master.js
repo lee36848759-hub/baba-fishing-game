@@ -119,7 +119,7 @@ const MasterUI=(()=>{
    row.append(info,b);titles.append(row);
   }
   if(master)add('마스터','영구 호칭','MasterTitle',selected==='MasterTitle');
-  if(place)add('대물왕 '+place+'위','월간 호칭','MonthlyTitle',selected==='MonthlyTitle');
+  if(place)add('대물왕 '+place+'위','기간별 호칭','MonthlyTitle',selected==='MonthlyTitle');
   if(earned.length){
    const picker=document.createElement('details'),caption=document.createElement('summary');
    picker.className='earnedMarks';

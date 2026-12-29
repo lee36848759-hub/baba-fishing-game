@@ -221,7 +221,7 @@ test('each saved stage credits both items exactly once, including after receipt 
   const aborted=JSON.stringify(state);
   let stored=aborted;
   const localStorage={getItem:()=>stored,setItem(_,value){stored=value}};
-  const localOp=runInNewContext(html.slice(html.indexOf('function localOp('),html.indexOf('// Keep the last level seen'))+'\n;localOp',
+  const localOp=runInNewContext(require('./period-context.cjs')+html.slice(html.indexOf('function localOp('),html.indexOf('// Keep the last level seen'))+'\n;localOp',
     {localStorage,store:'test',crypto,day:()=>'2026-12-14',RPG,waters,PoseidonChain});
   assert.throws(()=>localOp('saveCatch',{playId:id}),/버티지/);
   assert.equal(stored,aborted);

@@ -43,7 +43,7 @@ class Element{
 
 function setup({clock=Date,timers={}}={}){
  const document={body:new Element(),createElement:tag=>new Element(tag),addEventListener(){},...timers};
- const init=vm.runInNewContext(source+';createContestView',{document,window:document,Date:clock});
+ const init=vm.runInNewContext(require('./period-context.cjs')+source+';createContestView',{document,window:document,Date:clock});
  const requests=[];
  const hook=op=>value=>new Promise((resolve,reject)=>requests.push({op,value:structuredClone(value),resolve,reject}));
  const matches={
@@ -66,12 +66,12 @@ test('both Cup records refresh at Korean midnight and ignore stale monthly respo
  };
  const {ui,rankTabs,requests}=setup({clock,timers});
  ui.rankOpen.onclick();
- assert.equal(ui.rankMonth.textContent,'2026년 12월');
+ assert.equal(ui.rankMonth.textContent,'2026-12 월간');
  assert.equal(requests[0].op,'ranks');
  assert.ok(timer.delay>=1000&&timer.delay<2000);
  now+=timer.delay;timer.cb();
  assert.equal(requests[1].op,'ranks');
- assert.equal(ui.rankMonth.textContent,'2027년 1월');
+ assert.equal(ui.rankMonth.textContent,'2027-01-01 ~ 2027-01-03 주간');
  assert.ok(timer.delay>0&&timer.delay<2**31);
  const bingo={name:'참치',ticks:1200,rank:1},count={name:'새치',count:11,rank:1};
  requests[1].resolve({bingo:{mine:bingo,top:[bingo]},count:{mine:count,top:[count]}});

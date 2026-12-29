@@ -2314,7 +2314,7 @@ const RPG = (() => {
    if(id!==c.hero)fail('캐릭터를 다시 확인해 주세요.');
    const off=op.startsWith('unequip'),kind=op.slice(off?7:5);
    if(kind==='MasterTitle'&&!isMaster(c))fail('Lv.200 달성과 전체 어종도감 완성이 필요합니다.');
-   if(kind==='MonthlyTitle'&&!monthlyTitlePlace(c))fail('지난달 전체 대물왕 1~5위만 사용할 수 있습니다.');
+   if(kind==='MonthlyTitle'&&!monthlyTitlePlace(c))fail('직전 기간 전체 대물왕 1~5위만 사용할 수 있습니다.');
    if(kind==='PointBadge'&&!off&&!earnedPointBadges(c).includes(slot))fail('해당 포인트의 도감을 완성해야 합니다.');
    // A delayed removal of an old title must not clear a newer choice.
    if(!off)selectHeadTitle(c,kind,slot);
@@ -6337,8 +6337,35 @@ async function handleMail(db,member,input,read,view){
 // Cache only the authenticated account's settled rank. A new KST month
 // invalidates the entry immediately, even on a long-lived Edge isolate.
 const previousRankCache=new Map();
+const RankCycle=(()=>{
+ const day=86400000,kst=32400000,launch='2027-01-01';
+ const iso=t=>new Date(t).toISOString().slice(0,10);
+ const date=k=>Date.parse((k.length===7?k+'-01':k)+'T00:00:00Z');
+ function of(d){
+  if(typeof d!=='string'||!/^\d{4}-\d\d-\d\d$/.test(d))return '';
+  const t=date(d);
+  if(!Number.isFinite(t)||iso(t)!==d)return '';
+  if(d<launch)return d.slice(0,7);
+  if(d<'2027-01-04')return launch;
+  return iso(t-(new Date(t).getUTCDay()+6)%7*day)
+ }
+ const at=t=>Number.isFinite(t)?of(iso(t+kst)):'';
+ const valid=k=>typeof k==='string'&&k>='2000-01'&&of(k.length===7?k+'-01':k)===k;
+ const next=k=>k.length===7?Date.UTC(+k.slice(0,4),+k.slice(5),1)-kst:date(k)+(k===launch?3:7)*day-kst;
+ const previous=k=>at(date(k)-kst-1);
+ function select(k,d){
+  const current=of(d);
+  if(typeof k!=='string')return '';
+  if(k===d.slice(0,7))return current;
+  if(k.length===7&&k>='2027-01'&&k<d.slice(0,7)&&of(k+'-01'))return of(k+'-01');
+  return valid(k)&&k<=current?k:''
+ }
+ const label=k=>!valid(k)?'':k.length===7?k+' 월간':k+' ~ '+iso(next(k)+kst-day)+' 주간';
+ return {of,at,valid,next,previous,select,label,iso,date}
+})();
+
 async function previousRankTitle(db,memberId,month){
-  const source=new Date(Date.parse(month+'-01T00:00:00Z')-86400000).toISOString().slice(0,7);
+  const source=RankCycle.previous(month);
   const cached=previousRankCache.get(memberId);
   if(cached?.month===source&&cached.until>Date.now())return cached;
   try{
@@ -6788,13 +6815,13 @@ Deno.serve(async req => {
     if(action==='oceanRank'){
       const {data,error}=await db.rpc('baba_ocean_rank',{p_member:member.id});
       if(error)throw error;
-      return response({ok:true,...data});
+      return response({ok:true,...data,periodId:data.month,month:input.rankPeriods===1?data.month:day.slice(0,7)});
     }
     if(action==='miniRank'){
       if(!['darkSix','darkCount','cupBingo','cupCount','ocean','kuwa'].includes(input.event))return response({error:'INVALID_EVENT'},400);
       const {data,error}=await db.rpc('baba_mini_rank',{p_member:member.id,p_event:input.event});
       if(error)throw error;
-      return response({ok:true,...data});
+      return response({ok:true,...data,periodId:data.month,month:input.rankPeriods===1?data.month:day.slice(0,7)});
     }
     if(['status','port','market','mail','rpg','start','saveCatch','darkFinish','oceanFinish'].includes(action)){
       // Resolve pre-update journal entries once per request. A manual journal
@@ -6805,7 +6832,7 @@ Deno.serve(async req => {
         const [{data,error},title]=await Promise.all([
           db.rpc('baba_rpg_read',{m:member.id}),
           input.titleHudVersion===1||titleCommand
-            ?(titleLookup??=previousRankTitle(db,member.id,month)):null
+            ?(titleLookup??=previousRankTitle(db,member.id,RankCycle.of(day))):null
         ]);
         if(error)throw error;
         const state=data.state||RPG.fresh();RPG.poolInventory(state);
@@ -7144,7 +7171,7 @@ Deno.serve(async req => {
     if(action==='journal'){
       const {data,error}=await db.rpc('baba_journal_with_dark_times',{p_member:member.id});
       if(error)throw error;
-      return response({ok:true,nickname:member.nickname,...data});
+      return response({ok:true,nickname:member.nickname,...data,darkPeriod:data.darkMonth,darkMonth:input.rankPeriods===1?data.darkMonth:day.slice(0,7)});
     }
     if (action === 'resetAllQuota') {
       if (typeof input.requestId !== 'string' || !uuid.test(input.requestId)
@@ -7158,13 +7185,13 @@ Deno.serve(async req => {
       return response({ok: true, ...data});
     }
     if (action === 'leaderboard') {
-      const selected = input.month || month;
-      if (typeof selected !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(selected) || selected < '2000-01' || selected > month)
+      const selected=RankCycle.select(input.month??month,day);
+      if (!selected)
         return response({error: 'INVALID_MONTH'}, 400);
       if (input.species && (typeof input.species!=='string'||!Object.hasOwn(profiles, input.species))) return response({error: 'INVALID_SPECIES'}, 400);
-      const {data, error} = await db.rpc('baba_v3_rank', {p_member: member.id, p_month: selected + '-01', p_species: input.species || null});
+      const {data, error} = await db.rpc('baba_v3_rank', {p_member: member.id, p_month: selected.length===7?selected+'-01':selected, p_species: input.species || null});
       if (error) throw error;
-      return response({ok: true, month: selected, ...data});
+      return response({ok: true, month: input.rankPeriods===1?selected:selected.slice(0,7),periodId:selected, ...data});
     }
     return response({error: 'UNKNOWN_ACTION'}, 400);
   } catch (error) {

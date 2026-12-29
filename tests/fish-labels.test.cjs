@@ -47,12 +47,12 @@ test('polar species use 극해 even in the middle of a name while catches retain
 const escape=section('function escapeRank(s){','function kstMonth(){');
 test('leaderboard requests keep saved IDs, including for a monthly best and local records',async()=>{
  const species='금테비단잉어',fish={species,nickname:'피라냐',weight_kg:15,length_cm:102,rank:1};
- const el={speciesRank:{value:species},rankMonth:{},onlineRank:{},score:{},best:{}};
+ const el={speciesRank:{value:species},rankMonth:{setAttribute(){}},onlineRank:{},score:{},best:{}};
  let query;
  const ctx={fishDisplayName,rankRequest:0,selectedMonth:'2026-12',kstMonth:()=>'2026-12',
   gameApi:async(action,params)=>{query={action,...params};return {top:[fish],myOverall:fish,mine:[fish],speciesTop:[fish]}},
   badgeRow:()=>'',records:{[species]:{kg:15,cm:102}},$:id=>el[id]};
- await vm.runInNewContext(escape+section('async function refreshRank(){','const pendingSaves=')+
+ await vm.runInNewContext(require('./period-context.cjs')+escape+section('async function refreshRank(){','const pendingSaves=')+
   section('function recordValue(r){','async function start(){')+'\nupdateRecords();refreshRank()',ctx);
  assert.equal(query.action,'leaderboard');
  assert.equal(query.species,species);
@@ -70,7 +70,7 @@ test('both landing cards show the new names and use unchanged catch keys for the
  const ctx={fishDisplayName,RPG,landedCatch:double,resultWon:true,currentLocation:'blackSea',locationNames:{blackSea:'심연의 흑해'},
   openingGate:()=>false,bosses:{},boardScroller:{},getCatchImage:id=>{art.push(id)},sizeLabel:()=>'길이',
   showMenu:(_,body)=>{result=body},document:{querySelectorAll:()=>[{},{}]},BABA:{showNextTreasure(){}},$:()=>({}),renderSave(){}};
- vm.runInNewContext(escape+section('function gemResult(item){',"let currentLocation='fishing'")+'\nshowFinalResult()',ctx);
+ vm.runInNewContext(require('./period-context.cjs')+escape+section('function gemResult(item){',"let currentLocation='fishing'")+'\nshowFinalResult()',ctx);
  assert.match(result,/긴수염쏠종개.*흑요농어/);
  assert.doesNotMatch(result,/메기|송어/);
  assert.deepEqual(art,['긴수염메기','흑요송어']);

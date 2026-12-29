@@ -21,7 +21,7 @@ function page(){
  const tabs=el('oceanRankTabs').children=[new Element(),new Element()];
  const leaders=el('oceanLeaders'),chooser=el('monthlyEvents');
  el('rankDetails').open=true;el('oceanRankPanel').hidden=true;
- const setup=vm.runInNewContext(source+';setupOceanRanking',{document});
+ const setup=vm.runInNewContext(require('./period-context.cjs')+source+';setupOceanRanking',{document});
  const clock={month:'2026-12',member:'one'},calls=[];
  const api=(action,params)=>new Promise((resolve,reject)=>calls.push({action,params,resolve,reject}));
  const board=setup({api,member:()=>clock.member,month:()=>clock.month});
@@ -33,7 +33,7 @@ function page(){
 test('six monthly boards show kg, 50 ms ticks, counts and slingshot milliseconds in their own units',async()=>{
  const {board,tabs,leaders,chooser,reply,calls,el}=page();
  assert.equal(chooser.children.length,6);
- assert.match(chooser.note.textContent,/매월 1일 한국시간 0시/);
+ assert.match(chooser.note.textContent,/월요일 0시/);
  tabs[1].click();
  for(const [i,[event,metric,value]] of [
   ['ocean',2345.1,'2,345.10 kg'],['kuwa',12487,'12.487초'],['darkSix',1234,'01:01.70'],
@@ -44,7 +44,7 @@ test('six monthly boards show kg, 50 ms ticks, counts and slingshot milliseconds
   assert.equal(call.action,'miniRank');assert.equal(call.params.event,event);
   reply(call,metric);await flush();
   assert.deepEqual(chooser.children.filter(b=>b.attributes['aria-pressed']==='true'),[chooser.children[i]]);
-  assert.equal(leaders.children[0].textContent,'2026-12 · 내 순위 3위 · '+value);
+  assert.equal(leaders.children[0].textContent,'2026-12 월간 · 내 순위 3위 · '+value);
   const row=leaders.children[1].children[0];
   assert.equal(row.children[1].textContent,'<img onerror=bad>');
   assert.equal(row.children.at(-1).textContent,value);
@@ -63,7 +63,7 @@ test('late event responses, account changes and Korean month rollover cannot lea
  assert.match(leaders.textContent,/00:45\.00/);assert.equal(board.best(),0);
  board.update(80);assert.equal(board.best(),80);assert.equal(calls.length,2);
  el('oceanRankRefresh').click();
- clock.month='2027-01';
+ clock.month='2027-01-01';
  const rollover=board.rollover();
  assert.equal(board.best(),0);
  assert.equal(calls.at(-1).params.event,'darkSix');
