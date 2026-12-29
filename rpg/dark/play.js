@@ -551,7 +551,6 @@ function setupDarkTrip({storage,api,member,hero,bindings,quota,onClose,tone,vibr
  function paintHUD(){
   const g=game,stage=T.stage(g),count=g.caught.length,target=runTarget(),complete=count>=target;
   hudTick=g.t;hudHold=held;
-  if(mode==='running')seaAudio?.danger(g.fish,g.tension);
   if(stage!==prevStage){
    if(stage==='warning'){tone('warning');vibrate(70)}
    dlg.dataset.stage=stage;prevStage=stage;

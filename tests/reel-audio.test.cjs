@@ -53,35 +53,31 @@ test('rush has one accelerating intro, a sustained loop and a response to spool 
   for(let i=0;i<240;i++)g.syncReelSounds();
   assert.ok(drag.playbackRate.value>rate);
   assert.equal(sources.length,1);
-  assert.equal(requests.length,2);
+  assert.equal(requests.length,1);
   g.runningFish=false;g.syncReelSounds();
   assert.ok(drag.stopAt>1 && drag.stopAt<1.05);
   g.runningFish=true;g.syncReelSounds();drag.onended();g.syncReelSounds();
   assert.equal(sources.length,2,'ending a previous rush cannot stop its replacement');
 });
 
-test('winding follows the handle, ducks under rush and releases on drag or pointer up',async()=>{
-  const {g,sources}=rig();
-  g.preloadReelSounds();await flush();
-  g.holdingReel=true;g.syncReelSounds();
-  const wind=sources[0], rate=wind.playbackRate.value, level=wind.output.gain.value;
-  assert.ok(wind.loop && wind.loopStart===0 && wind.buffer.duration>.5);
-  g.motion.rpm=5;g.runningFish=true;g.syncReelSounds();
-  assert.ok(wind.playbackRate.value>rate && wind.playbackRate.value<sources[1].playbackRate.value);
-  assert.ok(wind.output.gain.value<level && level<sources[1].output.gain.value);
-  g.holdingDrag=true;g.syncReelSounds();
-  assert.ok(wind.stopAt>0);assert.equal(sources[1].stopAt,undefined);
-  g.holdingDrag=false;g.runningFish=false;g.syncReelSounds();
-  g.holdingReel=false;g.syncReelSounds();
-  assert.ok(sources[2].stopAt>0);
+test('winding is silent even while a rush plays the original drag',async()=>{
+ const {g,sources,requests}=rig();
+ g.preloadReelSounds();await flush();
+ assert.equal(requests.length,1);
+ g.holdingReel=true;g.syncReelSounds();assert.equal(sources.length,0);
+ g.runningFish=true;g.syncReelSounds();assert.equal(sources.length,1);
+ assert.equal(sources[0].output.gain.value,.25+.04*g.motion.load);
+ g.holdingDrag=true;g.syncReelSounds();assert.equal(sources[0].stopAt,undefined);
+ g.runningFish=false;g.syncReelSounds();assert.ok(sources[0].stopAt>0);
+ assert.equal(requests.length,1);
 });
 
-test('pause, mute, hiding the page or ending a fight silences both loops',async()=>{
+test('pause, mute, hiding the page or ending a fight silences drag',async()=>{
   for(const change of [{fishingPaused:true},{soundOn:false},{document:{hidden:true}},{phase:'outcome'},{}]){
     const {g,sources}=rig();
     g.preloadReelSounds();await flush();
     g.runningFish=true;g.holdingReel=true;g.syncReelSounds();
-    assert.equal(sources.length,2);
+    assert.equal(sources.length,1);
     if(Object.keys(change).length){Object.assign(g,change);g.syncReelSounds();}
     else g.stopLineSounds();
     for(const source of sources){
