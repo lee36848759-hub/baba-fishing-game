@@ -6166,7 +6166,7 @@ const bossMusic=(()=>{
     controller.signal.addEventListener('abort',cancel,{once:true});
    });
    async function read(){
-    const r=await fetch(path,{signal:request.signal,cache:file===ultra?'default':'reload'});
+    const r=await fetch(path,{signal:request.signal,cache:'reload'});
     if(!r.ok)throw Error('Cue unavailable');
     const bytes=await r.arrayBuffer();
     if(request.signal.aborted)throw Error('Cancelled');
@@ -6178,7 +6178,14 @@ const bossMusic=(()=>{
    finally{clearTimeout(timer);controller.signal.removeEventListener('abort',cancel)}
   }
   async function load(){
-   if(file===ultra)return attempt('rpg/audio/ultra-chase.ogg?v=55',8000);
+   if(file===ultra){
+    const base='rpg/audio/ultra-chase.';
+    try{return await attempt(base+'ogg?v=62',3500)}
+    catch(e){
+     if(controller.signal.aborted)throw e;
+     return attempt(base+'mp3?v=62',6000);
+    }
+   }
    const path='rpg/boss-audio/'+file;
    try{return await attempt(path+'.ogg?v=57',4000)}
    catch(e){
@@ -6237,10 +6244,10 @@ const bossMusic=(()=>{
    }
    return;
   }
-  if(!current)current={file,timed,f,level:file===ultra ? .33 : 1,offset:null,retry:0,failures:0};
+  if(!current)current={file,timed,f,level:file===ultra ? .60 : 1,offset:null,retry:0,failures:0};
   const cue=current;
   if(cue.node||cue.pending||performance.now()<cue.retry)return;
-  if(file!==ultra&&cue.failures>=3)return;
+  if(cue.failures>=3)return;
   cue.pending=true;
   prepare(file).then(clip=>{
    const live=readTrip?.();
