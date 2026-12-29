@@ -128,8 +128,8 @@ test('Lv140 shop equipment reaches five in a deterministic 90-second run, scored
 });
 
 test('a double credits both fish and both loot rolls, but only the highest two grades plus book XP',()=>{
- const {state,c,ticket}=cast({jig:'lureJig',book:3,slots:['a6','metalNecklace','kuwaTreasure'],
-  pets:{active:'kkul',owned:{kkul:1},food:0}});
+ const {state,c,ticket}=cast({jig:'kuwaTreasure',book:3,slots:['a6','metalNecklace',null],
+  pets:{active:'kkul',owned:{kkul:1},food:0}},.002);
  assert.equal(T.create(ticket.dark).fish.doubleHit,true);
  assert.ok(!('secondFish' in ticket)&&!('doubleHit' in ticket));
  const {g,trace}=play(ticket),coins=c.coins,xp=c.xp;

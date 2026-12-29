@@ -32,7 +32,7 @@ test('Lv.188 canal opens without harbor prerequisites, with 30 Mega+ species and
  assert.equal(cast(.02999).name,boss);
  assert.ok(cast(.5,.5).mega);
  assert.ok(cast(.5,.065).ultra);
- c.slots[0]='kuwaTreasure';
+ c.jig='kuwaTreasure';
  const pair=cast(.1);
  assert.ok(pair.doubleHit&&pair.mega&&pair.secondFish.mega&&!pair.secondFish.boss);
  const f=cast(.1,0,boss);

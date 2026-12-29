@@ -79,7 +79,7 @@ test('only the full outfit awards 20% at landing and neither piece alters combat
 test('Kuwa, metal necklace and Santa use each catch value once, including a paired catch and coin bag',()=>{
  const {state,c,cmd,cast}=player(130);
  cmd('equip',shirt);cmd('equip',pants);
- c.slots=['kuwaTreasure','metalNecklace',null,null];
+ c.jig='kuwaTreasure';c.slots=[null,'metalNecklace',null,null];
  const pair=cast('kuwaIsland',.29);
  assert.ok(pair.doubleHit);
  let earned=0;

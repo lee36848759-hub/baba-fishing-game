@@ -71,7 +71,7 @@ test('Kuwa rolls Mega at 6% and Ultra at 1.5%, with the pendant doubling each gr
 });
 test('a Kuwa double hit rolls the rush grade on the lead fish only',()=>{
  const {state,c,cast}=setup();
- c.slots=['kuwaPendant','kuwaTreasure',null,null];
+ c.jig='kuwaTreasure';c.slots=['kuwaPendant',null,null,null];
  const before=c.xp,f=cast(()=>.29,loc,null,()=>.065);
  assert.ok(f.doubleHit&&f.ultra);
  assert.ok(!f.secondFish.boss&&!f.secondFish.mega&&!f.secondFish.ultra);
@@ -93,9 +93,9 @@ test('five fruits make exactly two casts, without stamina, gear or permanent tre
  RPG.land(state,cast());
  assert.throws(()=>RPG.spendKuwaJig(state),/쿠와 지그/);
  assert.equal(state.stamina,0);
- assert.equal(c.jig,'j0');
+ assert.equal(c.jig,'kuwaTreasure');
  assert.equal(c.bag.kuwaTreasure,1);
- assert.equal(c.slots[0],'kuwaTreasure');
+ assert.equal(c.slots[0],null);
  c.bag.kuwaFruit=100;cmd('kuwaExchange','kuwaJig',20);
  assert.equal(c.bag.kuwaJig,40);
  assert.equal(c.bag.kuwaFruit,0);
@@ -137,15 +137,16 @@ test('account-bound seed lures, fruit and upgraded pendants cannot be sold, mail
   for(const op of ['buy','sell','papaSell','papaBuy'])assert.throws(()=>cmd(op,id));
   assert.equal(c.bag[id],1);
  }
- for(const id of ['kuwaTreasure','forge7_lab_kuwaTreasure']){
+ for(const id of ['kuwaTreasure']){
   c.bag[id]=1;
   assert.equal(RPG.requestKey(id),id);
-  assert.equal(RPG.marketCategory(id),'acc');
+  assert.equal(RPG.marketCategory(id),'gear');
   assert.equal(RPG.requestStock(state,id).length,1);
  }
 });
-test('accessories stack across kinds only, upgrades change coin yields but not double odds or XP',()=>{
+test('only the pendant can be upgraded alongside the permanent jig',()=>{
  const {c,cmd,cast,state}=setup();
+ c.bag.kuwaTreasure=1;cmd('equip','kuwaTreasure');
  for(const [i,id] of RPG.kuwaAccessories.entries()){
   assert.ok(RPG.goods[id].epic);
   c.bag[id]=2;c.bag['forge7_'+id]=1;
@@ -157,8 +158,8 @@ test('accessories stack across kinds only, upgrades change coin yields but not d
  assert.equal(RPG.fishSaleRate(c,'glacierRoad'),1.2);
  assert.equal(RPG.doubleHitChance(c),.30);
  for(const [i,id] of RPG.kuwaAccessories.entries())cmd('equip','forge7_'+id,i);
- assert.equal(RPG.fishSaleRate(c,loc),2.8);
- assert.equal(RPG.fishSaleRate(c,'glacierRoad'),1.3);
+ assert.equal(RPG.fishSaleRate(c,loc),2.7);
+ assert.equal(RPG.fishSaleRate(c,'glacierRoad'),1.2);
  assert.equal(RPG.doubleHitChance(c),.30);
  assert.equal(RPG.catchXp(cast()),2);
  assert.equal(RPG.catchXp(cast(undefined,'glacierRoad')),2);
@@ -167,7 +168,7 @@ test('accessories stack across kinds only, upgrades change coin yields but not d
 });
 test('paired catch, book and pet settle using the issued ticket even after a loadout change',()=>{
  const {state,c,cast}=setup();
- c.slots=['kuwaPendant','kuwaTreasure','a6',null];
+ c.jig='kuwaTreasure';c.slots=['kuwaPendant',null,'a6',null];
  c.pets={active:'kkul',owned:{kkul:1},food:0};c.book=4;
  const xp=c.xp,f=cast(()=>.29);
  assert.ok(f.doubleHit);
@@ -201,22 +202,53 @@ test('baseline 0.075% is an independent roll per Kuwa fish, with 15x discovery c
  assert.equal(c.bag.forgeStone,2);
  assert.equal(c.bag.a0,1);
 });
-test('one additive draw, original solo-only encounters preserved, all eligible points benefit',()=>{
+test('one exclusive jig draw, original solo-only encounters preserved, all eligible points benefit',()=>{
  const {c,cast}=setup();
- c.slots=['kuwaTreasure','kuwaPendant'];
+ c.jig='kuwaTreasure';c.slots=[null,'kuwaPendant'];
  assert.equal(cast(()=>.3).doubleHit,false);
  c.jig='lureJig';
- assert.equal(RPG.doubleHitChance(c),.4);
- assert.equal(cast(()=>.39999).doubleHit,true);
+ assert.equal(RPG.doubleHitChance(c),.1);
+ c.jig='kuwaTreasure';
+ assert.equal(cast(()=>.29999).doubleHit,true);
  assert.equal(cast(()=>.4).doubleHit,false);
- assert.equal(cast(()=>.35,'fishing').doubleHit,true);
- assert.equal(cast(()=>.35,'glacierRoad','범고래').doubleHit,false);
- assert.equal(cast(()=>.35,'poseidonSea').doubleHit,false);
+ assert.equal(cast(()=>.29,'fishing').doubleHit,true);
+ assert.equal(cast(()=>.29,'glacierRoad','범고래').doubleHit,false);
+ assert.equal(cast(()=>.29,'poseidonSea').doubleHit,false);
  const forced=cast(()=>.5,'scylla','스킬라');
  assert.equal(forced.coinBagCoins,1200);
- const {dark}=cast(()=>.35,'darkSea');
+ const {dark}=cast(()=>.29,'darkSea');
  assert.equal(dark.price,1.2);
  let pairs=0;
  for(let i=0;i<500;i++)if(DarkTrial.create({...dark,seed:i*3010403>>>0}).fish.doubleHit)pairs++;
- assert.ok(pairs>160&&pairs<240,'double hits in timed trial '+pairs);
+ assert.ok(pairs>110&&pairs<190,'double hits in timed trial '+pairs);
+});
+test('Kuwa permanent jig migration is idempotent and leaves occupied jigs and unrelated inventory intact',()=>{
+ for(const prior of ['lureJig',null,'kuwaTreasure']){
+  const {state,c,cmd}=setup();
+  const old='forge6_kuwaTreasure';
+  Object.assign(c.bag,{[old]:1,kuwaJig:152,kuwaPendant:1,lureJig:1});
+  c.slots=[old,'kuwaPendant',null,null];c.jig=prior;
+  c.equipmentPresets={1:{jig:prior,slots:c.slots.slice()},2:{jig:null,slots:c.slots.slice()}};
+  state.tradeLocks={[old]:true};
+  for(let i=0;i<2;i++){
+   RPG.poolInventory(state);
+   assert.equal(c.jig,prior||'kuwaTreasure');
+   assert.equal(c.bag.kuwaTreasure,1);assert.equal(c.bag.kuwaJig,152);
+   assert.equal(c.bag[old],undefined);assert.equal(state.tradeLocks.kuwaTreasure,true);
+   assert.equal(c.slots[0],null);assert.equal(c.slots[1],'kuwaPendant');
+   assert.equal(c.equipmentPresets[1].slots[0],null);
+   assert.equal(c.equipmentPresets[1].jig,c.jig);
+   assert.equal(c.equipmentPresets[2].jig,'kuwaTreasure');
+   assert.equal(c.equipmentPresets[2].slots[1],'kuwaPendant');
+   assert.equal(RPG.doubleHitChance(c),prior==='lureJig'?.1:.3);
+  }
+  cmd('equip','kuwaTreasure');
+  assert.equal(RPG.doubleHitChance(c),.3);assert.equal(RPG.fishSaleRate(c,'fishing'),1.2);
+  assert.equal(RPG.goods.kuwaTreasure.type,'jig');
+  assert.equal(RPG.goods[old],undefined);
+  assert.ok(!RPG.forgeTargets(state).some(t=>t.id==='kuwaTreasure'));
+  assert.throws(()=>cmd('forge','kuwaTreasure',null));
+  cmd('unequip','kuwaTreasure');assert.equal(c.jig,null);
+  assert.equal(RPG.fishSaleRate(c,'fishing'),1);assert.equal(RPG.doubleHitChance(c),0);
+ }
 });

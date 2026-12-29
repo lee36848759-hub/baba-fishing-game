@@ -30,7 +30,7 @@ const KuwaVillage=(()=>{
    </div>
    <div class="ku-card ku-relic">
     <img alt="" src="rpg/kuwa/kuwaTreasure.webp" loading="lazy">
-    <div><b>쿠와섬의 지그 · 낚시 보물</b><small>영구 장신구 · 전 포인트 쌍걸이 30%, 코인 +20%</small></div>
+    <div><b>쿠와섬의 지그 · 낚시 보물</b><small>영구 지그 · 전 포인트 쌍걸이 30%, 코인 +20%</small></div>
    </div>
    <div id="kuwaMessage" role="status" aria-live="polite"></div>
    <button type="button" id="kuwaRetry" hidden>다시 연결</button>

@@ -804,14 +804,14 @@ const RPG = (() => {
  }
  goods.robinsonBelt={name:'로빈슨의 벨트',art:'robinsonBelt',type:'acc',level:pointLevels.tradeHarbor,treasure:true,epic:true,buybackOnly:true,singleEquipKind:'robinsonBelt'};
  // Only the seed lure pays for a cast. It never replaces a hero's equipped jig.
- const kuwaAccessories=Object.freeze(['kuwaPendant','kuwaTreasure']);
+ const kuwaAccessories=Object.freeze(['kuwaPendant']);
  const kuwaItem={type:'acc',level:pointLevels.kuwaIsland,treasure:true,epic:true,buybackOnly:true};
  goods.kuwaFruit={name:'쿠와 열매',type:'part',art:'kuwaFruit',level:1,price:0,bound:true,
   effect:'새총 도전 성공 시 5개 · 이장님에게 열매 5개로 쿠와 지그 2개 교환 또는 100개로 쿠와새 팬던트 제작'};
  goods.kuwaJig={name:'쿠와 지그',type:'part',art:'kuwaJig',level:1,price:0,bound:true,
   effect:'쿠와 열매 씨앗으로 만든 소모품 · 쿠와섬의 비밀에서 낚시할 때마다 1개 사용 · 출조권 추가 소모 없음'};
  goods.kuwaPendant={...kuwaItem,name:'쿠와새 팬던트',art:'kuwaPendant',singleEquipKind:'kuwaPendant',bound:true};
- goods.kuwaTreasure={...kuwaItem,name:'쿠와섬의 지그',art:'kuwaTreasure',singleEquipKind:'kuwaTreasure'};
+ goods.kuwaTreasure={...kuwaItem,name:'쿠와섬의 지그',art:'kuwaTreasure',type:'jig',effect:'에픽 지그 · 모든 포인트 쌍걸이 30% · 코인 +20% · 영구 장비 · 강화 불가'};
  const witchItem={level:pointLevels.witchIsland,bound:true,treasure:true,epic:true,buybackOnly:true,fixedOptions:true};
  const witchRecipes=Object.freeze({
   seriOrb:Object.freeze({soulEssence:100,witchFragment:0}),
@@ -1109,7 +1109,7 @@ const RPG = (() => {
   const accrued=rate>1?' (소수점은 누적 지급)':'';
   if(id==='seriOrb')return '영구 장신구 · 출조권 초기화마다 착용 시 5회 추가 · 해제해도 유지, 같은 기간 중복 지급 불가 · 거래 불가';
   if(id==='kuwaPendant')return '에픽 장신구 · 쿠와섬의 비밀에서만 경험치 2배 (고정) · 코인 +'+boost(100)+'% · 캐릭터당 1회 제작, 1개 착용 · 거래 불가';
-  if(id==='kuwaTreasure')return '에픽 장신구 · 모든 포인트에서 쌍걸이 30% (고정, 유혹의 지그와 합산 40%) · 코인 +'+boost(20)+'% · 캐릭터당 1개 착용 · 출조 시 소모되지 않음';
+  if(id==='kuwaTreasure')return goods.kuwaTreasure.effect;
   if(id==='oceanCompass')return '에픽 장신구 · 모든 포인트에서 릴링 +'+boost(25)+'% · 릴링 회수량 +'+boost(20)+'% · 돌진 중 장력 증가량 −'+boost(20)+'% · 캐릭터당 1개 착용';
   if(id==='robinsonBelt')return '에픽 장신구 · 로드 버티기 한도 +'+boost(25)+'% · 버티기 중 장력 증가량 −'+boost(20)+'% · 선장의 반격 · 돌진 중 1초 연속 버티면 다음 파워후킹 회수 거리 +50% (돌진당 1회 · 중첩 불가 · 강화 시 고정) · 캐릭터당 1개 착용';
   if(id==='orcaTooth')return '에픽 장신구 · 파워후킹 MAX 확률 +'+boost(80)+'% · MAX 회수 거리 +'+boost(35)+'% · 캐릭터당 1개 착용';
@@ -1455,7 +1455,7 @@ const RPG = (() => {
  const pairedFishShare=.75;
  function doubleHitChance(c){
   // Upgrades change the coin reward only. Use a single draw for both items.
-  return ((c.jig==='lureJig'?10:0)+(uniqueRate(c,'kuwaTreasure')?30:0))/100;
+  return c.jig==='kuwaTreasure'?.30:c.jig==='lureJig'?.10:0;
  }
  function hitStrengthMultiplier(doubleHit){
   // A double hit fights as one encounter; each of the two fish contributes 75%.
@@ -1621,6 +1621,35 @@ const RPG = (() => {
  }
  // Keep the single account stock on the active crew record, which is also
  // the wallet addressed by the transactional administrator grant functions.
+ // Bag quantities include worn copies. Never add a copy for a slot or a preset.
+ function migrateKuwaJig(s,bag){
+  const id='kuwaTreasure',isKuwa=k=>baseId(k)===id;
+  for(const k of Object.keys(bag)){
+   if(k===id||!isKuwa(k))continue;
+   const total=(bag[id]||0)+bag[k];
+   if(!Number.isSafeInteger(total)||total<0)throw Error('쿠와섬의 지그 수량 확인이 필요합니다.');
+   bag[id]=total;delete bag[k];
+   if(s.tradeLocks?.[k]){s.tradeLocks[id]=true;delete s.tradeLocks[k]}
+  }
+  let available=bag[id]||0;
+  const crew=Object.values(s.crew);
+  function move(p,lv,limit){
+   const legacy=p.slots?.some(isKuwa);
+   if(legacy)p.slots=p.slots.map(k=>isKuwa(k)?null:k);
+   if(isKuwa(p.jig)||(!p.jig&&legacy))
+    p.jig=lv>=goods[id].level&&limit>0?id:null;
+   return p.jig===id;
+  }
+  // Keep existing jig choices before filling any empty slots.
+  for(const occupied of [true,false])for(const h of crew){
+   if(isKuwa(h.jig)!==occupied)continue;
+   if(move(h,level(h),available))available--;
+  }
+  for(const h of crew)for(const n of [1,2]){
+   const p=h.equipmentPresets?.[n];
+   if(p)move(p,level(h),bag[id]||0);
+  }
+ }
  function poolInventory(s){
   upgradeExperience(s);
   normalizeAncient(s);
@@ -1690,6 +1719,7 @@ const RPG = (() => {
   target.bag??={};target.fish??=[];
   for(const [id,count] of Object.entries(s.pendingBag||{}))target.bag[id]=(target.bag[id]||0)+count;
   delete s.pendingBag;
+  migrateKuwaJig(s,target.bag);
   // Reconstruct exactly one visible copy from the active hero's durable entitlement.
   if(ownsNasrNecklace(target))target.bag.nasrNecklace=1;
   else delete target.bag.nasrNecklace;
@@ -2694,6 +2724,7 @@ const RPG = (() => {
    if(gearTypes.includes(g.type))c.wornStock?.[id]?.splice(0,qty);
    c.bag[id]-=qty;c.coins=balance;pruneEquipmentPresets(s,id,c.bag[id]);return
   }
+  if(op==='unequip'&&id==='kuwaTreasure'&&c.jig===id){c.jig=null;return}
   if(op==='unequip'&&['rod','reel','hat','shirt','pants','boots'].includes(g.type)&&c[g.type]===id){c[g.type]=null;return}
   if((op==='equip'||op==='transfer')&&equipTypes.includes(g.type)&&level(c)>=g.level){
    const owner=op==='transfer'?slot?.from:null;
@@ -3070,7 +3101,7 @@ const RPG = (() => {
  // Both rewards use the same catch value, so their percentages add before
  // multiplying existing sale bonuses. Special coin drops use this rate too.
  function kuwaCoinRate(c,loc){
-  return scaledValue(1+.2*uniqueRate(c,'kuwaTreasure')+(loc==='kuwaIsland'?uniqueRate(c,'kuwaPendant'):0),1);
+  return scaledValue(1+(c.jig==='kuwaTreasure'?.2:0)+(loc==='kuwaIsland'?uniqueRate(c,'kuwaPendant'):0),1);
  }
  function fishSaleRate(c,loc){
   const equipmentRate=(1+.15*copies(c,'a4'))*(1+.15*activeItem(c,'chefKnife'));

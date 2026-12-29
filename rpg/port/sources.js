@@ -128,7 +128,7 @@ function shopSourceCatalog({RPG,waters,locationNames,blackRoadSources,gearEffect
   add([material],['glacierRoad'],{boss,extra:'빙하의 길에서 마리당 1개',use:'설원 방한복 한 부위당 고래가죽·고래수염 각 1개'});
   add([relic],['glacierRoad'],{boss,extra:'착용 Lv.123'});
  }
- add(['kuwaTreasure'],['kuwaIsland'],{extra:'영구 장신구'});
+ add(['kuwaTreasure'],['kuwaIsland'],{extra:'영구 지그'});
  add(['kuwaFruit'],['kuwaIsland'],{extra:'이장님의 새총 도전에서 5마리 명중 시 5개',use:'5개로 쿠와 지그 2개 교환 · 100개로 쿠와새 팬던트 제작'});
  add(['kuwaJig'],['kuwaIsland'],{craft:'쿠와 열매 5개로 소모용 지그 2개 교환'});
  add(['kuwaPendant'],['kuwaIsland'],{craft:'쿠와 열매 100개로 이장님에게 제작'});

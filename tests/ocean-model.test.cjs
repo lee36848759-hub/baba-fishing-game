@@ -37,7 +37,7 @@ test('Ocean Light requires level 140, allows no boss and needs no castle clear',
 
 test('one timed entry snapshots sale, book and other bonuses before charging trip resources exactly once',()=>{
  const {c,cast}=setup();
- c.slots=['kuwaTreasure','kuwaPendant','lab_a6',id];
+ c.jig='kuwaTreasure';c.slots=[null,'kuwaPendant','lab_a6',id];
  c.buffs={luck:2};
  c.condition={rod:45,reel:80};
  c.pets={active:'kkul',owned:{kkul:1},food:0};
