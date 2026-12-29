@@ -5916,7 +5916,7 @@ harborMusic.loop=true;
 harborMusic.preload='none';
 harborMusic.src='rpg/audio/harbor-quintet-remaster.mp3';
 const bgmSlider=$('bgmVolume'),bgmKey='baba.bgm.volume';
-let musicGain=null;
+let musicGain=null,harborDirect=false;
 try{
  const saved=localStorage.getItem(bgmKey);
  if(saved!==null&&/^(?:100|[1-9]?\d)$/.test(saved))bgmSlider.value=saved;
@@ -5926,24 +5926,27 @@ function applyBgmVolume(){
  $('bgmValue').textContent=value+'%';
  bgmSlider.setAttribute('aria-valuetext',value+'%');
  if(musicGain)musicGain.gain.value=value/100;
- else harborMusic.volume=value/100;
+ if(!musicGain||harborDirect)harborMusic.volume=value/100;
  harborMusic.muted=value===0;
 }
 function unlockBgm(){
  if(fishingPaused||!soundOn)return;
  try{
   audio??=new (window.AudioContext||window.webkitAudioContext)();
-  preloadReelSounds();
-  prepareThunder();
+  if(audio.state==='suspended'||audio.state==='interrupted')audio.resume().catch(()=>{});
   if(!musicGain){
-   const gain=audio.createGain();
-   gain.connect(audio.destination);
-   audio.createMediaElementSource(harborMusic).connect(gain);
-   musicGain=gain;
-   harborMusic.volume=1;
+   musicGain=audio.createGain();
+   musicGain.connect(audio.destination);
+   // A WebView may play HTML media but reject a MediaElementSource.
+   // Decoded battle cues still need their own working output bus.
+   try{
+    audio.createMediaElementSource(harborMusic).connect(musicGain);
+    harborMusic.volume=1;
+   }catch{harborDirect=true}
    applyBgmVolume();
   }
-  if(audio.state==='suspended')audio.resume().catch(()=>{});
+  preloadReelSounds();
+  prepareThunder();
  }catch{}
  syncHarborMusic();
 }
@@ -6136,7 +6139,7 @@ const bossMusic=(()=>{
   const [first,last]=regions[Number(file.slice(0,2))-1],rate=data.sampleRate;
   const start=Math.round(first*rate),end=Math.min(data.length,Math.round(last*rate));
   const n=Math.round(.44*rate);
-  if(end-start<2*n)throw Error('Incomplete boss audio');
+  if(!Number.isFinite(data.duration)||Math.abs(data.duration-last)>.15||end-start<2*n)throw Error('Incomplete boss audio');
   for(let c=0;c<data.numberOfChannels;c++){
    const samples=data.getChannelData(c);
    for(let i=0;i<n;i++){
@@ -6153,30 +6156,37 @@ const bossMusic=(()=>{
   loading?.controller.abort();
   const controller=new AbortController(),entry={file,controller};
   loading=entry;
-  let timer;
-  const deadline=new Promise(resolve=>{
-   timer=setTimeout(()=>{controller.abort();resolve(null)},8000);
-  });
-  const read=async()=>{
-   const decode=async path=>{
-    const r=await fetch(path,{signal:controller.signal});
-    if(!r.ok)throw Error('Boss cue unavailable');
-    return audio.decodeAudioData(await r.arrayBuffer());
-   };
-   const path='rpg/boss-audio/'+file;
-   let data;
-   if(file===ultra)data=await decode('rpg/audio/ultra-chase.ogg?v=55');
-   else{
-    try{data=await decode(path+'.ogg?v=57')}
-    catch(e){
-     if(controller.signal.aborted||e.name!=='EncodingError')throw e;
-     data=await decode(path+'.mp3?v=57');
-    }
+  // Bound each format independently, including a decoder that never settles.
+  async function attempt(path,ms){
+   const request=new AbortController();
+   let timer,cancel;
+   const deadline=new Promise((_,reject)=>{
+    cancel=()=>{request.abort();reject(Error('Cue cancelled or timed out'))};
+    timer=setTimeout(cancel,ms);
+    controller.signal.addEventListener('abort',cancel,{once:true});
+   });
+   async function read(){
+    const r=await fetch(path,{signal:request.signal,cache:file===ultra?'default':'reload'});
+    if(!r.ok)throw Error('Cue unavailable');
+    const bytes=await r.arrayBuffer();
+    if(request.signal.aborted)throw Error('Cancelled');
+    const data=await audio.decodeAudioData(bytes);
+    if(request.signal.aborted)throw Error('Cancelled');
+    return seam(file,data);
    }
-   return controller.signal.aborted?null:seam(file,data);
-  };
-  entry.promise=Promise.race([read(),deadline]).catch(()=>null).then(clip=>{
-   clearTimeout(timer);
+   try{return await Promise.race([read(),deadline])}
+   finally{clearTimeout(timer);controller.signal.removeEventListener('abort',cancel)}
+  }
+  async function load(){
+   if(file===ultra)return attempt('rpg/audio/ultra-chase.ogg?v=55',8000);
+   const path='rpg/boss-audio/'+file;
+   try{return await attempt(path+'.ogg?v=57',4000)}
+   catch(e){
+    if(controller.signal.aborted)throw e;
+    return attempt(path+'.mp3?v=57',8000);
+   }
+  }
+  entry.promise=load().catch(()=>null).then(clip=>{
    if(loading===entry){
     if(clip)buffer={file,clip};
     loading=null;
@@ -6185,7 +6195,7 @@ const bossMusic=(()=>{
   });
   return entry.promise;
  }
- const enabled=()=>soundOn&&!away&&!document.hidden&&!fishingPaused&&audio&&musicGain;
+ const enabled=()=>soundOn&&!away&&!document.hidden&&!fishingPaused&&audio&&musicGain&&audio.state!=='interrupted';
  function cutTail(){
   if(!tail)return;
   tail.node.onended=null;tail.node.stop();tail.node.disconnect();tail.gain.disconnect();tail=null;
@@ -6230,6 +6240,7 @@ const bossMusic=(()=>{
   if(!current)current={file,timed,f,level:file===ultra ? .33 : 1,offset:null,retry:0,failures:0};
   const cue=current;
   if(cue.node||cue.pending||performance.now()<cue.retry)return;
+  if(file!==ultra&&cue.failures>=3)return;
   cue.pending=true;
   prepare(file).then(clip=>{
    const live=readTrip?.();
@@ -6262,6 +6273,9 @@ function syncHarborMusic(){
  harborMusic.play().catch(()=>{}).finally(()=>{musicPending=false});
 }
 document.addEventListener('click',unlockBgm);
+document.addEventListener('pointerup',()=>{
+ if(!musicGain||audio?.state==='suspended'||audio?.state==='interrupted')unlockBgm();
+},{capture:true,passive:true});
 document.addEventListener('keydown',unlockBgm);
 window.addEventListener('DOMContentLoaded',()=>window.installQuestAudio?.({
  getAudio:()=>audio,getMusicGain:()=>musicGain,enabled:()=>soundOn&&!fishingPaused,bgmSlider
@@ -6270,9 +6284,18 @@ $('location').addEventListener('change',event=>{
  if(thunderVoice&&thunderVoice.location!==event.target.value)stopThunder();
  if(stormWater(event.target.value))unlockBgm();
 });
-document.addEventListener('visibilitychange',syncHarborMusic);
+// A restored WebKit page can retain an interrupted context. Never dismiss
+// the fishing pause dialog or unmute automatically. A gesture can retry.
+function restoreHarborAudio(){
+ if(!document.hidden&&!fishingPaused&&soundOn&&
+    (audio?.state==='interrupted'||audio?.state==='suspended')){
+  try{audio.resume().catch(()=>{})}catch{}
+ }
+ syncHarborMusic();
+}
+document.addEventListener('visibilitychange',restoreHarborAudio);
 window.addEventListener('pagehide',()=>harborMusic.pause());
-window.addEventListener('pageshow',syncHarborMusic);
+window.addEventListener('pageshow',restoreHarborAudio);
 const soundToggle=$('soundToggle');
 function renderSound(){
  soundToggle.textContent=soundOn?'🔊 소리 켜짐':'🔇 소리 꺼짐';
@@ -7948,7 +7971,7 @@ function resumeFishing(){
  last=performance.now();
  delete document.body.dataset.paused;
  fishingPauseDialog.close();
- if(soundOn){try{if(audio?.state==='suspended')audio.resume().catch(()=>{});}catch{}}
+ if(soundOn){try{if(audio?.state==='suspended'||audio?.state==='interrupted')audio.resume().catch(()=>{});}catch{}}
 }
 $('pauseGame').addEventListener('click',()=>pauseFishing());
 $('resumeFishing').addEventListener('click',resumeFishing);
