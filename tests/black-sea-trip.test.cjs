@@ -8,14 +8,16 @@ const model = source('rpg/model.js'), fish = source('rpg/fish.js');
 const edge = source('supabase/functions/baba-game-rpg/index.ts');
 const actions = edge.slice(edge.indexOf("if(['status','port','market',"), edge.indexOf("if(action==='journal')"));
 assert.ok(actions.includes("if(action==='start')"));
+let clock;
+class TestDate extends Date {static now(){return clock??Date.now()}}
 const {RPG, execute} = runInNewContext(model+'\n'+fish+`
   const day = '2026-12-13', member = {id:'local-test', nickname:'바다'};
   const response = value => value;
   const uuid = /^[0-9a-f-]{36}$/;
   async function execute(db, input, randomFraction) { const {action}=input; ${actions} }
-  ;({RPG,execute})`, {crypto:globalThis.crypto});
+  ;({RPG,execute})`, {crypto:globalThis.crypto,Date:TestDate});
 
-function setup(level, randomFraction = () => .3, overrides = {}, {unlocked=true,priorLanding=false}={}){
+function setup(level, randomFraction = () => .3, overrides = {}, {unlocked=true,priorLanding=false,windowStart}={}){
   let state=RPG.fresh(), revision=0;
   if(unlocked)state.blackRoadUnlocked=true;
   RPG.command(state,'create','nami');
@@ -39,6 +41,7 @@ function setup(level, randomFraction = () => .3, overrides = {}, {unlocked=true,
         }};
     },
     rpc(name,args){
+      if(name==='baba_trip_window_start')return {data:new Date(windowStart??(Date.parse(args.p_at)-3600000)).toISOString()};
       if(name==='baba_rpg_read')return {data:{state:structuredClone(state),revision}};
       const action=name==='baba_rpg_start_with_boss'?'start':args.op;
       assert.equal(name,action==='start'?'baba_rpg_start_with_boss':'baba_rpg_commit');
@@ -50,7 +53,7 @@ function setup(level, randomFraction = () => .3, overrides = {}, {unlocked=true,
       return {data};
     }
   };
-  return {writes, queries, state:()=>state, call:(action,playId,location='blackRoad')=>execute(db,{action,playId,location,expectedHero:'nami'},randomFraction)};
+  return {writes, queries, state:()=>state, call:(action,playId,location='blackRoad',extra={})=>execute(db,{...extra,action,playId,location,expectedHero:'nami'},randomFraction)};
 }
 
 test('a locked crossing stops before stamina checks, daily quota, or a scheduled boss',async()=>{
@@ -194,4 +197,25 @@ test('a renamed boss on the crossing retains its original encounter and journal 
   const {seen}=RPG.current(state());
   assert.equal(seen['blackRoad/'+species],true);
   assert.equal(seen['blackRoad/'+label(species)],undefined);
+});
+
+test('only the server quota window controls the draw, including off-hour starts and retries',async()=>{
+  const day=Date.parse('2026-12-01T00:00:00+09:00');
+  const start=Array.from({length:730},(_,i)=>day+i*86400000+37*60000)
+    .find(t=>RPG.bungmanLocation(t,t)==='fishing');
+  assert.ok(start);
+  const id=crypto.randomUUID();
+  const cast=()=>setup(85,()=>.3,{}, {windowStart:start});
+  const first=cast();
+  try{
+    clock=start+599999;
+    const hit=await first.call('start',id,'fishing',{tripClock:{now:0,start:null}});
+    assert.equal(hit.catch.bungman,true);
+    clock++;
+    const replay=await first.call('start',id,'fishing');
+    assert.equal(replay.catch.bungman,true);
+    assert.deepEqual(first.writes,['start']);
+    const miss=await cast().call('start',crypto.randomUUID(),'fishing',{tripClock:{now:start,start}});
+    assert.equal(miss.catch.bungman,false);
+  }finally{clock=undefined}
 });

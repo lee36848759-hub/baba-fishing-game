@@ -24,11 +24,11 @@ function modelForBrowser(timezoneHours = 9, clock = monthStart) {
 }
 
 const locationAt = modelForBrowser();
-const drawHours = [12, 21];
+const drawHours = [9, 13, 17, 21];
 const days = Array.from({length:365}, (_, day) => monthStart + day * 24 * HOUR);
 const draws = days.flatMap(day => drawHours.map(hour => day + hour * HOUR));
 
-test('all hours outside 12:00 and 21:00 KST stay closed, including month and year boundaries', () => {
+test('all hours outside scheduled hours KST stay closed, including month and year boundaries', () => {
   for (const day of days) for (let hour = 0; hour < 24; hour++) {
     if (drawHours.includes(hour)) continue;
     for (const offset of [0, 5 * MINUTE, 10 * MINUTE - 1, 30 * MINUTE, HOUR - 1]) {
@@ -64,13 +64,13 @@ test('members in all timezones see the same draw regardless of query order', () 
   }
 });
 
-test('noon and 21:00 roll separately, each active about half the time', () => {
+test('all four windows roll separately, each active about half the time', () => {
   for (const hour of drawHours) {
     const hits = days.filter(day => locationAt(day + hour * HOUR)).length;
     assert.ok(hits / days.length >= .40 && hits / days.length <= .60, hour + ' KST: ' + hits);
   }
   const outcomes = days.map(day => drawHours.map(hour => Number(!!locationAt(day + hour * HOUR))).join(''));
-  assert.deepEqual([...new Set(outcomes)].sort(), ['00','01','10','11']);
+  assert.deepEqual([...new Set(outcomes)].sort(), Array.from({length:16},(_,i)=>i.toString(2).padStart(4,'0')));
 });
 
 test('every playable point is eligible, including future additions to the level registry', () => {
@@ -99,7 +99,7 @@ test('client draw and server ticket agree for every point, including every stage
     now=start;
     const s=RPG.fresh();
     RPG.command(s,'create','nami');
-    RPG.current(s).xp=RPG.xpForLevel(200);
+    Object.assign(RPG.current(s),{xp:RPG.xpForLevel(200),nasrQuest:'claimed',soulQuest:'claimed',wing:'strike'});
     s.blackRoadUnlocked=s.crystalGateUnlocked=true;
     // Cross the window boundary mid-roll to catch a second event lookup.
     return RPG.roll(s,loc,waters,profiles,()=>{now=start+MINUTE;return .375});

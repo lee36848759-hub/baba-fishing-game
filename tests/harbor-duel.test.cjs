@@ -155,6 +155,7 @@ test('actual edge code enforces sequential checkpoints, one ticket, one pair of 
    return {data:result?{result}:null};
   }}},
   rpc(name,args){
+   if(name==='baba_trip_window_start')return {data:new Date(Date.parse(args.p_at)-3600000).toISOString()};
    if(name==='baba_rpg_read')return {data:{state:structuredClone(s),revision}};
    assert.equal(args.rev,revision);
    const key=(name==='baba_rpg_start_with_boss'?'start':args.op)+args.id;

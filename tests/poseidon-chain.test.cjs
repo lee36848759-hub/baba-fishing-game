@@ -45,6 +45,7 @@ function fixture({level=99,roll=.3,stamina=1,conflict=false}={}){
       }};
     },
     rpc(name,args){
+      if(name==='baba_trip_window_start')return {data:new Date(Date.parse(args.p_at)-3600000).toISOString()};
       if(name==='baba_rpg_read')return {data:{state:structuredClone(s),revision:rev}};
       assert.equal(args.rev,rev);
       assert.equal(args.m,'test-player');

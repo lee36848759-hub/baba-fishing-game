@@ -41,6 +41,7 @@ function trip({level=100,roll=.75,conflict=false}={}){
    }};
   },
   rpc(name,args){
+   if(name==='baba_trip_window_start')return {data:new Date(Date.parse(args.p_at)-3600000).toISOString()};
    if(name==='baba_journal_with_dark_times')return {data:{caught:json(caught)}};
    if(name==='baba_rpg_read')return {data:{state:json(state),revision}};
    assert.ok(['baba_rpg_start_with_boss','baba_rpg_commit'].includes(name),name);

@@ -40,7 +40,7 @@ function load({authorized=true,owner='member',marker='member',initialHero,versio
   // Keep regular quota assertions outside the two live Bungman windows.
   Date:class extends Date{static now(){return Date.parse('2026-12-01T11:00:00+09:00')}},
   $,document,history,window,location:{hash:''},localStorage,URLSearchParams,crypto:require('node:crypto').webcrypto,BabaDialog:{picker:noop},
-  ResizeObserver:class{observe(){}},StandbyWear:{render:noop},FightRig:{reducedMotion:element()},
+  SetSpirits:{sheet:{addEventListener:noop}},PointBadges:{atlas:{addEventListener:noop},setFor:()=>null},ResizeObserver:class{observe(){}},StandbyWear:{render:noop},FightRig:{reducedMotion:element()},
   updateSpot:noop,Event:class{constructor(type){this.type=type}},Option:class{constructor(text,value){this.text=text;this.value=value}},
   showResetTimes:noop,showGift:noop,gateOpen:false,phase:'menu',
   saving:false,pendingCast:null,payingMember:false,levelBusy:false,adminConfirming:false,resetBusy:false,
@@ -708,7 +708,7 @@ test('temporary Michael and master checkpoints preserve quest gates, native rewa
 
 test('only the selected Bungman point waives a trip, and its waiver ends at minute ten',async()=>{
  const {ctx,RPG,gameApi,refreshQuota}=load();
- const start=Date.parse('2026-12-01T12:00:00+09:00');
+ const start=Date.parse('2026-12-01T09:00:00+09:00');
  const hit=Array.from({length:365},(_,day)=>start+day*86400000)
   .find(time=>RPG.bungmanLocation(time)==='fishing');
  assert.ok(hit);

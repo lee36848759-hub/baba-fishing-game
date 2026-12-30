@@ -2973,11 +2973,16 @@ const RPG = (() => {
  // The same registry gates entry on the client and the server. Every new
  // fishing point automatically participates, regardless of level or chapter.
  const bungmanLocations=Object.keys(pointLevels);
- function bungmanLocation(now=Date.now()){
-  // One shared draw at noon and one at 21:00 KST, each lasting ten minutes.
-  const hour=Math.floor(now/3600000),kstHour=(hour+9)%24;
-  if((kstHour!==12&&kstHour!==21)||now%3600000>=600000)return null;
-  let hash=hour>>>0;
+ // The live server passes its own quota window. Only isolated previews use the default hours.
+ function bungmanLocation(now=Date.now(),start){
+  if(start===undefined){
+   const hour=Math.floor(now/3600000);
+   if(![9,13,17,21].includes((hour+9)%24))return null;
+   start=hour*3600000;
+  }
+  if(!Number.isFinite(start)||!Number.isFinite(now)||now<start||now-start>=600000)return null;
+  // Preserve the existing on-the-hour seed. Distinguish minute appointments.
+  let hash=(Math.floor(start/3600000)^Math.imul(Math.floor(start/60000)%60,0x9e3779b1))>>>0;
   hash=Math.imul(hash^(hash>>>16),0x21f0aaad);
   hash=Math.imul(hash^(hash>>>15),0x735a2d97);
   const draw=((hash^(hash>>>15))>>>0)/4294967296;
@@ -3185,7 +3190,7 @@ const RPG = (() => {
   }
   return f;
  }
- function roll(s,loc,pools,profiles,rand=Math.random,master=false,megaRand=rand,forcedBoss=null,selectedBoss=null){
+ function roll(s,loc,pools,profiles,rand=Math.random,master=false,megaRand=rand,forcedBoss=null,selectedBoss=null,tripClock=null){
   const c=current(s),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   const equipmentLock=fishingLock(c);
   if(equipmentLock)throw Error(equipmentLock);
@@ -3212,7 +3217,7 @@ const RPG = (() => {
   const pet=readyPet(c);
   // Freeze the event once per cast. Summoned fish use the destination,
   // not their native habitat. Multi-stage trips keep the same benefit.
-  const bungman=!summon&&bungmanLocation()===loc;
+  const bungman=!summon&&(tripClock?bungmanLocation(tripClock.now,tripClock.start):bungmanLocation())===loc;
   const encounter=(source,road=null,boss=null)=>
    rollEncounter(c,source,pools,profiles,rand,master,megaRand,road,boss,loc,bungman);
   let result;

@@ -34,6 +34,7 @@ function fixture(level=140,draw=.375,gear={},smithHammerMisses=0){
    }};
   },
   rpc(name,args){
+   if(name==='baba_trip_window_start')return {data:new Date(Date.parse(args.p_at)-3600000).toISOString()};
    if(name==='baba_rpg_read')return {data:{state:structuredClone(state),revision}};
    if(name==='baba_ocean_rank'){
     assert.equal(args.p_member,'fixture');
@@ -210,6 +211,7 @@ test('the server assigns the fifth fruit shot time from a replay, ignores client
  const db={
   from(name){return {select(){return this},eq(){return this},maybeSingle(){return {data:receipt?{result:receipt}:null}}}},
   rpc(name,args){
+   if(name==='baba_trip_window_start')return {data:new Date(Date.parse(args.p_at)-3600000).toISOString()};
    if(name==='baba_rpg_read')return {data:{state:structuredClone(state),revision:1+awarded}};
    assert.equal(name,'baba_kuwa_finish');assert.equal(args.p_run,startId);assert.equal(args.id,id);
    assert.equal(args.p_ms,shots.at(-1).t);assert.notEqual(args.p_ms,1);

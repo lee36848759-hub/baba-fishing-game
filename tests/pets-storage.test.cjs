@@ -35,6 +35,7 @@ function fixture({coins=1000000,level=1,bread=0,pets,gear,draw=.5}={}){
    };
   },
   async rpc(name,args){
+   if(name==='baba_trip_window_start')return {data:new Date(Date.parse(args.p_at)-3600000).toISOString()};
    if(name==='baba_rpg_read'){
     assert.equal(args.m,member.id);
     return {data:{revision,state:JSON.parse(record)}};

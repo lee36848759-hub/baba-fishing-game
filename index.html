@@ -944,7 +944,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=pad-focus-48"></script><script src="rpg/model.js?v=kst-week1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=mega-instant-21"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=kst-week1-quiet"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=pad-focus-48"></script><script src="rpg/model.js?v=kst-week1-bung-reset"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=mega-instant-21"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=kst-week1-quiet"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -2770,6 +2770,20 @@ let launchToken=fromProgram||readStored('sessionStorage',LAUNCH_KEY);
 let sessionToken=fromProgram?'':readStored('sessionStorage',SESSION_KEY);
 let needsLogin=false,openingSession=null,statusRequest=null;
 let quotaRemaining=null,quotaBusy=false,activePlayId=null,quotaRevision=0;
+// One server clock for the lobby, picker, timed trips, witch and zero-ticket gate.
+const drawAt=RPG.bungmanLocation;
+let drawClock=null;
+if(!BABA.local)RPG.bungmanLocation=()=>{
+  if(!drawClock)return null;
+  return drawAt(Date.now()+drawClock.offset,drawClock.start);
+};
+function receiveTripClock(clock){
+ if(BABA.local||!Number.isFinite(clock?.now)||!Number.isFinite(clock.start)||clock.start>clock.now)return;
+ if(drawClock&&clock.now<drawClock.now)return;
+ drawClock={...clock,offset:clock.now-Date.now()};
+ bungmanPeriod=-1;
+ syncBungman();
+}
 let memberId='',quotaDay='',canResetQuota=false,resetBusy=false;
 const apiMessages={
   RPG_HERO_CHANGED:'다른 기기에서 캐릭터를 바꿨어요. 현재 캐릭터를 확인하고 다시 시도해 주세요.',
@@ -3418,6 +3432,7 @@ function refreshQuota(){
         $('testBossRow').hidden=false;
       }
       showResetTimes(s.resetTimes);
+      receiveTripClock(s.tripClock);
       $('adminQuota').hidden=!canResetQuota;showGift(s.giftOpen===true);$('retryQuota').hidden=true;
       if(revision===quotaRevision)displayQuota(s.remaining,s.stamina);
       $('start').disabled=false;$('cast').disabled=quotaBusy;
@@ -7850,10 +7865,17 @@ function sceneryBackground(){
 }
 
 
-let bungmanPeriod=-1,bungmanSpot=null;
+let bungmanPeriod=-1,bungmanSpot=null,lastDrawCheck=-1;
 // The picker pauses canvas drawing, but its event banner still follows the game clock.
 function syncBungman(){
- const now=Date.now(),period=Math.floor(now/600000);
+ const now=Date.now(),serverNow=now+(drawClock?.offset||0);
+ const period=Math.floor(serverNow/60000);
+ // Catch one-off resets too, sharing the normal status request if one is in flight.
+ if(drawClock&&phase==='menu'&&!document.hidden&&period>Math.floor(drawClock.now/60000)&&period!==lastDrawCheck){
+  lastDrawCheck=period;
+  refreshOpenMenu();
+ }
+ if(drawClock&&serverNow>=drawClock.start+600000&&bungmanSpot!==null)bungmanPeriod=-1;
  if(period===bungmanPeriod)return;
  bungmanPeriod=period;
  const spot=RPG.bungmanLocation(now);

@@ -40,6 +40,7 @@ function fixture(level=97,gear={}){
       }};
     },
     rpc(name,args){
+      if(name==='baba_trip_window_start')return {data:new Date(Date.parse(args.p_at)-3600000).toISOString()};
       if(name==='baba_rpg_read')return {data:{state:structuredClone(state),revision}};
       const action={baba_rpg_start_with_boss:'start',baba_dark_finish:'darkFinish'}[name];
       assert.ok(action,name);

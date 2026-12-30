@@ -3013,11 +3013,16 @@ const RPG = (() => {
  // The same registry gates entry on the client and the server. Every new
  // fishing point automatically participates, regardless of level or chapter.
  const bungmanLocations=Object.keys(pointLevels);
- function bungmanLocation(now=Date.now()){
-  // One shared draw at noon and one at 21:00 KST, each lasting ten minutes.
-  const hour=Math.floor(now/3600000),kstHour=(hour+9)%24;
-  if((kstHour!==12&&kstHour!==21)||now%3600000>=600000)return null;
-  let hash=hour>>>0;
+ // The live server passes its own quota window. Only isolated previews use the default hours.
+ function bungmanLocation(now=Date.now(),start){
+  if(start===undefined){
+   const hour=Math.floor(now/3600000);
+   if(![9,13,17,21].includes((hour+9)%24))return null;
+   start=hour*3600000;
+  }
+  if(!Number.isFinite(start)||!Number.isFinite(now)||now<start||now-start>=600000)return null;
+  // Preserve the existing on-the-hour seed. Distinguish minute appointments.
+  let hash=(Math.floor(start/3600000)^Math.imul(Math.floor(start/60000)%60,0x9e3779b1))>>>0;
   hash=Math.imul(hash^(hash>>>16),0x21f0aaad);
   hash=Math.imul(hash^(hash>>>15),0x735a2d97);
   const draw=((hash^(hash>>>15))>>>0)/4294967296;
@@ -3225,7 +3230,7 @@ const RPG = (() => {
   }
   return f;
  }
- function roll(s,loc,pools,profiles,rand=Math.random,master=false,megaRand=rand,forcedBoss=null,selectedBoss=null){
+ function roll(s,loc,pools,profiles,rand=Math.random,master=false,megaRand=rand,forcedBoss=null,selectedBoss=null,tripClock=null){
   const c=current(s),pool=pools[loc];if(!pool||!c)throw Error('포인트와 캐릭터를 선택해 주세요.');
   const equipmentLock=fishingLock(c);
   if(equipmentLock)throw Error(equipmentLock);
@@ -3252,7 +3257,7 @@ const RPG = (() => {
   const pet=readyPet(c);
   // Freeze the event once per cast. Summoned fish use the destination,
   // not their native habitat. Multi-stage trips keep the same benefit.
-  const bungman=!summon&&bungmanLocation()===loc;
+  const bungman=!summon&&(tripClock?bungmanLocation(tripClock.now,tripClock.start):bungmanLocation())===loc;
   const encounter=(source,road=null,boss=null)=>
    rollEncounter(c,source,pools,profiles,rand,master,megaRand,road,boss,loc,bungman);
   let result;
@@ -6824,6 +6829,14 @@ Deno.serve(async req => {
       return response({ok:true,...data,periodId:data.month,month:input.rankPeriods===1?data.month:day.slice(0,7)});
     }
     if(['status','port','market','mail','rpg','start','saveCatch','darkFinish','oceanFinish'].includes(action)){
+      // Never read the draw time or location from the request. One immutable clock per call.
+      async function readTripClock(db){
+        const now=Date.now();
+        const {data,error}=await db.rpc('baba_trip_window_start',{p_at:new Date(now).toISOString()});
+        const start=Date.parse(data);
+        if(error||!Number.isFinite(start)||start>now)throw error||Error('INVALID_TRIP_CLOCK');
+        return {now,start};
+      }
       // Resolve pre-update journal entries once per request. A manual journal
       // grant is not a landing. The next normal commit persists the result.
       let previousLanding,titleLookup;
@@ -7000,9 +7013,11 @@ Deno.serve(async req => {
       if(action==='status'){
         const profile=await read();
         const stamina=RPG.remaining(profile.state,await usedBeforeStamina(profile.state),day);
-        const {data:quota,error}=await db.rpc('baba_rpg_member_quota',{p_member:member.id,p_name:member.nickname});
+        const [{data:quota,error},tripClock]=await Promise.all([
+          db.rpc('baba_rpg_member_quota',{p_member:member.id,p_name:member.nickname}),readTripClock(db)
+        ]);
         if(error)throw error;
-        return response({ok:true,memberId:member.id,version:5,limit:20,...quota,stamina,day,month,canResetQuota:member.canResetQuota,...view(profile)});
+        return response({ok:true,memberId:member.id,version:5,limit:20,...quota,tripClock,stamina,day,month,canResetQuota:member.canResetQuota,...view(profile)});
       }
       const id=(action==='rpg'||action==='port')?input.requestId:input.playId;
       // baba_rpg_commit persists only the text field "crafted" for rpg receipts.
@@ -7080,14 +7095,15 @@ Deno.serve(async req => {
             if(pier)RPG.spendKuwaJig(state);
             else RPG.spendStamina(state,used,day);
           }catch(e){return response({error:String(e.message)},409)}
-          const [master,override]=await Promise.all([
+          const [master,override,tripClock]=await Promise.all([
             db.from('baba_masters').select('location').eq('member_id',member.id).eq('location',input.location).maybeSingle(),
-            db.from('baba_admin_boss_encounters').select('species,setting_id').eq('member_id',member.id).eq('location',input.location).maybeSingle()
+            db.from('baba_admin_boss_encounters').select('species,setting_id').eq('member_id',member.id).eq('location',input.location).maybeSingle(),
+            readTripClock(db)
           ]);
           if(master.error||override.error)throw master.error||override.error;
           bossSetting=override.data?.setting_id??null;
           let f;try{
-            f=RPG.roll(state,input.location,waters,profiles,randomFraction,Boolean(master.data),randomFraction,override.data?.species,input.selectedBoss);
+            f=RPG.roll(state,input.location,waters,profiles,randomFraction,Boolean(master.data),randomFraction,override.data?.species,input.selectedBoss,tripClock);
           }catch(e){return response({error:String(e.message)},409)}
           // Only the first fish is playable at launch. Keep the next roll on the server.
           const {nextFight,...encounter}=f;

@@ -221,6 +221,7 @@ test('Edge retries return the same receipt and cannot create a claim from a clie
    }};
   },
   rpc(name,args){
+   if(name==='baba_trip_window_start')return {data:new Date(Date.parse(args.p_at)-3600000).toISOString()};
    if(name==='baba_rpg_read')return {data:{state:structuredClone(state),revision}};
    const op={baba_rpg_start_with_boss:'start',baba_rpg_commit:args.op}[name];
    assert.ok(op,name);
