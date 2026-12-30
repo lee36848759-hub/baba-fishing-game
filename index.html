@@ -996,12 +996,12 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
 <script src="rpg/points/coast.js?v=deep-horizon-2"></script>
 <script src="rpg/points/rocks.js?v=sea-breeze-1"></script>
 <script src="rpg/crystal/whale.js?v=refraction-1"></script>
-<script src="rpg/crystal/combat.js?v=counter-sum-1"></script><script src="rpg/ghost/captain.js?v=seri-1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=polaris-1"></script><script src="rpg/poseidon/play.js?v=submerged-1"></script><script src="rpg/spool-line.js?v=kuwa-130-1"></script><script src="rpg/angler-art.js?v=polar-m-1"></script><script src="rpg/sail/foredeck.js?v=canal-3"></script><script src="rpg/pets/standby.js?v=angel-wardrobe-2"></script><script src="rpg/grip-art.js?v=wardrobe-match-2"></script><script src="rpg/fight-rig.js?v=wardrobe-match-2"></script><script src="rpg/boss-skills.js?v=1"></script>
+<script src="rpg/crystal/combat.js?v=counter-sum-1"></script><script src="rpg/ghost/captain.js?v=seri-1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=polaris-1"></script><script src="rpg/poseidon/play.js?v=scene67"></script><script src="rpg/spool-line.js?v=kuwa-130-1"></script><script src="rpg/angler-art.js?v=polar-m-1"></script><script src="rpg/sail/foredeck.js?v=canal-3"></script><script src="rpg/pets/standby.js?v=angel-wardrobe-2"></script><script src="rpg/grip-art.js?v=wardrobe-match-2"></script><script src="rpg/fight-rig.js?v=wardrobe-match-2"></script><script src="rpg/boss-skills.js?v=1"></script>
 <script src="rpg/souls/species.js?v=1"></script>
 <script src="rpg/souls/scene.js?v=1"></script>
 <script src="rpg/souls/outfit.js?v=shared-poses-1"></script>
 <script src="rpg/glacier/outfit.js?v=wardrobe-match-2"></script>
-<script src="rpg/quest-audio.js?v=harbor-1"></script>
+<script src="rpg/quest-audio.js?v=pia-scene67-1"></script>
 <script src="rpg/souls/master.js?v=kst-week1"></script>
 <script>
 function formatTripQuota(remaining){return '남은 출조 '+remaining+'/'+Math.max(remaining,formatTripQuota.limit||20)+'회';}
@@ -6325,7 +6325,7 @@ document.addEventListener('pointerup',()=>{
 },{capture:true,passive:true});
 document.addEventListener('keydown',unlockBgm);
 window.addEventListener('DOMContentLoaded',()=>window.installQuestAudio?.({
- getAudio:()=>audio,getMusicGain:()=>musicGain,enabled:()=>soundOn&&!fishingPaused,bgmSlider
+ lines:window.npcLines,direct:()=>!musicGain||harborDirect?harborMusic:null,getAudio:()=>audio,getMusicGain:()=>musicGain,enabled:()=>soundOn&&!fishingPaused,bgmSlider
 }),{once:true});
 $('location').addEventListener('change',event=>{
  if(thunderVoice&&thunderVoice.location!==event.target.value)stopThunder();

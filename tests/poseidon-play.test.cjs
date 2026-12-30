@@ -179,7 +179,7 @@ for(const control of ['drag','reel','power']){
       }
     }
     assert.deepEqual(parts,['rise','fight','rush','snap','speech','depart']);
-    assert.deepEqual(words,['어리석은 인간들이여.','감히 바다의 신을 낚으려 했느냐?','줄만 끊어진 걸 다행으로 여겨라.']);
+    assert.deepEqual(words,['크크크… 어리석은 인간들이여.','감히 바다의 신을 낚으려 했느냐?','줄만 끊어진 걸 다행으로 여겨라.']);
     assert.equal(sounds.filter(s=>s==='snap').length,1);
     assert.deepEqual(saves,['1','2','3']);
     assert.equal(v.phase,'menu');
