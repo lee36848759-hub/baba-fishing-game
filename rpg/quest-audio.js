@@ -745,7 +745,7 @@ window.npcLines=[
 ];
 // Audio is an observer of the existing UI. It never changes a quest or a save.
 function installQuestAudio({lines,getAudio,getMusicGain,enabled,bgmSlider,direct}){
- const seen=new Map(),cache=new Map(),groups=new Map(),points=[],stores=[];
+ const cache=new Map(),groups=new Map(),points=[],stores=[];
  let current='',seq=0,source,request,hidden=false,ducked=false,timer,context,caption;
  for(const r of lines){
   if(r.source==='point')points.push(r);
@@ -782,7 +782,7 @@ function installQuestAudio({lines,getAudio,getMusicGain,enabled,bgmSlider,direct
    let fail;
    try{
     const data=await Promise.race([(async()=>{
-     const res=await fetch('rpg/voices/'+id+'.'+ext+'?v=pia-scene67-1',{signal:ctrl.signal});
+     const res=await fetch('rpg/voices/'+id+'.'+ext+'?v=npc-entry68',{signal:ctrl.signal});
      if(!res.ok)throw Error();
      return ctx.decodeAudioData(await res.arrayBuffer());
     })(),new Promise((_,reject)=>{fail=setTimeout(()=>{ctrl.abort();reject(Error())},2300)})]);
@@ -823,31 +823,109 @@ function installQuestAudio({lines,getAudio,getMusicGain,enabled,bgmSlider,direct
   const queue=greeting?[greeting]:[...hits.values()];
   return {key:queue.map(x=>x.id).join(),queue,greeting};
  }
+ // Visibility can cancel a voice, but it must never create an invitation.
+ const byId=id=>document.getElementById(id);
+ const locationKey=()=>byId('location')?.value;
+ const phase=()=>document.body.dataset.phase;
+ const arrivals={crystalCastle:'q115',kuwaIsland:'q113',scientistIsland:'q112',glacierRoad:'q111',tradeHarbor:'q108',knightCanal:'q105',lostSouls:'q104',nasrSea:'q103'};
+ const shopKeys={rpgShop:'shop',rpgBakery:'bakery',rpgPapa:'papa',rpgPetShop:'pets'};
+ const openers={castleQueen:'crystalCourt',harborCaptain:'captainVisit',canalZod:'canalVisit',nasrPrince:'nasrInn',soulGuide:'soulStory',glacierTailor:'snowWorkshop',scienceDoctor:'scienceLab',scienceVisit:'scienceLab',volcanoSmith:'volcanoForge',volcanoVisit:'volcanoForge',kuwaElder:'kuwaVillage',kuwaVisit:'kuwaVillage'};
+ let intent=null,battle=null,visit=0;
+ function silence(){stop();current=''}
+ function reset(){intent=null;battle=null;silence()}
+ function invite(kind,target,previous=''){
+  intent={kind,target,previous,visit,deadline:performance.now()+2500};
+  schedule();
+ }
+ function arrive(next){
+  reset();visit++;
+  if(arrivals[next])invite('point',next);
+ }
+ function activate(event){
+  if(!event.isTrusted||hidden||document.hidden)return;
+  const el=event.target.closest('button,[data-port-open],.pointRow');
+  if(el?.disabled)return;
+  const id=el?.id,spot=locationKey();
+  if(el?.matches('.pointRow')){
+   if(el.value!==spot)arrive(el.value);
+   return;
+  }
+  const store=shopKeys[id]||el?.dataset.portOpen;
+  if(store){
+   const row=stores.find(r=>r.scene===store);
+   if(row&&!visible(document.querySelector(row.selector))){reset();invite('store',row.id)}
+   return;
+  }
+  if(id==='choosePoint'||id==='visitPoint'){reset();return}
+  const hit=selection();
+  if(id==='start'||id==='adminTestStart'||id==='cast'||id==='harborGo'){
+   silence();
+   battle={spot,seen:new Set(),active:false,deadline:performance.now()+15000};
+   invite('start',spot,hit.key);
+   return;
+  }
+  const host=el?.closest('dialog[open]');
+  if(openers[id]){
+   reset();invite('dialog',openers[id],hit.key);return;
+  }
+  if(id==='queenGreeting'||el?.matches('#courtReplay,#courtPrev,#courtNext,#scienceRead,#scienceAccept,#volcanoRead,#volcanoAccept,#soulStory .next,#captainVisit .accept,#canalVisit .accept,#nasrInn .accept')){
+   silence();invite('dialog',host?.id||id,hit.key);return;
+  }
+  // A result card, including the automatic royal audience, can be read on tap.
+  if(!hit.greeting&&hit.key&&hit.queue.some(r=>event.target.closest(r.selector))){
+   if(current!==hit.key||!source){silence();invite('line',hit.key)}
+   return;
+  }
+  if(el){intent=null;if(el.matches('#rpgBack,[data-back],.later,#harborBack,#courtClose,#kuwaClose,#snowClose,#scienceClose,#volcanoClose'))silence()}
+ }
  function scan(){
   const ctx=getAudio();
   if(ctx&&ctx!==context){context=ctx;ctx.addEventListener('statechange',schedule)}
-  if(hidden||document.hidden||!enabled()||ctx?.state!=='running'){if(current)stop();current='';return}
-  const {queue,key,greeting}=selection();
-  if(key===current)return;
-  stop();current=key;if(!key)return;
-  const now=performance.now();
-  if(greeting){
-   if(now-(seen.get(key)??-Infinity)<18000)return;
-   seen.set(key,now);
-   if(!document.querySelector(greeting.selector)?.querySelector('.faMerchantLine'))subtitle(greeting);
-   if(greeting.status==='pending')return;
+  if(hidden||document.hidden||!enabled()){reset();return}
+  const state=phase(),spot=locationKey(),now=performance.now();
+  if(battle){
+   if(battle.spot!==spot||(!battle.active&&now>battle.deadline))battle=null;
+   else if(['ready','waiting','bite','fight'].includes(state))battle.active=true;
+   else if(state==='menu'&&battle.active)battle=null;
   }
+  if(intent&&(intent.visit!==visit||now>intent.deadline||intent.kind==='point'&&(spot!==intent.target||state!=='menu')))intent=null;
+  const {queue,key,greeting}=selection();
+  if(current&&(key!==current||ctx?.state!=='running'||(greeting?.source==='point'&&state!=='menu')))silence();
+  if(!key||current||ctx?.state!=='running')return;
+  const row=queue[0],id=row.id;
+  const prompt=!!intent&&key!==intent.previous&&(
+    (intent.kind==='point'&&id===arrivals[spot])||
+    (intent.kind==='store'&&id===intent.target)||
+    (intent.kind==='line'&&key===intent.target)||
+    (!greeting&&intent.kind==='dialog'&&Array.from(document.querySelectorAll(row.selector)).some(n=>visible(n)&&(n.closest('dialog')?.id===intent.target||n.closest('#queenGreeting')&&intent.target==='queenGreeting'||n.id===intent.target)))||
+    (!greeting&&intent.kind==='start'&&intent.target===spot&&['#harborWords','#soulLine','#zodSpeech','#nasrWords','#captainSpeech','#scienceStory','#volcanoTapping'].includes(row.selector))
+  );
+  const combat=battle?.active&&!battle.seen.has(id)&&(
+    (state==='fight'&&['#templeWords','#knightCall'].includes(row.selector))||
+    (spot==='tradeHarbor'&&state==='outcome'&&['q026','q027'].includes(id))
+  );
+  if(!prompt&&!combat)return;
+  if(combat)battle.seen.add(id);
+  intent=null;current=key;
+  if(greeting&&!document.querySelector(greeting.selector)?.querySelector('.faMerchantLine'))subtitle(greeting);
   play(queue,seq);
  }
  function schedule(){if(timer)return;timer=setTimeout(()=>{timer=null;scan()},32)}
+ document.addEventListener('click',activate,true);
+ document.addEventListener('change',e=>{
+  if(e.target===byId('location')){
+   if(e.isTrusted)arrive(e.target.value);
+   else if(intent?.kind!=='point'||intent.target!==e.target.value)reset();
+  }
+  schedule();
+ },true);
  document.addEventListener('close',schedule,true);
- document.addEventListener('visibilitychange',scan);
- for(const type of ['click','change','keydown','pointerup'])document.addEventListener(type,schedule,true);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();else schedule()});
  const obs=new MutationObserver(records=>{
   if(records.some(({target:t})=>t.nodeType===1&&(t.matches('dialog,body,#rpgPanel,#soundToggle,#soulGuide,#castleQueen,#harborCaptain,#glacierTailor,#scienceDoctor,#kuwaElder,#nasrPrince,#canalZod')||t.closest('dialog[open],#queenGreeting,#templeStage,#templeVoice,#knightCall,#catchTreasureEffect'))))schedule();
  });
  obs.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open','data-section','data-view','aria-pressed','data-phase','data-paused','data-spot']});
- window.addEventListener('pagehide',()=>{hidden=true;scan()});
+ window.addEventListener('pagehide',()=>{hidden=true;reset()});
  window.addEventListener('pageshow',()=>{hidden=false;schedule()});
  bgmSlider.addEventListener('input',()=>{if(ducked)duck(true)});
  scan();
