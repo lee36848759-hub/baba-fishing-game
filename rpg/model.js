@@ -3647,6 +3647,8 @@ const RPG = (() => {
   // Fixed Mega bosses keep their grade on either hook. All other fish
   // retain their point's original Mega and Ultra intervals.
   const fixedMega=item=>item.boss&&(castle||haunted||item.name==='검은 해마');
+  // Preserve the companion pattern seed before changing the measured catch.
+  let originalMateSeed;
   function rollRushGrade(item){
    const draw=fixedMega(item)?0:megaRand();
    const mega=haunted?ghostMegaChance:megaChance;
@@ -3655,6 +3657,14 @@ const RPG = (() => {
    if(ultra)sizeUltra(item,profiles[item.name],scale,megaRand);
    else if(road?.harbor===2||megaOnly||draw<mega)sizeMega(item,profiles[item.name],scale,megaRand);
    else return false;
+   if(loc==='scientistIsland'&&arena===loc&&!home&&!road&&!item.boss&&pool.indexOf(item.name)>0){
+    if(item===secondFish)originalMateSeed=(item.cm*65537+Math.round(item.kg*100))>>>0;
+    item.cm=Math.round(item.cm*115/100);
+    item.kg=Math.round(Math.round(item.kg*100)*120/100)/100;
+    item.score=Math.round(item.kg*100)+item.cm*10;
+    item.rushPower=item.ultra?1.15:1.2;
+    item.endurance=1.2;
+   }
    priceCatch(item);
    return true;
   }
@@ -3722,7 +3732,7 @@ const RPG = (() => {
   }
   if(doubleHit&&!guards&&secondFish&&!road){
    // Deterministic companion draws from server-issued attributes, never consume loot RNG.
-   let seed=(secondFish.cm*65537+Math.round(secondFish.kg*100))>>>0;
+   let seed=originalMateSeed??((secondFish.cm*65537+Math.round(secondFish.kg*100))>>>0);
    for(const ch of secondFish.name)seed=Math.imul(seed^ch.codePointAt(0),16777619)>>>0;
    const rollMate=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
    const mate=secondFish,high=mate.mega||mate.ultra;

@@ -944,7 +944,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=pad-focus-48"></script><script src="rpg/model.js?v=pair-preview1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=mega-instant-21"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=kst-week1-quiet"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=pad-focus-48"></script><script src="rpg/model.js?v=science73"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=mega-instant-21"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=kst-week1-quiet"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -4771,6 +4771,9 @@ function getCatchImage(name,location=currentLocation){
   }
   return catchImageCache.get(path);
 }
+function labCatch(item,loc){
+  return loc==='scientistIsland'&&!item.boss&&waters.scientistIsland.indexOf(item.name)>0;
+}
 function caughtFish(size,clearance,catchData=landedCatch,leader=0){
   const jawLine=!!catchData.homeSource||catchData.loc==='lostSouls'||catchData.loc==='nasrSea'||catchData.loc==='scientistIsland'||catchData.loc==='knightCanal'||catchData.loc==='volcanoIsland';
   const catches=RPG.landedFish(catchData),pair=catches.length===2;
@@ -4782,7 +4785,8 @@ function caughtFish(size,clearance,catchData=landedCatch,leader=0){
       if(!jawLine){ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(branchX,branchY);ctx.stroke();}
       ctx.translate(branchX,branchY);
     }
-    drawCaughtFish(size*(pair?.64:1),item,clearance-branchY,catchData.loc);
+    const scale=leader&&labCatch(item,catchData.loc)?(pair?1.12:1.25):1;
+    drawCaughtFish(size*(pair?.64:1),item,clearance-branchY,catchData.loc,scale);
     ctx.restore();
     // A long snout can cover the line. Bring the last segment in front of
     // the portrait so it reaches the same jaw pivot throughout the swing.
@@ -4794,14 +4798,14 @@ function caughtFish(size,clearance,catchData=landedCatch,leader=0){
     }
   });
 }
-function drawCaughtFish(size,item,clearance,location){
+function drawCaughtFish(size,item,clearance,location,scale=1){
   const sprite=getCatchImage(item.name,item.sourceLoc||location);
   if(!sprite?.naturalWidth)return;
   const pose=landingFishArt[sprite.dataset.landingArt];
   if(!pose)return;
   const [mouthX,mouthY,degrees,span]=pose;
   const giant=item.name===bosses.knightCanal||item.name===bosses.nasrSea||item.name===bosses.dreamIsland||item.name===bosses.sunkenGate;
-  const length=Math.min(size*(giant?1.06:item.boss?.58:.53),w*(giant?.76:.38),Math.max(1,clearance));
+  const length=Math.min(size*(giant?1.06:item.boss?.58:.53)*scale,w*(giant?.76:.38)*scale,Math.max(1,clearance));
   const width=length/span,height=width*sprite.naturalHeight/sprite.naturalWidth;
   ctx.rotate(degrees*Math.PI/180+.035*Math.sin(time*5));
   ctx.drawImage(sprite,-mouthX*width,-mouthY*height,width,height);
@@ -5443,7 +5447,7 @@ function criticalLineEnd(water){
   if(!hooked)return water;
   const lift=smooth01((criticalReel.elapsed/criticalReel.duration-.62)/.38);
   if(!lift)return water;
-  const size=Math.min(w*.51,h*.39),end={x:water.x,y:water.y-size*.45*lift};
+  const size=Math.min(w*.51,h*.39)*(hooked.loc==='scientistIsland'&&labCatch(hooked,hooked.loc)?1.15:1),end={x:water.x,y:water.y-size*.45*lift};
   ctx.save();
   ctx.beginPath();ctx.rect(0,0,w,water.y);ctx.clip();
   ctx.translate(end.x,end.y);ctx.strokeStyle='#fff0c4';ctx.lineWidth=1.2;
