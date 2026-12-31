@@ -1498,12 +1498,17 @@ const RPG = (() => {
  // This floor applies to the effect of reeling against the same 100% setup.
  // Other gear and location modifiers retain their own separate effects.
  const reelingDragFactor=wind=>Math.max(combatLimits.minWindPayout,1/wind);
+ function fishLoad(fish){
+  return Math.min(2,Math.log1p((fish?.kg||0)/12)*.55+(fish?.cm||0)/260+(fish?.boss?.22:0));
+ }
  function fightStats(c,fish,afterRush=false,energy=100){
   const r=goods[c.rod],e=goods[c.reel],lv=level(c),[wind,hook,range,payout,speed,drag]=traits[c.hero];
   const rodRate=rodPerformance(c),reelRate=reelPerformance(c);
   const reel=e?.rank||0,quality=(r?.rank||0)*rodRate+reel*reelRate;
   const trait=[r,e].reduce((sum,g,i)=>sum+(g?(g.trait??(g.rank%2?1:-1))*(.025+.004*g.rank)*(i===0?rodRate:reelRate):0),0);
-  const load=hitStrengthMultiplier(fish?.doubleHit)*Math.min(2,Math.log1p((fish?.kg||0)/12)*.55+(fish?.cm||0)/260+(fish?.boss?.22:0));
+  // Timed replay encounters carry legacyReeling and retain their versioned rules.
+  const mate=fish?.doubleHit && !('legacyReeling' in fish) && !fish.harbor && !fish.harborStage && !fish.tug && !fish.wall && !fish.divine && fish.secondFish;
+  const load=mate?(fishLoad(fish)+fishLoad(mate))*pairedFishShare:hitStrengthMultiplier(fish?.doubleHit)*fishLoad(fish);
   const manica=uniqueRate(c,'poseidonManica');
   const hookLength=(hasShirt(c,'blackTee')?1.1:1)*(1+.2*manica)*loafRate(c,'galeCroissant');
   const mealBoost=statMultiplier(c,fish);
@@ -3554,7 +3559,7 @@ const RPG = (() => {
   const papaPass=!nasr&&rand()<itemRate(commonItemChance(loc,.12*itemDropMultiplier*pointDropBonus(loc),boss));
   const randomRodDamage=!road?.boss&&baseId(c.rod)!=='staffUpper'&&rand()<.05?10+Math.floor(rand()*21):0;
   let burstDuration=loc==='kingdom'?kingdomFish[name].burst+rand()*.7:(boss?4.1:2.6)+(boss?1.9:1.4)*rand();
-  // A guard pair fights sequentially, without simultaneous hook pressure.
+  // Separate targets share pressure only after the existing support trigger.
   const guards=castle&&boss;
   const pairChance=doubleHitChance(c);
   const doubleHit=guards||(!witch&&!road&&!((glacier||megaOnly||nasr)&&boss)&&pairChance>0&&rand()<pairChance);
@@ -3654,7 +3659,7 @@ const RPG = (() => {
    priceCatch(item);
    return true;
   }
-  // Only the first fish drives combat.
+  // Keep legacy draws in their original order. Pair profiles are finalized below.
   if(glacier){
    // Fixed champion/ultra ranks. Re-evaluate the same peak against a
    // progressively colder rod in combat, never snap on the cast itself.
@@ -3714,6 +3719,37 @@ const RPG = (() => {
    if(item?.ghost){
     item.gemPouch=ghostPouch(item.kg,rand);
     item.gemPouch.coins=Math.round(item.gemPouch.coins*kuwaCoinRate(c,arena));
+   }
+  }
+  if(doubleHit&&!guards&&secondFish&&!road){
+   // Deterministic companion draws from server-issued attributes, never consume loot RNG.
+   let seed=(secondFish.cm*65537+Math.round(secondFish.kg*100))>>>0;
+   for(const ch of secondFish.name)seed=Math.imul(seed^ch.codePointAt(0),16777619)>>>0;
+   const rollMate=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+   const mate=secondFish,high=mate.mega||mate.ultra;
+   mate.burstDuration=high?10+rollMate()*6:loc==='kingdom'?kingdomFish[mate.name].burst+rollMate()*.7:
+    (mate.boss?4.1:2.6)+(mate.boss?1.9:1.4)*rollMate();
+   if(mate.ultra)mate.secondBurstDuration=3;
+   const shot=rushOutcome(c,mate.name,high?Math.max(mate.kg,600+rollMate()*400):mate.kg,
+    mate.boss,rollMate,true,high&&!crystal?1:mate.rushPower);
+   shot.peak/=hitStrengthMultiplier(true);
+   const pressure=v=>v>rodLimit(c)*1.25?1.35:v>rodLimit(c)?1.15:1;
+   if(high)mate.megaPressure=pressure(shot.peak);
+   if(first.mega||first.ultra)first.megaPressure=pressure(rush.peak/hitStrengthMultiplier(true));
+   if(glacier)mate.glacierPeak=shot.peak,first.glacierPeak=peak/hitStrengthMultiplier(true);
+   else if(crystal||nasr){
+    if(!high)mate.rushPower=(mate.rushPower??1)*pressure(shot.peak);
+    if(!first.mega&&!first.ultra)first.rushPower=(crystal?(first.boss?1.5:1.25):1)*pressure(peak/hitStrengthMultiplier(true));
+   }else{
+    first.soloPeak=peak/hitStrengthMultiplier(true);
+    mate.soloPeak=shot.peak;
+    // The server's saveCatch rejects overloaded tickets. Grade-specific
+    // pressure is handled separately and must not also snap the rod.
+    const openingPeak=pairedFishShare*((first.mega||first.ultra?0:first.soloPeak)+(high?0:mate.soloPeak));
+    const tooHeavy=openingPeak>rodLimit(c)*1.25;
+    deferredOverload=!!firstStun&&tooHeavy;
+    rush.overload=!firstStun&&tooHeavy;
+    rush.needsDrag=!firstStun&&!tooHeavy&&openingPeak>rodLimit(c);
    }
   }
   const catchPair={...first,loc:arena,doubleHit,...(doubleHit?{secondFish}:{})};
@@ -3833,7 +3869,7 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {headTitle,earnedPointBadges,hasSantaSet,santaSetEffect,landingCoinBonus,autoSoulReady,soulGear,soulRules,soulSet,soulForm,soulSetEffect,isMaster,hasPolarSeal,canSummon,homeBosses,nasrBounty,hasNasrNecklace,queenMirror,rolledGear,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,counterGuardCapPercent,counterSummary,blocksCounter,harborRaceSeconds,harborDuelXp,harborBeltChance,witchFragmentChance,machineHeartChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,oceanCompassChance,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,ownedWing,activeWing,canReselectWing,hasMasterTitle,monthlyTitlePlace,activeMonthlyTitle,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,instantLandGrades,instantLandCap,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,reelPerformance,wearMultiplier,scaledWear,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {headTitle,earnedPointBadges,hasSantaSet,santaSetEffect,landingCoinBonus,autoSoulReady,soulGear,soulRules,soulSet,soulForm,soulSetEffect,isMaster,hasPolarSeal,canSummon,homeBosses,nasrBounty,hasNasrNecklace,queenMirror,rolledGear,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,counterGuardCapPercent,counterSummary,blocksCounter,harborRaceSeconds,harborDuelXp,harborBeltChance,witchFragmentChance,machineHeartChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,oceanCompassChance,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,ownedWing,activeWing,canReselectWing,hasMasterTitle,monthlyTitlePlace,activeMonthlyTitle,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,instantLandGrades,instantLandCap,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,fishLoad,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,reelPerformance,wearMultiplier,scaledWear,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();
 
 // Team BABA v3.3.5 · baba-game Edge Function

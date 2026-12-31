@@ -944,7 +944,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=pad-focus-48"></script><script src="rpg/model.js?v=kst-week1-bung-reset"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=mega-instant-21"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=kst-week1-quiet"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=pad-focus-48"></script><script src="rpg/model.js?v=pair-preview1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=mega-instant-21"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=kst-week1-quiet"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -3916,7 +3916,7 @@ function hookSecondKnight(){
   fightAge=0;rushIndex=holdStunRush=-1;megaWarning='';zeroLanding=zeroTension=null;
   stunEnd=stunStampUntil=maxHookUntil=doubleMaxUntil=lastReelRecovery=0;
   wearNotice='';peakCleared=runningFish=false;surgeStrength=0;reelNext=0;
-  energy=100;dist=Math.max(1,hookedDistance-6*RPG.stats(castAngler,assignedCatch).hook);
+  energy=previous.knights.supportEnergy??100;dist=Math.max(1,hookedDistance-6*RPG.stats(castAngler,assignedCatch).hook);
   tone('hook');vibrate([100,60,160]);splash(fishContact().x,fishContact().y,22);
   notice(previous.name+' 제압! 다음 상대는 '+name+'입니다.',2);
 }
@@ -4593,7 +4593,7 @@ function showMiss(label){
 const fishingSignal=$('fishingSignal'),eelShockLabel=$('eelShock');
 function updateFishingSignal(){
   const prefix=assignedCatch?.tug?'tug-':assignedCatch?.ultra?'ultra-':assignedCatch?.mega?'mega-':'';
-  const warning=phase==='fight'&&!criticalReel&&fightAge>=3&&fightAge>=stunEnd&&fightAge>=(assignedCatch?.rewindUntil??0)&&fightAge>=(assignedCatch?.rushBlockedUntil??0)?RPG.megaRush(assignedCatch,fightAge)?.warning:'';
+  const warning=phase==='fight'&&!criticalReel&&fightAge>=3&&fightAge>=stunEnd&&fightAge>=(assignedCatch?.rewindUntil??0)&&fightAge>=(assignedCatch?.rushBlockedUntil??0)?(pairOpponent(assignedCatch)?(fish?.pairLabel?.includes('전조')?'first':''):RPG.megaRush(assignedCatch,fightAge)?.warning):'';
   const action=phase==='bite'?'bite':phase==='fight'&&runningFish?'rush':warning;
   const signal=controlsLocked()||!action?'':prefix+action;
   if(signal===(fishingSignal.dataset.signal||''))return;
@@ -7001,7 +7001,7 @@ async function cast(){if(fishingPaused||$('volcanoForge')?.open||$('scienceLab')
   GhostCaptain.prepare();
   CaptainFog.reset();
  }
- const {name,kg,cm,score}=assignedCatch;if(!assignedCatch.tug)getCatchImage(name);if(assignedCatch.secondFish)getCatchImage(assignedCatch.secondFish.name);const d=assignedCatch.tug?{power:assignedCatch.champion?5.8:3.9,max:kg,color:'#d59c50'}:speciesData[name];fish={name,kg,cm,score,whaleWake:typeof WhiteHorn!=='undefined'&&WhiteHorn.isWhale(assignedCatch)?WhiteHorn.track():null,power:RPG.hitStrengthMultiplier(assignedCatch.doubleHit)*(fightPoint==='egghead'?55/40:1)*(fightPoint==='egghead'||fightPoint==='scylla'?(assignedCatch.boss?1.55:1.16):1)*(fightPoint==='blackRoad'?Math.max(d.power,assignedCatch.boss?3.34:2.82):d.power)*(.8+Math.min(1,kg/d.max)*.55),color:d.color,style:fishStyle(lighthouseFish[name]||kingdomFish[name]?.base||name),pattern:fishPattern(lighthouseFish[name]||kingdomFish[name]?.base||name)};surgeClock=0;surgeStrength=0;fishSide=Math.random()<.5?-1:1;phase='bite';hookWindow=RPG.fightStats(castAngler,assignedCatch).biteWindow;bitePulse=1; tone('bite');tone('biteEcho',.14);vibrate([90,60,140]);$('cast').textContent='챔질!';const grade=RPG.rushGrade(assignedCatch);
+ const {name,kg,cm,score}=assignedCatch;if(!assignedCatch.tug)getCatchImage(name);if(assignedCatch.secondFish)getCatchImage(assignedCatch.secondFish.name);const d=assignedCatch.tug?{power:assignedCatch.champion?5.8:3.9,max:kg,color:'#d59c50'}:speciesData[name];fish={name,kg,cm,score,whaleWake:typeof WhiteHorn!=='undefined'&&WhiteHorn.isWhale(assignedCatch)?WhiteHorn.track():null,power:RPG.hitStrengthMultiplier(assignedCatch.doubleHit)*(fightPoint==='egghead'?55/40:1)*(fightPoint==='egghead'||fightPoint==='scylla'?(assignedCatch.boss?1.55:1.16):1)*(fightPoint==='blackRoad'?Math.max(d.power,assignedCatch.boss?3.34:2.82):d.power)*(.8+Math.min(1,kg/d.max)*.55),color:d.color,style:fishStyle(lighthouseFish[name]||kingdomFish[name]?.base||name),pattern:fishPattern(lighthouseFish[name]||kingdomFish[name]?.base||name)};surgeClock=0;surgeStrength=0;fishSide=Math.random()<.5?-1:1;phase='bite';hookWindow=RPG.fightStats(castAngler,assignedCatch).biteWindow;bitePulse=1; tone('bite');tone('biteEcho',.14);vibrate([90,60,140]);$('cast').textContent='챔질!';const grade=RPG.rushGrade(pairOpponent(assignedCatch)?.ultra?assignedCatch.secondFish??assignedCatch:assignedCatch)||RPG.rushGrade(pairOpponent(assignedCatch));
  notice((grade?grade+' ':'⚡ ')+(assignedCatch.knights?assignedCatch.name+' 등장! 챔질하세요!':assignedCatch.doubleHit?'쌍걸이! 합산 힘 150% · 챔질하세요!':'입질! 지금 챔질하세요!'),2.5)}function update(dt){if(fishingPaused)return;cameraUpdate(dt);time+=dt;bitePulse=Math.max(0,bitePulse-dt*1.6);splashes=splashes.filter(p=>(p.life-=dt)>0);for(const p of splashes){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=190*dt}
  if(currentLocation==='tradeHarbor'&&harborRun&&['waiting','bite','fight'].includes(phase)){
   harborRun.elapsed+=dt;
@@ -7054,10 +7054,16 @@ async function cast(){if(fishingPaused||$('volcanoForge')?.open||$('scienceLab')
    if(!megaCycle)notice('왕궁의 종이 울립니다! 드랙을 준비하세요.',.2);
   }
  }
- const afterRush=megaCycle?megaCycle.afterRush:cycle>=1+burst&&cycle<2.4+burst;
- const fight=RPG.fightStats(c,assignedCatch,afterRush,energy),p=megaCycle?(assignedCatch.megaPower??5)*(assignedCatch.megaPressure??1)*RPG.hitStrengthMultiplier(assignedCatch.doubleHit):fish.power+fight.load*.95;
- const rushNumber=megaCycle?.rushNumber??Math.floor((fightAge-3)/(burst+rest));
- if(!frozen&&cycle>=1&&rushNumber!==rushIndex){
+ const mate=pairOpponent(assignedCatch);
+ const joint=mate&&pairFrame(assignedCatch,mate,fightAge,time,fightPoint,energy,guards?(guards.supportEnergy??100):energy,c,
+  rushBlocked||fightAge<stunEnd,lighthouseSurgeEnd!==null&&fightAge<lighthouseSurgeEnd);
+ fish.pairLabel=joint?.label||'';
+ const afterRush=joint?(!joint.mask&&(joint.a.recovering||joint.b.recovering)):megaCycle?megaCycle.afterRush:cycle>=1+burst&&cycle<2.4+burst;
+ const fight=RPG.fightStats(c,assignedCatch,afterRush,energy),p=joint?joint.power:megaCycle?(assignedCatch.megaPower??5)*(assignedCatch.megaPressure??1)*RPG.hitStrengthMultiplier(assignedCatch.doubleHit):fish.power+fight.load*.95;
+ if(joint)fight.pair=joint;
+ const rushNumber=joint&&!guards?joint.a.round+joint.b.round+Number(joint.a.cycle>=1)+Number(joint.b.cycle>=1)-2:
+  joint?.a.round??megaCycle?.rushNumber??Math.floor((fightAge-3)/(burst+rest));
+ if(!frozen&&(joint?joint.mask:cycle>=1)&&rushNumber!==rushIndex){
   rushIndex=rushNumber;
   if(assignedCatch.devil&&(rushNumber===0?assignedCatch.firstStun:Math.random()<.10)){
    stunFish(5,'악마의 지그');
@@ -7076,13 +7082,13 @@ async function cast(){if(fishingPaused||$('volcanoForge')?.open||$('scienceLab')
   if(cycle>=burst+1&&cycle<burst+1.7)notice('흰 뿔이 남았습니다 · 두 번째 돌진!',.2);
   if(cycle>=burst+3.1&&cycle<burst+3.6)notice('두 번째 돌진 종료 · 릴링 기회!',.2);
  }
- const inRush=!rushBlocked&&(lastSurge||(megaCycle?megaCycle.inRush:secondCharge||(cycle>=1&&cycle<1+burst)||twinRush));
+ const inRush=joint?!!joint.mask:!rushBlocked&&(lastSurge||(megaCycle?megaCycle.inRush:secondCharge||(cycle>=1&&cycle<1+burst)||twinRush));
  if(inRush&&fightAge>=stunEnd&&!controlsLocked()&&!holdingReel&&!holdingDrag&&fight.holdStunChance>0&&holdStunRush!==rushNumber){
   holdStunRush=rushNumber;
   if(Math.random()<fight.holdStunChance)stunFish(fight.holdStunSeconds,'삼도류 벨트');
  }
  const stunned=fightAge<stunEnd;
- runningFish=!stunned&&inRush;
+ runningFish=!stunned&&inRush;if(stunned)fish.pairLabel='';
  const chargeNumber=rushNumber*2+Number(!!megaCycle&&cycle>=1+burst);
  if(runningFish&&assignedCatch.harborStage===4&&captainAttack(assignedCatch,rushNumber))return;
  if(runningFish&&assignedCatch.serpent&&serpentAttack(assignedCatch,chargeNumber))return;
@@ -7093,35 +7099,48 @@ async function cast(){if(fishingPaused||$('volcanoForge')?.open||$('scienceLab')
  if(RPG.isMobidonReel?.(c)&&Heartbeat.advance(assignedCatch.healthKit,runningFish,holdingDrag,dt,time)){
   tone('heartbeat');vibrate([55,70,85]);
  }
- if(guards&&runningFish)CastleBattle.launch(assignedCatch,time);
+ if(guards&&runningFish&&(!joint||joint.a.active))CastleBattle.launch(assignedCatch,time);
  const splashStarted=fish.whaleWake?.solo(fightAge,cycle,burst,rushNumber,gateBoss||!!megaCycle,runningFish,stunned||rushBlocked);
  if(runningFish&&assignedCatch?.boss&&assignedCatch.name==='검은 해마'){
   scheduleSeahorseLightning(chargeNumber);
  }
- if(megaCycle&&!stunned&&!rushBlocked){
+ if(joint){
+   const warning=joint.warning;
+   if(warning&&warning!==megaWarning&&!stunned){tone('warning');vibrate([100,55,100])}
+   megaWarning=warning;
+   if(joint.label&&!stunned)notice(joint.label+(joint.mask?' · 드랙 조절':' · 드랙 준비'),.15);
+ }else if(megaCycle&&!stunned&&!rushBlocked){
    const warning=megaCycle.warning;
    if(warning&&warning!==megaWarning){if(!kingdomBoss||warning==='second')tone('warning');vibrate([100,55,100]);}
    megaWarning=warning;
    if(warning)notice(warning==='second'?'잠깐 멈췄지만 끝이 아닙니다! 재돌진에 대비하세요.':RPG.rushGrade(assignedCatch)+' 돌진 전조! 드랙을 준비하세요.',.15);
    else if(runningFish&&(assignedCatch.electricResetAt==null||fightAge-assignedCatch.electricResetAt>=1.5))notice(holdingDrag&&tension<35?'장력이 낮아졌어요! 잠깐 감아 거리를 지키세요.':holdingReel&&tension>65?'장력이 치솟습니다! 드랙으로 돌진을 흘리세요.':RPG.rushGrade(assignedCatch)+' 장기 돌진! 장력과 거리를 함께 살피세요.',.15);
  }
- if(!megaCycle&&runningFish&&(assignedCatch?.overload||assignedCatch?.deferredOverload&&rushNumber>0)){resultReason='물고기의 돌진을 낚시대가 버티지 못했어요.';finish(false,'snap');return;}
+ if(joint&&runningFish&&(assignedCatch.overload||joint.peak>RPG.rodLimit(c))){
+   if(assignedCatch.overload||joint.peak>1.25*RPG.rodLimit(c)||(!peakCleared&&!holdingDrag&&[joint.a,joint.b].some(m=>m.active&&m.peak&&m.cycle>=1.8))){
+    resultReason='쌍걸이 돌진을 버티지 못했습니다.';finish(false,'snap');return;
+   }
+   if(holdingDrag||peakCleared)peakCleared=true;
+   else notice('강한 돌진! 드랙을 풀어주세요',.15);
+ }
+ if(!joint&&!megaCycle&&runningFish&&(assignedCatch?.overload||assignedCatch?.deferredOverload&&rushNumber>0)){resultReason='물고기의 돌진을 낚시대가 버티지 못했어요.';finish(false,'snap');return;}
  surgeStrength=runningFish?(megaCycle&&!assignedCatch.serpent&&!assignedCatch.zahhak?1.2:.77):0;
- if(assignedCatch?.needsDrag&&!peakCleared){
+ if(!joint&&assignedCatch?.needsDrag&&!peakCleared){
    if((stunned||rushBlocked)&&cycle>=1&&cycle<1+burst){peakCleared=true;}
    else if(runningFish&&fightAge<4.8&&holdingDrag){peakCleared=true;notice('드랙으로 강한 돌진을 흘렸어요!',1);}
    else if(fightAge>=4.8){resultReason=RPG.rushGrade(assignedCatch,'의 강한 돌진을 흘리지 못해 줄이 끊어졌습니다.')||'물고기의 돌진을 낚시대가 버티지 못했어요.';finish(false,'snap');return;}
    else notice('강한 돌진! 드랙을 풀어주세요',.15);
- }else if(!megaCycle&&!stunned&&!rushBlocked&&cycle<1&&msgTime<=0)notice('돌진 전조 · 드랙 준비',.12);
- const wave=(Math.sin(time*pattern.frequency)+1)*.5;
+ }else if(!joint&&!megaCycle&&!stunned&&!rushBlocked&&cycle<1&&msgTime<=0)notice('돌진 전조 · 드랙 준비',.12);
+ const wave=joint?joint.wave:(Math.sin(time*pattern.frequency)+1)*.5;
  const winding=holdingReel&&!holdingDrag;
- const effort=(runningFish?2:.3)+(holdingDrag?.2:0);
+ const effort=(runningFish?(joint&&!guards&&joint.mask!==3?1.15:2):.3)+(holdingDrag?.2:0);
  const shockLoss=fish.eelShock?.advance(fightAge,runningFish?chargeNumber:null)??0;
  const impact=blackoutStarted||splashStarted;
  if(impact)fish.impactDamage??=BossDamage.create();
  const impactLoss=fish.impactDamage?.advance(fightAge,impact)??0;
  spendFightHealth(effort*dt,(shockLoss+impactLoss+weaponLoss)*playerMaxHealth);
- const fishEffort=stunned||frozen?0:runningFish?2.4:.3;
+ const fishEffort=stunned||frozen?0:joint?(guards?(joint.a.active?2.4:.3):joint.fatigue/2):runningFish?2.4:.3;
+ if(joint&&guards&&!stunned&&!frozen)guards.supportEnergy=Math.max(0,(guards.supportEnergy??100)-(joint.b.active?2.4:.3)*dt*fishHealthLossMultiplier);
  spendFishHealth(fishEffort*dt);
  const fishStrength=energy===0?.6:1;
  // Ghosts pull and load the line three times harder only during active
@@ -7139,15 +7158,15 @@ async function cast(){if(fishingPaused||$('volcanoForge')?.open||$('scienceLab')
  // tension or burst duration, so the long first run remains recoverable.
  const heavyPull=assignedCatch.tug||assignedCatch.serpent||assignedCatch.zahhak;
  const payout=underIce ? .35 : heavyPull ? .72 : 1;
- const pull=(.45+wave*.6+surgeStrength)*p*(island?1.45:1)*fishStrength*rushPower;
- const workingTension=36+(5*p+4*wave)*fishStrength;
- const rushRate=(20+8*p)*fight.rush*fishStrength*fight.rushTension*rushPower*snowGuard;
+ const pull=fight.pair?fight.pair.pull*(island?1.45:1):(.45+wave*.6+surgeStrength)*p*(island?1.45:1)*fishStrength*rushPower;
+ const workingTension=36+(fight.pair?5*fight.pair.force+4*wave*fight.pair.factor:(5*p+4*wave)*fishStrength);
+ const rushRate=fight.pair?(20*fight.pair.factor+8*fight.pair.force)*fight.rush*fight.rushTension*snowGuard:(20+8*p)*fight.rush*fishStrength*fight.rushTension*rushPower*snowGuard;
  const tensionRate=runningFish
    ? (holdingDrag?-24*fight.drag:rushRate)+(holdingReel?rushRate*.72:0)
    : holdingDrag?-25*fight.drag:frozen?0:(workingTension-tension)*.45;
  const holdMultiplier=!holdingReel&&!holdingDrag&&tensionRate>0?fight.holdTension*(heavyPull&&controlsLocked() ? .20 : 1):1;
  tension=stunned?0:Math.max(0,Math.min(110,tension+tensionRate*dt*holdMultiplier*(tensionRate>0?coilLoad:1)));
- if(runningFish&&holdingDrag)dist+=pull*(.88+fight.load*.14)*fight.line*fight.dragDistance*dt*payout;
+ if(runningFish&&holdingDrag)dist+=pull*(.88+(fight.pair?fight.pair.load:fight.load)*.14)*fight.line*fight.dragDistance*dt*payout;
  else if(runningFish)dist+=pull*.20*dt*payout;
  if(winding&&time>=reelNext){
    reelNext=time+.39;
@@ -7164,7 +7183,7 @@ async function cast(){if(fishingPaused||$('volcanoForge')?.open||$('scienceLab')
      const reeled=recovery*(beating?1.2:1)*(runningFish?.25:1)*(tension>83?.46:1)*(time<winter?.boostUntil?1.3:1)*ability*coilRecovery;
      lastReelRecovery=Math.min(Math.max(0,dist),reeled);
      dist-=lastReelRecovery;
-     if(!stunned)tension+=Math.max(1,2+p*1.65)*fight.tension*(beating?.7:1)*(runningFish?fight.rushTension*rushPower*snowGuard:1)*coilLoad;
+     if(!stunned)tension+=(fight.pair?2*fight.pair.factor+fight.pair.force*1.65:Math.max(1,2+p*1.65))*fight.tension*(beating?.7:1)*(runningFish?fight.rushTension*(fight.pair?1:rushPower)*snowGuard:1)*coilLoad;
      spendFishHealth(2);
    }
  }
@@ -7217,7 +7236,7 @@ async function cast(){if(fishingPaused||$('volcanoForge')?.open||$('scienceLab')
  else if(phase==='fight'&&fightAge<assignedCatch?.coilUntil)notice('속박 '+Math.ceil(assignedCatch.coilUntil-fightAge)+'초 · 릴 회수 −50% · 장력 +30%',0);
  else if(phase==='fight'&&fightAge<assignedCatch?.shedUntil)notice('탈피 · 스턴과 속박 면역 '+Math.ceil(assignedCatch.shedUntil-fightAge)+'초',0);
  else if(msgTime>0)msgTime-=dt;else if(phase==='fight')hudText('message',assignedCatch?.wall?(runningFish||tension>77?'반동에 맞춰 드랙을 푸세요':energy===0?'석벽 약화 · 릴을 감으세요':'릴을 감아 석벽을 깨세요'):fightAge<stunEnd?(assignedCatch?.knights||assignedCatch?.tug?assignedCatch.name:'물고기')+' 기절 중 · 릴을 감으세요':runningFish?(holdingDrag?'드랙 조절 중 · 돌진이 끝나면 릴을 감으세요':(holdingReel?'돌진! 릴을 멈추거나 드랙을 푸세요':'돌진! 드랙을 풀어주세요')):tension>77?'장력이 높아요 · 드랙으로 낮추세요':holdingDrag?'돌진이 잦아들었어요 · 다시 릴을 감으세요':energy===0?(assignedCatch?.tug?'상대가 지쳤어요':'물고기 지침')+' · 지금 릴을 감으세요':'릴을 감아 거리를 줄이세요');
- const grade=RPG.rushGrade(assignedCatch);
+ const grade=RPG.rushGrade(pairOpponent(assignedCatch)?.ultra?assignedCatch.secondFish??assignedCatch:assignedCatch)||RPG.rushGrade(pairOpponent(assignedCatch));
  hudText('fish',assignedCatch?.serpent||assignedCatch?.zahhak?grade+' · '+assignedCatch.name:assignedCatch?.harborStage?(assignedCatch.tug?assignedCatch.name:(grade||'챔피언급')):assignedCatch?.knights?assignedCatch.knights.stage+' / 2 · '+(grade?grade+' ':'')+assignedCatch.name:
   (assignedCatch?.witchSource||assignedCatch?.loc)==='ghostIsland'&&phase==='fight'?
   (assignedCatch.boss?(grade?grade+' · ':'')+'해적선장':(grade?grade+' · ':'')+(assignedCatch.ghost?'유령어 · 돌진 3배':'일반 어종')):
@@ -7226,7 +7245,7 @@ async function cast(){if(fishingPaused||$('volcanoForge')?.open||$('scienceLab')
  hudText('stamina',Math.ceil(energy)+'%');
  hudText('anglerHealth',Math.ceil(playerHealth)+'/'+playerMaxHealth+' · '+Math.ceil(100*playerHealth/playerMaxHealth)+'%'+(anglerStrength()<1?' · 지침':'')+(assignedCatch?.healthKit?.maxReady?' · 다음 MAX':''));
  const rewindLeft=phase==='fight'&&!criticalReel?(assignedCatch?.rewindUntil??0)-fightAge:0;
- hudText('state',({menu:'대기',ready:'준비',waiting:'입질 대기',bite:'입질!',fight:criticalReel?'Critical hit!':rewindLeft>0?(assignedCatch?.tug?'시간 역행 · 상대 정지 ':'시간 역행 · 물고기 정지 ')+Math.ceil(rewindLeft)+'초':controlsLocked()?'조작 불가 · '+Math.ceil(assignedCatch.chaosUntil-fightAge)+'초':energy===0?(assignedCatch?.wall?'석벽 약화':assignedCatch?.tug?'상대 지침':'물고기 지침'):fightAge<stunEnd?'기절 · '+Math.ceil(stunEnd-fightAge)+'초':fightAge<(assignedCatch?.rushBlockedUntil??0)?'돌진 봉쇄 · '+Math.ceil(assignedCatch.rushBlockedUntil-fightAge)+'초':grade?grade+(runningFish?' 폭주':' 파이팅'):'파이팅'})[phase]||'완료');
+ hudText('state',({menu:'대기',ready:'준비',waiting:'입질 대기',bite:'입질!',fight:criticalReel?'Critical hit!':rewindLeft>0?(assignedCatch?.tug?'시간 역행 · 상대 정지 ':'시간 역행 · 물고기 정지 ')+Math.ceil(rewindLeft)+'초':controlsLocked()?'조작 불가 · '+Math.ceil(assignedCatch.chaosUntil-fightAge)+'초':energy===0?(assignedCatch?.wall?'석벽 약화':assignedCatch?.tug?'상대 지침':'물고기 지침'):fightAge<stunEnd?'기절 · '+Math.ceil(stunEnd-fightAge)+'초':fightAge<(assignedCatch?.rushBlockedUntil??0)?'돌진 봉쇄 · '+Math.ceil(assignedCatch.rushBlockedUntil-fightAge)+'초':fish?.pairLabel||(grade?grade+(runningFish?' 폭주':' 파이팅'):'파이팅')})[phase]||'완료');
  paintFightMeters(retrieving,rewindLeft>1.9,assignedCatch?.wall?wallRun.hp:null);
 }
 function paintFightMeters(retrieving,rewindReset=false,wallHP=null){
@@ -7251,6 +7270,76 @@ function hudMeter(id,percent,ms){
  const transform='scaleX('+scale+')',duration=ms/1000+'s';
  if(style.transitionDuration!==duration)style.transitionDuration=duration;
  if(style.transform!==transform)style.transform=transform;
+}
+// Independent clocks. The ticket stays immutable; per-fight state lives on fish.
+function pairOpponent(f) {
+ const k=f?.knights;
+ if(k)return k.stage===1 && k.calledAt!=null ? k.pair.secondFish : null;
+ return f?.doubleHit && !f.harbor && !f.harborStage && !f.wall && !f.tug && !f.divine ? f.secondFish : null;
+}
+function pairFrame(f,other,age,now,point,firstEnergy,secondEnergy,gear,blocked,lastSurge){
+ const guards=!!f.knights;
+ const combine=(x,y)=>(x+y)/2*1.5;
+ // Only the lead is hooked. Support joins its current wave rather than
+ // starting a permanent out-of-phase train that removes every reel window.
+ const since=guards?Math.max(0,now-f.knights.calledAt):0;
+ function formation(){
+  const atCall=RPG.megaRush(f,Math.max(3,age-since));
+  const mate=RPG.megaRush(other,3);
+  if(!atCall||!mate||atCall.secondEnd===mate.secondEnd)return null;
+  const elapsed=atCall.cycle+Math.min(since,Math.max(0,age-3));
+  const period=Math.max(atCall.secondEnd,mate.secondEnd)+2.8;
+  const cycle=elapsed%period;
+  return {cycle,round:atCall.rushNumber+Math.floor(elapsed/period)};
+ }
+ const waveClock=guards&&formation();
+ function member(item,t,hp,isFirst){
+  const royal=kingdomFish[item.name];
+  const burst=item.burstDuration??(item.boss?4.1:2.6);
+  const rest=item.rushRest??royal?.rest??(point==='glacierRoad'?7:5);
+  let mega=RPG.megaRush(item,t);
+  if(waveClock&&mega){
+   // Both retain their own bursts and follow-up. The shorter one waits
+   // for the longer one's recovery before the next common telegraph.
+   const phase=waveClock.cycle;
+   mega=phase>=mega.secondEnd ?
+    {...mega,cycle:phase,warning:'',inRush:false,afterRush:true} :
+    RPG.megaRush(item,3+phase);
+   mega.rushNumber=waveClock.round;
+  }
+  const arriving=guards&&!isFirst&&since<1;
+  const cycle=mega?.cycle??(t-3)%(burst+rest);
+  const round=mega?.rushNumber??Math.floor((t-3)/(burst+rest));
+  const twin=point==='kingdom'&&royal&&royal.rest<=4.8&&!item.boss&&cycle>burst+1.7&&cycle<burst+2.5;
+  const gate=point==='sunkenGate'&&item.boss&&cycle>=burst+1.7&&cycle<burst+3.1;
+  const active=!blocked&&!arriving&&(isFirst&&lastSurge||(mega?mega.inRush:cycle>=1&&cycle<1+burst||twin||gate));
+  const warning=!blocked&&!active&&(arriving?'first':mega?mega.warning:cycle<1?'first':'');
+  const info=typeof speciesData!=='undefined'&&speciesData[item.name];
+  const freq=typeof fishPattern==='function'?fishPattern(lighthouseFish[item.name]||royal?.base||item.name).frequency:fish.pattern.frequency;
+  const wave=(Math.sin(now*freq)+1)*.5;
+  const base=info?(point==='blackRoad'?Math.max(info.power,item.boss?3.34:2.82):info.power)*
+   (point==='egghead'?55/40:1)*(['egghead','scylla'].includes(point)?(item.boss?1.55:1.16):1)*(.8+Math.min(1,item.kg/info.max)*.55):fish.power/1.5;
+  const load=RPG.fishLoad(item);
+  const power=mega?(item.megaPower??5)*(item.megaPressure??1):base+load*.95;
+  const stamina=guards ? .6+.4*Math.min(1,Math.max(0,hp)/100):hp<=0?.6:1;
+  const helm=round===0&&cycle<1+burst&&!lastSurge?f.healthKit?.canal?.firstRush||0:0;
+  const ice=active&&point==='glacierRoad'?GlacierCombat.pressure(f.healthKit?.winter,RPG.rodLimit(gear),item.glacierPeak):1;
+  const factor=stamina*(active?(item.rushPower??1)*ice*(1-helm):1);
+  const force=power*factor;
+  const pull=(.45+wave*.6+(active?(mega?1.2:.77):0))*force;
+  return {active,warning,round,cycle,mega,load,power,force,pull,wave,factor,
+   peak:active&&!mega?(item.soloPeak||0)*stamina*(1-helm):0,
+   recovering:mega?mega.afterRush:cycle>=1+burst&&cycle<2.4+burst};
+ }
+ const a=member(f,age,firstEnergy,true);
+ // Reinforcement starts its own one-second telegraph at the existing call.
+ const b=member(other,age,secondEnergy,false);
+ const mask=+!!a.active+2*+!!b.active,warning=+!!a.warning+2*+!!b.warning;
+ return {a,b,mask,warning,force:combine(a.force,b.force),power:guards?a.power:combine(a.power,b.power),
+  pull:combine(a.pull,b.pull),wave:(a.wave+b.wave)/2,load:guards?a.load:combine(a.load,b.load),
+  peak:combine(a.peak,b.peak),factor:(a.factor+b.factor)/2,
+  fatigue:(a.active?2.4:.3)+(b.active?2.4:.3),
+  label:mask?['','1번 돌진','2번 돌진','동시 돌진'][mask]:warning?['','1번 전조','2번 전조','동시 전조'][warning]:''};
 }
 function poly(points,fill){ctx.beginPath();ctx.moveTo(...points[0]);points.slice(1).forEach(p=>ctx.lineTo(...p));ctx.closePath();ctx.fillStyle=fill;ctx.fill()}function fishStyle(name){if(speciesData[name]?.islandStyle)return speciesData[name].islandStyle;if(['문어','크라켄'].includes(name))return 'octopus';if(['갑오징어','한치'].includes(name))return 'squid';if(name==='대왕뱀장어')return 'eel';if(name==='갈치')return 'ribbon';if(name==='광어')return 'flat';if(['참치','방어','부시리','삼치'].includes(name))return 'speed';if(['대왕돗돔','다금바리','자바리','붉바리','능성어','우럭','대구'].includes(name))return 'grouper';return 'standard'}
 function fishPattern(name){const style=fishStyle(name);return ({eel:{interval:3.4,burst:1.4,decay:.8,frequency:2.6},speed:{interval:2.3,burst:1.7,decay:.85,frequency:4.3},grouper:{interval:4.3,burst:1.25,decay:.65,frequency:1.7},flat:{interval:4.6,burst:1.1,decay:.8,frequency:1.5},octopus:{interval:5,burst:.75,decay:.6,frequency:1.1},squid:{interval:3.2,burst:1.15,decay:1.1,frequency:3.8},ribbon:{interval:2.6,burst:1.05,decay:1.2,frequency:5},standard:{interval:3.5,burst:1.2,decay:.9,frequency:2.5}})[style]}
