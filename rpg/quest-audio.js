@@ -630,12 +630,12 @@ window.npcLines=[
   "id": "q113",
   "speaker": "쿠와 이장님",
   "selector": "#kuwaElder",
-  "text": "어서 오게. 쿠와 열매가 잘 익었네.",
+  "text": "어서 오게. 귀한 쿠와 열매를 가지고 왔구나.",
   "scene": "포인트 인사",
   "source": "point",
   "take": "강세 편집",
   "status": "verified",
-  "duration": 3.2775
+  "duration": 4.61
  },
  {
   "id": "q115",
@@ -740,7 +740,7 @@ window.npcLines=[
   "status": "verified",
   "take": "강세 편집",
   "spoken": "주문서와 보석을 구경해 봐.",
-  "duration": 2.381
+  "duration": 2.6071
  }
 ];
 // Audio is an observer of the existing UI. It never changes a quest or a save.
@@ -782,7 +782,7 @@ function installQuestAudio({lines,getAudio,getMusicGain,enabled,bgmSlider,direct
    let fail;
    try{
     const data=await Promise.race([(async()=>{
-     const res=await fetch('rpg/voices/'+id+'.'+ext+'?v=npc-entry68',{signal:ctrl.signal});
+     const res=await fetch('rpg/voices/'+id+'.'+ext+'?v=npc-voice69',{signal:ctrl.signal});
      if(!res.ok)throw Error();
      return ctx.decodeAudioData(await res.arrayBuffer());
     })(),new Promise((_,reject)=>{fail=setTimeout(()=>{ctrl.abort();reject(Error())},2300)})]);
