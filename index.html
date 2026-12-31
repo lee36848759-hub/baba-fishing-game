@@ -4865,6 +4865,21 @@ function spring(motion,name,speed,goal,rate,dt){
 }
 function animateTackle(dt){
   if(phase!=='fight'){motion.age=0;motion.run=0;motion.load=0;return;}
+  // Render-only load transfer. The grip keeps its existing pose. The
+  // upper blank trails the middle on pickup and unloads a little later.
+  if(!motion.age||calmMotion.matches||!Number.isFinite(motion.rushMid)){
+    motion.rushMid=motion.rushTip=motion.rushMidV=motion.rushTipV=0;
+  }
+  if(!calmMotion.matches){
+    const pull=runningFish&&!criticalReel ? Math.min(1,Math.max(0,surgeStrength)) : 0;
+    const force=pull*(.62+.38*Math.min(1,Math.max(0,tension/75)))*(holdingDrag?.78:1);
+    if(force||motion.rushMid||motion.rushTip){
+      spring(motion,'rushMid','rushMidV',force,force?22:14,dt);
+      spring(motion,'rushTip','rushTipV',motion.rushMid,force?27:17,dt);
+      if(!force&&motion.rushTip<.0005&&motion.rushMid<.0005)
+        motion.rushMid=motion.rushTip=motion.rushMidV=motion.rushTipV=0;
+    }
+  }
   const aim=motion.aim;
   animateRodMotion(motion,dt,time,gearArt(),tension,surgeStrength,holdingDrag,holdingReel,criticalReel,powerKick,fishSide);
   if(!criticalReel&&fightAge<(assignedCatch?.rewindUntil??0))motion.aim=aim;
@@ -5496,9 +5511,18 @@ function paintFirstPerson(ctx,w,h,time,motion,gear,angler,f,lineEnd,shockAge=nul
   const nodes=[spinning?FightRig.spinJoint:{x:206,y:172}],guides=[];
   const sections=28,blankLength=(spinning?205:Math.min(h*.46,w*.43)/sc)*gear.length;
   const tangent=Math.atan2(-.76,-.65);
+  // Integrate tangent angles along equal segments. Keep the reel seat,
+  // line guides and tip on one curve even during a second rush.
+  const flex=!cup&&gear.rod!=='staffUpper'&&motion.rushMid>0;
+  const room=flex?Math.max(0,spinning?2.76-(.97+1.88*load):1.98-(.10+1.63*load)):0;
+  const extra=Math.min(spinning?.71:.78,room*.88);
   for(let i=1;i<=sections;i++){
     const t=(i-.5)/sections;
-    const arc=spinning?(.97+1.88*load)*t**1.42:(.10+1.63*load)*t**1.65;
+    let arc=spinning?(.97+1.88*load)*t**1.42:(.10+1.63*load)*t**1.65;
+    if(flex){
+      const u=Math.max(0,(t-.08)/.92);
+      arc+=extra*u*u*((1.62-1.04*u)*motion.rushMid+.42*u*motion.rushTip);
+    }
     const ang=tangent-arc+motion.aim*.095*t*t+Math.sin(time*8-t*4)*motion.run*.036*t*t;
     const p=nodes[i-1],seg=blankLength/sections;
     nodes.push({x:p.x+Math.cos(ang)*seg,y:p.y+Math.sin(ang)*seg,ang});
