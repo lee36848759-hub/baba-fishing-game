@@ -8198,7 +8198,7 @@ for(const type of ['selectstart','contextmenu']){
 // Only one action runs. A second finger must still be down at the normal
 // lift of the first finger to take over. Interrupted holds never transfer.
 function bindFightInput(advance){
- let owner=null,tap=null;
+ let owner=null,tap=null,afterDrag=false;
  // A key held underneath a newer command can resume on keyup. Only
  // continuous controls are remembered, never a hook or a skill.
  const keys=new Map();
@@ -8206,6 +8206,9 @@ function bindFightInput(advance){
  // clicks on one real step, without adding time or bypassing reel cooldown.
  function step(dt){
   if(!tap)return update(dt);
+  // A released key can reserve one legal reel turn, never a continuous hold.
+  if(tap.due && !owner && tap.fish===assignedCatch && !blocked() && time+dt<tap.due)
+   return update(dt);
   const pending=tap;tap=null;
   if(owner||pending.fish!==assignedCatch||blocked())return update(dt);
   holdingReel=pending.id==='reel';
@@ -8217,7 +8220,7 @@ function bindFightInput(advance){
   $(owner.next.id).classList.remove('inputNext');
   owner.next=null;
  }
- function clear(){keys.clear();resetOwner()}
+ function clear(){afterDrag=false;keys.clear();resetOwner()}
  function resetOwner(){
   tap=null;
   if(!owner)return;
@@ -8239,14 +8242,16 @@ function bindFightInput(advance){
   const next=keyboard?Array.from(keys.values()).at(-1):lifted&&owner.next;
   // Apply even a short reel/drag tap that began and ended between renders.
   const held=owner;
-  let unsampled=false;
+  let unsampled=false,due=0;
   try{
    if(held.id==='reel'||held.id==='drag'){
     const end=advance(stamp,held);
+    if(!next&&held.reelDue&&held.reelDue===reelNext&&time<reelNext&&owner===held&&!blocked())
+     due=held.reelDue;
     unsampled=!next&&(keyboard||lifted&&held.type==='mouse')&&end!=null&&end===held.start&&owner===held&&!blocked();
    }
   }finally{resetOwner()}
-  if(unsampled)tap={id:held.id,fish:assignedCatch};
+  if(unsampled||due)tap={id:held.id,fish:assignedCatch,due};
   if(next&&next.fish===assignedCatch&&(!keyboard||keys.has(next.token)))activate(next,stamp);
  }
  function blocked(){
@@ -8278,7 +8283,14 @@ function bindFightInput(advance){
   contact.start=advance(stamp);
   // The prior interval can finish the fight or trigger a stun.
   if(blocked()||!available(id))return false;
+  const carryTap=tap?.due&&tap.fish===assignedCatch&&tap.due===reelNext;
   tap=null;
+  // Carry only the first keyboard reel tap following a drag. A new command
+  // replaces it. Never replay a tap in a different fight or special trial.
+  const keyboard=contact.type==='keyboard';
+  contact.reelDue=keyboard&&id==='reel'&&(afterDrag||carryTap)&&fightAge>=3&&
+    !assignedCatch?.wall&&!assignedCatch?.divine&&time<reelNext?reelNext:0;
+  afterDrag=keyboard&&id==='drag';
   owner=contact;
   if(contact.type==='keyboard')$(id).keyboardHold=true;
   $(id).classList.add('inputPressed');
