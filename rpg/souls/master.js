@@ -104,7 +104,8 @@ const MasterUI=(()=>{
     line.className='royalRank';
     const number=document.createElement('span');
     number.textContent=numerals[place];
-    line.append('대물왕 ',number);
+    line.setAttribute('role','img');line.setAttribute('aria-label',name);
+    line.append(number);
    }else{
     const icon=document.createElement('span');
     icon.className='masterTitle';icon.textContent='M';
@@ -223,14 +224,9 @@ const MasterUI=(()=>{
   gold.addColorStop(0,'#ffbf34');gold.addColorStop(.30,'#ffdb53');
   gold.addColorStop(.50,'#ffffe9');gold.addColorStop(.70,'#ffe985');gold.addColorStop(1,'#ffd24a');
   ctx.fillStyle=gold;
-  ctx.shadowColor='#ffb62a94';ctx.shadowBlur=3;
+  ctx.shadowColor='#231503cc';ctx.shadowBlur=2;ctx.shadowOffsetY=1;
   ctx.fillText(numerals[rank],x,y+1,width);
-  // A brief star on the rim after the reflection crosses the numeral.
-  const glint=Math.sin(Math.PI*Math.min(1,Math.max(0,(phase-.30)/.27)));
-  if(glint>.01){
-   ctx.fillStyle='#ffffd5';ctx.shadowColor='#ffd154';ctx.shadowBlur=3;
-   star(ctx,x+width*.42,y-h*.42,glint*h*.14);
-  }
+  ctx.shadowOffsetY=0;
   ctx.shadowBlur=0;
  }
  // A single centered 22px slot is shared by titles and point badges.
@@ -241,15 +237,8 @@ const MasterUI=(()=>{
   const y=Math.max(2,Math.round(top-size-5)),cy=y+size/2;
   if(title){
    ctx.save();
-   const fill=ctx.createLinearGradient(0,y,0,y+size);
-   fill.addColorStop(0,'#204568');fill.addColorStop(1,'#08162c');
-   ctx.beginPath();
-   for(const [dx,dy] of [[-7,-10],[7,-10],[10,-7],[10,7],[7,10],[-7,10],[-10,7],[-10,-7]])ctx.lineTo(x+dx,cy+dy);
-   ctx.closePath();ctx.fillStyle=fill;ctx.fill();
-   ctx.strokeStyle='#13111c';ctx.lineWidth=2;ctx.stroke();
-   ctx.strokeStyle='#ffcf61';ctx.lineWidth=1;ctx.stroke();
-   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 14px Georgia,"Times New Roman",serif';
-   drawRank(ctx,title,x,cy,18,size,time);
+   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 18px Georgia,"Times New Roman",serif';
+   drawRank(ctx,title,x,cy,21,size,time);
    ctx.restore();
   }else if(point)PointBadges.paint(ctx,point,x,cy,size);
   return {x,y,size};
