@@ -6001,7 +6001,13 @@ let audio=null,lastTick=0,splashes=[],bitePulse=0;try{
 const harborMusic=new Audio();
 harborMusic.loop=true;
 harborMusic.preload='none';
-harborMusic.src='rpg/audio/harbor-quintet-remaster.mp3';
+// Harbor strings v84: native format fallback on the same looping element.
+for(const ext of ['ogg','mp3']){
+ const src=document.createElement('source');
+ src.src='rpg/audio/harbor-quintet-remaster.'+ext+'?v=strings-85';
+ src.type=ext==='ogg'?'audio/ogg; codecs="vorbis"':'audio/mpeg';
+ harborMusic.appendChild(src);
+}
 const bgmSlider=$('bgmVolume'),bgmKey='baba.bgm.volume';
 let musicGain=null,harborDirect=false;
 try{
@@ -6260,17 +6266,17 @@ const bossMusic=(()=>{
   async function load(){
    if(file===ultra){
     const base='rpg/audio/ultra-chase.';
-    try{return await attempt(base+'ogg?v=62',3500)}
+    try{return await attempt(base+'ogg?v=strings-85',3500)}
     catch(e){
      if(controller.signal.aborted)throw e;
-     return attempt(base+'mp3?v=62',6000);
+     return attempt(base+'mp3?v=strings-85',6000);
     }
    }
    const path='rpg/boss-audio/'+file;
-   try{return await attempt(path+'.ogg?v=57',4000)}
+   try{return await attempt(path+'.ogg?v=strings-85',4000)}
    catch(e){
     if(controller.signal.aborted)throw e;
-    return attempt(path+'.mp3?v=57',8000);
+    return attempt(path+'.mp3?v=strings-85',8000);
    }
   }
   entry.promise=load().catch(()=>null).then(clip=>{
