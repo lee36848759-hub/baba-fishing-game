@@ -52,7 +52,7 @@ function fixture(level=97,gear={}){
       return {data};
     }
   };
-  const call=(action,extra={},random=()=>.36)=>execute(db,{action,playId:id,location:'darkSea',expectedHero:'nami',
+  const call=(action,extra={},random=()=>1/129)=>execute(db,{action,playId:id,location:'darkSea',expectedHero:'nami',
     xpCurveVersion:RPG.xpCurveVersion,darkRules:T.rules,...extra},random);
   return {state:()=>state,hero:()=>RPG.current(state),call,writes};
 }
@@ -63,7 +63,7 @@ function play(config,limit=Infinity,abandon=false){
   while(g.t<T.ticks&&(!abandon||g.caught.length<limit)){
     let bits=0;
     if(g.caught.length<limit){
-      bits=['warning','rush'].includes(T.stage(g))?2:1;
+      bits=T.stage(g)==='rush'?2:1;
       if(!g.wait&&g.charge>=(config.cooldown??T.legacyCooldown))bits|=4;
     }
     if(bits!==g.mode)trace.push([g.t,bits]);
@@ -88,12 +88,12 @@ test('level 96 cannot spend a trip, stamina or equipment durability at darkSea',
 });
 
 test('level 97 spends once, keeps fishing beyond six and replays 120 seconds identically on the server',async()=>{
-  const {call,writes,state,hero}=fixture(97,shop97);
+  const {call,writes,state,hero}=fixture(97,{...shop97,jig:'lureJig'});
   assert.equal(new Set(waters.darkSea).size,50);
   for(const name of waters.darkSea)assert.ok(profiles[name]);
   assert.equal(T.ticks,120*T.rate);
   assert.equal(T.target,6);
-  const first=await call('start');
+  const first=await call('start',{},()=>5/351);
   assert.equal((await call('start')).catch.dark.seed,first.catch.dark.seed);
   assert.equal(state().stamina,0);
   assert.equal(first.catch.loc,'darkSea');
@@ -125,7 +125,7 @@ for(const [limit,abandoned] of [[4,false],[5,false],[6,true],[6,false]]){
   test(`darkSea ${limit} fish, ${abandoned?'abandon':'timeout'} — all-or-nothing settlement and safe retry`,async()=>{
     const {call,state,hero,writes}=fixture(97,{...shop97,pants:'blackShorts',
       pets:{active:'tan',owned:{tan:1,daol:20},food:0}});
-    const first=await call('start',{},()=>.007);
+    const first=await call('start',{},()=>9/351);
     assert.equal(first.catch.dark.angler.tripPetLevel,1);
     assert.equal(RPG.readyPet(hero()),null);
     hero().pets.active='daol';
@@ -285,7 +285,7 @@ test('dark rewards use actual landed count and independent private rolls, once p
     // Leave time to reach the 12-catch reward threshold under the new wind curve.
     const {call,hero,state}=fixture(140,{rod:'royalrod_2200_55_100_30_6',reel:'forge7_rainbowReel',hat:'captainHat',stats:[30,100,0,9],wing:'harmony',
       slots:['predatorNecklace',null,null,null]});
-    const first=await call('start');
+    const first=await call('start',{},()=>2/351);
     assert.ok(!('darkDrops' in first.catch));
     const {trace,g}=play(first.catch.dark,limit);
     assert.equal(g.caught.length,limit);
@@ -386,7 +386,7 @@ test('an abandoned run cannot claim scales or trigger a draw even after reaching
 
 test('Dark Sea replays each cast at its issued Mega and Ultra rates on both client and server',()=>{
   const current=T.entry(fixture(97,shop97).hero(),()=>.375).dark;
-  assert.equal(current.rules,21);
+  assert.equal(current.rules,22);
   for(const [seed,oldXp,newXp] of [[2,2,5],[5,10,2],[60,1,10]]){
     for(const [rules,xp] of [[19,oldXp],[20,newXp]]){
       const config={...current,rules,seed};

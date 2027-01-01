@@ -26,7 +26,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
  // Rules 20 triple Mega and Ultra rates. Keep the old intervals for issued tickets.
  // Rules 21 increase Mega instant landing only. Earlier tickets retain
  // their own equipment rates and caps, without consuming extra draws.
- const rules=21,rushMultiplier=course?.rushMultiplier??1.5;
+ const rules=drawIndex?21:22,rushMultiplier=course?.rushMultiplier??1.5;
  const grades=course?.grades??{mega:RPG.megaChance*2.5,champion:.30,ultra:RPG.ultraChance*2.5};
  const previousGrades=course?.previousGrades??{mega:.05,champion:.30,ultra:.0125};
  const rate=20, ticks=rate*duration, target=course?.target??6, cooldown=8*rate, legacyCooldown=110;
@@ -62,9 +62,16 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
   }else{
    const {index,fish}=rollDarkFish(g,r);
    g.index=index;g.fish=fish;
-   // Each new attacker starts a fresh fight. A paired catch shares this kit.
-   g.maxHealth=g.health=cfg.maxHealth;
+   // From rule 22 only the timed points carry HP and periodic recovery clocks.
+   // Keep combat-only effects local to each fish and replay old tickets unchanged.
+   const prior=cfg.rules>=22&&!cfg.cupRules&&!drawIndex&&g.wave>0?g.kit:null;
+   g.maxHealth=cfg.maxHealth;
+   g.health=prior?Math.min(g.maxHealth,Math.max(0,g.health)):g.maxHealth;
    g.kit=RPG.healthEquipment(cfg.angler);
+   if(prior){
+    for(const key of ['elapsed','next10','next15'])
+     if(key in prior)g.kit[key]=prior[key];
+   }
    const c=cfg.angler;
    if(RPG.isMobidonReel(c))
     g.kit.heartbeat={dragTicks:0,armedAt:null,turns:0,boosted:false};

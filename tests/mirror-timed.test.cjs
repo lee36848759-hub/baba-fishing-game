@@ -21,7 +21,7 @@ function profile(wearing=false){
 function play(engine,cfg,ticks){
  const g=engine.create(cfg),trace=[];
  while(g.t<ticks){
-  let bits=['warning','rush'].includes(engine.stage(g))?2:1;
+  let bits=(g.config.rules>=22?engine.stage(g)==='rush':['warning','rush'].includes(engine.stage(g)))?2:1;
   if(!g.wait&&g.charge>=g.config.cooldown)bits|=4;
   if(bits!==g.mode)trace.push([g.t,bits]);
   engine.step(g,bits);

@@ -110,7 +110,7 @@ function playOcean(config){
  const g=T.create(config),trace=[];
  let paired=false;
  while(g.t<T.ticks){
-  let bits=['warning','rush'].includes(T.stage(g))?2:1;
+  let bits=T.stage(g)==='rush'?2:1;
   if(!g.wait&&g.charge>=g.config.cooldown)bits|=4;
   if(bits!==g.mode)trace.push([g.t,bits]);
   const count=g.caught.length;

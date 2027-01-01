@@ -30,7 +30,7 @@ for(const [name,engine,oldCount,oldDistance] of [
 ]){
  test(name+' preserves rules 15 and applies the new wind curve once under rules 16–20',()=>{
   const issued=engine.entry?engine.entry(robin(),()=>.5).dark:engine.make(name,123,0,robin());
-  assert.equal(issued.rules,21);
+  assert.equal(issued.rules,issued.cupRules?21:22);
   close(issued.hook,5+3.3*RPG.stats(issued.angler,issued.context).hook);
   for(const rules of [15,16,17,18,19,20]){
    const config={...issued,rules},g=engine.create(config);

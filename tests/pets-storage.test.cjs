@@ -168,7 +168,7 @@ test('Poseidon awards XP per landed stage while preserving one charge and the op
 test('Dark Sea pays the timed XP reward once on success, never on abandonment, even at the pet level cap',async()=>{
  const cap=fixture().RPG.xpForLevel(200);
  const gear={rod:'deepSeaRod',reel:'rainbowReel',stats:[40,55,0,9]};
- const f=fixture({level:105,gear,pets:{active:'kkul',owned:{kkul:2},food:0,xp:{kkul:cap-1}}});
+ const f=fixture({level:105,draw:1/129,gear,pets:{active:'kkul',owned:{kkul:2},food:0,xp:{kkul:cap-1}}});
  const T=f.DarkTrial,options={location:'darkSea',darkRules:T.rules},before=f.profile().crew[hero].xp;
  const abandoned=await f.start(options);
  await f.call('darkFinish',{playId:abandoned.playId,abandoned:true,trace:[],endTick:0});
@@ -177,7 +177,7 @@ test('Dark Sea pays the timed XP reward once on success, never on abandonment, e
  const g=T.create(ticket.dark),trace=[];
  assert.equal(g.config.angler.tripPetLevel,199);
  while(g.t<T.ticks){
-  let bits=['warning','rush'].includes(T.stage(g))?2:1;
+  let bits=T.stage(g)==='rush'?2:1;
   if(!g.wait&&g.charge>=ticket.dark.cooldown)bits|=4;
   if(bits!==g.mode)trace.push([g.t,bits]);
   T.step(g,bits);

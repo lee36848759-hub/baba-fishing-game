@@ -48,6 +48,8 @@ const ContestEngine=(()=>{
   // Omit journal discoveries, rewards and unrelated personal state.
   for(const key of ['unseen','discovery','unseenWeight','find','cursedFind','recoverWear','wearMultiplier','target'])delete config[key];
   config.championWear=false;
+  // Cup tickets keep the dedicated contest server's original per-fish rules.
+  config.rules=21;
   config.cupRules=cupRules;config.mode=mode;config.rate=rate;config.board=[];
   config.ticks=mode==='bingo'?bingo.ticks:DarkTrial.ticks;
   return reseed(JSON.parse(JSON.stringify(config)),seed,seat);

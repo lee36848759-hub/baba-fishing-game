@@ -21,6 +21,8 @@ function run(gear,seed,limit=Infinity,abandon=false){
  const c=RPG.current(state);
  if(gear!==legacy)Object.assign(c,{xp:RPG.xpForLevel(100),stats:[40,45,0,10]},gear);
  const ticket=state.trips.play=gear===legacy?{loc:'darkSea',hero:c.hero,dark:legacy}:T.entry(c,()=>seed);
+ // Keep these exact pre-upgrade sixth-catch checkpoints for in-flight trips.
+ if(gear!==legacy)ticket.dark.rules=21;
  const g=T.create(ticket.dark),trace=[];
  let crossing,drains=0;
  while(g.t<T.ticks&&(!abandon||g.caught.length<limit)){

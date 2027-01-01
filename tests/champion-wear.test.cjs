@@ -114,7 +114,7 @@ test('Dark Trial charges actual champion waves on failure or early departure, pr
 });
 
 test('successful Dark Trial replay bills each wave once, including lure pairs',()=>{
- const {s,c,f}=trip('darkSea',9/2**32,{rod:'deepSeaRod',reel:'rainbowReel',jig:'lureJig'});
+ const {s,c,f}=trip('darkSea',6/129,{rod:'deepSeaRod',reel:'rainbowReel',jig:'lureJig'});
  const g=DarkTrial.create(f.dark),trace=[];
  let total=0,wave=0;
  while(g.t<DarkTrial.ticks){

@@ -17,9 +17,11 @@ function start(gear={},name='nami',master=false,draw=.155){
  const c=R.current(state);
  Object.assign(c,{xp:R.xpForLevel(100),stats:[40,45,0,10]},gear);
  const ticket=state.trips.play=R.roll(state,'darkSea',waters,profiles,()=>draw,master);
+ // These payout fixtures use pre-upgrade tickets with fixed catch sequences.
  return {state,c,config:ticket.dark};
 }
 function finish({state,config},limit,draw=()=>.99){
+ config.rules=21;
  const g=T.create(config),trace=[];
  while(g.t<T.ticks){
   let buttons=0;

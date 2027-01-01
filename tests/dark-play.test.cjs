@@ -8,7 +8,7 @@ const html=read('index.html');
 const order=Array.from(html.matchAll(/<script src="(rpg\/(?:model|fish|fish-labels|dark\/\w+)\.js)\?/g),m=>m[1]);
 const next=()=>new Promise(resolve=>setImmediate(resolve));
 
-function client({legacy=false,manualSoul=false,reduced=false,fishFrame=()=>{},rigFrame=()=>{},syncFightReelSounds}={}){
+function client({issuedBeforeUpdate=false,legacy=false,manualSoul=false,reduced=false,fishFrame=()=>{},rigFrame=()=>{},syncFightReelSounds}={}){
  let now=0,frame,dialog,response,settled,game;
  const saved=new Map(),calls=[],events={},parts={},keys={reel:'Space',drag:'KeyD',power:'KeyF'};
  const fakeContext=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(obj,key)=>obj[key]||(()=>{})});
@@ -46,6 +46,7 @@ function client({legacy=false,manualSoul=false,reduced=false,fishFrame=()=>{},ri
    const fish=state.trips[args.playId]??=RPG.roll(state,'darkSea',waters,profiles,()=>.375);
    if(legacy){fish.dark.v=1;delete fish.dark.target;delete fish.dark.cooldown;delete fish.dark.rules}
    if(manualSoul)fish.dark.rules=17;
+   if(issuedBeforeUpdate)fish.dark.rules=21;
    return {catch:fish};
   }
   assert.equal(action,'darkFinish');
@@ -368,8 +369,8 @@ test('zero buttons only releases the mouse, and all touches ending clears a miss
  power.onclick({detail:1});expectMode(0);
  assert.ok(g.charge<g.config.cooldown);
 });
-for(const book of [false,true])test('active time, pause, keyboard, touch and a retry after pagehide yield one confirmed batch, book='+book,async()=>{
- const c=client();
+for(const book of [false,true])test('outstanding v21 ticket: active time, pause, keyboard, touch and a retry after pagehide yield one confirmed batch, book='+book,async()=>{
+ const c=client({issuedBeforeUpdate:true});
  if(book){c.hero().slots[0]='a6';c.hero().book=4}
  await c.parts.go.onclick();
  assert.equal(c.parts.clock.textContent,'02:00');

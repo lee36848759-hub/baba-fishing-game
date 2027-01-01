@@ -27,7 +27,7 @@ function play(ticket,stopAt=Infinity,forfeit=false){
  while(g.t<engine.ticks&&(!forfeit||g.caught.length<stopAt)){
   let bits=0;
   if(g.caught.length<stopAt){
-   bits=['warning','rush'].includes(engine.stage(g))?2:1;
+   bits=engine.stage(g)==='rush'?2:1;
    if(!g.wait&&g.charge>=g.config.cooldown)bits|=4;
   }
   if(bits!==g.mode)trace.push([g.t,bits]);
