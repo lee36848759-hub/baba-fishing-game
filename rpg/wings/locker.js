@@ -6,7 +6,7 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
   if(text)node.textContent=text;
   return node;
  };
- const eligible=c=>!!c&&RPG.level(c)>=RPG.wingLevel&&(!RPG.ownedWing(c)||RPG.canReselectWing(c));
+ const eligible=c=>!!c&&RPG.level(c)>=RPG.wingLevel;
  function picture(id){
   const img=make('img','wingPicture');
   img.alt='';img.draggable=false;img.src=art.url(id);
@@ -23,7 +23,7 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
    section.append(picture(owned));
    copy.append(make('b','',wing.name),
     make('small','',active?wing.effect:'보관 중 · 장착하면 외형과 효과가 적용돼요.'),
-    make('small','wingBound',unlocked?'무료 재선택 1회 · 거래 불가':(active?'장착 중':'캐릭터 귀속')+' · 교환·거래 불가'));
+    make('small','wingBound',unlocked?'무료 변경 · 한 번에 한 종류만 장착':(active?'장착 중':'캐릭터 귀속')+' · 교환·거래 불가'));
   }else{
    section.append(picture('harmony'));
    copy.append(make('b','','천사의 날개'),make('small','',unlocked?'4종 중 하나 선택 · 자유롭게 탈착':'Lv.100에 4종 중 하나 선택'));
@@ -37,7 +37,7 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
    section.append(toggle);
   }
   if(unlocked){
-   const open=make('button','',wing?'날개 재선택':'날개 선택');
+   const open=make('button','',wing?'날개 변경':'날개 선택');
    open.id='wingChooseOpen';open.disabled=blocked;open.type='button';
    open.setAttribute('aria-haspopup','dialog');open.setAttribute('aria-controls','wingPicker');
    open.onclick=()=>prompt(c);
@@ -65,9 +65,10 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
  const title=find('wingTitle'),rule=find('wingRule'),choices=find('wingChoices'),preview=find('wingPreview'),status=find('wingStatus');
  const later=find('wingLater'),back=find('wingBack'),confirm=find('wingConfirm');
  let owner=null,equipped=null,job=null,busy=false;
+ let prior;
  function current(){
   const c=BABA.hero();
-  return eligible(c)&&c.hero===owner&&(c.wing||null)===equipped;
+  return eligible(c)&&RPG.ownedWing(c)===prior&&c.hero===owner&&(c.wing||null)===equipped;
  }
  function card(id,selectable){
   const wing=RPG.wings[id],node=make(selectable?'button':'div','wingCard');
@@ -84,8 +85,8 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
    }
    node.onclick=()=>{
     if(!dialog.open||busy||job||id===equipped)return;
-    if(!current()){status.textContent='캐릭터나 장착 상태가 바뀌었어요. 보관함에서 다시 확인해 주세요.';return}
-    job={op:equipped?'reselectWing':'chooseWing',id,requestId:crypto.randomUUID()};
+    if(!BABA.canSwitchPreset()||BABA.bagBusy()||!current()){status.textContent='캐릭터나 장착 상태가 바뀌었어요. 보관함에서 다시 확인해 주세요.';return}
+    job={op:prior?'switchWing':'chooseWing',id,slot:prior?(equipped?'on:':'off:')+prior:null,requestId:crypto.randomUUID()};
     update();
     back.focus({preventScroll:true});
    };
@@ -93,16 +94,10 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
   return node;
  }
  function update(){
-  if(equipped){
-   title.textContent=job?'날개를 교체할까요?':'천사의 날개 재선택';
-   if(job)rule.replaceChildren('무료 재선택 기회를 사용합니다. ',make('strong','','확정 후에는 다시 바꿀 수 없어요.'));
-   else rule.replaceChildren(make('strong','','무료 재선택 1회'), ' · 나중에 보관함에서도 바꿀 수 있어요.');
-  }else{
-   title.textContent=job?'이 날개로 선택할까요?':'천사의 날개 선택';
-   rule.replaceChildren('선택한 날개는 자유롭게 장착하거나 해제할 수 있어요. ',make('strong','','선택 후 종류 변경·교환·거래 불가'));
-  }
-  later.textContent=equipped?'현재 날개 유지':'나중에 선택';
-  confirm.textContent=equipped?'교체 확정':'선택 확정';
+  title.textContent=job?'이 날개를 장착할까요?':'천사의 날개 선택';
+  rule.replaceChildren('Lv.100부터 보관함에서 무료로 변경할 수 있어요. ',make('strong','','장착한 날개 하나의 효과만 적용됩니다.'));
+  later.textContent=prior?'그대로 두기':'나중에 선택';
+  confirm.textContent='장착하기';
   status.textContent='';
   choices.hidden=later.hidden=!!job;
   back.hidden=confirm.hidden=preview.hidden=!job;
@@ -124,8 +119,8 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
  }
  function prompt(c=BABA.hero()){
   const live=BABA.hero();
-  if(!c||busy||!eligible(live)||live.hero!==c.hero||document.querySelector('dialog[open]'))return false;
-  owner=live.hero;equipped=live.wing||null;job=null;
+  if(!BABA.canSwitchPreset()||BABA.bagBusy()||!c||busy||!eligible(live)||live.hero!==c.hero||document.querySelector('dialog[open]'))return false;
+  owner=live.hero;prior=RPG.ownedWing(live);equipped=live.wing||null;job=null;
   find('wingOwner').textContent=RPG.heroes[owner][0]+' · Lv.'+RPG.level(live)+(equipped?' · '+RPG.wings[equipped].name+' 장착 중':'');
   choices.replaceChildren(...Object.keys(RPG.wings).map(id=>card(id,true)));
   update();dialog.showModal();
@@ -143,7 +138,7 @@ function setupWingLocker({RPG,BABA,art,afterChange}){
  });
  confirm.onclick=async()=>{
   if(!dialog.open||busy||!job)return;
-  if(!current()){
+  if(!BABA.canSwitchPreset()||BABA.bagBusy()||!current()){
    status.textContent='캐릭터나 장착 상태가 바뀌었어요. 보관함에서 다시 확인해 주세요.';
    return;
   }

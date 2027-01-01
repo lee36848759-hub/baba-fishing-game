@@ -2374,6 +2374,15 @@ const RPG = (() => {
    delete c.activePreset;
    return;
   }
+  // New locker action. Old clients keep their original choose/reselect protocol.
+  if(op==='switchWing'){
+   if(level(c)<wingLevel)fail('날개는 Lv.100부터 변경할 수 있습니다.');
+   const prior=ownedWing(c);
+   if(!prior||slot!==(c.wing?'on:':'off:')+prior)fail('보관함에서 현재 날개를 다시 확인해 주세요.');
+   if(typeof id!=='string'||!Object.hasOwn(wings,id)||id===c.wing)fail('다른 날개를 선택해 주세요.');
+   c.wing=id;delete c.storedWing;c.wingChoiceVersion=wingChoiceVersion;
+   return;
+  }
   if(op==='chooseWing'||op==='reselectWing'){
    if(level(c)<wingLevel)fail('날개는 Lv.100부터 선택할 수 있습니다.');
    if(op==='reselectWing'){
