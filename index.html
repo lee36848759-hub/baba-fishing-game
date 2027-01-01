@@ -996,7 +996,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
 <script src="rpg/points/coast.js?v=deep-horizon-2"></script>
 <script src="rpg/points/rocks.js?v=sea-breeze-1"></script>
 <script src="rpg/crystal/whale.js?v=refraction-1"></script>
-<script src="rpg/crystal/combat.js?v=counter-sum-1"></script><script src="rpg/ghost/captain.js?v=seri-1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=polaris-1"></script><script src="rpg/poseidon/play.js?v=scene67"></script><script src="rpg/spool-line.js?v=kuwa-130-1"></script><script src="rpg/angler-art.js?v=polar-m-1"></script><script src="rpg/sail/foredeck.js?v=canal-3"></script><script src="rpg/pets/standby.js?v=angel-wardrobe-2"></script><script src="rpg/grip-art.js?v=wardrobe-match-2"></script><script src="rpg/fight-rig.js?v=wardrobe-match-2"></script><script src="rpg/boss-skills.js?v=1"></script>
+<script src="rpg/crystal/combat.js?v=counter-sum-1"></script><script src="rpg/ghost/captain.js?v=seri-1"></script><script src="rpg/ghost/captain-fog.js?v=1"></script><script src="rpg/poseidon/sea.js?v=submerged-1"></script><script src="rpg/poseidon/god.js?v=storm-2"></script><script src="rpg/poseidon/aura.js?v=polaris-1"></script><script src="rpg/poseidon/play.js?v=scene67"></script><script src="rpg/spool-line.js?v=spool-fight-1"></script><script src="rpg/angler-art.js?v=polar-m-1"></script><script src="rpg/sail/foredeck.js?v=canal-3"></script><script src="rpg/pets/standby.js?v=angel-wardrobe-2"></script><script src="rpg/grip-art.js?v=wardrobe-match-2"></script><script src="rpg/fight-rig.js?v=spool-fight-1"></script><script src="rpg/boss-skills.js?v=1"></script>
 <script src="rpg/souls/species.js?v=1"></script>
 <script src="rpg/souls/scene.js?v=1"></script>
 <script src="rpg/souls/outfit.js?v=shared-poses-1"></script>
@@ -5581,7 +5581,7 @@ function paintFirstPerson(ctx,w,h,time,motion,gear,angler,f,lineEnd,shockAge=nul
    for(let i=start+1;i<nodes.length;i++)ctx.lineTo(nodes[i].x,nodes[i].y);
    ctx.stroke();ctx.restore();drawAfterglowTip(last[0],last[1],sc,1,cup);
   }
-  ctx.strokeStyle='rgba(249,250,218,.79)';ctx.lineWidth=Math.max(.75,1/sc);
+  ctx.strokeStyle=gear.fightLine||'rgba(249,250,218,.79)';ctx.lineWidth=Math.max(.75,1/sc);
   if(gear.rod!=='staffUpper'){ctx.beginPath();ctx.moveTo(...guides[0]);for(const [x,y] of guides)ctx.lineTo(x,y);ctx.stroke();}
   const dx=target.x-last[0],dy=target.y-last[1],slack=(cup?cup.critical:criticalReel)?2:(1-motion.load)*((cup?cup.drag:holdingDrag)?29:16);
   const flutter=Math.sin(time*7.4-motion.spool)*slack*.18;
@@ -7628,7 +7628,10 @@ function fishingGear(c,scene){
  const reel=RPG.goods[c?.reel],rod=FightRig.rodFinish(RPG.goods[c?.rod],BABA.assets);
  const reelKey=RPG.baseId(c?.reel),artKey=reel?.art||((reelKey||'').startsWith('ancientreel')?'reelS9':reelKey)||'toyS';
  const forgeRod=rod?.forgeLevel===7||(reelKey==='staffLower'&&reel?.forgeLevel===7);
- return equippedView={sleeves,wornRod:c?.rod,wornReel:c?.reel,rod:RPG.baseId(c?.rod),collar:rod?.collar,rodImage:FightRig.royalRodImage(rod?.art),obsidian:rod?.art==='obsidianRod',sGradeRod:!forgeRod&&rod?.grade==='S',forgeRod,reel:reelKey,reelGlow:FightRig.reelGlow(reel),artKey,img:BABA.assets[reelKey]||BABA.assets[artKey]||BABA.assets.toyS,bait:RPG.isElectric(c),scene,color:FightRig.equipmentColor(rod?.blank||'#977148',scene),trim:FightRig.equipmentColor(rod?.trim||'#c8a77e',scene),length:rod?.length||.95,diameter:rod?.diameter||.86,rank:reel?.rank||0}
+ // Resolve once per visible loadout and lighting change. The staff has no spool.
+ const braid=RPG.baseId(c?.rod)!=='staffUpper'&&typeof ReelLine!=='undefined'&&ReelLine.braid?.(artKey);
+ const fightLine=braid?FightRig.equipmentColor(braid,scene):null;
+ return equippedView={fightLine,sleeves,wornRod:c?.rod,wornReel:c?.reel,rod:RPG.baseId(c?.rod),collar:rod?.collar,rodImage:FightRig.royalRodImage(rod?.art),obsidian:rod?.art==='obsidianRod',sGradeRod:!forgeRod&&rod?.grade==='S',forgeRod,reel:reelKey,reelGlow:FightRig.reelGlow(reel),artKey,img:BABA.assets[reelKey]||BABA.assets[artKey]||BABA.assets.toyS,bait:RPG.isElectric(c),scene,color:FightRig.equipmentColor(rod?.blank||'#977148',scene),trim:FightRig.equipmentColor(rod?.trim||'#c8a77e',scene),length:rod?.length||.95,diameter:rod?.diameter||.86,rank:reel?.rank||0}
 }
 function drawFigure(p){
  ctx.save();ctx.translate(p.x,p.ground-p.lift);

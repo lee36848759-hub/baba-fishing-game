@@ -81,7 +81,7 @@ const FightRig = (() => {
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);
   stroke(ctx,-222,0,-90,0,gear.color,gear.rod?11:9);stroke(ctx,-222,-2,-90,-2,gear.trim,1.7);
   ctx.restore();
-  stroke(ctx,...frame.point(blueOutlet),...guide,'rgba(233,245,235,.82)',1.25);
+  stroke(ctx,...frame.point(blueOutlet),...guide,gear.fightLine||'rgba(233,245,235,.82)',1.25);
   drawBlue(ctx,image,gear,frame,phase);
   if(cloven)GripArt.hoof(ctx,'hoofRod',frame.point([976,589]),width*.48,-1.06,gear);
   else GripArt.palm(ctx,hero,thumb,-angle,width*.42,gear);
@@ -787,7 +787,7 @@ const FightRig = (() => {
    rodGrip(ctx,gear);
    // Run the line from behind the housing, so it never crosses the display.
    const dx=guide[0]-seat[0],dy=guide[1]-seat[1];
-   stroke(ctx,...point(feed),dx*cs+dy*sn,dy*cs-dx*sn,'rgba(230,242,230,.8)',1.25);
+   stroke(ctx,...point(feed),dx*cs+dy*sn,dy*cs-dx*sn,gear.fightLine||'rgba(230,242,230,.8)',1.25);
   };
   ctx.save();ctx.translate(...seat);ctx.rotate(angle);
   const pad=narrow?[.29,.61]:[.395,.65];
@@ -927,7 +927,7 @@ const FightRig = (() => {
    vx=cs*sx+sn*sy;vy=-sn*sx+cs*sy;
   }
   ctx.restore();
-  stroke(ctx,...feed,...guide,'rgba(233,245,235,.82)',1.25);
+  stroke(ctx,...feed,...guide,gear.fightLine||'rgba(233,245,235,.82)',1.25);
   if(gear.bait){
    if(hero==='chopper'){
     const pad=point(facing?.grip||baitThumb(gear));

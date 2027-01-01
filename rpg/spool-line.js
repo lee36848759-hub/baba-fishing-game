@@ -177,5 +177,17 @@ const ReelLine=(()=>{
    if(url&&img.isConnected&&img.src===src)img.src=url+(src.endsWith('#s-grade')?'#s-grade':'');
   });
  },true);
- return {paint};
+ // Main lit braid tone, without the specular glint. Where the line is
+ // baked into the painting use its lit midtone, or the inner drum for bare bait reels.
+ const painted={
+  toyS:'#3899df',toyB:'#489cd1',electricReel:'#739bc7',
+  cursedReel:'#a787bc',fusionReel:'#51e4ed',crystalReel:'#41c8e4',mobidonReel:'#efb948',
+  reelB0:'#cf5962',reelB1:'#629ad1',reelB2:'#868893',reelB3:'#d6ad59',reelB4:'#eac663',
+  reelB5:'#bbbcc4',reelB6:'#9497a4',reelB7:'#727682',reelB8:'#bdc5d4',reelB9:'#868591',
+ };
+ function braid(art){
+  const key=String(art||'toyS').replace(/High$/,'');
+  return colors[key]?.[2]||painted[key]||null;
+ }
+ return {paint,braid};
 })();
