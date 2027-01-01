@@ -529,3 +529,11 @@
  #portShop .auctionBid input{padding-inline:4px}
  #portShop .auctionBid .auctionHint{font-size:12px}
 }
+
+#portShop .auctionItem .auctionRod{
+ display:grid;place-items:center;width:clamp(58px,19cqw,86px);aspect-ratio:1;flex:none;padding:3px;
+ border-radius:10px;border:1px solid #dbaf68;overflow:hidden;
+ background:radial-gradient(ellipse at center,#936534a8,#2d1a0ffa);
+ box-shadow:inset 0 0 9px #150c07aa,0 1px 3px #100500aa
+}
+#portShop .auctionItem .auctionRod img{width:100%;height:100%;min-width:0;min-height:0;padding:0;border:0;background:none;box-shadow:none;border-radius:0}

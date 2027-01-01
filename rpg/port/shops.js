@@ -1129,7 +1129,11 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
  function renderAuctionLot(row){
   const g=RPG.goods[row.item],lot=make('article','','auctionLot'),art=image(row.item);
   const name=gearName(row.item),effect=gearEffect(row.item),info=make('div','','auctionItem'),copy=make('div');
-  if(art){const img=make('img');img.src=art;img.alt='';info.append(img)}
+  if(art){
+   const img=make('img');img.src=art;img.alt='';
+   if(g.type==='rod'){const frame=make('span','','auctionRod');frame.append(img);info.append(frame)}
+   else info.append(img);
+  }
   const meta=[marketType(g),fullWear(g)?'내구도 100':''].filter(Boolean).join(' · ');
   copy.append(itemText('strong',name,row.item),make('small',meta));
   info.append(copy);lot.append(info);
