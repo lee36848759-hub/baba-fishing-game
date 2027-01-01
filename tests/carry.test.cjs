@@ -9,7 +9,7 @@ for(const [name,T] of [['darkSea',DarkTrial],['oceanLight',OceanTrial]]){
   return T.entry(c,()=>.12).dark
  }
  for(const hp of [0,30,10000])test(name+' carries health and active healing clocks, '+hp,()=>{
-  const cfg=ticket();assert.equal(cfg.rules,22);
+  const cfg=ticket();assert.equal(cfg.rules,T===DarkTrial?23:22);
   const g=T.create(cfg);g.health=hp;g.wait=1;g.kit.elapsed=T.rate*10-1;T.step(g,0);
   const before=Math.min(hp,g.maxHealth);
   assert.equal(g.health,before);assert.equal(g.kit.elapsed,T.rate*10-1);

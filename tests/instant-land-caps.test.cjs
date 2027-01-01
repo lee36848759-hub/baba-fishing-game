@@ -59,7 +59,7 @@ for(const [mode,T,seed,base,boosted] of [
   for(const wing of [null,'strike']){
    const c=angler(wing);
    const cfg=T.entry?T.entry(c,()=>seed).dark:T.make(mode,seed,0,c);
-   assert.equal(cfg.rules,cfg.cupRules?21:22);
+   assert.equal(cfg.rules,cfg.cupRules?21:T===DarkTrial?23:22);
    const old={...cfg,rules:18};
    if(T===ContestEngine)old.cupRules=5;
    const current=T.create(cfg),legacy=T.create(old);

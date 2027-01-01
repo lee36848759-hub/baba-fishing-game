@@ -8,13 +8,13 @@ const rules=edge.slice(0,edge.indexOf('import { createClient }'))+
  edge.slice(edge.indexOf('const profiles ='),edge.indexOf('const resetTime='));
 const handler=edge.slice(edge.indexOf("if(action==='oceanRank')"),edge.indexOf("if(action==='journal')"));
 const day='2026-12-20';
-const {RPG,T,execute,selectableBosses}=runInNewContext(rules+`
+const {RPG,DarkTrial,T,execute,selectableBosses}=runInNewContext(rules+`
  const member={id:'fixture',nickname:'fixture'},response=data=>data,uuid=/^[0-9a-f-]{36}$/;
  async function execute(db,input,randomFraction){
   const action=input.action;
   ${handler}
  }
- ;({RPG,T:OceanTrial,execute,selectableBosses})
+ ;({RPG,DarkTrial,T:OceanTrial,execute,selectableBosses})
 `,{day,crypto:globalThis.crypto});
 
 function fixture(level=140,draw=.375,gear={},smithHammerMisses=0){
@@ -53,7 +53,7 @@ function fixture(level=140,draw=.375,gear={},smithHammerMisses=0){
   }
  };
  const call=(action,extra={})=>execute(db,{action,playId:id,location:'oceanLight',expectedHero:'nami',
-  xpCurveVersion:RPG.xpCurveVersion,darkRules:T.rules,...extra},()=>draw);
+  xpCurveVersion:RPG.xpCurveVersion,darkRules:extra.location==='darkSea'?DarkTrial.rules:T.rules,...extra},()=>draw);
  return {call,commits};
 }
 test('the same Ocean rules ship to browser, solo replay and the contest inventory',()=>{

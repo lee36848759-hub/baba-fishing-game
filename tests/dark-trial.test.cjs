@@ -386,7 +386,7 @@ test('an abandoned run cannot claim scales or trigger a draw even after reaching
 
 test('Dark Sea replays each cast at its issued Mega and Ultra rates on both client and server',()=>{
   const current=T.entry(fixture(97,shop97).hero(),()=>.375).dark;
-  assert.equal(current.rules,22);
+  assert.equal(current.rules,23);
   for(const [seed,oldXp,newXp] of [[2,2,5],[5,10,2],[60,1,10]]){
     for(const [rules,xp] of [[19,oldXp],[20,newXp]]){
       const config={...current,rules,seed};

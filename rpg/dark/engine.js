@@ -26,7 +26,8 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
  // Rules 20 triple Mega and Ultra rates. Keep the old intervals for issued tickets.
  // Rules 21 increase Mega instant landing only. Earlier tickets retain
  // their own equipment rates and caps, without consuming extra draws.
- const rules=drawIndex?21:22,rushMultiplier=course?.rushMultiplier??1.5;
+ // Rule 23 applies only to newly issued Dark Sea solo trials.
+ const rules=drawIndex?21:course?22:23,rushMultiplier=course?.rushMultiplier??1.5;
  const grades=course?.grades??{mega:RPG.megaChance*2.5,champion:.30,ultra:RPG.ultraChance*2.5};
  const previousGrades=course?.previousGrades??{mega:.05,champion:.30,ultra:.0125};
  const rate=20, ticks=rate*duration, target=course?.target??6, cooldown=8*rate, legacyCooldown=110;
@@ -438,6 +439,7 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    if(g.reelMiss)signal(g,'reelMiss');else exhaust(g,2);
   }
   const strength=g.energy===0?.6:1;
+  const beforeRush=g.distance;
   if(rush){
    const snowGuard=cfg.angler.shirt==='snowShirt'&&!kit.snowSpent?.7:1;
    const pressure=(66*(cfg.rules>=3?rushMultiplier:1)+g.power*13)*(pull?1+.38*(1-.2*f.manica):1)*f.rush*f.rushTension*strength*snowGuard;
@@ -454,7 +456,16 @@ function createFishingTrial({duration=120,drawIndex,course}={}){
    const finish=(g.energy<=30||g.distance<=g.initial*.3)?f.predatorFinish:1;
    const recovery=rush?(cfg.cupRules>=2?0:.25):stunned?1.32:1;
    // Faster turns and greater recovery per turn stack during a light wave.
-   g.distance-=g.speed*reelRate*reelRate*finish*fatigue(g)*(g.energy===0?1.27:1)*recovery*(g.tension>83?.46:1)*(g.t<kit.snowUntil?1.3:1)*(beat?.boosted?1.2:1)/rate;
+   const wound=g.speed*reelRate*reelRate*finish*fatigue(g)*(g.energy===0?1.27:1)*recovery*(g.tension>83?.46:1)*(g.t<kit.snowUntil?1.3:1)*(beat?.boosted?1.2:1)/rate;
+   const paidOut=g.distance-beforeRush;
+   g.distance-=wound;
+   // Only a clean turn with rod headroom and traction can hold the line.
+   // Keep natural gains; never suppress overload, drag, fatigue or tension costs.
+   if(rush&&cfg.rules>=23&&!course&&!drawIndex&&!cfg.cupRules&&g.health>0&&
+      !g.overload&&!g.needsDrag&&g.rushPower*rushRate<=.9*g.limit&&
+      g.tension<=80&&paidOut>0&&wound>=.12*paidOut){
+    g.distance=Math.min(g.distance,beforeRush-Math.min(.4/rate,wound*.20));
+   }
    if(!rush)g.tension+=5.3*f.tension*(beat?.boosted?.7:1)/rate;
   }
   tickKit(g);
