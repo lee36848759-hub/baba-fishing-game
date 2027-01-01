@@ -6288,17 +6288,32 @@ const bossMusic=(()=>{
   });
   return entry.promise;
  }
- const enabled=()=>soundOn&&!away&&!document.hidden&&!fishingPaused&&audio&&musicGain&&audio.state!=='interrupted';
+ const enabled=()=>soundOn&&!away&&!document.hidden&&!fishingPaused&&audio&&musicGain&&audio.state!=='interrupted'&&audio.state!=='suspended';
  function cutTail(){
   if(!tail)return;
   tail.node.onended=null;tail.node.stop();tail.node.disconnect();tail.gain.disconnect();tail=null;
  }
+ let observed=null;
+ function contextChanged(){
+  if(observed!==audio||!soundOn||away||document.hidden||fishingPaused)return;
+  const trip=readTrip?.();
+  if(trip?trip.paused||!select(trip.fish):phase!=='fight'||!select(assignedCatch))return;
+  if(audio.state==='running'){sync();return}
+  if(audio.state==='suspended'||audio.state==='interrupted'){
+   stop();
+   // One attempt per interruption. A gesture can retry if permission is required.
+   try{audio.resume().catch(()=>{})}catch{}
+  }
+ }
+ function remember(cue,now){
+  const {clip}=cue,at=cue.offset+Math.max(0,now-cue.started);
+  cue.offset=at<clip.end?at:clip.from+(at-clip.end)%(clip.end-clip.from);
+ }
  function stop(fade=false){
   if(!fade)cutTail();
   if(!current?.node)return;
-  const {node,gain,clip}=current,now=audio.currentTime;
-  const at=current.offset+Math.max(0,now-current.started);
-  current.offset=at<clip.end?at:clip.from+(at-clip.end)%(clip.end-clip.from);
+  const {node,gain}=current,now=audio.currentTime;
+  remember(current,now);
   current.node=current.gain=null;
   if(fade&&audio.state==='running'){
    cutTail();tail={node,gain};
@@ -6315,6 +6330,11 @@ const bossMusic=(()=>{
   const trip=readTrip?.(),f=trip?trip.fish:assignedCatch;
   const file=select(f),active=!!file&&(!!trip||phase==='fight');
   const timed=!!trip&&active;
+  if(active&&audio&&observed!==audio){
+   observed?.removeEventListener?.('statechange',contextChanged);
+   observed=audio;
+   audio.addEventListener?.('statechange',contextChanged);
+  }
   if(timed!==timedMusic){
    timedMusic=timed;
    if(timed)harborMusic.pause();
@@ -6346,7 +6366,7 @@ const bossMusic=(()=>{
    node.connect(gain);gain.connect(musicGain);
    gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(cue.level,now+.012);
    cue.clip=clip;cue.offset??=clip.start;cue.started=now;
-   node.onended=()=>{node.disconnect();gain.disconnect();if(cue.node===node)cue.node=cue.gain=null};
+   node.onended=()=>{node.disconnect();gain.disconnect();if(cue.node===node){remember(cue,audio.currentTime);cue.node=cue.gain=null}};
    try{node.start(0,cue.offset)}catch(e){node.disconnect();gain.disconnect();throw e}
    cue.node=node;cue.gain=gain;cue.failures=0;
   }).catch(()=>{
