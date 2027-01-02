@@ -954,7 +954,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=pad-focus-48"></script><script src="rpg/model.js?v=counter100-1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=dark-reel-23"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=kst-week1-quiet"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=pad-focus-48"></script><script src="rpg/model.js?v=spellstone-2-food-cap-1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=dark-reel-23"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=kst-week1-quiet"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -980,7 +980,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
 <script src="rpg/nasr/combat.js?v=zahhak-036"></script>
 <script src="rpg/nasr/prince.js?v=1"></script>
 <script src="rpg/harbor/scene.js?v=wall1-captain-size-1"></script>
-<script src="rpg/harbor/duel.js?v=mirror-wear-1"></script>
+<script src="rpg/harbor/duel.js?v=spellstone-1"></script>
 <script src="rpg/harbor/captain.js?v=verdict-1"></script>
 <script src="rpg/volcano/forge.js?v=boss-loot-100-1"></script>
 <script src="rpg/volcano/scene.js?v=lava-1"></script>
@@ -1055,7 +1055,7 @@ function reelingPercentChange(multiplier){
  return (change>0?'+':change<0?'−':'')+Math.abs(change)+'%';
 }
 const BABA = (() => {
- const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',hat:'모자',shirt:'상의',pants:'하의',boots:'신발',acc:'장신구',pet:'펫'};
+ const $=id=>document.getElementById(id), store='baba.rpg.local.1', assets={}, labels={rod:'로드',reel:'릴',jig:'지그',hat:'모자',shirt:'상의',pants:'하의',boots:'신발',acc:'장신구',spellstone:'주문석',pet:'펫'};
  function lazyAsset(id,get){
   Object.defineProperty(assets,id,{enumerable:true,configurable:true,set(value){
    Object.defineProperty(assets,id,{value,writable:true,enumerable:true,configurable:true});
@@ -1117,6 +1117,7 @@ const BABA = (() => {
  registerAsset('forgeStone','rpg/port/forgeStone.svg');
  for(const id of RPG.cursedGear)registerAsset(id,'rpg/treasures/'+id+'.webp');
  registerAsset('christopherRing','rpg/treasures/christopherRing.webp');
+ for(let i=0;i<RPG.spellstoneOptions.length;i++)registerAsset('spellstone_'+i,'rpg/spellstone/spellstone_'+i+'.webp');
  registerAsset('heraclesRing','rpg/treasures/heraclesRing.webp?v=clean-edge-1');
  registerAsset('blackKnightSpearTip','rpg/gate/blackKnightSpearTip.png');
  for(const id of Object.keys(RPG.blackSeaRelics))registerAsset(id,'rpg/black/'+id+'.webp');
@@ -1199,7 +1200,7 @@ const BABA = (() => {
  }
  function thumbnail(id,g){
   if(!g)return id;
-  if(g.rolledKind||id==='nasrNecklace')return g.art;
+  if(g.rolledKind||g.spellstone||id==='nasrNecklace')return g.art;
   if(RPG.crystalGear.includes(g.art)||RPG.castleAccessories.includes(g.art))return g.art;
   // Select the glow before stripping the item's enhancement level.
   if(['royalRod','knightReel','fusionRod','fusionReel','crystalRod','crystalReel','mobidonReel','obsidianRod'].includes(g.art)){
@@ -1816,6 +1817,7 @@ const BABA = (() => {
   if(op==='sell'||op==='papaSell')return confirmTrade('판매',item.name,1,RPG.salePrice(item),'개',['',gearEffect(id)],BABA.shopImage(id),where,id);
   if(op==='buyBread'){
    if(!Number.isSafeInteger(where)||where<1){$('rpgMsg').textContent='구매 수량을 확인해 주세요.';return false}
+   if(where>RPG.foodPurchaseLimit){$('rpgMsg').textContent=RPG.foodPurchaseLimitMessage;return false}
    const [name,price]=RPG.breads[id];
    if(where>Math.floor(hero().coins/price)){$('rpgMsg').textContent='코인이 부족해요.';return false}
    return confirmTrade('구매',name,where,price*where,'개','',assets[breadArt[id]]?.src);
@@ -1833,9 +1835,11 @@ const BABA = (() => {
  async function act(op,id,where){
  if(busy)return;
  busy=true;
+ const stoneEquip=RPG.goods[id]?.spellstone&&['equip','transfer'].includes(op)||op==='clearSpellstone';
  const switching=op==='switchPreset',petOp=['buyPet','buyPetFood','equipPet','unequipPet'].includes(op);
  const bulkBread=op==='depositAll'||op==='claimBreadAll';
  try{
+ if(stoneEquip&&!BABA.canSwitchPreset())throw Error('출조 중에는 주문석을 바꿀 수 없습니다.');
  if(switching){
   if(!BABA.canSwitchPreset())throw Error('출조 중에는 장비 설정을 바꿀 수 없습니다.');
   $('rpgBack').disabled=true;
@@ -1862,7 +1866,7 @@ const BABA = (() => {
  const result=await BABA.api('rpg',order);if(['select','create','buyBread'].includes(op))await BABA.api('status');picker=false;
  const equippedSlot=op==='equip'?where:op==='transfer'?where.slot:null;
  if(switching||Number.isInteger(equippedSlot)){
-  const free=hero().slots.indexOf(null);
+  const free=(stoneEquip?RPG.spellstoneSlots(hero()):hero().slots).indexOf(null);
   if(free!==-1||switching)slot=Math.max(0,free);
  }
  const event=RPG.events[id],bread=RPG.breads[id];
@@ -2036,9 +2040,9 @@ const BABA = (() => {
   if(category==='all'){
    row('보유한 빵 '+RPG.breadCount(c).toLocaleString()+'개','일반 빵은 스태미나가 떨어지면 자동 사용');
    for(const [id,[title,price,effect]] of Object.entries(RPG.breads)){
-    const limit=Math.floor(c.coins/price);
-    const input=document.createElement('input');input.type='number';input.min=1;input.max=Math.max(1,limit);input.value=1;input.setAttribute('aria-label',title+' 구매 수량');
-    row(title,effect+(id==='plain'?'':' · 출조 5회')+' · '+price+'코인 · 보유 '+RPG.breadStock(c,id),[input,button('구매',()=>act('buyBread',id,input.valueAsNumber),limit<1,'shopBuy')],breadArt[id]);
+    const limit=Math.min(RPG.foodPurchaseLimit,Math.floor(c.coins/price));
+    const input=document.createElement('input');input.type='number';input.min=1;input.max=Math.max(1,limit);input.value=1;input.step=1;input.disabled=limit<1;input.setAttribute('aria-label',title+' 구매 수량');
+    row(title,effect+(id==='plain'?'':' · 출조 5회')+' · '+price+'코인 · 보유 '+RPG.breadStock(c,id)+' · 1회 최대 '+RPG.foodPurchaseLimit.toLocaleString('ko-KR')+'개',[input,button('구매',()=>act('buyBread',id,input.valueAsNumber),limit<1,'shopBuy')],breadArt[id]);
    }
   }
   // Derive bread ingredient locations from the same fish pools used by the catalogue.
@@ -2172,9 +2176,9 @@ const BABA = (() => {
  if(section==='bag'&&BABA.wingLocker.eligible(c)){
   const choose=button(RPG.ownedWing(c)?'날개 변경':'날개',()=>BABA.wingLocker.prompt(c),busy||!BABA.canSwitchPreset());choose.id='wingBagOpen';tabs.append(choose);
  }
- const groups=section==='shop'?['fish','rod','reel','jig','acc']:['status','locks','rod','reel','jig',...apparelSlots(RPG.level(c)),'acc','bread','pet'];
+ const groups=section==='shop'?['fish','rod','reel','jig','acc']:['status','locks','rod','reel','jig',...apparelSlots(RPG.level(c)),'acc','spellstone','bread','pet'];
  if(section==='bag'&&!groups.includes(category))category='status';
- for(const k of groups){const b=button(k==='fish'?'정산':k==='status'?'상태':k==='locks'?'거래 잠금':k==='bread'?'빵':labels[k],()=>{if(k==='acc'&&category!==k)slot=Math.max(0,c.slots.indexOf(null));category=k;$('rpgMsg').textContent='';render()});b.classList.toggle('chosen',category===k);tabs.append(b)}
+ for(const k of groups){const b=button(k==='fish'?'정산':k==='status'?'상태':k==='locks'?'거래 잠금':k==='bread'?'빵':labels[k],()=>{if(k==='acc'&&category!==k)slot=Math.max(0,c.slots.indexOf(null));if(k==='spellstone'&&category!==k)slot=Math.max(0,RPG.spellstoneSlots(c).indexOf(null));category=k;$('rpgMsg').textContent='';render()});b.classList.toggle('chosen',category===k);tabs.append(b)}
  if(section==='bag'&&category==='pet'){
   PetUI.locker({c,box,button,act,open,busy});
   return
@@ -2264,7 +2268,7 @@ const BABA = (() => {
   const g=RPG.goods[id];
   const effect=gearEffect(id),description=$('catchTreasureEffect');
   treasureDialog.toggleAttribute('data-crafted',crafted);
-  let title=id==='angelRosary'?'미카엘의 묵주를 찾았어요!':g.type==='part'?'제작 재료 획득!':'보물 획득!';
+  let title=g.spellstone?'주문석 획득!':id==='angelRosary'?'미카엘의 묵주를 찾았어요!':g.type==='part'?'제작 재료 획득!':'보물 획득!';
   if(labUpgrade)title='연구소 강화 완료!';
   else if(crafted){
    title=g.grade?'에픽 장비 조립 완료!':'장비 조립 완료!';
@@ -2286,7 +2290,7 @@ const BABA = (() => {
    }));
   }else setEpicItemText(description,effect,id,false);
   treasureDialog.showModal();
-  if(!crafted&&['rod','reel','jig','hat','shirt','pants','boots','acc'].includes(g.type))document.dispatchEvent(new Event('sea-rare'));
+  if(!crafted&&['rod','reel','jig','hat','shirt','pants','boots','acc','spellstone'].includes(g.type))document.dispatchEvent(new Event('sea-rare'));
  }
  function notifyFairy(defer=false){
   treasureQueue.push({rescue:true});
@@ -2432,7 +2436,8 @@ const BABA = (() => {
   dialog.showModal();
  }
  function renderShelves(c,box,tabs){
-  const level=RPG.level(c);
+  const level=RPG.level(c),stones=RPG.spellstoneSlots(c);
+  if(category==='spellstone'&&![0,1].includes(slot))slot=0;
   const clothingSlots=apparelSlots(level);
   const canLock=id=>id&&c.bag[id]>0&&RPG.marketCategory(id);
   const element=(tag,cls,value)=>{const e=document.createElement(tag);e.className=cls;if(value)e.textContent=value;return e};
@@ -2513,7 +2518,7 @@ const BABA = (() => {
    let transfers;
    for(const [id,count] of Object.entries(c.bag)){
     const g=RPG.goods[id];
-    if(!count||!g||!(type?g.type===type:['rod','reel','jig','hat','shirt','pants','boots','acc'].includes(g.type)))continue;
+    if(!count||!g||!(type?g.type===type:['rod','reel','jig','hat','shirt','pants','boots','acc','spellstone'].includes(g.type)))continue;
     const holders=RPG.wearers(state,id),available=count-holders.length;
     const from=type&&available<=0&&!g.set&&holders.find(h=>h!==c);
     if(available<=0&&!from)continue;
@@ -2527,8 +2532,8 @@ const BABA = (() => {
      }
      rack=transfers;
     }
-    const acc=g.type==='acc',tackle=g.type==='rod'||g.type==='reel';
-    let target=acc?slot:null;
+    const acc=g.type==='acc',stone=g.spellstone,tackle=g.type==='rod'||g.type==='reel';
+    let target=acc?Math.max(0,Math.min(3,slot)):stone?(type?slot:Math.max(0,stones.indexOf(null))):null;
     const conflict=i=>RPG.keeperConflict(c,id,i)||RPG.healthTreasureConflict(c,id,i)||
      (['whaleEye','blackKnightSpearTip'].includes(RPG.baseId(id))&&c.slots.some((other,j)=>j!==i&&RPG.baseId(other)===RPG.baseId(id)));
     if(acc&&!type){
@@ -2539,13 +2544,13 @@ const BABA = (() => {
     }
     const set=g.set&&sets.find(s=>RPG.tackleSets[s.op].includes(RPG.baseId(id)));
     const required=g.type==='hat'||g.type==='boots'?Math.max(g.level,100):g.level;
-    const same=acc?c.slots[target]===id:c[g.type]===id;
+    const same=acc?c.slots[target]===id:stone?stones[target]===id:c[g.type]===id;
     const blocked=level<required?'착용 Lv.'+required:
      set?.blocked||(!set&&tackle&&releaseFirst)||
      (acc&&(target<0||conflict(target))?'캐릭터당 1개만 착용 가능':
-      same?(acc?'다른 슬롯 선택':'동일 장비 착용 중'):'');
+      same?(acc||stone?'다른 슬롯 선택':'동일 장비 착용 중'):'');
     const action=set?set.label+(set.wearing?' 장비 교체':' 장착'):
-     acc?(target+1)+'번 슬롯'+(c.slots[target]?' 교체':'에 장착'):'장착';
+     acc?(target+1)+'번 슬롯'+(c.slots[target]?' 교체':'에 장착'):stone?(target+1)+'번 주문석'+(stones[target]?' 교체':' 장착'):'장착';
     const use=blocked?null:set?()=>act(set.op+'On',id):
      from?()=>act('transfer',id,{from:from.hero,slot:target}):()=>act('equip',id,target);
     const detail=from?RPG.heroes[from.hero][0]+' 착용 · '+(blocked||'옮겨 '+action):
@@ -2567,7 +2572,7 @@ const BABA = (() => {
    head.append(element('b','','능력치 정보'),element('strong','','성장 포인트 '+points+' P'),button('재분배',()=>act('reset'),busy));
    panel.append(head);
    const table=element('div','cabinAbilityTable');
-   const bare={...permanent,masterSlot:'off',pets:null,wing:null,rod:null,reel:null,jig:null,hat:null,shirt:null,pants:null,boots:null,slots:[]};
+   const bare={...permanent,masterSlot:'off',pets:null,wing:null,rod:null,reel:null,jig:null,hat:null,shirt:null,pants:null,boots:null,slots:[],spellstones:[]};
    const base=RPG.stats(bare),baseFight=RPG.fightStats(bare);
    const pct=n=>Number((n*100).toFixed(2))+'%';
    const delta=n=>{const v=Number((n*100).toFixed(2));return (v>0?'+':'')+v+'%p'};
@@ -2634,7 +2639,7 @@ const BABA = (() => {
     const pet=RPG.petProgress(c,companion);
     effects.append(element('div','abilityNote','동반 펫 · '+RPG.pets[companion].name+' Lv.'+pet.level+' · '+(RPG.readyPet(c)?pet.effect:'먹이 부족으로 휴식 중')));
    }
-   for(const [id,count] of Object.entries([c.rod||'starterRod',c.reel||'starterReel',c.jig,c.hat,c.shirt,c.pants,c.boots,...c.slots].filter(Boolean).reduce((items,id)=>(items[id]=(items[id]||0)+1,items),{}))){
+   for(const [id,count] of Object.entries([c.rod||'starterRod',c.reel||'starterReel',c.jig,c.hat,c.shirt,c.pants,c.boots,...c.slots,...stones].filter(Boolean).reduce((items,id)=>(items[id]=(items[id]||0)+1,items),{}))){
     const item=RPG.goods[id],active=!item?.owner||item.owner===c.hero;
     const title=item?.name||(id==='starterRod'?'기본 낚싯대':'기본 릴');
     const row=element('div','abilityNote');
@@ -2691,13 +2696,23 @@ const BABA = (() => {
    }
    const accessories=shelf('장신구');
    c.slots.forEach((id,i)=>display(accessories,name(id)||'미장착',id?itemArt(id):null,(i+1)+'번 슬롯',()=>changeTab('acc',i),gearEffect(id),id,(i+1)+'번 슬롯 선택'));
+   const spellstones=shelf('주문석 · 전용 슬롯 2개');
+   stones.forEach((id,i)=>display(spellstones,name(id)||'미장착',id?itemArt(id):null,(i+1)+'번 주문석',()=>changeTab('spellstone',i),gearEffect(id),id,(i+1)+'번 슬롯 선택'));
    const spare=shelf('미장착 보유 장비');
    showInventory(spare);
    if(!spare.childElementCount)spare.append(element('small','gearInfo','미장착 보유 장비 없음'));
    showParts(Object.entries(c.bag).filter(([id,count])=>count>0&&['part','scrap'].includes(RPG.goods[id]?.type)));
    return
   }
-  if(category==='acc'){
+  if(category==='spellstone'){
+   const slots=shelf('주문석 장착 위치 · 전용 슬롯 2개');
+   stones.forEach((id,i)=>{
+    const tile=display(slots,name(id)||'미장착',id?itemArt(id):null,(i+1)+'번 슬롯'+(slot===i?' · 선택됨':' · 선택'),()=>changeTab('spellstone',i),gearEffect(id),id,(i+1)+'번 슬롯 선택',true);
+    tile.setAttribute('aria-pressed',String(slot===i));
+   });
+   if(stones[slot])tabs.append(button((slot+1)+'번 주문석 해제',()=>act('clearSpellstone',null,slot)));
+   box.append(element('p','gearInfo','보스 사냥 성공 시 5% · Lv.1~200 · 옵션 1~4개 무작위 · 강화·거래 불가'));
+  }else if(category==='acc'){
    const slots=shelf('장착 위치');
    c.slots.forEach((id,i)=>{
     const tile=display(slots,name(id)||'미장착',id?itemArt(id):null,((i+1)+'번 슬롯')+(slot===i?' · 선택됨':' · 선택'),()=>changeTab('acc',i),gearEffect(id),id,(i+1)+'번 슬롯 선택',true);
@@ -2749,7 +2764,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,bagBusy:()=>busy,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyFairy,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,testPlay,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=cup-preserve-21"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=kst-week1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=science160-1"></script><script src="rpg/raid/contest.js?v=soul-auto-1"></script><script src="rpg/wings/art.js?v=spine-026"></script><script src="rpg/wings/locker.js?v=wing-select-1"></script><script src="rpg/admin/equipment.js?v=mirror-wear-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=mirror-wear-1"></script><script src="rpg/port/sources.js?v=kuwa-jig-1"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=forge7-fanfare1"></script><script src="rpg/pets/ui.js?v=pet-ceiling-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=queen-mirror-1"></script><script src="windmill/fish-art.js?v=kuwa-130-1"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=cup-preserve-21"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=kst-week1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=science160-1"></script><script src="rpg/raid/contest.js?v=soul-auto-1"></script><script src="rpg/wings/art.js?v=spine-026"></script><script src="rpg/wings/locker.js?v=wing-select-1"></script><script src="rpg/admin/equipment.js?v=mirror-wear-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=mirror-wear-1"></script><script src="rpg/port/sources.js?v=kuwa-jig-1"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=food-cap-1"></script><script src="rpg/pets/ui.js?v=food-cap-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=queen-mirror-1"></script><script src="windmill/fish-art.js?v=kuwa-130-1"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={lostSouls:'잃어버린 영혼',homecoming:'집으로',nasrSea:'빈 나스르의 부탁',knightCanal:'타락한 기사들의 쉼터',tradeHarbor:'거대 무역항',volcanoIsland:'화산섬의 비밀',scientistIsland:'과학자들의 섬',witchIsland:'마녀의 섬',oceanLight:'대양을 가르는 빛',kuwaIsland:'쿠와섬의 비밀',glacierRoad:'빙하의 길',crystalCastle:'크리스탈성 정문',crystalGate:'크리스탈성 입구',ghostIsland:'유령섬',poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'로봇섬',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
@@ -4226,7 +4241,7 @@ function startWall(){
  assignedCatch={...HarborDuel.round(ticket,3),name:'황금 물고기',wall:true,burstDuration:1.0,rushRest:5.7,rushPower:.48,rodDamage:0,reelDamage:0};
  currentLocation='tradeHarbor';activePlayId=null;harborRun=null;templeRun=null;templeDeparted=false;browsingPoint=false;
  resultReason='';resultWon=false;landedCatch=null;resultAge=0;fish=null;surgeClock=surgeStrength=fishMotion=charge=0;
- castAge=99;fightAge=0;castAngler=c;dist=85;tension=0;energy=100;
+ castAge=99;fightAge=0;castAngler={...c,spellstones:[null,null]};dist=85;tension=0;energy=100;
  document.body.dataset.result='';$('catchArt').hidden=true;$('blockedMain').hidden=true;
  $('menu').classList.add('hidden');phase='waiting';last=performance.now();
  HarborScene.preload();FightRig.prepareGear(gearArt(),c.hero);syncHarborMusic();bite();cast();
@@ -7103,7 +7118,7 @@ if(fishingPaused||$('volcanoForge')?.open||$('scienceLab')?.open||$('witchHouse'
   assignedCatch=CastleBattle.begin(assignedCatch,time);
  }
  const c=BABA.hero();
- castAngler={...c,condition:{...c.condition,rod:assignedCatch.castRodCondition??c.condition?.rod??100,
+ castAngler={...c,spellstones:assignedCatch.castSpellstones??[null,null],condition:{...c.condition,rod:assignedCatch.castRodCondition??c.condition?.rod??100,
   reel:assignedCatch.castReelCondition??c.condition?.reel??100}};
  if(fightPoint==='ghostIsland'&&GhostCaptain.count(assignedCatch)){
   GhostCaptain.prepare();
@@ -8749,7 +8764,7 @@ document.getElementById('confirmExit').addEventListener('click',()=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=counter105-10-20-1"></script>
+</script><script src="rpg/gate/logbook.js?v=spellstone-2"></script>
 <dialog id="pointPicker" aria-labelledby="pointTitle">
  <div class="pointBoard">
   <div class="pointTop">

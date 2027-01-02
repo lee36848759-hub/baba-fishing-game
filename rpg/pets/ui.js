@@ -22,6 +22,7 @@ const PetUI=(()=>{
  function confirm(c,op,id,qty){
   const food=op==='buyPetFood',price=food?RPG.petFoodPrice:RPG.petPrice;
   if(!Number.isSafeInteger(qty)||qty<1||(!food&&qty!==1))throw Error('구매 수량을 확인해 주세요.');
+  if(food&&qty>RPG.foodPurchaseLimit)throw Error(RPG.foodPurchaseLimitMessage);
   if(qty>Math.floor(c.coins/price))throw Error('코인이 부족해요.');
   if(food)return confirmTrade('구매','펫 먹이',qty,qty*price,'개','스태미나가 떨어지면 출조할 때 자동으로 먹이를 사용해요.',art('petFood'));
   const pet=RPG.pets[id];
@@ -50,13 +51,13 @@ const PetUI=(()=>{
    return line;
   }
   if(category!=='animals'){
-   const max=Math.floor(c.coins/RPG.petFoodPrice);
+   const max=Math.min(RPG.foodPurchaseLimit,Math.floor(c.coins/RPG.petFoodPrice));
    const input=el('input');
    input.type='number';input.inputMode='numeric';input.min=1;input.max=Math.max(1,max);input.step=1;
    input.value=1;input.disabled=busy||max<1;input.setAttribute('aria-label','펫 먹이 구매 수량');
    const purchase=button('구매',()=>act('buyPetFood','petFood',input.valueAsNumber),busy||max<1,'shopBuy');
    purchase.setAttribute('aria-label','펫 먹이 구매');
-   const item=row('petFood','펫 먹이','스태미나 +5 · 자동 사용',coins(RPG.petFoodPrice)+' · 보유 '+number(data.food)+'개');
+   const item=row('petFood','펫 먹이','스태미나 +5 · 자동 사용',coins(RPG.petFoodPrice)+' · 보유 '+number(data.food)+'개 · 1회 최대 '+number(RPG.foodPurchaseLimit)+'개');
    item.append(input,purchase);
    if(category==='food'){
     const hint=el('div','petHint');
