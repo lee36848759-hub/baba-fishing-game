@@ -3495,7 +3495,8 @@ function treasureLine(event){
   const line=document.createElement('span');
   const name=document.createElement('span');
   const amount=event.quantity>1?' '+event.quantity.toLocaleString('ko-KR')+'개':'';
-  line.append(event.nickname+'님이 ',setEpicItemText(name,item.name,event.item_id),amount+' 획득!');
+  const displayName=item.spellstone?item.name+' · Lv.'+item.level+' · 옵션 '+item.options.length+'개':item.name;
+  line.append(event.nickname+'님이 ',setEpicItemText(name,displayName,event.item_id),amount+' 획득!');
   if(event.news_message)line.append(' · '+event.news_message);
   return [line,time];
 }
