@@ -659,7 +659,25 @@ const RPG = (() => {
   bbaggu:companion('빡구'),daol:companion('다올'),kkul:companion('꿀'),bokgil:companion('복길이')
  });
  const petPrice=100000,petFoodPrice=breads.plain[1]*2,foodPurchaseLimit=1000;
- const foodPurchaseLimitMessage='종류별 한 번에 최대 '+foodPurchaseLimit.toLocaleString('ko-KR')+'개까지 구매할 수 있어요.';
+ const foodPurchaseLimitMessage='계정당 종류별 최대 '+foodPurchaseLimit.toLocaleString('ko-KR')+'개까지 보유할 수 있어요.';
+ // Account aggregate. Meals remain per character; partially used meals still count as one serving.
+ function foodHolding(state,kind,id){
+  const crew=Object.values(state?.crew||{});let total=0;
+  const add=n=>{if(!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger(total+n))total=Infinity;else total+=n;};
+  for(const c of crew){
+   if(kind==='bread')add(c.bread?.[id]??0);
+   else if(kind==='petFood')add(c.pets?.food??0);
+   else if(kind==='meal'){
+    if(c.meal?.id===id&&c.meal.left>0)add(1);
+    for(const m of c.mealQueue||[])if(m.id===id)add(m.qty);
+   }else return Infinity;
+  }
+  return total;
+ }
+ const foodPurchaseRoom=(state,kind,id)=>Math.max(0,foodPurchaseLimit-foodHolding(state,kind,id));
+ function checkFoodPurchase(state,kind,id,qty){
+  if(qty>foodPurchaseRoom(state,kind,id))throw Error(foodPurchaseLimitMessage);
+ }
  const petState=c=>c?.pets??{owned:{},active:null,food:0};
  // Stamina remains in owned. Older pets have no experience entry until their first reward.
  function petXp(c,id){
@@ -683,12 +701,12 @@ const RPG = (() => {
   return id&&Object.hasOwn(pets,id)&&Object.hasOwn(stock.owned,id)&&
    (stock.owned[id]>0||stock.food>0)?id:null;
  }
- function petCommand(c,op,id,slot){
+ function petCommand(s,c,op,id,slot){
   const stock=petState(c);
   if(op==='buyPetFood'){
    if(id!=='petFood'||!Number.isSafeInteger(slot)||slot<1||!Number.isSafeInteger(stock.food+slot))
     throw Error('펫 먹이 수량을 확인해 주세요.');
-   if(slot>foodPurchaseLimit)throw Error(foodPurchaseLimitMessage);
+   checkFoodPurchase(s,'petFood',id,slot);
    const amount=petFoodPrice*slot;
    if(!Number.isSafeInteger(amount)||!Number.isSafeInteger(c.coins)||amount>c.coins)throw Error('코인이 부족해요.');
    c.coins-=amount;
@@ -2467,7 +2485,7 @@ const RPG = (() => {
   }
   if(g===goods.nasrNecklace&&(id!=='nasrNecklace'||op==='transfer'||(op==='equip'&&!ownsNasrNecklace(c))))
    fail('알라의 보살핌은 빈 나스르에게 선물받은 캐릭터만 착용할 수 있습니다.');
-  if(['buyPet','buyPetFood','equipPet','unequipPet'].includes(op))return petCommand(c,op,id,slot);
+  if(['buyPet','buyPetFood','equipPet','unequipPet'].includes(op))return petCommand(s,c,op,id,slot);
   if(op==='switchPreset'){
    if(id!==c.hero||![1,2].includes(slot))fail('캐릭터 또는 장비 설정 번호를 확인해 주세요.');
    const previous=activePreset(c);
@@ -2769,7 +2787,7 @@ const RPG = (() => {
    }
    const quantity=op==='buyBread'?slot:1;
    if(!Number.isSafeInteger(quantity)||quantity<1)fail('구매 수량을 확인해 주세요.');
-   if(op==='buyBread'&&quantity>foodPurchaseLimit)fail(foodPurchaseLimitMessage);
+   if(op==='buyBread')checkFoodPurchase(s,'bread',id,quantity);
    const stock=breadStock(c,id)+quantity;
    if(!Number.isSafeInteger(stock))fail('구매 수량을 확인해 주세요.');
    if(op==='buyBread'){
@@ -2938,7 +2956,7 @@ const RPG = (() => {
    cost=70*qty;
   }else if(op==='meal'){
    if(!Object.hasOwn(meals,choice))throw Error('메뉴를 확인해 주세요.');
-   if(qty>foodPurchaseLimit)throw Error(foodPurchaseLimitMessage);
+   checkFoodPurchase(state,'meal',choice,qty);
    cost=100*qty;
    if(!Number.isSafeInteger(cost))throw Error('수량을 확인해 주세요.');
   }else if(op==='sellPass'){
@@ -4020,5 +4038,5 @@ const RPG = (() => {
   }
   if(f.extraDrop)stock.bag[f.extraDrop]=(stock.bag[f.extraDrop]||0)+1;
   if(f.papaPass)stock.papaPasses=(stock.papaPasses||0)+1;if(f.drop)stock.bag[f.drop]=(stock.bag[f.drop]||0)+1}
- return {spellstoneOptions,spellstoneSlots,spellstoneRange,spellstoneItem,rollSpellstone,spellstoneLevelBand,spellstoneDropChance,spellstoneBonus,stageSpellstoneReward,headTitle,earnedPointBadges,hasSantaSet,santaSetEffect,landingCoinBonus,autoSoulReady,soulGear,soulRules,soulSet,soulForm,soulSetEffect,isMaster,hasPolarSeal,canSummon,homeBosses,nasrBounty,hasNasrNecklace,queenMirror,rolledGear,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,counterGuardCapPercent,counterSummary,blocksCounter,harborRaceSeconds,harborDuelXp,harborBeltChance,witchFragmentChance,machineHeartChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,oceanCompassChance,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,foodPurchaseLimit,foodPurchaseLimitMessage,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,ownedWing,activeWing,canReselectWing,hasMasterTitle,monthlyTitlePlace,activeMonthlyTitle,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,instantLandGrades,instantLandCap,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,fishLoad,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,reelPerformance,wearMultiplier,scaledWear,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
+ return {spellstoneOptions,spellstoneSlots,spellstoneRange,spellstoneItem,rollSpellstone,spellstoneLevelBand,spellstoneDropChance,spellstoneBonus,stageSpellstoneReward,headTitle,earnedPointBadges,hasSantaSet,santaSetEffect,landingCoinBonus,autoSoulReady,soulGear,soulRules,soulSet,soulForm,soulSetEffect,isMaster,hasPolarSeal,canSummon,homeBosses,nasrBounty,hasNasrNecklace,queenMirror,rolledGear,canalItems,canalEffects,rollCanalItem,canalRecipe,canalCraftCost,reelingDragFactor,powerHookGrowth,hookRecoveryPerPoint,minimumWindPerPoint,counterChance,counterGuardCapPercent,counterSummary,blocksCounter,harborRaceSeconds,harborDuelXp,harborBeltChance,witchFragmentChance,machineHeartChance,harborQualified,canFinishJourney,ignionRecipe,ignionSet,ignionSetEffect,volcanoRules,hasSmithHammer,smithHammerMisses,obsidianRecipe,obsidianCraftCost,obsidianEffect,mobidonRecipe,mobidonCraftCost,mobidonEffect,isMobidonReel,witchBossSources,witchSet,witchOwned,witchRecipes,pointLevelLock,oceanCompassChance,rollOceanLoot,kuwaAccessories,spendKuwaJig,doubleHitChance,glacierAccessories,glacierMaterials,glacierRecipes,snowCount,rollGlacierDrops,crystalCraftCost,crystalRecipes,crystalMaterials,castleAccessories,castleGuardRanges,castleAccessoryKey,pets,petPrice,petFoodPrice,foodPurchaseLimit,foodPurchaseLimitMessage,foodHolding,foodPurchaseRoom,petState,readyPet,petLevel,petCapBonus,petProgress,grantPetXp,activePreset,pruneEquipmentPresets,crystalGateLock,crystalStats,crystalGear,crystalGearChance,rollCrystalGear,rollCastleDrop,encounterBonuses,speciesFactors,captainGear,captainSet,captainSetCount,normalizeClothing,hasSoulNecklace,hasShirt,economyLimits,cursedGear,cursedPoint,cursedRate,rollCursedGear,christopherRate,christopherRingChance,treasureFactors,dreamKeeper,hasDreamKeeperEntry,blackRoadLock,darkLoot,poseidonGear,poseidonGearChance,poseidonSet,poseidonSetCount,poseidonBlessing,rodMaterials,moonScaleCost,raidLoot,maxLevel,xpCurveVersion,savedLevel,upgradeExperience,legacyDisplayXp,wingLevel,wings,ownedWing,activeWing,canReselectWing,hasMasterTitle,monthlyTitlePlace,activeMonthlyTitle,baseId,labRate,labKey,labCost,labTargets,availablePart,forgeLevel,unforge,forgeBonus,forgeItemBonus,forgeEffectLimits,combatLimits,instantLandGrades,instantLandCap,afterglowBonuses,forgeRules,forgeTargets,grantItemKey,forgeStoneSellPrice,forgeStoneChance,blackSeaSet,blackSeaRelics,healthEquipment,healthPerPoint,hookMaxChancePerPoint,spentGrowth,tradeLocked,tradeLockMessage,marketCategory,requestCatalog,requestKey,requestStock,keeperConflict,healthTreasureConflict,canonicalAncient,normalizeAncient,soldInShop,salePrice,rodRecipe,rodForgeCost,fusionRecipe,fusionForgeCost,epicEquipment,rollEpic,knightForgeCost,kingdomRecipe,gemNames,gemBuyPrice,gemSellPrice,rollGemDrops,fishLoad,hitStrengthMultiplier,bungmanLocation,sizeMega,sizeUltra,rushGrade,megaChance,ultraChance,ghostMegaChance,ghostUltraChance,captainGearChance,rollCaptainGear,megaRush,accessoryEffect,breadEffects,isStaff,isElectric,tackleSets,buybackPercent,repairPercent,repairRows,repairCost,wearSnapshot,updateWornStock,championLength,championWear,applyFightWear,fishPrice,fishSaleRate,metalPrice,recipes,pointLengthLimits,lotteryTiers,xpForLevel,hookMaxBase,hookMaxGroups,powerHookMax,hookTier,bossChance,newsItem,canAnnounceItem,poolInventory,wearers,presetMatches,meals,mealCount,dailyTicketLimit,portTrade,powerHookCooldown,rodPerformance,reelPerformance,wearMultiplier,scaledWear,rodAfterglow,rodHookRatio,rodLimit,rushOutcome,heroes,goods,fresh,current,level,tackleStyle,tackleReady,tackleMessage,fishingLock,stats,equipped,command,roll,land,landedFish,catchXp,fishingBookXp,breads,events,breadIngredientMatches,breadDepositPlan,breadClaimPlan,breadCount,breadStock,fishBreadMade,fishBreadLimit,benefit,fightStats,papaPrice,remaining,spendStamina,buffTrips,specialtyBread}
 })();

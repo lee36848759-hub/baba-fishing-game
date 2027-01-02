@@ -317,15 +317,15 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
   input.type='number';input.inputMode='numeric';input.min='1';input.max=String(max);input.step='1';input.value='1';
   label.append(input);controls.append(label);return input
  }
- function mealOrder(id,name,effect,stock,max){
+ function mealOrder(id,name,effect,stock,max,room){
   const row=make('article','','mealOrder'),dish=make('img'),info=make('div','','rpgDetail');
   dish.src=mealArt(id);dish.alt='';dish.width=54;dish.height=64;
   const total=make('small','','mealTotal');
   info.append(make('b',name),make('small',effect+' · 출조 20회'),
-   make('small',formatCoins(mealPrice)+' · 보관 '+stock.toLocaleString()+'개 · 1회 최대 '+RPG.foodPurchaseLimit.toLocaleString()+'개'),total);
+   make('small',formatCoins(mealPrice)+' · 보관 '+stock.toLocaleString()+'개 · 추가 구매 가능 '+room.toLocaleString()+'개'),total);
   const actions=make('div','','mealActions'),input=make('input');
   input.type='number';input.inputMode='numeric';input.min='1';input.step='1';
-  input.max=String(max);input.value=mealDrafts.get(id)??'1';input.disabled=max<1;
+  input.max=String(max);input.value=max<1?'0':mealDrafts.get(id)??'1';input.disabled=max<1;
   input.setAttribute('aria-label',name+' 구매 수량');
   function step(label,delta){
    const b=button(label,()=>{
@@ -345,7 +345,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
    plus.disabled=(valid?n:0)+1>max;
    ten.disabled=(valid?n:0)+10>max;
    buy.disabled=!valid||n>max;
-   total.textContent=!valid?'수량 확인':n>RPG.foodPurchaseLimit?'1회 최대 '+RPG.foodPurchaseLimit.toLocaleString()+'개':n>max?'코인 부족':'합계 '+formatCoins(n*mealPrice);
+   total.textContent=!valid?'수량 확인':n>room?'추가 구매 가능 '+room.toLocaleString()+'개':n>max?'코인 부족':'합계 '+formatCoins(n*mealPrice);
    buy.setAttribute('aria-label',name+' '+(buy.disabled?'':n+'개 ')+'구매 · '+total.textContent);
   }
   input.oninput=sync;sync();
@@ -417,14 +417,14 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
    input.oninput=syncSale;syncSale();controls.append(sell)
   }
   if(view==='restaurant'){
-   const c=hero(),meal=c?.meal,queue=c?.mealQueue||[],max=Math.min(RPG.foodPurchaseLimit,Math.floor((c?.coins||0)/mealPrice));
+   const c=hero(),meal=c?.meal,queue=c?.mealQueue||[],affordable=Math.floor((c?.coins||0)/mealPrice);
    const summary=make('div','','mealSummary');
    summary.append(make('strong','계정 전체 식사 '+mealCount().toLocaleString()+'개'),
     make('small',meal?.left?RPG.meals[meal.id][0]+' 적용 중 · 남은 출조 '+meal.left+'회':'식사 미적용'));
    controls.append(summary);
    for(const [id,[name,effect]] of Object.entries(RPG.meals)){
-    const stock=queue.reduce((sum,item)=>sum+(item.id===id?item.qty:0),0);
-    mealOrder(id,name,effect,stock,max);
+    const stock=RPG.foodHolding(state(),'meal',id),room=RPG.foodPurchaseRoom(state(),'meal',id);
+    mealOrder(id,name,effect,stock,Math.min(room,affordable),room);
    }
    if(meal?.left)controls.append(button('식사 미적용',()=>trade('pauseMeal',meal.id,1)));
    if(queue.length){
@@ -485,7 +485,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
   if(p&&op){status.textContent='먼저 미확인 거래 결과를 확인해 주세요.';return}
   if(!p){
    if(!Number.isSafeInteger(qty)||qty<1){status.textContent='양의 정수를 입력해 주세요.';return}
-   if(op==='meal'&&qty>RPG.foodPurchaseLimit){status.textContent=RPG.foodPurchaseLimitMessage;return}
+   if(op==='meal'&&qty>RPG.foodPurchaseRoom(state(),'meal',choice)){status.textContent=RPG.foodPurchaseLimitMessage;return}
    const offers={
     tickets:['구매','출조권',70,'장'],lottery:['구매','즉석복권',50,'장'],
     sellPass:['판매','피싱파파 사용권',50,'장'],meal:['구매',RPG.meals[choice]?.[0],mealPrice,'개',

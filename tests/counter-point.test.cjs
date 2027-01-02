@@ -51,7 +51,7 @@ test('reflect guard 50% and 100% cap still apply after a reflect trigger',()=>{
 });
 test('display shows regular and boss separately and no timed change',()=>{
  const page=read('index.html'),log=read('rpg/gate/logbook.js');
- assert.match(page,/rpg\/model.js\?v=spellstone-2-food-cap-1/);
+ assert.match(page,/rpg\/model.js\?v=spellstone-2-food-holding-1/);
  assert.match(page,/rpg\/gate\/logbook.js\?v=spellstone-2/);
  assert.match(page,/일반어 반사/);assert.match(log,/일반어 10%, 보스 20%/);
  assert.match(log,/대양 시간제 랭킹전은 별도/);

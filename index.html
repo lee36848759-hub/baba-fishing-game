@@ -954,7 +954,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=pad-focus-48"></script><script src="rpg/model.js?v=spellstone-2-food-cap-1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=dark-reel-23"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=kst-week1-quiet"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=pad-focus-48"></script><script src="rpg/model.js?v=spellstone-2-food-holding-1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=dark-reel-23"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=kst-week1-quiet"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -1785,7 +1785,7 @@ const BABA = (() => {
   return act(op,id,available);
  }
  function confirmShopAction(op,id,where){
-  if(op==='buyPet'||op==='buyPetFood')return PetUI.confirm(hero(),op,id,where);
+  if(op==='buyPet'||op==='buyPetFood')return PetUI.confirm(state,hero(),op,id,where);
   if(op==='claimBreadAll'){
    const plan=RPG.breadClaimPlan(state,id);
    if(!plan.total||plan.token!==where)throw Error('완성된 빵이 바뀌었어요. 목록을 다시 확인해 주세요.');
@@ -1817,7 +1817,7 @@ const BABA = (() => {
   if(op==='sell'||op==='papaSell')return confirmTrade('판매',item.name,1,RPG.salePrice(item),'개',['',gearEffect(id)],BABA.shopImage(id),where,id);
   if(op==='buyBread'){
    if(!Number.isSafeInteger(where)||where<1){$('rpgMsg').textContent='구매 수량을 확인해 주세요.';return false}
-   if(where>RPG.foodPurchaseLimit){$('rpgMsg').textContent=RPG.foodPurchaseLimitMessage;return false}
+   if(where>RPG.foodPurchaseRoom(state,'bread',id)){$('rpgMsg').textContent=RPG.foodPurchaseLimitMessage;return false}
    const [name,price]=RPG.breads[id];
    if(where>Math.floor(hero().coins/price)){$('rpgMsg').textContent='코인이 부족해요.';return false}
    return confirmTrade('구매',name,where,price*where,'개','',assets[breadArt[id]]?.src);
@@ -2020,7 +2020,7 @@ const BABA = (() => {
   change.className='crewSwitch';$('rpgSub').append(change,bagExperience(c),equipmentSwitch(c))
  }
  if(section==='pets'){
-  PetUI.shop({c,box,tabs,button,category,act,open,busy,setTab:key=>{category=key;$('rpgMsg').textContent='';render()}});
+  PetUI.shop({state,c,box,tabs,button,category,act,open,busy,setTab:key=>{category=key;$('rpgMsg').textContent='';render()}});
   return
  }
  if(section==='bakery'){
@@ -2040,9 +2040,9 @@ const BABA = (() => {
   if(category==='all'){
    row('보유한 빵 '+RPG.breadCount(c).toLocaleString()+'개','일반 빵은 스태미나가 떨어지면 자동 사용');
    for(const [id,[title,price,effect]] of Object.entries(RPG.breads)){
-    const limit=Math.min(RPG.foodPurchaseLimit,Math.floor(c.coins/price));
-    const input=document.createElement('input');input.type='number';input.min=1;input.max=Math.max(1,limit);input.value=1;input.step=1;input.disabled=limit<1;input.setAttribute('aria-label',title+' 구매 수량');
-    row(title,effect+(id==='plain'?'':' · 출조 5회')+' · '+price+'코인 · 보유 '+RPG.breadStock(c,id)+' · 1회 최대 '+RPG.foodPurchaseLimit.toLocaleString('ko-KR')+'개',[input,button('구매',()=>act('buyBread',id,input.valueAsNumber),limit<1,'shopBuy')],breadArt[id]);
+    const room=RPG.foodPurchaseRoom(state,'bread',id),limit=Math.min(room,Math.floor(c.coins/price));
+    const input=document.createElement('input');input.type='number';input.min=1;input.max=limit;input.value=limit<1?0:1;input.step=1;input.disabled=limit<1;input.setAttribute('aria-label',title+' 구매 수량');
+    row(title,effect+(id==='plain'?'':' · 출조 5회')+' · '+price+'코인 · 보유 '+RPG.foodHolding(state,'bread',id)+'개 · 추가 구매 가능 '+room.toLocaleString('ko-KR')+'개',[input,button('구매',()=>act('buyBread',id,input.valueAsNumber),limit<1,'shopBuy')],breadArt[id]);
    }
   }
   // Derive bread ingredient locations from the same fish pools used by the catalogue.
@@ -2764,7 +2764,7 @@ const BABA = (() => {
  return {gearEffect,shopState:()=>state,bagBusy:()=>busy,blackRoadLock:()=>RPG.blackRoadLock(state),shopImage:id=>assets[thumbnail(id,RPG.goods[id])]?.src,notifyFairy,notifyTreasure,notifyCrafted,showNextTreasure,mealCount:()=>RPG.mealCount(state),local,testPlay,assets,request,hero,open,refresh,renderBreadQuota,api:null};
 })();
 
-</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=cup-preserve-21"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=kst-week1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=science160-1"></script><script src="rpg/raid/contest.js?v=soul-auto-1"></script><script src="rpg/wings/art.js?v=spine-026"></script><script src="rpg/wings/locker.js?v=wing-select-1"></script><script src="rpg/admin/equipment.js?v=mirror-wear-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=mirror-wear-1"></script><script src="rpg/port/sources.js?v=kuwa-jig-1"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=food-cap-1"></script><script src="rpg/pets/ui.js?v=food-cap-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=queen-mirror-1"></script><script src="windmill/fish-art.js?v=kuwa-130-1"></script><script>
+</script><script src="rpg/gate/white-horn.js?v=2"></script><script src="rpg/raid/contest-engine.js?v=cup-preserve-21"></script><script src="rpg/raid/cup-matches.js?v=rooms-1"></script><script src="rpg/raid/contest-view.js?v=kst-week1"></script><script src="rpg/raid/cup-finish.js?v=cup-1"></script><script src="rpg/raid/cup-camera.js?v=science160-1"></script><script src="rpg/raid/contest.js?v=soul-auto-1"></script><script src="rpg/wings/art.js?v=spine-026"></script><script src="rpg/wings/locker.js?v=wing-select-1"></script><script src="rpg/admin/equipment.js?v=mirror-wear-1"></script><script src="rpg/admin/character.js?v=marine-1"></script><script src="rpg/island/lab.js?v=mirror-wear-1"></script><script src="rpg/port/sources.js?v=kuwa-jig-1"></script><script src="rpg/port/forge-sound.js?v=1"></script><script src="rpg/port/shops.js?v=food-holding-1"></script><script src="rpg/pets/ui.js?v=food-holding-1"></script><script src="rpg/mail/panel.js?v=delete-1"></script><script src="rpg/admin/notice.js?v=queen-mirror-1"></script><script src="windmill/fish-art.js?v=kuwa-130-1"></script><script>
 (()=>{'use strict';const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');const $=id=>document.getElementById(id);const locationPools={fishing:['우럭','광어','참돔','쥐치','갑오징어','한치','문어'],rocks:['감성돔','농어','참돔','우럭','부시리','붉바리','능성어'],deep:['방어','부시리','삼치','대구','민어','참치','다금바리','자바리','붉바리','능성어','갈치']};const locationNames={lostSouls:'잃어버린 영혼',homecoming:'집으로',nasrSea:'빈 나스르의 부탁',knightCanal:'타락한 기사들의 쉼터',tradeHarbor:'거대 무역항',volcanoIsland:'화산섬의 비밀',scientistIsland:'과학자들의 섬',witchIsland:'마녀의 섬',oceanLight:'대양을 가르는 빛',kuwaIsland:'쿠와섬의 비밀',glacierRoad:'빙하의 길',crystalCastle:'크리스탈성 정문',crystalGate:'크리스탈성 입구',ghostIsland:'유령섬',poseidonSea:'포세이돈과의 조우',darkSea:'암흑의 공포',descendantsSea:'후손들의 섬',blackRoad:'흑해로 가는 길',blackSea:'심연의 흑해',dreamIsland:'몽환의 섬',sunkenGate:"백각기사의 침수 성문",lighthouse:"절망의 등대섬",kingdom:'가라앉은 왕국',egghead:'로봇섬',scylla:'스킬라의 해협',windmill:'풍차 마을 앞바다',fishing:'낚시터',rocks:'갯바위',mystery:'미스터리 섬',deep:'심해'};
 // Use the same display order for the location selector, HUD, journals and shops.
 // Save files and server requests continue to use the original option values.
