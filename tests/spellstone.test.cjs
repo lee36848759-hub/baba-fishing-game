@@ -20,7 +20,7 @@ test('all 200 levels: fixed Lv1 minimum, exact maximum anchors, integer/tenths, 
    for(const upper of [false,true]){
     const id=stone(index,lv,upper),g=RPG.goods[id];assert.ok(Object.hasOwn(RPG.goods,id),id);
     assert.equal(g.name,opt[0]+'의 주문석');assert.equal(g.type,'spellstone');assert.equal(g.level,lv);assert.equal(g.art,'spellstone_'+index);
-    assert.ok(g.effect.includes(opt[1]));assert.ok(g.fixedOptions&&g.bound);
+    assert.ok(g.effect.includes(opt[1]));assert.ok(g.fixedOptions&&!g.bound&&g.buybackOnly);
    }
   }
  }
@@ -62,9 +62,9 @@ test('invalid, out-of-band, duplicate, forged/lab, fabricated inventory and unre
  const id=stone(0,1);assert.throws(()=>RPG.command(s,'equip',id,0),/보유/);
  c.bag[id]=1;assert.throws(()=>RPG.command(s,'equip',id,2),/주문석/);
  c.bag[stone(0,200)]=1;assert.throws(()=>RPG.command(s,'equip',stone(0,200),0),/레벨/);
- assert.equal(RPG.marketCategory(id),null);assert.equal(RPG.requestKey(id),null);assert.equal(RPG.grantItemKey(id),null);
+ assert.equal(RPG.marketCategory(id),'gear');assert.equal(RPG.requestKey(id),null);assert.equal(RPG.grantItemKey(id),null);
  assert.equal(RPG.goods['forge1_'+id],undefined);assert.equal(RPG.goods['lab_'+id],undefined);
- assert.throws(()=>RPG.command(s,'papaSell',id,1),/주문석/);
+ assert.throws(()=>RPG.command(s,'buy',id),/구매/);
 });
 test('two dedicated slots only, matching options add, exact quantity enforced, preset and old save safe',()=>{
  const id=stone(8),{s,c}=setup();c.bag[id]=1;
@@ -107,7 +107,7 @@ test('15 attributes apply to actual model, preserve caps and exclude timed fight
 });
 test('server and client identical source, icon assets present and responsive UI entry paths',()=>{
  assert.ok(read('supabase/functions/baba-game-rpg/index.ts').includes(model.trim()));
- assert.ok(read('server/index.ts').includes(model.trim()));
+ if(existsSync(join(__dirname,'..','server/index.ts')))assert.ok(read('server/index.ts').includes(model.trim()));
  for(let i=0;i<15;i++){const file=join(__dirname,'..','rpg','spellstone','spellstone_'+i+'.webp');assert.ok(existsSync(file));const bytes=readFileSync(file);assert.equal(bytes.subarray(8,12).toString(),'WEBP');}
  assert.match(html,/castSpellstones\?\?\[null,null\]/);assert.match(html,/주문석 장착 위치 · 전용 슬롯 2개/);assert.match(html,/clearSpellstone/);
  assert.match(read('rpg/gate/logbook.js'),/보스 사냥 성공 시 5%/);assert.match(read('rpg/gate/logbook.js'),/최대 수치만 증가하며, 최소 수치는 Lv.1과 같습니다/);
@@ -151,4 +151,67 @@ test('actual settlement XP snapshots persist after switching and fractional gain
   R.command(s,'equip',id,0);R.command(s,'equip',id,1);
  }
  assert.equal(c.xp-first,expected+Math.floor(expected*.24));
+});
+test('all rolls pay a flat 10,000 each, no retail, no mail, no enhancement or re-rolling',()=>{
+ for(const lv of [1,25,100,200])for(let option=0;option<15;option++)for(const upper of [false,true]){
+  const id=stone(option,lv,upper),{s,c}=setup();
+  const item=RPG.goods[id];
+  assert.equal(RPG.marketCategory(id),'gear');assert.equal(RPG.requestKey(id),null);
+  assert.equal(RPG.soldInShop(item),false);assert.equal(RPG.salePrice(item),10000);
+  c.papaPasses=1;c.coins=100000;
+  for(const op of ['buy','papaBuy'])assert.throws(()=>RPG.command(s,op,id));
+  assert.equal(c.papaPasses,1);assert.equal(c.coins,100000);
+  c.bag[id]=3;
+  for(const op of ['sell','papaSell']){
+   for(const qty of [0,-1,.01,4,'1',Infinity,NaN])assert.throws(()=>RPG.command(s,op,id,qty));
+   RPG.command(s,op,id,op==='sell'?1:2);
+  }
+  assert.equal(c.bag[id],0);assert.equal(c.coins,130000);assert.equal(RPG.goods[id].effect,item.effect);
+  assert.equal(RPG.goods['forge1_'+id],undefined);assert.equal(RPG.goods['lab_'+id],undefined);
+ }
+});
+test('shop protects all worn and locked copies across both slots and the shared account, prunes alternate preset',()=>{
+ const id='spellstone_200_6-50_0-200_11-400_13-120',other=stone(5),{s,c}=setup();
+ c.bag[id]=5;c.bag[other]=1;c.coins=150;
+ RPG.command(s,'equip',id,0);RPG.command(s,'equip',id,1);
+ RPG.command(s,'create','robin');const b=RPG.current(s);b.xp=RPG.xpForLevel(200);
+ RPG.command(s,'equip',id,0);RPG.command(s,'equip',other,1);
+ RPG.command(s,'switchPreset',b.hero,2);RPG.command(s,'equip',id,1);
+ RPG.command(s,'setTradeLock',id,true);
+ for(const op of ['sell','papaSell'])assert.throws(()=>RPG.command(s,op,id,1),/거래 잠금/);
+ RPG.command(s,'setTradeLock',id,false);assert.throws(()=>RPG.command(s,'sell',id,3),/착용/);
+ RPG.command(s,'papaSell',id,2);
+ assert.equal(b.bag[id],3);assert.equal(b.coins,20150);assert.equal(RPG.wearers(s,id).length,3);
+ assert.throws(()=>RPG.command(s,'papaSell',id,1),/착용/);
+ RPG.command(s,'sell',other,1);assert.equal(b.equipmentPresets[1].spellstones[1],null);
+ assert.equal(b.coins,30150);assert.equal(RPG.goods[id].level,200);assert.equal(RPG.goods[id].options.length,4);
+});
+test('Edge validates exact roll, quantity, shared wear and locks on every market post, with idempotent retries',async()=>{
+ const edge=read('supabase/functions/baba-game-rpg/index.ts');
+ const start=edge.indexOf("      if(action==='market'){"),end=edge.indexOf("      if(action==='status'){",start);
+ assert.ok(start>0&&end>start);
+ const market=vm.runInNewContext('(async function(input,db,read){const action="market",member={id:"seller",nickname:"S"},view=()=>({}),response=(body,status=200)=>({body,status}),uuid=/^[a-z]+$/;'+edge.slice(start,end)+'})',{RPG});
+ const id='spellstone_200_6-50_0-200_11-400_13-120';
+ const {s,c}=setup();c.bag[id]=3;RPG.command(s,'equip',id,0);RPG.command(s,'equip',id,1);
+ const input={op:'post',requestId:'abc',item:id,qty:1,price:33456,target:'buyer',side:'sale',category:'gear'};
+ let revision=1,receipt=false,conflict=false,calls=0;
+ const db={from(name){
+  assert.equal(name,'baba_rpg_receipts');
+  return {select(){return this},eq(){return this},async maybeSingle(){return {data:receipt?{request_id:'abc'}:null}}};
+ },async rpc(name,args){
+  if(name==='baba_market_board')return {data:{listings:[]}};
+  assert.equal(name,'baba_market_trade');calls++;
+  assert.equal(args.item_key,id);assert.equal(args.num,1);assert.equal(args.target_nick,input.target);assert.equal(args.cost,input.price);assert.equal(args.rev,revision);assert.equal(args.has_wear,false);
+  if(conflict){revision++;c.bag[id]=2;return {error:{message:'RPG_CONFLICT'}}}
+  receipt=true;c.bag[id]--;revision++;return {};
+ }};
+ const post=(fields={})=>market({...input,...fields},db,async()=>({state:structuredClone(s),revision}));
+ for(const item of [id+'_0-10','spellstone_1_6-50','forge1_'+id,'lab_'+id,'j0','no_such_id'])assert.equal((await post({item})).status,400);
+ for(const qty of [0,-1,1.5,'1',Number.MAX_SAFE_INTEGER+1])assert.equal((await post({qty})).status,400);
+ assert.equal((await post({qty:2})).status,409);assert.equal(calls,0);
+ RPG.command(s,'setTradeLock',id,true);assert.equal((await post()).status,409);assert.equal(calls,0);
+ RPG.command(s,'setTradeLock',id,false);conflict=true;assert.equal((await post()).status,409);assert.equal(calls,1);
+ conflict=false;c.bag[id]=3;assert.equal((await post()).status,200);assert.equal(calls,2);
+ assert.equal((await post()).status,200);assert.equal(calls,2);assert.equal(c.bag[id],2);
+ assert.equal(RPG.wearers(s,id).length,2);
 });

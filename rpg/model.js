@@ -509,7 +509,7 @@ const RPG = (() => {
   }
   const first=options[0],effect=options.map(({index,value})=>spellstoneOptions[index][1]+(index===9?' −':' +')+value+spellstoneOptions[index][3]).join(' · ');
   const result=Object.freeze({name:spellstoneOptions[first.index][0]+'의 주문석',type:'spellstone',level:lv,art:'spellstone_'+first.index,
-   spellstone:true,options:Object.freeze(options),effect:effect+' · 보스 드랍 · 착용 Lv.'+lv+' · 강화·거래 불가',epic:true,treasure:true,bound:true,fixedOptions:true,price:0});
+   spellstone:true,options:Object.freeze(options),effect:effect+' · 보스 드랍 · 착용 Lv.'+lv+' · 거래 가능 · 강화 불가',epic:true,treasure:true,buybackOnly:true,fixedOptions:true,price:0});
   if(spellstoneCache.size>=256)spellstoneCache.delete(spellstoneCache.keys().next().value);
   spellstoneCache.set(id,result);return result;
  }
@@ -1698,6 +1698,7 @@ const RPG = (() => {
   return buyback*100/buybackPercent;
  }
  function salePrice(g){
+  if(g.spellstone)return 10000;
   const price=g.preview?treasurePrice(g.level):g.price;
   return Math.floor(price*buybackPercent/100);
  }
@@ -2072,12 +2073,14 @@ const RPG = (() => {
   const key=canonicalAncient(id);
   if(key==='j0'||!Object.hasOwn(goods,key)||goods[key].bound)return null;
   const type=goods[key].type;
-  return type==='acc'?'acc':['rod','reel','jig','hat','shirt','pants','boots'].includes(type)?'gear':'etc';
+  return type==='acc'?'acc':['rod','reel','jig','hat','shirt','pants','boots','spellstone'].includes(type)?'gear':'etc';
  }
  function requestKey(id){
   if(typeof id!=='string'||id.length>90||id==='j0'||!Object.hasOwn(goods,id))return null;
   const g=goods[id];
-  if(g.bound)return null;
+  // A stone can be listed by its exact roll only. Mail and reverse orders
+  // use requestKey and cannot substitute a different level or option set.
+  if(g.bound||g.spellstone)return null;
   // A forged or researched copy must not fill an unenhanced request.
   if(g.baseId)return id;
   if(g.rolledKind)return 'want_'+g.rolledKind;
@@ -2865,7 +2868,6 @@ const RPG = (() => {
    c.coins-=g.price;c.bag[id]=(c.bag[id]||0)+1;return
   }
   if(!c.bag[id])fail('보유한 아이템이 없습니다.');
-  if(g.spellstone&&['papaSell','sell'].includes(op))fail('주문석은 보스 전리품으로 거래 또는 판매할 수 없습니다.');
   if(op==='papaSell'||op==='sell'&&g.type!=='jig'&&g.type!=='scrap'){
    const qty=slot??1,available=c.bag[id]-wearers(s,id).length;
    if(!Number.isSafeInteger(qty)||qty<1||qty>available)fail('착용 중인 장비를 제외한 판매 가능 수량을 확인해 주세요.');

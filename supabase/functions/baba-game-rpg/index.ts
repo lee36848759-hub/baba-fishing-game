@@ -510,7 +510,7 @@ const RPG = (() => {
   }
   const first=options[0],effect=options.map(({index,value})=>spellstoneOptions[index][1]+(index===9?' −':' +')+value+spellstoneOptions[index][3]).join(' · ');
   const result=Object.freeze({name:spellstoneOptions[first.index][0]+'의 주문석',type:'spellstone',level:lv,art:'spellstone_'+first.index,
-   spellstone:true,options:Object.freeze(options),effect:effect+' · 보스 드랍 · 착용 Lv.'+lv+' · 강화·거래 불가',epic:true,treasure:true,bound:true,fixedOptions:true,price:0});
+   spellstone:true,options:Object.freeze(options),effect:effect+' · 보스 드랍 · 착용 Lv.'+lv+' · 거래 가능 · 강화 불가',epic:true,treasure:true,buybackOnly:true,fixedOptions:true,price:0});
   if(spellstoneCache.size>=256)spellstoneCache.delete(spellstoneCache.keys().next().value);
   spellstoneCache.set(id,result);return result;
  }
@@ -1699,6 +1699,7 @@ const RPG = (() => {
   return buyback*100/buybackPercent;
  }
  function salePrice(g){
+  if(g.spellstone)return 10000;
   const price=g.preview?treasurePrice(g.level):g.price;
   return Math.floor(price*buybackPercent/100);
  }
@@ -2073,12 +2074,14 @@ const RPG = (() => {
   const key=canonicalAncient(id);
   if(key==='j0'||!Object.hasOwn(goods,key)||goods[key].bound)return null;
   const type=goods[key].type;
-  return type==='acc'?'acc':['rod','reel','jig','hat','shirt','pants','boots'].includes(type)?'gear':'etc';
+  return type==='acc'?'acc':['rod','reel','jig','hat','shirt','pants','boots','spellstone'].includes(type)?'gear':'etc';
  }
  function requestKey(id){
   if(typeof id!=='string'||id.length>90||id==='j0'||!Object.hasOwn(goods,id))return null;
   const g=goods[id];
-  if(g.bound)return null;
+  // A stone can be listed by its exact roll only. Mail and reverse orders
+  // use requestKey and cannot substitute a different level or option set.
+  if(g.bound||g.spellstone)return null;
   // A forged or researched copy must not fill an unenhanced request.
   if(g.baseId)return id;
   if(g.rolledKind)return 'want_'+g.rolledKind;
@@ -2866,7 +2869,6 @@ const RPG = (() => {
    c.coins-=g.price;c.bag[id]=(c.bag[id]||0)+1;return
   }
   if(!c.bag[id])fail('보유한 아이템이 없습니다.');
-  if(g.spellstone&&['papaSell','sell'].includes(op))fail('주문석은 보스 전리품으로 거래 또는 판매할 수 없습니다.');
   if(op==='papaSell'||op==='sell'&&g.type!=='jig'&&g.type!=='scrap'){
    const qty=slot??1,available=c.bag[id]-wearers(s,id).length;
    if(!Number.isSafeInteger(qty)||qty<1||qty>available)fail('착용 중인 장비를 제외한 판매 가능 수량을 확인해 주세요.');
@@ -7171,7 +7173,8 @@ Deno.serve(async req => {
           if(!posting&&(typeof listing!=='string'||!uuid.test(listing)))return response({error:'거래를 선택해 주세요.'},400);
           if(posting&&(!Number.isSafeInteger(input.qty)||input.qty<1||!Number.isSafeInteger(input.price)||input.price<1))
             return response({error:'수량과 총액을 확인해 주세요.'},400);
-          if(op==='post'&&(!RPG.requestKey(item)||(input.target!=null&&(typeof input.target!=='string'||input.target.length>200))))
+          const stonePost=op==='post'&&!!RPG.spellstoneItem(item);
+          if(op==='post'&&((!stonePost&&!RPG.requestKey(item))||(input.target!=null&&(typeof input.target!=='string'||input.target.length>200))))
             return response({error:'판매 상품과 구매 대상을 확인해 주세요.'},400);
           // Resolve grade from the actual inventory key. Never trust a client-supplied price,
           // grade, account, or quantity when filling someone else's request.
@@ -7179,13 +7182,18 @@ Deno.serve(async req => {
           if((op==='request'||op==='fulfill')&&!matchKey)return response({error:'거래 가능한 물품을 선택해 주세요.'},400);
           for(let attempt=0;attempt<3;attempt++){
             const {revision,state}=await read();
-            if((op==='post'||op==='fulfill')&&RPG.tradeLocked(state,item)){
-              // A sale can succeed before a lock is set and its acknowledgement is retried.
+            // The SQL RPC counts ordinary slots only. Check both dedicated
+            // slots across the whole crew on every revision-checked attempt.
+            const locked=(op==='post'||op==='fulfill')&&RPG.tradeLocked(state,item);
+            const owned=stonePost?RPG.current(state)?.bag?.[item]:0;
+            const unavailable=stonePost&&(!Number.isSafeInteger(owned)||owned-RPG.wearers(state,item).length<input.qty);
+            if(locked||unavailable){
+              // A retry can arrive after a sale used up the last copy or the seller locked it.
               const {data:receipt,error}=await db.from('baba_rpg_receipts').select('request_id')
                 .eq('member_id',member.id).eq('action','market:'+op).eq('request_id',requestId).maybeSingle();
               if(error)throw error;
               if(receipt)break;
-              return response({error:RPG.tradeLockMessage},409);
+              return response({error:locked?RPG.tradeLockMessage:'착용 중인 주문석을 제외한 판매 가능 수량을 확인해 주세요.'},409);
             }
             // Market RPCs subtract from the submitted bag in the same transaction.
             // Prune the saved references in that body, without touching its stock.

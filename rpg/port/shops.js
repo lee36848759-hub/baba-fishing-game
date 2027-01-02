@@ -529,7 +529,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
  let workTab='repair',marketTab='browse',listings=[],hasMore=false,marketLoaded=false,boardRequest=0;
  let marketSide='sale',marketCategory='all';
  const marketCategories=[['all','전체'],['gear','장비'],['acc','장신구'],['etc','기타 물품']];
- const marketTypes={rod:'로드',reel:'릴',jig:'지그',acc:'장신구',hat:'모자',shirt:'상의',pants:'하의',boots:'신발',part:'재료',scrap:'재료'};
+ const marketTypes={spellstone:'주문석',rod:'로드',reel:'릴',jig:'지그',acc:'장신구',hat:'모자',shirt:'상의',pants:'하의',boots:'신발',part:'재료',scrap:'재료'};
  const matchesCategory=id=>marketCategory==='all'||RPG.marketCategory(id)===marketCategory;
  const boardFilter=()=>marketSide==='auction'?{}:{side:marketSide,category:marketCategory};
  function changeBoard(side,category,tab='browse'){
@@ -1201,10 +1201,11 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
    const requirement=item?.level&&['rod','reel','acc','jig','hat','shirt','pants','boots'].includes(item.type)?'착용 Lv.'+item.level:'';
    const description=[requirement,gearEffect(row.item)].filter(Boolean).join(' · ')||'등록된 설명이 없습니다.';
    const action=row.mine?'cancel':'buy',b=button(row.mine?'등록 취소':'구매하기',
-    ()=>submitShop('market',{op:action,listing:row.id},row.mine?'판매 등록을 취소했습니다.':'구매를 완료했습니다.',row.mine?null:['구매',gearName(row.item),row.qty,row.price,'개',item?.reflectGuard||item?.rolledKind?['',description]:'',image(row.item),1,row.item]),row.mine?'':'shopBuy');
+    ()=>submitShop('market',{op:action,listing:row.id},row.mine?'판매 등록을 취소했습니다.':'구매를 완료했습니다.',row.mine?null:['구매',gearName(row.item),row.qty,row.price,'개',item?.reflectGuard||item?.rolledKind||item?.spellstone?['',description]:'',image(row.item),1,row.item]),row.mine?'':'shopBuy');
    b.disabled=!row.mine&&hero().coins<row.price;
    const info=[row.seller+' 판매',row.target?'지정 · '+row.target:'공개','총 '+formatCoins(row.price)];
    if(!row.mine&&hero().coins<row.price)info.push('코인 부족');
+   if(item?.spellstone)info.push('착용 Lv.'+item.level+' · 옵션 '+item.options.length+'개');
    if(['rod','reel'].includes(item?.type)){
     if(item.type==='reel')info.push('회수량 '+item.value+'cm/회전');
     if(item.reflectGuard)info.push('카운터 무효 확률 '+Math.round(item.reflectGuard*100)+'%');
@@ -1316,7 +1317,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
   search.oninput=searchItems;qty.oninput=sync;price.oninput=sync;searchItems();
  }
  function renderListingForm(){
-  const c=hero(),stock=Object.entries(c.bag||{}).filter(([id])=>!RPG.tradeLocked(state(),id)&&id!=='j0'&&Object.hasOwn(RPG.goods,id)&&matchesCategory(id))
+  const c=hero(),stock=Object.entries(c.bag||{}).filter(([id])=>!RPG.tradeLocked(state(),id)&&RPG.marketCategory(id)&&Object.hasOwn(RPG.goods,id)&&matchesCategory(id))
    .map(([id,qty])=>[id,qty-RPG.wearers(state(),id).length]).filter(([,qty])=>qty>0);
   if(!stock.length){controls.append(make('p','이 분류에 판매 가능한 미장착 물품이 없습니다. 잠금을 해제하려면 보관함의 거래 잠금을 확인해 주세요.'));return}
   const item=make('select'),audience=make('select'),target=make('input');
@@ -1330,6 +1331,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
    const differing=variants[0].stats.findIndex((stat,index)=>variants.some(v=>v.stats[index]!==stat));
    variants.forEach(({id,available,stats},index)=>{
     const label=[name];
+    if(RPG.goods[id].spellstone)label.push('Lv.'+RPG.goods[id].level);
     if(variants.length>1)label.push('옵션 '+(index+1),stats[differing]);
     label.push(available+'개');
     item.add(new Option(label.filter(Boolean).join(' · '),id));
@@ -1367,7 +1369,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
     }catch(e){if(current())hint.textContent=e.message}
    },250);
   }
-  const details=id=>[marketType(RPG.goods[id]),gearEffect(id)].filter(Boolean).join(' · ');
+  const details=id=>[RPG.goods[id].spellstone?'주문석':marketType(RPG.goods[id]),gearEffect(id)].filter(Boolean).join(' · ');
   const b=button('판매 등록',()=>{
    const id=item.value,n=Number(qty.value),total=Number(price.value);
    const buyer=audience.value==='named'?target.value.trim():'';
