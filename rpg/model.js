@@ -74,8 +74,9 @@ const RPG = (() => {
  const machineHeartChance=itemRate(bossItemChance('scientistIsland',.20));
  // Counter eligibility follows the point being fished, including summons.
  function counterChance(loc,boss){
-  if(boss)return pointLevels[loc]>=105 ? .50 : 0;
-  return loc==='crystalCastle'?.50:loc==='crystalGate'?.30:0;
+  // Lv.105+ standard combat: the Ocean timed-ranking engine stays independent.
+  if(loc==='oceanLight'||!(pointLevels[loc]>=105))return 0;
+  return boss?.20:.10;
  }
  function witchBossSources(pools){
   const sources={};

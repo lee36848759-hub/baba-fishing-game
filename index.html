@@ -954,7 +954,7 @@ body img[data-aura="ignion"]{filter:drop-shadow(0 0 2px #ffce53) drop-shadow(0 0
  </svg>
  <span class="mailboxSign">우편함</span>
 </button>
-<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=pad-focus-48"></script><script src="rpg/model.js?v=compass79"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=dark-reel-23"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=kst-week1-quiet"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
+<div class="modal"><h2 id="rpgTitle"></h2><div id="rpgSub"></div><nav id="rpgTabs"></nav><div id="rpgRows"></div><div id="rpgMsg" aria-live="polite"></div><button id="rpgBack">메인으로</button></div></section><script src="rpg/dialogs.js?v=pad-focus-48"></script><script src="rpg/model.js?v=counter105-10-20-1"></script><script src="rpg/admin/test-play.js?v=polaris-1"></script><script src="rpg/admin/test-gear.js?v=queen-mirror-1"></script><script src="rpg/standby-wear.js?v=mirror-wear-1"></script><script src="rpg/landing-fish.js?v=harbor183-1"></script><script src="rpg/fish.js?v=harbor183-1"></script><script src="rpg/fish-labels.js?v=polar-1"></script><script src="rpg/dark/species.js?v=portraits-webp-1"></script><script src="rpg/witch/rewind.js?v=rewind-1"></script><script src="rpg/dark/engine.js?v=dark-reel-23"></script><script src="rpg/dark/sea.js?v=timed-water-2"></script><script src="rpg/dark/play.js?v=kst-week1-quiet"></script><script src="rpg/poseidon/species.js?v=portraits-webp-1"></script><script src="rpg/poseidon/chain.js?v=christopher-1"></script><script src="rpg/ghost/species.js?v=1"></script><script src="rpg/ghost/fish-art.js?v=paint-2"></script><script src="rpg/ghost/sea.js?v=sail-1"></script>
 <script src="rpg/crystal/species.js?v=1"></script>
 <script src="rpg/castle/species.js?v=111"></script>
 <script src="rpg/glacier/species.js?v=123-1"></script>
@@ -5985,7 +5985,7 @@ function updateSpot(){
     setStatusText($('spotBoss'),detail);
   }else if(currentLocation==='crystalCastle'){
     const lock=RPG.crystalGateLock(BABA.shopState(),currentLocation);
-    setStatusText($('spotBoss'),lock?'🔒 '+lock:'뿔고래 30종 · 전부 챔피언 이상 · 카운터 확률 '+RPG.counterChance(currentLocation,false)*100+'% · 메가급 문지기 라울과 뮤즈'+(BABA.shopState().crystalCastleUnlocked?' · 여왕을 눌러 연구실 입장':' · 뿔고래를 낚은 뒤부터 문지기 출현'));
+    setStatusText($('spotBoss'),lock?'🔒 '+lock:'뿔고래 30종 · 전부 챔피언 이상 · 일반어 반사 '+RPG.counterChance(currentLocation,false)*100+'% · 보스 반사 '+RPG.counterChance(currentLocation,true)*100+'% · 메가급 문지기 라울과 뮤즈'+(BABA.shopState().crystalCastleUnlocked?' · 여왕을 눌러 연구실 입장':' · 뿔고래를 낚은 뒤부터 문지기 출현'));
   }else if(currentLocation==='crystalGate'){
     const gate=BABA.shopState().crystalGateUnlocked?'성문 열림':'성문 닫힘 · 유리 고래를 낚으면 개방';
     setStatusText($('spotBoss'),'투명한 어종 60종 · 챔피언 이상 · 메가급 '+(RPG.megaChance*100)+'% · 울트라급 '+(RPG.ultraChance*100)+'% · 카운터 확률 '+RPG.counterChance(currentLocation,false)*100+'% (유리 고래 '+RPG.counterChance(currentLocation,true)*100+'%) · '+gate);
@@ -6006,9 +6006,11 @@ function updateSpot(){
      ' · 일반 어종 메가급 '+(RPG.megaChance*100)+'% · 울트라급 '+(RPG.ultraChance*100)+'%'+
      ' · 검은 갑옷 45종 · 전 어종 대어 이상 · 물고기 체력 +20% · 흑기사 로드와 릴 동시 착용 시 기본 능력치 +30%'+(RPG.blackSeaSet(c)?' (적용 중)':''));
   }else setStatusText($('spotBoss'),'희귀 보스 · '+fishDisplayName(bosses[currentLocation])+' · '+(100*(c?RPG.bossChance(c,currentLocation):['scylla','egghead','kingdom','lighthouse','sunkenGate','dreamIsland'].includes(currentLocation)?.01:.00134)).toFixed(2)+'%'+(RPG.pointLengthLimits[currentLocation]?' · 일반어 최대 '+RPG.pointLengthLimits[currentLocation]+'cm (메가·울트라급 제외)':'')+' · 메가급 '+(RPG.megaChance*100)+'% · 울트라급 '+(RPG.ultraChance*100)+'%'+(currentLocation==='dreamIsland'?' · 심해 · 전 어종 챔피언 · 전용 장비와 보석 5종 · 도서 적용':'')+(currentLocation==='mystery'?' · 길이 2.09배 · 챔질 후 200m':''));
-  if(['glacierRoad','witchIsland','scientistIsland','volcanoIsland','tradeHarbor','knightCanal','nasrSea','homecoming'].includes(currentLocation)){
-   const target=currentLocation==='tradeHarbor'?'로빈슨 스턴 카운터 확률':'보스 카운터 확률';
-   setStatusText($('spotBoss'),$('spotBoss').textContent+' · '+target+' '+RPG.counterChance(currentLocation,true)*100+'%');
+  if(!['crystalGate','crystalCastle','oceanLight'].includes(currentLocation)&&RPG.counterChance(currentLocation,false)){
+   const base=$('spotBoss').textContent;
+   const ordinary=currentLocation==='witchIsland'?'':' · 일반어 반사 '+RPG.counterChance(currentLocation,false)*100+'%';
+   const boss=['kuwaIsland','lostSouls'].includes(currentLocation)?'':' · '+(currentLocation==='tradeHarbor'?'로빈슨 반사':'보스 반사')+' '+RPG.counterChance(currentLocation,true)*100+'%';
+   setStatusText($('spotBoss'),base+ordinary+boss);
   }
   $('spotName').textContent=locationNames[currentLocation];
   const lock=c&&(RPG.pointLevelLock(c,currentLocation)||RPG.crystalGateLock(BABA.shopState(),currentLocation)||(currentLocation==='blackRoad'&&BABA.blackRoadLock()));
@@ -8747,7 +8749,7 @@ document.getElementById('confirmExit').addEventListener('click',()=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.classList.remove('open');});
 })();
-</script><script src="rpg/gate/logbook.js?v=kuwa-jig-1"></script>
+</script><script src="rpg/gate/logbook.js?v=counter105-10-20-1"></script>
 <dialog id="pointPicker" aria-labelledby="pointTitle">
  <div class="pointBoard">
   <div class="pointTop">

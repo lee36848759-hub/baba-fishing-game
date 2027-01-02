@@ -457,7 +457,7 @@
   <details class="commonControls"><summary>공통 낚시 조작</summary>
    <p>로드와 릴은 각각 내구도 50 미만부터 1이 줄 때마다 성능이 1%p씩 감소합니다. 내구도가 0이면 수리하거나 교체해야 다시 낚시할 수 있습니다.</p>
    <p>상대의 카운터 확률은 내 스턴·즉사를 반사하려는 확률입니다. 내 카운터 무효 확률은 착용 장비의 수치를 합산하며 최대 ${RPG.counterGuardCapPercent}%입니다.</p>
-   <p>실제 반사 확률 = 상대의 카운터 확률 × (100% − 내 카운터 무효 확률). 상대의 카운터 확률이 50%이고 내 카운터 무효 확률이 ${RPG.counterGuardCapPercent}%라면 실제 반사 확률은 ${(100-RPG.counterGuardCapPercent)/2}%입니다.</p>
+   <p>실제 반사 확률 = 상대의 카운터 확률 × (100% − 내 카운터 무효 확률). 크리스탈성 입구(Lv.105)부터 일반 낚시 일반어 10%, 보스 20%입니다. 보스 반사 20%와 카운터 무효 확률 ${RPG.counterGuardCapPercent}%라면 실제 반사 확률은 ${20*(100-RPG.counterGuardCapPercent)/100}%입니다. 대양 시간제 랭킹전은 별도 전투 규칙을 유지합니다.</p>
    <p>보스를 잡으면 한 번의 랜딩에서 장비는 최대 한 개만 얻을 수 있습니다. 전용 장비가 우선이며, 보석과 제작 재료는 별도로 받습니다.</p>
    <p>보석을 발견하면 한 마리당 2개를 받고, 50% 확률로 1개를 더 받습니다. 종류는 하나씩 무작위로 정해져 같은 보석이 여러 개 나올 수도 있습니다. 후손들의 섬에서는 보석 대신 트라니륨이 나올 수도 있습니다. 유령어의 보석주머니에서는 항상 보석 3개를 받습니다. 강화석은 발견할 때마다 1개씩 받습니다.</p>
    <p>파워후킹이 적중하면 등급별 기본 확률로 MAX가 발동합니다. 일반·대어·챔피언 ${RPG.hookMaxBase.normal*100}%, 보스 ${RPG.hookMaxBase.boss*100}%, 메가급 ${RPG.hookMaxBase.mega*100}%, 울트라급 ${RPG.hookMaxBase.ultra*100}%입니다. 장비와 성장 보너스를 더한 뒤 적용하는 기본 상한은 각각 40%, 35%, 30%, 25%입니다. 메가급과 울트라급은 보스여도 해당 등급을 따릅니다. 동반 펫은 레벨에 따라 모든 등급의 상한을 1레벨 +1%p부터 200레벨 +5%p까지 올립니다. 이그니온 의류 4종을 모두 입으면 펫과 별도로 상한이 3%p 오릅니다. 장비와 성장 보너스로 기본 상한을 넘을 때 이 효과를 받습니다.</p>
@@ -853,12 +853,14 @@
   if(key==='crystalGate'){
    hint.textContent+='\n일반 어종 '+RPG.counterSummary(key,false,BABA.hero())+'\n유리 고래 '+RPG.counterSummary(key,true,BABA.hero());
   }else if(key==='crystalCastle'){
-   hint.textContent+='\n뿔고래와 문지기 '+RPG.counterSummary(key,true,BABA.hero());
-  }else if(['glacierRoad','witchIsland','scientistIsland','volcanoIsland','tradeHarbor','knightCanal','nasrSea','homecoming'].includes(key)){
-   const who=key==='tradeHarbor'?'로빈슨 스턴':key==='witchIsland'?'소환된 보스':'보스';
-   hint.textContent+='\n'+who+' '+RPG.counterSummary(key,true,BABA.hero());
-   hint.textContent+=key==='tradeHarbor'?'\n카운터 무효가 발동하면 내 스턴과 상대의 반사가 함께 취소됩니다.':
-    '\n카운터 무효가 발동하면 내 스턴·즉사와 상대의 반사가 함께 취소됩니다.';
+   hint.textContent+='\n뿔고래 '+RPG.counterSummary(key,false,BABA.hero())+'\n문지기 '+RPG.counterSummary(key,true,BABA.hero());
+  }else if(RPG.counterChance(key,false)){
+   if(key!=='witchIsland')hint.textContent+='\n일반 어종 '+RPG.counterSummary(key,false,BABA.hero());
+   if(!['kuwaIsland','lostSouls'].includes(key)){
+    const who=key==='tradeHarbor'?'로빈슨 스턴':key==='witchIsland'?'소환된 보스':'보스';
+    hint.textContent+='\n'+who+' '+RPG.counterSummary(key,true,BABA.hero());
+   }
+   hint.textContent+='\n카운터 무효가 발동하면 내 스턴·즉사와 상대의 반사가 함께 취소됩니다.';
   }
   if(key==='nasrSea'){
    const quest=BABA.hero()?.nasrQuest;
