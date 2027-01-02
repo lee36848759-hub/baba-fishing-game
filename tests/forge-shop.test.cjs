@@ -294,7 +294,7 @@ test('lost response preserves the confirmed request ID and returns the same rece
  assert.ok(!banner.open);assert.equal(storage.size,1);
  assert.deepEqual(cues,['hammer','stop']);
  await start();
- assert.deepEqual(cues,['hammer','stop','success']);
+ assert.deepEqual(cues,['hammer','stop','success7']);
  assert.ok(banner.open);assert.equal(banner.dataset.stage,'success');
  assert.equal(requests.length,2);assert.deepEqual(requests[0],requests[1]);
  assert.equal(storage.size,0);assert.equal(hero.coins,100000);assert.equal(hero.bag.forge7_rodS0,1);
@@ -356,4 +356,23 @@ test('forge odds are hidden and the loss warning appears only after tapping the 
  find('취소').onclick();
  assert.doesNotMatch(words(banner),/파괴|소멸/);
  assert.equal(requests.length,0);assert.equal(hero.coins,200000);
+});
+
+
+test('only an actual successful +7 receipt selects the fanfare; earlier stages and dialog close keep their existing cues',async()=>{
+ for(let target=1;target<=7;target++){
+  const cues=[],id=target===1?'rodS0':'forge'+(target-1)+'_rodS0';
+  const {find,hero,banner,finish,requests}=await shop({id,coins:1000000,cues,rolls:[0]});
+  find('forgeChoice').onclick();const initial=find(target+'강 도전');
+  if(target===7){
+   initial.onclick();const box=find('input');box.checked=true;box.onchange();
+   assert.deepEqual(cues,[]);assert.equal(requests.length,0);
+  }
+  const pending=(target===7?find('7강 도전 확정'):initial).onclick();
+  assert.deepEqual(cues,['hammer']);finish();await pending;
+  assert.equal(hero.bag['forge'+target+'_rodS0'],1);
+  assert.deepEqual(cues,['hammer',target===7?'success7':'success']);
+  banner.close();assert.equal(cues.at(-1),'stop');
+  assert.equal(cues.filter(c=>c==='success7').length,target===7?1:0);
+ }
 });

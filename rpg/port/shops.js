@@ -945,7 +945,7 @@ function setupPort({storage,fishImage,shopGuide,api,hero,member,refresh,mealCoun
   actions.append(next?button(success?'다음 강화 보기':'다시 도전',()=>previewForge(next,'all'),'shopBuy'):
    button('확인',()=>forgeBanner.close(),'shopBuy'));
   forgeBanner.append(actions);
-  forgeSound(outcome);
+  forgeSound(success&&level===7&&targetLevel===7?'success7':outcome);
  }
  function renderExpansion(){
   if(!hero()){controls.append(make('p','먼저 캐릭터를 선택해 주세요.'));return}
