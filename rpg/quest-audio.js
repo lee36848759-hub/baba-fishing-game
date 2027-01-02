@@ -136,7 +136,7 @@ window.npcLines=[
   "speaker": "쿠와 이장님",
   "scene": "첫인사",
   "text": "우리 마을 사람들만 입질이 온다고?",
-  "selector": "#kuwaVillage",
+  "selector": "#kuwaVillage .ku-story",
   "source": "kuwa/village",
   "status": "verified",
   "duration": 3.521,
@@ -147,7 +147,7 @@ window.npcLines=[
   "speaker": "쿠와 이장님",
   "scene": "지그안내",
   "text": "극해를 건너느라 고생했겠구먼. 여기선 쿠와 씨앗으로 만든 지그만 통한다네. 저 큰 나무의 열매는 빨강쿠와새만 딸 수 있지.",
-  "selector": "#kuwaVillage",
+  "selector": "#kuwaVillage .ku-story",
   "source": "kuwa/village",
   "status": "verified",
   "duration": 12.3723,
@@ -864,19 +864,33 @@ function installQuestAudio({lines,getAudio,getMusicGain,enabled,bgmSlider,direct
    invite('start',spot,hit.key);
    return;
   }
-  const host=el?.closest('dialog[open]');
+  const host=event.target.closest('dialog[open]');
   if(openers[id]){
    reset();invite('dialog',openers[id],hit.key);return;
   }
-  if(id==='queenGreeting'||el?.matches('#courtReplay,#courtPrev,#courtNext,#scienceRead,#scienceAccept,#volcanoRead,#volcanoAccept,#soulStory .next,#captainVisit .accept,#canalVisit .accept,#nasrInn .accept')){
+  // Some story buttons are reused for crafting/receiving rewards. Only actual
+  // narrative navigation is an invitation; the transaction phases are not.
+  const storyNext=el?.matches('#canalVisit .accept')&&['intro','clear','offer'].includes(host?.dataset.step)||
+   el?.matches('#nasrInn .accept')&&host?.querySelector('.gift')?.hidden===true||
+   el?.matches('#soulStory .next')&&el.textContent.trim()==='다음'||
+   el?.matches('#captainVisit .accept')&&host?.dataset.step==='first'&&host.hasAttribute('data-preview');
+  if(id==='queenGreeting'||el?.matches('#courtReplay,#courtPrev,#courtNext,#scienceRead,#volcanoRead')||storyNext){
    silence();invite('dialog',host?.id||id,hit.key);return;
   }
-  // A result card, including the automatic royal audience, can be read on tap.
+  // A click on a control is not a request to reread its enclosing NPC text.
+  // Stop any active or loading voice before exchanges, crafting, purchases,
+  // retry, quantity changes, closing or other non-dialogue UI actions.
+  const control=event.target.closest('button,input,select,textarea,label,summary,a[href],[role="button"],[role="tab"],[data-port-open],.pointRow');
+  if(control){
+   intent=null;
+   if(host||control.closest('#rpgPanel:not([hidden])')||control.matches('#rpgBack,[data-back],.later,#harborBack,#courtClose,#kuwaClose,#snowClose,#scienceClose,#volcanoClose'))silence();
+   return;
+  }
+  // A deliberate tap on the actual dialogue/result text can reread it.
   if(!hit.greeting&&hit.key&&hit.queue.some(r=>event.target.closest(r.selector))){
    if(current!==hit.key||!source){silence();invite('line',hit.key)}
    return;
   }
-  if(el){intent=null;if(el.matches('#rpgBack,[data-back],.later,#harborBack,#courtClose,#kuwaClose,#snowClose,#scienceClose,#volcanoClose'))silence()}
  }
  function scan(){
   const ctx=getAudio();
