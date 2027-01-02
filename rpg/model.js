@@ -985,7 +985,7 @@ const RPG = (() => {
    firstRush:(goods[c.hat]?.firstRush||0)/100
   };
  }
- const counterGuardCapPercent=90;
+ const counterGuardCapPercent=100;
  // Sum whole percentage points once per accessory family, then apply the cap.
  function counterGuard(c){
   const hat=witchHatActive(c)||goods[c.hat]?.canalKind?c.hat:null;

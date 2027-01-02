@@ -33,26 +33,25 @@ test('mixed double-hook uses one higher boss chance; two ordinary fish use one o
   assert.equal(client.CrystalCombat.counter(fish,hero,rand(chance)),null);
  }
 });
-test('reflect guard 50% and 90% cap still apply after a reflect trigger',()=>{
+test('reflect guard 50% and 100% cap still apply after a reflect trigger',()=>{
  const {RPG,CrystalCombat}=client;
  RPG.goods.fixture50={reflectGuard:.50,singleEquipKind:'fixture50'};
  RPG.goods.fixture60={reflectGuard:.60,singleEquipKind:'fixture60'};
- const h50={slots:['fixture50']},h90={slots:['fixture50','fixture60']},dup={slots:['fixture50','fixture50']};
+ const h50={slots:['fixture50']},h100={slots:['fixture50','fixture60']},dup={slots:['fixture50','fixture50']};
  assert.equal(RPG.crystalStats(h50).reflectGuard,.50);
- assert.equal(RPG.crystalStats(h90).reflectGuard,.90);
+ assert.equal(RPG.crystalStats(h100).reflectGuard,1);
  assert.equal(RPG.crystalStats(dup).reflectGuard,.50);
  const f={loc:'crystalGate',boss:true};
  assert.equal(CrystalCombat.counter(f,h50,rand(.199,.4999)),'guard');
  assert.equal(CrystalCombat.counter(f,h50,rand(.199,.5)),'reflect');
- assert.equal(CrystalCombat.counter(f,h90,rand(.199,.8999)),'guard');
- assert.equal(CrystalCombat.counter(f,h90,rand(.199,.9)),'reflect');
- assert.equal(CrystalCombat.counter(f,h90,rand(.2)),null);
- assert.match(RPG.counterSummary('crystalGate',false,h90),/실제 반사 확률 1%/);
- assert.match(RPG.counterSummary('crystalGate',true,h90),/실제 반사 확률 2%/);
+ assert.equal(CrystalCombat.counter(f,h100,rand(.199,1-Number.EPSILON)),'guard');
+ assert.equal(CrystalCombat.counter(f,h100,rand(.2)),null);
+ assert.match(RPG.counterSummary('crystalGate',false,h100),/실제 반사 확률 0%/);
+ assert.match(RPG.counterSummary('crystalGate',true,h100),/실제 반사 확률 0%/);
 });
 test('display shows regular and boss separately and no timed change',()=>{
  const page=read('index.html'),log=read('rpg/gate/logbook.js');
- assert.match(page,/rpg\/model.js\?v=counter105-10-20-1/);
+ assert.match(page,/rpg\/model.js\?v=counter100-1/);
  assert.match(page,/rpg\/gate\/logbook.js\?v=counter105-10-20-1/);
  assert.match(page,/일반어 반사/);assert.match(log,/일반어 10%, 보스 20%/);
  assert.match(log,/대양 시간제 랭킹전은 별도/);
