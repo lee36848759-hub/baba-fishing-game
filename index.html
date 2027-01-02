@@ -261,6 +261,16 @@ body[data-admin-test] :is(#cabinMailbox,#cupEntry){display:none!important}
 #resetStatus:not(:empty){display:block;margin:7px 0;color:#d5e9ed}
 #retrySave{touch-action:manipulation}
 #myOverallRank{margin:10px 0 0;padding:9px 12px;border-left:3px solid #ffcc61;border-radius:4px;background:#143b4c;color:#ffebba}
+.badgeRank{padding:8px 0;line-height:1.45;font-size:14px;overflow-wrap:anywhere}
+.badgeRank+.badgeRank{border-top:1px solid #e8c68838}
+.badgeRankName{display:flex;align-items:baseline;gap:7px;color:#fff3da;font-weight:700}
+.badgeRankName strong{flex:0 0 2.1em;color:#ffda81;font-variant-numeric:tabular-nums}
+.badgeRankName .masterTitle{margin-left:auto;white-space:nowrap;font-size:12px;color:#ffda81}
+.rankMedals{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));max-width:290px;gap:3px 2px;margin-top:5px}
+.badgeRank .rankMedals .badgeRow{display:grid;place-items:center;justify-self:center;width:min(100%,22px);aspect-ratio:1;margin:0;line-height:0}
+.rankMedals .pointMedal{width:100%;height:100%}
+.rankMedals .badgeRow:empty::before{content:"";width:4px;height:4px;border-radius:50%;background:#e8c68855}
+.badgeRankCatch{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1px 8px;margin-top:4px;color:#ebcfaa;font-size:13px;font-variant-numeric:tabular-nums}
 #menu .modal #babaQuota{background:#103b4c;border:1px solid #6993a0;border-radius:8px;padding:8px;color:#ffe6a1;font-weight:750}
 #breadNextTrip{margin:0 0 8px;padding:6px 9px;border-radius:7px;background:#163341;color:#ffe2a3;text-align:left;font-size:12px}
 #menu :is(#modalDesc,#spotBoss,#babaQuota,#mealNextTrip,#breadNextTrip){word-break:keep-all;overflow-wrap:anywhere}
@@ -1650,7 +1660,11 @@ const BABA = (() => {
   }
   if(action==='leaderboard'){
    const rows=Object.values(s.history?.[p.month]||{}).flatMap(Object.values).sort((a,b)=>b.score-a.score);
-   const mine=rows.filter(f=>f.hero===s.active);out={mine,top:rows.slice(0,10),speciesTop:rows.filter(f=>f.species===p.species).sort((a,b)=>b.weight_kg-a.weight_kg).slice(0,10),myOverall:mine.length?{...mine[0],rank:rows.indexOf(mine[0])+1}:null}
+   const mine=rows.filter(f=>f.hero===s.active);
+   const withBadges=f=>({...f,badges:s.crew[f.hero]?medals(s.crew[f.hero]):[]});
+   out={mine,top:rows.slice(0,10).map(withBadges),
+    speciesTop:rows.filter(f=>f.species===p.species).sort((a,b)=>b.weight_kg-a.weight_kg).slice(0,10).map(withBadges),
+    myOverall:mine.length?{...mine[0],rank:rows.indexOf(mine[0])+1}:null};
   }
   // The verified trial uses a separate in-memory wallet. Apply the fixed
   // balance after settlement so storage and the returned state always agree.
@@ -3548,8 +3562,20 @@ function catchArtPath(name,location){
 }
 const badges=Object.fromEntries(PointBadges.ids.map(id=>[id,PointBadges.mark(id,locationNames[id]).outerHTML]));
 const journalLocations=Array.from($('location').options,o=>o.value).filter(k=>catalog[k]);
+const masterLabel='<span class="masterTitle" title="Lv.200 · 전체 어종도감 완성">M 마스터</span>';
+const pointAward=k=>'<span class="badgeRow" title="'+locationNames[k]+' 도감 완성 훈장">'+badges[k]+'</span>';
 function badgeRow(earned=[]){
- return (earned.includes('master')?'<span class="masterTitle" title="Lv.200 · 전체 어종도감 완성">M 마스터</span> ':'')+journalLocations.filter(k=>earned.includes(k)).map(k=>'<span class="badgeRow" title="'+locationNames[k]+' 도감 완성 훈장">'+badges[k]+'</span>').join(' ');
+ return (earned.includes('master')?masterLabel+' ':'')+journalLocations.filter(k=>earned.includes(k)).map(pointAward).join(' ');
+}
+function rankedMember(place,member,record=''){
+ const earned=Array.isArray(member.badges)?member.badges:[];
+ // Reserve missing points up to the last award so every member uses the same slots.
+ const slots=journalLocations.map(k=>earned.includes(k)?pointAward(k):'');
+ while(slots.length&&!slots.at(-1))slots.pop();
+ const medals=slots.length?'<div class="rankMedals" role="group" aria-label="어종도감 완성 배지">'+
+  slots.map(slot=>slot||'<span class="badgeRow" aria-hidden="true"></span>').join('')+'</div>':'';
+ return '<div class="badgeRank"><div class="badgeRankName"><strong>'+escapeRank(place)+'위</strong><bdi>'+
+  escapeRank(member.nickname)+'</bdi>'+(earned.includes('master')?masterLabel:'')+'</div>'+medals+record+'</div>';
 }
 let journalData=null,journalSerial=0,journalOwner='';
 for(const k of journalLocations)$('journalSpot').add(new Option(locationNames[k],k));
@@ -3595,7 +3621,7 @@ function renderJournal(){
   return '<div'+note+'><img alt="" '+art+'>'+escapeRank(fishDisplayName(n))+'</div>';
  }).join('');
  const masters=data.roster.filter(r=>r.ranks[k]>0&&r.ranks[k]<=10).sort((a,b)=>a.ranks[k]-b.ranks[k]);
- const names=masters.map(r=>r.ranks[k]+'위 · '+escapeRank(r.nickname)+' '+badgeRow(r.badges)).join('<br>');
+ const names=masters.map(r=>rankedMember(r.ranks[k],r)).join('');
  const myRank=data.myRanks[k];
  const standings='<h4>'+badges[k]+' '+locationNames[k]+' 도감 완성자 · '+(data.totals[k]||0)+'명</h4>'+
   (names||'아직 완성한 회원이 없습니다.')+'<p><strong>내 순위</strong> · '+(myRank?myRank+'위':'미달성')+'</p>';
@@ -3635,8 +3661,8 @@ async function refreshRank(){
   try{
     const d=await gameApi('leaderboard',{month,species,rankPeriods:1});
     if(serial!==rankRequest)return;
-    const line=(r,i)=>`${i+1}위 · ${escapeRank(r.nickname)} ${badgeRow(r.badges)} · ${escapeRank(fishDisplayName(r.species))} ${Number(r.weight_kg).toFixed(2)}kg / ${Number(r.length_cm)}cm`;
-    const section=(title,rows)=>'<b>'+title+'</b><br>'+((rows||[]).map(line).join('<br>')||'아직 등록된 조과가 없습니다.');
+    const line=(r,i)=>rankedMember(i+1,r,`<div class="badgeRankCatch"><span>${escapeRank(fishDisplayName(r.species))}</span><span>${Number(r.weight_kg).toFixed(2)}kg / ${Number(r.length_cm)}cm</span></div>`);
+    const section=(title,rows)=>'<b>'+title+'</b>'+((rows||[]).map(line).join('')||'<br>아직 등록된 조과가 없습니다.');
     const mine=d.myOverall;
     const myPlace=mine?Number(mine.rank)+'위 · '+escapeRank(fishDisplayName(mine.species))+' '+Number(mine.weight_kg).toFixed(2)+'kg / '+Number(mine.length_cm)+'cm':'아직 등록한 조과가 없습니다.';
     el.innerHTML=section(escapeRank(RankCycle.label(month))+' 대물왕 TOP 10',d.top)
