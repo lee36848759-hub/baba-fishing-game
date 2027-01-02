@@ -6253,6 +6253,16 @@ const bossMusic=(()=>{
   if(boss)return Object.hasOwn(files,boss.name)?files[boss.name]:null;
   return f.ultra||second?.ultra?ultra:null;
  }
+ // Carry the preceding beat through the short dips at 7 s and the loop
+ // boundary without moving the next attack. Apply only at decode time.
+ const sailFile=files['폭풍돛새치'],sailBeat=60/152;
+ function carryBeat(samples,rate,first,last,attack,release){
+  const delay=Math.round(sailBeat*rate);
+  for(let i=first;i<last;i++){
+   const x=Math.min(1,(i-first)/(attack*rate),(last-i)/(release*rate));
+   samples[i]+=.60*x*x*(3-2*x)*samples[i-delay];
+  }
+ }
  function seam(file,data){
   if(file===ultra){
    // Keep all 64 beats. Smooth only the edges, preserving the 24 s period.
@@ -6269,10 +6279,16 @@ const bossMusic=(()=>{
   }
   const [first,last]=regions[Number(file.slice(0,2))-1],rate=data.sampleRate;
   const start=Math.round(first*rate),end=Math.min(data.length,Math.round(last*rate));
-  const n=Math.round(.44*rate);
+  // Preserve the sailfish opening downbeat on each 100-beat repeat.
+  const sail=file===sailFile;
+  const n=sail?Math.max(2,end-start-Math.round(100*sailBeat*rate)):Math.round(.44*rate);
   if(!Number.isFinite(data.duration)||Math.abs(data.duration-last)>.15||end-start<2*n)throw Error('Incomplete boss audio');
   for(let c=0;c<data.numberOfChannels;c++){
    const samples=data.getChannelData(c);
+   if(sail){
+    carryBeat(samples,rate,Math.round(6.77*rate),Math.round(7.19*rate),.17,.105);
+    carryBeat(samples,rate,end-Math.round(.18*rate),end,.10,.012);
+   }
    for(let i=0;i<n;i++){
     const x=i/(n-1),mix=x*x*(3-2*x);
     samples[end-n+i]=samples[end-n+i]*(1-mix)+samples[start+i]*mix;
@@ -6364,9 +6380,10 @@ const bossMusic=(()=>{
    cutTail();tail={node,gain};
    gain.gain.cancelScheduledValues(now);
    gain.gain.setValueAtTime(current.level*Math.min(1,(now-current.started)/.012),now);
-   gain.gain.linearRampToValueAtTime(0,now+.065);
+   const fadeTime=current.file===sailFile&&phase==='outcome'?2*sailBeat:.065;
+   gain.gain.linearRampToValueAtTime(0,now+fadeTime);
    node.onended=()=>{node.disconnect();gain.disconnect();if(tail?.node===node)tail=null};
-   node.stop(now+.066);
+   node.stop(now+fadeTime+.001);
   }else{
    node.onended=null;node.stop();node.disconnect();gain.disconnect();
   }
